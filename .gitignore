@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.env*
+# Playtest screenshots and source snapshots (~120 MB), kept on disk only
+review/

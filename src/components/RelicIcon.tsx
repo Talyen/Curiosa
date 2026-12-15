@@ -1,0 +1,57 @@
+import {
+  Coins,
+  Compass,
+  Crown,
+  Flame,
+  FlaskConical,
+  Gem,
+  Hammer,
+  Hourglass,
+  Leaf,
+  Shield,
+  Snowflake,
+  Sparkles,
+  Swords,
+  Trophy,
+  Wand2,
+  CircleDot,
+} from 'lucide-react';
+
+export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) {
+  switch (name) {
+    case 'flame':
+      return <Flame size={size} />;
+    case 'snowflake':
+      return <Snowflake size={size} />;
+    case 'leaf':
+      return <Leaf size={size} />;
+    case 'sparkles':
+      return <Sparkles size={size} />;
+    case 'crown':
+      return <Crown size={size} />;
+    case 'shield':
+      return <Shield size={size} />;
+    case 'swords':
+      return <Swords size={size} />;
+    case 'compass':
+      return <Compass size={size} />;
+    case 'goblet':
+      return <Trophy size={size} />;
+    case 'gem':
+      return <Gem size={size} />;
+    case 'flask':
+      return <FlaskConical size={size} />;
+    case 'hourglass':
+      return <Hourglass size={size} />;
+    case 'coins':
+      return <Coins size={size} />;
+    case 'ring':
+      return <CircleDot size={size} />;
+    case 'hammer':
+      return <Hammer size={size} />;
+    case 'wand':
+      return <Wand2 size={size} />;
+    default:
+      return <Sparkles size={size} />;
+  }
+}

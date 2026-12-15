@@ -1,0 +1,38 @@
+# Curiosa interaction design
+
+**Make the action clear. Leave the outcome to the player.**
+
+A player holds two pairs and has one play left. They can see the enemy’s dwindling health, the cards in their hand and the discard they could spend. Is this enough, or should they chase a full house? That moment of doubt is part of the game. A glowing Play button that guarantees a kill answers the question for them, even if the screen contains no extra words.
+
+Curiosa should feel like sitting at an enchanted card table. The player’s attention belongs on the cards, the opponent and the choice in front of them. Empty felt gives those things room. It also gives a played hand somewhere to land.
+
+## Decide what the player should know
+
+Before designing a surface, decide whether the information belongs to the player at all. Progressive disclosure applies to the things we *want* them to know. Some things are theirs to infer, discover or risk.
+
+| When | What belongs there | Example |
+| --- | --- | --- |
+| At rest | What the player can act on and the resources they can spend now | Cards in hand, enemy health bar, plays and discards on their buttons |
+| While acting | Feedback that confirms their input | Cards lift into a selection. The hand’s name appears. Changing the selection changes the name. |
+| On inspection | Details worth an intentional look, attached to the relevant object | Inspect the enemy for affinities. Focus a Curio for its effect. Consult the deck for remaining cards. |
+| After commitment | What happened and enough of the cause to learn from it | Scoring cards pulse in turn, a Curio flares, the hit lands and health falls. Then the table settles. |
+| Left to discovery | Outcomes, opportunities and deductions that create suspense | Whether this play will finish the fight, calculated redraw odds, future opponents, unseen offers and draw order |
+
+The last row is a design choice. Moving a spoiler into a tooltip still gives the answer away. Apply the same test to sound, vibration, button color, animation, sorting, accessibility labels and disabled states.
+
+## Let the table do the work
+
+- **Prefer the object itself.** Lift a chosen card. Leave a gap when a Curio is bought. Let a hit move the health bar. A separate selection panel, receipt or combat log needs its own reason to exist.
+- **Use timing as part of the layout.** A brief effect can borrow the center of the table, teach one relationship and disappear. Give the player time to follow the sequence. Keep the settled state quiet.
+- **Give each fact one home.** Keep a price next to its purchase and a remaining use on its action. Hide an empty inventory control when there is nothing to inspect or manage.
+- **Make ordinary actions easy to undo.** Let players change a selection freely before committing. Preserve it through sorting and inspection. Keep nearby targets still when something disappears.
+- **Use words where precision matters.** Costs, irreversible choices and unusual rules deserve plain language. A symbol that requires guessing can be more distracting than a short verb. Diegetic presentation serves comprehension.
+- **Protect access to intended information.** Support touch, keyboard and assistive technology. A hover-only explanation cannot carry an essential rule. Use shape or motion alongside color and preserve meaning with reduced motion. A shortcut can be optional. A required action must be discoverable.
+
+## How to judge an addition
+
+Start by naming the decision we want the player to make. Watch someone play without narrating the interface. Distinguish “I didn’t know I could discard” from “I wasn’t sure I should discard.” Fix the first. Protect the second.
+
+Try removing something, changing its timing or making an existing object respond before adding another element. If a new element survives, explain what the player would misunderstand without it, where it belongs, and when it goes away.
+
+Review the untouched table, a tentative selection, the moment of commitment and the settled result. Compare the same deal on desktop and phone. Check that a player can tell what they selected, what they spent and what happened. Check just as carefully that the interface hasn’t made the interesting decision for them.

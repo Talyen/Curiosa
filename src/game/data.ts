@@ -1,0 +1,342 @@
+import { ElementMeta, ElementType, Enemy, Relic } from './types';
+
+export const ELEMENTS: Record<ElementType, ElementMeta> = {
+  fire: {
+    id: 'fire',
+    name: 'Fire',
+    color: '#ff5e42',
+    ink: '#b82914',
+    bg: 'rgba(255, 94, 66, 0.16)',
+    border: 'rgba(255, 94, 66, 0.55)',
+  },
+  frost: {
+    id: 'frost',
+    name: 'Frost',
+    color: '#38bdf8',
+    ink: '#0d68a1',
+    bg: 'rgba(56, 189, 248, 0.16)',
+    border: 'rgba(56, 189, 248, 0.55)',
+  },
+  nature: {
+    id: 'nature',
+    name: 'Nature',
+    color: '#34d399',
+    ink: '#137049',
+    bg: 'rgba(52, 211, 153, 0.16)',
+    border: 'rgba(52, 211, 153, 0.55)',
+  },
+  arcane: {
+    id: 'arcane',
+    name: 'Arcane',
+    color: '#c084fc',
+    ink: '#6b27c7',
+    bg: 'rgba(192, 132, 252, 0.16)',
+    border: 'rgba(192, 132, 252, 0.55)',
+  },
+};
+
+export const ELEMENT_LIST: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
+
+export const ENCOUNTERS: Enemy[] = [
+  {
+    id: 'bog-troll',
+    name: 'Mirehide Troll',
+    isBoss: false,
+    maxHp: 120,
+    weakness: 'fire',
+    resistance: 'nature',
+    rewardGold: 6,
+  },
+  {
+    id: 'frost-sentinel',
+    name: 'Glacier Sentinel',
+    isBoss: false,
+    maxHp: 300,
+    weakness: 'arcane',
+    resistance: 'frost',
+    rewardGold: 8,
+  },
+  {
+    id: 'obsidian-wyrm',
+    name: 'Obsidian Wyrm',
+    isBoss: true,
+    maxHp: 650,
+    weakness: 'frost',
+    resistance: 'fire',
+    rewardGold: 12,
+    curseName: "Wyrm's Dread",
+    curseShort: 'Fire Dmg ½ · -1 Discard',
+  },
+];
+
+export const MAX_RELICS = 5;
+
+export const RELIC_POOL: Relic[] = [
+  {
+    id: 'ember-signet',
+    name: 'Pyre Heart',
+    rarity: 'common',
+    cost: 4,
+    icon: 'flame',
+    accent: '#ff5e42',
+    shortTag: 'Fire Only',
+    description: '{b:+8 Dmg} & {r:+2 Mult} per scoring Fire card if no Frost scores.',
+    evaluate: (ctx) => {
+      if (ctx.scoringElements.includes('frost')) return { triggered: false };
+      const count = ctx.scoringElements.filter((e) => e === 'fire').length;
+      if (count === 0) return { triggered: false };
+      return { triggered: true, addPower: count * 8, addMult: count * 2, badge: `+${count * 2}` };
+    },
+  },
+  {
+    id: 'glacial-prism',
+    name: 'Frostbite Prism',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'snowflake',
+    accent: '#38bdf8',
+    shortTag: 'Pure Frost ×2',
+    description: '{r:×2 Mult} if every scoring card is Frost.',
+    evaluate: (ctx) => {
+      if (ctx.scoringElements.length === 0) return { triggered: false };
+      if (!ctx.scoringElements.every((e) => e === 'frost')) return { triggered: false };
+      return { triggered: true, xMult: 2, badge: '×2' };
+    },
+  },
+  {
+    id: 'thornwood-idol',
+    name: 'Overgrowth Idol',
+    rarity: 'common',
+    cost: 4,
+    icon: 'leaf',
+    accent: '#34d399',
+    shortTag: '4+ Cards Nature',
+    description: '{b:+6 Dmg} & {r:+2 Mult} per Nature card when 4+ cards score.',
+    evaluate: (ctx) => {
+      if (ctx.scoringCount < 4) return { triggered: false };
+      const count = ctx.scoringElements.filter((e) => e === 'nature').length;
+      if (count === 0) return { triggered: false };
+      return { triggered: true, addPower: count * 6, addMult: count * 2, badge: `+${count * 2}` };
+    },
+  },
+  {
+    id: 'astral-astrolabe',
+    name: 'Astral Astrolabe',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'sparkles',
+    accent: '#c084fc',
+    shortTag: 'Arcane ×2.2',
+    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards and no Pairs.',
+    evaluate: (ctx) => {
+      const hasPair =
+        ctx.patternKey === 'pair' ||
+        ctx.patternKey === 'two_pair' ||
+        ctx.patternKey === 'full_house';
+      if (hasPair) return { triggered: false };
+      const count = ctx.scoringElements.filter((e) => e === 'arcane').length;
+      if (count < 2) return { triggered: false };
+      return { triggered: true, xMult: 2.2, badge: '×2.2' };
+    },
+  },
+  {
+    id: 'dragonscale-brooch',
+    name: "Archmage's Signet",
+    rarity: 'rare',
+    cost: 7,
+    icon: 'crown',
+    accent: '#f5b841',
+    shortTag: 'Archmage ×2',
+    description: '{b:+18 Dmg} & {r:×2 Mult} whenever an Archmage (A) scores.',
+    evaluate: (ctx) => {
+      if (!ctx.scoringRanks.includes(14)) return { triggered: false };
+      return { triggered: true, addPower: 18, xMult: 2, badge: '×2' };
+    },
+  },
+  {
+    id: 'sovereign-crown',
+    name: 'Royal Decree',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'shield',
+    accent: '#fbbf24',
+    shortTag: 'Court ×2',
+    description: '{r:+3 Mult} per Face card (J, Q, K, A). {r:×2 Mult} if all scoring cards are Face.',
+    evaluate: (ctx) => {
+      const count = ctx.scoringRanks.filter((v) => v >= 11).length;
+      if (count === 0) return { triggered: false };
+      const allFace = count === ctx.scoringCount;
+      return {
+        triggered: true,
+        addMult: count * 3,
+        xMult: allFace ? 2 : undefined,
+        badge: allFace ? '×2' : `+${count * 3}`,
+      };
+    },
+  },
+  {
+    id: 'twin-fang-dagger',
+    name: 'Twin Fang',
+    rarity: 'common',
+    cost: 4,
+    icon: 'swords',
+    accent: '#fb7185',
+    shortTag: 'Pair +5',
+    description: '{b:+16 Dmg} & {r:+5 Mult} when playing Pair or Two Pair.',
+    evaluate: (ctx) => {
+      if (ctx.patternKey !== 'pair' && ctx.patternKey !== 'two_pair') return { triggered: false };
+      return { triggered: true, addPower: 16, addMult: 5, badge: '+5' };
+    },
+  },
+  {
+    id: 'runic-compass',
+    name: 'Wayfarer Compass',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'compass',
+    accent: '#60a5fa',
+    shortTag: 'Straight ×2.5',
+    description: '{r:×2.5 Mult} on any Straight or Straight Flush.',
+    evaluate: (ctx) => {
+      if (ctx.patternKey !== 'straight' && ctx.patternKey !== 'straight_flush') {
+        return { triggered: false };
+      }
+      return { triggered: true, xMult: 2.5, badge: '×2.5' };
+    },
+  },
+  {
+    id: 'elemental-chalice',
+    name: 'Elemental Chalice',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'goblet',
+    accent: '#a78bfa',
+    shortTag: 'Flush ×2.5',
+    description: '{r:×2.5 Mult} on any Flush or Straight Flush.',
+    evaluate: (ctx) => {
+      if (ctx.patternKey !== 'flush' && ctx.patternKey !== 'straight_flush') {
+        return { triggered: false };
+      }
+      return { triggered: true, xMult: 2.5, badge: '×2.5' };
+    },
+  },
+  {
+    id: 'prismatic-lens',
+    name: 'Prismatic Lens',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'gem',
+    accent: '#e879f9',
+    shortTag: 'Rainbow ×3.5',
+    description: '{r:×2.2 Mult} with 3 elements, or {r:×3.5 Mult} with all 4 elements.',
+    evaluate: (ctx) => {
+      const unique = new Set(ctx.scoringElements).size;
+      if (unique < 3) return { triggered: false };
+      const x = unique >= 4 ? 3.5 : 2.2;
+      return { triggered: true, xMult: x, badge: `×${x}` };
+    },
+  },
+  {
+    id: 'alchemist-flask',
+    name: "Hoarder's Satchel",
+    rarity: 'common',
+    cost: 4,
+    icon: 'flask',
+    accent: '#4ade80',
+    shortTag: '+3 / Discard',
+    description: '{r:+3 Mult} for each unused Discard remaining this fight.',
+    evaluate: (ctx) => {
+      if (ctx.discardsLeft <= 0) return { triggered: false };
+      const mult = ctx.discardsLeft * 3;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  {
+    id: 'empty-quiver',
+    name: 'Empty Quiver',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'swords',
+    accent: '#fb923c',
+    shortTag: '0 Disc ×2.5',
+    description: '{r:×2.5 Mult} when you have 0 Discards remaining.',
+    evaluate: (ctx) => {
+      if (ctx.discardsLeft !== 0) return { triggered: false };
+      return { triggered: true, xMult: 2.5, badge: '×2.5' };
+    },
+  },
+  {
+    id: 'obsidian-hourglass',
+    name: 'Hourglass',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'hourglass',
+    accent: '#f97316',
+    shortTag: 'Final ×3.5',
+    description: '{r:×3.5 Mult} on your final Play of an encounter.',
+    evaluate: (ctx) => {
+      if (ctx.turnsLeft !== 1) return { triggered: false };
+      return { triggered: true, xMult: 3.5, badge: '×3.5' };
+    },
+  },
+  {
+    id: 'gilded-coinpurse',
+    name: 'Gilded Purse',
+    rarity: 'common',
+    cost: 5,
+    icon: 'coins',
+    accent: '#facc15',
+    shortTag: '+2 / Gold',
+    description: '{b:+2 Dmg} for every $1 Gold you currently hold.',
+    evaluate: (ctx) => {
+      if (ctx.gold <= 0) return { triggered: false };
+      const dmg = ctx.gold * 2;
+      return { triggered: true, addPower: dmg, badge: `+${dmg}` };
+    },
+  },
+  {
+    id: 'bloodstone-ring',
+    name: 'Bane Signet',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'ring',
+    accent: '#f43f5e',
+    shortTag: 'Weak ×2',
+    description: '{r:×2 Mult} whenever you strike an enemy Weakness.',
+    evaluate: (ctx) => {
+      if (!ctx.hitWeakness) return { triggered: false };
+      return { triggered: true, xMult: 2, badge: '×2' };
+    },
+  },
+  {
+    id: 'lone-wolf',
+    name: 'Lone Wolf',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'wand',
+    accent: '#38bdf8',
+    shortTag: '1-Card ×2.5',
+    description: '{b:+20 Dmg} & {r:×2.5 Mult} when playing a single card.',
+    evaluate: (ctx) => {
+      if (ctx.scoringCount !== 1 || ctx.patternKey !== 'high_card') return { triggered: false };
+      return { triggered: true, addPower: 20, xMult: 2.5, badge: '×2.5' };
+    },
+  },
+];
+
+export function computeElementalMultiplier(
+  scoringElements: ElementType[],
+  enemy: Enemy
+): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
+  const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
+  const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
+  const raw = 1 + weakHits * 0.25 - resistHits * 0.25;
+  const mult = Math.max(0.5, Math.round(raw * 100) / 100);
+  return { mult, hitWeakness: weakHits > 0, hitResistance: resistHits > 0 };
+}
+
+export function pickRandomShopRelics(ownedIds: string[], count = 3): Relic[] {
+  const available = RELIC_POOL.filter((r) => !ownedIds.includes(r.id));
+  const shuffled = [...available].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
