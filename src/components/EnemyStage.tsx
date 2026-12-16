@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { prefersReducedMotion } from '../motion';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ELEMENTS } from '../game/data';
 import { Enemy } from '../game/types';
-import { ElementSvg, EnemyCrestSvg } from './FantasyArt';
+import { ElementSvg } from './FantasyArt';
 
 interface EnemyStageProps {
   enemy: Enemy;
   currentHp: number;
+  casting: boolean;
   impactDamage: number | null;
   damageFlashKey: number;
   screenShake: boolean;
@@ -19,6 +20,7 @@ interface EnemyStageProps {
 export function EnemyStage({
   enemy,
   currentHp,
+  casting,
   impactDamage,
   damageFlashKey,
   screenShake,
@@ -37,14 +39,30 @@ export function EnemyStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [introKey]);
   useEffect(() => {
-    if (impactDamage !== null) setIntroVisible(false);
-  }, [impactDamage]);
+    if (casting) setIntroVisible(false);
+  }, [casting]);
+
+  // Ease into the centered scoring layout independently of the hit recoil.
+  const previousTop = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const top = stage.getBoundingClientRect().top;
+    const delta = (previousTop.current ?? top) - top;
+    previousTop.current = top;
+    if (!delta || prefersReducedMotion()) return;
+    const movement = stage.animate(
+      [{ translate: `0 ${delta}px` }, { translate: '0 0' }],
+      { duration: 260 * speedScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    return () => movement.cancel();
+  }, [casting, speedScale]);
 
   // Trigger recoil via Web Animations API without ever remounting the Enemy DOM
   // so the embedded HP bar smoothly glides across every hit!
   useEffect(() => {
-    if (damageFlashKey === 0 || !screenShake || !stageRef.current) return;
-    stageRef.current.animate(
+    if (impactDamage === null || prefersReducedMotion() || !screenShake || !stageRef.current) return;
+    const recoil = stageRef.current.animate(
       [
         { transform: 'translate(0, 0) scale(1)' },
         { transform: 'translate(-8px, -4px) scale(0.98)' },
@@ -57,7 +75,8 @@ export function EnemyStage({
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       }
     );
-  }, [damageFlashKey, screenShake, speedScale]);
+    return () => recoil.cancel();
+  }, [damageFlashKey, impactDamage, screenShake, speedScale]);
 
   const hpPct = Math.max(0, Math.min(100, (currentHp / enemy.maxHp) * 100));
   const weak = ELEMENTS[enemy.weakness];
@@ -82,17 +101,8 @@ export function EnemyStage({
         className={`monster-card is-full-art ${impactDamage !== null ? 'is-flashing' : ''}`}
         onClick={onInspect}
         aria-label={`Inspect ${enemy.name}`}
-        title={`Click to inspect ${enemy.name}`}
       >
-        <div
-          className="monster-full-art"
-          style={{
-            color: enemy.isBoss ? '#f5b841' : weak.color,
-            boxShadow: `inset 0 0 64px ${enemy.isBoss ? 'rgba(245, 184, 65, 0.2)' : weak.bg}`,
-          }}
-        >
-          <EnemyCrestSvg enemyId={enemy.id} size={104} />
-        </div>
+        <img className="monster-full-art" src={enemy.art} alt="" />
 
         {/* Embedded full-width HP bar flush on bottom of the frame */}
         <div
@@ -103,6 +113,7 @@ export function EnemyStage({
           aria-valuemax={enemy.maxHp}
           aria-label={`${enemy.name} health`}
         >
+          <div className="hp-trail" style={{ width: `${hpPct}%` }} />
           <div className="hud-hp-fill" style={{ width: `${hpPct}%` }} />
         </div>
       </button>
@@ -119,12 +130,6 @@ export function EnemyStage({
             <span>Resists {resist.name}</span>
           </span>
         </div>
-        {enemy.curseName && (
-          <div className="enemy-intro-curse">
-            <ShieldAlert size={12} />
-            <span><strong>{enemy.curseName}</strong> · {enemy.curseShort}</span>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -37,37 +37,11 @@ export const ELEMENTS: Record<ElementType, ElementMeta> = {
 
 export const ELEMENT_LIST: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
 
-export const ENCOUNTERS: Enemy[] = [
-  {
-    id: 'bog-troll',
-    name: 'Mirehide Troll',
-    isBoss: false,
-    maxHp: 120,
-    weakness: 'fire',
-    resistance: 'nature',
-    rewardGold: 6,
-  },
-  {
-    id: 'frost-sentinel',
-    name: 'Glacier Sentinel',
-    isBoss: false,
-    maxHp: 300,
-    weakness: 'arcane',
-    resistance: 'frost',
-    rewardGold: 8,
-  },
-  {
-    id: 'obsidian-wyrm',
-    name: 'Obsidian Wyrm',
-    isBoss: true,
-    maxHp: 650,
-    weakness: 'frost',
-    resistance: 'fire',
-    rewardGold: 12,
-    curseName: "Wyrm's Dread",
-    curseShort: 'Fire Dmg ½ · -1 Discard',
-  },
-];
+export const TURNS_PER_FIGHT = 4;
+
+export function discardsPerFight(enemy: Enemy) {
+  return enemy.isBoss ? 2 : 3;
+}
 
 export const MAX_RELICS = 5;
 

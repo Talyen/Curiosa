@@ -3,7 +3,6 @@ import { Settings, Skull, Trophy } from 'lucide-react';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage } from './components/EnemyStage';
-import { EnemyCrestSvg } from './components/FantasyArt';
 import { GuideDialog } from './components/GuideDialog';
 import { AnimSpeed, OptionsDialog } from './components/OptionsDialog';
 import {
@@ -17,10 +16,12 @@ import { RelicsDialog } from './components/RelicsDialog';
 import { ShopPanel, ShrineOffer } from './components/ShopPanel';
 import {
   ELEMENT_LIST,
-  ENCOUNTERS,
   MAX_RELICS,
+  TURNS_PER_FIGHT,
+  discardsPerFight,
   pickRandomShopRelics,
 } from './game/data';
+import { createEncounters } from './game/enemies';
 import {
   createFantasyDeck,
   evaluatePokerScore,
@@ -31,7 +32,6 @@ import {
 import { ArcanaCard, HandKind, Relic, RunPhase } from './game/types';
 
 const HAND_SIZE = 8;
-const TURNS_PER_FIGHT = 4;
 
 function sortHand(cards: ArcanaCard[], sortMode: 'rank' | 'element'): ArcanaCard[] {
   const elOrder = new Map(ELEMENT_LIST.map((e, i) => [e, i]));
@@ -85,10 +85,11 @@ export function App() {
     }
   }, [animSpeed, screenShake]);
   const [phase, setPhase] = useState<RunPhase>('playing');
+  const [encounters, setEncounters] = useState(createEncounters);
   const [encounterIndex, setEncounterIndex] = useState(0);
-  const [enemyHp, setEnemyHp] = useState(ENCOUNTERS[0].maxHp);
+  const [enemyHp, setEnemyHp] = useState(encounters[0].maxHp);
   const [turnsLeft, setTurnsLeft] = useState(TURNS_PER_FIGHT);
-  const [discardsLeft, setDiscardsLeft] = useState(3);
+  const [discardsLeft, setDiscardsLeft] = useState(discardsPerFight(encounters[0]));
   const [gold, setGold] = useState(4);
   const [relics, setRelics] = useState<Relic[]>(() => getStarterRelics());
   const [pokerLevels, setPokerLevels] = useState<Partial<Record<HandKind, number>>>({});
@@ -130,8 +131,15 @@ export function App() {
   useEffect(() => () => clearTimers(), []);
 
   const speedScale = animSpeed === 'fast' ? 0.5 : 1.0;
-  const enemy = ENCOUNTERS[encounterIndex];
+  const enemy = encounters[encounterIndex];
   const { hand, deck } = pokerCards;
+
+  useEffect(() => {
+    if (phase === 'shop') {
+      const nextArt = new Image();
+      nextArt.src = encounters[encounterIndex + 1].art;
+    }
+  }, [phase, encounters, encounterIndex]);
 
   const dealFreshHand = (currentSort: 'rank' | 'element') => {
     const fullDeck = createFantasyDeck();
@@ -142,23 +150,23 @@ export function App() {
     setSelectedIds([]);
   };
 
-  const startEncounter = (targetIdx: number, currentSort = sortMode) => {
+  const startEncounter = (targetIdx: number, lineup = encounters) => {
     clearTimers();
     setCasting(null);
     setDiscardingIds([]);
     setRelicFlare(null);
     setAnimScore(null);
 
-    const nextEnemy = ENCOUNTERS[targetIdx];
+    const nextEnemy = lineup[targetIdx];
     setEncounterIndex(targetIdx);
     setEnemyHp(nextEnemy.maxHp);
     setTurnsLeft(TURNS_PER_FIGHT);
-    setDiscardsLeft(nextEnemy.isBoss ? 2 : 3);
+    setDiscardsLeft(discardsPerFight(nextEnemy));
     setImpactDamage(null);
     setVanquished(false);
     setIntroKey((k) => k + 1);
     setPhase('playing');
-    dealFreshHand(currentSort);
+    dealFreshHand(sortMode);
   };
 
   const startNewRun = () => {
@@ -166,7 +174,9 @@ export function App() {
     setRelics(getStarterRelics());
     setGold(4);
     setPokerLevels({});
-    startEncounter(0, sortMode);
+    const lineup = createEncounters();
+    setEncounters(lineup);
+    startEncounter(0, lineup);
   };
 
   const selectedCards = useMemo(
@@ -232,7 +242,6 @@ export function App() {
       origins,
       scoringIds: scoreSnap.scoringIds,
       activeCardId: null,
-      scoredCardIds: [],
       phase: 'enter',
       burstDamage: null,
     });
@@ -254,7 +263,7 @@ export function App() {
 
     // Step 1: Pop each scoring card one-by-one
     for (const card of scoringCards) {
-      const cardPwr = getCardBasePower(card.rank, enemy, card.element);
+      const cardPwr = getCardBasePower(card.rank);
       runningPower += cardPwr;
       const snapPwr = runningPower;
       const snapMult = runningMult;
@@ -268,7 +277,6 @@ export function App() {
                   ...prev,
                   phase: 'scoring',
                   activeCardId: card.id,
-                  scoredCardIds: [...prev.scoredCardIds, card.id],
                 }
               : null
           );
@@ -380,7 +388,7 @@ export function App() {
       const nextTurns = turnsLeft - 1;
 
       if (nextHp <= 0) {
-        if (encounterIndex >= ENCOUNTERS.length - 1) {
+        if (encounterIndex >= encounters.length - 1) {
           setPhase('victory');
         } else {
           setBounty({ from: gold, reward: enemy.rewardGold, unusedPlays: nextTurns });
@@ -469,10 +477,10 @@ export function App() {
       ? {
           handName: preview.patternName,
           handLevel: preview.patternLevel,
-          power: preview.totalPower,
-          mult: preview.totalMult,
+          power: preview.basePower,
+          mult: preview.baseMult,
           elementalMult: preview.elementalMult,
-          totalDamage: preview.finalDamage,
+          totalDamage: null,
           isAnimating: false,
           pulseKey: 0,
         }
@@ -486,18 +494,15 @@ export function App() {
       style={{ '--game-speed': speedScale } as React.CSSProperties}
     >
       <main className="felt-table is-proportional">
-        <div className="table-top-strip">
-          <div />
-          <button
-            type="button"
-            className="table-options-btn"
-            onClick={() => setOptionsOpen(true)}
-            aria-label="Options"
-            title="Options"
-          >
-            <Settings size={18} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="table-options-btn"
+          onClick={() => setOptionsOpen(true)}
+          aria-label="Options"
+          title="Options"
+        >
+          <Settings size={18} />
+        </button>
 
         {phase === 'playing' && (
           <PokerTable
@@ -508,11 +513,11 @@ export function App() {
             turnsLeft={turnsLeft}
             discardsLeft={discardsLeft}
             enemy={enemy}
-            enemyHp={enemyHp}
             enemyBanner={
               <EnemyStage
                 enemy={enemy}
                 currentHp={enemyHp}
+                casting={Boolean(casting)}
                 impactDamage={impactDamage}
                 damageFlashKey={damageFlashKey}
                 screenShake={screenShake}
@@ -563,7 +568,7 @@ export function App() {
             {phase === 'defeat' ? (
               <div className="end-survivor">
                 <div className="end-survivor-card" aria-hidden="true">
-                  <EnemyCrestSvg enemyId={enemy.id} size={44} />
+                  <img className="monster-full-art" src={enemy.art} alt="" />
                   <div className="end-survivor-hp">
                     <div className="hud-hp-fill" style={{ width: `${Math.max(2, (enemyHp / enemy.maxHp) * 100)}%` }} />
                   </div>

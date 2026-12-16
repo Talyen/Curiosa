@@ -7,6 +7,24 @@
      0.1 · 0.14 · 0.2 · 0.28 · 0.4 · 0.55 · 0.7 · 0.85
    One-off colors inside art (flames, gems, elements) can
    stay literal.
+
+   Contrast rules (check with `npm run audit:color`)
+   Every text color must pass both measures on its surface:
+     WCAG 2 ratio  4.5:1 text, 3:1 large text (24px+, or 18.66px+ bold)
+     APCA Lc       60 for UI text, 45 for large or bold display numbers,
+                   75 for paragraphs. APCA models dark themes better
+                   than WCAG 2, which overrates dark-on-dark pairs.
+   - Text on a hue: on dark surfaces use the lighter text tint
+     (--chip-text, --mult-text, element names lifted toward white),
+     never the fill color itself.
+   - Text on gold: always the dark ink. White fails at every gold.
+   - Outlines that define a control: 3:1 against the felt
+     (--border-control).
+   - Resource pips must separate 3:1 from the felt.
+   - Pairs that must read as different (chips/mult, the suits) must
+     stay apart under color blindness, or carry a second cue: suits
+     always show their icon.
+   - Off-white text, never pure white on near-black (halation).
    ========================================================= */
 :root {
   /* --- Type families ---
@@ -65,12 +83,13 @@
   --hud-bg: #0c1714;
   --hud-panel: #13221e;
   --hud-inset: #08110f;
+  --border-control: rgb(var(--parchment-rgb) / 0.6);  /* 3:1 on felt: outlines that define a control */
   --border-hud: rgb(var(--parchment-rgb) / 0.1);
 
   /* --- Ink --- */
   --text-light: #f6f2e9;
   --text-light-rgb: 246 242 233;
-  --text-muted: #93a7a0;
+  --text-muted: #bbc5bd;
   --parchment-rgb: 235 224 198;
   --white-rgb: 255 255 255;
 
@@ -85,18 +104,40 @@
   --red-mult: #e64545;
   --red-mult-rgb: 230 69 69;
   --red-mult-dark: #a82727;
+  /* Text tints: chip and mult as small text on dark surfaces (APCA Lc 60+) */
+  --chip-text: #7ebbff;
+  --mult-text: #ffa090;
   --green-go: #2bb673;
   --green-go-dark: #1d8653;
 
   /* --- Color meanings ---
-     Gold   value: money, prices, rarity, bosses, the damage payoff.
-     Ivory  the player's agency: selection, the primary action, active toggles.
+     Gold   the theme accent: the one primary action per screen (Play,
+            Continue, Play Again) and value (money, prices, rarity, bosses,
+            the damage payoff). Everything else stays off gold.
+     Dark   secondary actions (Discard, Buy, Study, Reroll).
+     Ivory  selection and active toggles.
      Blue / red  chips and mult only. Buttons never borrow them.
-     Ember  a last remaining use, and hostile modifiers. */
+     Ember  the final play, and hostile modifiers. */
+  --cta-top: #f6c85a;
+  --cta: #e4ad38;
+  --cta-edge: #a87a1f;
+  --cta-ink: #1c1305;
+  --cta-muted: #c8b888;
+  --cta-muted-top: #d6c799;
+  --cta-muted-ink: #2c281f;
+  --shop-paper: #f3e5c4;
+  --shop-edge: #c4a275;
+  --shop-ink: #31221b;
+  --shop-foil: #ecd08a;
+  --shop-wine: #732f39;
+  --shop-indigo: #354572;
+  --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
+  --shop-title: clamp(var(--text-xl), 5vw, var(--text-display));
+  --pip-size: 7px;
+  --pip-gap: 5px;
+  --pip-offset: 16px;
   --ivory: #f4ecd8;
   --ivory-rgb: 244 236 216;
-  --ivory-top: #fbf6e8;
-  --ivory-edge: #b9a77c;
   --select: var(--ivory);
   --ember: #e8743b;
   --ember-rgb: 232 116 59;
@@ -109,6 +150,14 @@
   --card-paper: #f7f2e4;
   --card-paper-face: #fdf7e3;
   --card-ink: #1a2124;
+
+  --touch-target: 44px;
+  --options-size: 38px;
+  --options-icon-mobile: 16px;
+  --mobile-gutter: 14px;
+  --focus-ring: var(--gold-pale);
+  --card-lift: 28px;
+  --health-trail: var(--gold-pale);
 
   /* --- Motion --- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -175,10 +224,6 @@ button:disabled {
   border: 1px solid rgb(var(--white-rgb) / 0.1);
 }
 
-.hud-aff-chip.is-resist {
-  opacity: 0.65;
-}
-
 .hud-hp-fill {
   height: 100%;
   border-radius: var(--radius-pill);
@@ -221,30 +266,14 @@ button:disabled {
   overflow: hidden;
 }
 
-/* Top Floating Strip: Quiet Relics (left) + Options (right) */
-.table-top-strip {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+.table-options-btn {
+  align-self: flex-end;
+  flex-shrink: 0;
   z-index: 25;
-}
-
-.table-top-strip.is-centered-charms {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-}
-
-.table-options-btn {
-  justify-self: end;
-}
-
-.table-options-btn {
   display: inline-grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--options-size);
+  height: var(--options-size);
   border-radius: var(--radius-md);
   border: 1px solid rgb(var(--parchment-rgb) / 0.14);
   background: rgb(var(--felt-deep-rgb) / 0.55);
@@ -253,11 +282,13 @@ button:disabled {
     border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
 
-.table-options-btn:hover {
-  background: rgba(14, 32, 26, 0.82);
-  border-color: rgb(var(--parchment-rgb) / 0.28);
-  color: var(--text-light);
-  transform: rotate(22deg);
+@media (min-width: 651px) {
+  .table-options-btn:hover {
+    background: rgba(14, 32, 26, 0.82);
+    border-color: rgb(var(--parchment-rgb) / 0.28);
+    color: var(--text-light);
+    transform: rotate(22deg);
+  }
 }
 
 /* =========================================================
@@ -273,10 +304,10 @@ button:disabled {
 
 .enemy-impact-float {
   position: absolute;
-  top: 42%;
+  top: 48%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-family: var(--font-display);
+  font-family: var(--font-num);
   font-size: var(--text-display);
   font-weight: var(--weight-heavy);
   color: var(--gold-pale);
@@ -297,10 +328,6 @@ button:disabled {
     0 20px 44px rgba(0, 0, 0, 0.58);
 }
 
-.enemy-card-stage.is-hit {
-  animation: enemyShake 260ms var(--ease-out);
-}
-
 .monster-card {
   position: relative;
   width: 288px;
@@ -319,19 +346,22 @@ button:disabled {
     box-shadow 170ms var(--ease-out);
 }
 
-.monster-card.is-full-art:hover {
+.monster-card.is-full-art:hover:not(.is-flashing) {
   transform: scale(1.025);
   border-color: rgb(var(--parchment-rgb) / 0.45);
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.65);
 }
 
 .monster-full-art {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  background: radial-gradient(circle at 50% 45%, #162b23 0%, #08120f 100%);
-  display: grid;
-  place-items: center;
+  height: 100%;
+  object-fit: cover;
+  transition: filter 160ms var(--ease-out);
 }
+
+.monster-card.is-flashing .monster-full-art { filter: brightness(0.4) }
 
 .inspect-enemy-title {
   display: inline-flex;
@@ -343,21 +373,13 @@ button:disabled {
   color: var(--gold);
 }
 
-.inspect-hero {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.inspect-crest-box {
-  width: 72px;
-  height: 72px;
+.inspect-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 38dvh;
+  object-fit: contain;
   border-radius: var(--card-radius);
-  background: var(--hud-inset);
-  border: 1px solid var(--border-hud);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
 }
 
 .inspect-status-col {
@@ -378,9 +400,8 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.75rem 0;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--border-hud);
-  border-bottom: 1px solid var(--border-hud);
 }
 
 .inspect-aff-row {
@@ -404,7 +425,9 @@ button:disabled {
 }
 
 .monster-embedded-hp {
-  position: relative;
+  position: absolute;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 12px;
   background: rgba(0, 0, 0, 0.68);
@@ -412,7 +435,16 @@ button:disabled {
   overflow: hidden;
 }
 
+.hp-trail {
+  position: absolute;
+  inset: 0;
+  background: var(--health-trail);
+  transition: width calc(360ms * var(--game-speed)) var(--ease-out) calc(210ms * var(--game-speed));
+}
+
 .monster-embedded-hp .hud-hp-fill {
+  position: relative;
+  transition-duration: calc(180ms * var(--game-speed));
   border-radius: 0;
 }
 
@@ -425,14 +457,14 @@ button:disabled {
   overflow: hidden;
 }
 
-.enemy-stage-curse {
+.inspect-boss-rule {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   align-self: flex-start;
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  color: #ffb8a8;
+  color: var(--ember-text);
   background: rgb(var(--red-mult-rgb) / 0.16);
   border: 1px solid rgb(var(--red-mult-rgb) / 0.35);
   border-radius: var(--radius-sm);
@@ -622,11 +654,11 @@ button:disabled {
 }
 
 .eq-el-chip.is-weak {
-  color: #34d399;
+  color: var(--ivory);
 }
 
 .eq-el-chip.is-resist {
-  color: #f59e0b;
+  color: var(--ember-text);
 }
 
 .eq-total-num {
@@ -634,27 +666,6 @@ button:disabled {
   font-weight: var(--weight-bold);
   color: var(--gold);
   font-family: var(--font-num);
-}
-
-.btn-count-pip {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  /* Plus Jakarta's numerals sit ~0.75px below the line box's center. */
-  padding-bottom: 1px;
-  /* The button's drop shadow made digits read low and heavy inside the counter. */
-  text-shadow: none;
-  font-family: var(--font-num);
-  background: color-mix(in srgb, currentColor 14%, transparent);
-}
-
-.btn-count-pip.is-warn {
 }
 
 .stage-cards-wrap {
@@ -709,8 +720,7 @@ button:disabled {
 
 .eq-el-chip.is-el-pop {
   animation: elChipPop 300ms var(--ease-bounce);
-  background: rgba(52, 211, 153, 0.25);
-  box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .spell-equation.is-casting.is-exiting {
@@ -811,13 +821,13 @@ button:disabled {
 }
 
 .p-card.is-selected {
-  transform: translateY(calc(var(--fan-y, 0px) - 28px)) rotate(0deg) scale(1.03);
+  transform: translateY(calc(-1 * var(--card-lift)));
   z-index: 15;
   box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select), 0 22px 34px rgba(0, 0, 0, 0.6);
 }
 
 .p-card.is-selected:hover:not(:disabled) {
-  transform: translateY(calc(var(--fan-y, 0px) - 28px)) rotate(0deg) scale(1.06);
+  transform: translateY(calc(-1 * var(--card-lift))) scale(1.02);
   z-index: 22;
   box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px #fffaf0, 0 24px 36px rgba(0, 0, 0, 0.62);
 }
@@ -907,40 +917,24 @@ button:disabled {
 
 .card-pop-badge {
   position: absolute;
-  top: -22px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--blue-chip);
-  color: #fff;
+  top: 7%;
+  right: 8%;
+  background: var(--blue-chip-dark);
+  color: var(--text-light);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   padding: 0.16rem 0.5rem;
   border-radius: var(--radius-sm);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   font-variant-numeric: tabular-nums;
-  animation: chipRiseFade calc(620ms * var(--game-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: chipArrive calc(135ms * var(--game-speed)) var(--ease-out);
   z-index: 30;
   pointer-events: none;
   font-family: var(--font-num);
 }
 
-@keyframes chipRiseFade {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 8px) scale(0.75);
-  }
-  22% {
-    opacity: 1;
-    transform: translate(-50%, -6px) scale(1.08);
-  }
-  70% {
-    opacity: 1;
-    transform: translate(-50%, -14px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -26px) scale(0.94);
-  }
+@keyframes chipArrive {
+  from { opacity: 0; transform: translateY(4px) scale(0.8) }
 }
 
 /* Action Dock + Physical Deck Stack */
@@ -993,7 +987,7 @@ button:disabled {
 }
 
 .relic-art-card:hover,
-.relic-art-card:focus-visible {
+:root[data-keyboard] .relic-art-card:focus-visible {
   transform: scale(1.08) rotate(0deg) !important;
   outline: none;
   z-index: 40;
@@ -1096,10 +1090,8 @@ button:disabled {
 }
 
 .felt-table.is-proportional .dock-buttons {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.75rem;
 }
 
@@ -1251,15 +1243,6 @@ button:disabled {
   background: rgba(0, 0, 0, 0.2);
 }
 
-/* Bottom-Right Compact Charm Medallions */
-
-.dock-buttons {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-}
-
 .arcade-btn {
   display: inline-flex;
   align-items: center;
@@ -1286,34 +1269,94 @@ button:disabled {
   transform: translateY(2px);
 }
 
-.arcade-btn.is-play {
-  background: linear-gradient(180deg, var(--ivory-top) 0%, var(--ivory) 100%);
-  color: var(--card-ink);
-  text-shadow: none;
-  box-shadow: inset 0 0 0 1px rgba(58, 49, 34, 0.14), 0 3px 0 var(--ivory-edge), 0 8px 18px rgba(0, 0, 0, 0.35);
+.dock-action {
+  position: relative;
+  display: grid;
+  justify-items: stretch;
 }
 
-.arcade-btn.is-discard {
+/* Reserve the border in both states so selecting a card never moves the dock. */
+.dock-buttons .arcade-btn {
+  border: 1px solid transparent;
+}
+
+.action-pips,
+.action-number {
+  justify-self: center;
+  position: absolute;
+  top: calc(100% + var(--pip-offset) - var(--pip-size) / 2);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.action-number {
+  font: var(--weight-bold) var(--text-sm)/1 var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ivory);
+}
+
+.is-play + .action-number.is-final {
+  color: var(--ember-text);
+  text-shadow: 0 0 6px rgb(var(--ember-rgb) / 0.55);
+}
+
+.action-pips {
+  display: flex;
+  gap: var(--pip-gap);
+}
+
+.action-pips > span {
+  width: var(--pip-size);
+  height: var(--pip-size);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1.25px rgb(var(--parchment-rgb) / 0.4);
+}
+
+/* Leave the ring on the felt as the fill recedes. */
+.action-pips > span::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--parchment-rgb) / 0.85);
+}
+
+.action-pips > span:not(.is-filled)::before {
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-pips > span::before,
+  .action-pips > span:not(.is-filled)::before {
+    transition-property: none;
+  }
+}
+
+.is-play + .action-pips.is-final > .is-filled::before {
+  background: var(--ember);
+  box-shadow: 0 0 6px rgb(var(--ember-rgb) / 0.55);
+}
+
+.arcade-btn.is-play,
+.arcade-btn.is-next {
+  background: linear-gradient(180deg, var(--cta-top) 0%, var(--cta) 100%);
+  color: var(--cta-ink);
+  text-shadow: none;
+  box-shadow: 0 4px 0 var(--cta-edge), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.arcade-btn.is-discard, .arcade-btn.shop-action-btn {
   background: rgb(var(--felt-deep-rgb) / 0.78);
   color: var(--text-light);
   text-shadow: none;
-  border: 1px solid rgb(var(--parchment-rgb) / 0.28);
+  border: 1px solid var(--border-control);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 8px 16px rgba(0, 0, 0, 0.3);
 }
 
-.arcade-btn.is-next {
-  background: linear-gradient(180deg, var(--ivory-top) 0%, var(--ivory) 100%);
-  color: var(--card-ink);
-  text-shadow: none;
-  box-shadow: inset 0 0 0 1px rgba(58, 49, 34, 0.14), 0 3px 0 var(--ivory-edge), 0 8px 18px rgba(0, 0, 0, 0.35);
-}
-
-.arcade-btn.is-reroll {
-  background: linear-gradient(180deg, var(--gold) 0%, #d99316 100%);
-  color: #16120a;
-  text-shadow: none;
-  box-shadow: 0 5px 0 #9c6509, 0 10px 20px rgba(0, 0, 0, 0.35);
-}
+.arcade-btn.is-discard { box-shadow: 0 4px 0 rgb(var(--felt-deep-rgb) / 0.9), 0 8px 16px rgb(var(--felt-deep-rgb) / 0.4) }
+.sort-toggle { display: none }
 
 .sort-segmented {
   display: inline-flex;
@@ -1341,178 +1384,6 @@ button:disabled {
 .sort-seg-btn.is-active {
   background: rgb(var(--parchment-rgb) / 0.14);
   color: var(--text-light);
-}
-
-/* Physical Deck Stack */
-
-/* =========================================================
-   Tactile Sanctum Shop Table
-   ========================================================= */
-
-.shop-heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-name);
-}
-
-/* =========================================================
-   Redesigned Card-First Sanctum Shop (Directly on the Felt)
-   ========================================================= */
-.shop-felt {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  max-width: 960px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 0.5rem 0 0.25rem;
-  gap: 1.25rem;
-}
-
-.shop-heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-name);
-  color: var(--text-light);
-}
-
-.shop-card-spread {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2.25rem;
-}
-
-.shop-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.shop-group-label {
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: var(--weight-regular);
-  letter-spacing: var(--tracking-name);
-  color: rgb(var(--parchment-rgb) / 0.85);
-  font-style: italic;
-}
-
-.shop-cards-row {
-  display: flex;
-  align-items: stretch;
-  gap: 1.15rem;
-}
-
-.shop-spread-divider {
-  width: 1px;
-  height: 190px;
-  background: linear-gradient(180deg, transparent, rgb(var(--parchment-rgb) / 0.14), transparent);
-}
-
-.shop-card-slot {
-  width: 124px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
-  text-align: center;
-}
-
-.relic-art-card.is-shop-card {
-  width: 112px;
-  aspect-ratio: 3 / 4;
-  cursor: default;
-}
-
-.relic-art-card.is-shop-card:hover {
-  transform: translateY(-4px) scale(1.03) !important;
-}
-
-.relic-art-card.is-shrine-card {
-  border-color: rgba(192, 132, 252, 0.52);
-  background: linear-gradient(165deg, #271e38 0%, #110d1b 100%);
-}
-
-.relic-art-card.is-sold {
-  opacity: 0.4;
-}
-
-.relic-art-frame.is-shrine-art {
-  color: #c084fc;
-}
-
-.shop-price-pill {
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.14rem 0.55rem;
-  border-radius: var(--radius-sm);
-  background: var(--gold);
-  color: #141008;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
-  z-index: 5;
-  font-family: var(--font-num);
-}
-
-.shop-action-btn {
-  width: 100%;
-  border-radius: var(--radius-md);
-  padding: 0.5rem 0.65rem;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  transition: transform 140ms var(--ease-out), filter 140ms var(--ease-out);
-  background: rgb(var(--felt-deep-rgb) / 0.78);
-  color: var(--text-light);
-  text-shadow: none;
-  border: 1px solid rgb(var(--parchment-rgb) / 0.28);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
-}
-
-.shop-action-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  border-color: rgb(var(--ivory-rgb) / 0.6);
-}
-
-.shop-action-btn:disabled {
-  opacity: 1;
-  background: rgb(var(--felt-deep-rgb) / 0.72);
-  color: rgba(166, 187, 177, 0.45);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
-  border: 1px solid transparent;
-}
-
-.shop-empty-note {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  padding: 2rem 1rem;
-}
-
-.shop-dock {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 1rem;
-}
-
-.shop-dock-left {
-  justify-self: start;
-}
-
-.shop-dock-right {
-  justify-self: end;
 }
 
 @keyframes impactFloat {
@@ -1580,14 +1451,14 @@ button:disabled {
   perspective: 1100px;
   min-height: 136px;
   transform: translateY(0) scale(1);
-  transition: transform calc(460ms * var(--game-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity calc(220ms * var(--game-speed)) var(--ease-out), transform calc(320ms * var(--game-speed)) var(--ease-out);
   will-change: transform;
 }
 
 .fan-stage.is-tucked {
-  transform: translateY(235px) scale(0.95);
-  transition: transform calc(420ms * var(--game-speed, 1)) cubic-bezier(0.32, 0.72, 0, 1)
-    calc(70ms * var(--game-speed, 1));
+  opacity: 0;
+  transform: translateY(20%) scale(0.96);
+  transition-duration: calc(155ms * var(--game-speed));
   pointer-events: none;
 }
 
@@ -1618,40 +1489,9 @@ button:disabled {
 }
 
 .relic-art-card.is-fan-relic:hover,
-.relic-art-card.is-fan-relic:focus-visible {
+:root[data-keyboard] .relic-art-card.is-fan-relic:focus-visible {
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(1.07) !important;
   z-index: 40;
-}
-
-/* Refined Sanctum Shop Header & Dock */
-.shop-header-centered {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
-  padding-top: 0.25rem;
-}
-
-.shop-gold-pill-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.32rem 0.85rem;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--felt-deep-rgb) / 0.72);
-  border: 1px solid rgb(var(--gold-rgb) / 0.4);
-  color: var(--gold);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-num);
-}
-
-.shop-dock-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
 }
 
 @keyframes fanFlipIn {
@@ -1683,21 +1523,6 @@ button:disabled {
 .tt-red {
   color: #ff6e7f;
   font-weight: var(--weight-semibold);
-}
-
-.spell-equation.is-casting.heat-hot {
-  border-color: rgba(255, 176, 56, 0.65);
-  box-shadow:
-    0 0 28px rgba(255, 152, 48, 0.45),
-    0 12px 28px rgba(0, 0, 0, 0.48);
-}
-
-.spell-equation.is-casting.heat-lethal {
-  border-color: rgba(255, 126, 54, 0.9);
-  box-shadow:
-    0 0 24px rgba(255, 92, 36, 0.72),
-    0 -6px 36px rgb(var(--gold-rgb) / 0.55),
-    0 12px 30px rgba(0, 0, 0, 0.55);
 }
 
 /* Smart Viewport-Clamped Auto-Flipping Tooltips */
@@ -1977,7 +1802,7 @@ dialog.guide-dialog::backdrop {
 }
 
 .val-power {
-  color: #55a6ff;
+  color: var(--chip-text);
 }
 
 .val-x {
@@ -1985,7 +1810,7 @@ dialog.guide-dialog::backdrop {
 }
 
 .val-mult {
-  color: #ff6b6b;
+  color: var(--mult-text);
 }
 
 /* Options & Deck Dialog Controls */
@@ -2237,48 +2062,118 @@ dialog.guide-dialog::backdrop {
 
 /* Keep a drag inside the hand and leave purchased offers in place. */
 .card-fan .p-card { touch-action:none; user-select:none }
-.shop-card-slot.vacant { visibility:hidden }
+:root:not([data-keyboard]) :focus { outline: none }
+
+:root[data-keyboard] button:focus-visible,
+:root[data-keyboard] .relic-art-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:root[data-keyboard] .card-fan .p-card:focus-visible {
+  z-index: 24;
+  outline-offset: -4px;
+  outline-color: var(--card-ink);
+}
+
+@media (pointer: coarse), (max-width: 650px) {
+  .opt-seg-btn, .icon-close-btn {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+  .guide-header { padding-block: 0.55rem }
+  .option-row { padding-block: 0 }
+}
+
 .guide-table { flex-shrink:0 }
 @media (max-height:760px) {
   .battle-center { padding-top:4px }
   .felt-table.is-proportional .monster-card { width:232px }
-  .monster-full-art svg { width:78px }
   .spell-stage { top:225px }
 }
 @media (max-width:960px), (max-height:690px) {
   html,body { overflow:auto; height:auto }
   .game-viewport { height:auto; min-height:100dvh; overflow:visible }
-  .felt-table { padding:12px 14px 22px }
+  .felt-table { padding:12px var(--mobile-gutter) 22px }
   .battle-center { flex:auto; min-height:265px }
-  .shop-card-spread { flex-wrap:wrap; padding-block:20px }
-  .shop-spread-divider { display:none }
 }
 @media (max-width:820px) {
-  .felt-table.is-proportional .action-dock,.shop-dock { grid-template-columns:1fr auto; gap:12px }
-  .dock-buttons,.shop-dock-center { grid-area:1/1/2/-1 }
-  .shop-dock-right { grid-column:2 }
+  .felt-table.is-proportional .action-dock { grid-template-columns:1fr auto; gap:12px }
+  .dock-buttons { grid-area:1/1/2/-1 }
+  .dock-buttons { margin-bottom: var(--pip-offset) }
+
   .felt-table.is-proportional .p-card { width:11.9vw; margin:0 -2px }
   .felt-table.is-proportional .card-fan,.fan-stage { min-height:0 }
   .card-fan { padding:0 }
-  .shop-card-slot { width:min(29vw,150px) }
-  .shop-cards-row { gap:8px }
 }
 @media (max-width:650px) {
-  .battle-center { padding-top:12px; min-height:282px }
-  .felt-table.is-proportional .monster-card { width:238px }
-  .monster-full-art svg { width:76px }
-  .spell-stage { top:245px }
-  .stage-cards { gap:3px }
+  /* Align Options with the action buttons, above the pip baseline. */
+  .felt-table:has(.felt-arena) .table-options-btn { bottom: 31px }
+  .felt-table { padding-top: calc(12px + var(--options-size)) }
+  .table-options-btn {
+    position: absolute;
+    right: var(--mobile-gutter);
+    bottom: 17px;
+    z-index: 31;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    background: transparent;
+    border-color: transparent;
+    color: rgb(var(--parchment-rgb) / 0.6);
+    transform: none;
+  }
+  .table-options-btn svg { width: var(--options-icon-mobile); height: var(--options-icon-mobile) }
+  .table-options-btn:active, :root[data-keyboard] .table-options-btn:focus-visible {
+    color: var(--ivory);
+  }
+  .felt-table:has(.felt-arena) { padding-top: 12px }
+  .battle-center {
+    justify-content: center;
+    padding: 0 0 36px;
+    min-height: 282px;
+  }
+  .felt-table.is-proportional .monster-card { width: min(88vw, 44dvh, 392px) }
+
+  /* The tucked hand leaves the space above the dock available for scoring. */
+  .felt-arena:has(.stage-cards-wrap) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .felt-arena:has(.stage-cards-wrap) > .hand-section {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
+  .battle-center:has(.stage-cards-wrap) {
+    grid-area: 1 / 1;
+    padding-bottom: calc(var(--touch-target) + 20px);
+    gap: 40px;
+  }
+  .spell-stage { position: static; transform: none }
+  .spell-stage:empty { display: none }
+  .stage-cards { gap:5px }
   .felt-table.is-proportional .p-card,.felt-table.is-proportional .relic-art-card.is-fan-relic { width:min(20vw,92px); margin:0 }
-  .card-fan:not(.relic-hand-fan) { display:grid; grid-template-columns:repeat(4,auto); gap:8px }
+  .card-fan:not(.relic-hand-fan) { display:grid; grid-template-columns:repeat(4,auto); gap:14px 10px }
   .card-fan .p-card { --fan-rot:0deg!important; --fan-y:0px!important }
-  .card-fan .p-card.is-selected,.card-fan .p-card.is-selected:hover:not(:disabled) { transform:translateY(-4px) }
-  .felt-table.is-proportional .stage-cards .p-card { width:18vw }
+  .card-fan { --card-lift: 5px }
+  .card-fan .p-card:hover:not(:disabled):not(.is-selected) { transform: none }
+  .card-fan .p-card.is-selected {
+    box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4px var(--select), 0 7px 10px var(--felt-edge);
+  }
+
+  .card-pop-badge { right: 6%; padding: 0.1rem 0.25rem; font-size: var(--text-xs) }
+  .stage-cards .p-card { padding: 3px }
+  .stage-cards .p-card-inner { padding: 2px }
+  .stage-cards .p-card-rank { font-size: var(--text-base) }
+  .stage-cards .p-card-face-name { display: none }
+  .stage-cards .p-card-art svg { width: min(7vw, 30px); height: min(7vw, 30px) }
+  .stage-cards .p-card.is-popping { transform: translateY(-12px) scale(1.04) }
+  .spell-equation { padding: 0.5rem }
+  .spell-math { gap: 0.3rem }
+  .eq-well { min-width: 2.5rem; padding: 0 0.4rem }
+  .felt-table.is-proportional .stage-cards .p-card { width: min(17vw, 90px) }
   .p-card-art svg { width:32px; height:32px }
   .p-card-face-name { font-size:var(--card-label-compact) }
   .felt-table.is-proportional .hand-section { gap:14px }
-  .shop-dock-center .arcade-btn { padding:12px; font-size:var(--text-sm) }
-  .shop-card-slot { width: min(29vw,130px) }
   .guide-row { padding:7px; flex-wrap:wrap }
   .guide-body { padding:10px }
   .face-chip { padding:4px; font-size:var(--text-xs) }
@@ -2288,17 +2183,48 @@ dialog.guide-dialog::backdrop {
 }
 @media (max-width:370px) {
   .p-card-inner { padding:3px }
-  .felt-table.is-proportional .shop-card-slot .relic-art-card { width:28vw }
-  .shop-dock-center .arcade-btn { padding:10px 6px }
-  .dock-buttons .arcade-btn { padding:12px 17px }
+
+  .dock-buttons .arcade-btn { font-size:var(--text-sm) }
 }
 @media (max-width:820px) {
   .felt-table.is-proportional .dock-left { grid-column:1 / -1; justify-self:center }
   .felt-table.is-proportional .hand-name-whisper { margin-bottom:8px }
-  .shop-dock-right { grid-column:1 / -1; justify-self:center }
-  .shop-dock-left,.dock-right:empty { display:none !important }
+  .felt-table.is-proportional .dock-right:empty { display:none }
 }
 @media (max-width:650px) {
+  .felt-table.is-proportional .action-dock {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0;
+    margin: 6px 0 8px;
+  }
+  .felt-table.is-proportional .dock-left {
+    grid-area: 1 / 1;
+    justify-self: start;
+    transform: none;
+  }
+  .sort-segmented { padding: 0; border: none; background: transparent }
+  .sort-seg-btn { display: none }
+  .sort-toggle {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .sort-toggle:active { color: var(--ivory) }
+
+  .felt-table.is-proportional .dock-buttons {
+    grid-area: 1 / 2;
+    margin: 0;
+    width: min(212px, 100vw - 2 * (var(--mobile-gutter) + var(--touch-target) + 8px));
+    gap: 8px;
+  }
+  .dock-buttons .arcade-btn { padding-inline: 0; min-height: var(--touch-target) }
+
   .felt-table.is-proportional .relic-hand-fan .relic-art-card { width:17vw }
   .relic-hand-fan { gap:4px }
   .relic-hand-fan .relic-art-name { font-size:var(--card-label-compact) }
@@ -2306,6 +2232,7 @@ dialog.guide-dialog::backdrop {
 }
 @media (max-width:370px) {
   .p-card-face-name { display:none }
+  .card-fan .p-card-art svg { width: 26px; height: 26px }
 }
 
 /* ---- Round 3 playtest changes ---- */
@@ -2320,26 +2247,17 @@ dialog.guide-dialog::backdrop {
   80% { translate: 3px 0 }
 }
 
-/* 2. The final play reads as a warning, not a greyed-out count. */
-.btn-count-pip.is-warn {
-  background: var(--ember);
-  color: #1a0f08;
-  box-shadow: 0 0 0 2px rgb(var(--ember-rgb) / 0.3);
-}
-.arcade-btn:disabled .btn-count-pip.is-warn {
-  background: rgb(var(--ember-rgb) / 0.7) }
-
 /* 3. Defeat shows who was left standing and how close it was. */
 .end-survivor { display: flex; flex-direction: column; align-items: center; gap: 0.7rem }
 .end-survivor-card {
+  position: relative;
   width: 150px; aspect-ratio: 4 / 3; border-radius: var(--radius-lg); overflow: hidden;
   display: flex; flex-direction: column; justify-content: flex-end;
   background: linear-gradient(165deg, #212e29 0%, #0d1613 100%);
   border: 2px solid rgb(var(--parchment-rgb) / 0.28); color: #ff6b50;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
 }
-.end-survivor-card svg { margin: auto }
-.end-survivor-hp { height: 8px; background: rgba(0, 0, 0, 0.55) }
+.end-survivor-hp { position: relative; height: 8px; background: rgba(0, 0, 0, 0.55) }
 .end-survivor-hp .hud-hp-fill { height: 100% }
 
 /* 4. Each opponent introduces itself once, then the table settles. */
@@ -2350,6 +2268,7 @@ dialog.guide-dialog::backdrop {
   opacity: 0; transform: translate(-50%, -6px);
   transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
 }
+.enemy-intro:not(.is-visible) { transition-duration: 150ms }
 .enemy-intro.is-visible { opacity: 1; transform: translate(-50%, 0) }
 .enemy-intro-name {
   font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-md);
@@ -2361,22 +2280,7 @@ dialog.guide-dialog::backdrop {
   padding: 0.2rem 0.55rem; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: var(--weight-medium);
   background: rgb(var(--felt-deep-rgb) / 0.7); border: 1px solid rgb(var(--parchment-rgb) / 0.14);
 }
-.enemy-intro-chip.is-resist { opacity: 0.8 }
-.enemy-intro-curse {
-  display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); background: rgba(40, 24, 4, 0.72);
-  padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); color: var(--ember-text); border: 1px solid rgb(var(--ember-rgb) / 0.45);
-}
-
-/* 5. The bounty arrives as coins with a short note on where they came from. */
-.shop-header-centered { position: relative }
-.shop-bounty-ledger {
-  display: flex; gap: 0.8rem; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--gold-pale);
-  opacity: 0; transform: translateY(-4px);
-  transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
-  min-height: 1.2em;
-}
-.shop-bounty-ledger.is-visible { opacity: 1; transform: translateY(0) }
-
+.enemy-intro-chip > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 /* 6. Reroll is a side bet; Continue stays the primary way forward. */
 .arcade-btn.is-reroll {
   background: rgb(var(--felt-deep-rgb) / 0.78);
@@ -2387,11 +2291,15 @@ dialog.guide-dialog::backdrop {
 
 .arcade-btn:disabled {
   opacity: 1;
-  background: rgb(var(--felt-deep-rgb) / 0.72) !important;
+  background: rgb(var(--felt-deep-rgb) / 0.72);
   color: rgba(166, 187, 177, 0.45);
   text-shadow: none;
   box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.1), 0 3px 0 rgba(0, 0, 0, 0.35) !important;
   border: 1px solid transparent;
+}
+.arcade-btn.is-play:disabled {
+  background: linear-gradient(var(--cta-muted-top), var(--cta-muted));
+  color: var(--cta-muted-ink);
 }
 .arcade-btn.is-reroll:disabled { color: rgb(var(--gold-rgb) / 0.4); border-color: rgb(var(--gold-rgb) / 0.14) }
 
@@ -2419,4 +2327,26 @@ dialog.guide-dialog::backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .enemy-card-stage.is-vanquished .monster-card { filter: grayscale(1) brightness(0.45); opacity: 0.35 }
+}
+
+/* Element names as small text on dark: lift the element hue toward white
+   (the icon keeps the saturated hue). */
+.hud-aff-chip > span {
+  color: color-mix(in srgb, currentColor 60%, white);
+}
+
+
+@media (max-width:650px) and (max-height:760px) {
+  .battle-center { min-height: 242px }
+  .enemy-intro { top: calc(100% + 8px); gap: 0.25rem }
+
+  .stage-cards { gap: 4px }
+  .felt-table.is-proportional .hand-section { gap: 10px }
+  .felt-table.is-proportional .card-fan .p-card { width: min(20vw, 10.4dvh) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enemy-impact-float { animation: none }
+  .monster-embedded-hp .hp-trail { transition: none }
+  .stage-cards-wrap.phase-sweep .p-card { animation: none; opacity: 0 }
 }

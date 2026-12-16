@@ -37,8 +37,7 @@ export interface Enemy {
   weakness: ElementType;
   resistance: ElementType;
   rewardGold: number;
-  curseName?: string;
-  curseShort?: string;
+  art: string;
 }
 
 export interface ScoringContext {

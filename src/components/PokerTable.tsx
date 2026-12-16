@@ -1,5 +1,7 @@
+import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ELEMENTS } from '../game/data';
+import { ArrowDown10, Backpack, Shapes } from 'lucide-react';
+import { ELEMENTS, TURNS_PER_FIGHT, discardsPerFight } from '../game/data';
 import { getCardBasePower, getRankFull, getRankShort } from '../game/pokerEngine';
 import { ArcanaCard, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
@@ -36,7 +38,6 @@ export interface CastingState {
   origins: Record<string, CardOriginRect>;
   scoringIds: string[];
   activeCardId: string | null;
-  scoredCardIds: string[];
   phase: 'enter' | 'scoring' | 'elemental' | 'strike' | 'sweep';
   burstDamage: number | null;
 }
@@ -47,7 +48,8 @@ function useRollingValue(target: number, duration = 220): number {
 
   useEffect(() => {
     const startVal = fromRef.current;
-    if (startVal === target) {
+    if (startVal === target || prefersReducedMotion()) {
+      fromRef.current = target;
       setDisplay(target);
       return;
     }
@@ -87,7 +89,6 @@ interface PokerTableProps {
   turnsLeft: number;
   discardsLeft: number;
   enemy: Enemy;
-  enemyHp: number;
   enemyBanner: ReactNode;
   relicFlare: RelicFlare | null;
   scoreDisplay: LiveScoreDisplay | null;
@@ -190,6 +191,19 @@ function PlayingCard({
   );
 }
 
+function ActionCount({ remaining, total }: { remaining: number; total: number }) {
+  const numeric = total >= 6;
+  const format = numeric ? 'action-number' : 'action-pips';
+
+  return (
+    <span className={remaining === 1 ? format + ' is-final' : format} aria-hidden="true">
+      {numeric ? remaining : Array.from({ length: total }, (_, i) => (
+        <span key={i} className={i < remaining ? 'is-filled' : undefined} />
+      ))}
+    </span>
+  );
+}
+
 export function PokerTable({
   hand,
   relics,
@@ -198,7 +212,6 @@ export function PokerTable({
   turnsLeft,
   discardsLeft,
   enemy,
-  enemyHp,
   enemyBanner,
   relicFlare,
   scoreDisplay,
@@ -213,6 +226,19 @@ export function PokerTable({
   onSetSortMode,
 }: PokerTableProps) {
   const [handView, setHandView] = useState<'cards' | 'relics'>('cards');
+  const nextView = handView === 'relics' ? 'rank'
+    : sortMode === 'rank' ? 'element'
+    : relics.length ? 'relics' : 'rank';
+  const viewAction = nextView === 'relics' ? 'View Curios'
+    : nextView === 'element' ? 'Sort by suit' : 'Sort by rank';
+  const cycleHandView = () => {
+    if (nextView === 'relics') {
+      setHandView('relics');
+    } else {
+      setHandView('cards');
+      onSetSortMode(nextView);
+    }
+  };
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
   // A hand holds five cards at most. Shake the sixth instead of ignoring it.
@@ -230,13 +256,15 @@ export function PokerTable({
   const sweep = useRef<{
     pointer: number;
     start: string;
+    x: number;
+    y: number;
     selecting: boolean;
     visited: Set<string>;
   } | null>(null);
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if (isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+      if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
           document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') {
         if (handView === 'relics') setHandView('cards');
@@ -260,6 +288,7 @@ export function PokerTable({
   const prevMultRef = useRef<number>(scoreDisplay?.mult ?? 0);
 
   useEffect(() => {
+    if (prefersReducedMotion()) return;
     const p = scoreDisplay?.power ?? 0;
     const m = scoreDisplay?.mult ?? 0;
     const pulseDur = Math.round(220 * speedScale);
@@ -294,30 +323,18 @@ export function PokerTable({
   }
 
   // Live running damage total during calculation
+  const showElement = casting?.phase === 'elemental' || casting?.phase === 'strike' || casting?.phase === 'sweep';
   const liveTotalTarget = scoreDisplay
     ? Math.max(
         1,
         Math.round(
           scoreDisplay.power *
             scoreDisplay.mult *
-            (casting?.phase === 'elemental' || casting?.phase === 'strike'
-              ? scoreDisplay.elementalMult
-              : 1)
+            (showElement ? scoreDisplay.elementalMult : 1)
         )
       )
     : 0;
-  const rolledTotal = useRollingValue(liveTotalTarget, Math.round(240 * speedScale));
-
-  // Heat tier relative to remaining enemy HP: 50%+ = 'hot', 100%+ = 'lethal'
-  const activeDamage = casting
-    ? casting.burstDamage ?? (scoreDisplay ? scoreDisplay.power * scoreDisplay.mult * scoreDisplay.elementalMult : 0)
-    : 0;
-  const heatTier: 'normal' | 'hot' | 'lethal' =
-    enemyHp > 0 && activeDamage >= enemyHp
-      ? 'lethal'
-      : enemyHp > 0 && activeDamage >= enemyHp * 0.5
-        ? 'hot'
-        : 'normal';
+  const rolledTotal = useRollingValue(casting?.burstDamage ?? liveTotalTarget, Math.round(240 * speedScale));
 
   // Automatically flip back to cards if casting starts
   useEffect(() => {
@@ -339,7 +356,7 @@ export function PokerTable({
     const justFinishedCast = wasCastingRef.current && !casting;
     wasCastingRef.current = Boolean(casting);
 
-    if (handView !== 'cards') return;
+    if (handView !== 'cards' || prefersReducedMotion()) return;
 
     const handKey = hand.map((c) => c.id).join(',');
 
@@ -365,17 +382,14 @@ export function PokerTable({
     const nextRects = new Map<string, { left: number; top: number }>();
     let newCardIdx = 0;
 
-    hand.forEach((card, idx) => {
+    hand.forEach((card) => {
       const el = handNodeMap.current.get(card.id);
       if (!el) return;
       const rect = el.getBoundingClientRect();
       nextRects.set(card.id, { left: rect.left, top: rect.top });
 
       const prev = prevHandRects.current.get(card.id);
-      const center = (hand.length - 1) / 2;
-      const offset = idx - center;
-      const targetRot = offset * 1.45;
-      const targetY = Math.abs(offset) * Math.abs(offset) * 1.1;
+      // Animate relative to the live CSS pose, including flat phone rows and lifted selections.
 
       if (prev) {
         const dx = prev.left - rect.left;
@@ -384,10 +398,10 @@ export function PokerTable({
           el.animate(
             [
               {
-                transform: `translate(${dx}px, ${dy + targetY}px) rotate(${targetRot}deg)`,
+                translate: `${dx}px ${dy}px`,
               },
               {
-                transform: `translate(0px, ${targetY}px) rotate(${targetRot}deg)`,
+                translate: '0px 0px',
               },
             ],
             {
@@ -403,10 +417,10 @@ export function PokerTable({
         el.animate(
           [
             {
-              transform: `translate(62vw, 40px) rotate(14deg) scale(0.94)`,
+              translate: '62vw 40px', rotate: '14deg', scale: '0.94',
             },
             {
-              transform: `translate(0px, ${targetY}px) rotate(${targetRot}deg) scale(1)`,
+              translate: '0px 0px', rotate: '0deg', scale: '1',
             },
           ],
           {
@@ -424,7 +438,7 @@ export function PokerTable({
 
   // True coordinate-to-coordinate flight from Hand → Center Stage on Play
   useLayoutEffect(() => {
-    if (!casting || casting.phase !== 'enter' || animatedCastRef.current === casting) return;
+    if (prefersReducedMotion() || !casting || casting.phase !== 'enter' || animatedCastRef.current === casting) return;
     animatedCastRef.current = casting;
 
     casting.playedCards.forEach((card, idx) => {
@@ -490,8 +504,7 @@ export function PokerTable({
                 {casting.playedCards.map((card, idx) => {
                   const isScoring = casting.scoringIds.includes(card.id);
                   const isPopping = casting.activeCardId === card.id;
-                  const hasScored = casting.scoredCardIds.includes(card.id);
-                  const power = getCardBasePower(card.rank, enemy, card.element);
+                  const power = getCardBasePower(card.rank);
                   const staggerMs = Math.round(idx * 45 * speedScale);
                   return (
                     <PlayingCard
@@ -506,7 +519,7 @@ export function PokerTable({
                       isDimmed={!isScoring && casting.phase !== 'enter'}
                       popTilt={idx % 2 === 0 ? -5 : 5}
                       staggerMs={staggerMs}
-                      popBadge={hasScored ? `+${power}` : null}
+                      popBadge={isPopping ? `+${power}` : null}
                       disabled
                     />
                   );
@@ -529,7 +542,7 @@ export function PokerTable({
 
           {casting && scoreDisplay ? (
             <div
-              className={`spell-equation is-casting phase-${casting.phase} heat-${heatTier} ${
+              className={`spell-equation is-casting phase-${casting.phase} ${
                 casting.phase === 'strike' || casting.phase === 'sweep' ? 'is-exiting' : ''
               }`}
             >
@@ -541,7 +554,7 @@ export function PokerTable({
                 <div ref={multWellRef} className="eq-well is-mult">
                   <span className="eq-well-num">{rolledMult}</span>
                 </div>
-                {scoreDisplay.elementalMult !== 1 && casting.phase === 'elemental' && (
+                {scoreDisplay.elementalMult !== 1 && showElement && (
                   <span
                     className={`eq-el-chip ${
                       scoreDisplay.elementalMult > 1 ? 'is-weak' : 'is-resist'
@@ -551,7 +564,7 @@ export function PokerTable({
                   </span>
                 )}
                 <span className="eq-x" aria-hidden="true">=</span>
-                <span className="eq-total-num">{rolledTotal.toLocaleString()}</span>
+                <span className="eq-total-num">{(casting.burstDamage ?? rolledTotal).toLocaleString()}</span>
               </div>
             </div>
           ) : null}
@@ -581,22 +594,35 @@ export function PokerTable({
                 if (isAnimating || !event.isPrimary || event.button !== 0) return;
                 const start = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
                 if (!start) return;
-                sweep.current = { pointer: event.pointerId, start, selecting: !selectedIds.includes(start), visited: new Set() };
+                sweep.current = {
+                  pointer: event.pointerId, start, x: event.clientX, y: event.clientY,
+                  selecting: !selectedIds.includes(start), visited: new Set(),
+                };
               }}
               onPointerMove={event => {
                 const drag = sweep.current;
                 if (!drag || isAnimating || !event.buttons || drag.pointer !== event.pointerId) return;
-                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-card]');
-                const id = target?.dataset.card;
-                if (!id || !target || !event.currentTarget.contains(target) || drag.visited.has(id) || drag.start === id) return;
-                // Keep ordinary taps native. Capture only after crossing into another card.
-                if (!drag.visited.size) {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  onToggleCard(drag.start);
-                  drag.visited.add(drag.start);
+                // Sample between pointer events so a fast sweep still visits each crossed card.
+                const dx = event.clientX - drag.x;
+                const dy = event.clientY - drag.y;
+                const steps = Math.ceil(Math.hypot(dx, dy) / 16);
+                for (let step = 1; step <= steps; step++) {
+                  const target = document.elementFromPoint(
+                    drag.x + dx * step / steps, drag.y + dy * step / steps
+                  )?.closest<HTMLElement>('[data-card]');
+                  const id = target?.dataset.card;
+                  if (!target || !id || !event.currentTarget.contains(target) ||
+                      drag.visited.has(id) || id === drag.start) continue;
+                  if (!drag.visited.size) {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    onToggleCard(drag.start);
+                    drag.visited.add(drag.start);
+                  }
+                  drag.visited.add(id);
+                  if (drag.selecting !== selectedIds.includes(id)) onToggleCard(id);
                 }
-                drag.visited.add(id);
-                if (drag.selecting !== selectedIds.includes(id)) onToggleCard(id);
+                drag.x = event.clientX;
+                drag.y = event.clientY;
               }}
               onPointerUp={() => { sweep.current = null; }}
               onPointerCancel={() => { sweep.current = null; }}
@@ -727,6 +753,17 @@ export function PokerTable({
               >
                 Suit
               </button>
+              <button
+                type="button"
+                className="sort-toggle"
+                aria-label={viewAction}
+                title={viewAction}
+                disabled={isAnimating}
+                onClick={cycleHandView}
+              >
+                {nextView === 'relics' ? <Backpack size={19} />
+                  : nextView === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
+              </button>
               {relics.length > 0 && <button
                 type="button"
                 className={`sort-seg-btn ${handView === 'relics' ? 'is-active' : ''}`}
@@ -740,31 +777,33 @@ export function PokerTable({
           </div>
 
           <div className="dock-buttons">
-            <button
-              type="button"
-              className="arcade-btn is-play"
-              aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
-              disabled={isAnimating || handView !== 'cards' || selectedIds.length === 0}
-              onClick={handlePlayClick}
-            >
-              <span>Play</span>
-              <span className={`btn-count-pip ${turnsLeft === 1 ? 'is-warn' : ''}`}>
-                {turnsLeft}
-              </span>
-            </button>
+            <div className="dock-action">
+              <button
+                type="button"
+                className="arcade-btn is-play"
+                aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
+                disabled={isAnimating || handView !== 'cards' || selectedIds.length === 0}
+                onClick={handlePlayClick}
+              >
+                Play
+              </button>
+              <ActionCount remaining={turnsLeft} total={TURNS_PER_FIGHT} />
+            </div>
 
-            <button
-              type="button"
-              className="arcade-btn is-discard"
-              aria-label={`Discard, ${discardsLeft} left`}
-              disabled={
-                isAnimating || handView !== 'cards' || selectedIds.length === 0 || discardsLeft <= 0
-              }
-              onClick={onDiscard}
-            >
-              <span>Discard</span>
-              <span className="btn-count-pip">{discardsLeft}</span>
-            </button>
+            <div className="dock-action">
+              <button
+                type="button"
+                className="arcade-btn is-discard"
+                aria-label={`Discard, ${discardsLeft} left`}
+                disabled={
+                  isAnimating || handView !== 'cards' || selectedIds.length === 0 || discardsLeft <= 0
+                }
+                onClick={onDiscard}
+              >
+                Discard
+              </button>
+              <ActionCount remaining={discardsLeft} total={discardsPerFight(enemy)} />
+            </div>
           </div>
 
           <div className="dock-right" />

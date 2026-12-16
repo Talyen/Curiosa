@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ShieldAlert, Skull, X } from 'lucide-react';
-import { ELEMENTS } from '../game/data';
+import { discardsPerFight, ELEMENTS } from '../game/data';
 import { Enemy } from '../game/types';
-import { ElementSvg, EnemyCrestSvg } from './FantasyArt';
+import { ElementSvg } from './FantasyArt';
 
 interface EnemyInspectDialogProps {
   open: boolean;
@@ -82,22 +82,11 @@ export function EnemyInspectDialog({
         </div>
 
         <div className="guide-body">
-          <div className="inspect-hero">
-            <div
-              className="inspect-crest-box"
-              style={{
-                color: enemy.isBoss ? '#f5b841' : weak.color,
-                boxShadow: `inset 0 0 32px ${enemy.isBoss ? 'rgba(245, 184, 65, 0.16)' : weak.bg}`,
-              }}
-            >
-              <EnemyCrestSvg enemyId={enemy.id} size={56} />
-            </div>
-
-            <div className="inspect-status-col">
-              <div className="inspect-hp-label">Vitality · {hpPct}%</div>
-              <div className="enemy-stage-hp-bar">
-                <div className="hud-hp-fill" style={{ width: `${hpPct}%` }} />
-              </div>
+          <img className="inspect-art" src={enemy.art} alt="" />
+          <div className="inspect-status-col">
+            <div className="inspect-hp-label">Vitality · {hpPct}%</div>
+            <div className="enemy-stage-hp-bar">
+              <div className="hud-hp-fill" style={{ width: `${hpPct}%` }} />
             </div>
           </div>
 
@@ -122,10 +111,10 @@ export function EnemyInspectDialog({
             </div>
           </div>
 
-          {enemy.curseName && (
-            <div className="enemy-stage-curse">
+          {enemy.isBoss && (
+            <div className="inspect-boss-rule">
               <ShieldAlert size={14} />
-              <span><strong>{enemy.curseName}</strong> · {enemy.curseShort}</span>
+              <span>Boss fight · {discardsPerFight(enemy)} discards</span>
             </div>
           )}
         </div>

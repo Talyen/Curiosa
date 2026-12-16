@@ -78,27 +78,3 @@ export function FaceEmblemSvg({ rank, size = 46 }: { rank: CardRank; size?: numb
       return null;
   }
 }
-
-export function EnemyCrestSvg({ enemyId, size = 36 }: { enemyId: string; size?: number }) {
-  if (enemyId === 'obsidian-wyrm') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <path d="M20 4l7 8-4 5 11-4 3 10-10 4 3 9-10-4-10 4 3-9-10-4 3-10 11 4-4-5 7-8z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (enemyId === 'frost-sentinel') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="2" />
-        <polygon points="20,11 27,20 20,29 13,20" fill="currentColor" fillOpacity="0.35" />
-      </svg>
-    );
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <path d="M10 14c0-5 4.5-9 10-9s10 4 10 9v9c0 6-4.5 11-10 12-5.5-1-10-6-10-12v-9z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="2" />
-      <path d="M14 19l4 2M26 19l-4 2M15 27c2.5-1.5 7.5-1.5 10 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 interface SmartTooltipProps {
@@ -48,9 +49,16 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
   useLayoutEffect(() => {
     if (!open) return;
     updatePosition();
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+    };
+    document.addEventListener('keydown', dismiss);
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     return () => {
+      document.removeEventListener('keydown', dismiss);
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
@@ -66,7 +74,7 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
       onBlur={() => setOpen(false)}
     >
       {children}
-      {open && (
+      {open && createPortal(
         <div
           ref={tipRef}
           className={`smart-tooltip is-${pos.placement}`}
@@ -74,7 +82,9 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
           style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
         >
           {content}
-        </div>
+        </div>,
+        // A transformed card fan would otherwise offset fixed coordinates.
+        triggerRef.current?.closest('dialog') ?? document.body
       )}
     </div>
   );

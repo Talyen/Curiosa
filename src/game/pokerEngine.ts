@@ -144,12 +144,8 @@ export function getRankFull(rank: CardRank): string {
   }
 }
 
-export function getCardBasePower(rank: CardRank, enemy?: Enemy, element?: string): number {
-  let p = rank === 14 ? 6 : rank >= 10 ? 5 : Math.floor(rank / 2);
-  if (enemy?.isBoss && element === 'fire') {
-    p = Math.max(1, Math.floor(p / 2));
-  }
-  return p;
+export function getCardBasePower(rank: CardRank): number {
+  return rank === 14 ? 6 : rank >= 10 ? 5 : Math.floor(rank / 2);
 }
 
 export function createFantasyDeck(): ArcanaCard[] {
@@ -253,7 +249,7 @@ export function evaluatePokerScore(params: {
   const baseMult = def.baseMult + (level - 1) * def.levelMult;
 
   const cardPower = scoringCards.reduce(
-    (sum, c) => sum + getCardBasePower(c.rank, enemy, c.element),
+    (sum, c) => sum + getCardBasePower(c.rank),
     0
   );
 
