@@ -550,7 +550,8 @@ export function PokerTable({
                     ×{scoreDisplay.elementalMult.toFixed(2)}
                   </span>
                 )}
-                <span className="eq-total-num">= {rolledTotal.toLocaleString()}</span>
+                <span className="eq-x" aria-hidden="true">=</span>
+                <span className="eq-total-num">{rolledTotal.toLocaleString()}</span>
               </div>
             </div>
           ) : null}

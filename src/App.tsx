@@ -558,7 +558,7 @@ export function App() {
               {phase === 'victory' ? <Trophy size={44} /> : <Skull size={44} />}
             </div>
             <h2 className="end-title">
-              {phase === 'victory' ? 'VICTORY' : 'DEFEATED'}
+              {phase === 'victory' ? 'Victory' : 'Defeated'}
             </h2>
             {phase === 'defeat' ? (
               <div className="end-survivor">
