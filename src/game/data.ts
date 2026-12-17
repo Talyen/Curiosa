@@ -290,6 +290,93 @@ export const RELIC_POOL: Relic[] = [
       return { triggered: true, addPower: 20, xMult: 2.5, badge: '×2.5' };
     },
   },
+  {
+    id: 'ward-breaker',
+    name: 'Ward Breaker',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'hammer',
+    accent: '#f59e0b',
+    shortTag: 'Resisted +4',
+    description: '{r:+4 Mult} for each scoring card the enemy resists.',
+    evaluate: (ctx) => {
+      const count = ctx.scoringElements.filter((e) => e === ctx.enemy.resistance).length;
+      if (count === 0) return { triggered: false };
+      return { triggered: true, addMult: count * 4, badge: `+${count * 4}` };
+    },
+  },
+  {
+    id: 'hunters-ledger',
+    name: "Hunter's Ledger",
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'book',
+    accent: '#b45309',
+    shortTag: '+3 / Trophy',
+    description: '{r:+3 Mult} for each elite and boss defeated this run.',
+    evaluate: (ctx) => {
+      if (ctx.trophies === 0) return { triggered: false };
+      const mult = ctx.trophies * 3;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  {
+    id: 'winnowing-fan',
+    name: 'Winnowing Fan',
+    rarity: 'common',
+    cost: 4,
+    icon: 'wind',
+    accent: '#a3e635',
+    shortTag: '+6 / Discarded',
+    description: '{b:+6 Dmg} for each card discarded this fight.',
+    evaluate: (ctx) => {
+      if (ctx.cardsDiscarded === 0) return { triggered: false };
+      const dmg = ctx.cardsDiscarded * 6;
+      return { triggered: true, addPower: dmg, badge: `+${dmg}` };
+    },
+  },
+  {
+    id: 'sundial',
+    name: 'Sundial',
+    rarity: 'common',
+    cost: 4,
+    icon: 'sun',
+    accent: '#fbbf24',
+    shortTag: 'First +6',
+    description: '{r:+6 Mult} on your first Play of an encounter.',
+    evaluate: (ctx) => {
+      if (ctx.turnsLeft !== ctx.playsTotal) return { triggered: false };
+      return { triggered: true, addMult: 6, badge: '+6' };
+    },
+  },
+  {
+    id: 'mimics-tooth',
+    name: "Mimic's Tooth",
+    rarity: 'rare',
+    cost: 7,
+    icon: 'bone',
+    accent: '#e2e8f0',
+    shortTag: 'Four ×3',
+    description: '{r:×3 Mult} on Four of a Kind or Five of a Kind.',
+    evaluate: (ctx) => {
+      if (ctx.patternKey !== 'four_of_a_kind' && ctx.patternKey !== 'five_of_a_kind') return { triggered: false };
+      return { triggered: true, xMult: 3, badge: '×3' };
+    },
+  },
+  {
+    id: 'collectors-loupe',
+    name: "Collector's Loupe",
+    rarity: 'common',
+    cost: 5,
+    icon: 'loupe',
+    accent: '#93c5fd',
+    shortTag: '+2 / Curio',
+    description: '{r:+2 Mult} for each Curio you own, this one included.',
+    evaluate: (ctx) => {
+      const mult = ctx.curioCount * 2;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
 ];
 
 /** With `bitterResistance` (the fifth Omen) a resisted card subtracts twice as much. */

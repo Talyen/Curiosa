@@ -22,7 +22,7 @@ export const DECKS: DeckDef[] = [
     id: 'lodestone',
     name: 'Lodestone Deck',
     back: 'Dark iron-grey stone veined with one element’s color',
-    rule: 'Half the deck is one element, chosen at random each run. Flushes come easily, but an enemy that resists it is dangerous.',
+    rule: '20 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous.',
   },
   {
     id: 'reliquary',
@@ -34,7 +34,7 @@ export const DECKS: DeckDef[] = [
     id: 'marginalia',
     name: 'Marginalia Deck',
     back: 'Pages of handwritten notes and diagrams',
-    rule: 'Every hand starts one Tome level higher. No gold for unused plays.',
+    rule: 'Tomes cost $2 less, and every shop offers a third. Curios cost $1 more.',
   },
   {
     id: 'nacre',
@@ -67,12 +67,20 @@ function standardCards(elements: ElementType[] = ELEMENT_LIST): CardSpec[] {
   return elements.flatMap((element) => RANKS.map((rank) => ({ rank, element })));
 }
 
-/** The cards a run starts with. It stays the same for the whole run. */
-export function createDeckTemplate(deck: DeckId, random = Math.random): CardSpec[] {
+export function randomElement(random = Math.random): ElementType {
+  return ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
+}
+
+/**
+ * The cards a run starts with. It stays the same for the whole run.
+ * The Lodestone Deck takes its element from the deck table, where the player saw it.
+ */
+export function createDeckTemplate(deck: DeckId, random = Math.random, attunement?: ElementType): CardSpec[] {
   if (deck !== 'lodestone') return standardCards();
-  const attuned = ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
-  const others = shuffle(standardCards(ELEMENT_LIST.filter((e) => e !== attuned)), random).slice(0, 26);
-  return [...standardCards([attuned]), ...standardCards([attuned]), ...others];
+  const attuned = attunement ?? randomElement(random);
+  const extra = shuffle(standardCards([attuned]), random).slice(0, 7);
+  const others = shuffle(standardCards(ELEMENT_LIST.filter((e) => e !== attuned)), random).slice(0, 32);
+  return [...standardCards([attuned]), ...extra, ...others];
 }
 
 /** A shuffled deck for one fight, after the deck's rule and the enemy's traits. */

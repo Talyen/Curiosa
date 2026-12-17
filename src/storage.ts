@@ -62,6 +62,8 @@ export interface SavedRun {
   rerollCost: number;
   runStats: RunStats;
   fightWeakness: boolean;
+  /** Cards discarded this fight. Older saves have none. */
+  discarded?: number;
   unlocks: Unlock[];
 }
 

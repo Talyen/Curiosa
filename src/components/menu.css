@@ -105,8 +105,8 @@
 
 .deck-back.is-lodestone {
   background:
-    radial-gradient(ellipse 120% 18% at 20% 38%, transparent 46%, #ff5e42aa 48%, transparent 51%),
-    radial-gradient(ellipse 110% 14% at 80% 70%, transparent 46%, #ff5e4266 48%, transparent 51%),
+    radial-gradient(ellipse 120% 18% at 20% 38%, transparent 46%, color-mix(in srgb, var(--vein, #ff5e42) 67%, transparent) 48%, transparent 51%),
+    radial-gradient(ellipse 110% 14% at 80% 70%, transparent 46%, color-mix(in srgb, var(--vein, #ff5e42) 40%, transparent) 48%, transparent 51%),
     linear-gradient(160deg, #4a4f52, #24282a);
 }
 
@@ -175,6 +175,19 @@
   color: var(--text-muted);
   text-wrap: balance;
 }
+
+/* Role: label. Lodestone's element for this run, in its own color. */
+.setup-attunement {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.setup-attunement > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 
 .omen-picker {
   display: grid;

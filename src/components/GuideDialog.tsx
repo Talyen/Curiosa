@@ -8,9 +8,11 @@ interface GuideDialogProps {
   open: boolean;
   onClose: () => void;
   pokerLevels: Partial<Record<HandKind, number>>;
+  /** The Iron Deck raises every hand's starting Mult. */
+  multScale: number;
 }
 
-export function GuideDialog({ open, onClose, pokerLevels }: GuideDialogProps) {
+export function GuideDialog({ open, onClose, pokerLevels, multScale }: GuideDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export function GuideDialog({ open, onClose, pokerLevels }: GuideDialogProps) {
               const def = POKER_HAND_DEFS[key];
               const lvl = pokerLevels[key] ?? 1;
               const pwr = def.basePower + (lvl - 1) * def.levelPower;
-              const mult = def.baseMult + (lvl - 1) * def.levelMult;
+              const mult = Math.ceil((def.baseMult + (lvl - 1) * def.levelMult) * multScale);
               return (
                 <div key={key} className="guide-row">
                   <div className="guide-row-name">

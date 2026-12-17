@@ -74,6 +74,13 @@ export interface ScoringContext {
   gold: number;
   enemy: Enemy;
   hitWeakness: boolean;
+  /** Plays this fight started with. */
+  playsTotal: number;
+  /** Cards discarded so far this fight. */
+  cardsDiscarded: number;
+  /** Elites and bosses defeated so far this run. */
+  trophies: number;
+  curioCount: number;
 }
 
 export interface RelicEffectResult {

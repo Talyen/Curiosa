@@ -222,6 +222,9 @@ export function evaluatePokerScore(params: {
   multScale?: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
+  playsTotal?: number;
+  cardsDiscarded?: number;
+  trophies?: number;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -255,6 +258,10 @@ export function evaluatePokerScore(params: {
     gold,
     enemy,
     hitWeakness,
+    playsTotal: params.playsTotal ?? 4,
+    cardsDiscarded: params.cardsDiscarded ?? 0,
+    trophies: params.trophies ?? 0,
+    curioCount: relics.length,
   };
 
   let totalPower = basePower + cardPower;

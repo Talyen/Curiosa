@@ -60,10 +60,10 @@ const tiers = ['normal', 'elite', 'boss'] as const;
 export const TIER_TUNING = {
   normal: { maxHp: 120, rewardGold: 5 },
   elite: { maxHp: 300, rewardGold: 7 },
-  boss: { maxHp: 650, rewardGold: 10 },
+  boss: { maxHp: 600, rewardGold: 10 },
 };
 
-export const ACT_HEALTH = [1, 2.4, 5.5];
+export const ACT_HEALTH = [1, 2.6, 6];
 export const ACTS = ACT_HEALTH.length;
 
 export interface EncounterOptions {
@@ -82,9 +82,9 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
   return picked;
 }
 
-function traitCount(tier: EnemyTier, omen: number) {
+function traitCount(tier: EnemyTier, act: number, omen: number) {
   if (tier === 'normal') return 0;
-  return tier === 'elite' && omen >= 1 ? 2 : 1;
+  return tier === 'elite' && act >= 1 && omen >= 1 ? 2 : 1;
 }
 
 /** Nine fights: normal, elite and boss in each of three acts, with no enemy repeated. */
@@ -97,8 +97,8 @@ export function createEncounters(random = Math.random, options: EncounterOptions
       const opponent = drawn[tier][act];
       const base = TIER_TUNING[tier];
       const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
-      const traits: TraitId[] = options.traits ? draw(pool, traitCount(tier, omen), random) : [];
-      const health = base.maxHp * ACT_HEALTH[act] * (omen >= 4 ? 1.25 : 1);
+      const traits: TraitId[] = options.traits ? draw(pool, traitCount(tier, act, omen), random) : [];
+      const health = base.maxHp * ACT_HEALTH[act] * (omen >= 4 && tier !== 'normal' ? 1.25 : 1);
       lineup.push({
         ...opponent,
         tier,

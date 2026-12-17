@@ -39,7 +39,9 @@ export function EnemyStage({
   const [introVisible, setIntroVisible] = useState(true);
   useEffect(() => {
     setIntroVisible(true);
-    const t = window.setTimeout(() => setIntroVisible(false), Math.round(2600 * Math.max(speedScale, 0.75)));
+    // Traits add a line to read, so they keep the introduction up longer.
+    const hold = 2600 + enemy.traits.length * 900;
+    const t = window.setTimeout(() => setIntroVisible(false), Math.round(hold * Math.max(speedScale, 0.75)));
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [introKey]);

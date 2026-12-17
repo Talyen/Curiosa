@@ -43,9 +43,10 @@ test('traits appear only once unlocked, and Omens add to them', () => {
   for (const e of plain) assert.equal(e.traits.length, e.tier === 'normal' ? 0 : 1, e.name);
   const omened = createEncounters(Math.random, { traits: true, omen: 4 });
   for (const e of omened) {
-    assert.equal(e.traits.length, { normal: 0, elite: 2, boss: 1 }[e.tier]);
+    assert.equal(e.traits.length, e.tier === 'normal' ? 0 : e.tier === 'elite' && e.act > 0 ? 2 : 1);
     assert.equal(new Set(e.traits).size, e.traits.length);
     if (e.tier === 'elite') assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting'));
-    assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * ACT_HEALTH[e.act] * 1.25) / 10) * 10);
+    const moon = e.tier === 'normal' ? 1 : 1.25;
+    assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * ACT_HEALTH[e.act] * moon) / 10) * 10);
   }
 });

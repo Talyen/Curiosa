@@ -27,8 +27,8 @@ import {
 import { applyEvent, ProgressEvent, Unlock } from './game/progress';
 import { ACT_NAMES, fightRules, ROMAN, runRules } from './game/rules';
 import { damageDealt, mendingHeal, scoringCardPower } from './game/traits';
-import { ArcanaCard, CardSpec, DeckId, Enemy, HandKind, Relic, RunPhase } from './game/types';
-import { clearRun, loadProfile, loadRun, RunStats, saveProfile, saveRun } from './storage';
+import { ArcanaCard, CardSpec, DeckId, ElementType, Enemy, HandKind, Relic, RunPhase } from './game/types';
+import { clearRun, LoadedRun, loadProfile, loadRun, RunStats, saveProfile, saveRun } from './storage';
 
 function sortHand(cards: ArcanaCard[], sortMode: 'rank' | 'element'): ArcanaCard[] {
   const elOrder = new Map(ELEMENT_LIST.map((e, i) => [e, i]));
@@ -40,10 +40,10 @@ function sortHand(cards: ArcanaCard[], sortMode: 'rank' | 'element'): ArcanaCard
   });
 }
 
-function createShrineOffers(cost: number): ShrineOffer[] {
+function createShrineOffers(cost: number, count: number): ShrineOffer[] {
   const keys = POKER_HAND_ORDER.filter((k) => k !== 'high_card');
   return shuffleCards(keys)
-    .slice(0, 2)
+    .slice(0, count)
     .map((patternKey, i) => ({
       id: `shrine-${patternKey}-${i}-${Math.random().toString(36).slice(2, 6)}`,
       patternKey,
@@ -96,6 +96,7 @@ export function App() {
   const [template, setTemplate] = useState<CardSpec[]>(() => boot?.template ?? createDeckTemplate('vellum'));
   const [runStats, setRunStats] = useState<RunStats>(boot?.runStats ?? NO_RUN_STATS);
   const [fightWeakness, setFightWeakness] = useState(boot?.fightWeakness ?? true);
+  const [discarded, setDiscarded] = useState(boot?.discarded ?? 0);
   const [runUnlocks, setRunUnlocks] = useState<Unlock[]>(boot?.unlocks ?? []);
 
   const [phase, setPhase] = useState<RunPhase>(boot?.phase ?? 'menu');
@@ -148,14 +149,16 @@ export function App() {
   const { hand, deck } = pokerCards;
   const rules = runRules(deckId, omen);
   const fight = fightRules(enemy, deckId, omen);
+  const trophies = encounters.slice(0, encounterIndex).filter((e) => e.tier !== 'normal').length;
 
   /** Saves the profile and remembers what this run unlocked, to announce when it ends. */
-  const record = (event: ProgressEvent) => {
+  const record = (event: ProgressEvent): Unlock[] => {
     const { profile: next, unlocked } = applyEvent(profileRef.current, event);
     profileRef.current = next;
     setProfile(next);
     saveProfile(next);
     if (unlocked.length) setRunUnlocks((prev) => [...prev, ...unlocked]);
+    return unlocked;
   };
 
   useEffect(() => {
@@ -165,15 +168,43 @@ export function App() {
     }
   }, [phase, encounters, encounterIndex]);
 
-  // Keep the run at its last settled moment, so a refresh resumes it.
+  const snapshot = (): LoadedRun => ({
+    version: 1, phase: phase === 'shop' ? 'shop' : 'playing', deck: deckId, omen, template, encounters,
+    encounterIndex, enemyHp, turnsLeft, discardsLeft, gold, relics, pokerLevels, hand, drawPile: deck,
+    deckSize, shopRelics, shrineOffers, rerollCost, runStats, fightWeakness, discarded, unlocks: runUnlocks,
+  });
+
+  // Keep the run at its last settled moment, so a refresh resumes it. A play saves its own
+  // outcome when it is committed, so refreshing while it scores can't take it back.
   useEffect(() => {
     if ((phase !== 'playing' && phase !== 'shop') || casting || discardingIds.length || vanquished) return;
-    saveRun({
-      version: 1, phase, deck: deckId, omen, template, encounters, encounterIndex, enemyHp,
-      turnsLeft, discardsLeft, gold, relics, pokerLevels, hand, drawPile: deck, deckSize,
-      shopRelics, shrineOffers, rerollCost, runStats, fightWeakness, unlocks: runUnlocks,
-    });
+    saveRun(snapshot());
   });
+
+  /** After a fight is won: pay the bounty and stock the shop. */
+  const openShop = (fromGold: number, playsLeft: number) => {
+    const unusedPlays = playsLeft;
+    const nextGold = fromGold + enemy.rewardGold + unusedPlays;
+    const unlocked = profileRef.current;
+    setBounty({ from: fromGold, reward: enemy.rewardGold, unusedPlays });
+    setGold(nextGold);
+    setShopRelics(
+      pickRandomShopRelics(relics.map((r) => r.id), rules.curioOffers, unlocked.curios).map((r) => ({
+        ...r,
+        cost: r.cost + rules.priceBump,
+      }))
+    );
+    setShrineOffers(unlocked.mechanics.includes('tomes') ? createShrineOffers(rules.tomeCost, rules.tomeOffers) : []);
+    setRerollCost(rules.rerollCost);
+    setPhase('shop');
+    record({ type: 'holdings', curios: relics.length, gold: nextGold, tomes: runStats.tomes });
+  };
+
+  // A run saved just after a winning play resumes at that fight's shop.
+  useEffect(() => {
+    if (boot?.phase === 'playing' && boot.enemyHp <= 0) openShop(boot.gold, boot.turnsLeft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   interface RunSetupState {
     lineup: Enemy[];
@@ -199,6 +230,7 @@ export function App() {
     setTurnsLeft(nextRules.plays);
     setDiscardsLeft(nextRules.discards);
     setFightWeakness(true);
+    setDiscarded(0);
     setImpactDamage(null);
     setVanquished(false);
     setIntroKey((k) => k + 1);
@@ -211,7 +243,7 @@ export function App() {
     setSelectedIds([]);
   };
 
-  const startNewRun = (nextDeck: DeckId, nextOmen: number) => {
+  const startNewRun = (nextDeck: DeckId, nextOmen: number, attunement?: ElementType) => {
     clearTimers();
     clearRun();
     const p = profileRef.current;
@@ -220,19 +252,14 @@ export function App() {
     setProfile(started);
     saveProfile(started);
 
-    const nextRules = runRules(nextDeck, nextOmen);
-    const nextTemplate = createDeckTemplate(nextDeck);
+    const nextTemplate = createDeckTemplate(nextDeck, Math.random, attunement);
     const lineup = createEncounters(Math.random, { traits: p.mechanics.includes('traits'), omen: nextOmen });
     setDeckId(nextDeck);
     setOmen(nextOmen);
     setTemplate(nextTemplate);
     setRelics(getStarterRelics(nextDeck, p.curios));
     setGold(4);
-    setPokerLevels(
-      nextRules.startingLevel > 1
-        ? Object.fromEntries(POKER_HAND_ORDER.map((k) => [k, nextRules.startingLevel]))
-        : {}
-    );
+    setPokerLevels({});
     setRunStats(NO_RUN_STATS);
     setRunUnlocks([]);
     setBounty(null);
@@ -266,20 +293,26 @@ export function App() {
       gold,
       multScale: rules.multScale,
       bitterResistance: rules.bitterResistance,
+      playsTotal: fight.plays,
+      cardsDiscarded: discarded,
+      trophies,
     });
-  }, [phase, selectedCards, relics, pokerLevels, enemy, discardsLeft, turnsLeft, gold, rules.multScale, rules.bitterResistance]);
+  }, [phase, selectedCards, relics, pokerLevels, enemy, discardsLeft, turnsLeft, gold, rules.multScale, rules.bitterResistance, fight.plays, discarded, trophies]);
 
-  const drawReplacements = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[]) => {
+  const drawFrom = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[]) => {
     const needed = fight.handSize - remainingHand.length;
     let nextDeck = [...currentDeck];
     if (nextDeck.length < needed) {
       nextDeck = [...nextDeck, ...buildFightDeck(template, deckId, enemy)];
     }
-    const drawn = nextDeck.slice(0, needed);
-    setPokerCards({
-      hand: sortHand([...remainingHand, ...drawn], sortMode),
+    return {
+      hand: sortHand([...remainingHand, ...nextDeck.slice(0, needed)], sortMode),
       deck: nextDeck.slice(needed),
-    });
+    };
+  };
+
+  const drawReplacements = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[]) => {
+    setPokerCards(drawFrom(remainingHand, currentDeck));
   };
 
   const handleToggleCard = (id: string) => {
@@ -311,9 +344,46 @@ export function App() {
     const isStraight = scoreSnap.patternKey === 'straight' || scoreSnap.patternKey === 'straight_flush';
     const straightsThisRun = runStats.straights + (isStraight ? 1 : 0);
     const allWeakness = fightWeakness && scoreSnap.hitWeakness;
-    if (isStraight) setRunStats((prev) => ({ ...prev, straights: prev.straights + 1 }));
+    const nextRunStats = { ...runStats, straights: straightsThisRun };
+    const nextHp = isLethal ? 0 : enemyHp - dealt + healed;
+    const nextTurns = turnsLeft - 1;
+    const isFinalFight = encounterIndex >= encounters.length - 1;
+    const nextCards = isLethal || nextTurns <= 0 ? null : drawFrom(remainingHand, currentDeck);
+    setRunStats(nextRunStats);
     setFightWeakness(allWeakness);
-    record({ type: 'play', kind: scoreSnap.patternKey, elementCount: scoringElementCount, straightsThisRun });
+
+    // Commit the play now: progress and the saved run both reflect it before it finishes scoring.
+    const unlocked = record({ type: 'play', kind: scoreSnap.patternKey, elementCount: scoringElementCount, straightsThisRun });
+    if (isLethal) {
+      unlocked.push(...record({
+        type: 'fight-won',
+        tier: enemy.tier,
+        lethalCards: playedCards.length,
+        lethalAllResisted: playedCards.every((c) => c.element === enemy.resistance),
+        firstPlay: turnsLeft === fight.plays,
+        elitesThisRun:
+          encounters.slice(0, encounterIndex).filter((e) => e.tier === 'elite').length +
+          (enemy.tier === 'elite' ? 1 : 0),
+        playsLeft: nextTurns,
+        discardsLeft,
+        allWeakness,
+      }));
+      if (isFinalFight) unlocked.push(...record({ type: 'run-won', deck: deckId, omen }));
+    }
+    if ((isLethal && isFinalFight) || (!isLethal && nextTurns <= 0)) {
+      clearRun();
+    } else {
+      saveRun({
+        ...snapshot(),
+        enemyHp: nextHp,
+        turnsLeft: nextTurns,
+        hand: nextCards?.hand ?? remainingHand,
+        drawPile: nextCards?.deck ?? currentDeck,
+        runStats: nextRunStats,
+        fightWeakness: allWeakness,
+        unlocks: [...runUnlocks, ...unlocked],
+      });
+    }
 
     // Keep played cards in hand DOM (as invisible spacers via casting.playedCards)
     // so remaining cards NEVER snap sideways while the hand tucks down!
@@ -476,51 +546,21 @@ export function App() {
       setAnimScore(null);
 
       setHeal(null);
-      const nextHp = Math.max(0, enemyHp - dealt);
-      const nextTurns = turnsLeft - 1;
 
-      if (nextHp <= 0) {
-        record({
-          type: 'fight-won',
-          tier: enemy.tier,
-          lethalCards: playedCards.length,
-          playsLeft: nextTurns,
-          discardsLeft,
-          allWeakness,
-        });
-        if (encounterIndex >= encounters.length - 1) {
-          record({ type: 'run-won', deck: deckId, omen });
-          clearRun();
-          setPhase('victory');
-        } else {
-          const unusedPlays = rules.payUnusedPlays ? nextTurns : 0;
-          const nextGold = gold + enemy.rewardGold + unusedPlays;
-          const unlocked = profileRef.current;
-          setBounty({ from: gold, reward: enemy.rewardGold, unusedPlays });
-          setGold(nextGold);
-          setShopRelics(
-            pickRandomShopRelics(relics.map((r) => r.id), rules.curioOffers, unlocked.curios).map((r) => ({
-              ...r,
-              cost: r.cost + rules.priceBump,
-            }))
-          );
-          setShrineOffers(unlocked.mechanics.includes('tomes') ? createShrineOffers(rules.tomeCost) : []);
-          setRerollCost(rules.rerollCost);
-          setPhase('shop');
-          record({ type: 'holdings', curios: relics.length, gold: nextGold, tomes: runStats.tomes });
-        }
+      if (isLethal) {
+        if (isFinalFight) setPhase('victory');
+        else openShop(gold, nextTurns);
         return;
       }
 
       if (nextTurns <= 0) {
         setTurnsLeft(0);
-        clearRun();
         setPhase('defeat');
         return;
       }
 
       setTurnsLeft(nextTurns);
-      drawReplacements(remainingHand, currentDeck);
+      if (nextCards) setPokerCards(nextCards);
     }, delay + Math.round((isLethal ? 1500 : 860) * speedMult));
     timersRef.current.push(settleTimer);
   };
@@ -534,6 +574,8 @@ export function App() {
     setDiscardingIds(toDiscard);
     setSelectedIds([]);
     setDiscardsLeft((d) => d - 1);
+    setDiscarded((n) => n + toDiscard.length);
+    record({ type: 'discard', count: toDiscard.length });
 
     const t = window.setTimeout(() => {
       setDiscardingIds([]);
@@ -743,6 +785,7 @@ export function App() {
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
         pokerLevels={pokerLevels}
+        multScale={phase === 'playing' || phase === 'shop' ? rules.multScale : 1}
       />
 
       <OptionsDialog

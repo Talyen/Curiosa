@@ -10,10 +10,10 @@ export interface OmenDef {
 
 /** Difficulty levels. Each adds its rule to all those below it. */
 export const OMENS: OmenDef[] = [
-  { level: 1, name: 'Doubled Shadow', rule: 'Elites gain a second trait.' },
-  { level: 2, name: 'Tarnished Coin', rule: 'Shop prices +$1.' },
+  { level: 1, name: 'Doubled Shadow', rule: 'Elites in acts II and III gain a second trait.' },
+  { level: 2, name: 'Tarnished Coin', rule: 'Tomes and rerolls cost $1 more.' },
   { level: 3, name: 'Guttering Candle', rule: 'Bosses have one fewer discard.' },
-  { level: 4, name: 'Blood Moon', rule: 'Enemy health +25%.' },
+  { level: 4, name: 'Blood Moon', rule: 'Elite and boss health +25%.' },
   { level: 5, name: 'Bitter Tide', rule: 'A resisted card subtracts twice as much from the elemental multiplier.' },
 ];
 
@@ -40,11 +40,11 @@ export function fightRules(enemy: Enemy, deck: DeckId, omen: number): FightRules
 export interface RunRules {
   maxCurios: number;
   curioOffers: number;
+  /** Added to every Curio's price. */
   priceBump: number;
   tomeCost: number;
+  tomeOffers: number;
   rerollCost: number;
-  payUnusedPlays: boolean;
-  startingLevel: number;
   multScale: number;
   bitterResistance: boolean;
 }
@@ -52,13 +52,12 @@ export interface RunRules {
 export function runRules(deck: DeckId, omen: number): RunRules {
   const priceBump = omen >= 2 ? 1 : 0;
   return {
-    maxCurios: MAX_RELICS + (deck === 'reliquary' ? 1 : 0),
+    maxCurios: MAX_RELICS,
     curioOffers: deck === 'reliquary' ? 2 : 3,
-    priceBump,
-    tomeCost: 4 + priceBump,
+    priceBump: deck === 'marginalia' ? 1 : 0,
+    tomeCost: 4 + priceBump - (deck === 'marginalia' ? 2 : 0),
+    tomeOffers: deck === 'marginalia' ? 3 : 2,
     rerollCost: 2 + priceBump,
-    payUnusedPlays: deck !== 'marginalia',
-    startingLevel: deck === 'marginalia' ? 2 : 1,
     multScale: deck === 'iron' ? 1.5 : 1,
     bitterResistance: omen >= 5,
   };

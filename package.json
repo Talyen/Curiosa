@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test scripts/*.test.mjs",
-    "audit:color": "node scripts/color-audit.mjs"
+    "audit:color": "node scripts/color-audit.mjs",
+    "balance": "node scripts/balance.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

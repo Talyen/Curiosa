@@ -15,9 +15,9 @@ Before a run, the player chooses a **deck** and a **difficulty level**. The run 
   | --- | ---: | ---: | ---: |
   | Normal | 120 | $5 | 3 |
   | Elite | 300 | $7 | 3 |
-  | Boss | 650 | $10 | 2 |
+  | Boss | 600 | $10 | 2 |
 
-  Health is multiplied by 1, 2.4 and 5.5 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4.
+  Health is multiplied by 1, 2.6 and 6 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4.
 - **Bosses of acts 1 and 2 pay out** like other fights. The third boss ends the run.
 - **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
 
@@ -47,9 +47,9 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Deck | Back | Rule | Unlocked by |
 | --- | --- | --- | --- |
 | Vellum Deck | Plain cream vellum with a thin ink border | The standard 52 cards. No rule. | Available from the start |
-| Lodestone Deck | Dark iron-grey stone veined with a single element’s color | Half the deck is one element, chosen at random each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
-| Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio and one extra Curio slot. The shop offers one fewer Curio. | Own 5 Curios at once |
-| Marginalia Deck | Pages of handwritten notes and diagrams | Every hand starts one Tome level higher. No gold for unused plays. | Study 10 Tomes in one run |
+| Lodestone Deck | Dark iron-grey stone veined with a single element’s color | 20 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
+| Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio. The shop offers one fewer Curio. | Own 5 Curios at once |
+| Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
 | Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight. | Win a fight dealing only weakness hits |
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
 
@@ -61,10 +61,10 @@ The Iron Deck’s bonus goes into the starting Mult rather than the final damage
 
 Difficulty levels are called **Omens**. They stack: each adds one rule to all those below it. Winning at a level unlocks the next one. Progress is tracked once for the whole game, not per deck.
 
-1. **Doubled Shadow.** Elites gain a second trait.
-2. **Tarnished Coin.** Shop prices +$1: Curios, Tomes and rerolls.
+1. **Doubled Shadow.** Elites in acts II and III gain a second trait.
+2. **Tarnished Coin.** Tomes and rerolls cost $1 more.
 3. **Guttering Candle.** Bosses have one fewer discard.
-4. **Blood Moon.** Enemy health +25%.
+4. **Blood Moon.** Elite and boss health +25%.
 5. **Bitter Tide.** A resisted card subtracts 0.5 from the elemental multiplier instead of 0.25, with a floor of ×0.25.
 
 ## The cabinet
@@ -73,7 +73,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 16 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 22 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -84,6 +84,12 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Prismatic Lens | Score a hand with all four elements. |
   | Wayfarer Compass | Play 3 Straights in one run. |
   | Gilded Purse | Hold $20 at once. |
+  | Ward Breaker | Finish a fight with a hand of cards it resists. |
+  | Hunter’s Ledger | Defeat 3 elites in one run. |
+  | Winnowing Fan | Discard 5 cards at once. |
+  | Sundial | Finish a fight on your first play. |
+  | Mimic’s Tooth | Play a Four of a Kind. |
+  | Collector’s Loupe | Own 4 Curios at once. |
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
 - **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf. Don’t interrupt a fight for it.
@@ -106,7 +112,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 ## Saved state
 
 - **Profile**, kept in local storage with a version number: unlocked Curios, decks and difficulty levels, progress toward each condition, and simple stats such as wins per deck.
-- **Run in progress**, saved after each fight and shop so a refresh resumes the run. Save only settled states, never in the middle of scoring.
+- **Run in progress**, saved at each settled moment so a refresh resumes the run. A play saves its outcome the moment it is committed, so refreshing while it scores can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 
 A run that ends in defeat or is abandoned from Options returns to the deck table.
@@ -115,8 +121,15 @@ A run that ends in defeat or is abandoned from Options returns to the deck table
 
 In development, open `http://localhost:5173/?unlock-all` to play with every deck, Curio, mechanic and Omen unlocked. That visit never saves the profile, so your real progress is untouched.
 
+## Balance
+
+`npm run balance` plays a few hundred runs per row with a simple bot and reports the win rate, how close losing fights came, and where runs end, for a new player’s first run and for every deck at Omen 0 and V. It ends with how often enemies with each trait won. Pass `--runs=`, `--decks=` and `--omens=` to narrow it.
+
+The bot plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford and studies Tomes for its favorite hands. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
+
+Tuning on December 17, 2026 used 400 runs per row. With everything unlocked and no Omen, every deck won 27–37% of bot runs and Vellum 31%. Each Omen lowered Vellum’s rate, to 7% at Omen V. Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
+
 ## Next
 
-- Play through and tune: act health, gold, trait strength and the Iron Deck are first guesses.
-- Paint the six deck backs.
-- New Curios as sidegrades, each with a condition that teaches it.
+- Playtest with people: the bot can’t judge whether fights feel fair or whether traits read clearly.
+- Paint the six deck backs, the 41 cards and 15 Curios still without art.

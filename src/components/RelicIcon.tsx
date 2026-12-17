@@ -1,4 +1,9 @@
 import {
+  Bone,
+  BookOpen,
+  Search,
+  Sun,
+  Wind,
   Coins,
   Compass,
   Crown,
@@ -51,6 +56,16 @@ export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) 
       return <Hammer size={size} />;
     case 'wand':
       return <Wand2 size={size} />;
+    case 'book':
+      return <BookOpen size={size} />;
+    case 'wind':
+      return <Wind size={size} />;
+    case 'sun':
+      return <Sun size={size} />;
+    case 'bone':
+      return <Bone size={size} />;
+    case 'loupe':
+      return <Search size={size} />;
     default:
       return <Sparkles size={size} />;
   }

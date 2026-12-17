@@ -22,11 +22,18 @@ export interface Profile {
 
 export type ProgressEvent =
   | { type: 'play'; kind: HandKind; elementCount: number; straightsThisRun: number }
+  | { type: 'discard'; count: number }
   | {
       type: 'fight-won';
       tier: EnemyTier;
       /** Cards in the play that finished the fight. */
       lethalCards: number;
+      /** Every card in that play was of the enemy's resistance. */
+      lethalAllResisted?: boolean;
+      /** The fight ended on its first play. */
+      firstPlay?: boolean;
+      /** Elites defeated this run, this one included. */
+      elitesThisRun?: number;
       playsLeft: number;
       discardsLeft: number;
       /** Every play of the fight struck the enemy's weakness. */
@@ -96,6 +103,36 @@ export const CURIO_CONDITIONS: Condition[] = [
     id: 'gilded-coinpurse',
     condition: 'Hold $20 at once.',
     test: (e) => e.type === 'holdings' && e.gold >= 20,
+  },
+  {
+    id: 'ward-breaker',
+    condition: 'Finish a fight with a hand of cards it resists.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.lethalAllResisted),
+  },
+  {
+    id: 'hunters-ledger',
+    condition: 'Defeat 3 elites in one run.',
+    test: (e) => e.type === 'fight-won' && (e.elitesThisRun ?? 0) >= 3,
+  },
+  {
+    id: 'winnowing-fan',
+    condition: 'Discard 5 cards at once.',
+    test: (e) => e.type === 'discard' && e.count >= 5,
+  },
+  {
+    id: 'sundial',
+    condition: 'Finish a fight on your first play.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.firstPlay),
+  },
+  {
+    id: 'mimics-tooth',
+    condition: 'Play a Four of a Kind.',
+    test: (e) => e.type === 'play' && (e.kind === 'four_of_a_kind' || e.kind === 'five_of_a_kind'),
+  },
+  {
+    id: 'collectors-loupe',
+    condition: 'Own 4 Curios at once.',
+    test: (e) => e.type === 'holdings' && e.curios >= 4,
   },
 ];
 

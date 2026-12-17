@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { ArrowRight, Library, Lock } from 'lucide-react';
-import { DECK_BY_ID, DECKS } from '../game/decks';
+import { ELEMENTS } from '../game/data';
+import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
+import { ElementSvg } from './FantasyArt';
 import { DECK_CONDITIONS, Profile } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
-import { DeckId } from '../game/types';
+import { DeckId, ElementType } from '../game/types';
 import './menu.css';
 
 interface RunSetupProps {
   profile: Profile;
   initialDeck: DeckId;
   initialOmen: number;
-  onBegin: (deck: DeckId, omen: number) => void;
+  onBegin: (deck: DeckId, omen: number, attunement: ElementType) => void;
   onOpenCabinet: () => void;
 }
 
@@ -18,6 +20,9 @@ interface RunSetupProps {
 export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCabinet }: RunSetupProps) {
   const [deck, setDeck] = useState<DeckId>(initialDeck);
   const [omen, setOmen] = useState(initialOmen);
+  // Lodestone's element is drawn once per visit to the table, so the player sees it before committing.
+  const [attunement] = useState(() => randomElement());
+  const attuned = ELEMENTS[attunement];
   const unlocked = profile.decks.includes(deck);
   const chosen = DECK_BY_ID[deck];
   const condition = DECK_CONDITIONS.find((c) => c.id === deck)?.condition;
@@ -43,7 +48,11 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
               aria-label={open ? d.name : `${d.name}, locked`}
               onClick={() => setDeck(d.id)}
             >
-              <span className={`deck-back is-${d.id}`} aria-hidden="true">
+              <span
+                className={`deck-back is-${d.id}`}
+                aria-hidden="true"
+                style={d.id === 'lodestone' && open ? ({ '--vein': attuned.color } as React.CSSProperties) : undefined}
+              >
                 {!open && <Lock size={18} />}
               </span>
               <span className="deck-choice-name">{d.name.replace(' Deck', '')}</span>
@@ -55,6 +64,12 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
       <div className="setup-detail" role="status">
         <h2 className="setup-detail-name">{chosen.name}</h2>
         <p className="setup-detail-text">{unlocked ? chosen.rule : condition}</p>
+        {unlocked && deck === 'lodestone' && (
+          <p className="setup-attunement" style={{ color: attuned.color }}>
+            <ElementSvg element={attunement} size={14} />
+            <span>This run: {attuned.name}</span>
+          </p>
+        )}
       </div>
 
       {showOmens && (
@@ -92,7 +107,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
           type="button"
           className="arcade-btn is-next"
           disabled={!unlocked}
-          onClick={() => onBegin(deck, omen)}
+          onClick={() => onBegin(deck, omen, attunement)}
         >
           {unlocked ? <>Begin <ArrowRight size={16} /></> : 'Locked'}
         </button>

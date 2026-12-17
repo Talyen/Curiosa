@@ -26,7 +26,9 @@ test('deck templates', () => {
   assert.equal(lode.length, 52);
   const counts = {};
   for (const c of lode) counts[c.element] = (counts[c.element] ?? 0) + 1;
-  assert.equal(Math.max(...Object.values(counts)), 26);
+  assert.equal(Math.max(...Object.values(counts)), 20);
+  const attuned = createDeckTemplate('lodestone', Math.random, 'frost');
+  assert.equal(attuned.filter(c => c.element === 'frost').length, 20);
   const nacre = buildFightDeck(createDeckTemplate('nacre'), 'nacre', enemy());
   assert.equal(nacre.length, 52);
   assert.equal(new Set(nacre.map(c => c.id)).size, 52);
@@ -39,9 +41,10 @@ test('fight and run rules combine deck, traits and Omens', () => {
   const boss = enemy({ tier: 'boss', isBoss: true, traits: ['fleeting'] });
   assert.deepEqual(fightRules(boss, 'iron', 3), { plays: 2, discards: 1, handSize: 8 });
   assert.equal(fightRules(enemy({ traits: ['crowding', 'relentless'] }), 'vellum', 0).handSize, 7);
-  assert.equal(runRules('reliquary', 0).maxCurios, 6);
-  assert.equal(runRules('vellum', 2).tomeCost, 5);
-  assert.equal(runRules('marginalia', 0).payUnusedPlays, false);
+  assert.equal(runRules('reliquary', 0).curioOffers, 2);
+  assert.deepEqual([runRules('vellum', 2).tomeCost, runRules('vellum', 2).rerollCost, runRules('vellum', 2).priceBump], [5, 3, 0]);
+  const marginalia = runRules('marginalia', 0);
+  assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 3, 1]);
 });
 
 test('scoring applies Iron, Warded and Thick Hide', () => {
@@ -55,6 +58,23 @@ test('scoring applies Iron, Warded and Thick Hide', () => {
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy(), multScale: 1.5 }).baseMult, 3);
   assert.equal(damageDealt(enemy({ traits: ['armored'] }), 500), 40);
   assert.equal(mendingHeal(enemy({ traits: ['mending'] }), ['arcane']), 10);
+});
+
+test('new Curios read the run and fight from the scoring context', () => {
+  const card = (rank, element, id = `${element}${rank}`) => ({ id, rank, element });
+  const base = { patternLevels: {}, discardsLeft: 0, turnsLeft: 4, gold: 0, playsTotal: 4, enemy: enemy() };
+  const pick = id => RELIC_POOL.find(r => r.id === id);
+  const mult = (relics, extra = {}, cards = [card(5, 'arcane')]) =>
+    evaluatePokerScore({ ...base, relics, selectedCards: cards, ...extra }).totalMult;
+  assert.equal(mult([pick('sundial')]), 7);
+  assert.equal(mult([pick('sundial')], { turnsLeft: 3 }), 1);
+  assert.equal(mult([pick('ward-breaker')]), 5);
+  assert.equal(mult([pick('hunters-ledger')], { trophies: 2 }), 7);
+  assert.equal(mult([pick('collectors-loupe'), pick('sundial')], { turnsLeft: 1 }), 5);
+  const four = [card(9, 'fire', 'a'), card(9, 'frost', 'b'), card(9, 'nature', 'c'), card(9, 'arcane', 'd')];
+  assert.equal(mult([pick('mimics-tooth')], {}, four), 21);
+  const power = evaluatePokerScore({ ...base, relics: [pick('winnowing-fan')], selectedCards: [card(5, 'fire')], cardsDiscarded: 3 }).totalPower;
+  assert.equal(power, 3 + 2 + 18);
 });
 
 test('unlocks add options only, and Omens open one at a time', () => {

@@ -21,6 +21,12 @@ npm test
 
 The tests need Node 24, which runs the TypeScript game rules directly. They check the enemy roster and its artwork, the nine-fight run, traits, decks, Omens and unlocks.
 
+```bash
+npm run balance
+```
+
+The balance report plays a few hundred runs per deck and Omen with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
+
 To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without saving.
 
 ```bash
