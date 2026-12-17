@@ -132,6 +132,33 @@
   z-index: -1;
 }
 
+.curio:has(.card-illustration) {
+  color: var(--text-light);
+}
+
+.curio .card-illustration {
+  z-index: -1;
+}
+
+.curio:has(.card-illustration)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(transparent 45%, rgb(var(--felt-deep-rgb) / 0.85) 69%, rgb(var(--felt-deep-rgb)));
+  pointer-events: none;
+}
+
+.curio .card-illustration + .offer-title {
+  grid-row: 2;
+}
+
+.curio .card-illustration ~ .offer-price {
+  grid-row: 3;
+  color: var(--gold-pale);
+}
+
 .curio-art {
   height: 100%;
   width: 100%;

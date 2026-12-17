@@ -1,4 +1,4 @@
-import { ElementMeta, ElementType, Enemy, Relic } from './types';
+import type { ElementMeta, ElementType, Enemy, Relic } from './types.ts';
 
 export const ELEMENTS: Record<ElementType, ElementMeta> = {
   fire: {
@@ -36,12 +36,6 @@ export const ELEMENTS: Record<ElementType, ElementMeta> = {
 };
 
 export const ELEMENT_LIST: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
-
-export const TURNS_PER_FIGHT = 4;
-
-export function discardsPerFight(enemy: Enemy) {
-  return enemy.isBoss ? 2 : 3;
-}
 
 export const MAX_RELICS = 5;
 
@@ -298,19 +292,22 @@ export const RELIC_POOL: Relic[] = [
   },
 ];
 
+/** With `bitterResistance` (the fifth Omen) a resisted card subtracts twice as much. */
 export function computeElementalMultiplier(
   scoringElements: ElementType[],
-  enemy: Enemy
+  enemy: Enemy,
+  bitterResistance = false
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
   const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
   const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
-  const raw = 1 + weakHits * 0.25 - resistHits * 0.25;
-  const mult = Math.max(0.5, Math.round(raw * 100) / 100);
+  const raw = 1 + weakHits * 0.25 - resistHits * (bitterResistance ? 0.5 : 0.25);
+  const mult = Math.max(bitterResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
   return { mult, hitWeakness: weakHits > 0, hitResistance: resistHits > 0 };
 }
 
-export function pickRandomShopRelics(ownedIds: string[], count = 3): Relic[] {
-  const available = RELIC_POOL.filter((r) => !ownedIds.includes(r.id));
+/** Offers come only from the Curios the player has unlocked. */
+export function pickRandomShopRelics(ownedIds: string[], count: number, unlockedIds: string[]): Relic[] {
+  const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id));
   const shuffled = [...available].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
 }

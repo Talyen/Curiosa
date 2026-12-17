@@ -29,9 +29,32 @@ export type HandKind =
   | 'straight_flush'
   | 'five_of_a_kind';
 
+export type EnemyTier = 'normal' | 'elite' | 'boss';
+
+export type TraitId =
+  | 'warded'
+  | 'mending'
+  | 'crowding'
+  | 'relentless'
+  | 'elusive'
+  | 'thick-hide'
+  | 'armored'
+  | 'fleeting';
+
+export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron';
+
+export interface CardSpec {
+  rank: CardRank;
+  element: ElementType;
+}
+
 export interface Enemy {
   id: string;
   name: string;
+  tier: EnemyTier;
+  /** 0-based act: 0, 1 or 2 */
+  act: number;
+  traits: TraitId[];
   isBoss: boolean;
   maxHp: number;
   weakness: ElementType;
@@ -100,4 +123,4 @@ export interface ScoreBreakdown {
   relicTriggers: RelicTriggerLog[];
 }
 
-export type RunPhase = 'playing' | 'shop' | 'victory' | 'defeat';
+export type RunPhase = 'menu' | 'playing' | 'shop' | 'victory' | 'defeat';

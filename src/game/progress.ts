@@ -1,0 +1,226 @@
+import { RELIC_POOL } from './data.ts';
+import { DECK_BY_ID, DECKS } from './decks.ts';
+import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
+import type { DeckId, EnemyTier, HandKind } from './types.ts';
+
+/**
+ * Progress between runs. Unlocks only add options: nothing here may change a
+ * number in the player's favor. See Docs/RunStructure.md.
+ */
+
+export type Mechanic = 'tomes' | 'traits' | 'omens';
+
+export interface Profile {
+  version: 1;
+  curios: string[];
+  decks: DeckId[];
+  /** Highest difficulty level unlocked, 0–5. */
+  omen: number;
+  mechanics: Mechanic[];
+  stats: { runs: number; wins: number; deckWins: Partial<Record<DeckId, number>> };
+}
+
+export type ProgressEvent =
+  | { type: 'play'; kind: HandKind; elementCount: number; straightsThisRun: number }
+  | {
+      type: 'fight-won';
+      tier: EnemyTier;
+      /** Cards in the play that finished the fight. */
+      lethalCards: number;
+      playsLeft: number;
+      discardsLeft: number;
+      /** Every play of the fight struck the enemy's weakness. */
+      allWeakness: boolean;
+    }
+  | { type: 'holdings'; curios: number; gold: number; tomes: number }
+  | { type: 'run-won'; deck: DeckId; omen: number };
+
+export interface Unlock {
+  kind: 'curio' | 'deck' | 'omen' | 'mechanic';
+  id: string;
+  name: string;
+}
+
+interface Condition {
+  id: string;
+  /** What the player must do, written beneath the silhouette in the cabinet. */
+  condition: string;
+  test: (e: ProgressEvent) => boolean;
+}
+
+/** Curios in the shop from the first run. */
+export const STARTING_CURIOS = [
+  'ember-signet',
+  'glacial-prism',
+  'thornwood-idol',
+  'astral-astrolabe',
+  'dragonscale-brooch',
+  'sovereign-crown',
+  'twin-fang-dagger',
+  'elemental-chalice',
+  'alchemist-flask',
+  'bloodstone-ring',
+];
+
+/** Each condition rehearses the play its Curio rewards. */
+export const CURIO_CONDITIONS: Condition[] = [
+  {
+    id: 'lone-wolf',
+    condition: 'Finish a fight with a single card.',
+    test: (e) => e.type === 'fight-won' && e.lethalCards === 1,
+  },
+  {
+    id: 'obsidian-hourglass',
+    condition: 'Finish a fight on your final play.',
+    test: (e) => e.type === 'fight-won' && e.playsLeft === 0,
+  },
+  {
+    id: 'empty-quiver',
+    condition: 'Win a fight after spending every discard.',
+    test: (e) => e.type === 'fight-won' && e.discardsLeft === 0,
+  },
+  {
+    id: 'prismatic-lens',
+    condition: 'Score a hand with all four elements.',
+    test: (e) => e.type === 'play' && e.elementCount === 4,
+  },
+  {
+    id: 'runic-compass',
+    condition: 'Play 3 Straights in one run.',
+    test: (e) =>
+      e.type === 'play' &&
+      (e.kind === 'straight' || e.kind === 'straight_flush') &&
+      e.straightsThisRun >= 3,
+  },
+  {
+    id: 'gilded-coinpurse',
+    condition: 'Hold $20 at once.',
+    test: (e) => e.type === 'holdings' && e.gold >= 20,
+  },
+];
+
+export const DECK_CONDITIONS: Condition[] = [
+  { id: 'lodestone', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
+  {
+    id: 'reliquary',
+    condition: 'Own 5 Curios at once.',
+    test: (e) => e.type === 'holdings' && e.curios >= 5,
+  },
+  {
+    id: 'marginalia',
+    condition: 'Study 10 Tomes in one run.',
+    test: (e) => e.type === 'holdings' && e.tomes >= 10,
+  },
+  {
+    id: 'nacre',
+    condition: 'Win a fight in which every play struck its weakness.',
+    test: (e) => e.type === 'fight-won' && e.allWeakness,
+  },
+  {
+    id: 'iron',
+    condition: 'Defeat a boss with 2 plays to spare.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.playsLeft >= 2,
+  },
+];
+
+export const MECHANIC_CONDITIONS: (Condition & { name: string })[] = [
+  {
+    id: 'tomes',
+    name: 'Tomes',
+    condition: 'Defeat a boss.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss',
+  },
+  { id: 'traits', name: 'Enemy traits', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
+  { id: 'omens', name: 'Omens', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
+];
+
+export function omenCondition(level: number) {
+  return level === 1 ? 'Win a run.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
+}
+
+export function newProfile(): Profile {
+  return {
+    version: 1,
+    curios: [...STARTING_CURIOS],
+    decks: ['vellum'],
+    omen: 0,
+    mechanics: [],
+    stats: { runs: 0, wins: 0, deckWins: {} },
+  };
+}
+
+/** Everything unlocked, for testing the late game. Never saved. */
+export function completeProfile(): Profile {
+  return {
+    ...newProfile(),
+    curios: RELIC_POOL.map((r) => r.id),
+    decks: DECKS.map((d) => d.id),
+    omen: MAX_OMEN,
+    mechanics: ['tomes', 'traits', 'omens'],
+  };
+}
+
+/** Records an event and returns the updated profile with anything it unlocked. */
+export function applyEvent(profile: Profile, event: ProgressEvent): { profile: Profile; unlocked: Unlock[] } {
+  const next: Profile = {
+    ...profile,
+    curios: [...profile.curios],
+    decks: [...profile.decks],
+    mechanics: [...profile.mechanics],
+    stats: { ...profile.stats, deckWins: { ...profile.stats.deckWins } },
+  };
+  const unlocked: Unlock[] = [];
+
+  for (const c of CURIO_CONDITIONS) {
+    if (!next.curios.includes(c.id) && c.test(event)) {
+      next.curios.push(c.id);
+      unlocked.push({ kind: 'curio', id: c.id, name: RELIC_POOL.find((r) => r.id === c.id)?.name ?? c.id });
+    }
+  }
+  for (const c of DECK_CONDITIONS) {
+    const id = c.id as DeckId;
+    if (!next.decks.includes(id) && c.test(event)) {
+      next.decks.push(id);
+      unlocked.push({ kind: 'deck', id, name: DECK_BY_ID[id].name });
+    }
+  }
+  for (const c of MECHANIC_CONDITIONS) {
+    const id = c.id as Mechanic;
+    if (!next.mechanics.includes(id) && c.test(event)) {
+      next.mechanics.push(id);
+      unlocked.push({ kind: 'mechanic', id, name: c.name });
+    }
+  }
+  if (event.type === 'run-won') {
+    next.stats.wins += 1;
+    next.stats.deckWins[event.deck] = (next.stats.deckWins[event.deck] ?? 0) + 1;
+    if (event.omen >= next.omen && next.omen < MAX_OMEN) {
+      next.omen = Math.min(MAX_OMEN, event.omen + 1);
+      const omen = OMENS[next.omen - 1];
+      unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
+    }
+  }
+  return { profile: next, unlocked };
+}
+
+/** Accepts only a profile this version wrote; anything else starts fresh. */
+export function parseProfile(raw: unknown): Profile {
+  const fresh = newProfile();
+  if (!raw || typeof raw !== 'object' || (raw as Profile).version !== 1) return fresh;
+  const p = raw as Profile;
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  return {
+    version: 1,
+    curios: Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) =>
+      RELIC_POOL.some((r) => r.id === id)
+    ),
+    decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => id in DECK_BY_ID) as DeckId[],
+    omen: Math.max(0, Math.min(MAX_OMEN, Number(p.omen) || 0)),
+    mechanics: strings(p.mechanics).filter((m): m is Mechanic => ['tomes', 'traits', 'omens'].includes(m)),
+    stats: {
+      runs: Number(p.stats?.runs) || 0,
+      wins: Number(p.stats?.wins) || 0,
+      deckWins: typeof p.stats?.deckWins === 'object' && p.stats.deckWins ? p.stats.deckWins : {},
+    },
+  };
+}

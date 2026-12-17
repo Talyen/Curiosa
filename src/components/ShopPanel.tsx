@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Backpack, Coins, RefreshCw, X } from 'lucide-react';
 import { prefersReducedMotion } from '../motion';
-import { MAX_RELICS } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { HandKind, Relic } from '../game/types';
 import { CurioArt } from './CurioArt';
@@ -21,6 +20,9 @@ interface ShopPanelProps {
   shopRelics: (Relic | null)[];
   shrineOffers: ShrineOffer[];
   rerollCost: number;
+  maxCurios: number;
+  /** The tier of the next fight is known; only the opponent is hidden. */
+  nextIsBoss: boolean;
   bounty: { from: number; reward: number; unusedPlays: number } | null;
   onBuyRelic: (relic: Relic) => void;
   onBuyShrine: (offerId: string) => void;
@@ -35,6 +37,8 @@ export function ShopPanel({
   shopRelics,
   shrineOffers,
   rerollCost,
+  maxCurios,
+  nextIsBoss,
   bounty,
   onBuyRelic,
   onBuyShrine,
@@ -42,7 +46,7 @@ export function ShopPanel({
   onOpenRelics,
   onNextEncounter,
 }: ShopPanelProps) {
-  const slotsFull = relics.length >= MAX_RELICS;
+  const slotsFull = relics.length >= maxCurios;
   // Count the purse up from what you walked in with, so the bounty lands as coins arriving.
   const [shownGold, setShownGold] = useState(bounty?.from ?? gold);
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
@@ -149,7 +153,7 @@ export function ShopPanel({
           ) : <div key={i} className="curio vacant" aria-hidden="true" />)}
           {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
-        <div className="tome-row" role="group" aria-label="Tomes for sale">
+        {shrineOffers.length > 0 && <div className="tome-row" role="group" aria-label="Tomes for sale">
           {shrineOffers.map(item => {
             const name = POKER_HAND_DEFS[item.patternKey].name;
             return (
@@ -164,7 +168,7 @@ export function ShopPanel({
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
 
       <footer className="shop-footer">
@@ -191,7 +195,7 @@ export function ShopPanel({
               <RefreshCw size={16} /> Reroll ${rerollCost}
             </button>
             <button type="button" className="arcade-btn is-next" onClick={onNextEncounter}>
-              Continue <ArrowRight size={16} />
+              {nextIsBoss ? 'Face the Boss' : 'Continue'} <ArrowRight size={16} />
             </button>
           </div>
         )}

@@ -11,6 +11,9 @@ interface OptionsDialogProps {
   screenShake: boolean;
   onScreenShakeChange: (enabled: boolean) => void;
   deckCount: number;
+  deckSize: number;
+  /** Deck and End Run only apply during a run. */
+  inRun: boolean;
   onOpenHands: () => void;
   onOpenDeck: () => void;
   onEndRun: () => void;
@@ -24,6 +27,8 @@ export function OptionsDialog({
   screenShake,
   onScreenShakeChange,
   deckCount,
+  deckSize,
+  inRun,
   onOpenHands,
   onOpenDeck,
   onEndRun,
@@ -112,7 +117,7 @@ export function OptionsDialog({
               <BookOpen size={16} />
               <span>Hand Rankings</span>
             </button>
-            <button
+            {inRun && <button
               type="button"
               className="option-link-btn"
               onClick={() => {
@@ -121,8 +126,8 @@ export function OptionsDialog({
               }}
             >
               <Layers size={16} />
-              <span>View Deck ({deckCount}/52)</span>
-            </button>
+              <span>View Deck ({deckCount}/{deckSize})</span>
+            </button>}
           </div>
 
           <div className="option-row">
@@ -164,7 +169,7 @@ export function OptionsDialog({
             </div>
           </div>
 
-          <div className="option-danger-zone">
+          {inRun && <div className="option-danger-zone">
             {!confirmingEnd ? (
               <button
                 type="button"
@@ -175,7 +180,7 @@ export function OptionsDialog({
               </button>
             ) : (
               <div className="confirm-end-box">
-                <span className="confirm-end-text">Abandon this run and start over?</span>
+                <span className="confirm-end-text">Abandon this run and return to the deck table?</span>
                 <div className="confirm-end-actions">
                   <button
                     type="button"
@@ -194,7 +199,7 @@ export function OptionsDialog({
                 </div>
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     </dialog>

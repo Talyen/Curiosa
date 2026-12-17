@@ -2,6 +2,33 @@ import { useId } from 'react';
 import type { Relic } from '../game/types';
 import { RelicIcon } from './RelicIcon';
 
+// Stable game IDs predate several of the Curios' current names.
+const portraits: Partial<Record<string, string>> = {
+  'ember-signet': new URL('../assets/curios/pyre-heart.webp', import.meta.url).href,
+  'thornwood-idol': new URL('../assets/curios/overgrowth-idol.webp', import.meta.url).href,
+  'astral-astrolabe': new URL('../assets/curios/astral-astrolabe.webp', import.meta.url).href,
+  'dragonscale-brooch': new URL('../assets/curios/archmages-signet.webp', import.meta.url).href,
+  'runic-compass': new URL('../assets/curios/wayfarer-compass.webp', import.meta.url).href,
+  'elemental-chalice': new URL('../assets/curios/elemental-chalice.webp', import.meta.url).href,
+  'obsidian-hourglass': new URL('../assets/curios/hourglass.webp', import.meta.url).href,
+};
+
+export function OwnedCurio({ relic }: { relic: Relic }) {
+  const art = portraits[relic.id];
+  return (
+    <div className="relic-art-inner">
+      {art ? (
+        <img className="card-illustration" src={art} alt="" draggable={false} />
+      ) : (
+        <div className="relic-art-frame">
+          <RelicIcon name={relic.icon} size={36} />
+        </div>
+      )}
+      <div className="relic-art-name">{relic.name}</div>
+    </div>
+  );
+}
+
 // Small enamel illustrations, sharing a brass setting and a cut-stone palette.
 function Specimen({ relic, enamel }: { relic: Relic; enamel: string }) {
   const ivory = '#fff2cf';
@@ -127,6 +154,8 @@ function Specimen({ relic, enamel }: { relic: Relic; enamel: string }) {
 
 export function CurioArt({ relic }: { relic: Relic }) {
   const id = useId();
+  const art = portraits[relic.id];
+  if (art) return <img className="card-illustration" src={art} alt="" draggable={false} />;
   const brass = `url(#${id}-brass)`;
   const enamel = `url(#${id}-enamel)`;
   return (

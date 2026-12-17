@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { MAX_RELICS } from '../game/data';
 import { Relic, RelicTriggerLog } from '../game/types';
-import { RelicIcon } from './RelicIcon';
+import { OwnedCurio } from './CurioArt';
 import { RichEffectText } from './RichEffectText';
 import { SmartTooltip } from './SmartTooltip';
 
@@ -10,6 +9,7 @@ interface RelicsDialogProps {
   open: boolean;
   onClose: () => void;
   relics: Relic[];
+  maxCurios: number;
   activeTriggers: RelicTriggerLog[];
   canSell?: boolean;
   onSellRelic?: (relicId: string) => void;
@@ -19,6 +19,7 @@ export function RelicsDialog({
   open,
   onClose,
   relics,
+  maxCurios,
   activeTriggers,
   canSell = false,
   onSellRelic,
@@ -63,7 +64,7 @@ export function RelicsDialog({
   };
 
   const triggerMap = new Map(activeTriggers.map((t) => [t.relicId, t]));
-  const emptySlots = Math.max(0, MAX_RELICS - relics.length);
+  const emptySlots = Math.max(0, maxCurios - relics.length);
 
   return (
     <dialog
@@ -76,7 +77,7 @@ export function RelicsDialog({
       <div className="guide-dialog-inner">
         <div className="guide-header">
           <h1 id="relics-dialog-title" className="guide-title">
-            Curios ({relics.length}/{MAX_RELICS})
+            Curios ({relics.length}/{maxCurios})
           </h1>
           <form method="dialog">
             <button type="submit" className="icon-close-btn" aria-label="Close curios" autoFocus>
@@ -114,12 +115,7 @@ export function RelicsDialog({
                       style={{ '--relic-accent': relic.accent } as React.CSSProperties}
                       tabIndex={0}
                     >
-                      <div className="relic-art-inner">
-                        <div className="relic-art-frame">
-                          <RelicIcon name={relic.icon} size={34} />
-                        </div>
-                        <div className="relic-art-name">{relic.name}</div>
-                      </div>
+                      <OwnedCurio relic={relic} />
                     </div>
                   </SmartTooltip>
                   {canSell && onSellRelic && (

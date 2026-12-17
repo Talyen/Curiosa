@@ -66,8 +66,6 @@
   --tracking-name: 0.005em;    /* mixed-case names: no wide spacing */
   --tracking-snug: 0.03em;
   --tracking-caps: 0.08em; /* small-caps and uppercase labels */
-  --tracking-wide: 0.12em;
-  --tracking-wider: 0.24em;
 
   /* --- Radius --- */
   --radius-sm: 6px;        /* chips, pills with corners, small controls */
@@ -77,7 +75,6 @@
   --card-radius: 12px;
 
   /* --- Surfaces --- */
-  --felt-center: #164435;
   --felt-edge: #0a2019;
   --felt-deep-rgb: 8 20 16;
   --hud-bg: #0c1714;
@@ -103,12 +100,9 @@
   --blue-chip-dark: #1a58b8;
   --red-mult: #e64545;
   --red-mult-rgb: 230 69 69;
-  --red-mult-dark: #a82727;
   /* Text tints: chip and mult as small text on dark surfaces (APCA Lc 60+) */
   --chip-text: #7ebbff;
   --mult-text: #ffa090;
-  --green-go: #2bb673;
-  --green-go-dark: #1d8653;
 
   /* --- Color meanings ---
      Gold   the theme accent: the one primary action per screen (Play,
@@ -147,7 +141,6 @@
      so white labels pass 4.5:1. */
   --red-action: #c93636;
 
-  --card-paper: #f7f2e4;
   --card-paper-face: #fdf7e3;
   --card-ink: #1a2124;
 
@@ -555,16 +548,6 @@ button:disabled {
   transform: translateY(0);
 }
 
-.eq-well.is-compact {
-  padding: 0.16rem 0.52rem;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-body);
-}
-
-.eq-well.is-compact .eq-well-num {
-  font-size: var(--text-base);
-}
-
 .spell-stage {
   position: absolute;
   top: 282px;
@@ -856,6 +839,30 @@ button:disabled {
   filter: brightness(0.74) saturate(0.8);
 }
 
+.card-illustration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-radius);
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.relic-art-inner:has(.card-illustration) {
+  justify-content: end;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+}
+
+.relic-art-inner .card-illustration + .relic-art-name {
+  position: relative;
+  background: rgb(var(--felt-deep-rgb) / 0.85);
+  border-radius: var(--radius-sm);
+  padding-block: 0.2em;
+}
+
 .p-card-inner {
   width: 100%;
   height: 100%;
@@ -1001,10 +1008,6 @@ button:disabled {
   box-shadow: 0 0 20px rgb(var(--ivory-rgb) / 0.3), 0 10px 22px rgba(0, 0, 0, 0.5);
 }
 
-.relic-art-card.is-pulsing {
-  animation: relicBounce 240ms var(--ease-bounce);
-}
-
 .relic-art-inner {
   width: 100%;
   height: 100%;
@@ -1121,11 +1124,6 @@ button:disabled {
 .relic-bag-btn:hover {
   background: rgba(14, 34, 27, 0.88);
   border-color: rgb(var(--parchment-rgb) / 0.28);
-}
-
-.relic-bag-btn.is-flaring {
-  animation: relicBagBounce 240ms var(--ease-bounce);
-  border-color: rgb(var(--ivory-rgb) / 0.7);
 }
 
 .relic-cast-flare {
@@ -1427,15 +1425,6 @@ button:disabled {
   100% {
     transform: scale(1);
   }
-}
-
-.felt-table.is-proportional .action-dock.is-unified {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.9rem;
-  z-index: 30;
 }
 
 .relic-cast-flare.is-center-flare {
@@ -1962,18 +1951,6 @@ dialog.guide-dialog::backdrop {
   }
 }
 
-@keyframes relicBounce {
-  0% {
-    transform: scale(1) rotate(0deg);
-  }
-  45% {
-    transform: scale(1.12) rotate(-5deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-}
-
 @keyframes eqEnter {
   from {
     opacity: 0;
@@ -1994,18 +1971,6 @@ dialog.guide-dialog::backdrop {
   }
 }
 
-@keyframes relicBagBounce {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.1);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 @keyframes flareRise {
   from {
     opacity: 0;
@@ -2014,22 +1979,6 @@ dialog.guide-dialog::backdrop {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes enemyShake {
-  0%,
-  100% {
-    transform: translateX(0) scale(1);
-  }
-  20% {
-    transform: translateX(-8px) translateY(-4px) scale(0.98);
-  }
-  45% {
-    transform: translateX(7px) translateY(2px) scale(1.01);
-  }
-  70% {
-    transform: translateX(-4px) scale(1);
   }
 }
 
@@ -2349,4 +2298,64 @@ dialog.guide-dialog::backdrop {
   .enemy-impact-float { animation: none }
   .monster-embedded-hp .hp-trail { transition: none }
   .stage-cards-wrap.phase-sweep .p-card { animation: none; opacity: 0 }
+}
+
+/* Runs: acts, traits and unlocks */
+/* Role: label. The act and tier rise with the opponent's name. */
+.enemy-intro-act {
+  font-family: var(--font-display); font-style: italic; font-size: var(--text-sm); font-weight: var(--weight-medium);
+  color: var(--text-muted); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.enemy-card-stage.is-boss .enemy-intro-act { color: var(--gold-pale) }
+.enemy-intro-chip.is-trait { color: var(--ember-text); border-color: rgb(var(--ember-rgb) / 0.55) }
+
+/* A mark per trait on the enemy card: something here is worth inspecting. */
+.monster-trait-marks {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  display: flex; gap: 4px; pointer-events: none;
+}
+.monster-trait-mark {
+  width: 9px; height: 9px; rotate: 45deg;
+  background: var(--ember);
+  box-shadow: 0 0 0 1.5px rgb(var(--felt-deep-rgb) / 0.85), 0 0 8px rgb(var(--ember-rgb) / 0.6);
+}
+
+/* Mending: health returns after the hit. Ember marks hostile effects. */
+.enemy-impact-float.is-heal {
+  top: 30%;
+  font-size: var(--text-xl);
+  color: var(--ember-text);
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgb(var(--ember-rgb) / 0.6);
+}
+
+.inspect-boss-rule:not(.is-boss) { color: var(--text-muted); background: var(--hud-inset) }
+.inspect-traits { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem }
+.inspect-trait {
+  display: grid; gap: 0.15rem; padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md); background: rgb(var(--ember-rgb) / 0.1);
+  border: 1px solid rgb(var(--ember-rgb) / 0.35);
+}
+/* Role: name */
+.inspect-trait-name {
+  font-family: var(--font-display); font-size: var(--text-base); font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-name); color: var(--ember-text);
+}
+/* Role: text */
+.inspect-trait-rule { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-light) }
+
+/* At the end of a run, what it added to the cabinet. */
+.end-unlocks { display: grid; justify-items: center; gap: 0.5rem; max-width: min(92vw, 460px) }
+/* Role: label */
+.end-unlocks-label {
+  font-family: var(--font-display); font-style: italic; font-size: var(--text-sm);
+  font-weight: var(--weight-medium); color: var(--text-muted);
+}
+.end-unlocks-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem }
+/* Role: name */
+.end-unlock {
+  padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
+  font-family: var(--font-display); font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-name);
+  background: var(--hud-panel); border: 1px solid var(--border-control); color: var(--text-light);
+  animation: shelfDeal calc(240ms * var(--game-speed, 1)) var(--ease-out) backwards;
 }

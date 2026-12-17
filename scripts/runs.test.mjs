@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { RELIC_POOL } from '../src/game/data.ts';
+import { buildFightDeck, createDeckTemplate, DECKS } from '../src/game/decks.ts';
+import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
+import {
+  applyEvent, CURIO_CONDITIONS, DECK_CONDITIONS, newProfile, parseProfile, STARTING_CURIOS,
+} from '../src/game/progress.ts';
+import { fightRules, MAX_OMEN, runRules } from '../src/game/rules.ts';
+import { damageDealt, mendingHeal } from '../src/game/traits.ts';
+
+const enemy = (over = {}) => ({
+  id: 'bandit', name: 'Bandit', tier: 'normal', act: 0, traits: [], isBoss: false,
+  maxHp: 100, weakness: 'frost', resistance: 'arcane', rewardGold: 5, art: '', ...over,
+});
+
+test('every Curio and deck is either available from the start or has one condition', () => {
+  const lockable = new Set(CURIO_CONDITIONS.map(c => c.id));
+  for (const r of RELIC_POOL) assert.ok(STARTING_CURIOS.includes(r.id) !== lockable.has(r.id), r.id);
+  assert.deepEqual(DECK_CONDITIONS.map(c => c.id).sort(), DECKS.map(d => d.id).filter(id => id !== 'vellum').sort());
+});
+
+test('deck templates', () => {
+  assert.equal(createDeckTemplate('vellum').length, 52);
+  const lode = createDeckTemplate('lodestone');
+  assert.equal(lode.length, 52);
+  const counts = {};
+  for (const c of lode) counts[c.element] = (counts[c.element] ?? 0) + 1;
+  assert.equal(Math.max(...Object.values(counts)), 26);
+  const nacre = buildFightDeck(createDeckTemplate('nacre'), 'nacre', enemy());
+  assert.equal(nacre.length, 52);
+  assert.equal(new Set(nacre.map(c => c.id)).size, 52);
+  const elusive = buildFightDeck(createDeckTemplate('vellum'), 'vellum', enemy({ traits: ['elusive'] }));
+  assert.equal(elusive.filter(c => c.element === 'frost').length, 7);
+});
+
+test('fight and run rules combine deck, traits and Omens', () => {
+  assert.deepEqual(fightRules(enemy(), 'vellum', 0), { plays: 4, discards: 3, handSize: 8 });
+  const boss = enemy({ tier: 'boss', isBoss: true, traits: ['fleeting'] });
+  assert.deepEqual(fightRules(boss, 'iron', 3), { plays: 2, discards: 1, handSize: 8 });
+  assert.equal(fightRules(enemy({ traits: ['crowding', 'relentless'] }), 'vellum', 0).handSize, 7);
+  assert.equal(runRules('reliquary', 0).maxCurios, 6);
+  assert.equal(runRules('vellum', 2).tomeCost, 5);
+  assert.equal(runRules('marginalia', 0).payUnusedPlays, false);
+});
+
+test('scoring applies Iron, Warded and Thick Hide', () => {
+  const card = (rank, element, id = `${element}${rank}`) => ({ id, rank, element });
+  const base = { relics: [], patternLevels: {}, discardsLeft: 0, turnsLeft: 1, gold: 0 };
+  const pair = [card(10, 'arcane', 'a'), card(10, 'fire', 'b')];
+  const plain = evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy() });
+  assert.equal(plain.cardPower, 10);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['warded'] }) }).cardPower, 5);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 0);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy(), multScale: 1.5 }).baseMult, 3);
+  assert.equal(damageDealt(enemy({ traits: ['armored'] }), 500), 40);
+  assert.equal(mendingHeal(enemy({ traits: ['mending'] }), ['arcane']), 10);
+});
+
+test('unlocks add options only, and Omens open one at a time', () => {
+  let p = newProfile();
+  let r = applyEvent(p, { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 2, discardsLeft: 1, allWeakness: false });
+  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['iron', 'lone-wolf', 'tomes']);
+  p = r.profile;
+  r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
+  assert.equal(r.profile.omen, 1);
+  assert.ok(r.profile.mechanics.includes('traits') && r.profile.mechanics.includes('omens'));
+  assert.ok(r.profile.decks.includes('lodestone'));
+  p = r.profile;
+  assert.equal(applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 }).profile.omen, 1);
+  for (let i = 1; i <= MAX_OMEN + 1; i++) p = applyEvent(p, { type: 'run-won', deck: 'iron', omen: p.omen }).profile;
+  assert.equal(p.omen, MAX_OMEN);
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(p))), p);
+  assert.deepEqual(parseProfile({ version: 9 }), newProfile());
+});

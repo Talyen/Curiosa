@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { getRankFull, getRankShort } from '../game/pokerEngine';
 import { ArcanaCard } from '../game/types';
-import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
+import { CardFace } from './CardFace';
 
 interface DeckDialogProps {
   open: boolean;
@@ -97,8 +96,6 @@ export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
           <div className="deck-full-grid">
             {visibleCards.map((card) => {
               const el = ELEMENTS[card.element];
-              const shortRank = getRankShort(card.rank);
-              const fullRank = getRankFull(card.rank);
               const isFace = card.rank >= 11;
               return (
                 <div
@@ -112,20 +109,7 @@ export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
                     } as React.CSSProperties
                   }
                 >
-                  <div className="p-card-inner">
-                    <div className="p-card-corner top">
-                      <span className="p-card-rank">{shortRank}</span>
-                      <ElementSvg element={card.element} size={14} className="p-card-suit" />
-                    </div>
-                    <div className="p-card-art">
-                      {isFace ? (
-                        <FaceEmblemSvg rank={card.rank} size={46} />
-                      ) : (
-                        <ElementSvg element={card.element} size={42} />
-                      )}
-                    </div>
-                    {isFace && <span className="p-card-face-name">{fullRank}</span>}
-                  </div>
+                  <CardFace card={card} preview />
                 </div>
               );
             })}

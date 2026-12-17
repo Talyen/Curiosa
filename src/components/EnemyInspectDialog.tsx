@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ShieldAlert, Skull, X } from 'lucide-react';
-import { discardsPerFight, ELEMENTS } from '../game/data';
+import { ELEMENTS } from '../game/data';
+import { ACT_NAMES, TIER_NAMES } from '../game/rules';
+import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 
@@ -9,6 +11,8 @@ interface EnemyInspectDialogProps {
   onClose: () => void;
   enemy: Enemy;
   currentHp: number;
+  plays: number;
+  discards: number;
 }
 
 export function EnemyInspectDialog({
@@ -16,6 +20,8 @@ export function EnemyInspectDialog({
   onClose,
   enemy,
   currentHp,
+  plays,
+  discards,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -111,12 +117,23 @@ export function EnemyInspectDialog({
             </div>
           </div>
 
-          {enemy.isBoss && (
-            <div className="inspect-boss-rule">
-              <ShieldAlert size={14} />
-              <span>Boss fight · {discardsPerFight(enemy)} discards</span>
-            </div>
+          {enemy.traits.length > 0 && (
+            <ul className="inspect-traits">
+              {enemy.traits.map((t) => (
+                <li key={t} className="inspect-trait">
+                  <span className="inspect-trait-name">{TRAITS[t].name}</span>
+                  <span className="inspect-trait-rule">{TRAITS[t].rule(enemy)}</span>
+                </li>
+              ))}
+            </ul>
           )}
+
+          <div className={`inspect-boss-rule ${enemy.isBoss ? 'is-boss' : ''}`}>
+            {enemy.isBoss && <ShieldAlert size={14} />}
+            <span>
+              {ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]} · {plays} {plays === 1 ? 'play' : 'plays'} · {discards} {discards === 1 ? 'discard' : 'discards'}
+            </span>
+          </div>
         </div>
       </div>
     </dialog>

@@ -1,6 +1,6 @@
 # Bringing Alchemy’s enemies to Curiosa
 
-Curiosa uses **39 static illustrations**. Each new run draws one normal, one elite and one boss from [the roster](../src/game/enemies.ts). The lineup stays fixed through both shops.
+Curiosa uses **39 static illustrations**. Each run draws three normals, three elites and three bosses from [the roster](../src/game/enemies.ts), one of each per act, with no repeats. The lineup stays fixed for the whole run. [Runs, decks and progression](RunStructure.md) covers acts, traits and scaling.
 
 ## Artwork provenance and refresh
 
@@ -13,11 +13,7 @@ Audited Alchemy main at `b1b865251b2413f3015a29e9232f41a5ed777d6b` in `../Alchem
 
 ## Run rules
 
-| Tier | HP | Plays | Discards | Base gold reward |
-|---|---:|---:|---:|---:|
-| Normal | 120 | 4 | 3 | 6 |
-| Elite | 300 | 4 | 3 | 8 |
-| Boss | 650 | 4 | 2 | Victory ends the run |
+Health, gold, discards and traits by act are in [Runs, decks and progression](RunStructure.md).
 
 Each scoring card matching the weakness adds 0.25 to the elemental multiplier. A resisted card subtracts 0.25, with a floor of ×0.5. The old Wyrm’s extra Fire penalty is retired. The Frostwarden and The Blight Treant take full Fire card power plus the weakness bonus.
 

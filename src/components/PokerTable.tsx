@@ -1,11 +1,12 @@
 import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Backpack, Shapes } from 'lucide-react';
-import { ELEMENTS, TURNS_PER_FIGHT, discardsPerFight } from '../game/data';
-import { getCardBasePower, getRankFull, getRankShort } from '../game/pokerEngine';
+import { ELEMENTS } from '../game/data';
+import { getRankFull } from '../game/pokerEngine';
 import { ArcanaCard, Enemy, Relic, ScoreBreakdown } from '../game/types';
-import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
+import { CardFace } from './CardFace';
 import { RelicIcon } from './RelicIcon';
+import { OwnedCurio } from './CurioArt';
 import { RichEffectText } from './RichEffectText';
 import { SmartTooltip } from './SmartTooltip';
 
@@ -37,6 +38,8 @@ export interface CastingState {
   playedCards: ArcanaCard[];
   origins: Record<string, CardOriginRect>;
   scoringIds: string[];
+  /** Power each scoring card adds, after the enemy's traits. */
+  cardPower: Record<string, number>;
   activeCardId: string | null;
   phase: 'enter' | 'scoring' | 'elemental' | 'strike' | 'sweep';
   burstDamage: number | null;
@@ -88,6 +91,8 @@ interface PokerTableProps {
   discardingIds: string[];
   turnsLeft: number;
   discardsLeft: number;
+  playsTotal: number;
+  discardsTotal: number;
   enemy: Enemy;
   enemyBanner: ReactNode;
   relicFlare: RelicFlare | null;
@@ -139,7 +144,6 @@ function PlayingCard({
   onClick?: () => void;
 }) {
   const el = ELEMENTS[card.element];
-  const shortRank = getRankShort(card.rank);
   const fullRank = getRankFull(card.rank);
   const isFace = card.rank >= 11;
 
@@ -171,22 +175,7 @@ function PlayingCard({
     >
       {popBadge && <span className="card-pop-badge">{popBadge}</span>}
 
-      <div className="p-card-inner">
-        <div className="p-card-corner top">
-          <span className="p-card-rank">{shortRank}</span>
-          <ElementSvg element={card.element} size={14} className="p-card-suit" />
-        </div>
-
-        <div className="p-card-art">
-          {isFace ? (
-            <FaceEmblemSvg rank={card.rank} size={50} />
-          ) : (
-            <ElementSvg element={card.element} size={46} className="p-card-center-suit" />
-          )}
-        </div>
-
-        {isFace && <span className="p-card-face-name">{fullRank}</span>}
-      </div>
+      <CardFace card={card} />
     </button>
   );
 }
@@ -211,7 +200,8 @@ export function PokerTable({
   discardingIds,
   turnsLeft,
   discardsLeft,
-  enemy,
+  playsTotal,
+  discardsTotal,
   enemyBanner,
   relicFlare,
   scoreDisplay,
@@ -504,7 +494,7 @@ export function PokerTable({
                 {casting.playedCards.map((card, idx) => {
                   const isScoring = casting.scoringIds.includes(card.id);
                   const isPopping = casting.activeCardId === card.id;
-                  const power = getCardBasePower(card.rank);
+                  const power = casting.cardPower[card.id] ?? 0;
                   const staggerMs = Math.round(idx * 45 * speedScale);
                   return (
                     <PlayingCard
@@ -695,12 +685,7 @@ export function PokerTable({
                         }
                         tabIndex={0}
                       >
-                        <div className="relic-art-inner">
-                          <div className="relic-art-frame">
-                            <RelicIcon name={relic.icon} size={36} />
-                          </div>
-                          <div className="relic-art-name">{relic.name}</div>
-                        </div>
+                        <OwnedCurio relic={relic} />
                       </div>
                     </SmartTooltip>
                   );
@@ -787,7 +772,7 @@ export function PokerTable({
               >
                 Play
               </button>
-              <ActionCount remaining={turnsLeft} total={TURNS_PER_FIGHT} />
+              <ActionCount remaining={turnsLeft} total={playsTotal} />
             </div>
 
             <div className="dock-action">
@@ -802,7 +787,7 @@ export function PokerTable({
               >
                 Discard
               </button>
-              <ActionCount remaining={discardsLeft} total={discardsPerFight(enemy)} />
+              <ActionCount remaining={discardsLeft} total={discardsTotal} />
             </div>
           </div>
 

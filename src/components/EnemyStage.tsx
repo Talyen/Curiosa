@@ -1,6 +1,8 @@
 import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ELEMENTS } from '../game/data';
+import { ACT_NAMES, TIER_NAMES } from '../game/rules';
+import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 
@@ -14,6 +16,8 @@ interface EnemyStageProps {
   speedScale: number;
   vanquished: boolean;
   introKey: number;
+  /** Health a Mending enemy just restored. */
+  heal: { amount: number; key: number } | null;
   onInspect: () => void;
 }
 
@@ -27,6 +31,7 @@ export function EnemyStage({
   speedScale,
   vanquished,
   introKey,
+  heal,
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
@@ -94,15 +99,25 @@ export function EnemyStage({
           -{impactDamage.toLocaleString()}
         </div>
       )}
+      {heal && (
+        <div key={`heal-${heal.key}`} className="enemy-impact-float is-heal" aria-live="polite">
+          +{heal.amount.toLocaleString()}
+        </div>
+      )}
 
       {/* Full-Art 4:3 Landscape Monster Card — Click to Inspect */}
       <button
         type="button"
         className={`monster-card is-full-art ${impactDamage !== null ? 'is-flashing' : ''}`}
         onClick={onInspect}
-        aria-label={`Inspect ${enemy.name}`}
+        aria-label={`Inspect ${enemy.name}${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
       >
         <img className="monster-full-art" src={enemy.art} alt="" />
+        {enemy.traits.length > 0 && (
+          <span className="monster-trait-marks" aria-hidden="true">
+            {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
+          </span>
+        )}
 
         {/* Embedded full-width HP bar flush on bottom of the frame */}
         <div
@@ -119,6 +134,7 @@ export function EnemyStage({
       </button>
 
       <div className={`enemy-intro ${introVisible ? 'is-visible' : ''}`} aria-hidden={!introVisible}>
+        <div className="enemy-intro-act">{ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]}</div>
         <div className="enemy-intro-name">{enemy.name}</div>
         <div className="enemy-intro-affinities">
           <span className="enemy-intro-chip is-weak" style={{ color: weak.color, borderColor: weak.border }}>
@@ -130,6 +146,13 @@ export function EnemyStage({
             <span>Resists {resist.name}</span>
           </span>
         </div>
+        {enemy.traits.length > 0 && (
+          <div className="enemy-intro-affinities">
+            {enemy.traits.map((t) => (
+              <span key={t} className="enemy-intro-chip is-trait">{TRAITS[t].name}</span>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

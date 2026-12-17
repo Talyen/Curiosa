@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
-import { createEncounters, ENEMY_POOLS } from '../src/game/enemies.ts';
+import { ACT_HEALTH, createEncounters, ENEMY_POOLS, TIER_TUNING } from '../src/game/enemies.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
   const roster = Object.values(ENEMY_POOLS).flat();
@@ -16,19 +16,36 @@ test('each opponent has unique local artwork and two distinct affinities', () =>
   }
 });
 
-test('every opponent can appear in its own slot with the correct tuning', () => {
-  const pools = [ENEMY_POOLS.normal, ENEMY_POOLS.elite, ENEMY_POOLS.boss];
-  assert.deepEqual(pools.map(pool => pool.length), [12, 20, 7]);
-  for (const [slot, pool] of pools.entries()) {
-    for (const [index, opponent] of pool.entries()) {
-      const run = createEncounters(() => (index + 0.5) / pool.length);
-      assert.equal(run.length, 3);
-      assert.deepEqual(run[slot], {
-        ...opponent,
-        maxHp: [120, 300, 650][slot],
-        rewardGold: [6, 8, 12][slot],
-        isBoss: slot === 2,
-      });
-    }
+test('a run is three acts of normal, elite and boss with no repeats', () => {
+  assert.deepEqual(Object.values(ENEMY_POOLS).map(pool => pool.length), [12, 20, 7]);
+  for (let seed = 0; seed < 50; seed++) {
+    let x = seed + 1;
+    const random = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+    const run = createEncounters(random);
+    assert.equal(run.length, 9);
+    assert.equal(new Set(run.map(e => e.id)).size, 9);
+    run.forEach((enemy, i) => {
+      const act = Math.floor(i / 3);
+      const tier = ['normal', 'elite', 'boss'][i % 3];
+      assert.equal(enemy.act, act);
+      assert.equal(enemy.tier, tier);
+      assert.equal(enemy.isBoss, tier === 'boss');
+      assert.ok(ENEMY_POOLS[tier].some(o => o.id === enemy.id));
+      assert.equal(enemy.maxHp, Math.round((TIER_TUNING[tier].maxHp * ACT_HEALTH[act]) / 10) * 10);
+      assert.equal(enemy.rewardGold, TIER_TUNING[tier].rewardGold + act);
+      assert.deepEqual(enemy.traits, []);
+    });
+  }
+});
+
+test('traits appear only once unlocked, and Omens add to them', () => {
+  const plain = createEncounters(Math.random, { traits: true });
+  for (const e of plain) assert.equal(e.traits.length, e.tier === 'normal' ? 0 : 1, e.name);
+  const omened = createEncounters(Math.random, { traits: true, omen: 4 });
+  for (const e of omened) {
+    assert.equal(e.traits.length, { normal: 0, elite: 2, boss: 1 }[e.tier]);
+    assert.equal(new Set(e.traits).size, e.traits.length);
+    if (e.tier === 'elite') assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting'));
+    assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * ACT_HEALTH[e.act] * 1.25) / 10) * 10);
   }
 });

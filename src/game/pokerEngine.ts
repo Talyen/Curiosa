@@ -1,5 +1,6 @@
-import { computeElementalMultiplier, ELEMENT_LIST } from './data';
-import {
+import { computeElementalMultiplier } from './data.ts';
+import { scoringCardPower } from './traits.ts';
+import type {
   ArcanaCard,
   CardRank,
   Enemy,
@@ -8,7 +9,7 @@ import {
   RelicTriggerLog,
   ScoreBreakdown,
   ScoringContext,
-} from './types';
+} from './types.ts';
 
 export interface PokerHandDef {
   key: HandKind;
@@ -144,25 +145,6 @@ export function getRankFull(rank: CardRank): string {
   }
 }
 
-export function getCardBasePower(rank: CardRank): number {
-  return rank === 14 ? 6 : rank >= 10 ? 5 : Math.floor(rank / 2);
-}
-
-export function createFantasyDeck(): ArcanaCard[] {
-  const ranks: CardRank[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-  const deck: ArcanaCard[] = [];
-  for (const element of ELEMENT_LIST) {
-    for (const rank of ranks) {
-      deck.push({
-        id: `${element}-${rank}-${Math.random().toString(36).slice(2, 7)}`,
-        rank,
-        element,
-      });
-    }
-  }
-  return shuffleCards(deck);
-}
-
 export function shuffleCards<T>(items: T[]): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -236,9 +218,14 @@ export function evaluatePokerScore(params: {
   discardsLeft: number;
   turnsLeft: number;
   gold: number;
+  /** Iron Deck: base Mult ×1.5, rounded up. */
+  multScale?: number;
+  /** Fifth Omen: resisted cards subtract twice as much. */
+  bitterResistance?: boolean;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
+  const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
   const { kind, scoringCards } = detectPokerHand(selectedCards);
@@ -246,16 +233,16 @@ export function evaluatePokerScore(params: {
   const level = patternLevels[kind] ?? 1;
 
   const basePower = def.basePower + (level - 1) * def.levelPower;
-  const baseMult = def.baseMult + (level - 1) * def.levelMult;
+  const baseMult = Math.ceil((def.baseMult + (level - 1) * def.levelMult) * multScale);
 
   const cardPower = scoringCards.reduce(
-    (sum, c) => sum + getCardBasePower(c.rank),
+    (sum, c) => sum + scoringCardPower(c, enemy, kind),
     0
   );
 
   const scoringElements = scoringCards.map((c) => c.element);
   const { mult: elementalMult, hitWeakness, hitResistance } =
-    computeElementalMultiplier(scoringElements, enemy);
+    computeElementalMultiplier(scoringElements, enemy, params.bitterResistance);
 
   const ctx: ScoringContext = {
     patternKey: kind,

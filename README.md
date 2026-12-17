@@ -11,11 +11,42 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. `npm run build` makes a production build in `dist/`.
+Then open http://localhost:5173. `npm run build` type-checks and makes a production build in `dist/`.
+
+## Check it
+
+```bash
+npm test
+```
+
+The tests need Node 24, which runs the TypeScript game rules directly. They check the enemy roster and its artwork, the nine-fight run, traits, decks, Omens and unlocks.
+
+To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without saving.
+
+```bash
+npm run audit:color
+```
+
+The color audit checks the token pairs in `src/index.css` for contrast and color-blind separation. Update its pairs in `scripts/color-audit.mjs` when you add or change a color token.
 
 ## Where things are
 
-- `src/game/`: rules, data and the poker engine
+- `src/game/`: rules, data, the enemy roster and the poker engine
 - `src/components/`: the table, shop and dialogs
+- `src/assets/`: card, Curio and enemy illustrations
 - `src/index.css`: styles, with the design tokens and type roles at the top
+- `scripts/`: the enemy test and the color audit
 - `Docs/InteractionDesign.md`: how the table should behave and what the player should and shouldn't be told
+- `Docs/RunStructure.md`: acts, enemy traits, decks, Omens and unlocks
+- `Docs/AlchemyEnemyImport.md`: where the enemies came from, their affinities and the fight tuning
+- `review/`: local playtest screenshots, ignored by git
+
+## Artwork
+
+The private Curiosa folder in My Drive holds the original artwork. The game ships local WebPs and works without Drive access. Keep the masters outside the checkout.
+
+- **Cards** uses `element-rank.jpg`, with numeric ranks from 2 through 14. The illustration includes its own corner index. Save the matching WebP in `src/assets/cards/`. The table and deck pick it up automatically. A card without art falls back to the drawn face, so a partial set is fine.
+- **Curios** uses the item's name in lowercase with hyphens. Save the matching WebP in `src/assets/curios/` and map its stable game ID in `src/components/CurioArt.tsx`. Several IDs predate the current names, so look up the ID in `src/game/data.ts`. Names and prices are rendered by the game. A Curio without art keeps its drawn emblem.
+- **Enemies** holds the source illustrations described in [the enemy import notes](Docs/AlchemyEnemyImport.md).
+
+For a new card or Curio, download the 2K upscale from Flow and keep that file in Drive. Generate the 480 × 640 game copy with `cwebp -q 88 -m 6 -resize 480 0 master.jpg -o name.webp`. Check the corner index or Curio label at phone size before shipping.

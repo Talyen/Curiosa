@@ -1,0 +1,87 @@
+import { ELEMENTS } from './data.ts';
+import type { ArcanaCard, Enemy, EnemyTier, HandKind, TraitId } from './types.ts';
+
+interface TraitDef {
+  id: TraitId;
+  name: string;
+  /** Tiers that can draw this trait. */
+  tiers: EnemyTier[];
+  /** The rule in plain words, for this enemy. */
+  rule: (enemy: Enemy) => string;
+}
+
+export const TRAITS: Record<TraitId, TraitDef> = {
+  warded: {
+    id: 'warded',
+    name: 'Warded',
+    tiers: ['elite', 'boss'],
+    rule: (e) => `${ELEMENTS[e.resistance].name} cards add no power.`,
+  },
+  mending: {
+    id: 'mending',
+    name: 'Mending',
+    tiers: ['elite', 'boss'],
+    rule: (e) => `Heals 10% of its health when a ${ELEMENTS[e.resistance].name} card scores.`,
+  },
+  crowding: {
+    id: 'crowding',
+    name: 'Crowding',
+    tiers: ['elite', 'boss'],
+    rule: () => 'Hand size −1.',
+  },
+  relentless: {
+    id: 'relentless',
+    name: 'Relentless',
+    tiers: ['elite', 'boss'],
+    rule: () => 'One fewer discard.',
+  },
+  elusive: {
+    id: 'elusive',
+    name: 'Elusive',
+    tiers: ['elite', 'boss'],
+    rule: (e) => `Half your ${ELEMENTS[e.weakness].name} cards stay out of the deck this fight.`,
+  },
+  'thick-hide': {
+    id: 'thick-hide',
+    name: 'Thick Hide',
+    tiers: ['elite', 'boss'],
+    rule: () => 'Cards in a High Card or Pair add no power.',
+  },
+  armored: {
+    id: 'armored',
+    name: 'Armored',
+    tiers: ['boss'],
+    rule: () => 'No single hit removes more than 40% of its health.',
+  },
+  fleeting: {
+    id: 'fleeting',
+    name: 'Fleeting',
+    tiers: ['boss'],
+    rule: () => 'One fewer play.',
+  },
+};
+
+export const TRAIT_LIST = Object.values(TRAITS);
+
+export function hasTrait(enemy: Enemy, trait: TraitId) {
+  return enemy.traits.includes(trait);
+}
+
+/** Power a scoring card adds against this enemy. */
+export function scoringCardPower(card: ArcanaCard, enemy: Enemy, kind: HandKind): number {
+  if (hasTrait(enemy, 'warded') && card.element === enemy.resistance) return 0;
+  if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return 0;
+  return card.rank === 14 ? 6 : card.rank >= 10 ? 5 : Math.floor(card.rank / 2);
+}
+
+/** Health actually removed by a hit, after Armored. */
+export function damageDealt(enemy: Enemy, damage: number) {
+  if (!hasTrait(enemy, 'armored')) return damage;
+  return Math.min(damage, Math.ceil(enemy.maxHp * 0.4));
+}
+
+/** Health restored after a hit that the enemy survives, from Mending. */
+export function mendingHeal(enemy: Enemy, scoringElements: string[]) {
+  if (!hasTrait(enemy, 'mending') || !scoringElements.includes(enemy.resistance)) return 0;
+  return Math.round(enemy.maxHp * 0.1);
+}
