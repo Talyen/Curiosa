@@ -2,8 +2,15 @@ import type { CSSProperties } from 'react';
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import './apothecary.css';
 
-/** Drawn reagents, until they have painted art: one drawing for each form. */
+const portraits = import.meta.glob<string>('../assets/reagents/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+
 export function ReagentArt({ id }: { id: ReagentId }) {
+  const portrait = portraits[`../assets/reagents/${id}.webp`];
+  if (portrait) return <img className="reagent-art" src={portrait} alt="" draggable={false} />;
+
+  // Keep new reagents usable while their portraits are in production.
   const { form, color } = REAGENTS[id];
   return (
     <svg className="reagent-art" viewBox="0 0 48 56" aria-hidden="true" style={{ '--reagent': color } as CSSProperties}>

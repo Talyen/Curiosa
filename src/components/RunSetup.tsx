@@ -51,7 +51,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
               <span
                 className={`deck-back is-${d.id}`}
                 aria-hidden="true"
-                style={d.id === 'lodestone' && open ? ({ '--vein': attuned.color } as React.CSSProperties) : undefined}
+                data-element={d.id === 'lodestone' && open ? attunement : undefined}
               >
                 {!open && <Lock size={18} />}
               </span>

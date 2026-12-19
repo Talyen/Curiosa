@@ -6,7 +6,7 @@ import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Enemy } from 
 export interface DeckDef {
   id: DeckId;
   name: string;
-  /** What the card back looks like: art direction until the backs are painted. */
+  /** The material and design of the painted card back. */
   back: string;
   /** The deck's one rule, in plain words. */
   rule: string;

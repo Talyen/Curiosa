@@ -26,6 +26,10 @@ const portraits: Partial<Record<string, string>> = {
   'sundial': new URL('../assets/curios/sundial.webp', import.meta.url).href,
   'mimics-tooth': new URL('../assets/curios/mimics-tooth.webp', import.meta.url).href,
   'collectors-loupe': new URL('../assets/curios/collectors-loupe.webp', import.meta.url).href,
+  'curators-seal': new URL('../assets/curios/curators-seal.webp', import.meta.url).href,
+  'pincushion': new URL('../assets/curios/pincushion.webp', import.meta.url).href,
+  'assayers-scale': new URL('../assets/curios/assayers-scale.webp', import.meta.url).href,
+  'glaziers-kiln': new URL('../assets/curios/glaziers-kiln.webp', import.meta.url).href,
 };
 
 export function OwnedCurio({ relic }: { relic: Relic }) {

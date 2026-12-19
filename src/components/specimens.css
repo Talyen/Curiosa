@@ -6,5 +6,5 @@
 .specimen-grid figure { margin: 0; display: grid; gap: 0.6rem; justify-items: center }
 .specimen-grid figure > div { display: flex; gap: 14px }
 .specimen-grid figcaption { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm) }
-.specimen-grid figcaption > span { width: 30px; height: 35px }
+.specimen-grid figcaption > span { width: 30px; aspect-ratio: 1; flex-shrink: 0 }
 .specimen-gap { width: 102px; aspect-ratio: 3 / 4 }

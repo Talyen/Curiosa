@@ -42,7 +42,7 @@ A trait lives on the enemy. It is visible on inspection and stated in plain word
 
 ## Decks
 
-A deck is the starting card set plus **one rule** that shapes the whole run. Each deck has its own card back, named for the back’s material, so the name works as a label and as art direction. Backs are drawn later. Until then, the name and rule are enough.
+A deck is the starting card set plus **one rule** that shapes the whole run. Each deck takes its name from the material of its painted back. A compass star ties the six designs together.
 
 | Deck | Back | Rule | Unlocked by |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight dealing only weakness hits |
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
 
-The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. Until the backs are painted, `src/components/menu.css` draws a placeholder for each material.
+The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. The deck rack shows Lodestone’s veins in the color of the current run’s element. Locked decks keep their silhouettes.
 
 The Iron Deck’s bonus goes into the starting Mult rather than the final damage, so the player sees it in the equation before the hand scores.
 

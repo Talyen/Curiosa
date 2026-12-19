@@ -130,9 +130,9 @@ One new object (the satchel), one new shelf, and a short list of materials whose
 
 - Fossil, Chimera, Talisman, Alembic, the three pins and specimens for sale.
 - Unlock conditions for the rare reagents and the Apothecary.
-- Curios that build on treatments and pins.
+- Four illustrated Curios that build on treatments and pins.
+- Painted portraits for all 18 reagents, shared by the Apothecary, Satchel, Cabinet and specimen sheet.
 
 ### Later
 
-- Painted reagents, and art for the four Curios above. They use drawn stand-ins now.
 - Playtest whether reagents feel good mid-fight, and whether a first run with the Apothecary is too easy.
