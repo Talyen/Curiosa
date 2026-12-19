@@ -11,6 +11,7 @@ import { AnimSpeed, OptionsDialog } from './components/OptionsDialog';
 import { type CardFx, FX_MS } from './components/PlayingCard';
 import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable, RelicFlare } from './components/PokerTable';
 import { RelicsDialog } from './components/RelicsDialog';
+import { Tooltip } from './components/Tooltip';
 import { RunSetup } from './components/RunSetup';
 import { ShopPanel } from './components/ShopPanel';
 import { DECK_BY_ID } from './game/decks';
@@ -78,6 +79,7 @@ export function App() {
   /** Enemy health while a hit lands, before the run catches up. */
   const [shownHp, setShownHp] = useState<number | null>(null);
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
+  const [impactArmored, setImpactArmored] = useState(false);
   const [damageFlashKey, setDamageFlashKey] = useState(0);
   const [vanquished, setVanquished] = useState(false);
   const [heal, setHeal] = useState<{ amount: number; key: number } | null>(null);
@@ -107,6 +109,7 @@ export function App() {
     setReagentAct(null);
     setShownHp(null);
     setImpactDamage(null);
+    setImpactArmored(false);
     setVanquished(false);
     setHeal(null);
   };
@@ -279,6 +282,7 @@ export function App() {
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
       setShownHp(Math.max(0, run.enemyHp - dealt));
       setImpactDamage(dealt);
+      setImpactArmored(dealt < score.finalDamage);
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
@@ -292,13 +296,18 @@ export function App() {
     });
     after(delay + (isLethal ? 1500 : 860), () => {
       const impactLeft = isLethal ? null : dealt;
+      const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
       setRun(settled);
       setBounty(payout);
       // The damage number outlasts the sweep by a moment, and healing, which starts later, by longer.
       setImpactDamage(impactLeft);
+      setImpactArmored(armoredLeft);
       setHeal(healing);
-      after(40, () => setImpactDamage(null));
+      after(40, () => {
+        setImpactDamage(null);
+        setImpactArmored(false);
+      });
       after(520, () => setHeal(null));
     });
   };
@@ -386,15 +395,16 @@ export function App() {
       style={{ '--game-speed': speedScale } as React.CSSProperties}
     >
       <main className="felt-table is-proportional">
-        <button
-          type="button"
-          className="table-options-btn"
-          onClick={() => setOptionsOpen(true)}
-          aria-label="Options"
-          title="Options"
-        >
-          <Settings size={18} />
-        </button>
+        <Tooltip variant="compact" preferred="left" omitAriaDescription content="Options">
+          <button
+            type="button"
+            className="table-options-btn"
+            onClick={() => setOptionsOpen(true)}
+            aria-label="Options"
+          >
+            <Settings size={18} />
+          </button>
+        </Tooltip>
 
         {!run && (
           <RunSetup
@@ -423,12 +433,14 @@ export function App() {
                 currentHp={enemyHp}
                 casting={Boolean(casting)}
                 impactDamage={impactDamage}
+                impactArmored={impactArmored}
                 damageFlashKey={damageFlashKey}
                 screenShake={screenShake}
                 speedScale={speedScale}
                 vanquished={vanquished}
                 introKey={introKey}
                 heal={heal}
+                bitterResistance={rules?.bitterResistance ?? false}
                 onInspect={() => setEnemyInspectOpen(true)}
               />
             }
@@ -537,6 +549,7 @@ export function App() {
         onScreenShakeChange={setScreenShake}
         deckCount={(phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0}
         deckSize={(phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0}
+        wholeDeck={phase === 'shop'}
         inRun={inRun}
         onOpenHands={() => setGuideOpen(true)}
         onOpenDeck={() => setDeckOpen(true)}
@@ -549,6 +562,7 @@ export function App() {
         deck={(phase === 'shop' ? run?.template : run?.drawPile) ?? []}
         deckId={run?.deck}
         whole={phase === 'shop'}
+        hasKiln={run?.relics.some((r) => r.id === 'glaziers-kiln') ?? false}
       />
 
       <RelicsDialog
@@ -556,7 +570,6 @@ export function App() {
         onClose={() => setRelicsOpen(false)}
         relics={run?.relics ?? []}
         maxCurios={rules?.maxCurios ?? 0}
-        activeTriggers={preview?.relicTriggers ?? []}
         canSell={phase === 'shop'}
         onSellRelic={(id) => run && shopMove(sellCurio(run, id))}
       />
@@ -568,6 +581,7 @@ export function App() {
         currentHp={enemyHp}
         plays={fight.plays}
         discards={fight.discards}
+        bitterResistance={rules?.bitterResistance ?? false}
       />}
 
       <CabinetDialog

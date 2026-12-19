@@ -7,6 +7,7 @@ import type { CardSpec, DeckId } from '../game/types';
 import { CardFace } from './CardFace';
 import { cardName } from './PlayingCard';
 import { RichEffectText } from './RichEffectText';
+import { Tooltip } from './Tooltip';
 import { useModalDialog } from './useModalDialog';
 
 interface DeckDialogProps {
@@ -16,11 +17,12 @@ interface DeckDialogProps {
   deckId?: DeckId;
   /** Between fights, the whole deck rather than what is left to draw. */
   whole?: boolean;
+  hasKiln?: boolean;
 }
 
 const CARDS_PER_PAGE = 12;
 
-export function DeckDialog({ open, onClose, deck, deckId, whole = false }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, deckId, whole = false, hasKiln = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(0);
   const dialogProps = useModalDialog(dialogRef, open, onClose, () => setPage(0));
@@ -35,7 +37,7 @@ export function DeckDialog({ open, onClose, deck, deckId, whole = false }: DeckD
   );
 
   // What was done to the cards on this page, each explained once.
-  const legend = [...new Map(visibleCards.flatMap((c) => cardChanges(c, deckId)).map((c) => [c.name, c.rule]))];
+  const legend = [...new Map(visibleCards.flatMap((c) => cardChanges(c, deckId, hasKiln)).map((c) => [c.name, c.rule]))];
 
   return (
     <dialog
@@ -66,19 +68,49 @@ export function DeckDialog({ open, onClose, deck, deckId, whole = false }: DeckD
               {visibleCards.map((card) => {
                 const el = ELEMENTS[card.element];
                 const isFace = card.rank >= 11 && card.treatment !== 'fossil';
+                const changes = cardChanges(card, deckId, hasKiln);
+                const cardStyle = {
+                  '--el-color': el.color,
+                  '--el-ink': el.ink,
+                  '--el-bg': el.bg,
+                } as React.CSSProperties;
+
+                if (changes.length > 0) {
+                  return (
+                    <Tooltip
+                      key={card.id ?? card.uid}
+                      triggerMode="inspect"
+                      preferred="top"
+                      content={
+                        <>
+                          <div className="curiosa-tooltip-head">
+                            <strong className="curiosa-tooltip-title">{cardName(card)}</strong>
+                          </div>
+                          <p>
+                            <RichEffectText text={changes.map((c) => c.rule).join(' ')} />
+                          </p>
+                        </>
+                      }
+                    >
+                      <button
+                        type="button"
+                        aria-label={cardName(card)}
+                        className={`p-card is-deck-preview is-inspectable ${isFace ? 'is-face' : ''}`}
+                        style={cardStyle}
+                      >
+                        <CardFace card={card} preview />
+                      </button>
+                    </Tooltip>
+                  );
+                }
+
                 return (
                   <div
                     key={card.id ?? card.uid}
                     role="img"
                     aria-label={cardName(card)}
                     className={`p-card is-deck-preview ${isFace ? 'is-face' : ''}`}
-                    style={
-                      {
-                        '--el-color': el.color,
-                        '--el-ink': el.ink,
-                        '--el-bg': el.bg,
-                      } as React.CSSProperties
-                    }
+                    style={cardStyle}
                   >
                     <CardFace card={card} preview />
                   </div>

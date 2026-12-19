@@ -5,12 +5,15 @@ import { ACT_NAMES, TIER_NAMES } from '../game/rules';
 import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { Tooltip } from './Tooltip';
 
 interface EnemyStageProps {
   enemy: Enemy;
   currentHp: number;
   casting: boolean;
   impactDamage: number | null;
+  /** Armored capped the hit below its full damage. */
+  impactArmored?: boolean;
   damageFlashKey: number;
   screenShake: boolean;
   speedScale: number;
@@ -18,6 +21,8 @@ interface EnemyStageProps {
   introKey: number;
   /** Health a Mending enemy just restored. */
   heal: { amount: number; key: number } | null;
+  /** Fifth Omen: resisted cards subtract twice as much. */
+  bitterResistance?: boolean;
   onInspect: () => void;
 }
 
@@ -26,12 +31,14 @@ export function EnemyStage({
   currentHp,
   casting,
   impactDamage,
+  impactArmored = false,
   damageFlashKey,
   screenShake,
   speedScale,
   vanquished,
   introKey,
   heal,
+  bitterResistance = false,
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
@@ -98,8 +105,13 @@ export function EnemyStage({
     >
       {/* Transient impact burst — floats up and fades cleanly away, never lingers */}
       {impactDamage !== null && (
-        <div key={`burst-${damageFlashKey}`} className="enemy-impact-float" aria-live="polite">
-          -{impactDamage.toLocaleString()}
+        <div
+          key={`burst-${damageFlashKey}`}
+          className={`enemy-impact-float ${impactArmored ? 'is-armored' : ''}`}
+          aria-live="polite"
+        >
+          <span>-{impactDamage.toLocaleString()}</span>
+          {impactArmored && <span className="enemy-impact-tag">Armored</span>}
         </div>
       )}
       {heal && (
@@ -108,26 +120,65 @@ export function EnemyStage({
         </div>
       )}
 
-      {/* Full-Art 4:3 Landscape Monster Card — Click to Inspect */}
-      <button
-        type="button"
-        className={`monster-card is-full-art ${impactDamage !== null ? 'is-flashing' : ''}`}
-        onClick={onInspect}
-        aria-label={`Inspect ${enemy.name}, Vitality ${hpPctLabel}%${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
+      {/* Full-Art 4:3 Landscape Monster Card — Hover to Quick-Peek, Click to Inspect */}
+      <Tooltip
+        preferred="right"
+        triggerMode="hover"
+        disabled={casting || vanquished || introVisible}
+        content={
+          <>
+            <div className="curiosa-tooltip-head">
+              <strong className="curiosa-tooltip-title">{enemy.name}</strong>
+            </div>
+            <div className="curiosa-tooltip-sub">
+              {ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]} · Vitality {hpPctLabel}%
+            </div>
+            <div className="curiosa-tooltip-chips">
+              <span
+                className="enemy-intro-chip is-weak"
+                style={{ color: weak.color, borderColor: weak.border }}
+              >
+                <ElementSvg element={enemy.weakness} size={12} />
+                <span>Weak: {weak.name} (+25%)</span>
+              </span>
+              <span className="enemy-intro-chip is-resist" style={{ color: resist.color }}>
+                <ElementSvg element={enemy.resistance} size={12} />
+                <span>Resists: {resist.name} ({bitterResistance ? '-50%' : '-25%'})</span>
+              </span>
+            </div>
+            {enemy.traits.length > 0 && (
+              <ul className="curiosa-tooltip-traits">
+                {enemy.traits.map((t) => (
+                  <li key={t} className="curiosa-tooltip-trait">
+                    <strong>{TRAITS[t].name}</strong>
+                    <span>{TRAITS[t].rule(enemy)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        }
       >
-        <img className="monster-full-art" src={enemy.art} alt="" />
-        {enemy.traits.length > 0 && (
-          <span className="monster-trait-marks" aria-hidden="true">
-            {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
-          </span>
-        )}
+        <button
+          type="button"
+          className={`monster-card is-full-art ${impactDamage !== null ? 'is-flashing' : ''}`}
+          onClick={onInspect}
+          aria-label={`Inspect ${enemy.name}, Vitality ${hpPctLabel}%${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
+        >
+          <img className="monster-full-art" src={enemy.art} alt="" />
+          {enemy.traits.length > 0 && (
+            <span className="monster-trait-marks" aria-hidden="true">
+              {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
+            </span>
+          )}
 
-        {/* Embedded full-width HP bar flush on bottom of the frame */}
-        <div className="monster-embedded-hp" aria-hidden="true">
-          <div className="hp-trail" style={{ width: `${hpPct}%` }} />
-          <div className="hud-hp-fill" style={{ width: `${hpPct}%` }} />
-        </div>
-      </button>
+          {/* Embedded full-width HP bar flush on bottom of the frame */}
+          <div className="monster-embedded-hp" aria-hidden="true">
+            <div className="hp-trail" style={{ width: `${hpPct}%` }} />
+            <div className="hud-hp-fill" style={{ width: `${hpPct}%` }} />
+          </div>
+        </button>
+      </Tooltip>
 
       <div className={`enemy-intro ${introVisible ? 'is-visible' : ''}`} aria-hidden={!introVisible}>
         <div className="enemy-intro-act">{ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]}</div>

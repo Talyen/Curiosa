@@ -14,6 +14,8 @@ interface EnemyInspectDialogProps {
   currentHp: number;
   plays: number;
   discards: number;
+  /** Fifth Omen: resisted cards subtract twice as much. */
+  bitterResistance?: boolean;
 }
 
 export function EnemyInspectDialog({
@@ -23,6 +25,7 @@ export function EnemyInspectDialog({
   currentHp,
   plays,
   discards,
+  bitterResistance = false,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
@@ -76,7 +79,7 @@ export function EnemyInspectDialog({
               <span className="inspect-aff-label">Resistance</span>
               <span className="hud-aff-chip is-resist" style={{ color: resist.color }}>
                 <ElementSvg element={enemy.resistance} size={13} />
-                <span>{resist.name} (-25% / card)</span>
+                <span>{resist.name} ({bitterResistance ? '-50%' : '-25%'} / card)</span>
               </span>
             </div>
           </div>

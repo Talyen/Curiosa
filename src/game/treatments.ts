@@ -53,7 +53,10 @@ export const PINS: Record<Pin, PinDef> = {
 export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused);
 
 /** What a card's treatment will do next, in plain words. */
-export function treatmentRule(card: CardSpec): string {
+export function treatmentRule(card: CardSpec, hasKiln = false): string {
+  if (card.treatment === 'crystal' && hasKiln) {
+    return `{r:×${CRYSTAL_X} Mult} when it scores. Glazier's Kiln keeps it from shattering.`;
+  }
   if (card.treatment === 'crystal' && card.cracked) return `{r:×${CRYSTAL_X} Mult} the next time it scores, and then it shatters.`;
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }
@@ -65,10 +68,10 @@ export function treatmentLabel(card: CardSpec): string | null {
 }
 
 /** Everything done to a card, each with its name and rule. */
-export function cardChanges(card: CardSpec, deck?: DeckId): { name: string; rule: string }[] {
+export function cardChanges(card: CardSpec, deck?: DeckId, hasKiln = false): { name: string; rule: string }[] {
   const fixedOnNacre = deck === 'nacre' && card.infused && card.treatment !== 'fossil' && card.treatment !== 'chimera';
   return [
-    ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card) }] : []),
+    ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, hasKiln) }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
     ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights.' }] : []),
   ];

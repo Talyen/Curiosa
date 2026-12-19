@@ -1,10 +1,11 @@
-import type { CSSProperties, Ref } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import { ELEMENTS } from '../game/data';
 import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
 import { COPPER_GOLD, PINS, treatmentLabel } from '../game/treatments';
 import type { ArcanaCard, CardSpec, CardStep } from '../game/types';
 import { CardFace, CardMarks, CardPin } from './CardFace';
+import { Tooltip } from './Tooltip';
 import './marks.css';
 
 /** A reagent at work on a card. `before` is how the card looked when it was applied. */
@@ -76,6 +77,11 @@ interface PlayingCardProps {
   fx?: CardFx | null;
   disabled?: boolean;
   onClick?: () => void;
+  /** Optional rich tooltip for modified cards (hover/focus on desktop, long-press on touch). */
+  tooltip?: ReactNode;
+  tooltipDisabled?: boolean;
+  onTooltipOpenChange?: (open: boolean) => void;
+  onLongPressStart?: () => void;
 }
 
 export function PlayingCard({
@@ -98,6 +104,10 @@ export function PlayingCard({
   fx = null,
   disabled = false,
   onClick,
+  tooltip,
+  tooltipDisabled = false,
+  onTooltipOpenChange,
+  onLongPressStart,
 }: PlayingCardProps) {
   const badges = isPopping && step
     ? [
@@ -125,7 +135,7 @@ export function PlayingCard({
     fx && `has-fx fx-${fx.kind}`,
   ].filter(Boolean).join(' ');
 
-  return (
+  const button = (
     <button
       ref={cardRef}
       data-card={card.id}
@@ -163,5 +173,20 @@ export function PlayingCard({
       )}
       {fx && <FxLayer fx={fx} />}
     </button>
+  );
+
+  if (!tooltip) return button;
+
+  return (
+    <Tooltip
+      content={tooltip}
+      disabled={disabled || tooltipDisabled}
+      preferred="top"
+      triggerMode="long-press"
+      onOpenChange={onTooltipOpenChange}
+      onLongPressStart={onLongPressStart}
+    >
+      {button}
+    </Tooltip>
   );
 }

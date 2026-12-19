@@ -9,7 +9,7 @@ import { Satchel } from './Satchel';
 import { RelicIcon } from './RelicIcon';
 import { OwnedCurio } from './CurioArt';
 import { RichEffectText } from './RichEffectText';
-import { SmartTooltip } from './SmartTooltip';
+import { Tooltip, dismissAllTooltips } from './Tooltip';
 
 export interface LiveScoreDisplay {
   handName: string;
@@ -165,19 +165,15 @@ export function PokerTable({
 }: PokerTableProps) {
   const reagent = applying === null ? null : REAGENTS[satchel[applying]];
   const [handView, setHandView] = useState<'cards' | 'relics'>('cards');
-  const nextView = handView === 'relics' ? 'rank'
-    : sortMode === 'rank' ? 'element'
-    : relics.length ? 'relics' : 'rank';
-  const viewAction = nextView === 'relics' ? 'View Curios'
-    : nextView === 'element' ? 'Sort by suit' : 'Sort by rank';
-  const cycleHandView = () => {
-    if (nextView === 'relics') {
-      if (reagent) onCancelReagent();
-      setHandView('relics');
-    } else {
-      setHandView('cards');
-      onSetSortMode(nextView);
-    }
+  const nextSort = sortMode === 'rank' ? 'element' : 'rank';
+  const sortAction = nextSort === 'element' ? 'Sort by suit' : 'Sort by rank';
+  const toggleSort = () => {
+    setHandView('cards');
+    onSetSortMode(nextSort);
+  };
+  const toggleRelicsView = () => {
+    if (handView !== 'relics' && reagent) onCancelReagent();
+    setHandView((v) => (v === 'relics' ? 'cards' : 'relics'));
   };
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
@@ -282,7 +278,10 @@ export function PokerTable({
   }
 
   // Picking up a single changed card is how you read what was done to it.
-  const inspected = chosen.length === 1 && cardChanges(chosen[0], deckId).length ? chosen[0] : undefined;
+  const hasKiln = relics.some((r) => r.id === 'glaziers-kiln');
+  const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
+  const inspected = chosen.length === 1 && cardChanges(chosen[0], deckId, hasKiln).length ? chosen[0] : undefined;
+  const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
   const lost = (card: ArcanaCard) =>
@@ -308,10 +307,11 @@ export function PokerTable({
     : 0;
   const rolledTotal = useRollingValue(casting?.burstDamage ?? liveTotalTarget, Math.round(240 * speedScale));
 
-  // Automatically flip back to cards if casting starts
+  // Automatically flip back to cards and dismiss tooltips if casting starts
   useEffect(() => {
-    if (casting && handView === 'relics') {
-      setHandView('cards');
+    if (casting) {
+      dismissAllTooltips();
+      if (handView === 'relics') setHandView('cards');
     }
   }, [casting, handView]);
 
@@ -462,10 +462,26 @@ export function PokerTable({
   return (
     <div className="felt-arena" onClick={event => {
       if (isAnimating || !(event.target instanceof Element) ||
-          event.target.closest('button, .smart-tip-wrap, .card-fan')) return;
+          event.target.closest('button, .curiosa-tooltip, .card-fan')) return;
       if (handView === 'relics') setHandView('cards');
       else onClear();
     }}>
+      {relics.length > 0 && !casting && (
+        <Tooltip variant="compact" preferred="right" omitAriaDescription content="Curios">
+          <button
+            type="button"
+            className={`mobile-curios-btn ${handView === 'relics' ? 'is-active' : ''}`}
+            disabled={isAnimating}
+            aria-pressed={handView === 'relics'}
+            aria-label={`Curios (${relics.length})`}
+            onClick={toggleRelicsView}
+          >
+            <Backpack size={18} />
+            <span className="bag-count-pip">{relics.length}</span>
+          </button>
+        </Tooltip>
+      )}
+
       {/* Center Focal Point: Enemy Arena + Casting Stage */}
       <div className="battle-center">
         {enemyBanner}
@@ -572,10 +588,10 @@ export function PokerTable({
             </>
           ) : handView === 'cards' && preview && !casting ? (
             <>
-              {inspected ? cardName(inspected) : preview.patternName}
-              {inspected && (
+              {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
+              {showInspectedWhisper && inspected && (
                 <span className="whisper-note">
-                  <RichEffectText text={cardChanges(inspected, deckId).map((c) => c.rule).join(' ')} />
+                  <RichEffectText text={cardChanges(inspected, deckId, hasKiln).map((c) => c.rule).join(' ')} />
                 </span>
               )}
             </>
@@ -633,6 +649,7 @@ export function PokerTable({
                   if (!target || !id || !event.currentTarget.contains(target) ||
                       drag.visited.has(id) || id === drag.start) continue;
                   if (!drag.visited.size) {
+                    dismissAllTooltips();
                     event.currentTarget.setPointerCapture(event.pointerId);
                     applySweepToggle(drag.start);
                     drag.visited.add(drag.start);
@@ -662,6 +679,19 @@ export function PokerTable({
                 const isHiddenSlot =
                   casting !== null && casting.playedCards.some((pc) => pc.id === card.id);
 
+                const changes = cardChanges(card, deckId, hasKiln);
+                const cardTooltip =
+                  changes.length > 0 ? (
+                    <>
+                      <div className="curiosa-tooltip-head">
+                        <strong className="curiosa-tooltip-title">{cardName(card)}</strong>
+                      </div>
+                      <p>
+                        <RichEffectText text={changes.map((c) => c.rule).join(' ')} />
+                      </p>
+                    </>
+                  ) : undefined;
+
                 return (
                   <PlayingCard
                     key={card.id}
@@ -679,6 +709,14 @@ export function PokerTable({
                     fanAngle={fanAngle}
                     fanLift={fanLift}
                     disabled={isAnimating}
+                    tooltip={cardTooltip}
+                    tooltipDisabled={isAnimating || isHiddenSlot}
+                    onTooltipOpenChange={(isOpen) =>
+                      setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev))
+                    }
+                    onLongPressStart={() => {
+                      sweep.current = null;
+                    }}
                     onClick={() => {
                       if (suppressNextClick.current) return;
                       onToggleCard(card.id);
@@ -698,12 +736,14 @@ export function PokerTable({
                   const fanAngle = offset * 2.2;
                   const fanLift = Math.abs(offset) * Math.abs(offset) * 1.6;
                   return (
-                    <SmartTooltip
+                    <Tooltip
                       key={relic.id}
+                      triggerMode="inspect"
+                      preferred="top"
                       content={
                         <>
-                          <div className="relic-tooltip-head">
-                            <strong>{relic.name}</strong>
+                          <div className="curiosa-tooltip-head">
+                            <strong className="curiosa-tooltip-title">{relic.name}</strong>
                             <span className={`rarity-pill rarity-${relic.rarity}`}>
                               {relic.rarity}
                             </span>
@@ -728,7 +768,7 @@ export function PokerTable({
                       >
                         <OwnedCurio relic={relic} />
                       </button>
-                    </SmartTooltip>
+                    </Tooltip>
                   );
                 })
               )}
@@ -779,26 +819,23 @@ export function PokerTable({
               >
                 Suit
               </button>
-              <button
-                type="button"
-                className="sort-toggle"
-                aria-label={viewAction}
-                title={viewAction}
-                disabled={isAnimating}
-                onClick={cycleHandView}
-              >
-                {nextView === 'relics' ? <Backpack size={19} />
-                  : nextView === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
-              </button>
+              <Tooltip variant="compact" preferred="top" omitAriaDescription content={sortAction}>
+                <button
+                  type="button"
+                  className="sort-toggle"
+                  aria-label={sortAction}
+                  disabled={isAnimating}
+                  onClick={toggleSort}
+                >
+                  {nextSort === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
+                </button>
+              </Tooltip>
               {relics.length > 0 && <button
                 type="button"
                 className={`sort-seg-btn ${handView === 'relics' ? 'is-active' : ''}`}
                 disabled={isAnimating}
                 aria-pressed={handView === 'relics'}
-                onClick={() => {
-                  if (handView !== 'relics' && reagent) onCancelReagent();
-                  setHandView((v) => (v === 'relics' ? 'cards' : 'relics'));
-                }}
+                onClick={toggleRelicsView}
               >
                 Curios
               </button>}

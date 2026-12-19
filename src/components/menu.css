@@ -11,6 +11,16 @@
   container-type: inline-size;
 }
 
+@media (max-width: 650px) {
+  .setup-felt {
+    justify-content: safe center;
+    gap: 0.9rem;
+    padding: 0.75rem var(--mobile-gutter) calc(var(--touch-target) + 1rem);
+  }
+  .setup-detail { min-height: 3.6rem }
+  .omen-rule { min-height: 3.8rem }
+}
+
 .setup-header {
   display: grid;
   justify-items: center;
@@ -279,7 +289,7 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   background: none;
   text-align: center;
 }
-.cabinet-curio[aria-pressed=true] .cabinet-curio-art { outline: 2px solid var(--select); outline-offset: 2px }
+.cabinet-curio[aria-expanded=true] .cabinet-curio-art { outline: 2px solid var(--select); outline-offset: 2px }
 
 .cabinet-curio-art {
   position: relative;
@@ -306,20 +316,6 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 .is-reagents svg.reagent-art { position: absolute; inset: 18%; width: 64%; height: 64% }
 .is-reagents img.reagent-art { position: absolute; inset: 0; border-radius: inherit }
 .is-reagents .cabinet-curio-art { aspect-ratio: 1; overflow: hidden; background: linear-gradient(#3a2a20, #261a14); box-shadow: none }
-
-.cabinet-detail {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 0;
-  padding: 0.6rem 0.8rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-hud);
-  background: var(--hud-inset);
-  box-shadow: 0 -6px 16px rgb(var(--felt-deep-rgb) / 0.7);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
 
 .cabinet-omen {
   display: flex;

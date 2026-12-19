@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { RELIC_POOL } from '../game/data';
 import { DECKS } from '../game/decks';
@@ -16,6 +16,7 @@ import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
+import { Tooltip } from './Tooltip';
 import { useModalDialog } from './useModalDialog';
 import './menu.css';
 
@@ -28,13 +29,10 @@ interface CabinetDialogProps {
 /** Progress between runs: every deck, Curio and Omen found, and what the rest ask of you. */
 export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const dialogProps = useModalDialog(dialogRef, open, onClose, () => setSelected(null));
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
-  const selectedCurio = RELIC_POOL.find((r) => r.id === selected && profile.curios.includes(r.id));
-  const selectedReagent = REAGENT_LIST.find((r) => r.id === selected && profile.reagents.includes(r.id));
   const lockedMechanics = MECHANIC_CONDITIONS.filter(
     (m) => !profile.mechanics.includes(m.id as Profile['mechanics'][number])
   );
@@ -85,15 +83,27 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
                 return (
                   <li key={r.id} className={`cabinet-item ${open ? '' : 'is-locked'}`}>
                     {open ? (
-                      <button
-                        type="button"
-                        className="cabinet-curio"
-                        aria-pressed={selected === r.id}
-                        onClick={() => setSelected(selected === r.id ? null : r.id)}
+                      <Tooltip
+                        triggerMode="inspect"
+                        preferred="top"
+                        content={
+                          <>
+                            <div className="curiosa-tooltip-head">
+                              <strong className="curiosa-tooltip-title">{r.name}</strong>
+                              <span className={`rarity-pill rarity-${r.rarity}`}>{r.rarity}</span>
+                            </div>
+                            <p><RichEffectText text={r.description} /></p>
+                          </>
+                        }
                       >
-                        <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
-                        <span className="cabinet-item-name">{r.name}</span>
-                      </button>
+                        <button
+                          type="button"
+                          className="cabinet-curio"
+                        >
+                          <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
+                          <span className="cabinet-item-name">{r.name}</span>
+                        </button>
+                      </Tooltip>
                     ) : (
                       <>
                         <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><CurioArt relic={r} /></span>
@@ -104,12 +114,6 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
                 );
               })}
             </ul>
-            {selectedCurio && (
-              <p className="cabinet-detail" role="status">
-                <span className="cabinet-item-name">{selectedCurio.name}</span>{' '}
-                <RichEffectText text={selectedCurio.description} />
-              </p>
-            )}
           </section>
 
           {profile.mechanics.includes('apothecary') && (
@@ -121,15 +125,26 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
                 {REAGENT_LIST.map((r) => (
                   <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'}`}>
                     {profile.reagents.includes(r.id) ? (
-                      <button
-                        type="button"
-                        className="cabinet-curio"
-                        aria-pressed={selected === r.id}
-                        onClick={() => setSelected(selected === r.id ? null : r.id)}
+                      <Tooltip
+                        triggerMode="inspect"
+                        preferred="top"
+                        content={
+                          <>
+                            <div className="curiosa-tooltip-head">
+                              <strong className="curiosa-tooltip-title">{r.name}</strong>
+                            </div>
+                            <p><RichEffectText text={r.rule} /></p>
+                          </>
+                        }
                       >
-                        <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
-                        <span className="cabinet-item-name">{r.name}</span>
-                      </button>
+                        <button
+                          type="button"
+                          className="cabinet-curio"
+                        >
+                          <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
+                          <span className="cabinet-item-name">{r.name}</span>
+                        </button>
+                      </Tooltip>
                     ) : (
                       <>
                         <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><ReagentArt id={r.id} /></span>
@@ -139,12 +154,6 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
                   </li>
                 ))}
               </ul>
-              {selectedReagent && (
-                <p className="cabinet-detail" role="status">
-                  <span className="cabinet-item-name">{selectedReagent.name}</span>{' '}
-                  <RichEffectText text={selectedReagent.rule} />
-                </p>
-              )}
             </section>
           )}
 

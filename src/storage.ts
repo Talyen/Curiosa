@@ -2,6 +2,7 @@ import { RELIC_POOL } from './game/data';
 import { DECK_BY_ID } from './game/decks';
 import { enemyArt } from './game/enemies';
 import { completeProfile, parseProfile, Profile } from './game/progress';
+import { REAGENTS } from './game/reagents';
 import type { RunState } from './game/run';
 import type { Enemy, Relic } from './game/types';
 
@@ -58,9 +59,9 @@ export function loadRun(): RunState | null {
     const { version: _version, ...state } = run;
     return {
       ...state,
-      // Saves from before the Apothecary have none of these.
-      satchel: run.satchel ?? [],
-      apothecary: run.apothecary ?? [],
+      // Saves from before the Apothecary have none of these; drop unknown reagent ids.
+      satchel: (run.satchel ?? []).filter((id) => id in REAGENTS),
+      apothecary: (run.apothecary ?? []).filter((o) => o && o.reagent in REAGENTS),
       specimen: run.specimen ?? null,
       discarded: run.discarded ?? 0,
       encounters,

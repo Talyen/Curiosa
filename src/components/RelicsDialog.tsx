@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { X } from 'lucide-react';
-import { Relic, RelicTriggerLog } from '../game/types';
+import { Relic } from '../game/types';
 import { OwnedCurio } from './CurioArt';
 import { RichEffectText } from './RichEffectText';
-import { SmartTooltip } from './SmartTooltip';
+import { Tooltip } from './Tooltip';
 import { useModalDialog } from './useModalDialog';
 
 interface RelicsDialogProps {
@@ -11,7 +11,6 @@ interface RelicsDialogProps {
   onClose: () => void;
   relics: Relic[];
   maxCurios: number;
-  activeTriggers: RelicTriggerLog[];
   canSell?: boolean;
   onSellRelic?: (relicId: string) => void;
 }
@@ -21,14 +20,12 @@ export function RelicsDialog({
   onClose,
   relics,
   maxCurios,
-  activeTriggers,
   canSell = false,
   onSellRelic,
 }: RelicsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
 
-  const triggerMap = new Map(activeTriggers.map((t) => [t.relicId, t]));
   const emptySlots = Math.max(0, maxCurios - relics.length);
 
   return (
@@ -56,15 +53,16 @@ export function RelicsDialog({
           )}
           <div className="relic-inventory-grid">
             {relics.map((relic) => {
-              const trigger = triggerMap.get(relic.id);
               const sellValue = Math.max(1, Math.floor(relic.cost / 2));
               return (
                 <div key={relic.id} className="relic-inv-item">
-                  <SmartTooltip
+                  <Tooltip
+                    triggerMode="inspect"
+                    preferred="top"
                     content={
                       <>
-                        <div className="relic-tooltip-head">
-                          <strong>{relic.name}</strong>
+                        <div className="curiosa-tooltip-head">
+                          <strong className="curiosa-tooltip-title">{relic.name}</strong>
                           <span className={`rarity-pill rarity-${relic.rarity}`}>
                             {relic.rarity}
                           </span>
@@ -77,15 +75,13 @@ export function RelicsDialog({
                   >
                     <button
                       type="button"
-                      className={`relic-art-card rarity-${relic.rarity} ${
-                        trigger ? 'is-active' : ''
-                      }`}
+                      className={`relic-art-card rarity-${relic.rarity}`}
                       style={{ '--relic-accent': relic.accent } as React.CSSProperties}
                       aria-label={`${relic.name}, ${relic.rarity}`}
                     >
                       <OwnedCurio relic={relic} />
                     </button>
-                  </SmartTooltip>
+                  </Tooltip>
                   {canSell && onSellRelic && (
                     <button
                       type="button"

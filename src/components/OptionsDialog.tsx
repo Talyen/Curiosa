@@ -13,6 +13,8 @@ interface OptionsDialogProps {
   onScreenShakeChange: (enabled: boolean) => void;
   deckCount: number;
   deckSize: number;
+  /** Between fights, show only the total deck size. */
+  wholeDeck?: boolean;
   /** Deck and End Run only apply during a run. */
   inRun: boolean;
   onOpenHands: () => void;
@@ -29,6 +31,7 @@ export function OptionsDialog({
   onScreenShakeChange,
   deckCount,
   deckSize,
+  wholeDeck = false,
   inRun,
   onOpenHands,
   onOpenDeck,
@@ -95,7 +98,7 @@ export function OptionsDialog({
               onClick={() => switchTo(onOpenDeck)}
             >
               <Layers size={16} />
-              <span>View Deck ({deckCount}/{deckSize})</span>
+              <span>View Deck ({wholeDeck ? deckCount : `${deckCount}/${deckSize}`})</span>
             </button>}
           </div>
 

@@ -75,7 +75,14 @@
   gap: 0;
 }
 
-.curio-row, .tome-row {
+.curio-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 3.5cqi;
+}
+
+.tome-row {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -104,7 +111,8 @@
 
 .curio {
   min-width: 0;
-  width: 100%;
+  flex: 0 0 calc((100% - 7cqi) / 3);
+  width: calc((100% - 7cqi) / 3);
   aspect-ratio: 3 / 4;
   padding: 3cqi 1.15cqi 1.9cqi;
   border-radius: var(--card-radius);

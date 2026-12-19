@@ -1,5 +1,10 @@
 import { Fragment } from 'react';
 
+/** Plain-text version of effect copy for screen readers and aria-live announcements. */
+export function stripEffectMarkup(text: string): string {
+  return text.replace(/\{[br]:([^}]+)\}/g, '$1');
+}
+
 /**
  * Renders inline color-coded bold damage tokens:
  *   {b:+18 Damage} -> bold blue (base damage)

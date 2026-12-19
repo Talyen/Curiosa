@@ -1,0 +1,486 @@
+import { createPortal } from 'react-dom';
+import {
+  cloneElement,
+  isValidElement,
+  ReactElement,
+  ReactNode,
+  Ref,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
+export type TooltipVariant = 'rich' | 'compact';
+/**
+ * - 'hover': Mouse/pen hover and keyboard focus. Touch never triggers hover.
+ * - 'inspect': Hover/focus on desktop/keyboard + tap toggle on touch.
+ * - 'long-press': Hover/focus on desktop/keyboard + press-and-hold peek on touch.
+ */
+export type TooltipTriggerMode = 'hover' | 'inspect' | 'long-press';
+
+interface TooltipProps {
+  children: ReactElement;
+  content: ReactNode;
+  disabled?: boolean;
+  variant?: TooltipVariant;
+  preferred?: TooltipPlacement;
+  triggerMode?: TooltipTriggerMode;
+  /** Omit aria-describedby when tooltip text duplicates the trigger's accessible name. */
+  omitAriaDescription?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Called when a touch long-press activates so parents (e.g. sweep-select) can cancel. */
+  onLongPressStart?: () => void;
+  tooltipClassName?: string;
+}
+
+const EDGE_PAD = 12;
+const DESKTOP_GAP = 10;
+const TOUCH_GAP = 18;
+const CARET_CLAMP = 14;
+const RICH_OPEN_DELAY = 160;
+const COMPACT_OPEN_DELAY = 320;
+const CLOSE_GRACE_MS = 85;
+const WARM_WINDOW_MS = 250;
+const LONG_PRESS_MS = 350;
+const MOVE_CANCEL_PX = 8;
+
+// Single-active tooltip coordinator + warm-handoff timestamp
+let activeId: string | null = null;
+let activeClose: (() => void) | null = null;
+let lastClosedAt = 0;
+
+/** Immediately close any open tooltip across the app (e.g. on cast start or dialog open). */
+export function dismissAllTooltips() {
+  activeClose?.();
+}
+
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
+  if (!ref) return;
+  if (typeof ref === 'function') ref(value);
+  else (ref as { current: T | null }).current = value;
+}
+
+interface ComputedPos {
+  left: number;
+  top: number;
+  placement: TooltipPlacement;
+  caretOffset: number;
+}
+
+function computePosition(
+  tr: DOMRect,
+  tipW: number,
+  tipH: number,
+  preferred: TooltipPlacement,
+  gap: number
+): ComputedPos {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  const fits = (side: TooltipPlacement): boolean => {
+    if (side === 'top') return tr.top - tipH - gap >= EDGE_PAD;
+    if (side === 'bottom') return tr.bottom + tipH + gap <= vh - EDGE_PAD;
+    if (side === 'right') return tr.right + tipW + gap <= vw - EDGE_PAD;
+    return tr.left - tipW - gap >= EDGE_PAD;
+  };
+
+  const order: Record<TooltipPlacement, TooltipPlacement[]> = {
+    top: ['top', 'bottom', 'right', 'left'],
+    bottom: ['bottom', 'top', 'right', 'left'],
+    right: ['right', 'left', 'bottom', 'top'],
+    left: ['left', 'right', 'bottom', 'top'],
+  };
+
+  const placement = order[preferred].find(fits) ?? preferred;
+
+  let left = 0;
+  let top = 0;
+
+  if (placement === 'top' || placement === 'bottom') {
+    left = tr.left + tr.width / 2 - tipW / 2;
+    left = Math.max(EDGE_PAD, Math.min(vw - tipW - EDGE_PAD, left));
+    top = placement === 'top' ? tr.top - tipH - gap : tr.bottom + gap;
+    top = Math.max(EDGE_PAD, Math.min(vh - tipH - EDGE_PAD, top));
+    const caretOffset = Math.max(
+      CARET_CLAMP,
+      Math.min(tipW - CARET_CLAMP, tr.left + tr.width / 2 - left)
+    );
+    return { left, top, placement, caretOffset };
+  }
+
+  top = tr.top + tr.height / 2 - tipH / 2;
+  top = Math.max(EDGE_PAD, Math.min(vh - tipH - EDGE_PAD, top));
+  left = placement === 'right' ? tr.right + gap : tr.left - tipW - gap;
+  left = Math.max(EDGE_PAD, Math.min(vw - tipW - EDGE_PAD, left));
+  const caretOffset = Math.max(
+    CARET_CLAMP,
+    Math.min(tipH - CARET_CLAMP, tr.top + tr.height / 2 - top)
+  );
+  return { left, top, placement, caretOffset };
+}
+
+type TriggerElementProps = {
+  ref?: Ref<HTMLElement>;
+  'aria-describedby'?: string;
+  'aria-expanded'?: boolean;
+  onPointerEnter?: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerLeave?: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerMove?: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerUp?: (e: React.PointerEvent<HTMLElement>) => void;
+  onPointerCancel?: (e: React.PointerEvent<HTMLElement>) => void;
+  onClick?: (e: React.MouseEvent<HTMLElement>) => void;
+  onFocus?: (e: React.FocusEvent<HTMLElement>) => void;
+  onBlur?: (e: React.FocusEvent<HTMLElement>) => void;
+  onContextMenu?: (e: React.MouseEvent<HTMLElement>) => void;
+};
+
+export function Tooltip({
+  children,
+  content,
+  disabled = false,
+  variant = 'rich',
+  preferred = 'top',
+  triggerMode = 'hover',
+  omitAriaDescription = false,
+  onOpenChange,
+  onLongPressStart,
+  tooltipClassName = '',
+}: TooltipProps) {
+  const tipId = useId();
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const tipRef = useRef<HTMLDivElement | null>(null);
+
+  const [open, setOpen] = useState(false);
+  const [touchPeek, setTouchPeek] = useState(false);
+  const [pos, setPos] = useState<ComputedPos>({
+    left: 0,
+    top: 0,
+    placement: preferred,
+    caretOffset: 24,
+  });
+
+  const openTimer = useRef<number>(0);
+  const closeTimer = useRef<number>(0);
+  const longPressTimer = useRef<number>(0);
+  const pressOrigin = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const didLongPress = useRef(false);
+  const suppressClick = useRef(false);
+  const lastPointerType = useRef<string>('mouse');
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+
+  const clearTimers = useCallback(() => {
+    window.clearTimeout(openTimer.current);
+    window.clearTimeout(closeTimer.current);
+    window.clearTimeout(longPressTimer.current);
+  }, []);
+
+  const closeNow = useCallback(() => {
+    clearTimers();
+    setOpen((was) => {
+      if (was && activeId === tipId) {
+        activeId = null;
+        activeClose = null;
+        lastClosedAt = performance.now();
+      }
+      return false;
+    });
+    setTouchPeek(false);
+  }, [clearTimers, tipId]);
+
+  const openNow = useCallback(
+    (isTouchPeek = false) => {
+      if (disabled) return;
+      clearTimers();
+      if (activeId && activeId !== tipId) {
+        activeClose?.();
+      }
+      activeId = tipId;
+      activeClose = closeNow;
+      setTouchPeek(isTouchPeek);
+      setOpen(true);
+    },
+    [disabled, clearTimers, tipId, closeNow]
+  );
+
+  const scheduleOpen = useCallback(() => {
+    if (disabled) return;
+    window.clearTimeout(closeTimer.current);
+    window.clearTimeout(openTimer.current);
+    const isWarm = activeId !== null || performance.now() - lastClosedAt < WARM_WINDOW_MS;
+    const delay = isWarm ? 0 : variant === 'compact' ? COMPACT_OPEN_DELAY : RICH_OPEN_DELAY;
+    if (delay === 0) {
+      openNow(false);
+    } else {
+      openTimer.current = window.setTimeout(() => openNow(false), delay);
+    }
+  }, [disabled, variant, openNow]);
+
+  const scheduleClose = useCallback(() => {
+    window.clearTimeout(openTimer.current);
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(closeNow, CLOSE_GRACE_MS);
+  }, [closeNow]);
+
+  // Close immediately when disabled turns true
+  useEffect(() => {
+    if (disabled && open) closeNow();
+  }, [disabled, open, closeNow]);
+
+  // Notify parent of open state changes
+  useEffect(() => {
+    onOpenChangeRef.current?.(open);
+  }, [open]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      clearTimers();
+      if (activeId === tipId) {
+        activeId = null;
+        activeClose = null;
+      }
+    };
+  }, [clearTimers, tipId]);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    const tip = tipRef.current;
+    if (!trigger || !tip) return;
+    const tr = trigger.getBoundingClientRect();
+    const tipW = tip.offsetWidth || 224;
+    const tipH = tip.offsetHeight || 72;
+    const gap = touchPeek ? TOUCH_GAP : DESKTOP_GAP;
+    setPos(computePosition(tr, tipW, tipH, preferred, gap));
+  }, [preferred, touchPeek]);
+
+  // Promote into top layer via native Popover API when available, and track position / dismissal.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const tip = tipRef.current;
+    if (tip && typeof tip.showPopover === 'function') {
+      try {
+        if (!tip.matches(':popover-open')) tip.showPopover();
+      } catch {
+        // Ignore if element is detached or already open
+      }
+    }
+    updatePosition();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeNow();
+    };
+
+    const onPointerDownOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (triggerRef.current?.contains(target) || tipRef.current?.contains(target)) return;
+      closeNow();
+    };
+
+    const onScroll = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const tr = trigger.getBoundingClientRect();
+      const scrollHost = trigger.closest('.guide-body');
+      if (scrollHost) {
+        const sr = scrollHost.getBoundingClientRect();
+        if (tr.bottom < sr.top || tr.top > sr.bottom) {
+          closeNow();
+          return;
+        }
+      }
+      updatePosition();
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDownOutside, true);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', onScroll, true);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDownOutside, true);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', onScroll, true);
+      if (tip && typeof tip.hidePopover === 'function') {
+        try {
+          if (tip.matches(':popover-open')) tip.hidePopover();
+        } catch {
+          // Ignore
+        }
+      }
+    };
+  }, [open, updatePosition, closeNow]);
+
+  if (!isValidElement(children)) {
+    return children;
+  }
+
+  const childProps = children.props as TriggerElementProps;
+
+  const mergedProps: TriggerElementProps = {
+    ref: (node: HTMLElement | null) => {
+      triggerRef.current = node;
+      assignRef(childProps.ref, node);
+    },
+    onPointerEnter: (e) => {
+      childProps.onPointerEnter?.(e);
+      if (e.pointerType === 'touch') return;
+      lastPointerType.current = e.pointerType;
+      scheduleOpen();
+    },
+    onPointerLeave: (e) => {
+      childProps.onPointerLeave?.(e);
+      if (e.pointerType === 'touch') return;
+      scheduleClose();
+    },
+    onPointerDown: (e) => {
+      lastPointerType.current = e.pointerType;
+      childProps.onPointerDown?.(e);
+
+      if (e.pointerType === 'touch' && triggerMode === 'long-press' && !disabled) {
+        didLongPress.current = false;
+        pressOrigin.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+        window.clearTimeout(longPressTimer.current);
+        longPressTimer.current = window.setTimeout(() => {
+          didLongPress.current = true;
+          suppressClick.current = true;
+          onLongPressStart?.();
+          openNow(true);
+        }, LONG_PRESS_MS);
+      }
+    },
+    onPointerMove: (e) => {
+      childProps.onPointerMove?.(e);
+      const origin = pressOrigin.current;
+      if (origin && e.pointerId === origin.pointerId) {
+        if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > MOVE_CANCEL_PX) {
+          window.clearTimeout(longPressTimer.current);
+          pressOrigin.current = null;
+        }
+      }
+    },
+    onPointerUp: (e) => {
+      childProps.onPointerUp?.(e);
+      window.clearTimeout(longPressTimer.current);
+      pressOrigin.current = null;
+      if (didLongPress.current) {
+        didLongPress.current = false;
+        closeNow();
+        window.setTimeout(() => {
+          suppressClick.current = false;
+        }, 60);
+      }
+    },
+    onPointerCancel: (e) => {
+      childProps.onPointerCancel?.(e);
+      window.clearTimeout(longPressTimer.current);
+      pressOrigin.current = null;
+      if (didLongPress.current) {
+        didLongPress.current = false;
+        suppressClick.current = false;
+        closeNow();
+      }
+    },
+    onContextMenu: (e) => {
+      if (triggerMode === 'long-press' && (lastPointerType.current === 'touch' || didLongPress.current)) {
+        e.preventDefault();
+      }
+      childProps.onContextMenu?.(e);
+    },
+    onClick: (e) => {
+      if (suppressClick.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClick.current = false;
+        return;
+      }
+      childProps.onClick?.(e);
+      if (triggerMode === 'inspect' && (lastPointerType.current === 'touch' || e.detail === 0)) {
+        if (open) closeNow();
+        else openNow(false);
+      }
+    },
+    onFocus: (e) => {
+      childProps.onFocus?.(e);
+      if (
+        !disabled &&
+        (document.documentElement.dataset.keyboard !== undefined || e.currentTarget.matches(':focus-visible'))
+      ) {
+        openNow(false);
+      }
+    },
+    onBlur: (e) => {
+      childProps.onBlur?.(e);
+      const related = e.relatedTarget as Node | null;
+      if (related && (triggerRef.current?.contains(related) || tipRef.current?.contains(related))) {
+        return;
+      }
+      closeNow();
+    },
+  };
+
+  if (!disabled) {
+    if (triggerMode === 'inspect') {
+      mergedProps['aria-expanded'] = open;
+      if (!omitAriaDescription && open) mergedProps['aria-describedby'] = tipId;
+    } else if (!omitAriaDescription) {
+      mergedProps['aria-describedby'] = open ? tipId : undefined;
+    }
+  }
+
+  const triggerElement = cloneElement(children, mergedProps);
+
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? triggerRef.current?.closest('dialog') ?? document.body
+      : null;
+
+  const bubble =
+    open && !disabled && portalTarget
+      ? createPortal(
+          <div
+            id={tipId}
+            ref={tipRef}
+            role="tooltip"
+            {...({ popover: 'manual' } as Record<string, string>)}
+            data-placement={pos.placement}
+            className={`curiosa-tooltip is-${variant} ${touchPeek ? 'is-touch-peek' : ''} ${tooltipClassName}`}
+            style={
+              {
+                left: `${pos.left}px`,
+                top: `${pos.top}px`,
+                '--caret-offset': `${pos.caretOffset}px`,
+              } as React.CSSProperties
+            }
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'touch') return;
+              window.clearTimeout(closeTimer.current);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'touch') return;
+              scheduleClose();
+            }}
+          >
+            {content}
+          </div>,
+          portalTarget
+        )
+      : null;
+
+  return (
+    <>
+      {triggerElement}
+      {bubble}
+    </>
+  );
+}

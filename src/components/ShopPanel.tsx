@@ -11,7 +11,8 @@ import { cardName, elementVars } from './PlayingCard';
 import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
-import { RichEffectText } from './RichEffectText';
+import { RichEffectText, stripEffectMarkup } from './RichEffectText';
+import { Tooltip } from './Tooltip';
 import './shop.css';
 
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
@@ -150,6 +151,7 @@ export function ShopPanel({
         <Satchel
           reagents={satchel}
           active={carried ? Number(selected!.slice(8)) : null}
+          preferredPlacement="bottom"
           onPick={(slot) => {
             setSelected(selected === `satchel-${slot}` ? null : `satchel-${slot}`);
             setLedgerVisible(false);
@@ -172,71 +174,139 @@ export function ShopPanel({
       <div className="shop-display">
         <div className="curio-row" role="group" aria-label="Curios for sale">
           {shopRelics.map((item, i) => item ? (
-            <button key={item.id} type="button" className="shop-offer curio"
-              style={{ '--accent': item.accent, '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
-              aria-label={`Inspect ${item.name}, $${item.cost}`}
-              aria-pressed={selected === item.id}
-              onClick={event => inspect(item.id, event.currentTarget)}>
-              <CurioArt relic={item} />
-              <span className="offer-title">{item.name}</span>
-              <span className="offer-price">${item.cost}</span>
-            </button>
+            <Tooltip
+              key={item.id}
+              triggerMode="hover"
+              preferred="top"
+              disabled={selected === item.id}
+              content={
+                <>
+                  <div className="curiosa-tooltip-head">
+                    <strong className="curiosa-tooltip-title">{item.name}</strong>
+                    <span className={`rarity-pill rarity-${item.rarity}`}>{item.rarity}</span>
+                  </div>
+                  <p><RichEffectText text={item.description} /></p>
+                </>
+              }
+            >
+              <button type="button" className="shop-offer curio"
+                style={{ '--accent': item.accent, '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
+                aria-label={`Inspect ${item.name}, $${item.cost}`}
+                aria-pressed={selected === item.id}
+                onClick={event => inspect(item.id, event.currentTarget)}>
+                <CurioArt relic={item} />
+                <span className="offer-title">{item.name}</span>
+                <span className="offer-price">${item.cost}</span>
+              </button>
+            </Tooltip>
           ) : <div key={i} className="curio vacant" aria-hidden="true" />)}
           {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
         {shrineOffers.length > 0 && <div className="tome-row" role="group" aria-label="Tomes for sale">
           {shrineOffers.map(item => {
-            const name = POKER_HAND_DEFS[item.patternKey].name;
+            const def = POKER_HAND_DEFS[item.patternKey];
+            const name = def.name;
             const cover = tomeCovers[`../assets/tomes/${item.patternKey}.webp`];
             return (
-              <button key={item.id} type="button" className="shop-offer tome"
-                aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
-                disabled={item.purchased} aria-pressed={selected === item.id}
-                onClick={event => inspect(item.id, event.currentTarget)}>
-                {cover && <img className="tome-cover" src={cover} alt="" draggable={false} />}
-                <span className="tome-label">Tome of</span>
-                <span className="offer-title">{name}</span>
-                <span className="offer-price">{item.purchased ? 'Studied' : `$${item.cost}`}</span>
-              </button>
+              <Tooltip
+                key={item.id}
+                triggerMode="hover"
+                preferred="top"
+                disabled={item.purchased || selected === item.id}
+                content={
+                  <>
+                    <div className="curiosa-tooltip-head">
+                      <strong className="curiosa-tooltip-title">Tome of {name}</strong>
+                    </div>
+                    <p>
+                      <RichEffectText text={`{b:+${def.levelPower} Dmg} and {r:+${def.levelMult} Mult} for ${name} this run.`} />
+                    </p>
+                  </>
+                }
+              >
+                <button type="button" className="shop-offer tome"
+                  aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
+                  disabled={item.purchased} aria-pressed={selected === item.id}
+                  onClick={event => inspect(item.id, event.currentTarget)}>
+                  {cover && <img className="tome-cover" src={cover} alt="" draggable={false} />}
+                  <span className="tome-label">Tome of</span>
+                  <span className="offer-title">{name}</span>
+                  <span className="offer-price">{item.purchased ? 'Studied' : `$${item.cost}`}</span>
+                </button>
+              </Tooltip>
             );
           })}
         </div>}
         {apothecary.length > 0 && <div className="reagent-row" role="group" aria-label="The Apothecary">
           {apothecary.map(item => {
-            const { name } = REAGENTS[item.reagent];
+            const reagentInfo = REAGENTS[item.reagent];
+            const { name } = reagentInfo;
             return (
-              <button key={item.id} type="button" className="shop-offer reagent-offer"
-                aria-label={item.purchased ? `${name}, bought` : `Inspect ${name}, $${item.cost}`}
-                disabled={item.purchased} aria-pressed={selected === item.id}
-                onClick={event => inspect(item.id, event.currentTarget)}>
-                <ReagentArt id={item.reagent} />
-                <span className="offer-title">{name}</span>
-                <span className="offer-price">{item.purchased ? 'Bought' : `$${item.cost}`}</span>
-              </button>
+              <Tooltip
+                key={item.id}
+                triggerMode="hover"
+                preferred="top"
+                disabled={item.purchased || selected === item.id}
+                content={
+                  <>
+                    <div className="curiosa-tooltip-head">
+                      <strong className="curiosa-tooltip-title">{name}</strong>
+                    </div>
+                    <p><RichEffectText text={reagentInfo.rule} /></p>
+                  </>
+                }
+              >
+                <button type="button" className="shop-offer reagent-offer"
+                  aria-label={item.purchased ? `${name}, bought` : `Inspect ${name}, $${item.cost}`}
+                  disabled={item.purchased} aria-pressed={selected === item.id}
+                  onClick={event => inspect(item.id, event.currentTarget)}>
+                  <ReagentArt id={item.reagent} />
+                  <span className="offer-title">{name}</span>
+                  <span className="offer-price">{item.purchased ? 'Bought' : `$${item.cost}`}</span>
+                </button>
+              </Tooltip>
             );
           })}
           {specimen && (
-            <button type="button" className="shop-offer reagent-offer is-specimen"
-              aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
-              disabled={specimen.purchased} aria-pressed={selected === specimen.id}
-              onClick={event => inspect(specimen.id, event.currentTarget)}>
-              <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
-              <span className="offer-title">Specimen</span>
-              <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
-            </button>
+            <Tooltip
+              triggerMode="hover"
+              preferred="top"
+              disabled={specimen.purchased || selected === specimen.id}
+              content={
+                <>
+                  <div className="curiosa-tooltip-head">
+                    <strong className="curiosa-tooltip-title">{cardName({ ...specimen.card, uid: '' })}</strong>
+                  </div>
+                  <p>
+                    <RichEffectText text={`Joins your deck. ${cardChanges({ ...specimen.card, uid: '' }).map((c) => c.rule).join(' ')}`} />
+                  </p>
+                </>
+              }
+            >
+              <button type="button" className="shop-offer reagent-offer is-specimen"
+                aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
+                disabled={specimen.purchased} aria-pressed={selected === specimen.id}
+                onClick={event => inspect(specimen.id, event.currentTarget)}>
+                <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
+                <span className="offer-title">Specimen</span>
+                <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
+              </button>
+            </Tooltip>
           )}
         </div>}
       </div>
 
       <footer className="shop-footer">
         <div className="sr-only" role="status" aria-live="polite">
-          {carried
-            ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`
-            : relic ? `${relic.name}, ${relic.rarity}. ${relic.description.replace(/\{[br]:([^}]+)\}/g, '$1')}`
-            : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule}`
-            : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck.`
-            : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult this run.`
-            : ''}
+          {stripEffectMarkup(
+            carried
+              ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`
+              : relic ? `${relic.name}, ${relic.rarity}. ${relic.description}`
+              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule}`
+              : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`
+              : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult this run.`
+              : ''
+          )}
         </div>
         {carried ? (
           <div className="shop-detail" key={selected}>

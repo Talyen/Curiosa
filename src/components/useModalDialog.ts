@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useRef } from 'react';
+import { dismissAllTooltips } from './Tooltip';
 
 /**
  * Syncs a native `<dialog>` with React's `open` prop and adds the backdrop-click
@@ -17,9 +18,11 @@ export function useModalDialog(
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      dismissAllTooltips();
       onOpenRef.current?.();
       dialog.showModal();
     } else if (!open && dialog.open) {
+      dismissAllTooltips();
       dialog.close();
     }
   }, [dialogRef, open]);

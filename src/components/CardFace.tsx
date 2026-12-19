@@ -154,6 +154,10 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];
   const isFace = card.rank >= 11;
 
+  if (card.treatment === 'fossil') {
+    return <div className="p-card-front" />;
+  }
+
   if (card.treatment === 'chimera') {
     return (
       <div className="p-card-front">

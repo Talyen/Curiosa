@@ -188,3 +188,9 @@ test('on the Nacre Deck, inspection notes when Salts have fixed a card', () => {
   assert.deepEqual(cardChanges({ ...infused, treatment: 'fossil' }, 'nacre').map((c) => c.name), ['Fossil']);
   assert.deepEqual(cardChanges({ ...infused, treatment: 'chimera' }, 'nacre').map((c) => c.name), ['Chimera']);
 });
+
+test("Glazier's Kiln changes Crystal inspection copy so it no longer warns of shattering", () => {
+  const cracked = card(8, 'arcane', { treatment: 'crystal', cracked: true });
+  assert.match(cardChanges(cracked, 'vellum', false)[0].rule, /shatters/);
+  assert.match(cardChanges(cracked, 'vellum', true)[0].rule, /keeps it from shattering/);
+});
