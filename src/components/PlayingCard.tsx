@@ -17,9 +17,10 @@ export interface CardFx {
 /** How long a reagent takes to act, before the speed setting. Matches marks.css. */
 export const FX_MS = 1000;
 
-const elementVars = (card: CardSpec) => {
+/** The element colors a card's face is drawn with. Set them on whatever holds a CardFace. */
+export const elementVars = (card: Pick<CardSpec, 'element'>) => {
   const el = ELEMENTS[card.element];
-  return { '--el-color': el.color, '--el-ink': el.ink, '--el-bg': el.bg };
+  return { '--el-color': el.color, '--el-ink': el.ink, '--el-bg': el.bg } as CSSProperties;
 };
 
 export function cardName(card: CardSpec): string {
@@ -42,7 +43,7 @@ function FxLayer({ fx }: { fx: CardFx }) {
   return (
     <span className={`card-fx is-${kind}`} aria-hidden="true">
       {(kind === 'infuse' || kind === 'whet' || kind === 'distil') && (
-        <span className="fx-before" style={elementVars(before) as CSSProperties}><CardFace card={before} /></span>
+        <span className="fx-before" style={elementVars(before)}><CardFace card={before} /></span>
       )}
       {kind === 'distil' && particles('fx-vapor', 7)}
       {kind === 'infuse' && <span className="fx-dye" />}

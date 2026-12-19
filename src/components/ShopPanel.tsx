@@ -7,7 +7,7 @@ import type { Bounty, TomeOffer } from '../game/run';
 import type { Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
-import { cardName } from './PlayingCard';
+import { cardName, elementVars } from './PlayingCard';
 import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
@@ -215,7 +215,7 @@ export function ShopPanel({
               aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
               disabled={specimen.purchased} aria-pressed={selected === specimen.id}
               onClick={event => inspect(specimen.id, event.currentTarget)}>
-              <span className="p-card specimen-card" aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
+              <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
               <span className="offer-title">Specimen</span>
               <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
             </button>
