@@ -14,6 +14,10 @@ import { Satchel } from './Satchel';
 import { RichEffectText } from './RichEffectText';
 import './shop.css';
 
+const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+
 interface ShopPanelProps {
   gold: number;
   relics: Relic[];
@@ -183,12 +187,13 @@ export function ShopPanel({
         {shrineOffers.length > 0 && <div className="tome-row" role="group" aria-label="Tomes for sale">
           {shrineOffers.map(item => {
             const name = POKER_HAND_DEFS[item.patternKey].name;
+            const cover = tomeCovers[`../assets/tomes/${item.patternKey}.webp`];
             return (
               <button key={item.id} type="button" className="shop-offer tome"
                 aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
                 disabled={item.purchased} aria-pressed={selected === item.id}
                 onClick={event => inspect(item.id, event.currentTarget)}>
-                <span className="binding" aria-hidden="true" />
+                {cover && <img className="tome-cover" src={cover} alt="" draggable={false} />}
                 <span className="tome-label">Tome of</span>
                 <span className="offer-title">{name}</span>
                 <span className="offer-price">{item.purchased ? 'Studied' : `$${item.cost}`}</span>
