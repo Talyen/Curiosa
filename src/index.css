@@ -1240,6 +1240,9 @@ button:disabled {
   text-align: center;
 }
 
+/* Every Curio fills its column, so a long name can't widen its card. */
+.relic-inv-item .smart-tip-wrap { width: 100% }
+
 .relic-inv-item .relic-art-card {
   width: 100%;
   cursor: default;
@@ -1266,6 +1269,11 @@ button:disabled {
   border-radius: var(--card-radius);
   border: 1px dashed rgb(var(--parchment-rgb) / 0.14);
   background: rgba(0, 0, 0, 0.2);
+}
+
+/* Five across leaves no room for names on a phone. */
+@media (max-width: 650px) {
+  .relic-inventory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }
 
 .arcade-btn {
