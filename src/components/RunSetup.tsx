@@ -3,6 +3,7 @@ import { ArrowRight, Library, Lock } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
 import { ElementSvg } from './FantasyArt';
+import { OmenArt } from './OmenArt';
 import { DECK_CONDITIONS, Profile } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import { DeckId, ElementType } from '../game/types';
@@ -88,11 +89,14 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
               </button>
             ))}
           </div>
-          <p className="omen-rule">
+          <p className="omen-rule" aria-live="polite">
             {omen === 0 ? 'No Omen. Enemies follow the usual rules.' : (
               <>
-                <span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}
-                {omen > 1 && ' And every Omen before it.'}
+                <OmenArt omen={OMENS[omen - 1]} />
+                <span>
+                  <span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}
+                  {omen > 1 && ' And every Omen before it.'}
+                </span>
               </>
             )}
           </p>

@@ -13,6 +13,7 @@ import {
 import { REAGENT_LIST } from '../game/reagents';
 import { OMENS, ROMAN } from '../game/rules';
 import { CurioArt } from './CurioArt';
+import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import './menu.css';
@@ -166,8 +167,9 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
                 const open = o.level <= profile.omen;
                 return (
                   <li key={o.level} className={`cabinet-omen ${open ? '' : 'is-locked'}`}>
-                    <span className="cabinet-omen-numeral">{ROMAN[o.level]}</span>
+                    {open && <OmenArt omen={o} />}
                     <span>
+                      <span className="cabinet-omen-numeral">{ROMAN[o.level]}</span>{' '}
                       <span className="cabinet-item-name">{open ? o.name : 'Unknown Omen'}</span>{' '}
                       <span className="cabinet-item-note">{open ? o.rule : omenCondition(o.level)}</span>
                     </span>

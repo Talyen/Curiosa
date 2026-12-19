@@ -1662,13 +1662,15 @@ dialog.deck-cards-dialog {
   text-align: center;
 }
 
-.end-crest {
-  color: var(--gold);
+.end-art {
+  width: min(100%, 64dvh, 600px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shop-shadow);
 }
 
-.end-overlay.is-defeat .end-crest {
-  color: var(--red-mult);
-}
+.end-overlay.is-defeat .end-art { width: min(100%, 46dvh, 480px) }
 
 .end-title {
   margin: 0;
@@ -2243,6 +2245,17 @@ dialog.guide-dialog::backdrop {
 }
 .end-survivor-hp { position: relative; height: 8px; background: rgba(0, 0, 0, 0.55) }
 .end-survivor-hp .hud-hp-fill { height: 100% }
+
+@media (max-height: 720px) {
+  .end-overlay { gap: 0.6rem }
+  .end-survivor {
+    flex-direction: row;
+    max-width: 24rem;
+    text-align: left;
+  }
+  .end-survivor-card { width: 5rem; flex: none }
+  .end-survivor .end-stat-row { font-size: var(--text-sm) }
+}
 
 /* 4. Each opponent introduces itself once, then the table settles. */
 .enemy-intro {

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Settings, Skull, Trophy } from 'lucide-react';
+import { Settings } from 'lucide-react';
+import victoryArt from './assets/endings/victory.webp';
+import defeatArt from './assets/endings/defeat.webp';
 import { CabinetDialog } from './components/CabinetDialog';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
@@ -470,9 +472,7 @@ export function App() {
 
         {run && enemy && (phase === 'victory' || phase === 'defeat') && (
           <section className={`end-overlay ${phase === 'victory' ? 'is-victory' : 'is-defeat'}`}>
-            <div className="end-crest">
-              {phase === 'victory' ? <Trophy size={44} /> : <Skull size={44} />}
-            </div>
+            <img className="end-art" src={phase === 'victory' ? victoryArt : defeatArt} alt="" draggable={false} />
             <h2 className="end-title">
               {phase === 'victory' ? 'Victory' : 'Defeated'}
             </h2>

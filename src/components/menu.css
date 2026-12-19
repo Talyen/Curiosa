@@ -171,7 +171,21 @@
   width: min(100%, 460px);
   text-align: center;
 }
-.omen-rule { font-size: var(--text-sm); min-height: 2.6em }
+.omen-art {
+  width: 3.75rem;
+  aspect-ratio: 3 / 4;
+  flex: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shop-shadow);
+}
+.omen-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--text-sm);
+  min-height: 5rem;
+}
+.omen-rule:has(.omen-art) { text-align: left; text-wrap: pretty }
 .omen-name {
   font-family: var(--font-display);
   font-style: italic;
@@ -303,11 +317,11 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 .cabinet-omen {
   display: flex;
   gap: 0.75rem;
-  align-items: baseline;
+  align-items: center;
 }
 /* Role: number */
 .cabinet-omen-numeral {
-  min-width: 1.8rem;
+  margin-right: 0.25rem;
   font-family: var(--font-num);
   font-weight: var(--weight-bold);
   color: var(--ember-text);

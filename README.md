@@ -60,6 +60,8 @@ The private Curiosa folder in My Drive holds the original artwork. The game ship
 - **Reagents** uses the stable ID from `src/game/reagents.ts` for each square illustration. Keep the 2K JPEG in Drive and save the 480 × 480 WebP in `src/assets/reagents/`. The Apothecary, Satchel, Cabinet and specimen sheet pick it up automatically. A missing portrait falls back to the drawn form.
 - **Decks** uses the deck ID for each 2K JPEG in Drive and its 480 × 640 WebP in `src/assets/decks/`. The deck rack and Cabinet share the styles in `src/components/menu.css`. Keep Lodestone’s veins red against grayscale stone so the rack can shift their hue to match the run’s element.
 - **Tomes** use the poker hand key from `src/game/pokerEngine.ts`, including underscores. Keep the 2K JPEG in Drive and save the 640 × 360 WebP in `src/assets/tomes/`. Fill the left half with the subject and keep the right half quiet for the title and price. Check both the two-book and three-book shops.
+- **Omens** use the lowercased Omen name with spaces replaced by hyphens. Keep the 2K JPEG in Drive and save the 480 × 640 WebP in `src/assets/omens/`. Run setup and the Cabinet share these portraits.
+- **Endings** holds the 2K masters for `victory.jpg` and `defeat.jpg`. Save the wide 1200 × 675 WebPs in `src/assets/endings/`. The game adds the result, run details and unlocks below the illustration.
 - **Enemies** holds the source illustrations described in [the enemy import notes](Docs/AlchemyEnemyImport.md).
 
 For a new card or Curio, download the 2K upscale from Flow and keep that file in Drive. Generate the 480 × 640 game copy with `cwebp -q 88 -m 6 -resize 480 0 master.jpg -o name.webp`. Check that the card’s corner or the Curio label reads clearly at phone size before shipping.
