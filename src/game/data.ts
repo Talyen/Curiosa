@@ -13,7 +13,7 @@ export const ELEMENTS: Record<ElementType, ElementMeta> = {
     id: 'frost',
     name: 'Frost',
     color: '#38bdf8',
-    ink: '#0d68a1',
+    ink: '#0d5fa1',
     bg: 'rgba(56, 189, 248, 0.16)',
     border: 'rgba(56, 189, 248, 0.55)',
   },
@@ -29,7 +29,7 @@ export const ELEMENTS: Record<ElementType, ElementMeta> = {
     id: 'arcane',
     name: 'Arcane',
     color: '#c084fc',
-    ink: '#6b27c7',
+    ink: '#5f2bb0',
     bg: 'rgba(192, 132, 252, 0.16)',
     border: 'rgba(192, 132, 252, 0.55)',
   },
@@ -393,8 +393,16 @@ export function computeElementalMultiplier(
 }
 
 /** Offers come only from the Curios the player has unlocked. */
-export function pickRandomShopRelics(ownedIds: string[], count: number, unlockedIds: string[]): Relic[] {
+export function pickRandomShopRelics(
+  ownedIds: string[],
+  count: number,
+  unlockedIds: string[],
+  random = Math.random
+): Relic[] {
   const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id));
-  const shuffled = [...available].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count);
+  const picked: Relic[] = [];
+  while (picked.length < count && available.length) {
+    picked.push(...available.splice(Math.floor(random() * available.length), 1));
+  }
+  return picked;
 }

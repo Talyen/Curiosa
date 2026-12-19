@@ -154,5 +154,3 @@ export interface ScoreBreakdown {
   goldEarned: number;
   relicTriggers: RelicTriggerLog[];
 }
-
-export type RunPhase = 'menu' | 'playing' | 'shop' | 'victory' | 'defeat';

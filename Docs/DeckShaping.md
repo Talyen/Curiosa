@@ -110,7 +110,7 @@ One new object (the satchel), one new shelf, and a short list of materials whose
 
 ### Foundations
 
-1. **Move run state out of `App.tsx`** into a tested module in `src/game/`. Not done: the new rules live in tested modules (`reagents.ts`, `treatments.ts`), but `App.tsx` still holds the run’s state.
+1. **Move run state out of `App.tsx`.** Done. `src/game/run.ts` holds a run and every move in it, tested and free of the screen. `App.tsx` saves each move’s result and animates toward it, and the balance bot plays the same moves.
 2. **Give every card a permanent identity for the run.** Done. The deck becomes a list of cards with stable ids, a treatment and a pin. Each fight copies it instead of rebuilding from a template. Saves carry it.
 3. **A specimen sheet** in development (`?specimens`). Done: every treatment, pin and reagent effect on drawn and illustrated cards, at rest and animating on a loop, at desktop and phone sizes. Visuals get reviewed here before they go into the game.
 

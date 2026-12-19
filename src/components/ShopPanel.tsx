@@ -3,33 +3,27 @@ import { ArrowRight, Backpack, Coins, RefreshCw, X } from 'lucide-react';
 import { prefersReducedMotion } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentId, SATCHEL_SIZE } from '../game/reagents';
-import { HandKind, Relic } from '../game/types';
+import type { Bounty, TomeOffer } from '../game/run';
+import type { Relic } from '../game/types';
 import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { RichEffectText } from './RichEffectText';
 import './shop.css';
 
-export interface ShrineOffer {
-  id: string;
-  patternKey: HandKind;
-  cost: number;
-  purchased: boolean;
-}
-
 interface ShopPanelProps {
   gold: number;
   relics: Relic[];
   shopRelics: (Relic | null)[];
-  shrineOffers: ShrineOffer[];
+  shrineOffers: TomeOffer[];
   apothecary: ApothecaryOffer[];
   satchel: ReagentId[];
   rerollCost: number;
   maxCurios: number;
   /** The tier of the next fight is known; only the opponent is hidden. */
   nextIsBoss: boolean;
-  bounty: { from: number; reward: number; unusedPlays: number } | null;
-  onBuyRelic: (relic: Relic) => void;
+  bounty: Bounty | null;
+  onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
   onRerollShop: () => void;
@@ -116,7 +110,7 @@ export function ShopPanel({
   }, [selected]);
 
   const purchase = () => {
-    if (relic) onBuyRelic(relic);
+    if (relic) onBuyRelic(relic.id);
     if (tome) onBuyShrine(tome.id);
     if (jar) onBuyReagent(jar.id);
     setSelected(null);

@@ -1,10 +1,9 @@
 import { RELIC_POOL } from './game/data';
 import { DECK_BY_ID } from './game/decks';
 import { enemyArt } from './game/enemies';
-import { completeProfile, parseProfile, Profile, Unlock } from './game/progress';
-import type { ApothecaryOffer, ReagentId } from './game/reagents';
-import { ArcanaCard, CardSpec, DeckId, Enemy, HandKind, Relic } from './game/types';
-import type { ShrineOffer } from './components/ShopPanel';
+import { completeProfile, parseProfile, Profile } from './game/progress';
+import type { RunState } from './game/run';
+import type { Enemy, Relic } from './game/types';
 
 const PROFILE_KEY = 'curiosa.profile';
 const RUN_KEY = 'curiosa.run';
@@ -30,51 +29,17 @@ export function saveProfile(profile: Profile) {
   }
 }
 
-export interface RunStats {
-  tomes: number;
-  straights: number;
-}
-
 interface PricedId {
   id: string;
   cost: number;
 }
 
-/** A settled moment of a run: the start of a turn or a visit to the shop. */
-export interface SavedRun {
+/** A run as stored: art and Curio effects are looked up again when it loads. */
+interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics'> {
   version: 1;
-  phase: 'playing' | 'shop';
-  deck: DeckId;
-  omen: number;
-  template: CardSpec[];
   encounters: Omit<Enemy, 'art'>[];
-  encounterIndex: number;
-  enemyHp: number;
-  turnsLeft: number;
-  discardsLeft: number;
-  gold: number;
   relics: PricedId[];
-  pokerLevels: Partial<Record<HandKind, number>>;
-  hand: ArcanaCard[];
-  drawPile: ArcanaCard[];
-  deckSize: number;
   shopRelics: (PricedId | null)[];
-  shrineOffers: ShrineOffer[];
-  rerollCost: number;
-  runStats: RunStats;
-  fightWeakness: boolean;
-  /** Cards discarded this fight. Older saves have none. */
-  discarded?: number;
-  /** Older saves have neither. */
-  satchel?: ReagentId[];
-  apothecary?: ApothecaryOffer[];
-  unlocks: Unlock[];
-}
-
-export interface LoadedRun extends Omit<SavedRun, 'encounters' | 'relics' | 'shopRelics'> {
-  encounters: Enemy[];
-  relics: Relic[];
-  shopRelics: (Relic | null)[];
 }
 
 function priced(item: PricedId | null): Relic | null {
@@ -82,7 +47,7 @@ function priced(item: PricedId | null): Relic | null {
   return relic ? { ...relic, cost: item.cost } : null;
 }
 
-export function loadRun(): LoadedRun | null {
+export function loadRun(): RunState | null {
   try {
     const run = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as SavedRun | null;
     if (!run || run.version !== 1 || !(run.deck in DECK_BY_ID) || !run.encounters?.[run.encounterIndex]) return null;
@@ -90,8 +55,13 @@ export function loadRun(): LoadedRun | null {
     if (!run.template.every((c) => c.uid)) return null;
     const encounters = run.encounters.map((e) => ({ ...e, art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
+    const { version: _version, ...state } = run;
     return {
-      ...run,
+      ...state,
+      // Saves from before the Apothecary have none of these.
+      satchel: run.satchel ?? [],
+      apothecary: run.apothecary ?? [],
+      discarded: run.discarded ?? 0,
       encounters,
       relics: run.relics.map(priced).filter((r): r is Relic => Boolean(r)),
       shopRelics: run.shopRelics.map(priced),
@@ -101,9 +71,12 @@ export function loadRun(): LoadedRun | null {
   }
 }
 
-export function saveRun(run: LoadedRun) {
+/** Stores a run in progress, or forgets it once it has ended. */
+export function saveRun(run: RunState) {
+  if (run.phase === 'victory' || run.phase === 'defeat') return clearRun();
   const saved: SavedRun = {
     ...run,
+    version: 1,
     encounters: run.encounters.map(({ art: _art, ...rest }) => rest),
     relics: run.relics.map(({ id, cost }) => ({ id, cost })),
     shopRelics: run.shopRelics.map((r) => (r ? { id: r.id, cost: r.cost } : null)),

@@ -49,7 +49,7 @@
   --text-display: 2.5rem;  /* 40px: victory/defeat, damage bursts */
 
   /* Card-internal type scales with the card, so it has its own sizes */
-  --card-rank: 1.18rem;
+  --card-rank: 23cqw;      /* a share of the card's width */
   --card-label: 0.7rem;
   --card-label-compact: 9px;
   --curio-label: 0.7rem;
@@ -864,8 +864,8 @@ button:disabled {
 }
 
 .p-card-inner {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 5px;
   border-radius: var(--radius-sm);
   border: 1.5px solid rgba(26, 33, 36, 0.14);
   background: linear-gradient(160deg, rgb(var(--white-rgb) / 0.7), var(--el-bg) 100%);
@@ -875,29 +875,56 @@ button:disabled {
   justify-content: space-between;
 }
 
+/* ---- The corner: one rank and element for every card, sized from the card's width ---- */
+.p-card-front {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+/* Lifts busy art behind the corner. Lighten leaves pale and white art alone. */
+.p-card-glow {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: lighten;
+  background: radial-gradient(ellipse 25% 31% at 13.5% 15%,
+    rgb(253 247 232 / 0.62) 0 30%, rgb(253 247 232 / 0.36) 62%, transparent);
+}
+
 .p-card-corner {
+  position: absolute;
+  top: 4.5cqw;
+  left: 3cqw;
+  width: 22cqw;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: fit-content;
-  line-height: 1;
-  gap: 2px;
-  color: var(--el-color);
-}
-
-.p-card-corner.bottom {
-  align-self: flex-end;
-  transform: rotate(180deg);
-}
-
-.p-card-rank {
-  font-size: var(--card-rank);
-  font-weight: var(--weight-bold);
+  gap: 1.6cqw;
   color: var(--el-ink);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  font-family: var(--font-num);
+  pointer-events: none;
 }
+/* Gold leaf frames the card, so its corner moves inside the frame. */
+.p-card-front:has(+ .is-gilded) .p-card-corner { translate: 4cqw 4.5cqw }
+.p-card-front:has(+ .is-crystal) .p-card-corner { translate: 2cqw 2cqw }
+
+/* Role: number, but semibold: at this size, bold looks heavy beside the art. */
+.p-card-rank {
+  font-family: var(--font-num);
+  font-size: var(--card-rank);
+  font-weight: var(--weight-semibold);
+  font-variation-settings: 'opsz' 72; /* the same letterforms at every card size */
+  font-variant-numeric: lining-nums;
+  line-height: 0.78;
+}
+.p-card-corner.is-wide .p-card-rank {
+  letter-spacing: -0.07em;
+  margin-inline: -4cqw;
+  transform: scaleX(0.84);
+}
+.p-card-suit { width: 14cqw; height: 14cqw; overflow: visible }
 
 .p-card-art {
   display: flex;
@@ -1566,6 +1593,7 @@ dialog.deck-cards-dialog {
 }
 
 .p-card.is-deck-preview {
+  --card-radius: clamp(5px, 1.6vw, 9px); /* small cards, so the curve stays clear of the corner */
   width: 100%;
   height: auto; /* keep 3:4, so illustrated ranks aren't cropped */
   max-width: 102px;
@@ -2111,9 +2139,7 @@ dialog.guide-dialog::backdrop {
   }
 
   .card-pop-badge { right: 6%; padding: 0.1rem 0.25rem; font-size: var(--text-xs) }
-  .stage-cards .p-card { padding: 3px }
-  .stage-cards .p-card-inner { padding: 2px }
-  .stage-cards .p-card-rank { font-size: var(--text-base) }
+  .stage-cards .p-card-inner { inset: 3px; padding: 2px }
   .stage-cards .p-card-face-name { display: none }
   .stage-cards .p-card-art svg { width: min(7vw, 30px); height: min(7vw, 30px) }
   .stage-cards .p-card.is-popping { transform: translateY(-12px) scale(1.04) }

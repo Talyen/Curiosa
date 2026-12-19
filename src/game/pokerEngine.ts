@@ -147,15 +147,6 @@ export function getRankFull(rank: CardRank): string {
   }
 }
 
-export function shuffleCards<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 function isFiveCardStraight(ranks: number[]): boolean {
   if (ranks.length !== 5) return false;
   const sorted = [...ranks].sort((a, b) => a - b);

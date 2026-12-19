@@ -66,6 +66,8 @@
 /* ---- Crystal: cut glass, with a crack once it has scored ---- */
 .card-mark.is-crystal::before {
   content: '';
+  /* Less glare over the corner, so it stays readable. */
+  mask: radial-gradient(ellipse 19% 20% at 14% 15%, rgb(0 0 0 / 0.2) 60%, #000);
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -162,7 +164,7 @@
 
 /* …or it bursts. The badges stay long enough to read. */
 .p-card.is-scoring.is-shattering:not(.is-popping) { background: none; box-shadow: none }
-.p-card.is-shattering:not(.is-popping) > :is(.card-illustration, .p-card-inner),
+.p-card.is-shattering:not(.is-popping) > .p-card-front,
 .p-card.is-shattering:not(.is-popping) .card-mark.is-crystal::before,
 .p-card.is-shattering:not(.is-popping) .crystal-crack { display: none }
 .p-card.is-shattering:not(.is-popping) .crystal-shard {
@@ -242,7 +244,7 @@
 
 /* Brimstone: the card chars from the bottom and crumbles into cinders. */
 .p-card.fx-burn { background: none; box-shadow: none }
-.p-card.fx-burn > :is(.card-illustration, .p-card-inner, .card-mark) {
+.p-card.fx-burn > :is(.p-card-front, .card-mark) {
   animation: burnAway calc(1000ms * var(--game-speed, 1)) cubic-bezier(0.4, 0, 0.7, 1) both;
   mask: linear-gradient(to top, transparent 0 48%, #000 55%) 0 0 / 100% 200% no-repeat;
 }

@@ -1,74 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Settings, Skull, Trophy } from 'lucide-react';
+import { CabinetDialog } from './components/CabinetDialog';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage } from './components/EnemyStage';
 import { GuideDialog } from './components/GuideDialog';
 import { AnimSpeed, OptionsDialog } from './components/OptionsDialog';
-import {
-  CardOriginRect,
-  CastingState,
-  LiveScoreDisplay,
-  PokerTable,
-  RelicFlare,
-} from './components/PokerTable';
-import { RelicsDialog } from './components/RelicsDialog';
-import { CabinetDialog } from './components/CabinetDialog';
-import { RunSetup } from './components/RunSetup';
-import { ShopPanel, ShrineOffer } from './components/ShopPanel';
-import { ELEMENT_LIST, pickRandomShopRelics, RELIC_POOL } from './game/data';
-import { buildFightDeck, createDeckTemplate, DECK_BY_ID } from './game/decks';
-import { createEncounters } from './game/enemies';
-import {
-  evaluatePokerScore,
-  POKER_HAND_ORDER,
-  shuffleCards,
-} from './game/pokerEngine';
-import {
-  applyReagent, type ApothecaryOffer, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
-  reviseFight, SATCHEL_SIZE, stockApothecary,
-} from './game/reagents';
 import { type CardFx, FX_MS } from './components/PlayingCard';
-import { applyEvent, ProgressEvent, Unlock } from './game/progress';
-import { ACT_NAMES, fightRules, ROMAN, runRules } from './game/rules';
-import { damageDealt, mendingHeal } from './game/traits';
-import { ArcanaCard, CardSpec, DeckId, ElementType, Enemy, HandKind, Relic, RunPhase } from './game/types';
-import { clearRun, LoadedRun, loadProfile, loadRun, RunStats, saveProfile, saveRun } from './storage';
-
-function sortHand(cards: ArcanaCard[], sortMode: 'rank' | 'element'): ArcanaCard[] {
-  const elOrder = new Map(ELEMENT_LIST.map((e, i) => [e, i]));
-  return [...cards].sort((a, b) => {
-    if (sortMode === 'rank') {
-      return b.rank - a.rank || (elOrder.get(a.element) ?? 0) - (elOrder.get(b.element) ?? 0);
-    }
-    return (elOrder.get(a.element) ?? 0) - (elOrder.get(b.element) ?? 0) || b.rank - a.rank;
-  });
-}
-
-function createShrineOffers(cost: number, count: number): ShrineOffer[] {
-  const keys = POKER_HAND_ORDER.filter((k) => k !== 'high_card');
-  return shuffleCards(keys)
-    .slice(0, count)
-    .map((patternKey, i) => ({
-      id: `shrine-${patternKey}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-      patternKey,
-      cost,
-      purchased: false,
-    }));
-}
-
-/** The Reliquary Deck starts with one common Curio the player has unlocked. */
-function getStarterRelics(deck: DeckId, unlocked: string[]): Relic[] {
-  if (deck !== 'reliquary') return [];
-  const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && unlocked.includes(r.id));
-  return commons.length ? [commons[Math.floor(Math.random() * commons.length)]] : [];
-}
-
-/** How many cards deck changes add or remove. */
-const sizeChange = (changes: DeckChange[]) =>
-  changes.reduce((n, c) => n + (c.kind === 'add' ? 1 : c.kind === 'remove' ? -1 : 0), 0);
-
-const NO_RUN_STATS: RunStats = { tomes: 0, straights: 0 };
+import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable, RelicFlare } from './components/PokerTable';
+import { RelicsDialog } from './components/RelicsDialog';
+import { RunSetup } from './components/RunSetup';
+import { ShopPanel } from './components/ShopPanel';
+import { DECK_BY_ID } from './game/decks';
+import { applyEvent } from './game/progress';
+import { canApply, REAGENTS } from './game/reagents';
+import { ACT_NAMES, ROMAN } from './game/rules';
+import {
+  applyFromSatchel, type Bounty, buyCurio, buyReagent, discardCards, enemyOf, fightRulesOf, type Move, openShop,
+  playCards, rerollShop, rulesOf, type RunState, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
+} from './game/run';
+import type { ArcanaCard, DeckId, ElementType } from './game/types';
+import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
 function readPreferences() {
   try {
@@ -79,6 +31,10 @@ function readPreferences() {
   }
 }
 
+/**
+ * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
+ * saved at once, and this component animates from the run on screen to that result.
+ */
 export function App() {
   const [preferences] = useState(readPreferences);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -86,6 +42,7 @@ export function App() {
   const [deckOpen, setDeckOpen] = useState(false);
   const [relicsOpen, setRelicsOpen] = useState(false);
   const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
+  const [cabinetOpen, setCabinetOpen] = useState(false);
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.fast ? 'fast' : 'normal');
   const [screenShake, setScreenShake] = useState(preferences.shake);
   useEffect(() => {
@@ -95,629 +52,297 @@ export function App() {
       // Private browsing may disable storage. Keep preferences for this session.
     }
   }, [animSpeed, screenShake]);
-  // Progress between runs, and the run in progress if one was saved.
+
+  // Progress between runs, and the run on screen. No run means the deck table.
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
-  const [boot] = useState(loadRun);
-  const [cabinetOpen, setCabinetOpen] = useState(false);
-  const [deckId, setDeckId] = useState<DeckId>(boot?.deck ?? 'vellum');
-  const [omen, setOmen] = useState(boot?.omen ?? 0);
-  const [template, setTemplate] = useState<CardSpec[]>(() => boot?.template ?? createDeckTemplate('vellum'));
-  const [runStats, setRunStats] = useState<RunStats>(boot?.runStats ?? NO_RUN_STATS);
-  const [fightWeakness, setFightWeakness] = useState(boot?.fightWeakness ?? true);
-  const [discarded, setDiscarded] = useState(boot?.discarded ?? 0);
-  const [runUnlocks, setRunUnlocks] = useState<Unlock[]>(boot?.unlocks ?? []);
+  const [run, setRun] = useState<RunState | null>(() => {
+    const saved = loadRun();
+    // A save from before plays settled in one step can stop between the win and its shop.
+    return saved?.phase === 'playing' && saved.enemyHp <= 0 ? openShop(saved, profile).run : saved;
+  });
+  const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>({
+    deck: run?.deck ?? 'vellum', omen: run?.omen ?? 0,
+  });
 
-  const [phase, setPhase] = useState<RunPhase>(boot?.phase ?? 'menu');
-  const [encounters, setEncounters] = useState<Enemy[]>(() => boot?.encounters ?? createEncounters());
-  const [encounterIndex, setEncounterIndex] = useState(boot?.encounterIndex ?? 0);
-  const [enemyHp, setEnemyHp] = useState(boot?.enemyHp ?? encounters[0].maxHp);
-  const [turnsLeft, setTurnsLeft] = useState(boot?.turnsLeft ?? 4);
-  const [discardsLeft, setDiscardsLeft] = useState(boot?.discardsLeft ?? 3);
-  const [gold, setGold] = useState(boot?.gold ?? 4);
-  const [relics, setRelics] = useState<Relic[]>(boot?.relics ?? []);
-  const [pokerLevels, setPokerLevels] = useState<Partial<Record<HandKind, number>>>(boot?.pokerLevels ?? {});
-
-  const [impactDamage, setImpactDamage] = useState<number | null>(null);
-  const [vanquished, setVanquished] = useState(false);
-  const [introKey, setIntroKey] = useState(0);
-  const [bounty, setBounty] = useState<{ from: number; reward: number; unusedPlays: number } | null>(null);
-  const [damageFlashKey, setDamageFlashKey] = useState(0);
-  const [heal, setHeal] = useState<{ amount: number; key: number } | null>(null);
-
-  // Shop state
-  const [shopRelics, setShopRelics] = useState<(Relic | null)[]>(boot?.shopRelics ?? []);
-  const [shrineOffers, setShrineOffers] = useState<ShrineOffer[]>(boot?.shrineOffers ?? []);
-  const [apothecary, setApothecary] = useState<ApothecaryOffer[]>(boot?.apothecary ?? []);
-  const [satchel, setSatchel] = useState<ReagentId[]>(boot?.satchel ?? []);
-  const [applying, setApplying] = useState<number | null>(null);
-  const [cardFx, setCardFx] = useState<Record<string, CardFx> | null>(null);
-  const [rerollCost, setRerollCost] = useState(boot?.rerollCost ?? 2);
-
-  // Hand & deck state
+  // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
-  const [pokerCards, setPokerCards] = useState<{ hand: ArcanaCard[]; deck: ArcanaCard[] }>(() => ({
-    hand: boot?.hand ?? [],
-    deck: boot?.drawPile ?? [],
-  }));
-  const [deckSize, setDeckSize] = useState(boot?.deckSize ?? 52);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [applying, setApplying] = useState<number | null>(null);
 
-  // Sequential scoring & discard animation state
+  // What the table is in the middle of showing.
   const [casting, setCasting] = useState<CastingState | null>(null);
-  const [discardingIds, setDiscardingIds] = useState<string[]>([]);
-  const [relicFlare, setRelicFlare] = useState<RelicFlare | null>(null);
   const [animScore, setAnimScore] = useState<LiveScoreDisplay | null>(null);
-  const timersRef = useRef<number[]>([]);
+  const [relicFlare, setRelicFlare] = useState<RelicFlare | null>(null);
+  const [discardingIds, setDiscardingIds] = useState<string[]>([]);
+  /** Cards a reagent is acting on, and the hand as it lies until that finishes. */
+  const [reagentAct, setReagentAct] = useState<{ hand: ArcanaCard[]; fx: Record<string, CardFx> } | null>(null);
+  /** Enemy health while a hit lands, before the run catches up. */
+  const [shownHp, setShownHp] = useState<number | null>(null);
+  const [impactDamage, setImpactDamage] = useState<number | null>(null);
+  const [damageFlashKey, setDamageFlashKey] = useState(0);
+  const [vanquished, setVanquished] = useState(false);
+  const [heal, setHeal] = useState<{ amount: number; key: number } | null>(null);
+  const [introKey, setIntroKey] = useState(0);
+  const [bounty, setBounty] = useState<Bounty | null>(null);
 
+  const speedScale = animSpeed === 'fast' ? 0.5 : 1.0;
+  const timersRef = useRef<number[]>([]);
+  /** Runs after `ms` at normal speed, unless the table is cleared first. */
+  const after = (ms: number, act: () => void) => {
+    timersRef.current.push(window.setTimeout(act, Math.round(ms * speedScale)));
+  };
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
   };
+  useEffect(() => clearTimers, []);
 
-  useEffect(() => () => clearTimers(), []);
-
-  const speedScale = animSpeed === 'fast' ? 0.5 : 1.0;
-  const enemy = encounters[encounterIndex];
-  const { hand, deck } = pokerCards;
-  const rules = runRules(deckId, omen);
-  const fight = fightRules(enemy, deckId, omen);
-  const trophies = encounters.slice(0, encounterIndex).filter((e) => e.tier !== 'normal').length;
-
-  /** Saves the profile and remembers what this run unlocked, to announce when it ends. */
-  const record = (event: ProgressEvent): Unlock[] => {
-    const { profile: next, unlocked } = applyEvent(profileRef.current, event);
-    profileRef.current = next;
-    setProfile(next);
-    saveProfile(next);
-    if (unlocked.length) setRunUnlocks((prev) => [...prev, ...unlocked]);
-    return unlocked;
-  };
-
-  useEffect(() => {
-    if (phase === 'shop' && encounters[encounterIndex + 1]) {
-      const nextArt = new Image();
-      nextArt.src = encounters[encounterIndex + 1].art;
-    }
-  }, [phase, encounters, encounterIndex]);
-
-  const snapshot = (): LoadedRun => ({
-    version: 1, phase: phase === 'shop' ? 'shop' : 'playing', deck: deckId, omen, template, encounters,
-    encounterIndex, enemyHp, turnsLeft, discardsLeft, gold, relics, pokerLevels, hand, drawPile: deck,
-    deckSize, shopRelics, shrineOffers, rerollCost, runStats, fightWeakness, discarded, unlocks: runUnlocks,
-    satchel, apothecary,
-  });
-
-  // Keep the run at its last settled moment, so a refresh resumes it. Plays and reagents save
-  // their own outcome when committed, so refreshing while they animate can't take them back.
-  useEffect(() => {
-    if ((phase !== 'playing' && phase !== 'shop') || casting || cardFx || discardingIds.length || vanquished) return;
-    saveRun(snapshot());
-  });
-
-  /** After a fight is won: pay the bounty and stock the shop. */
-  const openShop = (fromGold: number, playsLeft: number) => {
-    const unusedPlays = playsLeft;
-    const nextGold = fromGold + enemy.rewardGold + unusedPlays;
-    const unlocked = profileRef.current;
-    setBounty({ from: fromGold, reward: enemy.rewardGold, unusedPlays });
-    setGold(nextGold);
-    setShopRelics(
-      pickRandomShopRelics(relics.map((r) => r.id), rules.curioOffers, unlocked.curios).map((r) => ({
-        ...r,
-        cost: r.cost + rules.priceBump,
-      }))
-    );
-    setShrineOffers(unlocked.mechanics.includes('tomes') ? createShrineOffers(rules.tomeCost, rules.tomeOffers) : []);
-    setApothecary(stockApothecary());
-    setRerollCost(rules.rerollCost);
-    setPhase('shop');
-    record({ type: 'holdings', curios: relics.length, gold: nextGold, tomes: runStats.tomes });
-  };
-
-  // A run saved just after a winning play resumes at that fight's shop.
-  useEffect(() => {
-    if (boot?.phase === 'playing' && boot.enemyHp <= 0) openShop(boot.gold, boot.turnsLeft);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  interface RunSetupState {
-    lineup: Enemy[];
-    deck: DeckId;
-    omen: number;
-    template: CardSpec[];
-  }
-
-  const startEncounter = (targetIdx: number, run?: RunSetupState) => {
+  const settleTable = () => {
     clearTimers();
-    setCasting(null);
-    setDiscardingIds([]);
-    setRelicFlare(null);
-    setAnimScore(null);
-    setHeal(null);
-    setCardFx(null);
+    setSelectedIds([]);
     setApplying(null);
-
-    const lineup = run?.lineup ?? encounters;
-    const nextEnemy = lineup[targetIdx];
-    const nextRules = fightRules(nextEnemy, run?.deck ?? deckId, run?.omen ?? omen);
-    const fullDeck = buildFightDeck(run?.template ?? template, run?.deck ?? deckId, nextEnemy);
-    setEncounterIndex(targetIdx);
-    setEnemyHp(nextEnemy.maxHp);
-    setTurnsLeft(nextRules.plays);
-    setDiscardsLeft(nextRules.discards);
-    setFightWeakness(true);
-    setDiscarded(0);
+    setCasting(null);
+    setAnimScore(null);
+    setRelicFlare(null);
+    setDiscardingIds([]);
+    setReagentAct(null);
+    setShownHp(null);
     setImpactDamage(null);
     setVanquished(false);
-    setIntroKey((k) => k + 1);
-    setPhase('playing');
-    setDeckSize(fullDeck.length);
-    setPokerCards({
-      hand: sortHand(fullDeck.slice(0, nextRules.handSize), sortMode),
-      deck: fullDeck.slice(nextRules.handSize),
-    });
-    setSelectedIds([]);
+    setHeal(null);
   };
 
-  const startNewRun = (nextDeck: DeckId, nextOmen: number, attunement?: ElementType) => {
-    clearTimers();
-    clearRun();
-    const p = profileRef.current;
-    const started = { ...p, stats: { ...p.stats, runs: p.stats.runs + 1 } };
-    profileRef.current = started;
-    setProfile(started);
-    saveProfile(started);
+  const isBusy = Boolean(casting || reagentAct || discardingIds.length);
 
-    const nextTemplate = createDeckTemplate(nextDeck, Math.random, attunement);
-    const lineup = createEncounters(Math.random, { traits: p.mechanics.includes('traits'), omen: nextOmen });
-    setDeckId(nextDeck);
-    setOmen(nextOmen);
-    setTemplate(nextTemplate);
-    setRelics(getStarterRelics(nextDeck, p.curios));
-    setGold(4);
-    setPokerLevels({});
-    setSatchel([]);
-    setApothecary([]);
-    setRunStats(NO_RUN_STATS);
-    setRunUnlocks([]);
+  /** Records a move's progress and saves the run it led to. Refreshing can't take it back. */
+  const commit = ({ run: next, events }: Move): RunState => {
+    const unlocks = events.flatMap((event) => {
+      const result = applyEvent(profileRef.current, event);
+      profileRef.current = result.profile;
+      return result.unlocked;
+    });
+    if (events.length) {
+      setProfile(profileRef.current);
+      saveProfile(profileRef.current);
+    }
+    const settled = unlocks.length ? { ...next, unlocks: [...next.unlocks, ...unlocks] } : next;
+    saveRun(settled);
+    return settled;
+  };
+
+  const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType) => {
+    const { stats, curios, mechanics } = profileRef.current;
+    profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
+    setProfile(profileRef.current);
+    saveProfile(profileRef.current);
+    settleTable();
+    setLastChoice({ deck, omen });
     setBounty(null);
-    setEncounters(lineup);
-    startEncounter(0, { lineup, deck: nextDeck, omen: nextOmen, template: nextTemplate });
+    setIntroKey((k) => k + 1);
+    setRun(commit({
+      run: startRun({ deck, omen, attunement, curios, traits: mechanics.includes('traits') }),
+      events: [],
+    }));
   };
 
   const returnToMenu = () => {
-    clearTimers();
+    settleTable();
     clearRun();
-    setCasting(null);
-    setAnimScore(null);
-    setRelicFlare(null);
-    setCardFx(null);
-    setApplying(null);
-    setPhase('menu');
+    setRun(null);
   };
 
-  const selectedCards = useMemo(
-    () => hand.filter((c) => selectedIds.includes(c.id)),
-    [hand, selectedIds]
+  const hand = useMemo(
+    () => reagentAct?.hand ?? (run ? sortHand(run.hand, sortMode) : []),
+    [reagentAct, run, sortMode]
+  );
+  const selectedCards = useMemo(() => hand.filter((c) => selectedIds.includes(c.id)), [hand, selectedIds]);
+  const preview = useMemo(
+    () => (run?.phase === 'playing' ? scoreCards(run, selectedCards) : null),
+    [run, selectedCards]
   );
 
-  const preview = useMemo(() => {
-    if (phase !== 'playing') return null;
-    return evaluatePokerScore({
-      selectedCards,
-      relics,
-      patternLevels: pokerLevels,
-      enemy,
-      discardsLeft,
-      turnsLeft,
-      gold,
-      multScale: rules.multScale,
-      bitterResistance: rules.bitterResistance,
-      playsTotal: fight.plays,
-      cardsDiscarded: discarded,
-      trophies,
-    });
-  }, [phase, selectedCards, relics, pokerLevels, enemy, discardsLeft, turnsLeft, gold, rules.multScale, rules.bitterResistance, fight.plays, discarded, trophies]);
-
-  const drawFrom = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[], from = template) => {
-    const needed = fight.handSize - remainingHand.length;
-    let nextDeck = [...currentDeck];
-    if (nextDeck.length < needed) {
-      nextDeck = [...nextDeck, ...buildFightDeck(from, deckId, enemy)];
-    }
-    return {
-      hand: sortHand([...remainingHand, ...nextDeck.slice(0, needed)], sortMode),
-      deck: nextDeck.slice(needed),
-    };
-  };
-
-  const drawReplacements = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[]) => {
-    setPokerCards(drawFrom(remainingHand, currentDeck));
-  };
+  useEffect(() => {
+    const next = run?.phase === 'shop' && run.encounters[run.encounterIndex + 1];
+    if (next) new Image().src = next.art;
+  }, [run]);
 
   const handleToggleCard = (id: string) => {
-    if (casting || cardFx) return;
-    const limit = applying === null ? 5 : REAGENTS[satchel[applying]].targets;
+    if (!run || isBusy) return;
+    const limit = applying === null ? 5 : REAGENTS[run.satchel[applying]].targets;
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= limit) return prev;
-      return [...prev, id];
+      return prev.length >= limit ? prev : [...prev, id];
+    });
+  };
+
+  const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
+    if (!run || isBusy || applying !== null) return;
+    const play = playCards(run, selectedIds);
+    if (!play) return;
+    const { cards, score, dealt, healed, isLethal } = play;
+    let settled = commit(play);
+    let payout: Bounty | null = null;
+    if (isLethal && settled.phase === 'playing') {
+      const shop = openShop(settled, profileRef.current);
+      payout = shop.bounty;
+      settled = commit(shop);
+    }
+
+    // Played cards stay in the hand as invisible spacers, so the rest never snap sideways
+    // while the hand tucks down.
+    setSelectedIds([]);
+    setCasting({
+      playedCards: cards, origins, scoringIds: score.scoringIds,
+      steps: Object.fromEntries(score.cardSteps.map((s) => [s.id, s])),
+      activeCardId: null, brokenIds: [], phase: 'enter', burstDamage: null,
+    });
+
+    let power = score.basePower;
+    let mult = score.baseMult;
+    let pulseKey = 0;
+    const showScore = (shown: { power: number; mult: number }, totalDamage: number | null = null) =>
+      setAnimScore({
+        handName: score.patternName,
+        handLevel: score.patternLevel,
+        ...shown,
+        elementalMult: score.elementalMult,
+        totalDamage,
+        isAnimating: true,
+        pulseKey: ++pulseKey,
+      });
+    const changeCasting = (change: (prev: CastingState) => Partial<CastingState>) =>
+      setCasting((prev) => (prev ? { ...prev, ...change(prev) } : null));
+    showScore({ power, mult });
+    let delay = 380 + (cards.length - 1) * 45;
+
+    // Each scoring card pops in turn.
+    for (const step of score.cardSteps) {
+      power += step.power;
+      mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
+      const shown = { power, mult };
+      after(delay, () => {
+        changeCasting((prev) => ({
+          phase: 'scoring',
+          activeCardId: step.id,
+          brokenIds: step.crystal ? [...prev.brokenIds, step.id] : prev.brokenIds,
+        }));
+        showScore(shown);
+      });
+      delay += 310;
+    }
+
+    // Each Curio that triggered flares in turn.
+    for (const trigger of score.relicTriggers) {
+      power += trigger.addPower ?? 0;
+      mult = Math.round((mult + (trigger.addMult ?? 0)) * (trigger.xMult ?? 1) * 100) / 100;
+      const relic = run.relics.find((r) => r.id === trigger.relicId);
+      if (!relic) continue;
+      const shown = { power, mult };
+      after(delay, () => {
+        changeCasting(() => ({ activeCardId: null }));
+        setRelicFlare({ relic, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
+        showScore(shown);
+      });
+      delay += 370;
+    }
+
+    // The enemy's weakness or resistance.
+    if (score.elementalMult !== 1) {
+      after(delay, () => {
+        setRelicFlare(null);
+        changeCasting(() => ({ phase: 'elemental', activeCardId: null }));
+      });
+      delay += 320;
+    }
+
+    // The cards strike, then leave, then the run catches up.
+    after(delay, () => {
+      setRelicFlare(null);
+      changeCasting(() => ({ phase: 'strike', activeCardId: null, burstDamage: score.finalDamage }));
+      showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
+      setShownHp(Math.max(0, run.enemyHp - dealt));
+      setImpactDamage(dealt);
+      setDamageFlashKey((k) => k + 1);
+      setVanquished(isLethal);
+    });
+    after(delay + 480, () => {
+      changeCasting(() => ({ phase: 'sweep' }));
+      if (healed > 0) {
+        setShownHp(run.enemyHp - dealt + healed);
+        setHeal((prev) => ({ amount: healed, key: (prev?.key ?? 0) + 1 }));
+      }
+    });
+    after(delay + (isLethal ? 1500 : 860), () => {
+      const impactLeft = isLethal ? null : dealt;
+      settleTable();
+      setRun(settled);
+      setBounty(payout);
+      // The damage number outlasts the sweep by a moment.
+      setImpactDamage(impactLeft);
+      after(40, () => setImpactDamage(null));
+    });
+  };
+
+  const handleDiscard = () => {
+    if (!run || isBusy || applying !== null) return;
+    const move = discardCards(run, selectedIds);
+    if (move.run === run) return;
+    const settled = commit(move);
+    setDiscardingIds(selectedIds);
+    setSelectedIds([]);
+    after(370, () => {
+      setDiscardingIds([]);
+      setRun(settled);
     });
   };
 
   /** Take a reagent in hand, or put it back. Cards already chosen stay chosen if it can use them. */
   const handlePickReagent = (slot: number) => {
-    if (casting || cardFx) return;
-    if (applying === slot) {
-      setApplying(null);
-      return;
-    }
-    const reagent = REAGENTS[satchel[slot]];
-    const usable = hand.filter((c) => selectedIds.includes(c.id) && canApply(reagent, c, deckId)).map((c) => c.id);
+    if (!run || isBusy) return;
+    if (applying === slot) return setApplying(null);
+    const reagent = REAGENTS[run.satchel[slot]];
+    const usable = selectedCards.filter((c) => canApply(reagent, c, run.deck)).map((c) => c.id);
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
     setApplying(slot);
   };
 
   const handleApplyReagent = () => {
-    if (applying === null || casting || cardFx || selectedCards.length === 0) return;
-    const reagent = REAGENTS[satchel[applying]];
-    const { template: nextTemplate, changes } = applyReagent(template, reagent, selectedCards.map((c) => c.uid), deckId);
-    if (!changes.length) return;
-    const revised = reviseFight(pokerCards, changes);
-    const settled = { hand: sortHand(revised.hand, sortMode), deck: revised.deck };
-    const nextSatchel = satchel.filter((_, i) => i !== applying);
-    const nextSize = deckSize + sizeChange(changes);
-    setTemplate(nextTemplate);
-    setSatchel(nextSatchel);
-    setDeckSize(nextSize);
+    if (!run || applying === null || isBusy) return;
+    const { kind } = REAGENTS[run.satchel[applying]].effect;
+    const move = applyFromSatchel(run, applying, selectedIds);
+    if (move.run === run) return;
+    const settled = commit(move);
+    const changed = new Map(settled.hand.map((c) => [c.id, c]));
+    setReagentAct({
+      // Cards change where they lie and are sorted afterwards. Burned ones stay until they crumble.
+      hand: hand.map((c) => changed.get(c.id) ?? c),
+      fx: Object.fromEntries(selectedCards.map((c) => [c.id, { kind, before: c }])),
+    });
     setApplying(null);
     setSelectedIds([]);
-    setCardFx(Object.fromEntries(selectedCards.map((c) => [c.id, { kind: reagent.effect.kind, before: c }])));
-    // Burned cards stay in place until they have crumbled; everything else changes under its effect.
-    if (reagent.effect.kind !== 'burn') setPokerCards(revised);
-    saveRun({
-      ...snapshot(), template: nextTemplate, satchel: nextSatchel, deckSize: nextSize,
-      hand: settled.hand, drawPile: settled.deck,
+    after(FX_MS, () => {
+      setReagentAct(null);
+      setRun(settled);
     });
-    timersRef.current.push(window.setTimeout(() => {
-      setCardFx(null);
-      setPokerCards(settled);
-    }, Math.round(FX_MS * speedScale)));
   };
 
-  const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
-    if (!preview || selectedIds.length === 0 || casting || cardFx || applying !== null) return;
-
-    const playedCards = [...selectedCards];
-    const scoreSnap = preview;
-    const scoringCards = playedCards.filter((c) => scoreSnap.scoringIds.includes(c.id));
-    const steps = Object.fromEntries(scoreSnap.cardSteps.map((step) => [step.id, step]));
-    // Crystals crack or shatter for good, including copies waiting in the draw pile.
-    const { template: nextTemplate, changes } = crystalChanges(
-      template,
-      scoringCards.flatMap((c) => (steps[c.id].crystal ? [{ uid: c.uid, crystal: steps[c.id].crystal! }] : []))
-    );
-    const { hand: remainingHand, deck: currentDeck } = reviseFight(
-      { hand: hand.filter((c) => !selectedIds.includes(c.id)), deck },
-      changes
-    );
-    const nextGold = gold + scoreSnap.goldEarned;
-    const nextSize = deckSize + sizeChange(changes);
-    const dealt = damageDealt(enemy, scoreSnap.finalDamage);
-    const isLethal = dealt >= enemyHp;
-    const healed = isLethal
-      ? 0
-      : Math.min(enemy.maxHp - (enemyHp - dealt), mendingHeal(enemy, scoringCards.map((c) => c.element)));
-    const scoringElementCount = new Set(scoringCards.map((c) => c.element)).size;
-    const isStraight = scoreSnap.patternKey === 'straight' || scoreSnap.patternKey === 'straight_flush';
-    const straightsThisRun = runStats.straights + (isStraight ? 1 : 0);
-    const allWeakness = fightWeakness && scoreSnap.hitWeakness;
-    const nextRunStats = { ...runStats, straights: straightsThisRun };
-    const nextHp = isLethal ? 0 : enemyHp - dealt + healed;
-    const nextTurns = turnsLeft - 1;
-    const isFinalFight = encounterIndex >= encounters.length - 1;
-    const nextCards = isLethal || nextTurns <= 0 ? null : drawFrom(remainingHand, currentDeck, nextTemplate);
-    setTemplate(nextTemplate);
-    setDeckSize(nextSize);
-    setGold(nextGold);
-    setRunStats(nextRunStats);
-    setFightWeakness(allWeakness);
-
-    // Commit the play now: progress and the saved run both reflect it before it finishes scoring.
-    const unlocked = record({ type: 'play', kind: scoreSnap.patternKey, elementCount: scoringElementCount, straightsThisRun });
-    if (isLethal) {
-      unlocked.push(...record({
-        type: 'fight-won',
-        tier: enemy.tier,
-        lethalCards: playedCards.length,
-        lethalAllResisted: playedCards.every((c) => c.element === enemy.resistance),
-        firstPlay: turnsLeft === fight.plays,
-        elitesThisRun:
-          encounters.slice(0, encounterIndex).filter((e) => e.tier === 'elite').length +
-          (enemy.tier === 'elite' ? 1 : 0),
-        playsLeft: nextTurns,
-        discardsLeft,
-        allWeakness,
-      }));
-      if (isFinalFight) unlocked.push(...record({ type: 'run-won', deck: deckId, omen }));
-    }
-    if ((isLethal && isFinalFight) || (!isLethal && nextTurns <= 0)) {
-      clearRun();
-    } else {
-      saveRun({
-        ...snapshot(),
-        template: nextTemplate,
-        deckSize: nextSize,
-        gold: nextGold,
-        enemyHp: nextHp,
-        turnsLeft: nextTurns,
-        hand: nextCards?.hand ?? remainingHand,
-        drawPile: nextCards?.deck ?? currentDeck,
-        runStats: nextRunStats,
-        fightWeakness: allWeakness,
-        unlocks: [...runUnlocks, ...unlocked],
-      });
-    }
-
-    // Keep played cards in hand DOM (as invisible spacers via casting.playedCards)
-    // so remaining cards NEVER snap sideways while the hand tucks down!
-    setSelectedIds([]);
-
-    let runningPower = scoreSnap.basePower;
-    let runningMult = scoreSnap.baseMult;
-    let pulse = 1;
-
-    setCasting({
-      playedCards,
-      origins,
-      scoringIds: scoreSnap.scoringIds,
-      steps,
-      brokenIds: [],
-      activeCardId: null,
-      phase: 'enter',
-      burstDamage: null,
-    });
-
-    setAnimScore({
-      handName: scoreSnap.patternName,
-      handLevel: scoreSnap.patternLevel,
-      power: runningPower,
-      mult: runningMult,
-      elementalMult: scoreSnap.elementalMult,
-      totalDamage: null,
-      isAnimating: true,
-      pulseKey: pulse,
-    });
-
-    const speedMult = animSpeed === 'fast' ? 0.5 : 1.0;
-    const flightTime = 380 + (playedCards.length - 1) * 45;
-    let delay = Math.round(flightTime * speedMult);
-
-    // Step 1: Pop each scoring card one-by-one
-    for (const step of scoreSnap.cardSteps) {
-      runningPower += step.power;
-      runningMult = Math.round((runningMult + step.addMult) * step.xMult * 100) / 100;
-      const snapPwr = runningPower;
-      const snapMult = runningMult;
-      const snapPulse = ++pulse;
-
-      if (speedMult > 0) {
-        const t = window.setTimeout(() => {
-          setCasting((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  phase: 'scoring',
-                  activeCardId: step.id,
-                  brokenIds: step.crystal ? [...prev.brokenIds, step.id] : prev.brokenIds,
-                }
-              : null
-          );
-          setAnimScore({
-            handName: scoreSnap.patternName,
-            handLevel: scoreSnap.patternLevel,
-            power: snapPwr,
-            mult: snapMult,
-            elementalMult: scoreSnap.elementalMult,
-            totalDamage: null,
-            isAnimating: true,
-            pulseKey: snapPulse,
-          });
-        }, delay);
-        timersRef.current.push(t);
-        delay += Math.round(310 * speedMult);
-      }
-    }
-
-    // Step 2: Flare each triggered relic briefly out of the bottom-right Relic Bag
-    for (const trig of scoreSnap.relicTriggers) {
-      if (trig.addPower) runningPower += trig.addPower;
-      if (trig.addMult) runningMult += trig.addMult;
-      if (trig.xMult) runningMult = Math.round(runningMult * trig.xMult * 100) / 100;
-      const snapPwr = runningPower;
-      const snapMult = runningMult;
-      const snapPulse = ++pulse;
-      const relicObj = relics.find((r) => r.id === trig.relicId);
-
-      if (speedMult > 0 && relicObj) {
-        const t = window.setTimeout(() => {
-          setCasting((prev) => (prev ? { ...prev, activeCardId: null } : null));
-          setRelicFlare({
-            relic: relicObj,
-            badge: trig.badge,
-            kind: trig.kind,
-            key: snapPulse,
-          });
-          setAnimScore({
-            handName: scoreSnap.patternName,
-            handLevel: scoreSnap.patternLevel,
-            power: snapPwr,
-            mult: snapMult,
-            elementalMult: scoreSnap.elementalMult,
-            totalDamage: null,
-            isAnimating: true,
-            pulseKey: snapPulse,
-          });
-        }, delay);
-        timersRef.current.push(t);
-        delay += Math.round(370 * speedMult);
-      }
-    }
-
-    // Step 2.5: Elemental Weakness / Resistance beat
-    if (speedMult > 0 && scoreSnap.elementalMult !== 1) {
-      const elTimer = window.setTimeout(() => {
-        setRelicFlare(null);
-        setCasting((prev) => (prev ? { ...prev, phase: 'elemental', activeCardId: null } : null));
-      }, delay);
-      timersRef.current.push(elTimer);
-      delay += Math.round(320 * speedMult);
-    }
-
-    // Step 3: Fuse equation into total damage, lunge cards toward enemy, & trigger transient impact
-    const burstTimer = window.setTimeout(() => {
-      setRelicFlare(null);
-      setCasting((prev) =>
-        prev
-          ? { ...prev, phase: 'strike', activeCardId: null, burstDamage: scoreSnap.finalDamage }
-          : null
-      );
-      setAnimScore({
-        handName: scoreSnap.patternName,
-        handLevel: scoreSnap.patternLevel,
-        power: scoreSnap.totalPower,
-        mult: scoreSnap.totalMult,
-        elementalMult: scoreSnap.elementalMult,
-        totalDamage: scoreSnap.finalDamage,
-        isAnimating: true,
-        pulseKey: ++pulse,
-      });
-      setEnemyHp((hp) => Math.max(0, hp - dealt));
-      setImpactDamage(dealt);
-      setDamageFlashKey((k) => k + 1);
-      if (isLethal) setVanquished(true);
-
-      const clearImpact = window.setTimeout(
-        () => setImpactDamage(null),
-        Math.round(900 * speedScale)
-      );
-      timersRef.current.push(clearImpact);
-    }, delay);
-    timersRef.current.push(burstTimer);
-
-    // Step 4: Sweep played cards cleanly off-stage
-    const sweepTimer = window.setTimeout(() => {
-      setCasting((prev) => (prev ? { ...prev, phase: 'sweep' } : null));
-      if (healed > 0) {
-        setEnemyHp((hp) => Math.min(enemy.maxHp, hp + healed));
-        setHeal((prev) => ({ amount: healed, key: (prev?.key ?? 0) + 1 }));
-      }
-    }, delay + Math.round(480 * speedMult));
-    timersRef.current.push(sweepTimer);
-
-    // Step 5: Settle turn & smoothly deal replacement cards
-    const settleTimer = window.setTimeout(() => {
-      setCasting(null);
-      setRelicFlare(null);
-      setAnimScore(null);
-
-      setHeal(null);
-
-      if (isLethal) {
-        if (isFinalFight) setPhase('victory');
-        else openShop(nextGold, nextTurns);
-        return;
-      }
-
-      if (nextTurns <= 0) {
-        setTurnsLeft(0);
-        setPhase('defeat');
-        return;
-      }
-
-      setTurnsLeft(nextTurns);
-      if (nextCards) setPokerCards(nextCards);
-    }, delay + Math.round((isLethal ? 1500 : 860) * speedMult));
-    timersRef.current.push(settleTimer);
+  const handleNextFight = () => {
+    if (!run) return;
+    settleTable();
+    setIntroKey((k) => k + 1);
+    setRun(commit({ run: startFight(run), events: [] }));
   };
 
-  const handleDiscard = () => {
-    if (selectedIds.length === 0 || discardsLeft <= 0 || casting || cardFx || applying !== null || discardingIds.length > 0) return;
-    const toDiscard = [...selectedIds];
-    const remaining = hand.filter((c) => !toDiscard.includes(c.id));
-    const currentDeck = [...deck];
+  /** Shop moves settle at once: the shelves are their own feedback. */
+  const shopMove = (move: Move) => setRun(commit(move));
 
-    setDiscardingIds(toDiscard);
-    setSelectedIds([]);
-    setDiscardsLeft((d) => d - 1);
-    setDiscarded((n) => n + toDiscard.length);
-    record({ type: 'discard', count: toDiscard.length });
-
-    const t = window.setTimeout(() => {
-      setDiscardingIds([]);
-      drawReplacements(remaining, currentDeck);
-    }, Math.round(370 * speedScale));
-    timersRef.current.push(t);
-  };
-
-  const handleSetSortMode = (next: 'rank' | 'element') => {
-    setSortMode(next);
-    setPokerCards((prev) => ({ ...prev, hand: sortHand(prev.hand, next) }));
-  };
-
-  // Shop actions
-  const handleBuyRelic = (relic: Relic) => {
-    if (gold < relic.cost || relics.length >= rules.maxCurios) return;
-    setGold((g) => g - relic.cost);
-    setRelics((prev) => [...prev, relic]);
-    setShopRelics((prev) => prev.map((r) => r?.id === relic.id ? null : r));
-    record({ type: 'holdings', curios: relics.length + 1, gold: gold - relic.cost, tomes: runStats.tomes });
-  };
-
-  const handleSellRelic = (relicId: string) => {
-    const target = relics.find((r) => r.id === relicId);
-    if (!target) return;
-    setRelics((prev) => prev.filter((r) => r.id !== relicId));
-    setGold((g) => g + Math.max(1, Math.floor(target.cost / 2)));
-  };
-
-  const handleBuyShrine = (offerId: string) => {
-    const offer = shrineOffers.find((o) => o.id === offerId);
-    if (!offer || offer.purchased || gold < offer.cost) return;
-    setGold((g) => g - offer.cost);
-    setShrineOffers((prev) =>
-      prev.map((o) => (o.id === offerId ? { ...o, purchased: true } : o))
-    );
-    setPokerLevels((prev) => ({
-      ...prev,
-      [offer.patternKey]: (prev[offer.patternKey] ?? 1) + 1,
-    }));
-    setRunStats((prev) => ({ ...prev, tomes: prev.tomes + 1 }));
-    record({ type: 'holdings', curios: relics.length, gold: gold - offer.cost, tomes: runStats.tomes + 1 });
-  };
-
-  const handleBuyReagent = (offerId: string) => {
-    const offer = apothecary.find((o) => o.id === offerId);
-    if (!offer || offer.purchased || gold < offer.cost || satchel.length >= SATCHEL_SIZE) return;
-    setGold((g) => g - offer.cost);
-    setSatchel((prev) => [...prev, offer.reagent]);
-    setApothecary((prev) => prev.map((o) => (o.id === offerId ? { ...o, purchased: true } : o)));
-  };
-
-  const handleRerollShop = () => {
-    if (gold < rerollCost) return;
-    setGold((g) => g - rerollCost);
-    const excluded = [...relics, ...shopRelics].flatMap(r => r ? [r.id] : []);
-    setShopRelics(
-      pickRandomShopRelics(excluded, rules.curioOffers, profileRef.current.curios).map((r) => ({
-        ...r,
-        cost: r.cost + rules.priceBump,
-      }))
-    );
-    setApothecary(stockApothecary());
-    setRerollCost((c) => c + 1);
-  };
+  const phase = run?.phase ?? 'menu';
+  const enemy = run ? enemyOf(run) : null;
+  const rules = run ? rulesOf(run) : null;
+  const fight = run ? fightRulesOf(run) : null;
+  const inRun = phase === 'playing' || phase === 'shop';
+  const enemyHp = shownHp ?? run?.enemyHp ?? 0;
 
   const scoreDisplay: LiveScoreDisplay | null =
     animScore ??
@@ -733,8 +358,6 @@ export function App() {
           pulseKey: 0,
         }
       : null);
-
-  const activeTriggers = phase === 'playing' ? preview?.relicTriggers ?? [] : [];
 
   return (
     <div
@@ -752,24 +375,24 @@ export function App() {
           <Settings size={18} />
         </button>
 
-        {phase === 'menu' && (
+        {!run && (
           <RunSetup
             profile={profile}
-            initialDeck={deckId}
-            initialOmen={Math.min(omen, profile.omen)}
-            onBegin={startNewRun}
+            initialDeck={lastChoice.deck}
+            initialOmen={Math.min(lastChoice.omen, profile.omen)}
+            onBegin={handleBegin}
             onOpenCabinet={() => setCabinetOpen(true)}
           />
         )}
 
-        {phase === 'playing' && (
+        {run?.phase === 'playing' && enemy && fight && (
           <PokerTable
             hand={hand}
-            relics={relics}
+            relics={run.relics}
             selectedIds={selectedIds}
             discardingIds={discardingIds}
-            turnsLeft={turnsLeft}
-            discardsLeft={discardsLeft}
+            turnsLeft={run.turnsLeft}
+            discardsLeft={run.discardsLeft}
             playsTotal={fight.plays}
             discardsTotal={fight.discards}
             enemy={enemy}
@@ -798,39 +421,39 @@ export function App() {
             onToggleCard={handleToggleCard}
             onPlayHand={handlePlayHand}
             onDiscard={handleDiscard}
-            onSetSortMode={handleSetSortMode}
-            deckId={deckId}
-            satchel={satchel}
+            onSetSortMode={setSortMode}
+            deckId={run.deck}
+            satchel={run.satchel}
             applying={applying}
-            cardFx={cardFx}
+            cardFx={reagentAct?.fx ?? null}
             onPickReagent={handlePickReagent}
             onCancelReagent={() => setApplying(null)}
             onApplyReagent={handleApplyReagent}
           />
         )}
 
-        {phase === 'shop' && (
+        {run?.phase === 'shop' && rules && (
           <ShopPanel
-            gold={gold}
-            relics={relics}
-            shopRelics={shopRelics}
-            shrineOffers={shrineOffers}
-            apothecary={apothecary}
-            satchel={satchel}
-            onBuyReagent={handleBuyReagent}
-            rerollCost={rerollCost}
+            gold={run.gold}
+            relics={run.relics}
+            shopRelics={run.shopRelics}
+            shrineOffers={run.shrineOffers}
+            apothecary={run.apothecary}
+            satchel={run.satchel}
+            rerollCost={run.rerollCost}
             maxCurios={rules.maxCurios}
-            nextIsBoss={encounters[encounterIndex + 1]?.isBoss ?? false}
+            nextIsBoss={run.encounters[run.encounterIndex + 1]?.isBoss ?? false}
             bounty={bounty}
-            onBuyRelic={handleBuyRelic}
-            onBuyShrine={handleBuyShrine}
-            onRerollShop={handleRerollShop}
+            onBuyRelic={(id) => shopMove(buyCurio(run, id))}
+            onBuyShrine={(id) => shopMove(studyTome(run, id))}
+            onBuyReagent={(id) => shopMove(buyReagent(run, id))}
+            onRerollShop={() => shopMove(rerollShop(run, profileRef.current))}
             onOpenRelics={() => setRelicsOpen(true)}
-            onNextEncounter={() => startEncounter(encounterIndex + 1)}
+            onNextEncounter={handleNextFight}
           />
         )}
 
-        {(phase === 'victory' || phase === 'defeat') && (
+        {run && enemy && (phase === 'victory' || phase === 'defeat') && (
           <section className={`end-overlay ${phase === 'victory' ? 'is-victory' : 'is-defeat'}`}>
             <div className="end-crest">
               {phase === 'victory' ? <Trophy size={44} /> : <Skull size={44} />}
@@ -852,19 +475,19 @@ export function App() {
               </div>
             ) : (
               <div className="end-stat-row">
-                <span>{DECK_BY_ID[deckId].name}</span>
+                <span>{DECK_BY_ID[run.deck].name}</span>
                 <span>·</span>
-                {omen > 0 && <><span>Omen {ROMAN[omen]}</span><span>·</span></>}
-                <span>{relics.length} Curios</span>
+                {run.omen > 0 && <><span>Omen {ROMAN[run.omen]}</span><span>·</span></>}
+                <span>{run.relics.length} Curios</span>
                 <span>·</span>
-                <span>${gold}</span>
+                <span>${run.gold}</span>
               </div>
             )}
-            {runUnlocks.length > 0 && (
+            {run.unlocks.length > 0 && (
               <div className="end-unlocks">
                 <span className="end-unlocks-label">Added to your cabinet</span>
                 <ul className="end-unlocks-list">
-                  {runUnlocks.map((u) => (
+                  {run.unlocks.map((u) => (
                     <li key={`${u.kind}-${u.id}`} className={`end-unlock is-${u.kind}`}>{u.name}</li>
                   ))}
                 </ul>
@@ -880,8 +503,8 @@ export function App() {
       <GuideDialog
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-        pokerLevels={pokerLevels}
-        multScale={phase === 'playing' || phase === 'shop' ? rules.multScale : 1}
+        pokerLevels={run?.pokerLevels ?? {}}
+        multScale={inRun && rules ? rules.multScale : 1}
       />
 
       <OptionsDialog
@@ -891,9 +514,9 @@ export function App() {
         onAnimSpeedChange={setAnimSpeed}
         screenShake={screenShake}
         onScreenShakeChange={setScreenShake}
-        deckCount={phase === 'shop' ? template.length : deck.length}
-        deckSize={phase === 'shop' ? template.length : deckSize}
-        inRun={phase === 'playing' || phase === 'shop'}
+        deckCount={(phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0}
+        deckSize={(phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0}
+        inRun={inRun}
         onOpenHands={() => setGuideOpen(true)}
         onOpenDeck={() => setDeckOpen(true)}
         onEndRun={returnToMenu}
@@ -902,28 +525,28 @@ export function App() {
       <DeckDialog
         open={deckOpen}
         onClose={() => setDeckOpen(false)}
-        deck={phase === 'shop' ? template : deck}
+        deck={(phase === 'shop' ? run?.template : run?.drawPile) ?? []}
         whole={phase === 'shop'}
       />
 
       <RelicsDialog
         open={relicsOpen}
         onClose={() => setRelicsOpen(false)}
-        relics={relics}
-        maxCurios={rules.maxCurios}
-        activeTriggers={activeTriggers}
+        relics={run?.relics ?? []}
+        maxCurios={rules?.maxCurios ?? 0}
+        activeTriggers={preview?.relicTriggers ?? []}
         canSell={phase === 'shop'}
-        onSellRelic={handleSellRelic}
+        onSellRelic={(id) => run && shopMove(sellCurio(run, id))}
       />
 
-      <EnemyInspectDialog
+      {enemy && fight && <EnemyInspectDialog
         open={enemyInspectOpen}
         onClose={() => setEnemyInspectOpen(false)}
         enemy={enemy}
         currentHp={enemyHp}
         plays={fight.plays}
         discards={fight.discards}
-      />
+      />}
 
       <CabinetDialog
         open={cabinetOpen}

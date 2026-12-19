@@ -1,9 +1,8 @@
-import { ELEMENTS } from '../game/data';
 import { getRankFull, getRankShort } from '../game/pokerEngine';
 import type { CardSpec } from '../game/types';
 import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
 
-// The illustrated fronts already carry their own rank and suit.
+// The art leaves its upper-left corner empty. The game draws every rank and element there.
 const fronts = import.meta.glob<string>('../assets/cards/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
@@ -72,30 +71,31 @@ export function CardFace({ card, preview = false }: { card: CardSpec; preview?: 
 
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];
-  const rank = getRankFull(card.rank);
   const isFace = card.rank >= 11;
 
-  if (art) {
-    return (
-      <img className="card-illustration" src={art} draggable={false}
-        alt={preview ? `${rank} of ${ELEMENTS[card.element].name}` : ''} />
-    );
-  }
-
   return (
-    <div className="p-card-inner">
-      <div className="p-card-corner top">
+    <div className="p-card-front">
+      {art ? (
+        <>
+          <img className="card-illustration" src={art} alt="" draggable={false} />
+          <span className="p-card-glow" />
+        </>
+      ) : (
+        <div className="p-card-inner">
+          <div className="p-card-art">
+            {isFace ? (
+              <FaceEmblemSvg rank={card.rank} size={preview ? 46 : 50} />
+            ) : (
+              <ElementSvg element={card.element} size={preview ? 42 : 46} className="p-card-center-suit" />
+            )}
+          </div>
+          {isFace && <span className="p-card-face-name">{getRankFull(card.rank)}</span>}
+        </div>
+      )}
+      <span className={`p-card-corner ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
         <span className="p-card-rank">{getRankShort(card.rank)}</span>
-        <ElementSvg element={card.element} size={14} className="p-card-suit" />
-      </div>
-      <div className="p-card-art">
-        {isFace ? (
-          <FaceEmblemSvg rank={card.rank} size={preview ? 46 : 50} />
-        ) : (
-          <ElementSvg element={card.element} size={preview ? 42 : 46} className="p-card-center-suit" />
-        )}
-      </div>
-      {isFace && <span className="p-card-face-name">{rank}</span>}
+        <ElementSvg element={card.element} className="p-card-suit" />
+      </span>
     </div>
   );
 }
