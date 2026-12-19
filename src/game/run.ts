@@ -270,6 +270,7 @@ export function playCards(run: RunState, ids: string[], random = Math.random): P
     gilded: scoring.filter((c) => c.treatment === 'gilded').length,
     shattered: score.cardSteps.some((s) => s.crystal === 'shatter'),
   }];
+  if (score.goldEarned) events.push(holdings(next));
   if (isLethal) {
     events.push({
       type: 'fight-won',
@@ -300,7 +301,9 @@ export function discardCards(run: RunState, ids: string[], random = Math.random)
     discarded: run.discarded + cards.length,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
   }, random);
-  return { run: next, events: [{ type: 'discard', count: cards.length, discardedThisFight: next.discarded }] };
+  const events: ProgressEvent[] = [{ type: 'discard', count: cards.length, discardedThisFight: next.discarded }];
+  if (next.gold !== run.gold) events.push(holdings(next));
+  return { run: next, events };
 }
 
 /** Uses a carried reagent on cards in hand, in the order they were chosen. Burned cards aren't replaced until the next draw. */
@@ -375,14 +378,12 @@ export function buyCurio(run: RunState, id: string): Move {
 export function sellCurio(run: RunState, id: string): Move {
   const relic = run.relics.find((r) => r.id === id);
   if (!relic || run.phase !== 'shop') return refused(run);
-  return {
-    run: {
-      ...run,
-      relics: run.relics.filter((r) => r !== relic),
-      gold: run.gold + Math.max(1, Math.floor(relic.cost / 2)),
-    },
-    events: [],
+  const next = {
+    ...run,
+    relics: run.relics.filter((r) => r !== relic),
+    gold: run.gold + Math.max(1, Math.floor(relic.cost / 2)),
   };
+  return { run: next, events: [holdings(next)] };
 }
 
 export function studyTome(run: RunState, offerId: string): Move {

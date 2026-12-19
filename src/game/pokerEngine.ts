@@ -296,6 +296,7 @@ export function evaluatePokerScore(params: {
     chimeras,
     scoringRanks: scoringCards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank),
     scoringCount: scoringCards.length,
+    cardsPlayed: selectedCards.length,
     discardsLeft,
     turnsLeft,
     gold,

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { RELIC_POOL } from '../src/game/data.ts';
 import { applyEvent, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import {
   applyFromSatchel, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, fightRulesOf, openShop, playCards, rerollShop,
-  sellCurio, sortHand, startFight, startRun, studyTome,
+  scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -150,4 +151,25 @@ test('playing one kind of hand three times running unlocks the Brass Pin', () =>
     for (const e of play.events) ({ profile } = applyEvent(profile, e));
   }
   assert.ok(profile.reagents.includes('brass-pin'));
+});
+
+test('gold counts toward holding $20 however it is earned', () => {
+  const earns = ({ events }) =>
+    events.reduce((profile, e) => applyEvent(profile, e).profile, newProfile()).curios.includes('gilded-coinpurse');
+  const run = { ...begin(), enemyHp: 9999, gold: 19 };
+  const changed = (change) => ({ ...run, hand: run.hand.map((c) => ({ ...c, ...change })) });
+  assert.ok(!earns(playCards(run, first(run), seeded())));
+  assert.ok(earns(playCards(changed({ treatment: 'gilded' }), first(run), seeded())));
+  assert.ok(earns(discardCards(changed({ pin: 'copper' }), first(run), seeded())));
+  const relic = RELIC_POOL[0];
+  assert.ok(earns(sellCurio({ ...run, phase: 'shop', relics: [relic] }, relic.id)));
+});
+
+test('Lone Wolf needs a single card played, not just one that scores', () => {
+  const run = { ...begin(), relics: RELIC_POOL.filter((r) => r.id === 'lone-wolf') };
+  const king = { ...run.hand[0], rank: 13 };
+  const triggers = (...cards) => scoreCards(run, cards).relicTriggers.length;
+  assert.equal(triggers(king), 1);
+  assert.equal(triggers({ ...king, treatment: 'fossil' }), 1);
+  assert.equal(triggers(king, { ...run.hand[1], rank: 2 }), 0);
 });

@@ -178,7 +178,8 @@ export function App() {
 
   const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
     if (!run || isBusy || applying !== null) return;
-    const play = playCards(run, selectedIds);
+    // Play from the hand as it is sorted on screen, so the cards land and score in that order.
+    const play = playCards({ ...run, hand }, selectedIds);
     if (!play) return;
     const { cards, score, dealt, healed, isLethal } = play;
     let settled = commit(play);
@@ -273,11 +274,12 @@ export function App() {
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
+    const healing = healed > 0 ? { amount: healed, key: run.turnsLeft } : null;
     after(delay + 480, () => {
       changeCasting(() => ({ phase: 'sweep' }));
-      if (healed > 0) {
+      if (healing) {
         setShownHp(run.enemyHp - dealt + healed);
-        setHeal((prev) => ({ amount: healed, key: (prev?.key ?? 0) + 1 }));
+        setHeal(healing);
       }
     });
     after(delay + (isLethal ? 1500 : 860), () => {
@@ -285,9 +287,11 @@ export function App() {
       settleTable();
       setRun(settled);
       setBounty(payout);
-      // The damage number outlasts the sweep by a moment.
+      // The damage number outlasts the sweep by a moment, and healing, which starts later, by longer.
       setImpactDamage(impactLeft);
+      setHeal(healing);
       after(40, () => setImpactDamage(null));
+      after(520, () => setHeal(null));
     });
   };
 

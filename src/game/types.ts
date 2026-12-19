@@ -85,6 +85,8 @@ export interface ScoringContext {
   chimeras: number;
   scoringRanks: number[];
   scoringCount: number;
+  /** Cards in the play, scoring or not. */
+  cardsPlayed: number;
   discardsLeft: number;
   turnsLeft: number;
   gold: number;

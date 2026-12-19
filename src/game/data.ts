@@ -293,7 +293,7 @@ export const RELIC_POOL: Relic[] = [
     shortTag: '1-Card ×2.5',
     description: '{b:+20 Dmg} & {r:×2.5 Mult} when playing a single card.',
     evaluate: (ctx) => {
-      if (ctx.scoringCount !== 1 || ctx.patternKey !== 'high_card') return { triggered: false };
+      if (ctx.cardsPlayed !== 1) return { triggered: false };
       return { triggered: true, addPower: 20, xMult: 2.5, badge: '×2.5' };
     },
   },
