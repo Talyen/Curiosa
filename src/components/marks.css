@@ -32,14 +32,12 @@
   opacity: 0.55;
 }
 
-/* ---- Etched: the picture becomes an engraved steel plate; the index keeps its color ---- */
-/* The mask sits on each layer, not the mark: masking the mark would cut it off from the picture it blends with. */
+/* ---- Etched: the entire card becomes an engraved steel plate ---- */
 .card-mark.is-etched::before, .card-mark.is-etched::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  mask: radial-gradient(ellipse 33% 34% at 0 0, transparent 82%, #000 100%);
 }
 .card-mark.is-etched::before { background: #8795a0; mix-blend-mode: color }
 .card-mark.is-etched::after {
@@ -66,8 +64,6 @@
 /* ---- Crystal: cut glass, with a crack once it has scored ---- */
 .card-mark.is-crystal::before {
   content: '';
-  /* Less glare over the corner, so it stays readable. */
-  mask: radial-gradient(ellipse 19% 20% at 14% 15%, rgb(0 0 0 / 0.2) 60%, #000);
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -351,7 +347,7 @@
 
 /* Brimstone: the card chars from the bottom and crumbles into cinders. */
 .p-card.fx-burn { background: none; box-shadow: none }
-.p-card.fx-burn > :is(.p-card-front, .card-mark) {
+.p-card.fx-burn > :is(.p-card-front, .card-mark, .card-pin) {
   animation: burnAway calc(1000ms * var(--game-speed, 1)) cubic-bezier(0.4, 0, 0.7, 1) both;
   mask: linear-gradient(to top, transparent 0 48%, #000 55%) 0 0 / 100% 200% no-repeat;
 }
@@ -515,5 +511,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   /* Results appear at once: no flying pieces, and nothing waits on a delay. */
-  .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }
+  .p-card, .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }
 }

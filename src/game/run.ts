@@ -365,7 +365,7 @@ export function openShop(
 
 export function buyCurio(run: RunState, id: string): Move {
   const relic = run.shopRelics.find((r) => r?.id === id);
-  if (!relic || run.gold < relic.cost || run.relics.length >= rulesOf(run).maxCurios) return refused(run);
+  if (run.phase !== 'shop' || !relic || run.gold < relic.cost || run.relics.length >= rulesOf(run).maxCurios) return refused(run);
   const next = {
     ...run,
     gold: run.gold - relic.cost,
@@ -388,7 +388,7 @@ export function sellCurio(run: RunState, id: string): Move {
 
 export function studyTome(run: RunState, offerId: string): Move {
   const offer = run.shrineOffers.find((o) => o.id === offerId);
-  if (!offer || offer.purchased || run.gold < offer.cost) return refused(run);
+  if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost) return refused(run);
   const next: RunState = {
     ...run,
     gold: run.gold - offer.cost,
@@ -401,7 +401,7 @@ export function studyTome(run: RunState, offerId: string): Move {
 
 export function buyReagent(run: RunState, offerId: string): Move {
   const offer = run.apothecary.find((o) => o.id === offerId);
-  if (!offer || offer.purchased || run.gold < offer.cost || run.satchel.length >= SATCHEL_SIZE) return refused(run);
+  if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost || run.satchel.length >= SATCHEL_SIZE) return refused(run);
   return {
     run: {
       ...run,
@@ -416,7 +416,7 @@ export function buyReagent(run: RunState, offerId: string): Move {
 /** Adds the prepared card to the deck. The Nacre Deck leaves its element as it was sold. */
 export function buySpecimen(run: RunState): Move {
   const offer = run.specimen;
-  if (!offer || offer.purchased || run.gold < offer.cost) return refused(run);
+  if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost) return refused(run);
   const card = { ...offer.card, uid: nextUid(run.template), ...(run.deck === 'nacre' && { infused: true }) };
   const next = {
     ...run,

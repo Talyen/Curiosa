@@ -6,6 +6,7 @@ import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
   applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
+import { cardChanges } from '../src/game/treatments.ts';
 
 const enemy = (over = {}) => ({
   id: 'bandit', name: 'Bandit', tier: 'normal', act: 0, traits: [], isBoss: false,
@@ -178,4 +179,12 @@ test('specimens use only what the player has unlocked', () => {
   const seen = Array.from({ length: 400 }, () => stockSpecimen(STARTING_REAGENTS)).filter(Boolean);
   assert.ok(seen.length > 100 && seen.length < 260);
   assert.ok(seen.every((s) => !s.card.pin && ['gilded', 'etched', 'runed', 'crystal'].includes(s.card.treatment)));
+});
+
+test('on the Nacre Deck, inspection notes when Salts have fixed a card', () => {
+  const infused = card(9, 'frost', { infused: true });
+  assert.deepEqual(cardChanges(infused, 'nacre').map((c) => c.name), ['Infused']);
+  assert.deepEqual(cardChanges(infused, 'vellum'), []);
+  assert.deepEqual(cardChanges({ ...infused, treatment: 'fossil' }, 'nacre').map((c) => c.name), ['Fossil']);
+  assert.deepEqual(cardChanges({ ...infused, treatment: 'chimera' }, 'nacre').map((c) => c.name), ['Chimera']);
 });

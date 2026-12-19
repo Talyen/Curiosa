@@ -117,6 +117,9 @@ export const POKER_HAND_ORDER: HandKind[] = [
   'high_card',
 ];
 
+/** All playable hands in ranking order, including Five of a Kind (made via deck shaping). */
+export const GUIDE_HAND_ORDER: HandKind[] = ['five_of_a_kind', ...POKER_HAND_ORDER];
+
 export function getRankShort(rank: CardRank): string {
   switch (rank) {
     case 11:

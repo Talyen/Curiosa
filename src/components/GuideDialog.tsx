@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { X } from 'lucide-react';
-import { POKER_HAND_DEFS, POKER_HAND_ORDER } from '../game/pokerEngine';
+import { GUIDE_HAND_ORDER, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { HandKind } from '../game/types';
 import { FaceEmblemSvg } from './FantasyArt';
+import { useModalDialog } from './useModalDialog';
 
 interface GuideDialogProps {
   open: boolean;
@@ -14,51 +15,14 @@ interface GuideDialogProps {
 
 export function GuideDialog({ open, onClose, pokerLevels, multScale }: GuideDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-
-    let pressedOutside = false;
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = outside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
-
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('pointerup', onUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const handleClose = () => {
-    if (dialogRef.current) dialogRef.current.returnValue = '';
-    onClose();
-  };
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
 
   return (
     <dialog
       ref={dialogRef}
       className="guide-dialog"
       aria-labelledby="guide-dialog-title"
-      onClose={handleClose}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...dialogProps}
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">
@@ -93,7 +57,7 @@ export function GuideDialog({ open, onClose, pokerLevels, multScale }: GuideDial
           </div>
 
           <div className="guide-table">
-            {POKER_HAND_ORDER.map((key) => {
+            {GUIDE_HAND_ORDER.map((key) => {
               const def = POKER_HAND_DEFS[key];
               const lvl = pokerLevels[key] ?? 1;
               const pwr = def.basePower + (lvl - 1) * def.levelPower;

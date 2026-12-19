@@ -172,6 +172,7 @@ export function PokerTable({
     : nextView === 'element' ? 'Sort by suit' : 'Sort by rank';
   const cycleHandView = () => {
     if (nextView === 'relics') {
+      if (reagent) onCancelReagent();
       setHandView('relics');
     } else {
       setHandView('cards');
@@ -180,16 +181,27 @@ export function PokerTable({
   };
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
+  const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
+  const distilLockedUid = reagent?.effect.kind === 'distil' && chosen.length === 1 ? chosen[0].uid : null;
+  const isCardIneligible = (card: ArcanaCard) =>
+    Boolean(
+      reagent &&
+      (!canApply(reagent, card, deckId) ||
+        (distilLockedUid !== null && card.uid === distilLockedUid && !selectedIds.includes(card.id)))
+    );
+  const refuseCard = (id: string) => {
+    setRefusedId(null);
+    window.clearTimeout(refuseTimer.current);
+    requestAnimationFrame(() => setRefusedId(id));
+    refuseTimer.current = window.setTimeout(() => setRefusedId(null), 420);
+  };
   // A hand holds five cards at most, and a reagent its own number. Shake one too many, or a
   // card the reagent can't change, instead of ignoring it.
   const onToggleCard = (id: string) => {
     const card = hand.find((c) => c.id === id);
-    const ineligible = reagent && card && !canApply(reagent, card, deckId);
+    const ineligible = card ? isCardIneligible(card) : false;
     if (!selectedIds.includes(id) && (ineligible || selectedIds.length >= (reagent?.targets ?? 5))) {
-      setRefusedId(null);
-      window.clearTimeout(refuseTimer.current);
-      requestAnimationFrame(() => setRefusedId(id));
-      refuseTimer.current = window.setTimeout(() => setRefusedId(null), 420);
+      refuseCard(id);
       return;
     }
     toggleCard(id);
@@ -202,25 +214,29 @@ export function PokerTable({
     y: number;
     selecting: boolean;
     visited: Set<string>;
+    selected: Set<string>;
   } | null>(null);
+  const suppressNextClick = useRef(false);
 
+  const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  shortcutRef.current = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+        document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape') {
+      if (handView === 'relics') setHandView('cards');
+      else if (reagent) onCancelReagent();
+      else onClear();
+    }
+    if (handView === 'cards' && /^[1-8]$/.test(event.key)) {
+      const card = hand[Number(event.key) - 1];
+      if (card) onToggleCard(card.id);
+    }
+  };
   useEffect(() => {
-    const shortcut = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
-          document.querySelector('dialog[open]')) return;
-      if (event.key === 'Escape') {
-        if (handView === 'relics') setHandView('cards');
-        else if (reagent) onCancelReagent();
-        else onClear();
-      }
-      if (handView === 'cards' && /^[1-8]$/.test(event.key)) {
-        const card = hand[Number(event.key) - 1];
-        if (card) onToggleCard(card.id);
-      }
-    };
-    window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
-  }, [hand, handView, isAnimating, reagent, onClear, onCancelReagent, onToggleCard]);
+    const listener = (event: KeyboardEvent) => shortcutRef.current(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
   const rolledPower = useRollingValue(scoreDisplay?.power ?? 0, Math.round(240 * speedScale));
   const rolledMult = useRollingValue(scoreDisplay?.mult ?? 0, Math.round(240 * speedScale));
 
@@ -266,8 +282,7 @@ export function PokerTable({
   }
 
   // Picking up a single changed card is how you read what was done to it.
-  const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
-  const inspected = chosen.length === 1 && cardChanges(chosen[0]).length ? chosen[0] : undefined;
+  const inspected = chosen.length === 1 && cardChanges(chosen[0], deckId).length ? chosen[0] : undefined;
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
   const lost = (card: ArcanaCard) =>
@@ -560,7 +575,7 @@ export function PokerTable({
               {inspected ? cardName(inspected) : preview.patternName}
               {inspected && (
                 <span className="whisper-note">
-                  <RichEffectText text={cardChanges(inspected).map((c) => c.rule).join(' ')} />
+                  <RichEffectText text={cardChanges(inspected, deckId).map((c) => c.rule).join(' ')} />
                 </span>
               )}
             </>
@@ -581,11 +596,31 @@ export function PokerTable({
                 sweep.current = {
                   pointer: event.pointerId, start, x: event.clientX, y: event.clientY,
                   selecting: !selectedIds.includes(start), visited: new Set(),
+                  selected: new Set(selectedIds),
                 };
               }}
               onPointerMove={event => {
                 const drag = sweep.current;
                 if (!drag || isAnimating || !event.buttons || drag.pointer !== event.pointerId) return;
+                const limit = reagent?.targets ?? 5;
+                const applySweepToggle = (id: string) => {
+                  const card = hand.find((c) => c.id === id);
+                  const isSel = drag.selected.has(id);
+                  if (!isSel) {
+                    const lockedUid = reagent?.effect.kind === 'distil' && drag.selected.size === 1
+                      ? hand.find((c) => drag.selected.has(c.id))?.uid ?? null
+                      : null;
+                    const ineligible = card && reagent && (!canApply(reagent, card, deckId) || (lockedUid !== null && card.uid === lockedUid));
+                    if (ineligible || drag.selected.size >= limit) {
+                      refuseCard(id);
+                      return;
+                    }
+                    drag.selected.add(id);
+                  } else {
+                    drag.selected.delete(id);
+                  }
+                  toggleCard(id);
+                };
                 // Sample between pointer events so a fast sweep still visits each crossed card.
                 const dx = event.clientX - drag.x;
                 const dy = event.clientY - drag.y;
@@ -599,16 +634,22 @@ export function PokerTable({
                       drag.visited.has(id) || id === drag.start) continue;
                   if (!drag.visited.size) {
                     event.currentTarget.setPointerCapture(event.pointerId);
-                    onToggleCard(drag.start);
+                    applySweepToggle(drag.start);
                     drag.visited.add(drag.start);
                   }
                   drag.visited.add(id);
-                  if (drag.selecting !== selectedIds.includes(id)) onToggleCard(id);
+                  if (drag.selecting !== drag.selected.has(id)) applySweepToggle(id);
                 }
                 drag.x = event.clientX;
                 drag.y = event.clientY;
               }}
-              onPointerUp={() => { sweep.current = null; }}
+              onPointerUp={() => {
+                if (sweep.current && sweep.current.visited.size > 0) {
+                  suppressNextClick.current = true;
+                  window.setTimeout(() => { suppressNextClick.current = false; }, 0);
+                }
+                sweep.current = null;
+              }}
               onPointerCancel={() => { sweep.current = null; }}
             >
               {hand.map((card, idx) => {
@@ -632,13 +673,16 @@ export function PokerTable({
                     isSelected={isSelected}
                     isDiscarding={isDiscarding}
                     isRefused={refusedId === card.id}
-                    isIneligible={Boolean(reagent && !canApply(reagent, card, deckId))}
+                    isIneligible={isCardIneligible(card)}
                     fx={cardFx?.[card.id]}
                     isHiddenSlot={isHiddenSlot}
                     fanAngle={fanAngle}
                     fanLift={fanLift}
                     disabled={isAnimating}
-                    onClick={() => onToggleCard(card.id)}
+                    onClick={() => {
+                      if (suppressNextClick.current) return;
+                      onToggleCard(card.id);
+                    }}
                   />
                 );
               })}
@@ -670,7 +714,8 @@ export function PokerTable({
                         </>
                       }
                     >
-                      <div
+                      <button
+                        type="button"
                         className={`relic-art-card is-fan-relic rarity-${relic.rarity}`}
                         style={
                           {
@@ -679,10 +724,10 @@ export function PokerTable({
                             '--fan-y': `${fanLift}px`,
                           } as React.CSSProperties
                         }
-                        tabIndex={0}
+                        aria-label={`${relic.name}, ${relic.rarity}`}
                       >
                         <OwnedCurio relic={relic} />
-                      </div>
+                      </button>
                     </SmartTooltip>
                   );
                 })
@@ -750,7 +795,10 @@ export function PokerTable({
                 className={`sort-seg-btn ${handView === 'relics' ? 'is-active' : ''}`}
                 disabled={isAnimating}
                 aria-pressed={handView === 'relics'}
-                onClick={() => setHandView((v) => (v === 'relics' ? 'cards' : 'relics'))}
+                onClick={() => {
+                  if (handView !== 'relics' && reagent) onCancelReagent();
+                  setHandView((v) => (v === 'relics' ? 'cards' : 'relics'));
+                }}
               >
                 Curios
               </button>}
@@ -760,7 +808,16 @@ export function PokerTable({
           {reagent ? (
             <div className="dock-buttons">
               <div className="dock-action">
-                <button type="button" className="arcade-btn is-play" disabled={selectedIds.length < (reagent.needs ?? 1)} onClick={onApplyReagent}>
+                <button
+                  type="button"
+                  className="arcade-btn is-play"
+                  disabled={
+                    isAnimating ||
+                    selectedIds.length < (reagent.needs ?? 1) ||
+                    (reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid)
+                  }
+                  onClick={onApplyReagent}
+                >
                   {reagent.verb}
                 </button>
               </div>

@@ -40,7 +40,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'elusive',
     name: 'Elusive',
     tiers: ['elite', 'boss'],
-    rule: (e) => `Half your ${ELEMENTS[e.weakness].name} cards stay out of the deck this fight.`,
+    rule: (e) => `Half your unchanged ${ELEMENTS[e.weakness].name} cards stay out of the deck this fight.`,
   },
   'thick-hide': {
     id: 'thick-hide',

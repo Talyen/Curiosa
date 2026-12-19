@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
+import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
 import { applyEvent, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import {
@@ -172,4 +173,20 @@ test('Lone Wolf needs a single card played, not just one that scores', () => {
   assert.equal(triggers(king), 1);
   assert.equal(triggers({ ...king, treatment: 'fossil' }), 1);
   assert.equal(triggers(king, { ...run.hand[1], rank: 2 }), 0);
+});
+
+test('shop purchases are refused outside the shop phase, and Hand Rankings lists Five of a Kind', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 99 };
+  const fighting = { ...shop, phase: 'playing' };
+  const relic = shop.shopRelics.find(Boolean);
+  const tome = shop.shrineOffers[0];
+  const reagent = shop.apothecary[0];
+  const specimen = { id: 'sp-1', card: { rank: 7, element: 'fire', treatment: 'gilded' }, cost: 3, purchased: false };
+  const withSpecimen = { ...fighting, specimen };
+
+  assert.equal(buyCurio(fighting, relic.id).run, fighting);
+  assert.equal(studyTome(fighting, tome.id).run, fighting);
+  assert.equal(buyReagent(fighting, reagent.id).run, fighting);
+  assert.equal(buySpecimen(withSpecimen).run, withSpecimen);
+  assert.equal(GUIDE_HAND_ORDER[0], 'five_of_a_kind');
 });

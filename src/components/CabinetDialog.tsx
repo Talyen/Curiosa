@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { RELIC_POOL } from '../game/data';
 import { DECKS } from '../game/decks';
@@ -16,6 +16,7 @@ import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
+import { useModalDialog } from './useModalDialog';
 import './menu.css';
 
 interface CabinetDialogProps {
@@ -28,17 +29,7 @@ interface CabinetDialogProps {
 export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setSelected(null);
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
+  const dialogProps = useModalDialog(dialogRef, open, onClose, () => setSelected(null));
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
@@ -53,8 +44,7 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
       ref={dialogRef}
       className="guide-dialog cabinet-dialog"
       aria-labelledby="cabinet-title"
-      onClose={onClose}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...dialogProps}
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">

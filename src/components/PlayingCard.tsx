@@ -147,7 +147,7 @@ export function PlayingCard({
     >
       {badges.length > 0 && (
         <span className="card-pop-badges">
-          {badges.map((b) => <span key={b.kind} className={`card-pop-badge is-${b.kind}`}>{b.text}</span>)}
+          {badges.map((b) => <span key={`${b.kind}-${b.text}`} className={`card-pop-badge is-${b.kind}`}>{b.text}</span>)}
         </span>
       )}
       {(isPopping && step?.gold) || (isDiscarding && card.pin === 'copper') ? <span className="gild-coin" aria-hidden="true">$</span> : null}

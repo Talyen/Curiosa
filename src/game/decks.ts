@@ -41,7 +41,7 @@ export const DECKS: DeckDef[] = [
     id: 'nacre',
     name: 'Nacre Deck',
     back: 'Iridescent mother-of-pearl',
-    rule: 'Every card’s element is redrawn at the start of each fight.',
+    rule: 'Every card’s element is redrawn at the start of each fight, unless Salts have fixed it.',
   },
   {
     id: 'iron',

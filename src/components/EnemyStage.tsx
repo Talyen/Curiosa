@@ -86,6 +86,7 @@ export function EnemyStage({
   }, [damageFlashKey, impactDamage, screenShake, speedScale]);
 
   const hpPct = Math.max(0, Math.min(100, (currentHp / enemy.maxHp) * 100));
+  const hpPctLabel = currentHp > 0 ? Math.max(1, Math.round(hpPct)) : 0;
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
 
@@ -112,7 +113,7 @@ export function EnemyStage({
         type="button"
         className={`monster-card is-full-art ${impactDamage !== null ? 'is-flashing' : ''}`}
         onClick={onInspect}
-        aria-label={`Inspect ${enemy.name}${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
+        aria-label={`Inspect ${enemy.name}, Vitality ${hpPctLabel}%${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
       >
         <img className="monster-full-art" src={enemy.art} alt="" />
         {enemy.traits.length > 0 && (
@@ -122,14 +123,7 @@ export function EnemyStage({
         )}
 
         {/* Embedded full-width HP bar flush on bottom of the frame */}
-        <div
-          className="monster-embedded-hp"
-          role="progressbar"
-          aria-valuenow={currentHp}
-          aria-valuemin={0}
-          aria-valuemax={enemy.maxHp}
-          aria-label={`${enemy.name} health`}
-        >
+        <div className="monster-embedded-hp" aria-hidden="true">
           <div className="hp-trail" style={{ width: `${hpPct}%` }} />
           <div className="hud-hp-fill" style={{ width: `${hpPct}%` }} />
         </div>

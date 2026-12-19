@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { Relic, RelicTriggerLog } from '../game/types';
 import { OwnedCurio } from './CurioArt';
 import { RichEffectText } from './RichEffectText';
 import { SmartTooltip } from './SmartTooltip';
+import { useModalDialog } from './useModalDialog';
 
 interface RelicsDialogProps {
   open: boolean;
@@ -25,43 +26,7 @@ export function RelicsDialog({
   onSellRelic,
 }: RelicsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-
-    let pressedOutside = false;
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = outside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
-
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('pointerup', onUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const handleClose = () => {
-    if (dialogRef.current) dialogRef.current.returnValue = '';
-    onClose();
-  };
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
 
   const triggerMap = new Map(activeTriggers.map((t) => [t.relicId, t]));
   const emptySlots = Math.max(0, maxCurios - relics.length);
@@ -71,8 +36,7 @@ export function RelicsDialog({
       ref={dialogRef}
       className="guide-dialog relics-inventory-dialog"
       aria-labelledby="relics-dialog-title"
-      onClose={handleClose}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...dialogProps}
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">
@@ -87,6 +51,9 @@ export function RelicsDialog({
         </div>
 
         <div className="guide-body">
+          {relics.length === 0 && (
+            <p className="deck-empty-note">No Curios equipped yet.</p>
+          )}
           <div className="relic-inventory-grid">
             {relics.map((relic) => {
               const trigger = triggerMap.get(relic.id);
@@ -108,15 +75,16 @@ export function RelicsDialog({
                       </>
                     }
                   >
-                    <div
+                    <button
+                      type="button"
                       className={`relic-art-card rarity-${relic.rarity} ${
                         trigger ? 'is-active' : ''
                       }`}
                       style={{ '--relic-accent': relic.accent } as React.CSSProperties}
-                      tabIndex={0}
+                      aria-label={`${relic.name}, ${relic.rarity}`}
                     >
                       <OwnedCurio relic={relic} />
-                    </div>
+                    </button>
                   </SmartTooltip>
                   {canSell && onSellRelic && (
                     <button

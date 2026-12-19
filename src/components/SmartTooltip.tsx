@@ -1,5 +1,15 @@
 import { createPortal } from 'react-dom';
-import { ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  ReactElement,
+  ReactNode,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 interface SmartTooltipProps {
   children: ReactNode;
@@ -13,6 +23,7 @@ const GAP = 10;
 export function SmartTooltip({ children, content, className = '' }: SmartTooltipProps) {
   const triggerRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
+  const tipId = useId();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; placement: 'top' | 'bottom' }>({
     left: 0,
@@ -33,7 +44,7 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
     let left = tr.left + tr.width / 2 - tipW / 2;
     left = Math.max(EDGE_PAD, Math.min(window.innerWidth - tipW - EDGE_PAD, left));
 
-    // Prefer above; flip below if insufficient room at top
+    // Prefer above; flip below if insufficient room at top, then clamp within viewport
     let placement: 'top' | 'bottom' = 'top';
     let top = tr.top - tipH - GAP;
     if (top < EDGE_PAD && tr.bottom + tipH + GAP <= window.innerHeight - EDGE_PAD) {
@@ -42,6 +53,7 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
     } else if (top < EDGE_PAD) {
       top = EDGE_PAD;
     }
+    top = Math.max(EDGE_PAD, Math.min(window.innerHeight - tipH - EDGE_PAD, top));
 
     setPos({ left, top, placement });
   }, []);
@@ -49,20 +61,39 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
   useLayoutEffect(() => {
     if (!open) return;
     updatePosition();
-    const dismiss = (event: KeyboardEvent) => {
+    const dismissKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       setOpen(false);
     };
-    document.addEventListener('keydown', dismiss);
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (triggerRef.current?.contains(target) || tipRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    document.addEventListener('keydown', dismissKey);
+    document.addEventListener('pointerdown', dismissOutside);
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     return () => {
-      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('keydown', dismissKey);
+      document.removeEventListener('pointerdown', dismissOutside);
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
   }, [open, updatePosition]);
+
+  // Attach aria-describedby to the interactive trigger child when open.
+  const triggerChild = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ 'aria-describedby'?: string; onClick?: (e: React.MouseEvent) => void }>, {
+        'aria-describedby': open ? tipId : undefined,
+        onClick: (e: React.MouseEvent) => {
+          (children as ReactElement<{ onClick?: (e: React.MouseEvent) => void }>).props.onClick?.(e);
+          setOpen((v) => !v);
+        },
+      })
+    : children;
 
   return (
     <div
@@ -71,11 +102,14 @@ export function SmartTooltip({ children, content, className = '' }: SmartTooltip
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
     >
-      {children}
+      {triggerChild}
       {open && createPortal(
         <div
+          id={tipId}
           ref={tipRef}
           className={`smart-tooltip is-${pos.placement}`}
           role="tooltip"

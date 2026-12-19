@@ -55,7 +55,7 @@
   border: none;
   background: none;
   transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out);
-  animation: shelfDeal calc(240ms * var(--game-speed)) var(--ease-out) calc(var(--deal-delay) * var(--game-speed)) backwards;
+  animation: shelfDeal calc(240ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay) * var(--game-speed, 1)) backwards;
 }
 .deck-choice:hover { transform: translateY(-4px) }
 .deck-choice[aria-pressed=true] { transform: translateY(-10px) }
@@ -244,7 +244,7 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   align-items: start;
 }
 .cabinet-grid.is-decks .deck-back { grid-row: span 2 }
-.cabinet-grid.is-curios { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) }
+.cabinet-grid.is-curios { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) }
 
 .cabinet-item { min-width: 0 }
 .cabinet-grid.is-curios .cabinet-item { display: grid; gap: 0.3rem; align-content: start; justify-items: center; text-align: center }
@@ -256,6 +256,8 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-name);
   color: var(--text-light);
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 .is-locked .cabinet-item-name { color: var(--text-muted) }
 
@@ -306,10 +308,15 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 .is-reagents .cabinet-curio-art { aspect-ratio: 1; overflow: hidden; background: linear-gradient(#3a2a20, #261a14); box-shadow: none }
 
 .cabinet-detail {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   margin: 0;
   padding: 0.6rem 0.8rem;
   border-radius: var(--radius-md);
+  border: 1px solid var(--border-hud);
   background: var(--hud-inset);
+  box-shadow: 0 -6px 16px rgb(var(--felt-deep-rgb) / 0.7);
   font-size: var(--text-sm);
   line-height: 1.45;
 }

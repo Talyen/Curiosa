@@ -79,6 +79,7 @@
   --felt-deep-rgb: 8 20 16;
   --hud-bg: #0c1714;
   --hud-panel: #13221e;
+  --hud-panel-hover: #1b302a;
   --hud-inset: #08110f;
   --border-control: rgb(var(--parchment-rgb) / 0.6);  /* 3:1 on felt: outlines that define a control */
   --border-hud: rgb(var(--parchment-rgb) / 0.1);
@@ -432,12 +433,12 @@ button:disabled {
   position: absolute;
   inset: 0;
   background: var(--health-trail);
-  transition: width calc(360ms * var(--game-speed)) var(--ease-out) calc(210ms * var(--game-speed));
+  transition: width calc(360ms * var(--game-speed, 1)) var(--ease-out) calc(210ms * var(--game-speed, 1));
 }
 
 .monster-embedded-hp .hud-hp-fill {
   position: relative;
-  transition-duration: calc(180ms * var(--game-speed));
+  transition-duration: calc(180ms * var(--game-speed, 1));
   border-radius: 0;
 }
 
@@ -906,8 +907,9 @@ button:disabled {
   color: var(--el-ink);
   pointer-events: none;
 }
-/* Gold leaf frames the card, so its corner moves inside the frame. */
+/* Gold leaf, etching and glass frame the card, so its corner moves inside the frame. */
 .p-card-front:has(+ .is-gilded) .p-card-corner { translate: 4cqw 4.5cqw }
+.p-card-front:has(+ .is-etched) .p-card-corner { translate: 2.5cqw 2.5cqw }
 .p-card-front:has(+ .is-crystal) .p-card-corner { translate: 2cqw 2cqw }
 
 /* Role: number, but semibold: at this size, bold looks heavy beside the art. */
@@ -961,7 +963,7 @@ button:disabled {
   border-radius: var(--radius-sm);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   font-variant-numeric: tabular-nums;
-  animation: chipArrive calc(135ms * var(--game-speed)) var(--ease-out);
+  animation: chipArrive calc(135ms * var(--game-speed, 1)) var(--ease-out);
   z-index: 30;
   pointer-events: none;
   font-family: var(--font-num);
@@ -1000,8 +1002,11 @@ button:disabled {
   width: 102px;
   aspect-ratio: 3 / 4;
   padding: 5px;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
   border-radius: var(--card-radius);
-  background: linear-gradient(165deg, #1b302a 0%, #0b1613 100%);
+  background: linear-gradient(165deg, var(--hud-panel-hover) 0%, var(--hud-bg) 100%);
   border: 1.5px solid rgb(var(--parchment-rgb) / 0.2);
   box-shadow:
     0 10px 22px rgba(0, 0, 0, 0.48),
@@ -1258,7 +1263,7 @@ button:disabled {
   border-radius: var(--radius-sm);
   padding: 0.28rem 0.6rem;
   background: var(--red-action);
-  color: #fff;
+  color: var(--text-light);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }
@@ -1287,7 +1292,7 @@ button:disabled {
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
-  color: #fff;
+  color: var(--text-light);
   transition: transform 130ms var(--ease-out), filter 130ms var(--ease-out),
     background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
   text-shadow: none;
@@ -1475,14 +1480,14 @@ button:disabled {
   perspective: 1100px;
   min-height: 136px;
   transform: translateY(0) scale(1);
-  transition: opacity calc(220ms * var(--game-speed)) var(--ease-out), transform calc(320ms * var(--game-speed)) var(--ease-out);
+  transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-out), transform calc(320ms * var(--game-speed, 1)) var(--ease-out);
   will-change: transform;
 }
 
 .fan-stage.is-tucked {
   opacity: 0;
   transform: translateY(20%) scale(0.96);
-  transition-duration: calc(155ms * var(--game-speed));
+  transition-duration: calc(155ms * var(--game-speed, 1));
   pointer-events: none;
 }
 
@@ -1540,13 +1545,32 @@ button:disabled {
 
 /* Color-coded bold damage tokens inside tooltips */
 .tt-blue {
-  color: #60b8ff;
+  color: var(--chip-text);
   font-weight: var(--weight-semibold);
 }
 
 .tt-red {
-  color: #ff6e7f;
+  color: var(--mult-text);
   font-weight: var(--weight-semibold);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.deck-empty-note {
+  margin: 0.75rem 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 /* Smart Viewport-Clamped Auto-Flipping Tooltips */
@@ -1558,7 +1582,7 @@ button:disabled {
 .smart-tooltip {
   position: fixed;
   width: 224px;
-  background: #0d1714;
+  background: var(--hud-bg);
   border: 1px solid rgb(var(--parchment-rgb) / 0.28);
   border-radius: var(--radius-md);
   padding: 0.65rem 0.78rem;
@@ -1641,7 +1665,7 @@ dialog.deck-cards-dialog {
 }
 
 .deck-page-btn:hover:not(:disabled) {
-  background: #1c312b;
+  background: var(--hud-panel-hover);
 }
 
 .deck-page-indicator {
@@ -1852,6 +1876,10 @@ dialog.guide-dialog::backdrop {
   gap: 0.55rem;
 }
 
+.option-quick-links.is-single {
+  grid-template-columns: 1fr;
+}
+
 .option-link-btn {
   display: inline-flex;
   align-items: center;
@@ -1868,7 +1896,7 @@ dialog.guide-dialog::backdrop {
 }
 
 .option-link-btn:hover {
-  background: #1b302a;
+  background: var(--hud-panel-hover);
   border-color: rgb(var(--parchment-rgb) / 0.35);
 }
 
@@ -1922,7 +1950,7 @@ dialog.guide-dialog::backdrop {
   border-radius: var(--radius-md);
   border: 1px solid rgb(var(--red-mult-rgb) / 0.45);
   background: rgb(var(--red-mult-rgb) / 0.1);
-  color: #ff9c9c;
+  color: var(--mult-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
@@ -1930,7 +1958,7 @@ dialog.guide-dialog::backdrop {
 
 .danger-outline-btn:hover {
   background: rgb(var(--red-mult-rgb) / 0.22);
-  color: #fff;
+  color: var(--text-light);
 }
 
 .confirm-end-box {
@@ -1946,7 +1974,7 @@ dialog.guide-dialog::backdrop {
 .confirm-end-text {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  color: #ffd0d0;
+  color: var(--text-light);
   text-align: center;
 }
 
@@ -1961,7 +1989,7 @@ dialog.guide-dialog::backdrop {
   border-radius: var(--radius-md);
   padding: 0.52rem;
   background: var(--red-action);
-  color: #fff;
+  color: var(--text-light);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
@@ -2044,6 +2072,7 @@ dialog.guide-dialog::backdrop {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -2065,7 +2094,7 @@ dialog.guide-dialog::backdrop {
 }
 
 @media (pointer: coarse), (max-width: 650px) {
-  .opt-seg-btn, .icon-close-btn {
+  .opt-seg-btn, .icon-close-btn, .deck-page-btn, .relic-inv-sell {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
@@ -2163,6 +2192,7 @@ dialog.guide-dialog::backdrop {
   .guide-row { padding:7px; flex-wrap:wrap }
   .guide-body { padding:10px }
   .face-chip { padding:4px; font-size:var(--text-xs) }
+  .deck-full-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem }
 }
 @media (min-width:821px) {
   .card-fan .p-card { margin:0 -2px }
@@ -2224,7 +2254,7 @@ dialog.guide-dialog::backdrop {
 /* ---- Round 3 playtest changes ---- */
 
 /* 1. A sixth card shakes and drops back instead of being silently ignored. */
-.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { animation: cardRefuse 380ms var(--ease-out); border-color: #f25757; box-shadow: 0 0 0 3px rgba(242, 87, 87, 0.55), 0 10px 22px rgba(0, 0, 0, 0.4) }
+.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { animation: cardRefuse 380ms var(--ease-out); border-color: var(--red-mult); box-shadow: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.55), 0 10px 22px rgba(0, 0, 0, 0.4) }
 @keyframes cardRefuse {
   0%, 100% { translate: 0 0 }
   20% { translate: -6px -6px }
@@ -2289,7 +2319,7 @@ dialog.guide-dialog::backdrop {
 .arcade-btn:disabled {
   opacity: 1;
   background: rgb(var(--felt-deep-rgb) / 0.72);
-  color: rgba(166, 187, 177, 0.45);
+  color: rgb(var(--parchment-rgb) / 0.4);
   text-shadow: none;
   box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.1), 0 3px 0 rgba(0, 0, 0, 0.35) !important;
   border: 1px solid transparent;
@@ -2323,7 +2353,7 @@ dialog.guide-dialog::backdrop {
   to { transform: translateY(18px) rotate(-4deg) scale(0.94); filter: grayscale(1) brightness(0.45); opacity: 0.35 }
 }
 @media (prefers-reduced-motion: reduce) {
-  .enemy-card-stage.is-vanquished .monster-card { filter: grayscale(1) brightness(0.45); opacity: 0.35 }
+  .enemy-card-stage.is-vanquished .monster-card { animation: none; filter: grayscale(1) brightness(0.45); opacity: 0.35 }
 }
 
 /* Element names as small text on dark: lift the element hue toward white

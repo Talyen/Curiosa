@@ -1,4 +1,4 @@
-import type { CardSpec, ElementType, Pin, Treatment } from './types.ts';
+import type { CardSpec, DeckId, ElementType, Pin, Treatment } from './types.ts';
 
 export interface TreatmentDef {
   id: Treatment;
@@ -65,10 +65,12 @@ export function treatmentLabel(card: CardSpec): string | null {
 }
 
 /** Everything done to a card, each with its name and rule. */
-export function cardChanges(card: CardSpec): { name: string; rule: string }[] {
+export function cardChanges(card: CardSpec, deck?: DeckId): { name: string; rule: string }[] {
+  const fixedOnNacre = deck === 'nacre' && card.infused && card.treatment !== 'fossil' && card.treatment !== 'chimera';
   return [
     ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card) }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
+    ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights.' }] : []),
   ];
 }
 

@@ -229,9 +229,18 @@ export function ShopPanel({
       </div>
 
       <footer className="shop-footer">
+        <div className="sr-only" role="status" aria-live="polite">
+          {carried
+            ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`
+            : relic ? `${relic.name}, ${relic.rarity}. ${relic.description.replace(/\{[br]:([^}]+)\}/g, '$1')}`
+            : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule}`
+            : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck.`
+            : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult this run.`
+            : ''}
+        </div>
         {carried ? (
           <div className="shop-detail" key={selected}>
-            <div role="status"><RichEffectText text={`${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`} /></div>
+            <div><RichEffectText text={`${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`} /></div>
             <div className="shop-actions">
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => setSelected(null)}>
                 <X size={18} />
@@ -240,7 +249,7 @@ export function ShopPanel({
           </div>
         ) : offer ? (
           <div className="shop-detail" key={selected}>
-            <div role="status">
+            <div>
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <RichEffectText text={relic.description} />}
               {jar && <RichEffectText text={REAGENTS[jar.reagent].rule} />}

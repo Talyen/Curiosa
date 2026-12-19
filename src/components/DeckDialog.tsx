@@ -1,26 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { sortHand } from '../game/run';
 import { cardChanges } from '../game/treatments';
-import type { CardSpec } from '../game/types';
+import type { CardSpec, DeckId } from '../game/types';
 import { CardFace } from './CardFace';
 import { cardName } from './PlayingCard';
 import { RichEffectText } from './RichEffectText';
+import { useModalDialog } from './useModalDialog';
 
 interface DeckDialogProps {
   open: boolean;
   onClose: () => void;
   deck: (CardSpec & { id?: string })[];
+  deckId?: DeckId;
   /** Between fights, the whole deck rather than what is left to draw. */
   whole?: boolean;
 }
 
 const CARDS_PER_PAGE = 12;
 
-export function DeckDialog({ open, onClose, deck, whole = false }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, deckId, whole = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(0);
+  const dialogProps = useModalDialog(dialogRef, open, onClose, () => setPage(0));
 
   const sortedDeck = useMemo(() => sortHand(deck, 'element'), [deck]);
 
@@ -32,56 +35,14 @@ export function DeckDialog({ open, onClose, deck, whole = false }: DeckDialogPro
   );
 
   // What was done to the cards on this page, each explained once.
-  const legend = [...new Map(visibleCards.flatMap(cardChanges).map((c) => [c.name, c.rule]))];
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setPage(0);
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-
-    let pressedOutside = false;
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = outside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
-
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('pointerup', onUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const handleClose = () => {
-    if (dialogRef.current) dialogRef.current.returnValue = '';
-    onClose();
-  };
+  const legend = [...new Map(visibleCards.flatMap((c) => cardChanges(c, deckId)).map((c) => [c.name, c.rule]))];
 
   return (
     <dialog
       ref={dialogRef}
       className="guide-dialog deck-cards-dialog"
       aria-labelledby="deck-dialog-title"
-      onClose={handleClose}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...dialogProps}
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">
@@ -96,29 +57,35 @@ export function DeckDialog({ open, onClose, deck, whole = false }: DeckDialogPro
         </div>
 
         <div className="guide-body">
-          <div className="deck-full-grid">
-            {visibleCards.map((card) => {
-              const el = ELEMENTS[card.element];
-              const isFace = card.rank >= 11;
-              return (
-                <div
-                  key={card.id ?? card.uid}
-                  role="img"
-                  aria-label={cardName(card)}
-                  className={`p-card is-deck-preview ${isFace ? 'is-face' : ''}`}
-                  style={
-                    {
-                      '--el-color': el.color,
-                      '--el-ink': el.ink,
-                      '--el-bg': el.bg,
-                    } as React.CSSProperties
-                  }
-                >
-                  <CardFace card={card} preview />
-                </div>
-              );
-            })}
-          </div>
+          {visibleCards.length === 0 ? (
+            <p className="deck-empty-note">
+              {whole ? 'Your deck is empty.' : 'Draw pile is empty — shuffles on the next draw.'}
+            </p>
+          ) : (
+            <div className="deck-full-grid">
+              {visibleCards.map((card) => {
+                const el = ELEMENTS[card.element];
+                const isFace = card.rank >= 11 && card.treatment !== 'fossil';
+                return (
+                  <div
+                    key={card.id ?? card.uid}
+                    role="img"
+                    aria-label={cardName(card)}
+                    className={`p-card is-deck-preview ${isFace ? 'is-face' : ''}`}
+                    style={
+                      {
+                        '--el-color': el.color,
+                        '--el-ink': el.ink,
+                        '--el-bg': el.bg,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <CardFace card={card} preview />
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {legend.length > 0 && (
             <dl className="deck-legend">

@@ -58,11 +58,7 @@ export function App() {
   // Progress between runs, and the run on screen. No run means the deck table.
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
-  const [run, setRun] = useState<RunState | null>(() => {
-    const saved = loadRun();
-    // A save from before plays settled in one step can stop between the win and its shop.
-    return saved?.phase === 'playing' && saved.enemyHp <= 0 ? openShop(saved, profile).run : saved;
-  });
+  const [run, setRun] = useState<RunState | null>(() => loadRun());
   const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>({
     deck: run?.deck ?? 'vellum', omen: run?.omen ?? 0,
   });
@@ -132,6 +128,16 @@ export function App() {
     saveRun(settled);
     return settled;
   };
+
+  // A save from before plays settled in one step can stop between the win and its shop.
+  useEffect(() => {
+    if (run?.phase === 'playing' && run.enemyHp <= 0) {
+      const shop = openShop(run, profileRef.current);
+      setBounty(shop.bounty);
+      setRun(commit(shop));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType) => {
     const { stats, curios, mechanics } = profileRef.current;
@@ -541,6 +547,7 @@ export function App() {
         open={deckOpen}
         onClose={() => setDeckOpen(false)}
         deck={(phase === 'shop' ? run?.template : run?.drawPile) ?? []}
+        deckId={run?.deck}
         whole={phase === 'shop'}
       />
 

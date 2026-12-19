@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { ShieldAlert, Skull, X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { ACT_NAMES, TIER_NAMES } from '../game/rules';
 import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { useModalDialog } from './useModalDialog';
 
 interface EnemyInspectDialogProps {
   open: boolean;
@@ -24,55 +25,18 @@ export function EnemyInspectDialog({
   discards,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-
-    let pressedOutside = false;
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = outside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
-
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('pointerup', onUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const handleClose = () => {
-    if (dialogRef.current) dialogRef.current.returnValue = '';
-    onClose();
-  };
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
 
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
-  const hpPct = Math.max(0, Math.min(100, Math.round((currentHp / enemy.maxHp) * 100)));
+  const hpPct = currentHp > 0 ? Math.max(1, Math.min(100, Math.round((currentHp / enemy.maxHp) * 100))) : 0;
 
   return (
     <dialog
       ref={dialogRef}
       className="guide-dialog options-dialog"
       aria-labelledby="enemy-inspect-title"
-      onClose={handleClose}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...dialogProps}
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">

@@ -47,8 +47,6 @@ img.reagent-art { object-fit: cover; border-radius: var(--radius-sm) }
   text-wrap: balance;
 }
 .hand-name-whisper:has(.whisper-note) { flex-wrap: wrap; gap: 0.1rem 0.6rem }
-.hand-name-whisper .tt-blue { color: var(--chip-text) }
-.hand-name-whisper .tt-red { color: var(--mult-text) }
 
 /* Cards a reagent can't change step back while it is in hand. */
 .card-fan.is-applying .p-card.is-ineligible { filter: brightness(0.6) saturate(0.6) }
@@ -106,7 +104,7 @@ img.reagent-art { object-fit: cover; border-radius: var(--radius-sm) }
 /* At the table the satchel sits in the bottom corner. On phones the Options button is there,
    so it rests above the hand instead, as it does where the dock takes the full width. */
 .hand-section { position: relative }
-.hand-section > .satchel { position: absolute; right: 0; bottom: 4px; z-index: 25 }
+.hand-section > .satchel { position: absolute; right: 0; bottom: 4px; z-index: 35 }
 @media (max-width: 820px) {
   .hand-section > .satchel { bottom: calc(100% + 2px) }
 }

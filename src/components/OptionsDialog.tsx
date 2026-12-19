@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpen, Layers, X } from 'lucide-react';
+import { useModalDialog } from './useModalDialog';
 
 export type AnimSpeed = 'normal' | 'fast';
 
@@ -35,48 +36,15 @@ export function OptionsDialog({
 }: OptionsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
+  const dialogProps = useModalDialog(
+    dialogRef,
+    open,
+    () => {
       setConfirmingEnd(false);
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-
-    let pressedOutside = false;
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = outside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
-
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('pointerup', onUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('pointerup', onUp);
-    };
-  }, []);
-
-  const handleClose = () => {
-    if (dialogRef.current) dialogRef.current.returnValue = '';
-    setConfirmingEnd(false);
-    onClose();
-  };
+      onClose();
+    },
+    () => setConfirmingEnd(false)
+  );
 
   const handleConfirmEndRun = () => {
     setConfirmingEnd(false);
@@ -84,13 +52,20 @@ export function OptionsDialog({
     onClose();
   };
 
+  const switchTo = (openNext: () => void) => {
+    // Close this modal synchronously before the next dialog calls showModal(), so native focus
+    // restoration doesn't pull focus out of the newly opened dialog.
+    if (dialogRef.current?.open) dialogRef.current.close();
+    else onClose();
+    openNext();
+  };
+
   return (
     <dialog
       ref={dialogRef}
       className="guide-dialog options-dialog"
       aria-labelledby="options-dialog-title"
-      onClose={handleClose}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...dialogProps}
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">
@@ -105,14 +80,11 @@ export function OptionsDialog({
         </div>
 
         <div className="guide-body">
-          <div className="option-quick-links">
+          <div className={`option-quick-links ${inRun ? '' : 'is-single'}`}>
             <button
               type="button"
               className="option-link-btn"
-              onClick={() => {
-                onClose();
-                onOpenHands();
-              }}
+              onClick={() => switchTo(onOpenHands)}
             >
               <BookOpen size={16} />
               <span>Hand Rankings</span>
@@ -120,10 +92,7 @@ export function OptionsDialog({
             {inRun && <button
               type="button"
               className="option-link-btn"
-              onClick={() => {
-                onClose();
-                onOpenDeck();
-              }}
+              onClick={() => switchTo(onOpenDeck)}
             >
               <Layers size={16} />
               <span>View Deck ({deckCount}/{deckSize})</span>
