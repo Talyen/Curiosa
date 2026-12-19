@@ -1,4 +1,5 @@
 import { getRankFull, getRankShort } from '../game/pokerEngine';
+import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import type { CardSpec } from '../game/types';
 import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
 
@@ -25,6 +26,44 @@ const SHARDS = [
   { clip: 'polygon(20% 0, 100% 70%, 0 90%)', x: -30, y: 70, r: 25 },
   { clip: 'polygon(0 0, 100% 40%, 40% 100%)', x: 35, y: 75, r: -30 },
 ];
+
+// An ammonite: a spiral that widens as it turns, with a rib across each step of the coil.
+const AMMONITE = (() => {
+  const at = (turn: number, scale = 1) => {
+    const r = 3.2 * Math.exp(0.165 * turn) * scale;
+    return `${(50 + r * Math.cos(turn)).toFixed(1)} ${(68 + r * Math.sin(turn)).toFixed(1)}`;
+  };
+  const TURNS = 14.4;
+  const steps = Array.from({ length: 97 }, (_, i) => (i / 96) * TURNS);
+  const ribs = Array.from({ length: 34 }, (_, i) => TURNS * (0.3 + (0.7 * i) / 33));
+  return {
+    coil: `M${steps.map((t) => at(t)).join('L')}`,
+    // Each rib spans from the coil below to the one above it.
+    ribs: ribs.map((t) => `M${at(t, 0.94)}L${at(t - 0.16, 0.44)}`).join(''),
+  };
+})();
+
+/** The quarters of a Chimera. The first keeps the card's own corner index. */
+const QUARTERS = ['inset(0 50% 50% 0)', 'inset(0 0 50% 50%)', 'inset(50% 0 0 50%)', 'inset(50% 50% 0 0)'];
+const quartersOf = (card: CardSpec) => {
+  const first = ELEMENT_LIST.indexOf(card.element);
+  return QUARTERS.map((clip, i) => ({ clip, element: ELEMENT_LIST[(first + i) % 4] }));
+};
+
+/** The pin head that mounts a card, at its top edge. */
+export function CardPin({ card }: { card: CardSpec }) {
+  if (!card.pin) return null;
+  return (
+    <span className={`card-pin is-${card.pin}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        {card.pin === 'iron' ? <path className="pin-head" d="M6 3h12l4 9-4 9H6l-4-9z" /> : <circle className="pin-head" cx="12" cy="12" r="10" />}
+        {card.pin === 'brass' && <circle className="pin-mark" cx="12" cy="12" r="5.2" />}
+        {card.pin === 'copper' && <path className="pin-mark" d="M7 12h10" />}
+        <path className="pin-shine" d="M7 8.5c1.2-1.8 2.8-2.7 4.6-2.8" />
+      </svg>
+    </span>
+  );
+}
 
 /** A card's treatment, drawn over its face: the material it's made of. */
 export function CardMarks({ card }: { card: CardSpec }) {
@@ -55,6 +94,47 @@ export function CardMarks({ card }: { card: CardSpec }) {
           ))}
         </span>
       );
+    case 'fossil':
+      return (
+        <span className="card-mark is-fossil" aria-hidden="true">
+          <svg viewBox="0 0 100 133" preserveAspectRatio="none">
+            <path className="fossil-cracks" d="M0 24 14 30 22 22 34 27M100 98 84 103 77 116 64 121M78 0 74 12 84 20" />
+            <path className="fossil-cut" d={AMMONITE.ribs} />
+            <path className="fossil-cut is-coil" d={AMMONITE.coil} />
+          </svg>
+          {Array.from({ length: 8 }, (_, i) => (
+            <span key={i} className="fossil-dust" style={{ '--i': i } as React.CSSProperties} />
+          ))}
+        </span>
+      );
+    case 'chimera':
+      return (
+        <span className="card-mark is-chimera" aria-hidden="true">
+          {quartersOf(card).map(({ clip, element }, i) => (
+            <span key={element} className="chimera-flash"
+              style={{ clipPath: clip, '--i': i, '--quarter': ELEMENTS[element].color } as React.CSSProperties} />
+          ))}
+          <svg viewBox="0 0 100 133" preserveAspectRatio="none">
+            <path className="seam" d="M50 0V133M0 66.5H100" />
+            <path className="stitch" pathLength={1} d="M50 2V131M2 66.5H98" />
+          </svg>
+        </span>
+      );
+    case 'talisman':
+      return (
+        <span className="card-mark is-talisman" aria-hidden="true">
+          <svg viewBox="0 0 100 133" preserveAspectRatio="none">
+            <path className="thread-shadow" d="M-2 86C22 94 34 80 50 88S80 96 102 84M-2 93C20 88 36 98 50 90S82 84 102 92" />
+            <path className="thread" pathLength={1} d="M-2 86C22 94 34 80 50 88S80 96 102 84" />
+            <path className="thread" pathLength={1} d="M-2 93C20 88 36 98 50 90S82 84 102 92" />
+          </svg>
+          <svg className="charm" viewBox="0 0 40 60">
+            <path className="charm-cord" d="M20 2C10-4 6 8 20 12 34 8 30-4 20 2zM20 12v8" />
+            <path className="charm-disc" d="M20 19a12 12 0 1 1 0 24 12 12 0 0 1 0-24zm0 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
+            <path className="charm-cord" d="M20 43v5M16 59l1-10h6l1 10M20 49v10" />
+          </svg>
+        </span>
+      );
     default:
       return null;
   }
@@ -65,6 +145,7 @@ export function CardFace({ card, preview = false }: { card: CardSpec; preview?: 
     <>
       <CardFront card={card} preview={preview} />
       <CardMarks card={card} />
+      <CardPin card={card} />
     </>
   );
 }
@@ -72,6 +153,23 @@ export function CardFace({ card, preview = false }: { card: CardSpec; preview?: 
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];
   const isFace = card.rank >= 11;
+
+  if (card.treatment === 'chimera') {
+    return (
+      <div className="p-card-front">
+        {quartersOf(card).map(({ clip, element }) => (
+          <img key={element} className="card-illustration" style={{ clipPath: clip }} alt="" draggable={false}
+            src={fronts[`../assets/cards/${element}-${card.rank}.webp`]} />
+        ))}
+        <span className={`p-card-corner is-chimera ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
+          <span className="p-card-rank">{getRankShort(card.rank)}</span>
+          <span className="p-card-suit chimera-sigil">
+            {ELEMENT_LIST.map((element) => <span key={element} style={{ background: ELEMENTS[element].ink }} />)}
+          </span>
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="p-card-front">

@@ -2,14 +2,15 @@ import type { CSSProperties, Ref } from 'react';
 import { ELEMENTS } from '../game/data';
 import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
-import { treatmentLabel } from '../game/treatments';
+import { COPPER_GOLD, PINS, treatmentLabel } from '../game/treatments';
 import type { ArcanaCard, CardSpec, CardStep } from '../game/types';
-import { CardFace, CardMarks } from './CardFace';
+import { CardFace, CardMarks, CardPin } from './CardFace';
 import './marks.css';
 
 /** A reagent at work on a card. `before` is how the card looked when it was applied. */
 export interface CardFx {
-  kind: ReagentEffect['kind'];
+  /** `source` is the card an Alembic copies. */
+  kind: ReagentEffect['kind'] | 'source';
   before: CardSpec;
 }
 
@@ -22,8 +23,13 @@ const elementVars = (card: CardSpec) => {
 };
 
 export function cardName(card: CardSpec): string {
-  const treatment = treatmentLabel(card);
-  return `${treatment ? `${treatment} ` : ''}${getRankFull(card.rank)} of ${ELEMENTS[card.element].name}`;
+  const name = [
+    card.pin && `${PINS[card.pin].name.replace(' Pin', '')}-pinned`,
+    treatmentLabel(card),
+    card.treatment !== 'fossil' && getRankFull(card.rank),
+  ].filter(Boolean).join(' ');
+  // A Fossil is no longer any card, and a Chimera is of every element.
+  return card.treatment === 'fossil' || card.treatment === 'chimera' ? name : `${name} of ${ELEMENTS[card.element].name}`;
 }
 
 const particles = (className: string, count: number) =>
@@ -35,9 +41,10 @@ function FxLayer({ fx }: { fx: CardFx }) {
   const { kind, before } = fx;
   return (
     <span className={`card-fx is-${kind}`} aria-hidden="true">
-      {(kind === 'infuse' || kind === 'whet') && (
+      {(kind === 'infuse' || kind === 'whet' || kind === 'distil') && (
         <span className="fx-before" style={elementVars(before) as CSSProperties}><CardFace card={before} /></span>
       )}
+      {kind === 'distil' && particles('fx-vapor', 7)}
       {kind === 'infuse' && <span className="fx-dye" />}
       {kind === 'whet' && particles('fx-spark', 9)}
       {kind === 'burn' && <><span className="fx-char" />{particles('fx-cinder', 10)}</>}
@@ -93,23 +100,25 @@ export function PlayingCard({
 }: PlayingCardProps) {
   const badges = isPopping && step
     ? [
-        { kind: 'power', text: `+${step.power}` },
+        ...(step.held ? [] : [{ kind: 'power', text: `+${step.power}` }]),
         ...(step.addMult ? [{ kind: 'mult', text: `+${step.addMult}` }] : []),
         ...(step.xMult !== 1 ? [{ kind: 'mult', text: `×${step.xMult}` }] : []),
         ...(step.gold ? [{ kind: 'gold', text: `+$${step.gold}` }] : []),
       ]
+    : isDiscarding && card.pin === 'copper' ? [{ kind: 'gold', text: `+$${COPPER_GOLD}` }]
     : [];
   const classes = [
     'p-card',
     isSelected && 'is-selected',
     isScoring && 'is-scoring',
     isPopping && 'is-popping',
+    isPopping && step?.held && 'is-held-pop',
     isDimmed && 'is-dimmed',
     isDiscarding && 'is-discarding',
     isRefused && 'is-refused',
     isHiddenSlot && 'is-hidden-slot',
     isIneligible && 'is-ineligible',
-    card.rank >= 11 && 'is-face',
+    card.rank >= 11 && card.treatment !== 'fossil' && 'is-face',
     crystal === 'crack' && 'is-cracking',
     crystal === 'shatter' && 'is-shattering',
     fx && `has-fx fx-${fx.kind}`,
@@ -140,13 +149,16 @@ export function PlayingCard({
           {badges.map((b) => <span key={b.kind} className={`card-pop-badge is-${b.kind}`}>{b.text}</span>)}
         </span>
       )}
-      {isPopping && step?.gold ? <span className="gild-coin" aria-hidden="true">$</span> : null}
+      {(isPopping && step?.gold) || (isDiscarding && card.pin === 'copper') ? <span className="gild-coin" aria-hidden="true">$</span> : null}
       {fx?.kind === 'copy' && (
         <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
       )}
       <CardFace card={card} />
       {fx?.kind === 'treat' && fx.before.treatment && (
         <span className="fx-peel" aria-hidden="true"><CardMarks card={fx.before} /></span>
+      )}
+      {fx?.kind === 'pin' && fx.before.pin && (
+        <span className="fx-peel" aria-hidden="true"><CardPin card={fx.before} /></span>
       )}
       {fx && <FxLayer fx={fx} />}
     </button>

@@ -7,16 +7,16 @@
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
 // It plays the highest-damage hand, discards when a weak hand won't win in time, buys
 // the rarest Curio it can afford, studies Tomes for the hands it plays most, and spends spare gold on
-// reagents, which it uses as soon as it draws a fitting card. --reagents=off leaves the Apothecary
+// reagents and specimens. It uses a reagent as soon as it draws a fitting card, and passes over Curios
+// that build on cards it doesn't have. --reagents=off leaves the Apothecary
 // shut, to see what it adds. A careful player does better, so read its win rate as a floor and compare rows, not absolute numbers.
 
-import { RELIC_POOL } from '../src/game/data.ts';
 import { DECKS } from '../src/game/decks.ts';
-import { STARTING_CURIOS } from '../src/game/progress.ts';
+import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, discardCards, enemyOf, openShop, playCards, rerollShop, rulesOf,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, openShop, playCards, rerollShop, rulesOf,
   scoreCards, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -66,8 +66,21 @@ function reagentTargets(run, reagent) {
       const leads = ['fire', 'frost', 'nature', 'arcane'].every((el) => count(el) <= count(element));
       return element === enemy.weakness || (leads && element !== enemy.resistance) ? strong : [];
     }
-    case 'treat':
-      return strong.filter((c) => !c.treatment || c.cracked);
+    case 'treat': {
+      const plain = strong.filter((c) => !c.treatment || c.cracked);
+      // Stone and charms don't need a good card under them.
+      return ['fossil', 'talisman'].includes(reagent.effect.treatment) ? plain.reverse() : plain;
+    }
+    case 'pin': {
+      const bare = strong.filter((c) => !c.pin && c.treatment !== 'talisman');
+      if (reagent.effect.pin === 'copper') return bare.filter((c) => !c.treatment).reverse();
+      return bare.sort((a, b) => Number(Boolean(b.treatment)) - Number(Boolean(a.treatment)));
+    }
+    case 'distil': {
+      const worst = strong.filter((c) => !c.treatment && !c.pin).at(-1);
+      const best = [...strong].sort((a, b) => Number(Boolean(b.treatment)) - Number(Boolean(a.treatment)))[0];
+      return worst && worst !== best ? [worst, best] : [];
+    }
     default:
       return strong;
   }
@@ -82,8 +95,8 @@ function useReagents(run) {
   return run;
 }
 
-/** Plays until the fight is won or the run is over. */
-function playFight(run, played) {
+/** Plays until the fight is won or the run is over. `note` records each move's progress. */
+function playFight(run, played, note) {
   while (run.phase === 'playing' && run.enemyHp > 0) {
     run = useReagents(run);
     let best = bestPlay(run);
@@ -91,20 +104,28 @@ function playFight(run, played) {
       run.discardsLeft > 0 && WEAK_HANDS.has(best.score.patternKey) &&
       best.score.finalDamage * run.turnsLeft < run.enemyHp
     ) {
-      const toss = run.hand.filter((c) => !best.score.scoringIds.includes(c.id))
+      const toss = run.hand.filter((c) => !best.score.scoringIds.includes(c.id) && c.treatment !== 'talisman')
         .sort((a, b) => a.rank - b.rank).slice(0, 5);
       if (!toss.length) break;
-      run = discardCards(run, idsOf(toss)).run;
+      run = note(discardCards(run, idsOf(toss)));
       best = bestPlay(run);
     }
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;
-    run = playCards(run, idsOf(best.cards)).run;
+    run = note(playCards(run, idsOf(best.cards)));
   }
   return run;
 }
 
+/** Curios that do nothing until the deck has the cards they build on. */
+const NEEDS = {
+  'glaziers-kiln': (deck) => deck.some((c) => c.treatment === 'crystal'),
+  'assayers-scale': (deck) => deck.filter((c) => c.treatment === 'gilded').length >= 2,
+  pincushion: (deck) => deck.filter((c) => c.pin).length >= 2,
+  'curators-seal': (deck) => deck.filter((c) => c.treatment || c.pin).length >= 4,
+};
+
 function buyCurios(run) {
-  const offers = run.shopRelics.filter(Boolean)
+  const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template) ?? true))
     .sort((a, b) => RARITY[b.rarity] - RARITY[a.rarity] || b.cost - a.cost);
   for (const r of offers) run = buyCurio(run, r.id).run;
   return run;
@@ -117,23 +138,29 @@ function shop(run, unlocked, played) {
   }
   const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
   for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
-  if (APOTHECARY) for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
-  return run;
+  if (!APOTHECARY) return run;
+  for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
+  return buySpecimen(run).run;
 }
 
-function playRun({ deck, omen, pool, tomes, traits }) {
-  const unlocked = { curios: pool, mechanics: tomes ? ['tomes'] : [] };
+function playRun({ deck, omen, start }) {
+  // Unlocks arrive during the run, as they do for a player.
+  let profile = start();
+  const note = ({ run, events }) => {
+    for (const e of events) ({ profile } = applyEvent(profile, e));
+    return run;
+  };
   const played = {};
   const traitLog = [];
-  let run = startRun({ deck, omen, curios: pool, traits });
+  let run = startRun({ deck, omen, curios: profile.curios, traits: profile.mechanics.includes('traits') });
   for (;;) {
-    run = playFight(run, played);
+    run = playFight(run, played, note);
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
     if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog };
     if (run.phase === 'victory') return { cleared: run.encounters.length, traitLog };
-    run = startFight(shop(run, unlocked, played));
+    run = startFight(shop(run, profile, played));
   }
 }
 
@@ -160,15 +187,14 @@ function report(label, setup) {
 }
 
 console.log(`Curiosa balance: ${RUNS} bot runs per row\n`);
-console.log('First run (Vellum, starting Curios, no Tomes or traits)');
-report('  Vellum', { deck: 'vellum', omen: 0, pool: STARTING_CURIOS, tomes: false, traits: false });
+console.log('First run (Vellum, nothing unlocked yet)');
+report('  Vellum', { deck: 'vellum', omen: 0, start: newProfile });
 
 const allTraits = {};
-const everything = RELIC_POOL.map((r) => r.id);
 for (const omen of OMEN_LEVELS) {
   console.log(`\nEverything unlocked, ${omen ? `Omen ${ROMAN[omen]}` : 'no Omen'}`);
   for (const deck of DECK_IDS) {
-    const traits = report(`  ${deck}`, { deck, omen, pool: everything, tomes: true, traits: true });
+    const traits = report(`  ${deck}`, { deck, omen, start: completeProfile });
     for (const [t, v] of Object.entries(traits)) {
       allTraits[t] ??= { faced: 0, lost: 0 };
       allTraits[t].faced += v.faced;

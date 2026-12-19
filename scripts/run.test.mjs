@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STARTING_CURIOS } from '../src/game/progress.ts';
+import { applyEvent, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
+import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, discardCards, enemyOf, fightRulesOf, openShop, playCards, rerollShop,
-  sellCurio, startFight, startRun, studyTome,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, fightRulesOf, openShop, playCards, rerollShop,
+  sellCurio, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -11,7 +12,7 @@ const seeded = (seed = 1) => () => {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 };
-const unlocked = { curios: STARTING_CURIOS, mechanics: ['tomes'] };
+const unlocked = { curios: STARTING_CURIOS, mechanics: ['apothecary', 'tomes'], reagents: STARTING_REAGENTS };
 const begin = (extra = {}) =>
   startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: false, ...extra }, seeded());
 const first = (run, n = 1) => run.hand.slice(0, n).map((c) => c.id);
@@ -49,7 +50,8 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
   const { run: shop, bounty } = openShop(won.run, unlocked, seeded());
   assert.equal(shop.gold, bounty.from + enemyOf(shop).rewardGold + 3);
   assert.deepEqual([shop.shopRelics.length, shop.shrineOffers.length, shop.apothecary.length], [3, 2, 2]);
-  assert.equal(openShop(won.run, { ...unlocked, mechanics: [] }, seeded()).run.shrineOffers.length, 0);
+  const bare = openShop(won.run, { ...unlocked, mechanics: [] }, seeded()).run;
+  assert.deepEqual([bare.shrineOffers.length, bare.apothecary.length, bare.specimen], [0, 0, null]);
 
   const relic = shop.shopRelics[0];
   assert.equal(buyCurio({ ...shop, gold: 0 }, relic.id).run.relics.length, 0);
@@ -88,4 +90,64 @@ test('burned cards leave the hand short until the next draw', () => {
   const burned = applyFromSatchel(run, 0, first(run, 2)).run;
   assert.deepEqual([burned.template.length, burned.hand.length, burned.deckSize], [50, 6, 50]);
   assert.equal(playCards(burned, first(burned)).run.hand.length, fightRulesOf(burned).handSize);
+});
+
+test('a specimen joins the deck as it was sold', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 10 };
+  const specimen = { id: 's', card: { rank: 9, element: 'frost', treatment: 'runed' }, cost: 4, purchased: false };
+  const { run: bought, events } = buySpecimen({ ...shop, specimen });
+  assert.deepEqual([bought.gold, bought.template.length, bought.specimen.purchased], [6, 53, true]);
+  assert.equal(new Set(bought.template.map((c) => c.uid)).size, 53);
+  assert.equal(events[0].changed, 1);
+  assert.equal(buySpecimen(bought).run, bought, 'it is sold once');
+  assert.equal(buySpecimen({ ...shop, deck: 'nacre', specimen }).run.template.at(-1).infused, true);
+});
+
+test('pins act when their card is dealt or discarded', () => {
+  const run = begin();
+  const iron = { ...run, template: run.template.map((c, i) => (i < 3 ? { ...c, pin: 'iron' } : c)) };
+  for (let i = 1; i < 20; i++) {
+    const { hand } = startFight(iron, 1, seeded(i));
+    assert.equal(hand.filter((c) => c.pin === 'iron').length, 3);
+  }
+  const copper = { ...run, hand: run.hand.map((c, i) => (i < 2 ? { ...c, pin: 'copper' } : c)) };
+  assert.equal(discardCards(copper, first(copper, 3), seeded()).run.gold, run.gold + 4);
+});
+
+test('an Alembic copies the second card chosen onto the first', () => {
+  const run = { ...begin(), satchel: ['alembic'] };
+  const [a, b] = [run.hand[5], run.hand[1]];
+  assert.equal(applyFromSatchel(run, 0, [a.id]).run, run, 'it needs two cards');
+  const { hand, template } = applyFromSatchel(run, 0, [a.id, b.id]).run;
+  const changed = hand.find((c) => c.id === a.id);
+  assert.deepEqual([changed.uid, changed.rank, changed.element], [a.uid, b.rank, b.element]);
+  assert.equal(template.length, 52);
+});
+
+test('Fossils sort last and Chimeras after the elements', () => {
+  const cards = [[9, 'fire', 'fossil'], [3, 'fire', 'chimera'], [4, 'arcane'], [14, 'fire']]
+    .map(([rank, element, treatment], i) => ({ uid: `c${i}`, rank, element, treatment }));
+  assert.deepEqual(sortHand(cards, 'rank').map((c) => c.rank), [14, 4, 3, 9]);
+  assert.deepEqual(sortHand(cards, 'element').map((c) => c.uid), ['c3', 'c2', 'c1', 'c0']);
+});
+
+test('play unlocks the Apothecary and the reagents it teaches', () => {
+  const fight = { type: 'fight-won', tier: 'elite', lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
+  const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
+  assert.deepEqual(won.map((u) => u.id), ['chimera-blood', 'warding-thread', 'iron-pin', 'apothecary']);
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
+  const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });
+  assert.deepEqual([older.reagents, older.mechanics], [STARTING_REAGENTS, ['apothecary', 'tomes']]);
+});
+
+test('playing one kind of hand three times running unlocks the Brass Pin', () => {
+  let run = { ...begin(), enemyHp: 9999 };
+  let profile = newProfile();
+  for (let i = 0; i < 3; i++) {
+    assert.ok(!profile.reagents.includes('brass-pin'));
+    const play = playCards(run, first(run), seeded());
+    run = play.run;
+    for (const e of play.events) ({ profile } = applyEvent(profile, e));
+  }
+  assert.ok(profile.reagents.includes('brass-pin'));
 });

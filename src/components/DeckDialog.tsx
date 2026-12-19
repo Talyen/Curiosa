@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { treatmentLabel, treatmentRule } from '../game/treatments';
+import { ELEMENTS } from '../game/data';
+import { sortHand } from '../game/run';
+import { cardChanges } from '../game/treatments';
 import type { CardSpec } from '../game/types';
 import { CardFace } from './CardFace';
 import { cardName } from './PlayingCard';
@@ -21,13 +22,7 @@ export function DeckDialog({ open, onClose, deck, whole = false }: DeckDialogPro
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(0);
 
-  const sortedDeck = useMemo(() => {
-    const elOrder = new Map(ELEMENT_LIST.map((e, i) => [e, i]));
-    return [...deck].sort(
-      (a, b) =>
-        (elOrder.get(a.element) ?? 0) - (elOrder.get(b.element) ?? 0) || b.rank - a.rank
-    );
-  }, [deck]);
+  const sortedDeck = useMemo(() => sortHand(deck, 'element'), [deck]);
 
   const totalPages = Math.max(1, Math.ceil(sortedDeck.length / CARDS_PER_PAGE));
   const safePage = Math.min(page, totalPages - 1);
@@ -36,8 +31,8 @@ export function DeckDialog({ open, onClose, deck, whole = false }: DeckDialogPro
     (safePage + 1) * CARDS_PER_PAGE
   );
 
-  // What the treatments on this page do, each explained once.
-  const legend = [...new Map(visibleCards.filter((c) => c.treatment).map((c) => [treatmentLabel(c)!, treatmentRule(c)]))];
+  // What was done to the cards on this page, each explained once.
+  const legend = [...new Map(visibleCards.flatMap(cardChanges).map((c) => [c.name, c.rule]))];
 
   useEffect(() => {
     const dialog = dialogRef.current;

@@ -26,9 +26,9 @@ test('deck templates', () => {
   assert.equal(lode.length, 52);
   const counts = {};
   for (const c of lode) counts[c.element] = (counts[c.element] ?? 0) + 1;
-  assert.equal(Math.max(...Object.values(counts)), 20);
+  assert.equal(Math.max(...Object.values(counts)), 18);
   const attuned = createDeckTemplate('lodestone', Math.random, 'frost');
-  assert.equal(attuned.filter(c => c.element === 'frost').length, 20);
+  assert.equal(attuned.filter(c => c.element === 'frost').length, 18);
   const nacre = buildFightDeck(createDeckTemplate('nacre'), 'nacre', enemy());
   assert.equal(nacre.length, 52);
   assert.equal(new Set(nacre.map(c => c.id)).size, 52);
@@ -78,7 +78,9 @@ test('new Curios read the run and fight from the scoring context', () => {
 });
 
 test('unlocks add options only, and Omens open one at a time', () => {
-  let p = newProfile();
+  const elite = { type: 'fight-won', tier: 'elite', lethalCards: 2, playsLeft: 1, discardsLeft: 1, allWeakness: false };
+  let p = applyEvent(newProfile(), elite).profile;
+  assert.deepEqual(p.mechanics, ['apothecary']);
   let r = applyEvent(p, { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 2, discardsLeft: 1, allWeakness: false });
   assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['iron', 'lone-wolf', 'tomes']);
   p = r.profile;

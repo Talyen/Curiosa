@@ -2,7 +2,7 @@ import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Backpack, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
-import { treatmentLabel, treatmentRule } from '../game/treatments';
+import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { Satchel } from './Satchel';
@@ -39,11 +39,12 @@ export interface CastingState {
   playedCards: ArcanaCard[];
   origins: Record<string, CardOriginRect>;
   scoringIds: string[];
-  /** What each scoring card adds, after the enemy's traits. */
-  steps: Record<string, CardStep>;
-  /** Crystals that have scored and now show it. */
-  brokenIds: string[];
-  activeCardId: string | null;
+  /** Talismans kept in hand. They stay in view, since they act from there. */
+  held: ArcanaCard[];
+  /** What the card acting now adds. */
+  active: CardStep | null;
+  /** Crystals that have scored, and how that left them. */
+  broken: Record<string, CardStep['crystal']>;
   phase: 'enter' | 'scoring' | 'elemental' | 'strike' | 'sweep';
   burstDamage: number | null;
 }
@@ -264,13 +265,19 @@ export function PokerTable({
     lastHandNameRef.current = preview.patternName;
   }
 
-  // Picking up a single treated card is how you read what it does.
-  const inspected = selectedIds.length === 1 ? hand.find((c) => c.id === selectedIds[0]) : undefined;
+  // Picking up a single changed card is how you read what was done to it.
+  const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
+  const inspected = chosen.length === 1 && cardChanges(chosen[0]).length ? chosen[0] : undefined;
 
-  // A card holds one treatment. Say what a new one would cost before it is applied.
-  const replaced = reagent?.effect.kind === 'treat'
-    ? [...new Set(hand.filter((c) => selectedIds.includes(c.id)).flatMap((c) => treatmentLabel(c) ?? []))]
-    : [];
+  // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
+  const lost = (card: ArcanaCard) =>
+    reagent?.effect.kind === 'treat' ? treatmentLabel(card)
+    : reagent?.effect.kind === 'pin' && card.pin ? PINS[card.pin].name
+    : null;
+  const replaced = [...new Set(chosen.flatMap((c) => lost(c) ?? []))];
+  const outcome = reagent?.effect.kind === 'distil' && chosen.length === 2
+    ? `${cardName(chosen[0])} becomes ${cardName(chosen[1])}.`
+    : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
 
   // Live running damage total during calculation
   const showElement = casting?.phase === 'elemental' || casting?.phase === 'strike' || casting?.phase === 'sweep';
@@ -330,7 +337,9 @@ export function PokerTable({
     lastAnimatedHandKeyRef.current = handKey;
 
     const nextRects = new Map<string, { left: number; top: number }>();
-    let newCardIdx = 0;
+    // Cards with an Iron Pin arrive ahead of the rest.
+    const arrivals = hand.filter((c) => !prevHandRects.current.has(c.id))
+      .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'));
 
     hand.forEach((card) => {
       const el = handNodeMap.current.get(card.id);
@@ -362,8 +371,7 @@ export function PokerTable({
         }
       } else {
         // Freshly drawn card physically glides in from off-screen right (always 100% opaque)
-        const delay = Math.round(newCardIdx * 55 * speedScale);
-        newCardIdx++;
+        const delay = Math.round(arrivals.indexOf(card) * 55 * speedScale);
         el.animate(
           [
             {
@@ -453,8 +461,7 @@ export function PokerTable({
               <div className="stage-cards">
                 {casting.playedCards.map((card, idx) => {
                   const isScoring = casting.scoringIds.includes(card.id);
-                  const isPopping = casting.activeCardId === card.id;
-                  const step = casting.steps[card.id];
+                  const isPopping = casting.active?.id === card.id;
                   const staggerMs = Math.round(idx * 45 * speedScale);
                   return (
                     <PlayingCard
@@ -469,8 +476,8 @@ export function PokerTable({
                       isDimmed={!isScoring && casting.phase !== 'enter'}
                       popTilt={idx % 2 === 0 ? -5 : 5}
                       staggerMs={staggerMs}
-                      step={step}
-                      crystal={casting.brokenIds.includes(card.id) ? step?.crystal : undefined}
+                      step={isPopping ? casting.active : null}
+                      crystal={casting.broken[card.id]}
                       disabled
                     />
                   );
@@ -528,6 +535,15 @@ export function PokerTable({
           setHandView('cards');
           onPickReagent(slot);
         }} />}
+        {casting && casting.held.length > 0 && (
+          <div className={`held-cards phase-${casting.phase}`}>
+            {casting.held.map((card) => (
+              <PlayingCard key={card.id} card={card} disabled
+                isPopping={casting.active?.id === card.id}
+                step={casting.active?.id === card.id ? casting.active : null} />
+            ))}
+          </div>
+        )}
         <div
           className={`hand-name-whisper ${
             handView === 'cards' && (reagent || (preview && !casting)) ? 'is-visible' : ''
@@ -537,13 +553,15 @@ export function PokerTable({
           {reagent ? (
             <>
               {reagent.name}
-              <span className="whisper-note"><RichEffectText text={reagent.rule} />{replaced.length > 0 && ` Replaces ${replaced.join(' and ')}.`}</span>
+              <span className="whisper-note"><RichEffectText text={outcome!} /></span>
             </>
           ) : handView === 'cards' && preview && !casting ? (
             <>
-              {inspected?.treatment ? cardName(inspected) : preview.patternName}
-              {inspected?.treatment && (
-                <span className="whisper-note"><RichEffectText text={treatmentRule(inspected)} /></span>
+              {inspected ? cardName(inspected) : preview.patternName}
+              {inspected && (
+                <span className="whisper-note">
+                  <RichEffectText text={cardChanges(inspected).map((c) => c.rule).join(' ')} />
+                </span>
               )}
             </>
           ) : lastHandNameRef.current || '\u00A0'}
@@ -742,7 +760,7 @@ export function PokerTable({
           {reagent ? (
             <div className="dock-buttons">
               <div className="dock-action">
-                <button type="button" className="arcade-btn is-play" disabled={selectedIds.length === 0} onClick={onApplyReagent}>
+                <button type="button" className="arcade-btn is-play" disabled={selectedIds.length < (reagent.needs ?? 1)} onClick={onApplyReagent}>
                   {reagent.verb}
                 </button>
               </div>

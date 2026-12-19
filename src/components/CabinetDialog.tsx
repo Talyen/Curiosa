@@ -7,10 +7,13 @@ import {
   DECK_CONDITIONS,
   MECHANIC_CONDITIONS,
   omenCondition,
+  REAGENT_CONDITIONS,
   Profile,
 } from '../game/progress';
+import { REAGENT_LIST } from '../game/reagents';
 import { OMENS, ROMAN } from '../game/rules';
 import { CurioArt } from './CurioArt';
+import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import './menu.css';
 
@@ -39,6 +42,7 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const selectedCurio = RELIC_POOL.find((r) => r.id === selected && profile.curios.includes(r.id));
+  const selectedReagent = REAGENT_LIST.find((r) => r.id === selected && profile.reagents.includes(r.id));
   const lockedMechanics = MECHANIC_CONDITIONS.filter(
     (m) => !profile.mechanics.includes(m.id as Profile['mechanics'][number])
   );
@@ -116,6 +120,42 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
               </p>
             )}
           </section>
+
+          {profile.mechanics.includes('apothecary') && (
+            <section className="cabinet-shelf" aria-labelledby="shelf-reagents">
+              <h2 className="cabinet-shelf-title" id="shelf-reagents">
+                Reagents <span className="cabinet-count">{profile.reagents.length} of {REAGENT_LIST.length}</span>
+              </h2>
+              <ul className="cabinet-grid is-curios is-reagents">
+                {REAGENT_LIST.map((r) => (
+                  <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'}`}>
+                    {profile.reagents.includes(r.id) ? (
+                      <button
+                        type="button"
+                        className="cabinet-curio"
+                        aria-pressed={selected === r.id}
+                        onClick={() => setSelected(selected === r.id ? null : r.id)}
+                      >
+                        <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
+                        <span className="cabinet-item-name">{r.name}</span>
+                      </button>
+                    ) : (
+                      <>
+                        <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><ReagentArt id={r.id} /></span>
+                        <span className="cabinet-item-note">{REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition}</span>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {selectedReagent && (
+                <p className="cabinet-detail" role="status">
+                  <span className="cabinet-item-name">{selectedReagent.name}</span>{' '}
+                  <RichEffectText text={selectedReagent.rule} />
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="cabinet-shelf" aria-labelledby="shelf-omens">
             <h2 className="cabinet-shelf-title" id="shelf-omens">

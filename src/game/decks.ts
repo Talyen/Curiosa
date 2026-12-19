@@ -1,5 +1,6 @@
 import { ELEMENT_LIST } from './data.ts';
 import { hasTrait } from './traits.ts';
+import { isChanged } from './treatments.ts';
 import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Enemy } from './types.ts';
 
 export interface DeckDef {
@@ -22,13 +23,13 @@ export const DECKS: DeckDef[] = [
     id: 'lodestone',
     name: 'Lodestone Deck',
     back: 'Dark iron-grey stone veined with one element’s color',
-    rule: '20 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous.',
+    rule: '18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous.',
   },
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
     back: 'Carved wood with a small glass window',
-    rule: 'Starts with a random common Curio, but holds 4 instead of 5. The shop offers one fewer Curio.',
+    rule: 'Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer.',
   },
   {
     id: 'marginalia',
@@ -88,8 +89,8 @@ export function randomElement(random = Math.random): ElementType {
 export function createDeckTemplate(deck: DeckId, random = Math.random, attunement?: ElementType): CardSpec[] {
   if (deck !== 'lodestone') return withUids(standardCards());
   const attuned = attunement ?? randomElement(random);
-  const extra = shuffle(standardCards([attuned]), random).slice(0, 7);
-  const others = shuffle(standardCards(ELEMENT_LIST.filter((e) => e !== attuned)), random).slice(0, 32);
+  const extra = shuffle(standardCards([attuned]), random).slice(0, 5);
+  const others = shuffle(standardCards(ELEMENT_LIST.filter((e) => e !== attuned)), random).slice(0, 34);
   return withUids([...standardCards([attuned]), ...extra, ...others]);
 }
 
@@ -98,7 +99,10 @@ export function drawnCopy(card: CardSpec, random = Math.random): ArcanaCard {
   return { ...card, id: `${card.uid}-${random().toString(36).slice(2, 8)}` };
 }
 
-/** A shuffled deck for one fight, after the deck's rule and the enemy's traits. */
+/**
+ * A shuffled deck for one fight, after the deck's rule and the enemy's traits.
+ * Cards with an Iron Pin are on top, so they are in the opening hand.
+ */
 export function buildFightDeck(
   template: CardSpec[],
   deck: DeckId,
@@ -112,12 +116,10 @@ export function buildFightDeck(
   );
   if (hasTrait(enemy, 'elusive')) {
     // Changed cards are the player's investment; a coin flip doesn't take them.
-    const weak = shuffle(cards.filter((c) => c.element === enemy.weakness && !c.treatment && !c.infused), random);
+    const weak = shuffle(cards.filter((c) => c.element === enemy.weakness && !isChanged(c)), random);
     const removed = new Set(weak.slice(0, Math.floor(weak.length / 2)));
     cards = cards.filter((c) => !removed.has(c));
   }
-  return shuffle(
-    cards.map((c) => drawnCopy(c, random)),
-    random
-  );
+  return shuffle(cards.map((c) => drawnCopy(c, random)), random)
+    .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'));
 }

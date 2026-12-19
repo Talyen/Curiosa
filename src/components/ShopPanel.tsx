@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Backpack, Coins, RefreshCw, X } from 'lucide-react';
 import { prefersReducedMotion } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
-import { type ApothecaryOffer, REAGENTS, type ReagentId, SATCHEL_SIZE } from '../game/reagents';
+import { type ApothecaryOffer, REAGENTS, type ReagentId, SATCHEL_SIZE, type Specimen } from '../game/reagents';
 import type { Bounty, TomeOffer } from '../game/run';
 import type { Relic } from '../game/types';
+import { cardChanges } from '../game/treatments';
+import { CardFace } from './CardFace';
+import { cardName } from './PlayingCard';
 import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
@@ -17,6 +20,8 @@ interface ShopPanelProps {
   shopRelics: (Relic | null)[];
   shrineOffers: TomeOffer[];
   apothecary: ApothecaryOffer[];
+  /** A prepared card for sale, some of the time. */
+  specimen: Specimen | null;
   satchel: ReagentId[];
   rerollCost: number;
   maxCurios: number;
@@ -26,6 +31,7 @@ interface ShopPanelProps {
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
+  onBuySpecimen: () => void;
   onRerollShop: () => void;
   onOpenRelics: () => void;
   onNextEncounter: () => void;
@@ -37,6 +43,7 @@ export function ShopPanel({
   shopRelics,
   shrineOffers,
   apothecary,
+  specimen,
   satchel,
   rerollCost,
   maxCurios,
@@ -45,6 +52,7 @@ export function ShopPanel({
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
+  onBuySpecimen,
   onRerollShop,
   onOpenRelics,
   onNextEncounter,
@@ -89,7 +97,8 @@ export function ShopPanel({
   const jar = apothecary.find(item => item.id === selected && !item.purchased);
   // A carried reagent can be looked at here, but it needs a hand of cards to be used.
   const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
-  const offer = relic ?? tome ?? jar;
+  const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
+  const offer = relic ?? tome ?? jar ?? prepared;
   const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= SATCHEL_SIZE ? 'Satchel' : null;
 
   const inspect = (id: string, button: HTMLButtonElement) => {
@@ -113,6 +122,7 @@ export function ShopPanel({
     if (relic) onBuyRelic(relic.id);
     if (tome) onBuyShrine(tome.id);
     if (jar) onBuyReagent(jar.id);
+    if (prepared) onBuySpecimen();
     setSelected(null);
     if (document.documentElement.dataset.keyboard) {
       requestAnimationFrame(() => {
@@ -186,7 +196,7 @@ export function ShopPanel({
             );
           })}
         </div>}
-        {apothecary.length > 0 && <div className="reagent-row" role="group" aria-label="Reagents for sale">
+        {apothecary.length > 0 && <div className="reagent-row" role="group" aria-label="The Apothecary">
           {apothecary.map(item => {
             const { name } = REAGENTS[item.reagent];
             return (
@@ -200,6 +210,16 @@ export function ShopPanel({
               </button>
             );
           })}
+          {specimen && (
+            <button type="button" className="shop-offer reagent-offer is-specimen"
+              aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
+              disabled={specimen.purchased} aria-pressed={selected === specimen.id}
+              onClick={event => inspect(specimen.id, event.currentTarget)}>
+              <span className="p-card specimen-card" aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
+              <span className="offer-title">Specimen</span>
+              <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
+            </button>
+          )}
         </div>}
       </div>
 
@@ -219,6 +239,7 @@ export function ShopPanel({
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <RichEffectText text={relic.description} />}
               {jar && <RichEffectText text={REAGENTS[jar.reagent].rule} />}
+              {prepared && <RichEffectText text={`${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} />}
               {hand && <RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} for ${hand.name} this run.`} />}
             </div>
             <div className="shop-actions">

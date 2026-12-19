@@ -101,6 +101,75 @@
   opacity: 0;
 }
 
+/* ---- Fossil: grey stone with an ammonite pressed into it; no rank or sigil left ---- */
+.card-mark.is-fossil {
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 22% 80%, rgb(0 0 0 / 0.16) 0 2px, transparent 3px) 0 0 / 23px 29px,
+    radial-gradient(circle at 70% 30%, rgb(255 255 255 / 0.16) 0 1px, transparent 2px) 0 0 / 17px 19px,
+    radial-gradient(ellipse at 35% 20%, #c9c3b6, #9c968a 55%, #777167);
+  box-shadow: inset 0 0 0 2px #5e594f, inset 2px 3px 0 2px rgb(255 255 255 / 0.28), inset 0 -8px 14px rgb(0 0 0 / 0.25);
+}
+.card-mark > svg:not(.rune, .charm) { position: absolute; inset: 0; width: 100%; height: 100% }
+.fossil-cut, .fossil-cracks { fill: none; stroke: #59544a; stroke-linecap: round; stroke-linejoin: round }
+.fossil-cut { stroke-width: 1.7; filter: drop-shadow(0.7px 1px 0 rgb(255 255 255 / 0.5)) }
+.fossil-cut.is-coil { stroke-width: 3.4 }
+.fossil-cracks { stroke-width: 1; opacity: 0.6 }
+.fossil-dust {
+  position: absolute;
+  left: calc(8% + var(--i) * 12%);
+  bottom: 6%;
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d8d2c4;
+  opacity: 0;
+}
+
+/* ---- Chimera: the four elements' pictures, stitched together ---- */
+.seam { fill: none; stroke: #3a2118; stroke-width: 2.6 }
+.stitch { fill: none; stroke: #f3e2b8; stroke-width: 5; stroke-dasharray: 0.012 0.034 }
+.card-mark.is-chimera { box-shadow: inset 0 0 0 2px #3a2118 }
+.chimera-flash { position: absolute; inset: 0; background: var(--quarter); border-radius: inherit; opacity: 0 }
+/* The index keeps its rank, and all four elements share the sigil. */
+.p-card-corner.is-chimera { color: #2b1a14 }
+.p-card-suit.chimera-sigil {
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fffaf0;
+}
+
+/* ---- Talisman: red thread wound around the card, holding a charm ---- */
+.thread, .thread-shadow { fill: none; stroke-linecap: round }
+.thread { stroke: #c63a4a; stroke-width: 3; stroke-dasharray: 1 }
+.thread-shadow { stroke: rgb(40 8 12 / 0.55); stroke-width: 5.5 }
+.card-mark.is-talisman .charm { position: absolute; left: 30%; top: 55%; width: 40%; overflow: visible; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5)) }
+.charm-cord { fill: none; stroke: #c63a4a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.charm-disc { fill: #e9d9ae; fill-rule: evenodd; stroke: #7b5a2a; stroke-width: 1.6 }
+
+/* ---- Pins: a head at the top edge. Shape tells them apart as well as color. ---- */
+.card-pin {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 2.5%;
+  width: 19%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.55));
+}
+.card-pin svg { display: block; width: 100%; overflow: visible }
+.card-pin.is-brass { --pin: #e2b54d; --pin-edge: #6d4b0c }
+.card-pin.is-copper { --pin: #d27c50; --pin-edge: #66301a }
+.card-pin.is-iron { --pin: #8c969f; --pin-edge: #30383f }
+.pin-head { fill: var(--pin); stroke: var(--pin-edge); stroke-width: 2 }
+.pin-mark { fill: none; stroke: var(--pin-edge); stroke-width: 2.2 }
+.pin-shine { fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 2; stroke-linecap: round }
+
 /* ==== Scoring: each material does its job ==== */
 
 /* The power lines fill with light. */
@@ -149,6 +218,44 @@
   100% { opacity: 0; translate: 34px -24px; scale: 1 1 }
 }
 
+/* The stone lands with a thud and shakes off dust. */
+.p-card.is-popping:has(> .is-fossil) { animation: stoneDrop calc(300ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.4) both }
+@keyframes stoneDrop {
+  0% { translate: 0 -20px }
+  45% { translate: 0 8px; scale: 1.05 0.95 }
+  62% { translate: 2px -2px; scale: 1 }
+  76% { translate: -2px 1px }
+  100% { translate: 0 0 }
+}
+.p-card.is-popping .card-mark.is-fossil { overflow: visible }
+.p-card.is-popping .fossil-dust {
+  animation: dustShake calc(330ms * var(--game-speed, 1)) calc((110ms + mod(var(--i), 3) * 22ms) * var(--game-speed, 1)) ease-out both;
+}
+@keyframes dustShake {
+  0% { opacity: 1; scale: 1.4 }
+  100% { opacity: 0; translate: calc((var(--i) - 3.5) * 9px) calc(10px + mod(var(--i), 3) * 8px) }
+}
+
+/* The quarters light in turn. */
+.p-card.is-popping .chimera-flash {
+  animation: quarterFlash calc(150ms * var(--game-speed, 1)) calc(var(--i) * 48ms * var(--game-speed, 1)) ease-out both;
+}
+@keyframes quarterFlash { 35% { opacity: 0.8 } }
+
+/* The charm wakes in your hand while the others score. */
+.p-card.is-held-pop { animation: charmCall calc(340ms * var(--game-speed, 1)) var(--ease-out) both }
+@keyframes charmCall {
+  45% { translate: 0 -9px; scale: 1.06; box-shadow: 0 0 0 3px #f2a0a8, 0 0 34px 10px var(--red-mult) }
+}
+.p-card.is-held-pop :is(.thread, .charm-cord) { stroke: #ffd9dc; filter: drop-shadow(0 0 3px var(--red-mult)) }
+
+/* A Brass Pin glints each time its card scores. */
+.p-card.is-popping .card-pin.is-brass { animation: pinGlint calc(280ms * var(--game-speed, 1)) var(--ease-out) }
+@keyframes pinGlint { 40% { scale: 1.45; filter: brightness(1.5) drop-shadow(0 0 7px #ffe39a) } }
+
+/* A Copper Pin pays as its card leaves the hand. */
+.p-card.is-discarding:has(> .is-copper) { overflow: visible }
+
 /* A ring through the glass, then the crack runs across it… */
 .p-card.is-cracking .card-mark.is-crystal::before,
 .p-card.is-shattering .card-mark.is-crystal::before {
@@ -164,7 +271,7 @@
 
 /* …or it bursts. The badges stay long enough to read. */
 .p-card.is-scoring.is-shattering:not(.is-popping) { background: none; box-shadow: none }
-.p-card.is-shattering:not(.is-popping) > .p-card-front,
+.p-card.is-shattering:not(.is-popping) > :is(.p-card-front, .card-pin),
 .p-card.is-shattering:not(.is-popping) .card-mark.is-crystal::before,
 .p-card.is-shattering:not(.is-popping) .crystal-crack { display: none }
 .p-card.is-shattering:not(.is-popping) .crystal-shard {
@@ -341,6 +448,63 @@
   animation: runeWrite calc(260ms * var(--game-speed, 1)) calc((260ms + var(--i, 0) * 85ms) * var(--game-speed, 1)) linear both;
 }
 @keyframes runeWrite { from { stroke-dashoffset: 30; stroke: #ff9aa6 } to { stroke-dashoffset: 0 } }
+
+/* Stone creeps up the card. */
+.p-card.fx-treat > .card-mark.is-fossil { animation-name: petrify; animation-duration: calc(800ms * var(--game-speed, 1)) }
+@keyframes petrify {
+  from { clip-path: inset(100% 0 0 0); filter: brightness(1.5) }
+  85% { clip-path: inset(0); filter: brightness(1.15) }
+  to { clip-path: inset(0); filter: none }
+}
+/* The quarters flare, and a needle runs the seams. */
+.p-card.fx-treat .chimera-flash {
+  animation: quarterFlash calc(260ms * var(--game-speed, 1)) calc((120ms + var(--i) * 110ms) * var(--game-speed, 1)) ease-out both;
+}
+.p-card.fx-treat .is-chimera > svg { animation: seamRun calc(620ms * var(--game-speed, 1)) calc(220ms * var(--game-speed, 1)) linear both }
+@keyframes seamRun { from { clip-path: inset(0 100% 100% 0) } to { clip-path: inset(0) } }
+/* Thread winds across, then the charm drops and swings to rest. */
+.p-card.fx-treat .thread { animation: threadWind calc(480ms * var(--game-speed, 1)) calc(120ms * var(--game-speed, 1)) ease-in-out both }
+@keyframes threadWind { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+.p-card.fx-treat .charm { transform-origin: 50% 0; animation: charmSwing calc(420ms * var(--game-speed, 1)) calc(520ms * var(--game-speed, 1)) var(--ease-out) both }
+@keyframes charmSwing {
+  from { opacity: 0; translate: 0 -24px; rotate: 24deg }
+  45% { opacity: 1; translate: 0 0; rotate: -14deg }
+  72% { rotate: 7deg }
+  to { rotate: 0deg }
+}
+
+/* A pin drops through the card and the card jolts. */
+.p-card.fx-pin > .card-pin { animation: pinDrop calc(420ms * var(--game-speed, 1)) calc(220ms * var(--game-speed, 1)) cubic-bezier(0.6, 0, 0.9, 0.5) both }
+@keyframes pinDrop {
+  from { opacity: 0; top: -55%; scale: 2.2 }
+  30% { opacity: 1 }
+  70% { top: 2.5%; scale: 0.85 }
+  to { top: 2.5%; scale: 1 }
+}
+.p-card.fx-pin { animation: pinJolt calc(260ms * var(--game-speed, 1)) calc(510ms * var(--game-speed, 1)) var(--ease-out) }
+@keyframes pinJolt { 30% { translate: 0 7px; scale: 0.97 } 65% { translate: 0 -2px } }
+
+/* Alembic: the chosen card boils off and the other condenses in its place. */
+.card-fx.is-distil .fx-before { animation: boilOff var(--fx) ease-in both }
+@keyframes boilOff {
+  0% { opacity: 1; filter: none }
+  25% { filter: blur(1px) sepia(0.6) brightness(1.2) }
+  70%, to { opacity: 0; filter: blur(9px) sepia(1) brightness(1.7); translate: 0 -16px }
+}
+.fx-vapor {
+  position: absolute;
+  left: calc(8% + var(--i) * 12%);
+  top: 22%;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 236 210 / 0.85), transparent 68%);
+  opacity: 0;
+  animation: vaporRise calc(620ms * var(--game-speed, 1)) calc((80ms + var(--i) * 45ms) * var(--game-speed, 1)) ease-out both;
+}
+@keyframes vaporRise { 25% { opacity: 1 } to { opacity: 0; translate: 0 -74px; scale: 1.9 } }
+.p-card.fx-source { animation: sourceGlow calc(1000ms * var(--game-speed, 1)) ease-in-out }
+@keyframes sourceGlow { 45% { box-shadow: 0 0 0 3px #f6d9a6, 0 0 26px 8px #e59a5c; filter: brightness(1.15) } }
 
 /* In the deck view, what the treatments on show do. */
 .deck-legend { margin: 0.9rem 0 0; display: grid; gap: 0.3rem; font-size: var(--text-sm); color: var(--text-light) }

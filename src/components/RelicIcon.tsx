@@ -1,5 +1,8 @@
 import {
   Bone,
+  Pin,
+  Scale,
+  Stamp,
   BookOpen,
   Search,
   Sun,
@@ -66,6 +69,12 @@ export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) 
       return <Bone size={size} />;
     case 'loupe':
       return <Search size={size} />;
+    case 'stamp':
+      return <Stamp size={size} />;
+    case 'pin':
+      return <Pin size={size} />;
+    case 'scale':
+      return <Scale size={size} />;
     default:
       return <Sparkles size={size} />;
   }

@@ -63,7 +63,7 @@ export const TIER_TUNING = {
   boss: { maxHp: 600, rewardGold: 10 },
 };
 
-export const ACT_HEALTH = [1, 2.8, 7];
+export const ACT_HEALTH = [1, 3, 7.5];
 export const ACTS = ACT_HEALTH.length;
 
 export interface EncounterOptions {

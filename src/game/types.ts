@@ -12,7 +12,10 @@ export interface ElementMeta {
 export type CardRank = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 
 /** What a card is made of. A card has at most one. */
-export type Treatment = 'gilded' | 'etched' | 'runed' | 'crystal';
+export type Treatment = 'gilded' | 'etched' | 'runed' | 'crystal' | 'fossil' | 'chimera' | 'talisman';
+
+/** How a card is mounted. A card has at most one. */
+export type Pin = 'brass' | 'copper' | 'iron';
 
 /** A card of the run's deck. It keeps its uid, and any changes, until the run ends. */
 export interface CardSpec {
@@ -20,6 +23,7 @@ export interface CardSpec {
   rank: CardRank;
   element: ElementType;
   treatment?: Treatment;
+  pin?: Pin;
   /** A Crystal card that has scored once. It shatters the next time. */
   cracked?: boolean;
   /** Its element was set by Salts, so the Nacre Deck leaves it alone. */
@@ -75,7 +79,10 @@ export interface Enemy {
 export interface ScoringContext {
   patternKey: HandKind;
   patternName: string;
+  /** Elements of the scoring cards. Fossils have none, and Chimeras are counted below. */
   scoringElements: ElementType[];
+  /** Scoring Chimeras. Each can stand in for any one element. */
+  chimeras: number;
   scoringRanks: number[];
   scoringCount: number;
   discardsLeft: number;
@@ -90,6 +97,10 @@ export interface ScoringContext {
   /** Elites and bosses defeated so far this run. */
   trophies: number;
   curioCount: number;
+  /** Treated or pinned cards in the run's deck. */
+  changedCards: number;
+  /** Scoring cards with a pin. */
+  scoringPins: number;
 }
 
 export interface RelicEffectResult {
@@ -122,7 +133,7 @@ export interface RelicTriggerLog {
   xMult?: number;
 }
 
-/** What one scoring card adds, in the order cards score. */
+/** What one card adds, in the order cards score. A Brass Pin gives its card two steps. */
 export interface CardStep {
   id: string;
   power: number;
@@ -132,6 +143,8 @@ export interface CardStep {
   treatment?: Treatment;
   /** Crystal only: whether this score cracks it or shatters it. */
   crystal?: 'crack' | 'shatter';
+  /** A Talisman, acting from the hand. */
+  held?: boolean;
 }
 
 export interface ScoreBreakdown {
@@ -149,7 +162,9 @@ export interface ScoreBreakdown {
   finalDamage: number;
   scoringIds: string[];
   cardSteps: CardStep[];
-  /** Mult after the cards score, before Curios. */
+  /** Talismans kept in hand, after the played cards. */
+  heldSteps: CardStep[];
+  /** Mult after the cards, before Curios. */
   cardMult: number;
   goldEarned: number;
   relicTriggers: RelicTriggerLog[];

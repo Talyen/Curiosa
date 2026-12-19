@@ -1,4 +1,5 @@
 import { ELEMENTS } from './data.ts';
+import { FOSSIL_POWER } from './treatments.ts';
 import type { ArcanaCard, Enemy, EnemyTier, HandKind, TraitId } from './types.ts';
 
 interface TraitDef {
@@ -69,7 +70,9 @@ export function hasTrait(enemy: Enemy, trait: TraitId) {
 
 /** Power a scoring card adds against this enemy. */
 export function scoringCardPower(card: ArcanaCard, enemy: Enemy, kind: HandKind): number {
-  if (hasTrait(enemy, 'warded') && card.element === enemy.resistance) return 0;
+  // A Fossil's power is its treatment, so traits that take a card's own power leave it alone.
+  if (card.treatment === 'fossil') return FOSSIL_POWER;
+  if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return 0;
   if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return 0;
   return card.rank === 14 ? 6 : card.rank >= 10 ? 5 : Math.floor(card.rank / 2);
 }

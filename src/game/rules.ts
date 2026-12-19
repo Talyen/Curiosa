@@ -38,6 +38,7 @@ export function fightRules(enemy: Enemy, deck: DeckId, omen: number): FightRules
 }
 
 export interface RunRules {
+  startingGold: number;
   maxCurios: number;
   curioOffers: number;
   /** Added to every Curio's price. */
@@ -52,6 +53,7 @@ export interface RunRules {
 export function runRules(deck: DeckId, omen: number): RunRules {
   const priceBump = omen >= 2 ? 1 : 0;
   return {
+    startingGold: deck === 'reliquary' ? 0 : 4,
     maxCurios: MAX_RELICS - (deck === 'reliquary' ? 1 : 0),
     curioOffers: deck === 'reliquary' ? 2 : 3,
     priceBump: deck === 'marginalia' ? 1 : 0,

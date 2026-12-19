@@ -47,7 +47,7 @@ The color audit checks the token pairs in `src/index.css` for contrast and color
 - `scripts/`: the tests, the balance report and the color audit
 - `Docs/InteractionDesign.md`: how the table should behave and what the player should and shouldn't be told
 - `Docs/RunStructure.md`: acts, enemy traits, decks, Omens and unlocks
-- `Docs/DeckShaping.md`: card treatments and reagents, what is built and what is proposed
+- `Docs/DeckShaping.md`: card treatments, pins, reagents and specimens
 - `Docs/AlchemyEnemyImport.md`: where the enemies came from, their affinities and the fight tuning
 - `review/`: local playtest screenshots, ignored by git
 

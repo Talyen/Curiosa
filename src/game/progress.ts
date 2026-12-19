@@ -1,5 +1,6 @@
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
+import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
 import type { DeckId, EnemyTier, HandKind } from './types.ts';
 
@@ -8,12 +9,15 @@ import type { DeckId, EnemyTier, HandKind } from './types.ts';
  * number in the player's favor. See Docs/RunStructure.md.
  */
 
-export type Mechanic = 'tomes' | 'traits' | 'omens';
+export type Mechanic = 'apothecary' | 'tomes' | 'traits' | 'omens';
+
+const MECHANICS: Mechanic[] = ['apothecary', 'tomes', 'traits', 'omens'];
 
 export interface Profile {
   version: 1;
   curios: string[];
   decks: DeckId[];
+  reagents: ReagentId[];
   /** Highest difficulty level unlocked, 0–5. */
   omen: number;
   mechanics: Mechanic[];
@@ -21,8 +25,20 @@ export interface Profile {
 }
 
 export type ProgressEvent =
-  | { type: 'play'; kind: HandKind; elementCount: number; straightsThisRun: number }
-  | { type: 'discard'; count: number }
+  | {
+      type: 'play';
+      kind: HandKind;
+      elementCount: number;
+      straightsThisRun: number;
+      cardsPlayed?: number;
+      /** Plays in a row of this kind of hand, this one included. */
+      streak?: number;
+      /** Gilded cards that scored. */
+      gilded?: number;
+      /** A Crystal shattered. */
+      shattered?: boolean;
+    }
+  | { type: 'discard'; count: number; discardedThisFight?: number }
   | {
       type: 'fight-won';
       tier: EnemyTier;
@@ -38,12 +54,26 @@ export type ProgressEvent =
       discardsLeft: number;
       /** Every play of the fight struck the enemy's weakness. */
       allWeakness: boolean;
+      /** The hand that finished it. */
+      lethalKind?: HandKind;
+      /** Cards discarded during the fight. */
+      discarded?: number;
+      /** Face cards still in hand. */
+      heldFaces?: number;
     }
-  | { type: 'holdings'; curios: number; gold: number; tomes: number }
+  | {
+      type: 'holdings';
+      curios: number;
+      gold: number;
+      tomes: number;
+      /** Treated or pinned cards in the deck, and those with a pin. */
+      changed?: number;
+      pinned?: number;
+    }
   | { type: 'run-won'; deck: DeckId; omen: number };
 
 export interface Unlock {
-  kind: 'curio' | 'deck' | 'omen' | 'mechanic';
+  kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
   id: string;
   name: string;
 }
@@ -134,6 +164,65 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Own 4 Curios at once.',
     test: (e) => e.type === 'holdings' && e.curios >= 4,
   },
+  {
+    id: 'curators-seal',
+    condition: 'Have 6 treated or pinned cards in your deck.',
+    test: (e) => e.type === 'holdings' && (e.changed ?? 0) >= 6,
+  },
+  {
+    id: 'pincushion',
+    condition: 'Have 3 pinned cards in your deck.',
+    test: (e) => e.type === 'holdings' && (e.pinned ?? 0) >= 3,
+  },
+  {
+    id: 'assayers-scale',
+    condition: 'Score 2 Gilded cards in one hand.',
+    test: (e) => e.type === 'play' && (e.gilded ?? 0) >= 2,
+  },
+  {
+    id: 'glaziers-kiln',
+    condition: 'Shatter a Crystal card.',
+    test: (e) => e.type === 'play' && Boolean(e.shattered),
+  },
+];
+
+/** Each teaches the situation its reagent is for. */
+export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
+  {
+    id: 'petrifying-draught',
+    condition: 'Play 5 cards that make only a High Card.',
+    test: (e) => e.type === 'play' && e.kind === 'high_card' && e.cardsPlayed === 5,
+  },
+  {
+    id: 'chimera-blood',
+    condition: 'Finish a fight with a Flush.',
+    test: (e) => e.type === 'fight-won' && (e.lethalKind === 'flush' || e.lethalKind === 'straight_flush'),
+  },
+  {
+    id: 'warding-thread',
+    condition: 'Finish a fight with 3 Face cards still in your hand.',
+    test: (e) => e.type === 'fight-won' && (e.heldFaces ?? 0) >= 3,
+  },
+  {
+    id: 'alembic',
+    condition: 'Play a Full House.',
+    test: (e) => e.type === 'play' && e.kind === 'full_house',
+  },
+  {
+    id: 'brass-pin',
+    condition: 'Play the same hand 3 times in a row.',
+    test: (e) => e.type === 'play' && (e.streak ?? 0) >= 3,
+  },
+  {
+    id: 'copper-pin',
+    condition: 'Discard 12 cards in one fight.',
+    test: (e) => e.type === 'discard' && (e.discardedThisFight ?? 0) >= 12,
+  },
+  {
+    id: 'iron-pin',
+    condition: 'Defeat an elite without discarding.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'elite' && e.discarded === 0,
+  },
 ];
 
 export const DECK_CONDITIONS: Condition[] = [
@@ -162,6 +251,12 @@ export const DECK_CONDITIONS: Condition[] = [
 
 export const MECHANIC_CONDITIONS: (Condition & { name: string })[] = [
   {
+    id: 'apothecary',
+    name: 'The Apothecary',
+    condition: 'Defeat an elite.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'elite',
+  },
+  {
     id: 'tomes',
     name: 'Tomes',
     condition: 'Defeat a boss.',
@@ -180,6 +275,7 @@ export function newProfile(): Profile {
     version: 1,
     curios: [...STARTING_CURIOS],
     decks: ['vellum'],
+    reagents: [...STARTING_REAGENTS],
     omen: 0,
     mechanics: [],
     stats: { runs: 0, wins: 0, deckWins: {} },
@@ -192,8 +288,9 @@ export function completeProfile(): Profile {
     ...newProfile(),
     curios: RELIC_POOL.map((r) => r.id),
     decks: DECKS.map((d) => d.id),
+    reagents: REAGENT_LIST.map((r) => r.id),
     omen: MAX_OMEN,
-    mechanics: ['tomes', 'traits', 'omens'],
+    mechanics: [...MECHANICS],
   };
 }
 
@@ -203,6 +300,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     ...profile,
     curios: [...profile.curios],
     decks: [...profile.decks],
+    reagents: [...profile.reagents],
     mechanics: [...profile.mechanics],
     stats: { ...profile.stats, deckWins: { ...profile.stats.deckWins } },
   };
@@ -212,6 +310,12 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     if (!next.curios.includes(c.id) && c.test(event)) {
       next.curios.push(c.id);
       unlocked.push({ kind: 'curio', id: c.id, name: RELIC_POOL.find((r) => r.id === c.id)?.name ?? c.id });
+    }
+  }
+  for (const c of REAGENT_CONDITIONS) {
+    if (!next.reagents.includes(c.id) && c.test(event)) {
+      next.reagents.push(c.id);
+      unlocked.push({ kind: 'reagent', id: c.id, name: REAGENTS[c.id].name });
     }
   }
   for (const c of DECK_CONDITIONS) {
@@ -246,14 +350,18 @@ export function parseProfile(raw: unknown): Profile {
   if (!raw || typeof raw !== 'object' || (raw as Profile).version !== 1) return fresh;
   const p = raw as Profile;
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const mechanics = strings(p.mechanics).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
+  // Anyone who has beaten a boss beat an elite first, before that opened the Apothecary.
+  if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');
   return {
     version: 1,
     curios: Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) =>
       RELIC_POOL.some((r) => r.id === id)
     ),
     decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => id in DECK_BY_ID) as DeckId[],
+    reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => id in REAGENTS),
     omen: Math.max(0, Math.min(MAX_OMEN, Number(p.omen) || 0)),
-    mechanics: strings(p.mechanics).filter((m): m is Mechanic => ['tomes', 'traits', 'omens'].includes(m)),
+    mechanics,
     stats: {
       runs: Number(p.stats?.runs) || 0,
       wins: Number(p.stats?.wins) || 0,

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { RELIC_POOL } from '../src/game/data.ts';
 import { buildFightDeck, createDeckTemplate } from '../src/game/decks.ts';
 import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
-  applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, stockApothecary,
+  applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
 
 const enemy = (over = {}) => ({
@@ -11,9 +12,10 @@ const enemy = (over = {}) => ({
   maxHp: 100, weakness: 'frost', resistance: 'arcane', rewardGold: 5, art: '', ...over,
 });
 const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, uid: `u${rank}${element}`, rank, element, ...extra });
-const score = (cards) => evaluatePokerScore({
-  selectedCards: cards, relics: [], patternLevels: {}, enemy: enemy(), discardsLeft: 0, turnsLeft: 4, gold: 0,
+const score = (cards, extra = {}) => evaluatePokerScore({
+  selectedCards: cards, relics: [], patternLevels: {}, enemy: enemy(), discardsLeft: 0, turnsLeft: 4, gold: 0, ...extra,
 });
+const curio = (id) => RELIC_POOL.find((r) => r.id === id);
 
 test('every deck card has a lasting uid, and each draw a fresh id', () => {
   const deck = createDeckTemplate('vellum');
@@ -110,10 +112,70 @@ test('Nacre keeps infused elements; Elusive keeps changed cards', () => {
 
 test('the Apothecary offers two different reagents', () => {
   for (let i = 0; i < 50; i++) {
-    const offers = stockApothecary();
+    const offers = stockApothecary(STARTING_REAGENTS);
     assert.equal(offers.length, 2);
     assert.notEqual(offers[0].reagent, offers[1].reagent);
     assert.ok(offers.every((o) => o.cost === REAGENTS[o.reagent].cost));
   }
   assert.ok(REAGENT_LIST.every((r) => r.targets >= 1 && r.rule.length > 0));
+});
+
+test('a Fossil scores with any hand but never helps form one', () => {
+  const fossil = card(5, 'fire', { treatment: 'fossil' });
+  const pair = score([card(5, 'nature'), card(5, 'fire'), fossil]);
+  assert.deepEqual([pair.patternKey, pair.cardPower], ['pair', 2 + 2 + 50]);
+  const four = [2, 4, 6, 8].map((r) => card(r, 'fire'));
+  assert.equal(score([...four, fossil]).patternKey, 'high_card');
+  assert.deepEqual([score([fossil]).patternKey, score([fossil]).totalPower], ['high_card', 53]);
+  assert.equal(score([card(5, 'nature'), fossil], { enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 50);
+});
+
+test('a Chimera completes flushes, strikes weaknesses and is never resisted', () => {
+  const chimera = card(9, 'arcane', { treatment: 'chimera' });
+  const four = [2, 4, 6, 8].map((r) => card(r, 'fire'));
+  assert.equal(score([...four, chimera]).patternKey, 'flush');
+  const alone = score([chimera]); // Its own element, Arcane, is resisted.
+  assert.deepEqual([alone.elementalMult, alone.hitWeakness, alone.hitResistance], [1.25, true, false]);
+  assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 4);
+  const lens = { relics: [curio('prismatic-lens')] };
+  assert.equal(score([chimera], lens).totalMult, 1, 'it stands in for one element, not four');
+  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 6.6);
+});
+
+test('a Talisman multiplies from the hand, not from play', () => {
+  const charm = card(3, 'fire', { treatment: 'talisman' });
+  const held = score([card(5, 'fire'), card(5, 'nature')], { heldCards: [charm, card(4, 'fire')] });
+  assert.deepEqual([held.totalMult, held.heldSteps.length], [3, 1]);
+  assert.equal(score([charm]).totalMult, 1);
+});
+
+test('a Brass Pin scores its card twice', () => {
+  const runed = score([card(5, 'fire', { treatment: 'runed', pin: 'brass' })]);
+  assert.deepEqual([runed.totalPower, runed.totalMult, runed.cardSteps.length], [3 + 4, 9, 2]);
+  const crystal = card(5, 'fire', { treatment: 'crystal', pin: 'brass' });
+  assert.deepEqual(score([crystal]).cardSteps.map((s) => s.crystal), ['crack', 'shatter']);
+  assert.equal(score([{ ...crystal, cracked: true }]).cardSteps.length, 1, 'a shattered card has nothing left to score');
+  const kiln = score([{ ...crystal, cracked: true }], { relics: [curio('glaziers-kiln')] });
+  assert.deepEqual([kiln.totalMult, kiln.cardSteps.map((s) => s.crystal)], [4, [undefined, undefined]]);
+});
+
+test('Curios build on treatments and pins', () => {
+  const gilt = card(5, 'fire', { treatment: 'gilded', pin: 'iron' });
+  assert.equal(score([gilt], { relics: [curio('assayers-scale')] }).goldEarned, 3);
+  assert.equal(score([gilt], { relics: [curio('pincushion')] }).totalMult, 7);
+  assert.equal(score([gilt], { relics: [curio('curators-seal')], changedCards: 4 }).totalMult, 5);
+});
+
+test('stone takes no dye, edge or new treatment, but it can be pinned', () => {
+  const fossil = card(5, 'fire', { treatment: 'fossil' });
+  for (const id of ['rime-salts', 'whetstone', 'gold-leaf']) assert.equal(canApply(REAGENTS[id], fossil), false);
+  assert.equal(canApply(REAGENTS['rime-salts'], fossil, 'nacre'), false);
+  assert.equal(applyReagent([fossil], REAGENTS['rime-salts'], [fossil.uid], 'nacre').changes.length, 0);
+  assert.equal(applyReagent([fossil], REAGENTS['iron-pin'], [fossil.uid]).template[0].pin, 'iron');
+});
+
+test('specimens use only what the player has unlocked', () => {
+  const seen = Array.from({ length: 400 }, () => stockSpecimen(STARTING_REAGENTS)).filter(Boolean);
+  assert.ok(seen.length > 100 && seen.length < 260);
+  assert.ok(seen.every((s) => !s.card.pin && ['gilded', 'etched', 'runed', 'crystal'].includes(s.card.treatment)));
 });

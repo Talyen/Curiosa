@@ -16,7 +16,7 @@ import { applyEvent } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { ACT_NAMES, ROMAN } from './game/rules';
 import {
-  applyFromSatchel, type Bounty, buyCurio, buyReagent, discardCards, enemyOf, fightRulesOf, type Move, openShop,
+  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, fightRulesOf, type Move, openShop,
   playCards, rerollShop, rulesOf, type RunState, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
@@ -194,8 +194,8 @@ export function App() {
     setSelectedIds([]);
     setCasting({
       playedCards: cards, origins, scoringIds: score.scoringIds,
-      steps: Object.fromEntries(score.cardSteps.map((s) => [s.id, s])),
-      activeCardId: null, brokenIds: [], phase: 'enter', burstDamage: null,
+      held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
+      active: null, broken: {}, phase: 'enter', burstDamage: null,
     });
 
     let power = score.basePower;
@@ -216,16 +216,23 @@ export function App() {
     showScore({ power, mult });
     let delay = 380 + (cards.length - 1) * 45;
 
-    // Each scoring card pops in turn.
-    for (const step of score.cardSteps) {
+    // Each scoring card pops in turn, then the Talismans still in hand. A card with a Brass Pin
+    // settles before it pops again.
+    let previous: string | null = null;
+    for (const step of [...score.cardSteps, ...score.heldSteps]) {
+      if (step.id === previous) {
+        after(delay, () => changeCasting(() => ({ active: null })));
+        delay += 110;
+      }
+      previous = step.id;
       power += step.power;
       mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
       const shown = { power, mult };
       after(delay, () => {
         changeCasting((prev) => ({
           phase: 'scoring',
-          activeCardId: step.id,
-          brokenIds: step.crystal ? [...prev.brokenIds, step.id] : prev.brokenIds,
+          active: step,
+          broken: step.crystal ? { ...prev.broken, [step.id]: step.crystal } : prev.broken,
         }));
         showScore(shown);
       });
@@ -240,7 +247,7 @@ export function App() {
       if (!relic) continue;
       const shown = { power, mult };
       after(delay, () => {
-        changeCasting(() => ({ activeCardId: null }));
+        changeCasting(() => ({ active: null }));
         setRelicFlare({ relic, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
       });
@@ -251,7 +258,7 @@ export function App() {
     if (score.elementalMult !== 1) {
       after(delay, () => {
         setRelicFlare(null);
-        changeCasting(() => ({ phase: 'elemental', activeCardId: null }));
+        changeCasting(() => ({ phase: 'elemental', active: null }));
       });
       delay += 320;
     }
@@ -259,7 +266,7 @@ export function App() {
     // The cards strike, then leave, then the run catches up.
     after(delay, () => {
       setRelicFlare(null);
-      changeCasting(() => ({ phase: 'strike', activeCardId: null, burstDamage: score.finalDamage }));
+      changeCasting(() => ({ phase: 'strike', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
       setShownHp(Math.max(0, run.enemyHp - dealt));
       setImpactDamage(dealt);
@@ -317,7 +324,9 @@ export function App() {
     setReagentAct({
       // Cards change where they lie and are sorted afterwards. Burned ones stay until they crumble.
       hand: hand.map((c) => changed.get(c.id) ?? c),
-      fx: Object.fromEntries(selectedCards.map((c) => [c.id, { kind, before: c }])),
+      fx: Object.fromEntries(selectedCards.map((c) => [
+        c.id, { kind: kind === 'distil' && c.id !== selectedIds[0] ? 'source' : kind, before: c },
+      ])),
     });
     setApplying(null);
     setSelectedIds([]);
@@ -439,6 +448,7 @@ export function App() {
             shopRelics={run.shopRelics}
             shrineOffers={run.shrineOffers}
             apothecary={run.apothecary}
+            specimen={run.specimen}
             satchel={run.satchel}
             rerollCost={run.rerollCost}
             maxCurios={rules.maxCurios}
@@ -447,6 +457,7 @@ export function App() {
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
             onBuyShrine={(id) => shopMove(studyTome(run, id))}
             onBuyReagent={(id) => shopMove(buyReagent(run, id))}
+            onBuySpecimen={() => shopMove(buySpecimen(run))}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current))}
             onOpenRelics={() => setRelicsOpen(true)}
             onNextEncounter={handleNextFight}

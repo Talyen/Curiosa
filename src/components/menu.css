@@ -310,6 +310,10 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 /* Painted art fills the frame, so a pure silhouette would be a blank card: show a dim, blurred hint. */
 .cabinet-curio-art.is-silhouette > .card-illustration { filter: grayscale(1) brightness(0.32) blur(3px); opacity: 0.8; overflow: hidden }
 .cabinet-curio-art.is-silhouette { overflow: hidden }
+/* Reagents are small drawings, so their frames stay dark and square. */
+.cabinet-grid.is-reagents { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) }
+.is-reagents .reagent-art { position: absolute; inset: 18%; width: 64%; height: 64% }
+.is-reagents .cabinet-curio-art { aspect-ratio: 1; overflow: hidden; background: linear-gradient(#3a2a20, #261a14); box-shadow: none }
 
 .cabinet-detail {
   margin: 0;

@@ -17,7 +17,7 @@ Before a run, the player chooses a **deck** and a **difficulty level**. The run 
   | Elite | 300 | $7 | 3 |
   | Boss | 600 | $10 | 2 |
 
-  Health is multiplied by 1, 2.8 and 7 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4.
+  Health is multiplied by 1, 3 and 7.5 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
 - **Bosses of acts 1 and 2 pay out** like other fights. The third boss ends the run.
 - **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
 
@@ -47,8 +47,8 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Deck | Back | Rule | Unlocked by |
 | --- | --- | --- | --- |
 | Vellum Deck | Plain cream vellum with a thin ink border | The standard 52 cards. No rule. | Available from the start |
-| Lodestone Deck | Dark iron-grey stone veined with a single element’s color | 20 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
-| Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio, but holds 4 instead of 5. The shop offers one fewer Curio. | Own 5 Curios at once |
+| Lodestone Deck | Dark iron-grey stone veined with a single element’s color | 18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
+| Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer. | Own 5 Curios at once |
 | Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
 | Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight dealing only weakness hits |
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
@@ -90,6 +90,22 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Sundial | Finish a fight on your first play. |
   | Mimic’s Tooth | Play a Four of a Kind. |
   | Collector’s Loupe | Own 4 Curios at once. |
+  | Curator’s Seal | Have 6 treated or pinned cards in your deck. |
+  | Pincushion | Have 3 pinned cards in your deck. |
+  | Assayer’s Scale | Score 2 Gilded cards in one hand. |
+  | Glazier’s Kiln | Shatter a Crystal card. |
+
+- **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
+
+  | Reagent | Condition |
+  | --- | --- |
+  | Petrifying Draught | Play 5 cards that make only a High Card. |
+  | Chimera Blood | Finish a fight with a Flush. |
+  | Warding Thread | Finish a fight with 3 Face cards still in your hand. |
+  | Alembic | Play a Full House. |
+  | Brass Pin | Play the same hand 3 times in a row. |
+  | Copper Pin | Discard 12 cards in one fight. |
+  | Iron Pin | Defeat an elite without discarding. |
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
 - **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf. Don’t interrupt a fight for it.
@@ -99,6 +115,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 Unlocks also introduce secondary systems one at a time, so the first runs teach the core decision without clutter.
 
 - First runs: plays, discards, weaknesses and Curios.
+- After the first elite is defeated: the Apothecary opens in the shop.
 - After the first boss is defeated: Tomes appear in the shop.
 - After the first win: enemy traits and difficulty levels.
 - Later systems arrive the same way.
@@ -111,7 +128,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 
 ## Saved state
 
-- **Profile**, kept in local storage with a version number: unlocked Curios, decks and difficulty levels, progress toward each condition, and simple stats such as wins per deck.
+- **Profile**, kept in local storage with a version number: unlocked Curios, reagents, decks and difficulty levels, progress toward each condition, and simple stats such as wins per deck.
 - **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 
@@ -125,14 +142,17 @@ In development, open `http://localhost:5173/?unlock-all` to play with every deck
 
 `npm run balance` plays a few hundred runs per row with a simple bot and reports the win rate, how close losing fights came, and where runs end, for a new player’s first run and for every deck at Omen 0 and V. It ends with how often enemies with each trait won. Pass `--runs=`, `--decks=` and `--omens=` to narrow it, or `--reagents=off` to see what the Apothecary adds.
 
-The bot plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford, studies Tomes for its favorite hands and spends what is left on reagents. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
+The bot plays the same moves as the app, from `src/game/run.ts`, and earns unlocks as it goes. It plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford, studies Tomes for its favorite hands and spends what is left on reagents and specimens. It passes over Curios that build on cards it doesn’t have. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
 
-Tuning on December 18, 2026 used 1,000 runs per row, with reagents. With everything unlocked and no Omen, every deck won 32–41% of bot runs and Vellum 38%. Omens lowered Vellum’s rate to 36, 35, 24, 14 and 8%. Without reagents Vellum won 28%. A new player’s first run won 37% with reagents and 11% without. Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
+Tuning on December 18, 2026 used 2,000 runs per row. With everything unlocked and no Omen, every deck won 37–44% of bot runs and Vellum 43%. Omens I–V lowered Vellum’s rate to about 41, 40, 28, 14 and 9%. Without the Apothecary, Vellum won 30%.
 
-Earlier reports understated the Reliquary Deck, because the bot always started with the same Curio instead of a random one. Holding 4 Curios is what brings it level.
+A new profile’s first run won 57%, and 28% without the Apothecary. It has no traits, and its smaller pool of Curios and reagents is all easy to use. If first runs feel too easy with people, raise act III health for runs without traits, or open the Apothecary later.
+
+Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
+
+Reports from before `run.ts` can’t be compared with these. The old bot kept its own copy of the rules, which had drifted: rerolls could offer the Curios just shown, and first runs never got Tomes.
 
 ## Next
 
 - Playtest with people: the bot can’t judge whether fights feel fair or whether traits read clearly.
-- Paint the six deck backs and the reagents.
-- The second slice of [deck shaping](DeckShaping.md).
+- Paint the six deck backs, the reagents and four Curios: Curator’s Seal, Pincushion, Assayer’s Scale and Glazier’s Kiln.

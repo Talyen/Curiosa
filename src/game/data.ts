@@ -1,4 +1,4 @@
-import type { ElementMeta, ElementType, Enemy, Relic } from './types.ts';
+import type { ElementMeta, ElementType, Enemy, Relic, ScoringContext } from './types.ts';
 
 export const ELEMENTS: Record<ElementType, ElementMeta> = {
   fire: {
@@ -39,6 +39,14 @@ export const ELEMENT_LIST: ElementType[] = ['fire', 'frost', 'nature', 'arcane']
 
 export const MAX_RELICS = 5;
 
+/** Scoring cards of an element, Chimeras included. */
+const countElement = (ctx: ScoringContext, element: ElementType) =>
+  ctx.scoringElements.filter((e) => e === element).length + ctx.chimeras;
+
+/** How many different elements these cards can make, each Chimera standing in for one. */
+export const distinctElements = (elements: ElementType[], chimeras: number) =>
+  Math.min(ELEMENT_LIST.length, new Set(elements).size + chimeras);
+
 export const RELIC_POOL: Relic[] = [
   {
     id: 'ember-signet',
@@ -51,7 +59,7 @@ export const RELIC_POOL: Relic[] = [
     description: '{b:+8 Dmg} & {r:+2 Mult} per scoring Fire card if no Frost scores.',
     evaluate: (ctx) => {
       if (ctx.scoringElements.includes('frost')) return { triggered: false };
-      const count = ctx.scoringElements.filter((e) => e === 'fire').length;
+      const count = countElement(ctx, 'fire');
       if (count === 0) return { triggered: false };
       return { triggered: true, addPower: count * 8, addMult: count * 2, badge: `+${count * 2}` };
     },
@@ -66,8 +74,7 @@ export const RELIC_POOL: Relic[] = [
     shortTag: 'Pure Frost ×2',
     description: '{r:×2 Mult} if every scoring card is Frost.',
     evaluate: (ctx) => {
-      if (ctx.scoringElements.length === 0) return { triggered: false };
-      if (!ctx.scoringElements.every((e) => e === 'frost')) return { triggered: false };
+      if (countElement(ctx, 'frost') !== ctx.scoringCount) return { triggered: false };
       return { triggered: true, xMult: 2, badge: '×2' };
     },
   },
@@ -82,7 +89,7 @@ export const RELIC_POOL: Relic[] = [
     description: '{b:+6 Dmg} & {r:+2 Mult} per Nature card when 4+ cards score.',
     evaluate: (ctx) => {
       if (ctx.scoringCount < 4) return { triggered: false };
-      const count = ctx.scoringElements.filter((e) => e === 'nature').length;
+      const count = countElement(ctx, 'nature');
       if (count === 0) return { triggered: false };
       return { triggered: true, addPower: count * 6, addMult: count * 2, badge: `+${count * 2}` };
     },
@@ -102,7 +109,7 @@ export const RELIC_POOL: Relic[] = [
         ctx.patternKey === 'two_pair' ||
         ctx.patternKey === 'full_house';
       if (hasPair) return { triggered: false };
-      const count = ctx.scoringElements.filter((e) => e === 'arcane').length;
+      const count = countElement(ctx, 'arcane');
       if (count < 2) return { triggered: false };
       return { triggered: true, xMult: 2.2, badge: '×2.2' };
     },
@@ -198,7 +205,7 @@ export const RELIC_POOL: Relic[] = [
     shortTag: 'Rainbow ×3.5',
     description: '{r:×2.2 Mult} with 3 elements, or {r:×3.5 Mult} with all 4 elements.',
     evaluate: (ctx) => {
-      const unique = new Set(ctx.scoringElements).size;
+      const unique = distinctElements(ctx.scoringElements, ctx.chimeras);
       if (unique < 3) return { triggered: false };
       const x = unique >= 4 ? 3.5 : 2.2;
       return { triggered: true, xMult: x, badge: `×${x}` };
@@ -376,6 +383,58 @@ export const RELIC_POOL: Relic[] = [
       const mult = ctx.curioCount * 2;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
+  },
+  {
+    id: 'curators-seal',
+    name: "Curator's Seal",
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'stamp',
+    accent: '#d98c5f',
+    shortTag: '+1 / Changed',
+    description: '{r:+1 Mult} for each treated or pinned card in your deck.',
+    evaluate: (ctx) => {
+      if (ctx.changedCards === 0) return { triggered: false };
+      return { triggered: true, addMult: ctx.changedCards, badge: `+${ctx.changedCards}` };
+    },
+  },
+  {
+    id: 'pincushion',
+    name: 'Pincushion',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'pin',
+    accent: '#e0796b',
+    shortTag: '+6 / Pin',
+    description: '{r:+6 Mult} for each scoring card with a pin.',
+    evaluate: (ctx) => {
+      if (ctx.scoringPins === 0) return { triggered: false };
+      const mult = ctx.scoringPins * 6;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  // These two change how cards score, in pokerEngine.ts, so their effect shows on the card.
+  {
+    id: 'assayers-scale',
+    name: "Assayer's Scale",
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'scale',
+    accent: '#e3b94f',
+    shortTag: 'Gilded $3',
+    description: 'Gilded cards earn $3 instead of $1.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'glaziers-kiln',
+    name: "Glazier's Kiln",
+    rarity: 'rare',
+    cost: 8,
+    icon: 'flame',
+    accent: '#8fdcec',
+    shortTag: 'Crystals last',
+    description: 'Crystal cards crack, but never shatter.',
+    evaluate: () => ({ triggered: false }),
   },
 ];
 

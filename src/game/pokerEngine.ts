@@ -1,5 +1,5 @@
 import { computeElementalMultiplier } from './data.ts';
-import { CRYSTAL_X, ETCHED_POWER, GILDED_GOLD, RUNED_MULT } from './treatments.ts';
+import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X } from './treatments.ts';
 import { scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
@@ -147,6 +147,9 @@ export function getRankFull(rank: CardRank): string {
   }
 }
 
+/** What Assayer's Scale adds to each Gilded card's dollar. */
+const ASSAYED_GOLD = 2;
+
 function isFiveCardStraight(ranks: number[]): boolean {
   if (ranks.length !== 5) return false;
   const sorted = [...ranks].sort((a, b) => a - b);
@@ -162,7 +165,17 @@ function isFiveCardStraight(ranks: number[]): boolean {
   );
 }
 
-export function detectPokerHand(cards: ArcanaCard[]): {
+export function detectPokerHand(played: ArcanaCard[]): {
+  kind: HandKind;
+  scoringCards: ArcanaCard[];
+} {
+  // Fossils have no rank or element, so they never help form a hand, but they score with any.
+  const fossils = played.filter((c) => c.treatment === 'fossil');
+  const { kind, scoringCards } = detectHand(played.filter((c) => c.treatment !== 'fossil'));
+  return { kind, scoringCards: [...scoringCards, ...fossils] };
+}
+
+function detectHand(cards: ArcanaCard[]): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
 } {
@@ -182,7 +195,7 @@ export function detectPokerHand(cards: ArcanaCard[]): {
   );
 
   const isFlush =
-    cards.length === 5 && cards.every((c) => c.element === cards[0].element);
+    cards.length === 5 && new Set(elementsOf(cards).elements).size <= 1;
   const isStraight = isFiveCardStraight(cards.map((c) => c.rank));
 
   if (groups[0].length >= 5) return { kind: 'five_of_a_kind', scoringCards: groups[0] };
@@ -205,6 +218,8 @@ export function detectPokerHand(cards: ArcanaCard[]): {
 
 export function evaluatePokerScore(params: {
   selectedCards: ArcanaCard[];
+  /** Cards staying in hand, for Talismans. */
+  heldCards?: ArcanaCard[];
   relics: Relic[];
   patternLevels: Partial<Record<HandKind, number>>;
   enemy: Enemy;
@@ -218,6 +233,7 @@ export function evaluatePokerScore(params: {
   playsTotal?: number;
   cardsDiscarded?: number;
   trophies?: number;
+  changedCards?: number;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -233,34 +249,52 @@ export function evaluatePokerScore(params: {
 
   // Cards score left to right, Crystals last, so sorting the hand never changes the damage.
   let cardMult = baseMult;
+  const owns = (id: string) => relics.some((r) => r.id === id);
   const scoring = new Set(scoringCards.map((c) => c.id));
   const inOrder = selectedCards
     .filter((c) => scoring.has(c.id))
     .sort((a, b) => Number(a.treatment === 'crystal') - Number(b.treatment === 'crystal'));
-  const cardSteps: CardStep[] = inOrder.map((c) => {
+  const cardSteps: CardStep[] = inOrder.flatMap((c) => {
     const step: CardStep = {
       id: c.id,
       power: scoringCardPower(c, enemy, kind) + (c.treatment === 'etched' ? ETCHED_POWER : 0),
       addMult: c.treatment === 'runed' ? RUNED_MULT : 0,
       xMult: c.treatment === 'crystal' ? CRYSTAL_X : 1,
-      gold: c.treatment === 'gilded' ? GILDED_GOLD : 0,
+      gold: c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
       treatment: c.treatment,
-      crystal: c.treatment === 'crystal' ? (c.cracked ? 'shatter' : 'crack') : undefined,
     };
-    cardMult = Math.round((cardMult + step.addMult) * step.xMult * 100) / 100;
-    return step;
+    // A Brass Pin scores its card twice, which can crack a Crystal and then shatter it.
+    const steps: CardStep[] = [];
+    let cracked = c.cracked;
+    for (let i = 0; i < (c.pin === 'brass' ? 2 : 1); i++) {
+      const crystal = c.treatment !== 'crystal' ? undefined : !cracked ? 'crack' : owns('glaziers-kiln') ? undefined : 'shatter';
+      steps.push({ ...step, crystal });
+      cardMult = Math.round((cardMult + step.addMult) * step.xMult * 100) / 100;
+      if (crystal === 'shatter') break;
+      cracked = true;
+    }
+    return steps;
   });
   const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
 
-  const scoringElements = scoringCards.map((c) => c.element);
+  const heldSteps: CardStep[] = (params.heldCards ?? [])
+    .filter((c) => c.treatment === 'talisman')
+    .map((c) => {
+      cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
+      return { id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true };
+    });
+
+  // A Chimera strikes whatever the enemy is weak to, and nothing it resists.
+  const { elements: scoringElements, chimeras } = elementsOf(scoringCards);
   const { mult: elementalMult, hitWeakness, hitResistance } =
-    computeElementalMultiplier(scoringElements, enemy, params.bitterResistance);
+    computeElementalMultiplier([...scoringElements, ...Array(chimeras).fill(enemy.weakness)], enemy, params.bitterResistance);
 
   const ctx: ScoringContext = {
     patternKey: kind,
     patternName: def.name,
     scoringElements,
-    scoringRanks: scoringCards.map((c) => c.rank),
+    chimeras,
+    scoringRanks: scoringCards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank),
     scoringCount: scoringCards.length,
     discardsLeft,
     turnsLeft,
@@ -271,6 +305,8 @@ export function evaluatePokerScore(params: {
     cardsDiscarded: params.cardsDiscarded ?? 0,
     trophies: params.trophies ?? 0,
     curioCount: relics.length,
+    changedCards: params.changedCards ?? 0,
+    scoringPins: scoringCards.filter((c) => c.pin).length,
   };
 
   let totalPower = basePower + cardPower;
@@ -311,6 +347,7 @@ export function evaluatePokerScore(params: {
     finalDamage,
     scoringIds: scoringCards.map((c) => c.id),
     cardSteps,
+    heldSteps,
     cardMult,
     goldEarned: cardSteps.reduce((sum, s) => sum + s.gold, 0),
     relicTriggers,

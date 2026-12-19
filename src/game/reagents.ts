@@ -1,7 +1,7 @@
-import { ELEMENTS } from './data.ts';
+import { ELEMENT_LIST, ELEMENTS } from './data.ts';
 import { drawnCopy, nextUid, shuffle } from './decks.ts';
-import { TREATMENTS } from './treatments.ts';
-import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Treatment } from './types.ts';
+import { PINS, TREATMENTS } from './treatments.ts';
+import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Pin, Treatment } from './types.ts';
 
 /**
  * Reagents are single-use preparations, bought in the Apothecary and carried in the satchel.
@@ -18,17 +18,27 @@ export type ReagentId =
   | 'gold-leaf'
   | 'etching-acid'
   | 'rune-ink'
-  | 'molten-glass';
+  | 'molten-glass'
+  | 'alembic'
+  | 'petrifying-draught'
+  | 'chimera-blood'
+  | 'warding-thread'
+  | 'brass-pin'
+  | 'copper-pin'
+  | 'iron-pin';
 
 export type ReagentEffect =
   | { kind: 'infuse'; element: ElementType }
   | { kind: 'whet' }
   | { kind: 'burn' }
   | { kind: 'copy' }
-  | { kind: 'treat'; treatment: Treatment };
+  /** The first card chosen becomes a copy of the second. */
+  | { kind: 'distil' }
+  | { kind: 'treat'; treatment: Treatment }
+  | { kind: 'pin'; pin: Pin };
 
-/** How the reagent is drawn until it has art: a vial of liquid, a stone, or a booklet of leaf. */
-export type ReagentForm = 'vial' | 'stone' | 'leaf';
+/** How the reagent is drawn until it has art: a vial of liquid, a stone, a booklet of leaf… */
+export type ReagentForm = 'vial' | 'stone' | 'leaf' | 'alembic' | 'spool' | 'pin';
 
 export interface ReagentDef {
   id: ReagentId;
@@ -36,6 +46,8 @@ export interface ReagentDef {
   cost: number;
   /** Most cards it can be applied to at once. */
   targets: number;
+  /** Fewest cards it needs, if more than one. */
+  needs?: number;
   /** The confirm button’s verb. */
   verb: string;
   rule: string;
@@ -63,7 +75,7 @@ const salts = (id: ReagentId, element: ElementType, name: string): ReagentDef =>
   weight: 0.5,
 });
 
-const treat = (id: ReagentId, name: string, treatment: Treatment, targets: number, cost: number, color: string, form: ReagentForm = 'vial'): ReagentDef => ({
+const treat = (id: ReagentId, name: string, treatment: Treatment, targets: number, cost: number, color: string, form: ReagentForm = 'vial', weight = 2): ReagentDef => ({
   id,
   name,
   cost,
@@ -73,7 +85,20 @@ const treat = (id: ReagentId, name: string, treatment: Treatment, targets: numbe
   effect: { kind: 'treat', treatment },
   form,
   color,
-  weight: 2,
+  weight,
+});
+
+const pin = (id: ReagentId, pin: Pin, cost: number, color: string): ReagentDef => ({
+  id,
+  name: PINS[pin].name,
+  cost,
+  targets: 1,
+  verb: 'Pin',
+  rule: `Pins a card: ${PINS[pin].rule}`,
+  effect: { kind: 'pin', pin },
+  form: 'pin',
+  color,
+  weight: 1,
 });
 
 export const REAGENTS: Record<ReagentId, ReagentDef> = {
@@ -100,9 +125,26 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'etching-acid': treat('etching-acid', 'Etching Acid', 'etched', 2, 3, '#8fd14f'),
   'rune-ink': treat('rune-ink', 'Rune Ink', 'runed', 2, 3, '#b3283a'),
   'molten-glass': treat('molten-glass', 'Molten Glass', 'crystal', 1, 4, '#9fe3f0'),
+  'petrifying-draught': treat('petrifying-draught', 'Petrifying Draught', 'fossil', 1, 4, '#9a958a', 'vial', 1),
+  'chimera-blood': treat('chimera-blood', 'Chimera Blood', 'chimera', 1, 6, '#a04bd1', 'vial', 1),
+  'warding-thread': treat('warding-thread', 'Warding Thread', 'talisman', 1, 4, '#c63a4a', 'spool', 1),
+  alembic: {
+    id: 'alembic', name: 'Alembic', cost: 4, targets: 2, needs: 2, verb: 'Distill',
+    rule: 'Choose two cards. The first becomes a copy of the second.',
+    effect: { kind: 'distil' }, form: 'alembic', color: '#e59a5c', weight: 1.5,
+  },
+  'brass-pin': pin('brass-pin', 'brass', 5, '#dcae4a'),
+  'copper-pin': pin('copper-pin', 'copper', 3, '#d0764a'),
+  'iron-pin': pin('iron-pin', 'iron', 4, '#7d8790'),
 };
 
 export const REAGENT_LIST = Object.values(REAGENTS);
+
+/** Sold from the day the Apothecary opens. The rest are unlocked one by one. */
+export const STARTING_REAGENTS: ReagentId[] = [
+  'ember-salts', 'rime-salts', 'verdant-salts', 'aether-salts', 'whetstone', 'brimstone', 'quicksilver',
+  'gold-leaf', 'etching-acid', 'rune-ink', 'molten-glass',
+];
 
 /**
  * Whether applying the reagent would change this card. On the Nacre Deck, Salts of a card's
@@ -112,18 +154,24 @@ export function canApply(reagent: ReagentDef, card: CardSpec, deck: DeckId = 've
   const e = reagent.effect;
   switch (e.kind) {
     case 'infuse':
+      // Stone takes no dye, and a Chimera is every element already.
+      if (card.treatment === 'fossil' || card.treatment === 'chimera') return false;
       return card.element !== e.element || (deck === 'nacre' && !card.infused);
     case 'whet':
-      return card.rank < 14;
+      return card.rank < 14 && card.treatment !== 'fossil';
     case 'treat':
-      return card.treatment !== e.treatment || Boolean(card.cracked);
+      // Petrifying can't be undone by painting over it.
+      return card.treatment !== 'fossil' && (card.treatment !== e.treatment || Boolean(card.cracked));
+    case 'pin':
+      return card.pin !== e.pin;
     default:
       return true;
   }
 }
 
 export type DeckChange =
-  | { kind: 'revise'; uid: string; card: CardSpec }
+  /** With `from`, it became a copy of that card. */
+  | { kind: 'revise'; uid: string; card: CardSpec; from?: string }
   | { kind: 'remove'; uid: string }
   | { kind: 'add'; card: CardSpec; from: string };
 
@@ -137,10 +185,20 @@ export function applyReagent(
   const e = reagent.effect;
   const changes: DeckChange[] = [];
   let next = [...template];
+  if (uids.length < (reagent.needs ?? 1)) return { template, changes };
+  if (e.kind === 'distil') {
+    const [to, from] = uids.map((uid) => template.find((c) => c.uid === uid));
+    if (!to || !from || to === from) return { template, changes };
+    const card = { ...from, uid: to.uid };
+    return {
+      template: template.map((c) => (c === to ? card : c)),
+      changes: [{ kind: 'revise', uid: to.uid, card, from: from.uid }],
+    };
+  }
   for (const uid of uids.slice(0, reagent.targets)) {
     const card = next.find((c) => c.uid === uid);
     // The Nacre Deck's base element isn't the one on the table, so Salts always take there.
-    const fixesNacre = deck === 'nacre' && e.kind === 'infuse';
+    const fixesNacre = deck === 'nacre' && e.kind === 'infuse' && card?.treatment !== 'fossil' && card?.treatment !== 'chimera';
     if (!card || (!fixesNacre && !canApply(reagent, card))) continue;
     if (e.kind === 'burn') {
       next = next.filter((c) => c.uid !== uid);
@@ -156,6 +214,7 @@ export function applyReagent(
     const revised: CardSpec =
       e.kind === 'infuse' ? { ...card, element: e.element, infused: true }
       : e.kind === 'whet' ? { ...card, rank: (card.rank + 1) as CardRank }
+      : e.kind === 'pin' ? { ...card, pin: e.pin }
       : { ...card, treatment: e.treatment, cracked: undefined };
     next = next.map((c) => (c.uid === uid ? revised : c));
     changes.push({ kind: 'revise', uid, card: revised });
@@ -201,9 +260,10 @@ export function reviseFight(
       hand = hand.filter((c) => c.uid !== change.uid);
       deck = deck.filter((c) => c.uid !== change.uid);
     } else if (change.kind === 'revise') {
-      const revise = (c: ArcanaCard) => 
+      const source = change.from && [...hand, ...deck].find((c) => c.uid === change.from);
+      const revise = (c: ArcanaCard) =>
         c.uid === change.uid
-          ? { ...change.card, id: c.id, element: change.card.infused ? change.card.element : c.element }
+          ? { ...change.card, id: c.id, element: change.card.infused ? change.card.element : (source || c).element }
           : c;
       hand = hand.map(revise);
       deck = deck.map(revise);
@@ -224,9 +284,43 @@ export interface ApothecaryOffer {
   purchased: boolean;
 }
 
+/** A card already treated or pinned, sold ready to join the deck. */
+export interface Specimen {
+  id: string;
+  card: Omit<CardSpec, 'uid'>;
+  cost: number;
+  purchased: boolean;
+}
+
+const SPECIMEN_CHANCE = 0.45;
+/** Some hold a pin as well as a treatment, once pins are unlocked. */
+const SPECIMEN_PIN_CHANCE = 0.3;
+
+/** Sometimes a specimen, prepared only in ways the player has unlocked. Any rank is as likely as another. */
+export function stockSpecimen(unlocked: string[], random = Math.random): Specimen | null {
+  if (random() >= SPECIMEN_CHANCE) return null;
+  const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
+  const known = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
+  const treatment = pick(known.flatMap((r) => (r.effect.kind === 'treat' ? [r.effect.treatment] : [])));
+  const pins = known.flatMap((r) => (r.effect.kind === 'pin' ? [r.effect.pin] : []));
+  const pin = pins.length && random() < SPECIMEN_PIN_CHANCE ? pick(pins) : undefined;
+  const rare = treatment === 'fossil' || treatment === 'chimera' || treatment === 'talisman';
+  return {
+    id: `specimen-${random().toString(36).slice(2, 7)}`,
+    card: {
+      rank: (2 + Math.floor(random() * 13)) as CardRank,
+      element: pick(ELEMENT_LIST),
+      treatment,
+      ...(pin && { pin }),
+    },
+    cost: 3 + (rare ? 1 : 0) + (pin ? 2 : 0),
+    purchased: false,
+  };
+}
+
 /** Two different reagents, weighted so the four Salts together appear about as often as one treatment. */
-export function stockApothecary(random = Math.random, count = APOTHECARY_OFFERS): ApothecaryOffer[] {
-  const pool = [...REAGENT_LIST];
+export function stockApothecary(unlocked: string[], random = Math.random, count = APOTHECARY_OFFERS): ApothecaryOffer[] {
+  const pool = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
   const picked: ReagentDef[] = [];
   while (picked.length < count && pool.length) {
     const total = pool.reduce((sum, r) => sum + r.weight, 0);

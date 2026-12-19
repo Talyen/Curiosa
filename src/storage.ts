@@ -61,6 +61,7 @@ export function loadRun(): RunState | null {
       // Saves from before the Apothecary have none of these.
       satchel: run.satchel ?? [],
       apothecary: run.apothecary ?? [],
+      specimen: run.specimen ?? null,
       discarded: run.discarded ?? 0,
       encounters,
       relics: run.relics.map(priced).filter((r): r is Relic => Boolean(r)),
