@@ -1567,6 +1567,7 @@ dialog.deck-cards-dialog {
 
 .p-card.is-deck-preview {
   width: 100%;
+  height: auto; /* keep 3:4, so illustrated ranks aren't cropped */
   max-width: 102px;
   margin: 0;
   transform: none;

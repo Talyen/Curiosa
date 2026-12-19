@@ -2,6 +2,7 @@ import { RELIC_POOL } from './game/data';
 import { DECK_BY_ID } from './game/decks';
 import { enemyArt } from './game/enemies';
 import { completeProfile, parseProfile, Profile, Unlock } from './game/progress';
+import type { ApothecaryOffer, ReagentId } from './game/reagents';
 import { ArcanaCard, CardSpec, DeckId, Enemy, HandKind, Relic } from './game/types';
 import type { ShrineOffer } from './components/ShopPanel';
 
@@ -64,6 +65,9 @@ export interface SavedRun {
   fightWeakness: boolean;
   /** Cards discarded this fight. Older saves have none. */
   discarded?: number;
+  /** Older saves have neither. */
+  satchel?: ReagentId[];
+  apothecary?: ApothecaryOffer[];
   unlocks: Unlock[];
 }
 
@@ -82,6 +86,8 @@ export function loadRun(): LoadedRun | null {
   try {
     const run = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as SavedRun | null;
     if (!run || run.version !== 1 || !(run.deck in DECK_BY_ID) || !run.encounters?.[run.encounterIndex]) return null;
+    // Runs saved before cards had lasting uids can't take deck changes; start fresh.
+    if (!run.template.every((c) => c.uid)) return null;
     const encounters = run.encounters.map((e) => ({ ...e, art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     return {

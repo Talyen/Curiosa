@@ -1,6 +1,6 @@
 # Curiosa
 
-A card game prototype set at an enchanted card table. Play poker hands from an elemental deck of Fire, Frost, Nature and Arcane cards to wear down each opponent. Collect Curios that change how hands score, and study Tomes to level up hands.
+A card game prototype set at an enchanted card table. Play poker hands from an elemental deck of Fire, Frost, Nature and Arcane cards to wear down each opponent. Collect Curios that change how hands score, study Tomes to level up hands, and use reagents to reshape the cards in your deck.
 
 Built with React, TypeScript and Vite.
 
@@ -19,7 +19,7 @@ Then open http://localhost:5173. `npm run build` type-checks and makes a product
 npm test
 ```
 
-The tests need Node 24, which runs the TypeScript game rules directly. They check the enemy roster and its artwork, the nine-fight run, traits, decks, Omens and unlocks.
+The tests need Node 24, which runs the TypeScript game rules directly. They check the enemy roster and its artwork, the nine-fight run, traits, decks, Omens, unlocks, card treatments and reagents.
 
 ```bash
 npm run balance
@@ -28,6 +28,8 @@ npm run balance
 The balance report plays a few hundred runs per deck and Omen with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
 
 To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without saving.
+
+To review card treatments and reagent effects, open http://localhost:5173/?specimens during development. It shows each one at rest and on a loop, with a quarter-speed switch.
 
 ```bash
 npm run audit:color
@@ -44,6 +46,7 @@ The color audit checks the token pairs in `src/index.css` for contrast and color
 - `scripts/`: the enemy test and the color audit
 - `Docs/InteractionDesign.md`: how the table should behave and what the player should and shouldn't be told
 - `Docs/RunStructure.md`: acts, enemy traits, decks, Omens and unlocks
+- `Docs/DeckShaping.md`: card treatments and reagents, what is built and what is proposed
 - `Docs/AlchemyEnemyImport.md`: where the enemies came from, their affinities and the fight tuning
 - `review/`: local playtest screenshots, ignored by git
 

@@ -5,14 +5,18 @@
 //   npm run balance -- --decks=iron --omens=0,3
 //
 // The bot plays the highest-damage hand, discards when a weak hand won't win in time, buys
-// the rarest Curio it can afford and studies Tomes for the hands it plays most. A careful player
-// does better, so read its win rate as a floor and compare rows, not absolute numbers.
+// the rarest Curio it can afford, studies Tomes for the hands it plays most, and spends spare gold on
+// reagents, which it uses as soon as it draws a fitting card. --reagents=off leaves the Apothecary
+// shut, to see what it adds. A careful player does better, so read its win rate as a floor and compare rows, not absolute numbers.
 
 import { pickRandomShopRelics, RELIC_POOL } from '../src/game/data.ts';
-import { buildFightDeck, createDeckTemplate, DECKS } from '../src/game/decks.ts';
+import { buildFightDeck, createDeckTemplate, DECKS, shuffle } from '../src/game/decks.ts';
 import { createEncounters } from '../src/game/enemies.ts';
 import { evaluatePokerScore, POKER_HAND_ORDER } from '../src/game/pokerEngine.ts';
 import { STARTING_CURIOS } from '../src/game/progress.ts';
+import {
+  applyReagent, canApply, crystalChanges, REAGENTS, reviseFight, SATCHEL_SIZE, stockApothecary,
+} from '../src/game/reagents.ts';
 import { fightRules, ROMAN, runRules } from '../src/game/rules.ts';
 import { damageDealt, mendingHeal, TRAITS } from '../src/game/traits.ts';
 
@@ -20,6 +24,8 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 const RUNS = Number(args.runs ?? 150);
 const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DECKS.map((d) => d.id);
 const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
+
+const APOTHECARY = args.reagents !== 'off';
 
 const RARITY = { common: 0, uncommon: 1, rare: 2 };
 const WEAK_HANDS = new Set(['high_card', 'pair', 'two_pair']);
@@ -42,9 +48,44 @@ function bestPlay(hand, ctx) {
   return best;
 }
 
+/** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
+function reagentTargets(run, reagent, hand, enemy) {
+  const usable = hand.filter((c) => canApply(reagent, c, run.deck));
+  const strong = [...usable].sort((a, b) => b.rank - a.rank);
+  switch (reagent.effect.kind) {
+    case 'burn':
+      return usable.filter((c) => !c.treatment && c.rank < 8).sort((a, b) => a.rank - b.rank);
+    case 'infuse': {
+      // Toward the element the deck already leans to, unless this enemy resists it.
+      const count = (el) => run.template.filter((c) => c.element === el).length;
+      const { element } = reagent.effect;
+      const leads = ['fire', 'frost', 'nature', 'arcane'].every((el) => count(el) <= count(element));
+      return element === enemy.weakness || (leads && element !== enemy.resistance) ? strong : [];
+    }
+    case 'treat':
+      return strong.filter((c) => !c.treatment || c.cracked);
+    default:
+      return strong;
+  }
+}
+
+function useReagents(run, hand, pile, enemy) {
+  for (const id of [...run.satchel]) {
+    const reagent = REAGENTS[id];
+    const targets = reagentTargets(run, reagent, hand, enemy).slice(0, reagent.targets);
+    if (!targets.length) continue;
+    const { template, changes } = applyReagent(run.template, reagent, targets.map((c) => c.uid), run.deck);
+    run.template = template;
+    run.satchel.splice(run.satchel.indexOf(id), 1);
+    run.used++;
+    ({ hand, deck: pile } = reviseFight({ hand, deck: pile }, changes));
+  }
+  return { hand, pile };
+}
+
 function playFight(run, enemy, trophies) {
   const limits = fightRules(enemy, run.deck, run.omen);
-  const pile = buildFightDeck(run.template, run.deck, enemy);
+  let pile = buildFightDeck(run.template, run.deck, enemy);
   const draw = (n) => {
     if (pile.length < n) pile.push(...buildFightDeck(run.template, run.deck, enemy));
     return pile.splice(0, n);
@@ -60,6 +101,7 @@ function playFight(run, enemy, trophies) {
       gold: run.gold, multScale: run.rules.multScale, bitterResistance: run.rules.bitterResistance,
       playsTotal: limits.plays, cardsDiscarded: discarded, trophies,
     });
+    ({ hand, pile } = useReagents(run, hand, pile, enemy));
     let best = bestPlay(hand, ctx());
     while (discards > 0 && WEAK_HANDS.has(best.score.patternKey) && best.score.finalDamage * plays < hp) {
       const scoring = new Set(best.score.scoringIds);
@@ -71,12 +113,18 @@ function playFight(run, enemy, trophies) {
       best = bestPlay(hand, ctx());
     }
     run.played[best.score.patternKey] = (run.played[best.score.patternKey] ?? 0) + 1;
+    run.gold += best.score.goldEarned;
     const dealt = damageDealt(enemy, best.score.finalDamage);
+    const kept = hand.filter((c) => !best.cards.includes(c));
+    const broken = crystalChanges(run.template, best.score.cardSteps.filter((s) => s.crystal)
+      .map((s) => ({ uid: best.cards.find((c) => c.id === s.id).uid, crystal: s.crystal })));
+    run.template = broken.template;
+    ({ hand, deck: pile } = reviseFight({ hand: kept, deck: pile }, broken.changes));
     if (dealt >= hp) return { won: true, playsLeft: plays - 1 };
     hp -= dealt;
     const scoringEls = best.cards.filter((c) => best.score.scoringIds.includes(c.id)).map((c) => c.element);
     hp = Math.min(enemy.maxHp, hp + mendingHeal(enemy, scoringEls));
-    hand = hand.filter((c) => !best.cards.includes(c)).concat(draw(best.cards.length));
+    hand = hand.concat(draw(limits.handSize - hand.length));
   }
   return { won: false, hpLeft: hp / enemy.maxHp };
 }
@@ -98,7 +146,16 @@ function shop(run, pool, tomes) {
     offers = pickRandomShopRelics(run.relics.map((r) => r.id), run.rules.curioOffers, pool).map(priced);
     buyCurios();
   }
-  if (!tomes) return;
+  if (tomes) studyTomes(run);
+  if (!APOTHECARY) return;
+  for (const offer of stockApothecary()) {
+    if (run.satchel.length >= SATCHEL_SIZE || run.gold < offer.cost) continue;
+    run.gold -= offer.cost;
+    run.satchel.push(offer.reagent);
+  }
+}
+
+function studyTomes(run) {
   const favorites = Object.entries(run.played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
   const kinds = POKER_HAND_ORDER.filter((k) => k !== 'high_card').sort(() => Math.random() - 0.5).slice(0, run.rules.tomeOffers);
   for (const kind of kinds) {
@@ -115,9 +172,11 @@ function playRun({ deck, omen, pool, tomes, traits }) {
     deck, omen, rules, gold: 4, played: {},
     template: createDeckTemplate(deck),
     relics: deck === 'reliquary'
-      ? [RELIC_POOL.filter((r) => r.rarity === 'common' && pool.includes(r.id))[0]].filter(Boolean)
+      ? shuffle(RELIC_POOL.filter((r) => r.rarity === 'common' && pool.includes(r.id))).slice(0, 1)
       : [],
     levels: {},
+    satchel: [],
+    used: 0,
   };
   const lineup = createEncounters(Math.random, { traits, omen });
   const traitLog = [];

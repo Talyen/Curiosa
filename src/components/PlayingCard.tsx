@@ -1,0 +1,154 @@
+import type { CSSProperties, Ref } from 'react';
+import { ELEMENTS } from '../game/data';
+import { getRankFull } from '../game/pokerEngine';
+import type { ReagentEffect } from '../game/reagents';
+import { treatmentLabel } from '../game/treatments';
+import type { ArcanaCard, CardSpec, CardStep } from '../game/types';
+import { CardFace, CardMarks } from './CardFace';
+import './marks.css';
+
+/** A reagent at work on a card. `before` is how the card looked when it was applied. */
+export interface CardFx {
+  kind: ReagentEffect['kind'];
+  before: CardSpec;
+}
+
+/** How long a reagent takes to act, before the speed setting. Matches marks.css. */
+export const FX_MS = 1000;
+
+const elementVars = (card: CardSpec) => {
+  const el = ELEMENTS[card.element];
+  return { '--el-color': el.color, '--el-ink': el.ink, '--el-bg': el.bg };
+};
+
+export function cardName(card: CardSpec): string {
+  const treatment = treatmentLabel(card);
+  return `${treatment ? `${treatment} ` : ''}${getRankFull(card.rank)} of ${ELEMENTS[card.element].name}`;
+}
+
+const particles = (className: string, count: number) =>
+  Array.from({ length: count }, (_, i) => (
+    <span key={i} className={className} style={{ '--i': i } as CSSProperties} />
+  ));
+
+function FxLayer({ fx }: { fx: CardFx }) {
+  const { kind, before } = fx;
+  return (
+    <span className={`card-fx is-${kind}`} aria-hidden="true">
+      {(kind === 'infuse' || kind === 'whet') && (
+        <span className="fx-before" style={elementVars(before) as CSSProperties}><CardFace card={before} /></span>
+      )}
+      {kind === 'infuse' && <span className="fx-dye" />}
+      {kind === 'whet' && particles('fx-spark', 9)}
+      {kind === 'burn' && <><span className="fx-char" />{particles('fx-cinder', 10)}</>}
+    </span>
+  );
+}
+
+interface PlayingCardProps {
+  card: ArcanaCard;
+  cardRef?: Ref<HTMLButtonElement>;
+  isSelected?: boolean;
+  isScoring?: boolean;
+  isPopping?: boolean;
+  isDimmed?: boolean;
+  isDiscarding?: boolean;
+  isRefused?: boolean;
+  isHiddenSlot?: boolean;
+  /** The reagent in hand can't change this card. */
+  isIneligible?: boolean;
+  fanAngle?: number;
+  fanLift?: number;
+  popTilt?: number;
+  staggerMs?: number;
+  /** What this card adds, shown while it pops. */
+  step?: CardStep | null;
+  /** Set once a Crystal has scored, until the play leaves the table. */
+  crystal?: CardStep['crystal'];
+  fx?: CardFx | null;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+export function PlayingCard({
+  card,
+  cardRef,
+  isSelected = false,
+  isScoring = false,
+  isPopping = false,
+  isDimmed = false,
+  isDiscarding = false,
+  isRefused = false,
+  isHiddenSlot = false,
+  isIneligible = false,
+  fanAngle = 0,
+  fanLift = 0,
+  popTilt = -4,
+  staggerMs = 0,
+  step = null,
+  crystal,
+  fx = null,
+  disabled = false,
+  onClick,
+}: PlayingCardProps) {
+  const badges = isPopping && step
+    ? [
+        { kind: 'power', text: `+${step.power}` },
+        ...(step.addMult ? [{ kind: 'mult', text: `+${step.addMult}` }] : []),
+        ...(step.xMult !== 1 ? [{ kind: 'mult', text: `×${step.xMult}` }] : []),
+        ...(step.gold ? [{ kind: 'gold', text: `+$${step.gold}` }] : []),
+      ]
+    : [];
+  const classes = [
+    'p-card',
+    isSelected && 'is-selected',
+    isScoring && 'is-scoring',
+    isPopping && 'is-popping',
+    isDimmed && 'is-dimmed',
+    isDiscarding && 'is-discarding',
+    isRefused && 'is-refused',
+    isHiddenSlot && 'is-hidden-slot',
+    isIneligible && 'is-ineligible',
+    card.rank >= 11 && 'is-face',
+    crystal === 'crack' && 'is-cracking',
+    crystal === 'shatter' && 'is-shattering',
+    fx && `has-fx fx-${fx.kind}`,
+  ].filter(Boolean).join(' ');
+
+  return (
+    <button
+      ref={cardRef}
+      data-card={card.id}
+      type="button"
+      className={classes}
+      style={
+        {
+          ...elementVars(card),
+          '--fan-rot': `${fanAngle}deg`,
+          '--fan-y': `${fanLift}px`,
+          '--pop-tilt': `${popTilt}deg`,
+          '--stagger': `${staggerMs}ms`,
+        } as CSSProperties
+      }
+      disabled={disabled}
+      aria-pressed={isSelected}
+      aria-label={[cardName(card), ...badges.map((b) => b.text)].join(', ')}
+      onClick={onClick}
+    >
+      {badges.length > 0 && (
+        <span className="card-pop-badges">
+          {badges.map((b) => <span key={b.kind} className={`card-pop-badge is-${b.kind}`}>{b.text}</span>)}
+        </span>
+      )}
+      {isPopping && step?.gold ? <span className="gild-coin" aria-hidden="true">$</span> : null}
+      {fx?.kind === 'copy' && (
+        <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
+      )}
+      <CardFace card={card} />
+      {fx?.kind === 'treat' && fx.before.treatment && (
+        <span className="fx-peel" aria-hidden="true"><CardMarks card={fx.before} /></span>
+      )}
+      {fx && <FxLayer fx={fx} />}
+    </button>
+  );
+}

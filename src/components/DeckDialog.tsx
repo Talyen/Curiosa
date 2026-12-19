@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { ArcanaCard } from '../game/types';
+import { treatmentLabel, treatmentRule } from '../game/treatments';
+import type { CardSpec } from '../game/types';
 import { CardFace } from './CardFace';
+import { cardName } from './PlayingCard';
+import { RichEffectText } from './RichEffectText';
 
 interface DeckDialogProps {
   open: boolean;
   onClose: () => void;
-  deck: ArcanaCard[];
+  deck: (CardSpec & { id?: string })[];
+  /** Between fights, the whole deck rather than what is left to draw. */
+  whole?: boolean;
 }
 
 const CARDS_PER_PAGE = 12;
 
-export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, whole = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(0);
 
@@ -30,6 +35,9 @@ export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
     safePage * CARDS_PER_PAGE,
     (safePage + 1) * CARDS_PER_PAGE
   );
+
+  // What the treatments on this page do, each explained once.
+  const legend = [...new Map(visibleCards.filter((c) => c.treatment).map((c) => [treatmentLabel(c)!, treatmentRule(c)]))];
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -83,7 +91,7 @@ export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
       <div className="guide-dialog-inner">
         <div className="guide-header">
           <h1 id="deck-dialog-title" className="guide-title">
-            Remaining Deck ({deck.length})
+            {whole ? 'Your Deck' : 'Remaining Deck'} ({deck.length})
           </h1>
           <form method="dialog">
             <button type="submit" className="icon-close-btn" aria-label="Close deck" autoFocus>
@@ -99,7 +107,9 @@ export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
               const isFace = card.rank >= 11;
               return (
                 <div
-                  key={card.id}
+                  key={card.id ?? card.uid}
+                  role="img"
+                  aria-label={cardName(card)}
                   className={`p-card is-deck-preview ${isFace ? 'is-face' : ''}`}
                   style={
                     {
@@ -114,6 +124,14 @@ export function DeckDialog({ open, onClose, deck }: DeckDialogProps) {
               );
             })}
           </div>
+
+          {legend.length > 0 && (
+            <dl className="deck-legend">
+              {legend.map(([name, rule]) => (
+                <div key={name}><dt>{name}</dt><dd><RichEffectText text={rule} /></dd></div>
+              ))}
+            </dl>
+          )}
 
           {totalPages > 1 && (
             <div className="deck-pagination">

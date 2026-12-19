@@ -1,10 +1,11 @@
 import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Backpack, Shapes } from 'lucide-react';
-import { ELEMENTS } from '../game/data';
-import { getRankFull } from '../game/pokerEngine';
-import { ArcanaCard, Enemy, Relic, ScoreBreakdown } from '../game/types';
-import { CardFace } from './CardFace';
+import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
+import { treatmentLabel, treatmentRule } from '../game/treatments';
+import { ArcanaCard, CardStep, DeckId, Enemy, Relic, ScoreBreakdown } from '../game/types';
+import { cardName, type CardFx, PlayingCard } from './PlayingCard';
+import { Satchel } from './Satchel';
 import { RelicIcon } from './RelicIcon';
 import { OwnedCurio } from './CurioArt';
 import { RichEffectText } from './RichEffectText';
@@ -38,8 +39,10 @@ export interface CastingState {
   playedCards: ArcanaCard[];
   origins: Record<string, CardOriginRect>;
   scoringIds: string[];
-  /** Power each scoring card adds, after the enemy's traits. */
-  cardPower: Record<string, number>;
+  /** What each scoring card adds, after the enemy's traits. */
+  steps: Record<string, CardStep>;
+  /** Crystals that have scored and now show it. */
+  brokenIds: string[];
   activeCardId: string | null;
   phase: 'enter' | 'scoring' | 'elemental' | 'strike' | 'sweep';
   burstDamage: number | null;
@@ -106,78 +109,15 @@ interface PokerTableProps {
   onPlayHand: (origins: Record<string, CardOriginRect>) => void;
   onDiscard: () => void;
   onSetSortMode: (mode: 'rank' | 'element') => void;
-}
-
-function PlayingCard({
-  card,
-  cardRef,
-  isSelected = false,
-  isScoring = false,
-  isPopping = false,
-  isDimmed = false,
-  isDiscarding = false,
-  isRefused = false,
-  isHiddenSlot = false,
-  fanAngle = 0,
-  fanLift = 0,
-  popTilt = -4,
-  staggerMs = 0,
-  popBadge = null,
-  disabled = false,
-  onClick,
-}: {
-  card: ArcanaCard;
-  cardRef?: (el: HTMLButtonElement | null) => void;
-  isSelected?: boolean;
-  isScoring?: boolean;
-  isPopping?: boolean;
-  isDimmed?: boolean;
-  isDiscarding?: boolean;
-  isRefused?: boolean;
-  isHiddenSlot?: boolean;
-  fanAngle?: number;
-  fanLift?: number;
-  popTilt?: number;
-  staggerMs?: number;
-  popBadge?: string | null;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  const el = ELEMENTS[card.element];
-  const fullRank = getRankFull(card.rank);
-  const isFace = card.rank >= 11;
-
-  return (
-    <button
-      ref={cardRef}
-      data-card={card.id}
-      type="button"
-      className={`p-card ${isSelected ? 'is-selected' : ''} ${
-        isScoring ? 'is-scoring' : ''
-      } ${isPopping ? 'is-popping' : ''} ${isDimmed ? 'is-dimmed' : ''} ${
-        isDiscarding ? 'is-discarding' : ''
-      } ${isRefused ? 'is-refused' : ''} ${isHiddenSlot ? 'is-hidden-slot' : ''} ${isFace ? 'is-face' : ''}`}
-      style={
-        {
-          '--el-color': el.color,
-          '--el-ink': el.ink,
-          '--el-bg': el.bg,
-          '--fan-rot': `${fanAngle}deg`,
-          '--fan-y': `${fanLift}px`,
-          '--pop-tilt': `${popTilt}deg`,
-          '--stagger': `${staggerMs}ms`,
-        } as React.CSSProperties
-      }
-      disabled={disabled}
-      aria-pressed={isSelected}
-      aria-label={`${fullRank} of ${el.name}${popBadge ? ', ' + popBadge : ''}`}
-      onClick={onClick}
-    >
-      {popBadge && <span className="card-pop-badge">{popBadge}</span>}
-
-      <CardFace card={card} />
-    </button>
-  );
+  deckId: DeckId;
+  satchel: ReagentId[];
+  /** The satchel slot being applied to the hand, if any. */
+  applying: number | null;
+  /** Cards a reagent is acting on, by id. */
+  cardFx: Record<string, CardFx> | null;
+  onPickReagent: (slot: number) => void;
+  onCancelReagent: () => void;
+  onApplyReagent: () => void;
 }
 
 function ActionCount({ remaining, total }: { remaining: number; total: number }) {
@@ -214,7 +154,15 @@ export function PokerTable({
   onPlayHand,
   onDiscard,
   onSetSortMode,
+  deckId,
+  satchel,
+  applying,
+  cardFx,
+  onPickReagent,
+  onCancelReagent,
+  onApplyReagent,
 }: PokerTableProps) {
+  const reagent = applying === null ? null : REAGENTS[satchel[applying]];
   const [handView, setHandView] = useState<'cards' | 'relics'>('cards');
   const nextView = handView === 'relics' ? 'rank'
     : sortMode === 'rank' ? 'element'
@@ -231,9 +179,12 @@ export function PokerTable({
   };
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
-  // A hand holds five cards at most. Shake the sixth instead of ignoring it.
+  // A hand holds five cards at most, and a reagent its own number. Shake one too many, or a
+  // card the reagent can't change, instead of ignoring it.
   const onToggleCard = (id: string) => {
-    if (!selectedIds.includes(id) && selectedIds.length >= 5) {
+    const card = hand.find((c) => c.id === id);
+    const ineligible = reagent && card && !canApply(reagent, card, deckId);
+    if (!selectedIds.includes(id) && (ineligible || selectedIds.length >= (reagent?.targets ?? 5))) {
       setRefusedId(null);
       window.clearTimeout(refuseTimer.current);
       requestAnimationFrame(() => setRefusedId(id));
@@ -242,7 +193,7 @@ export function PokerTable({
     }
     toggleCard(id);
   };
-  const isAnimating = casting !== null || discardingIds.length > 0;
+  const isAnimating = casting !== null || discardingIds.length > 0 || cardFx !== null;
   const sweep = useRef<{
     pointer: number;
     start: string;
@@ -258,6 +209,7 @@ export function PokerTable({
           document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') {
         if (handView === 'relics') setHandView('cards');
+        else if (reagent) onCancelReagent();
         else onClear();
       }
       if (handView === 'cards' && /^[1-8]$/.test(event.key)) {
@@ -267,7 +219,7 @@ export function PokerTable({
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [hand, handView, isAnimating, onClear, onToggleCard]);
+  }, [hand, handView, isAnimating, reagent, onClear, onCancelReagent, onToggleCard]);
   const rolledPower = useRollingValue(scoreDisplay?.power ?? 0, Math.round(240 * speedScale));
   const rolledMult = useRollingValue(scoreDisplay?.mult ?? 0, Math.round(240 * speedScale));
 
@@ -311,6 +263,14 @@ export function PokerTable({
   if (preview && !casting) {
     lastHandNameRef.current = preview.patternName;
   }
+
+  // Picking up a single treated card is how you read what it does.
+  const inspected = selectedIds.length === 1 ? hand.find((c) => c.id === selectedIds[0]) : undefined;
+
+  // A card holds one treatment. Say what a new one would cost before it is applied.
+  const replaced = reagent?.effect.kind === 'treat'
+    ? [...new Set(hand.filter((c) => selectedIds.includes(c.id)).flatMap((c) => treatmentLabel(c) ?? []))]
+    : [];
 
   // Live running damage total during calculation
   const showElement = casting?.phase === 'elemental' || casting?.phase === 'strike' || casting?.phase === 'sweep';
@@ -494,7 +454,7 @@ export function PokerTable({
                 {casting.playedCards.map((card, idx) => {
                   const isScoring = casting.scoringIds.includes(card.id);
                   const isPopping = casting.activeCardId === card.id;
-                  const power = casting.cardPower[card.id] ?? 0;
+                  const step = casting.steps[card.id];
                   const staggerMs = Math.round(idx * 45 * speedScale);
                   return (
                     <PlayingCard
@@ -509,7 +469,8 @@ export function PokerTable({
                       isDimmed={!isScoring && casting.phase !== 'enter'}
                       popTilt={idx % 2 === 0 ? -5 : 5}
                       staggerMs={staggerMs}
-                      popBadge={isPopping ? `+${power}` : null}
+                      step={step}
+                      crystal={casting.brokenIds.includes(card.id) ? step?.crystal : undefined}
                       disabled
                     />
                   );
@@ -563,14 +524,29 @@ export function PokerTable({
 
       {/* Bottom Hand / Relics Flip-Fan + Centered Action Dock */}
       <div className="hand-section">
+        {!casting && <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={(slot) => {
+          setHandView('cards');
+          onPickReagent(slot);
+        }} />}
         <div
           className={`hand-name-whisper ${
-            handView === 'cards' && preview && !casting ? 'is-visible' : ''
+            handView === 'cards' && (reagent || (preview && !casting)) ? 'is-visible' : ''
           }`}
+          role={reagent ? 'status' : undefined}
         >
-          {handView === 'cards' && preview && !casting
-            ? preview.patternName
-            : lastHandNameRef.current || '\u00A0'}
+          {reagent ? (
+            <>
+              {reagent.name}
+              <span className="whisper-note"><RichEffectText text={reagent.rule} />{replaced.length > 0 && ` Replaces ${replaced.join(' and ')}.`}</span>
+            </>
+          ) : handView === 'cards' && preview && !casting ? (
+            <>
+              {inspected?.treatment ? cardName(inspected) : preview.patternName}
+              {inspected?.treatment && (
+                <span className="whisper-note"><RichEffectText text={treatmentRule(inspected)} /></span>
+              )}
+            </>
+          ) : lastHandNameRef.current || '\u00A0'}
         </div>
 
         <div
@@ -579,7 +555,7 @@ export function PokerTable({
           }`}
         >
           {handView === 'cards' ? (
-            <div key="cards-fan" className="card-fan is-flip-in" role="group" aria-label="Your Hand"
+            <div key="cards-fan" className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''}`} role="group" aria-label="Your Hand"
               onPointerDown={event => {
                 if (isAnimating || !event.isPrimary || event.button !== 0) return;
                 const start = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
@@ -638,6 +614,8 @@ export function PokerTable({
                     isSelected={isSelected}
                     isDiscarding={isDiscarding}
                     isRefused={refusedId === card.id}
+                    isIneligible={Boolean(reagent && !canApply(reagent, card, deckId))}
+                    fx={cardFx?.[card.id]}
                     isHiddenSlot={isHiddenSlot}
                     fanAngle={fanAngle}
                     fanLift={fanLift}
@@ -761,35 +739,48 @@ export function PokerTable({
             </div>
           </div>
 
-          <div className="dock-buttons">
-            <div className="dock-action">
-              <button
-                type="button"
-                className="arcade-btn is-play"
-                aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
-                disabled={isAnimating || handView !== 'cards' || selectedIds.length === 0}
-                onClick={handlePlayClick}
-              >
-                Play
-              </button>
-              <ActionCount remaining={turnsLeft} total={playsTotal} />
+          {reagent ? (
+            <div className="dock-buttons">
+              <div className="dock-action">
+                <button type="button" className="arcade-btn is-play" disabled={selectedIds.length === 0} onClick={onApplyReagent}>
+                  {reagent.verb}
+                </button>
+              </div>
+              <div className="dock-action">
+                <button type="button" className="arcade-btn is-discard" onClick={onCancelReagent}>Cancel</button>
+              </div>
             </div>
+          ) : (
+            <div className="dock-buttons">
+              <div className="dock-action">
+                <button
+                  type="button"
+                  className="arcade-btn is-play"
+                  aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
+                  disabled={isAnimating || handView !== 'cards' || selectedIds.length === 0}
+                  onClick={handlePlayClick}
+                >
+                  Play
+                </button>
+                <ActionCount remaining={turnsLeft} total={playsTotal} />
+              </div>
 
-            <div className="dock-action">
-              <button
-                type="button"
-                className="arcade-btn is-discard"
-                aria-label={`Discard, ${discardsLeft} left`}
-                disabled={
-                  isAnimating || handView !== 'cards' || selectedIds.length === 0 || discardsLeft <= 0
-                }
-                onClick={onDiscard}
-              >
-                Discard
-              </button>
-              <ActionCount remaining={discardsLeft} total={discardsTotal} />
+              <div className="dock-action">
+                <button
+                  type="button"
+                  className="arcade-btn is-discard"
+                  aria-label={`Discard, ${discardsLeft} left`}
+                  disabled={
+                    isAnimating || handView !== 'cards' || selectedIds.length === 0 || discardsLeft <= 0
+                  }
+                  onClick={onDiscard}
+                >
+                  Discard
+                </button>
+                <ActionCount remaining={discardsLeft} total={discardsTotal} />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="dock-right" />
         </div>

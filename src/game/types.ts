@@ -11,10 +11,24 @@ export interface ElementMeta {
 
 export type CardRank = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 
-export interface ArcanaCard {
-  id: string;
+/** What a card is made of. A card has at most one. */
+export type Treatment = 'gilded' | 'etched' | 'runed' | 'crystal';
+
+/** A card of the run's deck. It keeps its uid, and any changes, until the run ends. */
+export interface CardSpec {
+  uid: string;
   rank: CardRank;
   element: ElementType;
+  treatment?: Treatment;
+  /** A Crystal card that has scored once. It shatters the next time. */
+  cracked?: boolean;
+  /** Its element was set by Salts, so the Nacre Deck leaves it alone. */
+  infused?: boolean;
+}
+
+/** One drawn copy of a deck card in a fight. `id` is unique to this draw. */
+export interface ArcanaCard extends CardSpec {
+  id: string;
 }
 
 export type HandKind =
@@ -42,11 +56,6 @@ export type TraitId =
   | 'fleeting';
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron';
-
-export interface CardSpec {
-  rank: CardRank;
-  element: ElementType;
-}
 
 export interface Enemy {
   id: string;
@@ -113,6 +122,18 @@ export interface RelicTriggerLog {
   xMult?: number;
 }
 
+/** What one scoring card adds, in the order cards score. */
+export interface CardStep {
+  id: string;
+  power: number;
+  addMult: number;
+  xMult: number;
+  gold: number;
+  treatment?: Treatment;
+  /** Crystal only: whether this score cracks it or shatters it. */
+  crystal?: 'crack' | 'shatter';
+}
+
 export interface ScoreBreakdown {
   patternKey: HandKind;
   patternName: string;
@@ -127,6 +148,10 @@ export interface ScoreBreakdown {
   hitResistance: boolean;
   finalDamage: number;
   scoringIds: string[];
+  cardSteps: CardStep[];
+  /** Mult after the cards score, before Curios. */
+  cardMult: number;
+  goldEarned: number;
   relicTriggers: RelicTriggerLog[];
 }
 

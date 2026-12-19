@@ -17,7 +17,7 @@ Before a run, the player chooses a **deck** and a **difficulty level**. The run 
   | Elite | 300 | $7 | 3 |
   | Boss | 600 | $10 | 2 |
 
-  Health is multiplied by 1, 2.6 and 6 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4.
+  Health is multiplied by 1, 2.8 and 7 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4.
 - **Bosses of acts 1 and 2 pay out** like other fights. The third boss ends the run.
 - **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
 
@@ -31,7 +31,7 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 | Mending | Heals 10% of its health when a card of its resistance scores. | Elite, boss |
 | Crowding | Hand size −1. | Elite, boss |
 | Relentless | One fewer discard. | Elite, boss |
-| Elusive | Half your cards of its weakness stay out of the deck this fight. | Elite, boss |
+| Elusive | Half your unchanged cards of its weakness stay out of the deck this fight. | Elite, boss |
 | Thick Hide | Cards in a High Card or Pair add no power. | Elite, boss |
 | Armored | No single hit removes more than 40% of its health. | Boss |
 | Fleeting | One fewer play. | Boss |
@@ -48,9 +48,9 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | --- | --- | --- | --- |
 | Vellum Deck | Plain cream vellum with a thin ink border | The standard 52 cards. No rule. | Available from the start |
 | Lodestone Deck | Dark iron-grey stone veined with a single element’s color | 20 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
-| Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio. The shop offers one fewer Curio. | Own 5 Curios at once |
+| Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio, but holds 4 instead of 5. The shop offers one fewer Curio. | Own 5 Curios at once |
 | Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
-| Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight. | Win a fight dealing only weakness hits |
+| Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight dealing only weakness hits |
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
 
 The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. Until the backs are painted, `src/components/menu.css` draws a placeholder for each material.
@@ -112,7 +112,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 ## Saved state
 
 - **Profile**, kept in local storage with a version number: unlocked Curios, decks and difficulty levels, progress toward each condition, and simple stats such as wins per deck.
-- **Run in progress**, saved at each settled moment so a refresh resumes the run. A play saves its outcome the moment it is committed, so refreshing while it scores can’t take it back. A run saved after a winning play resumes at that fight’s shop.
+- **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 
 A run that ends in defeat or is abandoned from Options returns to the deck table.
@@ -123,13 +123,16 @@ In development, open `http://localhost:5173/?unlock-all` to play with every deck
 
 ## Balance
 
-`npm run balance` plays a few hundred runs per row with a simple bot and reports the win rate, how close losing fights came, and where runs end, for a new player’s first run and for every deck at Omen 0 and V. It ends with how often enemies with each trait won. Pass `--runs=`, `--decks=` and `--omens=` to narrow it.
+`npm run balance` plays a few hundred runs per row with a simple bot and reports the win rate, how close losing fights came, and where runs end, for a new player’s first run and for every deck at Omen 0 and V. It ends with how often enemies with each trait won. Pass `--runs=`, `--decks=` and `--omens=` to narrow it, or `--reagents=off` to see what the Apothecary adds.
 
-The bot plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford and studies Tomes for its favorite hands. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
+The bot plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford, studies Tomes for its favorite hands and spends what is left on reagents. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
 
-Tuning on December 17, 2026 used 400 runs per row. With everything unlocked and no Omen, every deck won 27–37% of bot runs and Vellum 31%. Each Omen lowered Vellum’s rate, to 7% at Omen V. Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
+Tuning on December 18, 2026 used 1,000 runs per row, with reagents. With everything unlocked and no Omen, every deck won 32–41% of bot runs and Vellum 38%. Omens lowered Vellum’s rate to 36, 35, 24, 14 and 8%. Without reagents Vellum won 28%. A new player’s first run won 37% with reagents and 11% without. Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
+
+Earlier reports understated the Reliquary Deck, because the bot always started with the same Curio instead of a random one. Holding 4 Curios is what brings it level.
 
 ## Next
 
 - Playtest with people: the bot can’t judge whether fights feel fair or whether traits read clearly.
-- Paint the six deck backs, the 41 cards and 15 Curios still without art.
+- Paint the six deck backs and the reagents.
+- The second slice of [deck shaping](DeckShaping.md).

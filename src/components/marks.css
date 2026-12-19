@@ -1,0 +1,353 @@
+/* Card treatments, how they act, and what reagents do to a card.
+   Colors here are materials (gold leaf, glass, ink), so they stay literal.
+   Review them all at /?specimens during development. */
+
+.card-mark, .card-fx, .fx-before, .fx-peel, .card-ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-radius);
+  pointer-events: none;
+}
+.p-card.is-popping, .p-card.is-shattering, .p-card.has-fx { overflow: visible }
+.p-card.has-fx { z-index: 22 }
+
+/* ---- Gilded: leaf pressed around the edge, worn through in places ---- */
+.card-mark.is-gilded {
+  --leaf: linear-gradient(128deg, #8f6012, #f9dc7c 16%, #c98f22 30%, #fff0b4 46%, #b97c17 61%, #f3c94f 78%, #8f6012);
+  background: var(--leaf);
+  /* Keep only a frame of the leaf. */
+  padding: 4.5%;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 1px #5d3c05);
+}
+.gild-flecks {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 5px 2px at 3% 38%, #5d3c05 60%, transparent),
+    radial-gradient(ellipse 2px 6px at 97% 24%, #5d3c05 60%, transparent),
+    radial-gradient(ellipse 7px 2px at 64% 98%, #5d3c05 60%, transparent),
+    radial-gradient(ellipse 2px 4px at 98% 71%, #5d3c05 60%, transparent),
+    radial-gradient(ellipse 5px 2px at 43% 2%, #5d3c05 60%, transparent);
+  opacity: 0.55;
+}
+
+/* ---- Etched: the picture becomes an engraved steel plate; the index keeps its color ---- */
+/* The mask sits on each layer, not the mark: masking the mark would cut it off from the picture it blends with. */
+.card-mark.is-etched::before, .card-mark.is-etched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  mask: radial-gradient(ellipse 33% 34% at 0 0, transparent 82%, #000 100%);
+}
+.card-mark.is-etched::before { background: #8795a0; mix-blend-mode: color }
+.card-mark.is-etched::after {
+  background:
+    repeating-linear-gradient(45deg, rgba(16, 25, 36, 0.5) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgba(16, 25, 36, 0.28) 0 1px, transparent 1px 5px);
+  box-shadow: inset 0 0 0 2px #4b5964, inset 0 0 0 4px rgba(226, 235, 241, 0.75);
+}
+
+/* ---- Runed: a dark margin, inked with runes ---- */
+.card-mark.is-runed {
+  inset: 0 0 0 auto;
+  width: 21%;
+  display: grid;
+  align-content: space-evenly;
+  justify-items: center;
+  border-radius: 0 var(--card-radius) var(--card-radius) 0;
+  background: linear-gradient(90deg, rgba(30, 13, 17, 0.8), rgba(30, 13, 17, 0.96));
+  box-shadow: -1px 0 0 #b3283a;
+}
+.rune { width: 52%; overflow: visible }
+.rune path { fill: none; stroke: #e2586a; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+
+/* ---- Crystal: cut glass, with a crack once it has scored ---- */
+.card-mark.is-crystal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(118deg, transparent 22%, rgba(255, 255, 255, 0.62) 22.5% 31%, transparent 31.5% 36%, rgba(255, 255, 255, 0.34) 36.5% 40%, transparent 40.5%),
+    linear-gradient(62deg, rgba(120, 222, 244, 0.5), transparent 32% 66%, rgba(176, 240, 255, 0.5));
+  box-shadow:
+    inset 0 0 0 2px rgba(240, 253, 255, 0.95),
+    inset 0 0 0 5px rgba(112, 205, 228, 0.6),
+    inset 0 0 16px 4px rgba(196, 246, 255, 0.75);
+}
+.crystal-crack { position: absolute; inset: 0; width: 100%; height: 100% }
+.crystal-crack path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linejoin: bevel;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 0 1px #0b3240) drop-shadow(1px 1px 0 #0b3240);
+}
+.card-mark.is-cracked .crystal-crack path { stroke-dashoffset: 0; opacity: 1 }
+.crystal-shard {
+  position: absolute;
+  width: 46%;
+  height: 36%;
+  left: calc(6% + 44% * mod(var(--i), 2));
+  top: calc(4% + 30% * round(down, var(--i) / 2, 1));
+  background: linear-gradient(130deg, #fff, #8fe0f2 55%, #e4fbff);
+  opacity: 0;
+}
+
+/* ==== Scoring: each material does its job ==== */
+
+/* The power lines fill with light. */
+.p-card.is-popping .card-mark.is-etched::after {
+  animation: etchLight calc(310ms * var(--game-speed, 1)) var(--ease-out) both;
+}
+@keyframes etchLight {
+  35%, 70% {
+    background-color: rgb(43 130 246 / 0.4);
+    box-shadow: inset 0 0 0 3px var(--chip-text), 0 0 22px 5px var(--blue-chip);
+    filter: brightness(1.7);
+  }
+}
+
+/* The runes catch, one after another. */
+.p-card.is-popping .rune path {
+  animation: runeIgnite calc(200ms * var(--game-speed, 1)) calc(var(--i, 0) * 28ms * var(--game-speed, 1)) var(--ease-out) both;
+}
+@keyframes runeIgnite {
+  40%, 100% { stroke: #fff0ea; filter: drop-shadow(0 0 3px var(--red-mult)) drop-shadow(0 0 7px var(--red-mult)) }
+}
+
+/* A coin lifts off and arcs away. */
+.gild-coin {
+  position: absolute;
+  z-index: 31;
+  left: calc(50% - 15px);
+  top: -4px;
+  width: 30px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #704a08;
+  font: var(--weight-heavy) var(--text-base)/1 var(--font-num);
+  background: radial-gradient(circle at 35% 30%, #fff3c0, #f5b841 55%, #a87a1f);
+  box-shadow: 0 0 0 2px #a87a1f, 0 5px 12px rgb(0 0 0 / 0.4);
+  opacity: 0;
+  animation: coinArc calc(300ms * var(--game-speed, 1)) cubic-bezier(0.2, 0.7, 0.5, 1) both;
+}
+@keyframes coinArc {
+  0% { opacity: 0; translate: 0 26px; scale: 0.5 1 }
+  25% { opacity: 1; scale: 0.2 1 }
+  50% { translate: 10px -40px; scale: 1 1 }
+  75% { opacity: 1; scale: 0.2 1 }
+  100% { opacity: 0; translate: 34px -24px; scale: 1 1 }
+}
+
+/* A ring through the glass, then the crack runs across it… */
+.p-card.is-cracking .card-mark.is-crystal::before,
+.p-card.is-shattering .card-mark.is-crystal::before {
+  animation: crystalRing calc(310ms * var(--game-speed, 1)) var(--ease-out);
+}
+@keyframes crystalRing {
+  30% { filter: brightness(1.5); box-shadow: inset 0 0 26px 10px #fff, 0 0 0 7px rgba(196, 246, 255, 0.55), 0 0 30px 9px #9fe3f0 }
+}
+.p-card.is-cracking .crystal-crack path {
+  animation: crackRun calc(230ms * var(--game-speed, 1)) calc(80ms * var(--game-speed, 1)) var(--ease-out) both;
+}
+@keyframes crackRun { from { stroke-dashoffset: 1; opacity: 1 } to { stroke-dashoffset: 0; opacity: 1 } }
+
+/* …or it bursts. The badges stay long enough to read. */
+.p-card.is-scoring.is-shattering:not(.is-popping) { background: none; box-shadow: none }
+.p-card.is-shattering:not(.is-popping) > :is(.card-illustration, .p-card-inner),
+.p-card.is-shattering:not(.is-popping) .card-mark.is-crystal::before,
+.p-card.is-shattering:not(.is-popping) .crystal-crack { display: none }
+.p-card.is-shattering:not(.is-popping) .crystal-shard {
+  animation: shardFly calc(520ms * var(--game-speed, 1)) cubic-bezier(0.15, 0.7, 0.4, 1) both;
+}
+@keyframes shardFly {
+  from { opacity: 1 }
+  60% { opacity: 0.9 }
+  to { opacity: 0; translate: calc(var(--dx) * 1.5) calc(var(--dy) * 1.5 + 20px); rotate: var(--dr) }
+}
+
+.card-pop-badges {
+  position: absolute;
+  z-index: 30;
+  top: 7%;
+  right: 8%;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  pointer-events: none;
+}
+.card-pop-badges .card-pop-badge { position: static }
+.card-pop-badge.is-mult { background: color-mix(in srgb, var(--red-mult) 76%, var(--hud-inset)) }
+.card-pop-badge.is-gold { background: var(--cta); color: var(--cta-ink) }
+
+/* ==== Reagents: each acts on the card in front of you, in about a second ==== */
+.card-fx { --fx: calc(1000ms * var(--game-speed, 1)); z-index: 3 }
+.fx-before, .card-fx.is-infuse { overflow: hidden }
+
+/* Salts: dye soaks in from one edge and the old picture goes under it. */
+.card-fx.is-infuse .fx-before { animation: dyeWipe var(--fx) cubic-bezier(0.5, 0, 0.3, 1) both }
+@keyframes dyeWipe { from { clip-path: inset(0 0 0 0) } 80%, to { clip-path: inset(0 0 0 100%) } }
+.fx-dye {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--el-color) 45% 55%, transparent);
+  animation: dyeFront var(--fx) cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes dyeFront {
+  from { translate: -60% 0; opacity: 1 }
+  80% { translate: 55% 0; opacity: 1 }
+  to { translate: 60% 0; opacity: 0 }
+}
+
+/* Whetstone: the index is ground away in sparks, then recut. */
+.card-fx.is-whet .fx-before { animation: whetGrind var(--fx) both }
+@keyframes whetGrind {
+  0% { opacity: 1; filter: none }
+  45% { opacity: 1; filter: brightness(1.15) }
+  60%, to { opacity: 0; filter: brightness(1.9) }
+}
+.p-card.fx-whet { animation: whetShake calc(600ms * var(--game-speed, 1)) linear }
+@keyframes whetShake {
+  0%, 100% { translate: 0 }
+  15%, 45%, 75% { translate: -3px 1px }
+  30%, 60%, 90% { translate: 3px -1px }
+}
+.fx-spark {
+  position: absolute;
+  left: 13%;
+  top: 11%;
+  width: 14px;
+  height: 3px;
+  box-shadow: 0 0 6px #ff9d3c;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ff9d3c, #fff6cf);
+  rotate: calc(var(--i) * 31deg - 150deg);
+  opacity: 0;
+  animation: sparkFly calc(260ms * var(--game-speed, 1)) calc(mod(var(--i), 3) * 80ms * var(--game-speed, 1)) var(--ease-out) 3 both;
+}
+@keyframes sparkFly {
+  0% { opacity: 1; transform: translateX(4px) scaleX(0.4) }
+  75% { opacity: 1 }
+  100% { opacity: 0; transform: translateX(48px) scaleX(1.2) }
+}
+
+/* Brimstone: the card chars from the bottom and crumbles into cinders. */
+.p-card.fx-burn { background: none; box-shadow: none }
+.p-card.fx-burn > :is(.card-illustration, .p-card-inner, .card-mark) {
+  animation: burnAway calc(1000ms * var(--game-speed, 1)) cubic-bezier(0.4, 0, 0.7, 1) both;
+  mask: linear-gradient(to top, transparent 0 48%, #000 55%) 0 0 / 100% 200% no-repeat;
+}
+@keyframes burnAway {
+  0% { mask-position: 0 0; filter: none }
+  35% { filter: sepia(0.8) brightness(0.75) }
+  100% { mask-position: 0 100%; filter: sepia(1) brightness(0.15) }
+}
+/* The burning edge travels with the mask. */
+.fx-char {
+  position: absolute;
+  inset-inline: 2%;
+  bottom: -6%;
+  height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fff0b0, #ff9a2e 35%, rgb(226 72 22 / 0.75) 55%, transparent 72%);
+  animation: charRise calc(1000ms * var(--game-speed, 1)) cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+@keyframes charRise {
+  0% { bottom: -10%; opacity: 0 }
+  12%, 80% { opacity: 1 }
+  100% { bottom: 96%; opacity: 0 }
+}
+.fx-cinder {
+  position: absolute;
+  left: calc(6% + var(--i) * 9%);
+  bottom: calc(4% + mod(var(--i) * 37, 10) * 8%);
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 1px;
+  background: #ff8a2a;
+  box-shadow: 0 0 7px #ff6a14;
+  opacity: 0;
+  animation: cinderRise calc(620ms * var(--game-speed, 1)) calc((120ms + var(--i) * 45ms) * var(--game-speed, 1)) ease-out both;
+}
+@keyframes cinderRise {
+  0% { opacity: 1; translate: 0 0 }
+  100% { opacity: 0; translate: calc((mod(var(--i), 3) - 1) * 18px) -70px; rotate: 160deg }
+}
+
+/* Quicksilver: the card beads, and its double slides out and away to the deck. */
+.card-ghost {
+  z-index: 2;
+  overflow: hidden;
+  background: var(--card-paper-face);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.5);
+  animation: quickSplit calc(1000ms * var(--game-speed, 1)) var(--ease-out) both;
+}
+@keyframes quickSplit {
+  0% { translate: 0 0; filter: grayscale(1) brightness(1.7) }
+  30% { translate: 0 0; filter: grayscale(1) brightness(1.7) }
+  62% { translate: 58% -34%; rotate: 7deg; filter: none; opacity: 1 }
+  78% { translate: 58% -34%; rotate: 7deg; opacity: 1 }
+  100% { translate: 210% 60%; rotate: 24deg; scale: 0.8; opacity: 0 }
+}
+.card-fx.is-copy {
+  background: linear-gradient(115deg, transparent 30%, #fff 45%, #aebac4 52%, transparent 66%) 120% 0 / 300% 100% no-repeat;
+  animation: quickSheen calc(480ms * var(--game-speed, 1)) ease-in both;
+}
+@keyframes quickSheen { from { background-position-x: 120% } to { background-position-x: -60% } }
+
+/* Treatments: the old material flakes off, the new one goes on in its own way. */
+.fx-peel { z-index: 2; animation: peelOff calc(420ms * var(--game-speed, 1)) ease-in both }
+@keyframes peelOff { to { opacity: 0; translate: 10px 26px; rotate: 8deg; filter: brightness(0.6) } }
+
+.p-card.fx-treat > .card-mark {
+  animation: calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) var(--ease-out) both;
+}
+.p-card.fx-treat > .card-mark.is-gilded { animation-name: leafPress }
+@keyframes leafPress {
+  0% { opacity: 0; scale: 1.35; filter: brightness(1.8) }
+  45% { opacity: 1; scale: 0.97; filter: brightness(1.9) }
+  100% { scale: 1; filter: brightness(1) }
+}
+.p-card.fx-treat > .card-mark.is-etched { animation: none }
+.p-card.fx-treat > .card-mark.is-etched::before, .p-card.fx-treat > .card-mark.is-etched::after {
+  animation: acidRun calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) var(--ease-out) both;
+}
+.p-card.fx-treat > .card-mark.is-crystal { animation-name: glassPour }
+@keyframes acidRun {
+  from { clip-path: inset(0 0 100% 0); background-color: #8fd14f }
+  60% { background-color: #8fd14f99 }
+  to { clip-path: inset(0) }
+}
+@keyframes glassPour {
+  from { clip-path: inset(0 0 100% 0); filter: sepia(1) saturate(6) hue-rotate(-25deg) brightness(1.4) }
+  55% { clip-path: inset(0); filter: sepia(0.9) saturate(5) hue-rotate(-25deg) brightness(1.3) }
+  to { clip-path: inset(0); filter: none }
+}
+.p-card.fx-treat > .card-mark.is-runed { animation-name: inkMargin }
+@keyframes inkMargin { from { clip-path: inset(0 0 100% 0) } 50%, to { clip-path: inset(0) } }
+.p-card.fx-treat > .card-mark .rune path {
+  stroke-dasharray: 30;
+  animation: runeWrite calc(260ms * var(--game-speed, 1)) calc((260ms + var(--i, 0) * 85ms) * var(--game-speed, 1)) linear both;
+}
+@keyframes runeWrite { from { stroke-dashoffset: 30; stroke: #ff9aa6 } to { stroke-dashoffset: 0 } }
+
+/* In the deck view, what the treatments on show do. */
+.deck-legend { margin: 0.9rem 0 0; display: grid; gap: 0.3rem; font-size: var(--text-sm); color: var(--text-light) }
+.deck-legend > div { display: flex; gap: 0.6rem }
+/* Role: name */
+.deck-legend dt { font-family: var(--font-display); font-weight: var(--weight-semibold); min-width: 7.5em }
+.deck-legend dd { margin: 0 }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Results appear at once: no flying pieces, and nothing waits on a delay. */
+  .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }
+}

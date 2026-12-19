@@ -41,7 +41,7 @@ test('fight and run rules combine deck, traits and Omens', () => {
   const boss = enemy({ tier: 'boss', isBoss: true, traits: ['fleeting'] });
   assert.deepEqual(fightRules(boss, 'iron', 3), { plays: 2, discards: 1, handSize: 8 });
   assert.equal(fightRules(enemy({ traits: ['crowding', 'relentless'] }), 'vellum', 0).handSize, 7);
-  assert.equal(runRules('reliquary', 0).curioOffers, 2);
+  assert.deepEqual([runRules('reliquary', 0).curioOffers, runRules('reliquary', 0).maxCurios], [2, 4]);
   assert.deepEqual([runRules('vellum', 2).tomeCost, runRules('vellum', 2).rerollCost, runRules('vellum', 2).priceBump], [5, 3, 0]);
   const marginalia = runRules('marginalia', 0);
   assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 3, 1]);

@@ -28,7 +28,7 @@ export const DECKS: DeckDef[] = [
     id: 'reliquary',
     name: 'Reliquary Deck',
     back: 'Carved wood with a small glass window',
-    rule: 'Starts with a random common Curio and one extra Curio slot. The shop offers one fewer Curio.',
+    rule: 'Starts with a random common Curio, but holds 4 instead of 5. The shop offers one fewer Curio.',
   },
   {
     id: 'marginalia',
@@ -63,8 +63,18 @@ export function shuffle<T>(items: T[], random = Math.random): T[] {
   return arr;
 }
 
-function standardCards(elements: ElementType[] = ELEMENT_LIST): CardSpec[] {
+type Face = Omit<CardSpec, 'uid'>;
+
+function standardCards(elements: ElementType[] = ELEMENT_LIST): Face[] {
   return elements.flatMap((element) => RANKS.map((rank) => ({ rank, element })));
+}
+
+const withUids = (cards: Face[]): CardSpec[] => cards.map((c, i) => ({ ...c, uid: `c${i}` }));
+
+/** A uid no card in the deck has used. */
+export function nextUid(template: CardSpec[]): string {
+  const used = template.map((c) => Number(c.uid.slice(1))).filter(Number.isFinite);
+  return `c${used.length ? Math.max(...used) + 1 : 0}`;
 }
 
 export function randomElement(random = Math.random): ElementType {
@@ -76,11 +86,16 @@ export function randomElement(random = Math.random): ElementType {
  * The Lodestone Deck takes its element from the deck table, where the player saw it.
  */
 export function createDeckTemplate(deck: DeckId, random = Math.random, attunement?: ElementType): CardSpec[] {
-  if (deck !== 'lodestone') return standardCards();
+  if (deck !== 'lodestone') return withUids(standardCards());
   const attuned = attunement ?? randomElement(random);
   const extra = shuffle(standardCards([attuned]), random).slice(0, 7);
   const others = shuffle(standardCards(ELEMENT_LIST.filter((e) => e !== attuned)), random).slice(0, 32);
-  return [...standardCards([attuned]), ...extra, ...others];
+  return withUids([...standardCards([attuned]), ...extra, ...others]);
+}
+
+/** A fresh draw of a deck card, with an id unique to this fight. */
+export function drawnCopy(card: CardSpec, random = Math.random): ArcanaCard {
+  return { ...card, id: `${card.uid}-${random().toString(36).slice(2, 8)}` };
 }
 
 /** A shuffled deck for one fight, after the deck's rule and the enemy's traits. */
@@ -91,17 +106,18 @@ export function buildFightDeck(
   random = Math.random
 ): ArcanaCard[] {
   let cards = template.map((card) =>
-    deck === 'nacre'
+    deck === 'nacre' && !card.infused
       ? { ...card, element: ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)] }
       : card
   );
   if (hasTrait(enemy, 'elusive')) {
-    const weak = shuffle(cards.filter((c) => c.element === enemy.weakness), random);
+    // Changed cards are the player's investment; a coin flip doesn't take them.
+    const weak = shuffle(cards.filter((c) => c.element === enemy.weakness && !c.treatment && !c.infused), random);
     const removed = new Set(weak.slice(0, Math.floor(weak.length / 2)));
     cards = cards.filter((c) => !removed.has(c));
   }
   return shuffle(
-    cards.map((c, i) => ({ ...c, id: `${c.element}-${c.rank}-${i}-${random().toString(36).slice(2, 7)}` })),
+    cards.map((c) => drawnCopy(c, random)),
     random
   );
 }

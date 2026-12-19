@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import '@fontsource-variable/fraunces/opsz.css';
@@ -14,8 +14,13 @@ document.addEventListener('pointerdown', () => {
   delete document.documentElement.dataset.keyboard;
 }, true);
 
+// In development, /?specimens shows every card treatment and reagent effect for review.
+const Specimens = import.meta.env.DEV && new URLSearchParams(location.search).has('specimens')
+  ? lazy(() => import('./components/SpecimenSheet').then((m) => ({ default: m.SpecimenSheet })))
+  : null;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {Specimens ? <Suspense><Specimens /></Suspense> : <App />}
   </StrictMode>
 );

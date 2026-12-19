@@ -5,12 +5,27 @@ import { RelicIcon } from './RelicIcon';
 // Stable game IDs predate several of the Curios' current names.
 const portraits: Partial<Record<string, string>> = {
   'ember-signet': new URL('../assets/curios/pyre-heart.webp', import.meta.url).href,
+  'glacial-prism': new URL('../assets/curios/frostbite-prism.webp', import.meta.url).href,
   'thornwood-idol': new URL('../assets/curios/overgrowth-idol.webp', import.meta.url).href,
   'astral-astrolabe': new URL('../assets/curios/astral-astrolabe.webp', import.meta.url).href,
   'dragonscale-brooch': new URL('../assets/curios/archmages-signet.webp', import.meta.url).href,
+  'sovereign-crown': new URL('../assets/curios/royal-decree.webp', import.meta.url).href,
+  'twin-fang-dagger': new URL('../assets/curios/twin-fang.webp', import.meta.url).href,
   'runic-compass': new URL('../assets/curios/wayfarer-compass.webp', import.meta.url).href,
   'elemental-chalice': new URL('../assets/curios/elemental-chalice.webp', import.meta.url).href,
+  'prismatic-lens': new URL('../assets/curios/prismatic-lens.webp', import.meta.url).href,
+  'alchemist-flask': new URL('../assets/curios/hoarders-satchel.webp', import.meta.url).href,
+  'empty-quiver': new URL('../assets/curios/empty-quiver.webp', import.meta.url).href,
   'obsidian-hourglass': new URL('../assets/curios/hourglass.webp', import.meta.url).href,
+  'gilded-coinpurse': new URL('../assets/curios/gilded-purse.webp', import.meta.url).href,
+  'bloodstone-ring': new URL('../assets/curios/bane-signet.webp', import.meta.url).href,
+  'lone-wolf': new URL('../assets/curios/lone-wolf.webp', import.meta.url).href,
+  'ward-breaker': new URL('../assets/curios/ward-breaker.webp', import.meta.url).href,
+  'hunters-ledger': new URL('../assets/curios/hunters-ledger.webp', import.meta.url).href,
+  'winnowing-fan': new URL('../assets/curios/winnowing-fan.webp', import.meta.url).href,
+  'sundial': new URL('../assets/curios/sundial.webp', import.meta.url).href,
+  'mimics-tooth': new URL('../assets/curios/mimics-tooth.webp', import.meta.url).href,
+  'collectors-loupe': new URL('../assets/curios/collectors-loupe.webp', import.meta.url).href,
 };
 
 export function OwnedCurio({ relic }: { relic: Relic }) {

@@ -24,9 +24,14 @@ import {
   POKER_HAND_ORDER,
   shuffleCards,
 } from './game/pokerEngine';
+import {
+  applyReagent, type ApothecaryOffer, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
+  reviseFight, SATCHEL_SIZE, stockApothecary,
+} from './game/reagents';
+import { type CardFx, FX_MS } from './components/PlayingCard';
 import { applyEvent, ProgressEvent, Unlock } from './game/progress';
 import { ACT_NAMES, fightRules, ROMAN, runRules } from './game/rules';
-import { damageDealt, mendingHeal, scoringCardPower } from './game/traits';
+import { damageDealt, mendingHeal } from './game/traits';
 import { ArcanaCard, CardSpec, DeckId, ElementType, Enemy, HandKind, Relic, RunPhase } from './game/types';
 import { clearRun, LoadedRun, loadProfile, loadRun, RunStats, saveProfile, saveRun } from './storage';
 
@@ -58,6 +63,10 @@ function getStarterRelics(deck: DeckId, unlocked: string[]): Relic[] {
   const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && unlocked.includes(r.id));
   return commons.length ? [commons[Math.floor(Math.random() * commons.length)]] : [];
 }
+
+/** How many cards deck changes add or remove. */
+const sizeChange = (changes: DeckChange[]) =>
+  changes.reduce((n, c) => n + (c.kind === 'add' ? 1 : c.kind === 'remove' ? -1 : 0), 0);
 
 const NO_RUN_STATS: RunStats = { tomes: 0, straights: 0 };
 
@@ -119,6 +128,10 @@ export function App() {
   // Shop state
   const [shopRelics, setShopRelics] = useState<(Relic | null)[]>(boot?.shopRelics ?? []);
   const [shrineOffers, setShrineOffers] = useState<ShrineOffer[]>(boot?.shrineOffers ?? []);
+  const [apothecary, setApothecary] = useState<ApothecaryOffer[]>(boot?.apothecary ?? []);
+  const [satchel, setSatchel] = useState<ReagentId[]>(boot?.satchel ?? []);
+  const [applying, setApplying] = useState<number | null>(null);
+  const [cardFx, setCardFx] = useState<Record<string, CardFx> | null>(null);
   const [rerollCost, setRerollCost] = useState(boot?.rerollCost ?? 2);
 
   // Hand & deck state
@@ -172,12 +185,13 @@ export function App() {
     version: 1, phase: phase === 'shop' ? 'shop' : 'playing', deck: deckId, omen, template, encounters,
     encounterIndex, enemyHp, turnsLeft, discardsLeft, gold, relics, pokerLevels, hand, drawPile: deck,
     deckSize, shopRelics, shrineOffers, rerollCost, runStats, fightWeakness, discarded, unlocks: runUnlocks,
+    satchel, apothecary,
   });
 
-  // Keep the run at its last settled moment, so a refresh resumes it. A play saves its own
-  // outcome when it is committed, so refreshing while it scores can't take it back.
+  // Keep the run at its last settled moment, so a refresh resumes it. Plays and reagents save
+  // their own outcome when committed, so refreshing while they animate can't take them back.
   useEffect(() => {
-    if ((phase !== 'playing' && phase !== 'shop') || casting || discardingIds.length || vanquished) return;
+    if ((phase !== 'playing' && phase !== 'shop') || casting || cardFx || discardingIds.length || vanquished) return;
     saveRun(snapshot());
   });
 
@@ -195,6 +209,7 @@ export function App() {
       }))
     );
     setShrineOffers(unlocked.mechanics.includes('tomes') ? createShrineOffers(rules.tomeCost, rules.tomeOffers) : []);
+    setApothecary(stockApothecary());
     setRerollCost(rules.rerollCost);
     setPhase('shop');
     record({ type: 'holdings', curios: relics.length, gold: nextGold, tomes: runStats.tomes });
@@ -220,6 +235,8 @@ export function App() {
     setRelicFlare(null);
     setAnimScore(null);
     setHeal(null);
+    setCardFx(null);
+    setApplying(null);
 
     const lineup = run?.lineup ?? encounters;
     const nextEnemy = lineup[targetIdx];
@@ -260,6 +277,8 @@ export function App() {
     setRelics(getStarterRelics(nextDeck, p.curios));
     setGold(4);
     setPokerLevels({});
+    setSatchel([]);
+    setApothecary([]);
     setRunStats(NO_RUN_STATS);
     setRunUnlocks([]);
     setBounty(null);
@@ -273,6 +292,8 @@ export function App() {
     setCasting(null);
     setAnimScore(null);
     setRelicFlare(null);
+    setCardFx(null);
+    setApplying(null);
     setPhase('menu');
   };
 
@@ -299,11 +320,11 @@ export function App() {
     });
   }, [phase, selectedCards, relics, pokerLevels, enemy, discardsLeft, turnsLeft, gold, rules.multScale, rules.bitterResistance, fight.plays, discarded, trophies]);
 
-  const drawFrom = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[]) => {
+  const drawFrom = (remainingHand: ArcanaCard[], currentDeck: ArcanaCard[], from = template) => {
     const needed = fight.handSize - remainingHand.length;
     let nextDeck = [...currentDeck];
     if (nextDeck.length < needed) {
-      nextDeck = [...nextDeck, ...buildFightDeck(template, deckId, enemy)];
+      nextDeck = [...nextDeck, ...buildFightDeck(from, deckId, enemy)];
     }
     return {
       hand: sortHand([...remainingHand, ...nextDeck.slice(0, needed)], sortMode),
@@ -316,25 +337,73 @@ export function App() {
   };
 
   const handleToggleCard = (id: string) => {
-    if (casting) return;
+    if (casting || cardFx) return;
+    const limit = applying === null ? 5 : REAGENTS[satchel[applying]].targets;
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= 5) return prev;
+      if (prev.length >= limit) return prev;
       return [...prev, id];
     });
   };
 
+  /** Take a reagent in hand, or put it back. Cards already chosen stay chosen if it can use them. */
+  const handlePickReagent = (slot: number) => {
+    if (casting || cardFx) return;
+    if (applying === slot) {
+      setApplying(null);
+      return;
+    }
+    const reagent = REAGENTS[satchel[slot]];
+    const usable = hand.filter((c) => selectedIds.includes(c.id) && canApply(reagent, c, deckId)).map((c) => c.id);
+    setSelectedIds(usable.length <= reagent.targets ? usable : []);
+    setApplying(slot);
+  };
+
+  const handleApplyReagent = () => {
+    if (applying === null || casting || cardFx || selectedCards.length === 0) return;
+    const reagent = REAGENTS[satchel[applying]];
+    const { template: nextTemplate, changes } = applyReagent(template, reagent, selectedCards.map((c) => c.uid), deckId);
+    if (!changes.length) return;
+    const revised = reviseFight(pokerCards, changes);
+    const settled = { hand: sortHand(revised.hand, sortMode), deck: revised.deck };
+    const nextSatchel = satchel.filter((_, i) => i !== applying);
+    const nextSize = deckSize + sizeChange(changes);
+    setTemplate(nextTemplate);
+    setSatchel(nextSatchel);
+    setDeckSize(nextSize);
+    setApplying(null);
+    setSelectedIds([]);
+    setCardFx(Object.fromEntries(selectedCards.map((c) => [c.id, { kind: reagent.effect.kind, before: c }])));
+    // Burned cards stay in place until they have crumbled; everything else changes under its effect.
+    if (reagent.effect.kind !== 'burn') setPokerCards(revised);
+    saveRun({
+      ...snapshot(), template: nextTemplate, satchel: nextSatchel, deckSize: nextSize,
+      hand: settled.hand, drawPile: settled.deck,
+    });
+    timersRef.current.push(window.setTimeout(() => {
+      setCardFx(null);
+      setPokerCards(settled);
+    }, Math.round(FX_MS * speedScale)));
+  };
+
   const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
-    if (!preview || selectedIds.length === 0 || casting) return;
+    if (!preview || selectedIds.length === 0 || casting || cardFx || applying !== null) return;
 
     const playedCards = [...selectedCards];
-    const remainingHand = hand.filter((c) => !selectedIds.includes(c.id));
-    const currentDeck = [...deck];
     const scoreSnap = preview;
     const scoringCards = playedCards.filter((c) => scoreSnap.scoringIds.includes(c.id));
-    const cardPower = Object.fromEntries(
-      scoringCards.map((c) => [c.id, scoringCardPower(c, enemy, scoreSnap.patternKey)])
+    const steps = Object.fromEntries(scoreSnap.cardSteps.map((step) => [step.id, step]));
+    // Crystals crack or shatter for good, including copies waiting in the draw pile.
+    const { template: nextTemplate, changes } = crystalChanges(
+      template,
+      scoringCards.flatMap((c) => (steps[c.id].crystal ? [{ uid: c.uid, crystal: steps[c.id].crystal! }] : []))
     );
+    const { hand: remainingHand, deck: currentDeck } = reviseFight(
+      { hand: hand.filter((c) => !selectedIds.includes(c.id)), deck },
+      changes
+    );
+    const nextGold = gold + scoreSnap.goldEarned;
+    const nextSize = deckSize + sizeChange(changes);
     const dealt = damageDealt(enemy, scoreSnap.finalDamage);
     const isLethal = dealt >= enemyHp;
     const healed = isLethal
@@ -348,7 +417,10 @@ export function App() {
     const nextHp = isLethal ? 0 : enemyHp - dealt + healed;
     const nextTurns = turnsLeft - 1;
     const isFinalFight = encounterIndex >= encounters.length - 1;
-    const nextCards = isLethal || nextTurns <= 0 ? null : drawFrom(remainingHand, currentDeck);
+    const nextCards = isLethal || nextTurns <= 0 ? null : drawFrom(remainingHand, currentDeck, nextTemplate);
+    setTemplate(nextTemplate);
+    setDeckSize(nextSize);
+    setGold(nextGold);
     setRunStats(nextRunStats);
     setFightWeakness(allWeakness);
 
@@ -375,6 +447,9 @@ export function App() {
     } else {
       saveRun({
         ...snapshot(),
+        template: nextTemplate,
+        deckSize: nextSize,
+        gold: nextGold,
         enemyHp: nextHp,
         turnsLeft: nextTurns,
         hand: nextCards?.hand ?? remainingHand,
@@ -397,7 +472,8 @@ export function App() {
       playedCards,
       origins,
       scoringIds: scoreSnap.scoringIds,
-      cardPower,
+      steps,
+      brokenIds: [],
       activeCardId: null,
       phase: 'enter',
       burstDamage: null,
@@ -419,9 +495,9 @@ export function App() {
     let delay = Math.round(flightTime * speedMult);
 
     // Step 1: Pop each scoring card one-by-one
-    for (const card of scoringCards) {
-      const cardPwr = cardPower[card.id] ?? 0;
-      runningPower += cardPwr;
+    for (const step of scoreSnap.cardSteps) {
+      runningPower += step.power;
+      runningMult = Math.round((runningMult + step.addMult) * step.xMult * 100) / 100;
       const snapPwr = runningPower;
       const snapMult = runningMult;
       const snapPulse = ++pulse;
@@ -433,7 +509,8 @@ export function App() {
               ? {
                   ...prev,
                   phase: 'scoring',
-                  activeCardId: card.id,
+                  activeCardId: step.id,
+                  brokenIds: step.crystal ? [...prev.brokenIds, step.id] : prev.brokenIds,
                 }
               : null
           );
@@ -549,7 +626,7 @@ export function App() {
 
       if (isLethal) {
         if (isFinalFight) setPhase('victory');
-        else openShop(gold, nextTurns);
+        else openShop(nextGold, nextTurns);
         return;
       }
 
@@ -566,7 +643,7 @@ export function App() {
   };
 
   const handleDiscard = () => {
-    if (selectedIds.length === 0 || discardsLeft <= 0 || casting || discardingIds.length > 0) return;
+    if (selectedIds.length === 0 || discardsLeft <= 0 || casting || cardFx || applying !== null || discardingIds.length > 0) return;
     const toDiscard = [...selectedIds];
     const remaining = hand.filter((c) => !toDiscard.includes(c.id));
     const currentDeck = [...deck];
@@ -620,6 +697,14 @@ export function App() {
     record({ type: 'holdings', curios: relics.length, gold: gold - offer.cost, tomes: runStats.tomes + 1 });
   };
 
+  const handleBuyReagent = (offerId: string) => {
+    const offer = apothecary.find((o) => o.id === offerId);
+    if (!offer || offer.purchased || gold < offer.cost || satchel.length >= SATCHEL_SIZE) return;
+    setGold((g) => g - offer.cost);
+    setSatchel((prev) => [...prev, offer.reagent]);
+    setApothecary((prev) => prev.map((o) => (o.id === offerId ? { ...o, purchased: true } : o)));
+  };
+
   const handleRerollShop = () => {
     if (gold < rerollCost) return;
     setGold((g) => g - rerollCost);
@@ -630,6 +715,7 @@ export function App() {
         cost: r.cost + rules.priceBump,
       }))
     );
+    setApothecary(stockApothecary());
     setRerollCost((c) => c + 1);
   };
 
@@ -713,6 +799,13 @@ export function App() {
             onPlayHand={handlePlayHand}
             onDiscard={handleDiscard}
             onSetSortMode={handleSetSortMode}
+            deckId={deckId}
+            satchel={satchel}
+            applying={applying}
+            cardFx={cardFx}
+            onPickReagent={handlePickReagent}
+            onCancelReagent={() => setApplying(null)}
+            onApplyReagent={handleApplyReagent}
           />
         )}
 
@@ -722,6 +815,9 @@ export function App() {
             relics={relics}
             shopRelics={shopRelics}
             shrineOffers={shrineOffers}
+            apothecary={apothecary}
+            satchel={satchel}
+            onBuyReagent={handleBuyReagent}
             rerollCost={rerollCost}
             maxCurios={rules.maxCurios}
             nextIsBoss={encounters[encounterIndex + 1]?.isBoss ?? false}
@@ -795,8 +891,8 @@ export function App() {
         onAnimSpeedChange={setAnimSpeed}
         screenShake={screenShake}
         onScreenShakeChange={setScreenShake}
-        deckCount={deck.length}
-        deckSize={deckSize}
+        deckCount={phase === 'shop' ? template.length : deck.length}
+        deckSize={phase === 'shop' ? template.length : deckSize}
         inRun={phase === 'playing' || phase === 'shop'}
         onOpenHands={() => setGuideOpen(true)}
         onOpenDeck={() => setDeckOpen(true)}
@@ -806,7 +902,8 @@ export function App() {
       <DeckDialog
         open={deckOpen}
         onClose={() => setDeckOpen(false)}
-        deck={deck}
+        deck={phase === 'shop' ? template : deck}
+        whole={phase === 'shop'}
       />
 
       <RelicsDialog

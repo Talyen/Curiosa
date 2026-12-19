@@ -52,7 +52,7 @@ export interface RunRules {
 export function runRules(deck: DeckId, omen: number): RunRules {
   const priceBump = omen >= 2 ? 1 : 0;
   return {
-    maxCurios: MAX_RELICS,
+    maxCurios: MAX_RELICS - (deck === 'reliquary' ? 1 : 0),
     curioOffers: deck === 'reliquary' ? 2 : 3,
     priceBump: deck === 'marginalia' ? 1 : 0,
     tomeCost: 4 + priceBump - (deck === 'marginalia' ? 2 : 0),

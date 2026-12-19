@@ -1,8 +1,10 @@
 import { computeElementalMultiplier } from './data.ts';
+import { CRYSTAL_X, ETCHED_POWER, GILDED_GOLD, RUNED_MULT } from './treatments.ts';
 import { scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
   CardRank,
+  CardStep,
   Enemy,
   HandKind,
   Relic,
@@ -238,10 +240,26 @@ export function evaluatePokerScore(params: {
   const basePower = def.basePower + (level - 1) * def.levelPower;
   const baseMult = Math.ceil((def.baseMult + (level - 1) * def.levelMult) * multScale);
 
-  const cardPower = scoringCards.reduce(
-    (sum, c) => sum + scoringCardPower(c, enemy, kind),
-    0
-  );
+  // Cards score left to right, Crystals last, so sorting the hand never changes the damage.
+  let cardMult = baseMult;
+  const scoring = new Set(scoringCards.map((c) => c.id));
+  const inOrder = selectedCards
+    .filter((c) => scoring.has(c.id))
+    .sort((a, b) => Number(a.treatment === 'crystal') - Number(b.treatment === 'crystal'));
+  const cardSteps: CardStep[] = inOrder.map((c) => {
+    const step: CardStep = {
+      id: c.id,
+      power: scoringCardPower(c, enemy, kind) + (c.treatment === 'etched' ? ETCHED_POWER : 0),
+      addMult: c.treatment === 'runed' ? RUNED_MULT : 0,
+      xMult: c.treatment === 'crystal' ? CRYSTAL_X : 1,
+      gold: c.treatment === 'gilded' ? GILDED_GOLD : 0,
+      treatment: c.treatment,
+      crystal: c.treatment === 'crystal' ? (c.cracked ? 'shatter' : 'crack') : undefined,
+    };
+    cardMult = Math.round((cardMult + step.addMult) * step.xMult * 100) / 100;
+    return step;
+  });
+  const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
 
   const scoringElements = scoringCards.map((c) => c.element);
   const { mult: elementalMult, hitWeakness, hitResistance } =
@@ -265,7 +283,7 @@ export function evaluatePokerScore(params: {
   };
 
   let totalPower = basePower + cardPower;
-  let totalMult = baseMult;
+  let totalMult = cardMult;
   const relicTriggers: RelicTriggerLog[] = [];
 
   for (const relic of relics) {
@@ -301,6 +319,9 @@ export function evaluatePokerScore(params: {
     hitResistance,
     finalDamage,
     scoringIds: scoringCards.map((c) => c.id),
+    cardSteps,
+    cardMult,
+    goldEarned: cardSteps.reduce((sum, s) => sum + s.gold, 0),
     relicTriggers,
   };
 }

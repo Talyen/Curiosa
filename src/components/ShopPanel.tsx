@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Backpack, Coins, RefreshCw, X } from 'lucide-react';
 import { prefersReducedMotion } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
+import { type ApothecaryOffer, REAGENTS, type ReagentId, SATCHEL_SIZE } from '../game/reagents';
 import { HandKind, Relic } from '../game/types';
 import { CurioArt } from './CurioArt';
+import { ReagentArt } from './ReagentArt';
+import { Satchel } from './Satchel';
 import { RichEffectText } from './RichEffectText';
 import './shop.css';
 
@@ -19,6 +22,8 @@ interface ShopPanelProps {
   relics: Relic[];
   shopRelics: (Relic | null)[];
   shrineOffers: ShrineOffer[];
+  apothecary: ApothecaryOffer[];
+  satchel: ReagentId[];
   rerollCost: number;
   maxCurios: number;
   /** The tier of the next fight is known; only the opponent is hidden. */
@@ -26,6 +31,7 @@ interface ShopPanelProps {
   bounty: { from: number; reward: number; unusedPlays: number } | null;
   onBuyRelic: (relic: Relic) => void;
   onBuyShrine: (offerId: string) => void;
+  onBuyReagent: (offerId: string) => void;
   onRerollShop: () => void;
   onOpenRelics: () => void;
   onNextEncounter: () => void;
@@ -36,12 +42,15 @@ export function ShopPanel({
   relics,
   shopRelics,
   shrineOffers,
+  apothecary,
+  satchel,
   rerollCost,
   maxCurios,
   nextIsBoss,
   bounty,
   onBuyRelic,
   onBuyShrine,
+  onBuyReagent,
   onRerollShop,
   onOpenRelics,
   onNextEncounter,
@@ -83,8 +92,11 @@ export function ShopPanel({
   const relic = shopRelics.find(item => item?.id === selected);
   const tome = shrineOffers.find(item => item.id === selected && !item.purchased);
   const hand = tome && POKER_HAND_DEFS[tome.patternKey];
-  const offer = relic ?? tome;
-  const full = Boolean(relic && slotsFull);
+  const jar = apothecary.find(item => item.id === selected && !item.purchased);
+  // A carried reagent can be looked at here, but it needs a hand of cards to be used.
+  const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
+  const offer = relic ?? tome ?? jar;
+  const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= SATCHEL_SIZE ? 'Satchel' : null;
 
   const inspect = (id: string, button: HTMLButtonElement) => {
     selectedButton.current = button;
@@ -106,6 +118,7 @@ export function ShopPanel({
   const purchase = () => {
     if (relic) onBuyRelic(relic);
     if (tome) onBuyShrine(tome.id);
+    if (jar) onBuyReagent(jar.id);
     setSelected(null);
     if (document.documentElement.dataset.keyboard) {
       requestAnimationFrame(() => {
@@ -120,11 +133,21 @@ export function ShopPanel({
       onClick={event => {
         if (!(event.target as Element).closest('button, .shop-detail')) setSelected(null);
       }}>
-      {relics.length > 0 && (
-        <button type="button" className="relic-bag-btn" onClick={onOpenRelics}>
-          <Backpack size={16} /> Curios <span className="bag-count-pip">{relics.length}</span>
-        </button>
-      )}
+      <div className="shop-carried">
+        {relics.length > 0 && (
+          <button type="button" className="relic-bag-btn" onClick={onOpenRelics}>
+            <Backpack size={16} /> Curios <span className="bag-count-pip">{relics.length}</span>
+          </button>
+        )}
+        <Satchel
+          reagents={satchel}
+          active={carried ? Number(selected!.slice(8)) : null}
+          onPick={(slot) => {
+            setSelected(selected === `satchel-${slot}` ? null : `satchel-${slot}`);
+            setLedgerVisible(false);
+          }}
+        />
+      </div>
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">Curio Shop</h1>
         <div className="shop-gold" aria-label={`Gold balance: $${gold}`}>
@@ -169,20 +192,45 @@ export function ShopPanel({
             );
           })}
         </div>}
+        {apothecary.length > 0 && <div className="reagent-row" role="group" aria-label="Reagents for sale">
+          {apothecary.map(item => {
+            const { name } = REAGENTS[item.reagent];
+            return (
+              <button key={item.id} type="button" className="shop-offer reagent-offer"
+                aria-label={item.purchased ? `${name}, bought` : `Inspect ${name}, $${item.cost}`}
+                disabled={item.purchased} aria-pressed={selected === item.id}
+                onClick={event => inspect(item.id, event.currentTarget)}>
+                <ReagentArt id={item.reagent} />
+                <span className="offer-title">{name}</span>
+                <span className="offer-price">{item.purchased ? 'Bought' : `$${item.cost}`}</span>
+              </button>
+            );
+          })}
+        </div>}
       </div>
 
       <footer className="shop-footer">
-        {offer ? (
+        {carried ? (
+          <div className="shop-detail" key={selected}>
+            <div role="status"><RichEffectText text={`${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`} /></div>
+            <div className="shop-actions">
+              <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => setSelected(null)}>
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+        ) : offer ? (
           <div className="shop-detail" key={selected}>
             <div role="status">
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <RichEffectText text={relic.description} />}
+              {jar && <RichEffectText text={REAGENTS[jar.reagent].rule} />}
               {hand && <RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} for ${hand.name} this run.`} />}
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button"
-                disabled={full || gold < offer.cost} onClick={purchase}>
-                {full ? 'Curios full' : gold < offer.cost ? `Need $${offer.cost - gold} more` : `${relic ? 'Buy' : 'Study'} $${offer.cost}`}
+                disabled={Boolean(fullOf) || gold < offer.cost} onClick={purchase}>
+                {fullOf ? `${fullOf} full` : gold < offer.cost ? `Need $${offer.cost - gold} more` : `${tome ? 'Study' : 'Buy'} $${offer.cost}`}
               </button>
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
                 onClick={() => { setSelected(null); selectedButton.current?.focus(); }}><X size={18} /></button>
