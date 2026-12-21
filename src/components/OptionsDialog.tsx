@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { BookOpen, Check, Copy, Layers, X } from 'lucide-react';
+import { BookOpen, Check, Copy, Download, Layers, Upload, X } from 'lucide-react';
 import type { SoundVolume } from '../audio';
+import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
 import { useModalDialog } from './useModalDialog';
 
 export type AnimSpeed = 'normal' | 'fast';
@@ -26,6 +27,8 @@ interface OptionsDialogProps {
   onOpenHands: () => void;
   onOpenDeck: () => void;
   onEndRun: () => void;
+  profile: Profile;
+  onImportProfile: (profile: Profile) => void;
 }
 
 export function OptionsDialog({
@@ -47,23 +50,52 @@ export function OptionsDialog({
   onOpenHands,
   onOpenDeck,
   onEndRun,
+  profile,
+  onImportProfile,
 }: OptionsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [copiedSeed, setCopiedSeed] = useState(false);
+  const [copiedBackup, setCopiedBackup] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [backupInput, setBackupInput] = useState('');
+  const [backupStatus, setBackupStatus] = useState<'idle' | 'ok' | 'err'>('idle');
+  const resetTransient = () => {
+    setConfirmingEnd(false);
+    setCopiedSeed(false);
+    setCopiedBackup(false);
+    setRestoring(false);
+    setBackupInput('');
+    setBackupStatus('idle');
+  };
   const dialogProps = useModalDialog(
     dialogRef,
     open,
     () => {
-      setConfirmingEnd(false);
-      setCopiedSeed(false);
+      resetTransient();
       onClose();
     },
-    () => {
-      setConfirmingEnd(false);
-      setCopiedSeed(false);
-    }
+    resetTransient
   );
+
+  const handleCopyBackup = () => {
+    navigator.clipboard?.writeText(exportProfileCode(profile)).catch(() => {});
+    setCopiedBackup(true);
+    window.setTimeout(() => setCopiedBackup(false), 1800);
+  };
+
+  const handleApplyBackup = () => {
+    const parsed = importProfileCode(backupInput);
+    if (!parsed) {
+      setBackupStatus('err');
+      return;
+    }
+    onImportProfile(parsed);
+    setBackupInput('');
+    setRestoring(false);
+    setBackupStatus('ok');
+    window.setTimeout(() => setBackupStatus('idle'), 2400);
+  };
 
   const handleCopySeed = () => {
     if (!seed) return;
@@ -224,6 +256,76 @@ export function OptionsDialog({
                 <span className="option-seed-code">{seed}</span>
                 {copiedSeed ? <Check size={14} /> : <Copy size={14} />}
               </button>
+            </div>
+          )}
+
+          <div className="option-row">
+            <span className="option-label">Cabinet Backup</span>
+            <div className="option-segmented" role="group" aria-label="Cabinet backup">
+              <button
+                type="button"
+                className="opt-seg-btn option-seed-btn"
+                onClick={handleCopyBackup}
+              >
+                {copiedBackup ? <Check size={14} /> : <Download size={14} />}
+                <span>{copiedBackup ? 'Copied' : 'Copy'}</span>
+              </button>
+              <button
+                type="button"
+                className={`opt-seg-btn option-seed-btn ${restoring ? 'is-active' : ''}`}
+                aria-expanded={restoring}
+                onClick={() => {
+                  setRestoring((v) => !v);
+                  setBackupStatus('idle');
+                }}
+              >
+                <Upload size={14} />
+                <span>Restore</span>
+              </button>
+            </div>
+          </div>
+          {backupStatus === 'ok' && (
+            <p className="option-backup-msg is-ok" role="status">Cabinet restored.</p>
+          )}
+          {restoring && (
+            <div className="option-backup-box">
+              <input
+                type="text"
+                className="option-backup-input"
+                value={backupInput}
+                onChange={(e) => {
+                  setBackupInput(e.target.value);
+                  if (backupStatus === 'err') setBackupStatus('idle');
+                }}
+                placeholder="Paste CURIOSA1:… code"
+                aria-label="Cabinet backup code"
+                spellCheck={false}
+                autoComplete="off"
+              />
+              {backupStatus === 'err' && (
+                <span className="option-backup-msg is-err" role="alert">That backup code isn’t valid.</span>
+              )}
+              <div className="confirm-end-actions">
+                <button
+                  type="button"
+                  className="opt-seg-btn is-active"
+                  disabled={!backupInput.trim()}
+                  onClick={handleApplyBackup}
+                >
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  className="confirm-cancel-btn"
+                  onClick={() => {
+                    setRestoring(false);
+                    setBackupInput('');
+                    setBackupStatus('idle');
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
 

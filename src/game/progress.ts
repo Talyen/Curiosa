@@ -23,6 +23,7 @@ export interface RunRecord {
   act: number;
   bestDamage: number;
   seed?: string;
+  dailyDate?: string;
 }
 
 export interface Profile {
@@ -62,6 +63,12 @@ export type ProgressEvent =
       gilded?: number;
       /** A Crystal shattered. */
       shattered?: boolean;
+      /** Scoring Fossil cards. */
+      fossils?: number;
+      /** Scoring Chimera cards. */
+      chimeras?: number;
+      /** Talisman cards held in hand that triggered. */
+      heldTalismans?: number;
       /** Final damage dealt by this play, for the collector's ledger. */
       damage?: number;
       deck?: DeckId;
@@ -214,6 +221,21 @@ export const CURIO_CONDITIONS: Condition[] = [
     id: 'glaziers-kiln',
     condition: 'Shatter a Crystal card.',
     test: (e) => e.type === 'play' && Boolean(e.shattered),
+  },
+  {
+    id: 'amber-matrix',
+    condition: 'Score a Fossil card.',
+    test: (e) => e.type === 'play' && (e.fossils ?? 0) >= 1,
+  },
+  {
+    id: 'chimera-crest',
+    condition: 'Score a Chimera card.',
+    test: (e) => e.type === 'play' && (e.chimeras ?? 0) >= 1,
+  },
+  {
+    id: 'velvet-cord',
+    condition: 'Trigger a Talisman held in hand.',
+    test: (e) => e.type === 'play' && (e.heldTalismans ?? 0) >= 1,
   },
 ];
 
@@ -401,6 +423,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
         act: event.act ?? 3,
         bestDamage: event.bestDamage ?? 0,
         ...(event.seed ? { seed: event.seed } : {}),
+        ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
       },
       ...(next.stats.history ?? []),
     ].slice(0, 10);
@@ -470,4 +493,32 @@ export function parseProfile(raw: unknown): Profile {
       ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: strings(p.stats.dailyClears).slice(0, 30) } : {}),
     },
   };
+}
+
+const BACKUP_PREFIX = 'CURIOSA1:';
+
+/** Encodes a profile as a compact portable backup string (works in browser and Node). */
+export function exportProfileCode(profile: Profile): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(profile));
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  const b64 = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${BACKUP_PREFIX}${b64}`;
+}
+
+/** Decodes and validates a backup string. Returns null if malformed or wrong version. */
+export function importProfileCode(raw: string): Profile | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith(BACKUP_PREFIX)) return null;
+  try {
+    const b64 = trimmed.slice(BACKUP_PREFIX.length).replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== 'object' || (parsed as Profile).version !== 1) return null;
+    return parseProfile(parsed);
+  } catch {
+    return null;
+  }
 }

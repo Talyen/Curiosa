@@ -493,7 +493,28 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 .cabinet-history-result.is-loss { color: var(--text-muted) }
 .cabinet-history-meta {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-family: var(--font-num);
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--text-muted);
 }
+.cabinet-history-daily {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--gold);
+}
+.cabinet-history-seed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.3rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cabinet-history-seed:hover { color: var(--text-light) }

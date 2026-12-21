@@ -1,9 +1,25 @@
-const CACHE = 'curiosa-v1';
+const CACHE = 'curiosa-v2';
+const CORE = ['./', './index.html', './favicon.svg', './manifest.webmanifest'];
+
+/** Extract same-origin hashed JS/CSS bundle URLs from index.html so first-visit offline works immediately. */
+async function precacheShell(cache) {
+  await cache.addAll(CORE);
+  try {
+    const res = await cache.match('./index.html');
+    if (!res) return;
+    const html = await res.text();
+    const urls = new Set();
+    for (const match of html.matchAll(/(?:src|href)="(\.?\/assets\/[^"]+)"/g)) {
+      urls.add(new URL(match[1], self.location.href).href);
+    }
+    if (urls.size) await cache.addAll([...urls]);
+  } catch {
+    // Runtime caching still covers any asset missed during install.
+  }
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(['./', './index.html', './favicon.svg', './manifest.webmanifest']))
-  );
+  event.waitUntil(caches.open(CACHE).then(precacheShell));
   self.skipWaiting();
 });
 
@@ -24,8 +40,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))
@@ -36,13 +54,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(request).then((hit) => {
       if (hit) return hit;
-      return fetch(request).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-        }
-        return res;
-      });
+      return fetch(request)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });

@@ -35,6 +35,8 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 | Thick Hide | Cards in a High Card or Pair add no power. | Elite, boss |
 | Armored | No single hit removes more than 40% of its health. | Boss |
 | Fleeting | One fewer play. | Boss |
+| Dull Edge | Face cards (J, Q, K, A) add no power. | Boss |
+| Austere | Every hand starts with −1 Mult (min 1). | Boss |
 
 Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name when the fight begins, the card power badges during scoring, the health bar and a heal number for Mending.
 
@@ -73,7 +75,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 26 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 29 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -94,6 +96,9 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Pincushion | Have 3 pinned cards in your deck. |
   | Assayer’s Scale | Score 2 Gilded cards in one hand. |
   | Glazier’s Kiln | Shatter a Crystal card. |
+  | Amber Matrix | Score a Fossil card. |
+  | Chimera Crest | Score a Chimera card. |
+  | Velvet Cord | Trigger a Talisman held in hand. |
 
 - **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
 

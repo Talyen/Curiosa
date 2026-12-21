@@ -60,6 +60,18 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tiers: ['boss'],
     rule: () => 'One fewer play.',
   },
+  dull: {
+    id: 'dull',
+    name: 'Dull Edge',
+    tiers: ['boss'],
+    rule: () => 'Face cards (J, Q, K, A) add no power.',
+  },
+  austere: {
+    id: 'austere',
+    name: 'Austere',
+    tiers: ['boss'],
+    rule: () => 'Every hand starts with −1 Mult (min 1).',
+  },
 };
 
 export const TRAIT_LIST = Object.values(TRAITS);
@@ -74,6 +86,7 @@ export function scoringCardPower(card: ArcanaCard, enemy: Enemy, kind: HandKind)
   if (card.treatment === 'fossil') return FOSSIL_POWER;
   if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return 0;
   if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return 0;
+  if (hasTrait(enemy, 'dull') && card.rank >= 11) return 0;
   return card.rank === 14 ? 6 : card.rank >= 10 ? 5 : Math.floor(card.rank / 2);
 }
 

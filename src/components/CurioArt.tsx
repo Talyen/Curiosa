@@ -30,6 +30,9 @@ const portraits: Partial<Record<string, string>> = {
   'pincushion': new URL('../assets/curios/pincushion.webp', import.meta.url).href,
   'assayers-scale': new URL('../assets/curios/assayers-scale.webp', import.meta.url).href,
   'glaziers-kiln': new URL('../assets/curios/glaziers-kiln.webp', import.meta.url).href,
+  'amber-matrix': new URL('../assets/curios/amber-matrix.webp', import.meta.url).href,
+  'chimera-crest': new URL('../assets/curios/chimera-crest.webp', import.meta.url).href,
+  'velvet-cord': new URL('../assets/curios/velvet-cord.webp', import.meta.url).href,
 };
 
 export function OwnedCurio({ relic }: { relic: Relic }) {
@@ -166,6 +169,30 @@ function Specimen({ relic, enamel }: { relic: Relic; enamel: string }) {
         <path fill={enamel} d="m14 10 21 15 15-6 15 6 21-15-6 36 6 19-15-6-21 31-21-31-15 6 6-19Z"/>
         <path d="m20 24 13 11-10 4zm60 0L67 35l10 4zM31 57l10-3 9 11 9-11 10 3-19 27Z"/>
         <path fill={ink} d="m27 44 15 4-3 4zm46 0-15 4 3 4zM43 68h14l-7 7Z"/>
+      </>;
+    case 'amber-matrix':
+      return <g transform="rotate(-10 50 50)">
+        <path fill={enamel} d="M50 10 82 28 84 68 50 90 16 68 18 28Z"/>
+        <path fill="none" stroke={ivory} strokeWidth="2.4" d="M52 50c0-4-4-7-8-6-6 1-9 8-7 14 3 8 12 11 20 7 10-4 13-16 8-26-5-11-19-14-30-8"/>
+        <path fill={ivory} stroke="none" d="m26 28 18-11-8 14Z" opacity=".75"/>
+      </g>;
+    case 'chimera-crest':
+      return <>
+        <path d="M22 14h56v36c0 22-28 38-28 38S22 72 22 50Z"/>
+        <path fill="#ff5e42" stroke="none" d="M26 18h24v30H26Z"/>
+        <path fill="#38bdf8" stroke="none" d="M50 18h24v30H50Z"/>
+        <path fill="#34d399" stroke="none" d="M26 48h24v34C36 74 26 62 26 48Z"/>
+        <path fill="#c084fc" stroke="none" d="M50 48h24c0 14-10 26-24 34Z"/>
+        <path fill="none" d="M22 14h56v36c0 22-28 38-28 38S22 72 22 50ZM50 14v74M22 48h56"/>
+        <circle cx="50" cy="48" r="9" fill={ivory}/>
+      </>;
+    case 'velvet-cord':
+      return <>
+        <path fill="none" stroke={enamel} strokeWidth="7" d="M30 16c0 20 40 20 40 0M24 34c0 26 52 26 52 0"/>
+        <circle cx="50" cy="54" r="18" fill={enamel}/>
+        <circle cx="50" cy="54" r="10" fill={ink}/>
+        <path fill={ivory} stroke="none" d="m50 45 4 9-4 9-4-9Z"/>
+        <path d="M44 72 38 90h8l4-12 4 12h8l-6-18Z" fill={enamel}/>
       </>;
     default: return <g transform="translate(24 24)"><RelicIcon name={relic.icon} size={52}/></g>;
   }

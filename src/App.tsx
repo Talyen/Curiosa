@@ -16,11 +16,11 @@ import { Tooltip } from './components/Tooltip';
 import { RunSetup } from './components/RunSetup';
 import { ShopPanel } from './components/ShopPanel';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent } from './game/progress';
+import { applyEvent, type Profile } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, type Move, openShop,
+  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, type Move, openShop,
   playCards, rerollShop, rulesOf, type RunState, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
@@ -60,6 +60,7 @@ export function App() {
   const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
   const [cabinetOpen, setCabinetOpen] = useState(false);
   const [copiedEndSeed, setCopiedEndSeed] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const returnToOptionsRef = useRef(false);
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.fast ? 'fast' : 'normal');
   const [screenShake, setScreenShake] = useState(preferences.shake);
@@ -173,6 +174,7 @@ export function App() {
     setLastChoice({ deck, omen });
     setBounty(null);
     setCopiedEndSeed(false);
+    setCopiedSummary(false);
     setIntroKey((k) => k + 1);
     sfx.cardDeal();
     setRun(commit({
@@ -199,6 +201,19 @@ export function App() {
     navigator.clipboard?.writeText(run.seed).catch(() => {});
     setCopiedEndSeed(true);
     window.setTimeout(() => setCopiedEndSeed(false), 1600);
+  };
+
+  const handleCopySummary = () => {
+    if (!run) return;
+    navigator.clipboard?.writeText(formatRunSummary(run)).catch(() => {});
+    setCopiedSummary(true);
+    window.setTimeout(() => setCopiedSummary(false), 1800);
+  };
+
+  const handleImportProfile = (next: Profile) => {
+    profileRef.current = next;
+    setProfile(next);
+    saveProfile(next);
   };
 
   const handleContinueEndless = () => {
@@ -612,23 +627,35 @@ export function App() {
                 <span>${run.gold}</span>
               </div>
             )}
-            {run.seed && (
+            {(run.seed || Boolean(run.runStats.bestDamage)) && (
               <div className="end-seed-row">
-                <button
-                  type="button"
-                  className="end-seed-copy"
-                  onClick={handleCopyEndSeed}
-                  aria-label={copiedEndSeed ? 'Seed copied' : `Copy seed ${run.seed}`}
-                >
-                  <span>Seed {run.seed}</span>
-                  {copiedEndSeed ? <Check size={13} /> : <Copy size={13} />}
-                </button>
+                {run.seed && (
+                  <button
+                    type="button"
+                    className="end-seed-copy"
+                    onClick={handleCopyEndSeed}
+                    aria-label={copiedEndSeed ? 'Seed copied' : `Copy seed ${run.seed}`}
+                  >
+                    <span>Seed {run.seed}</span>
+                    {copiedEndSeed ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                )}
                 {Boolean(run.runStats.bestDamage) && (
                   <>
-                    <span>·</span>
+                    {run.seed && <span>·</span>}
                     <span>Best hand {run.runStats.bestDamage}</span>
                   </>
                 )}
+                <span>·</span>
+                <button
+                  type="button"
+                  className="end-seed-copy"
+                  onClick={handleCopySummary}
+                  aria-label={copiedSummary ? 'Result copied' : 'Copy run summary'}
+                >
+                  <span>{copiedSummary ? 'Result copied' : 'Copy result'}</span>
+                  {copiedSummary ? <Check size={13} /> : <Copy size={13} />}
+                </button>
               </div>
             )}
             {run.unlocks.length > 0 && (
@@ -698,6 +725,8 @@ export function App() {
           setDeckOpen(true);
         }}
         onEndRun={returnToMenu}
+        profile={profile}
+        onImportProfile={handleImportProfile}
       />
 
       <DeckDialog

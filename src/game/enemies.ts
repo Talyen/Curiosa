@@ -99,8 +99,12 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
 }
 
 function traitCount(tier: EnemyTier, act: number, omen: number) {
+  if (act >= ACTS) {
+    if (tier === 'normal') return 1;
+    if (tier === 'boss' && act >= ACTS + 1) return 3;
+    return 2;
+  }
   if (tier === 'normal') return 0;
-  if (act >= ACTS) return 2;
   return tier === 'elite' && act >= 1 && omen >= 1 ? 2 : 1;
 }
 
@@ -151,7 +155,8 @@ export function createEndlessAct(
     const pool = fresh.length ? fresh : ENEMY_POOLS[tier];
     const opponent = draw(pool, 1, random)[0];
     const base = TIER_TUNING[tier];
-    const traitPool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
+    const poolTier: EnemyTier = tier === 'normal' ? 'elite' : tier;
+    const traitPool = TRAIT_LIST.filter((t) => t.tiers.includes(poolTier)).map((t) => t.id);
     const traits: TraitId[] = options.traits ? draw(traitPool, traitCount(tier, act, omen), random) : [];
     lineup.push({
       ...opponent,

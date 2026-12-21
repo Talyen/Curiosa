@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
-import { applyEvent, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
+import { applyEvent, exportProfileCode, importProfileCode, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, openShop,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, openShop,
   playCards, rerollShop, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
@@ -257,4 +257,25 @@ test('dailyDeal is deterministic for a date and records daily clears', () => {
   const profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
   assert.deepEqual(profile.stats.dailyClears, ['2026-12-21']);
   assert.ok(profile.enemies.includes(enemyOf(run).id), 'defeating an opponent records it in the Bestiary');
+  assert.equal(profile.stats.history[0].dailyDate, '2026-12-21');
+});
+
+test('formatRunSummary formats a spoiler-free shareable summary', () => {
+  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234', dailyDate: '2026-12-21', curios: STARTING_CURIOS, traits: true });
+  run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1, relics: [RELIC_POOL[0]] };
+  const won = playCards(run, first(run, 1));
+  const summary = formatRunSummary(won.run);
+  assert.match(summary, /Daily Deal 2026-12-21/);
+  assert.match(summary, /Vellum Deck · Omen II · Victory \(Act III\)/);
+  assert.match(summary, /1 Curio \(Pyre Heart\)/);
+  assert.match(summary, /Seed TEST-1234/);
+});
+
+test('profile backup export and import round-trip cleanly and reject garbage', () => {
+  let profile = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, seed: 'ABCD-1234' }).profile;
+  const code = exportProfileCode(profile);
+  assert.ok(code.startsWith('CURIOSA1:'));
+  assert.deepEqual(importProfileCode(code), profile);
+  assert.equal(importProfileCode('not-a-code'), null);
+  assert.equal(importProfileCode('CURIOSA1:!!!invalid!!!'), null);
 });

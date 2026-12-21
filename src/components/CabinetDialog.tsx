@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, X } from 'lucide-react';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { ENEMY_POOLS } from '../game/enemies';
@@ -38,7 +38,21 @@ const BESTIARY_LIST = [
 /** Progress between runs: every deck, Curio and Omen found, and what the rest ask of you. */
 export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const dialogProps = useModalDialog(dialogRef, open, onClose);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [copiedSeed, setCopiedSeed] = useState<string | null>(null);
+  useEffect(() => {
+    if (open && bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [open]);
+  const dialogProps = useModalDialog(dialogRef, open, () => {
+    setCopiedSeed(null);
+    onClose();
+  });
+
+  const handleCopySeed = (seed: string) => {
+    navigator.clipboard?.writeText(seed).catch(() => {});
+    setCopiedSeed(seed);
+    window.setTimeout(() => setCopiedSeed((prev) => (prev === seed ? null : prev)), 1500);
+  };
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
@@ -63,7 +77,7 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
           </form>
         </div>
 
-        <div className="guide-body">
+        <div ref={bodyRef} className="guide-body">
           {(profile.stats.runs > 0 || (profile.stats.history?.length ?? 0) > 0) && (
             <section className="cabinet-shelf" aria-labelledby="shelf-ledger">
               <h2 className="cabinet-shelf-title" id="shelf-ledger">
@@ -96,16 +110,27 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
               </dl>
               {(profile.stats.history?.length ?? 0) > 0 && (
                 <ul className="cabinet-history">
-                  {profile.stats.history!.slice(0, 6).map((entry, idx) => (
+                  {profile.stats.history!.slice(0, 10).map((entry, idx) => (
                     <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
                       <span className={`cabinet-history-result ${entry.won ? 'is-win' : 'is-loss'}`}>
                         {entry.won ? (entry.act > 3 ? actName(entry.act - 1) : 'Won') : actName(Math.max(0, entry.act - 1))}
                       </span>
                       <span className="cabinet-item-name">{DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
                       {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
+                      {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
                       <span className="cabinet-history-meta">
                         {entry.bestDamage > 0 ? `Best ${entry.bestDamage}` : ''}
-                        {entry.seed ? `${entry.bestDamage > 0 ? ' · ' : ''}${entry.seed}` : ''}
+                        {entry.seed && (
+                          <button
+                            type="button"
+                            className="cabinet-history-seed"
+                            onClick={() => handleCopySeed(entry.seed!)}
+                            aria-label={copiedSeed === entry.seed ? 'Seed copied' : `Copy seed ${entry.seed}`}
+                          >
+                            <span>{entry.seed}</span>
+                            {copiedSeed === entry.seed ? <Check size={11} /> : <Copy size={11} />}
+                          </button>
+                        )}
                       </span>
                     </li>
                   ))}

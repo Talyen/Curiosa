@@ -123,6 +123,9 @@ const NEEDS = {
   'assayers-scale': (deck) => deck.filter((c) => c.treatment === 'gilded').length >= 2,
   pincushion: (deck) => deck.filter((c) => c.pin).length >= 2,
   'curators-seal': (deck) => deck.filter((c) => c.treatment || c.pin).length >= 4,
+  'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
+  'chimera-crest': (deck) => deck.some((c) => c.treatment === 'chimera'),
+  'velvet-cord': (deck) => deck.some((c) => c.treatment === 'talisman'),
 };
 
 function buyCurios(run) {

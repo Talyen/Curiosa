@@ -1,6 +1,6 @@
 import { computeElementalMultiplier } from './data.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X } from './treatments.ts';
-import { scoringCardPower } from './traits.ts';
+import { hasTrait, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
   CardRank,
@@ -248,7 +248,8 @@ export function evaluatePokerScore(params: {
   const level = patternLevels[kind] ?? 1;
 
   const basePower = def.basePower + (level - 1) * def.levelPower;
-  const baseMult = Math.ceil((def.baseMult + (level - 1) * def.levelMult) * multScale);
+  const rawBaseMult = Math.ceil((def.baseMult + (level - 1) * def.levelMult) * multScale);
+  const baseMult = Math.max(1, rawBaseMult - (hasTrait(enemy, 'austere') ? 1 : 0));
 
   // Cards score left to right, Crystals last, so sorting the hand never changes the damage.
   let cardMult = baseMult;
@@ -311,6 +312,8 @@ export function evaluatePokerScore(params: {
     curioCount: relics.length,
     changedCards: params.changedCards ?? 0,
     scoringPins: scoringCards.filter((c) => c.pin).length,
+    scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
+    heldTalismans: heldSteps.length,
   };
 
   let totalPower = basePower + cardPower;

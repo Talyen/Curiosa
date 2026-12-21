@@ -1,5 +1,5 @@
 import { distinctElements, ELEMENT_LIST, pickRandomShopRelics, RELIC_POOL } from './data.ts';
-import { buildFightDeck, createDeckTemplate, nextUid, shuffle } from './decks.ts';
+import { buildFightDeck, createDeckTemplate, DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_ORDER } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
@@ -8,7 +8,7 @@ import {
   reviseFight, SATCHEL_SIZE, type Specimen, stockApothecary, stockSpecimen,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedToState } from './rng.ts';
-import { fightRules, runRules } from './rules.ts';
+import { actName, fightRules, ROMAN, runRules } from './rules.ts';
 import { damageDealt, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
@@ -315,6 +315,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     streak: next.runStats.streak,
     gilded: scoring.filter((c) => c.treatment === 'gilded').length,
     shattered: score.cardSteps.some((s) => s.crystal === 'shatter'),
+    fossils: scoring.filter((c) => c.treatment === 'fossil').length,
+    chimeras,
+    heldTalismans: score.heldSteps.length,
     damage: dealt,
     deck: run.deck,
   }];
@@ -540,4 +543,29 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
     }),
     events: [],
   };
+}
+
+/** Spoiler-free plain-text summary for sharing a finished run or Daily Deal. */
+export function formatRunSummary(run: RunState): string {
+  const enemy = enemyOf(run);
+  const header = run.dailyDate ? `Curiosa · Daily Deal ${run.dailyDate}` : 'Curiosa';
+  const deckName = DECK_BY_ID[run.deck].name;
+  const omenPart = run.omen > 0 ? ` · Omen ${ROMAN[run.omen]}` : '';
+  const actLabel = enemy ? actName(enemy.act) : 'Act I';
+  const outcome =
+    run.phase === 'victory'
+      ? `Victory (${actLabel})`
+      : run.endless
+        ? `Fell in ${actLabel}`
+        : `Defeated in ${actLabel}`;
+  const lines = [header, `${deckName}${omenPart} · ${outcome}`];
+  const details: string[] = [];
+  if (run.runStats.bestDamage) details.push(`Best hand ${run.runStats.bestDamage}`);
+  if (run.relics.length) {
+    const names = run.relics.map((r) => r.name).join(', ');
+    details.push(`${run.relics.length} Curio${run.relics.length === 1 ? '' : 's'} (${names})`);
+  }
+  if (details.length) lines.push(details.join(' · '));
+  if (run.seed) lines.push(`Seed ${run.seed}`);
+  return lines.join('\n');
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
-import { actHealthMultiplier, createEncounters, ENEMY_POOLS, TIER_TUNING } from '../src/game/enemies.ts';
+import { actHealthMultiplier, createEncounters, createEndlessAct, ENEMY_POOLS, TIER_TUNING } from '../src/game/enemies.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
   const roster = Object.values(ENEMY_POOLS).flat();
@@ -46,8 +46,17 @@ test('traits appear only once unlocked, and Omens add to them', () => {
   for (const e of omened) {
     assert.equal(e.traits.length, e.tier === 'normal' ? 0 : e.tier === 'elite' && e.act > 0 ? 2 : 1);
     assert.equal(new Set(e.traits).size, e.traits.length);
-    if (e.tier === 'elite') assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting'));
+    if (e.tier === 'elite') {
+      assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting') && !e.traits.includes('dull') && !e.traits.includes('austere'));
+    }
     const moon = e.tier === 'normal' ? 1 : 1.25;
     assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * actHealthMultiplier(e.act, e.tier) * moon) / 10) * 10);
   }
+});
+
+test('Endless acts escalate trait counts across tiers', () => {
+  const act4 = createEndlessAct(3, new Set(), Math.random, { traits: true, omen: 0 });
+  assert.deepEqual(act4.map((e) => e.traits.length), [1, 2, 2]);
+  const act5 = createEndlessAct(4, new Set(), Math.random, { traits: true, omen: 0 });
+  assert.deepEqual(act5.map((e) => e.traits.length), [1, 2, 3]);
 });

@@ -55,6 +55,11 @@ test('scoring applies Iron, Warded and Thick Hide', () => {
   assert.equal(plain.cardPower, 10);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['warded'] }) }).cardPower, 5);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 0);
+  const faces = [card(13, 'fire', 'k1'), card(13, 'frost', 'k2')];
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: faces, enemy: enemy({ traits: ['dull'] }) }).cardPower, 0);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['dull'] }) }).cardPower, 10);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: [card(5, 'fire', 'h')], enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy(), multScale: 1.5 }).baseMult, 3);
   assert.equal(damageDealt(enemy({ traits: ['armored'] }), 500), 40);
   assert.equal(mendingHeal(enemy({ traits: ['mending'] }), ['arcane']), 10);
@@ -75,6 +80,16 @@ test('new Curios read the run and fight from the scoring context', () => {
   assert.equal(mult([pick('mimics-tooth')], {}, four), 21);
   const power = evaluatePokerScore({ ...base, relics: [pick('winnowing-fan')], selectedCards: [card(5, 'fire')], cardsDiscarded: 3 }).totalPower;
   assert.equal(power, 3 + 2 + 18);
+  assert.equal(mult([pick('amber-matrix')], {}, [{ ...card(5, 'fire', 'f1'), treatment: 'fossil' }]), 7);
+  assert.equal(mult([pick('chimera-crest')], {}, [{ ...card(5, 'fire', 'c1'), treatment: 'chimera' }]), 2);
+  const cord = evaluatePokerScore({
+    ...base,
+    relics: [pick('velvet-cord')],
+    selectedCards: [card(5, 'fire', 'a')],
+    heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }],
+  });
+  assert.equal(cord.totalPower, 3 + 2 + 15);
+  assert.equal(cord.totalMult, 1.5 + 5);
 });
 
 test('unlocks add options only, and Omens open one at a time', () => {

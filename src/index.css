@@ -1881,6 +1881,33 @@ dialog.deck-cards-dialog {
   letter-spacing: var(--tracking-snug);
 }
 
+.option-backup-box {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--hud-inset);
+  border: 1px solid rgb(var(--white-rgb) / 0.14);
+}
+.option-backup-input {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(var(--white-rgb) / 0.22);
+  background: var(--hud-bg);
+  color: var(--text-light);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+}
+.option-backup-input::placeholder { color: var(--text-muted) }
+.option-backup-msg {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.option-backup-msg.is-ok { color: var(--gold) }
+.option-backup-msg.is-err { color: var(--ember-text) }
+
 /* Native Guide Dialog */
 dialog.guide-dialog {
   padding: 0;

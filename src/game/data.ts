@@ -436,6 +436,50 @@ export const RELIC_POOL: Relic[] = [
     description: 'Crystal cards crack, but never shatter.',
     evaluate: () => ({ triggered: false }),
   },
+  {
+    id: 'amber-matrix',
+    name: 'Amber Matrix',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'gem',
+    accent: '#d99b43',
+    shortTag: 'Fossil +6',
+    description: '{r:+6 Mult} for each scoring Fossil card.',
+    evaluate: (ctx) => {
+      if (ctx.scoringFossils === 0) return { triggered: false };
+      const mult = ctx.scoringFossils * 6;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  {
+    id: 'chimera-crest',
+    name: 'Chimera Crest',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'sparkles',
+    accent: '#c084fc',
+    shortTag: 'Chimera ×2',
+    description: '{r:×2 Mult} whenever a Chimera card scores.',
+    evaluate: (ctx) => {
+      if (ctx.chimeras === 0) return { triggered: false };
+      return { triggered: true, xMult: 2, badge: '×2' };
+    },
+  },
+  {
+    id: 'velvet-cord',
+    name: 'Velvet Cord',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'ring',
+    accent: '#f43f5e',
+    shortTag: 'Talisman +5',
+    description: '{b:+15 Dmg} & {r:+5 Mult} for each Talisman held in hand.',
+    evaluate: (ctx) => {
+      if (ctx.heldTalismans === 0) return { triggered: false };
+      const mult = ctx.heldTalismans * 5;
+      return { triggered: true, addPower: ctx.heldTalismans * 15, addMult: mult, badge: `+${mult}` };
+    },
+  },
 ];
 
 /** With `bitterResistance` (the fifth Omen) a resisted card subtracts twice as much. */

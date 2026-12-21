@@ -57,7 +57,9 @@ export type TraitId =
   | 'elusive'
   | 'thick-hide'
   | 'armored'
-  | 'fleeting';
+  | 'fleeting'
+  | 'dull'
+  | 'austere';
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron';
 
@@ -103,6 +105,10 @@ export interface ScoringContext {
   changedCards: number;
   /** Scoring cards with a pin. */
   scoringPins: number;
+  /** Scoring Fossil cards. */
+  scoringFossils: number;
+  /** Talisman cards held in hand. */
+  heldTalismans: number;
 }
 
 export interface RelicEffectResult {
