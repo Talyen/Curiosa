@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { X } from 'lucide-react';
-import { RELIC_POOL } from '../game/data';
+import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
+import { ENEMY_POOLS } from '../game/enemies';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import {
   CURIO_CONDITIONS,
@@ -12,8 +13,9 @@ import {
   Profile,
 } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
-import { actName, OMENS, ROMAN } from '../game/rules';
+import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { CurioArt } from './CurioArt';
+import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
@@ -26,6 +28,12 @@ interface CabinetDialogProps {
   onClose: () => void;
   profile: Profile;
 }
+
+const BESTIARY_LIST = [
+  ...ENEMY_POOLS.normal.map((e) => ({ ...e, tier: 'normal' as const })),
+  ...ENEMY_POOLS.elite.map((e) => ({ ...e, tier: 'elite' as const })),
+  ...ENEMY_POOLS.boss.map((e) => ({ ...e, tier: 'boss' as const })),
+];
 
 /** Progress between runs: every deck, Curio and Omen found, and what the rest ask of you. */
 export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
@@ -223,6 +231,59 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
                       <span className="cabinet-item-name">{open ? o.name : 'Unknown Omen'}</span>{' '}
                       <span className="cabinet-item-note">{open ? o.rule : omenCondition(o.level)}</span>
                     </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="cabinet-shelf" aria-labelledby="shelf-bestiary">
+            <h2 className="cabinet-shelf-title" id="shelf-bestiary">
+              Bestiary <span className="cabinet-count">{(profile.enemies ?? []).length} of {BESTIARY_LIST.length}</span>
+            </h2>
+            <ul className="cabinet-grid is-curios is-bestiary">
+              {BESTIARY_LIST.map((e) => {
+                const known = (profile.enemies ?? []).includes(e.id);
+                const weak = ELEMENTS[e.weakness];
+                const resist = ELEMENTS[e.resistance];
+                return (
+                  <li key={e.id} className={`cabinet-item ${known ? '' : 'is-locked'}`}>
+                    {known ? (
+                      <Tooltip
+                        triggerMode="inspect"
+                        preferred="top"
+                        content={
+                          <>
+                            <div className="curiosa-tooltip-head">
+                              <strong className="curiosa-tooltip-title">{e.name}</strong>
+                              <span className="cabinet-tier-pill">{TIER_NAMES[e.tier]}</span>
+                            </div>
+                            <p className="cabinet-bestiary-affinities">
+                              <span className="cabinet-affinity" style={{ color: weak.color }}>
+                                <ElementSvg element={e.weakness} size={13} /> Weak to {weak.name}
+                              </span>
+                              <span className="cabinet-affinity" style={{ color: resist.color }}>
+                                <ElementSvg element={e.resistance} size={13} /> Resists {resist.name}
+                              </span>
+                            </p>
+                          </>
+                        }
+                      >
+                        <button type="button" className="cabinet-curio">
+                          <span className="cabinet-curio-art">
+                            <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />
+                          </span>
+                          <span className="cabinet-item-name">{e.name}</span>
+                        </button>
+                      </Tooltip>
+                    ) : (
+                      <>
+                        <span className="cabinet-curio-art is-silhouette" aria-hidden="true">
+                          <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />
+                        </span>
+                        <span className="cabinet-item-note">{TIER_NAMES[e.tier]}</span>
+                      </>
+                    )}
                   </li>
                 );
               })}

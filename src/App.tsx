@@ -24,6 +24,7 @@ import {
   playCards, rerollShop, rulesOf, type RunState, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
+import { preloadImage, warmGameAssets } from './preload';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
 function readPreferences(): { fast: boolean; shake: boolean; volume: SoundVolume; ambience: boolean } {
@@ -227,8 +228,12 @@ export function App() {
   );
 
   useEffect(() => {
+    warmGameAssets();
+  }, []);
+
+  useEffect(() => {
     const next = run?.phase === 'shop' && run.encounters[run.encounterIndex + 1];
-    if (next) new Image().src = next.art;
+    if (next) preloadImage(next.art);
   }, [run]);
 
   const handleToggleCard = (id: string) => {

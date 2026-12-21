@@ -256,4 +256,5 @@ test('dailyDeal is deterministic for a date and records daily clears', () => {
   const won = playCards(run, first(run, 1));
   const profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
   assert.deepEqual(profile.stats.dailyClears, ['2026-12-21']);
+  assert.ok(profile.enemies.includes(enemyOf(run).id), 'defeating an opponent records it in the Bestiary');
 });

@@ -323,6 +323,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     events.push({
       type: 'fight-won',
       tier: enemy.tier,
+      enemyId: enemy.id,
       lethalCards: cards.length,
       lethalAllResisted: elementsOf(cards).elements.filter((e) => e === enemy.resistance).length === cards.length,
       firstPlay: run.turnsLeft === fightRulesOf(run).plays,

@@ -1,5 +1,6 @@
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
+import { ENEMY_POOLS } from './enemies.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
 import type { DeckId, EnemyTier, HandKind } from './types.ts';
@@ -12,6 +13,7 @@ import type { DeckId, EnemyTier, HandKind } from './types.ts';
 export type Mechanic = 'apothecary' | 'tomes' | 'traits' | 'omens';
 
 const MECHANICS: Mechanic[] = ['apothecary', 'tomes', 'traits', 'omens'];
+const ALL_ENEMY_IDS = Object.values(ENEMY_POOLS).flat().map((e) => e.id);
 
 export interface RunRecord {
   deck: DeckId;
@@ -31,6 +33,8 @@ export interface Profile {
   /** Highest difficulty level unlocked, 0–5. */
   omen: number;
   mechanics: Mechanic[];
+  /** Enemy IDs defeated at least once, for the Cabinet Bestiary. */
+  enemies: string[];
   stats: {
     runs: number;
     wins: number;
@@ -66,6 +70,8 @@ export type ProgressEvent =
   | {
       type: 'fight-won';
       tier: EnemyTier;
+      /** Defeated enemy's ID, recorded in the Cabinet Bestiary. */
+      enemyId?: string;
       /** Cards in the play that finished the fight. */
       lethalCards: number;
       /** Every card in that play was of the enemy's resistance. */
@@ -303,6 +309,7 @@ export function newProfile(): Profile {
     reagents: [...STARTING_REAGENTS],
     omen: 0,
     mechanics: [],
+    enemies: [],
     stats: { runs: 0, wins: 0, deckWins: {} },
   };
 }
@@ -316,6 +323,7 @@ export function completeProfile(): Profile {
     reagents: REAGENT_LIST.map((r) => r.id),
     omen: MAX_OMEN,
     mechanics: [...MECHANICS],
+    enemies: [...ALL_ENEMY_IDS],
   };
 }
 
@@ -327,6 +335,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     decks: [...profile.decks],
     reagents: [...profile.reagents],
     mechanics: [...profile.mechanics],
+    enemies: [...(profile.enemies ?? [])],
     stats: {
       ...profile.stats,
       deckWins: { ...profile.stats.deckWins },
@@ -360,6 +369,11 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     if (!next.mechanics.includes(id) && c.test(event)) {
       next.mechanics.push(id);
       unlocked.push({ kind: 'mechanic', id, name: c.name });
+    }
+  }
+  if (event.type === 'fight-won' && event.enemyId && ALL_ENEMY_IDS.includes(event.enemyId)) {
+    if (!next.enemies.includes(event.enemyId)) {
+      next.enemies.push(event.enemyId);
     }
   }
   if (event.type === 'play' && event.damage && event.deck) {
@@ -443,6 +457,7 @@ export function parseProfile(raw: unknown): Profile {
     reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => id in REAGENTS),
     omen: Math.max(0, Math.min(MAX_OMEN, Number(p.omen) || 0)),
     mechanics,
+    enemies: Array.from(new Set(strings(p.enemies))).filter((id) => ALL_ENEMY_IDS.includes(id)),
     stats: {
       runs: Number(p.stats?.runs) || 0,
       wins: Number(p.stats?.wins) || 0,
