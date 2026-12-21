@@ -109,6 +109,8 @@ export interface ScoringContext {
   scoringFossils: number;
   /** Talisman cards held in hand. */
   heldTalismans: number;
+  /** The hand kind played on the previous play of this fight, if any. */
+  previousHand?: HandKind;
 }
 
 export interface RelicEffectResult {
@@ -141,7 +143,7 @@ export interface RelicTriggerLog {
   xMult?: number;
 }
 
-/** What one card adds, in the order cards score. A Brass Pin gives its card two steps. */
+/** What one card adds, in the order cards score. An Echo Pin gives its card two steps. */
 export interface CardStep {
   id: string;
   power: number;

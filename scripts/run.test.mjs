@@ -144,7 +144,7 @@ test('play unlocks the Apothecary and the reagents it teaches', () => {
   assert.deepEqual([older.reagents, older.mechanics], [STARTING_REAGENTS, ['apothecary', 'tomes']]);
 });
 
-test('playing one kind of hand three times running unlocks the Brass Pin', () => {
+test('playing one kind of hand repeatedly unlocks Mimic’s Tooth and the Echo Pin', () => {
   let run = { ...begin(), enemyHp: 9999 };
   let profile = newProfile();
   for (let i = 0; i < 3; i++) {
@@ -152,8 +152,13 @@ test('playing one kind of hand three times running unlocks the Brass Pin', () =>
     const play = playCards(run, first(run), seeded());
     run = play.run;
     for (const e of play.events) ({ profile } = applyEvent(profile, e));
+    if (i === 1) assert.ok(profile.curios.includes('mimics-tooth'));
   }
   assert.ok(profile.reagents.includes('brass-pin'));
+  const withMimic = { ...run, relics: RELIC_POOL.filter((r) => r.id === 'mimics-tooth') };
+  assert.equal(scoreCards(withMimic, [withMimic.hand[0]]).relicTriggers.length, 1);
+  const nextFight = startFight(withMimic, 1, seeded());
+  assert.equal(scoreCards(nextFight, [nextFight.hand[0]]).relicTriggers.length, 0);
 });
 
 test('gold counts toward holding $20 however it is earned', () => {

@@ -22,7 +22,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'lodestone',
     name: 'Lodestone Deck',
-    back: 'Dark iron-grey stone veined with one element’s color',
+    back: 'Twin ravens circling a star veined with one element’s color',
     rule: '18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous.',
   },
   {

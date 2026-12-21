@@ -196,8 +196,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'mimics-tooth',
-    condition: 'Play a Four of a Kind.',
-    test: (e) => e.type === 'play' && (e.kind === 'four_of_a_kind' || e.kind === 'five_of_a_kind'),
+    condition: 'Play the same hand twice in a row.',
+    test: (e) => e.type === 'play' && (e.streak ?? 0) >= 2,
   },
   {
     id: 'collectors-loupe',

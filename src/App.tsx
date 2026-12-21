@@ -307,7 +307,7 @@ export function App() {
     showScore({ power, mult });
     let delay = 380 + (cards.length - 1) * 45;
 
-    // Each scoring card pops in turn, then the Talismans still in hand. A card with a Brass Pin
+    // Each scoring card pops in turn, then the Talismans still in hand. A card with an Echo Pin
     // settles before it pops again.
     let previous: string | null = null;
     let stepIndex = 0;

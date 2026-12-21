@@ -55,7 +55,7 @@ Each element has a one-in-four chance of being the weakness and a one-in-four ch
 |---|---|---|---|---|
 | Blood Cultist | `blood-cultist.webp` | Nature | Arcane | Healing herbs close the wounds that feed the ritual. The circle wards off spells. |
 | Brawler | `brawler.webp` | Arcane | Frost | Illusions draw punches wide. A bareknuckle fighter shrugs off numbing cold. |
-| Cleric | `cleric.webp` | Fire | Arcane | The cloth robe burns easily beneath a shield blessed against spells. |
+| Cleric | `cleric.webp` | Nature | Arcane | Venom and thorns bypass wards blessed against spells. |
 | Fire Elemental | `fire-elemental.webp` | Frost | Fire | Frost quenches the living flame. Fire feeds it. |
 | Frost Elemental | `frost-elemental.webp` | Fire | Frost | Heat melts its crystalline body. Cold builds it back up. |
 | Giant Snake | `giant-snake.webp` | Frost | Nature | Cold slows the coils of this venomous jungle hunter. |
@@ -70,7 +70,7 @@ Each element has a one-in-four chance of being the weakness and a one-in-four ch
 | Plague Doctor | `plague-doctor.webp` | Fire | Nature | Fire purges contagion. A sealed mask filters toxic spores. |
 | Pyromancer | `pyromancer.webp` | Frost | Fire | Frost extinguishes the flames the caster commands. |
 | Stone Golem | `stone-golem.webp` | Arcane | Fire | Unravel the command rune. Ordinary flame barely marks the stone. |
-| Vampire | `vampire.webp` | Nature | Frost | A living thorn can pierce an undead heart that no longer needs warmth. |
+| Vampire | `vampire.webp` | Fire | Frost | Fire and sunlight turn the undead to ash; the chill of the grave cannot harm it. |
 | Will-o-Wisp | `will-o-wisp.webp` | Arcane | Nature | A binding spell traps the wandering light. Vines pass straight through it. |
 | Yeti | `yeti.webp` | Fire | Frost | Fire singes the dense fur that shields it from mountain storms. |
 

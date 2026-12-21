@@ -81,8 +81,14 @@ test('new Curios read the run and fight from the scoring context', () => {
   assert.equal(mult([pick('ward-breaker')]), 5);
   assert.equal(mult([pick('hunters-ledger')], { trophies: 2 }), 7);
   assert.equal(mult([pick('collectors-loupe'), pick('sundial')], { turnsLeft: 1 }), 5);
-  const four = [card(9, 'fire', 'a'), card(9, 'frost', 'b'), card(9, 'nature', 'c'), card(9, 'arcane', 'd')];
-  assert.equal(mult([pick('mimics-tooth')], {}, four), 21);
+  const pair = [card(9, 'fire', 'a'), card(9, 'frost', 'b')];
+  assert.equal(mult([pick('mimics-tooth')], {}, pair), 2);
+  assert.equal(mult([pick('mimics-tooth')], { previousHand: 'pair' }, pair), 5);
+  assert.equal(mult([pick('mimics-tooth')], { previousHand: 'flush' }, pair), 2);
+  const arcaneTrip = [card(9, 'arcane', 'a'), card(9, 'arcane', 'b'), card(9, 'fire', 'c')];
+  assert.equal(mult([pick('astral-astrolabe')], {}, arcaneTrip), 3);
+  const arcaneFlush = [2, 4, 6, 8, 10].map((r, i) => card(r, 'arcane', `af${i}`));
+  assert.equal(mult([pick('astral-astrolabe')], {}, arcaneFlush), 8.8);
   const power = evaluatePokerScore({ ...base, relics: [pick('winnowing-fan')], selectedCards: [card(5, 'fire')], cardsDiscarded: 3 }).totalPower;
   assert.equal(power, 3 + 2 + 18);
   assert.equal(mult([pick('amber-matrix')], {}, [{ ...card(5, 'fire', 'f1'), treatment: 'fossil' }]), 7);

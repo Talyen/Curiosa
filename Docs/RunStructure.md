@@ -28,17 +28,17 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 | Trait | Rule | Tiers |
 | --- | --- | --- |
 | Warded | Cards of its resistance add no power. | Elite, boss |
-| Mending | Heals 10% of its health when a card of its resistance scores. | Elite, boss |
+| Absorbing | Heals 10% of its health when a card of its resistance scores. | Elite, boss |
 | Crowding | Hand size −1. | Elite, boss |
 | Relentless | One fewer discard. | Elite, boss |
 | Elusive | Half your unchanged cards of its weakness stay out of the deck this fight. | Elite, boss |
 | Thick Hide | Cards in a High Card or Pair add no power. | Elite, boss |
 | Armored | No single hit removes more than 40% of its health. | Boss |
 | Fleeting | One fewer play. | Boss |
-| Dull Edge | Face cards (J, Q, K, A) add no power. | Boss |
-| Austere | Every hand starts with −1 Mult (min 1). | Boss |
+| Crownless | Face cards (J, Q, K, A) add no power. | Boss |
+| Dampening | Every hand starts with −1 Mult (min 1). | Boss |
 
-Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name when the fight begins, the card power badges during scoring, the health bar and a heal number for Mending.
+Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name when the fight begins, the card power badges during scoring, the health bar and a heal number for Absorbing.
 
 A trait lives on the enemy. It is visible on inspection and stated in plain words, like a cost or an unusual rule. When a trait changes a play, the enemy should react on the table, not in a log.
 
@@ -49,7 +49,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Deck | Back | Rule | Unlocked by |
 | --- | --- | --- | --- |
 | Vellum Deck | Plain cream vellum with a thin ink border | The standard 52 cards. No rule. | Available from the start |
-| Lodestone Deck | Dark iron-grey stone veined with a single element’s color | 18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
+| Lodestone Deck | Twin ravens circling a star veined with one element’s color | 18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
 | Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer. | Own 5 Curios at once |
 | Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
 | Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight dealing only weakness hits |
@@ -90,8 +90,8 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Ward Breaker | Finish a fight with a hand of cards it resists. |
   | Hunter’s Ledger | Defeat 3 elites in one run. |
   | Winnowing Fan | Discard 5 cards at once. |
-  | Sundial | Finish a fight on your first play. |
-  | Mimic’s Tooth | Play a Four of a Kind. |
+  | Dawn Dial | Finish a fight on your first play. |
+  | Mimic’s Tooth | Play the same hand twice in a row. |
   | Collector’s Loupe | Own 4 Curios at once. |
   | Curator’s Seal | Have 6 treated or pinned cards in your deck. |
   | Pincushion | Have 3 pinned cards in your deck. |
@@ -109,9 +109,9 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Chimera Blood | Finish a fight with a Flush. |
   | Warding Thread | Finish a fight with 3 Face cards still in your hand. |
   | Alembic | Play a Full House. |
-  | Brass Pin | Play the same hand 3 times in a row. |
-  | Copper Pin | Discard 12 cards in one fight. |
-  | Iron Pin | Defeat an elite without discarding. |
+  | Echo Pin | Play the same hand 3 times in a row. |
+  | Coin Pin | Discard 12 cards in one fight. |
+  | Anchor Pin | Defeat an elite without discarding. |
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
 - **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf. Don’t interrupt a fight for it.

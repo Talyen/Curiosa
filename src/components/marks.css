@@ -245,7 +245,7 @@
 }
 .p-card.is-held-pop :is(.thread, .charm-cord) { stroke: #ffd9dc; filter: drop-shadow(0 0 3px var(--red-mult)) }
 
-/* A Brass Pin glints each time its card scores. */
+/* An Echo Pin glints each time its card scores. */
 .p-card.is-popping .card-pin.is-brass { animation: pinGlint calc(280ms * var(--game-speed, 1)) var(--ease-out) }
 @keyframes pinGlint { 40% { scale: 1.45; filter: brightness(1.5) drop-shadow(0 0 7px #ffe39a) } }
 

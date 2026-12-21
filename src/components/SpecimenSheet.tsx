@@ -22,9 +22,9 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
   ['Fossil', { treatment: 'fossil' }],
   ['Chimera', { treatment: 'chimera' }],
   ['Talisman', { treatment: 'talisman' }],
-  ['Brass Pin', { pin: 'brass' }],
-  ['Copper Pin', { pin: 'copper' }],
-  ['Iron Pin', { pin: 'iron' }],
+  ['Echo Pin', { pin: 'brass' }],
+  ['Coin Pin', { pin: 'copper' }],
+  ['Anchor Pin', { pin: 'iron' }],
   ['Brass-pinned Runed', { pin: 'brass', treatment: 'runed' }],
 ];
 const dummy: Enemy = {

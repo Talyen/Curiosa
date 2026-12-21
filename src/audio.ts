@@ -333,7 +333,7 @@ export const sfx = {
   ) {
     const ratio = PENTATONIC_RATIOS[Math.min(stepIndex, PENTATONIC_RATIOS.length - 1)];
     if (opts?.muted) {
-      // Nullified by Warded, Thick Hide, or Dull Edge: a dull muted knock.
+      // Nullified by Warded, Thick Hide, or Crownless: a dull muted knock.
       synthTone(140, 0.09, 'triangle', 0.13, 88);
       synthNoise(0.04, 480, 0.07, 2.2);
     } else if (opts?.fossil) {

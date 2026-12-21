@@ -75,6 +75,8 @@ export interface RunState {
   fightWeakness: boolean;
   /** Cards discarded this fight. */
   discarded: number;
+  /** The hand kind played on the previous play of this fight, if any. */
+  lastFightHand?: HandKind;
 
   /* The shop */
   shopRelics: (Relic | null)[];
@@ -198,6 +200,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     deckSize: cards.length,
     fightWeakness: true,
     discarded: 0,
+    lastFightHand: undefined,
   });
 }
 
@@ -248,6 +251,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     cardsDiscarded: run.discarded,
     trophies: defeated(run, 'elite') + defeated(run, 'boss'),
     changedCards: changedCards(run),
+    previousHand: run.lastFightHand,
   });
 }
 
@@ -301,6 +305,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       bestDamage,
     },
     fightWeakness: run.fightWeakness && score.hitWeakness,
+    lastFightHand: score.patternKey,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
   if (!isLethal && turnsLeft > 0) next = refill(next, random);

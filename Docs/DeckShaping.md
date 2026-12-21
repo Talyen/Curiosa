@@ -54,9 +54,9 @@ A specimen is pinned to its board. At most one pin per card, shown as a pin head
 
 | Pin | Rule | Theme | When it acts |
 | --- | --- | --- | --- |
-| **Brass Pin** | Scores twice. A fresh Crystal cracks, then shatters. | Pinned twice over, it counts twice. | The card pops, settles, then pops again while the pin glints |
-| **Copper Pin** | +$2 when you discard it. | Copper is the coin of small trades. | A coin flips from the pin as the card leaves |
-| **Iron Pin** | Always in your opening hand. | Pinned at the front of the cabinet. | Dealt first, sliding in ahead of the rest |
+| **Echo Pin** | Scores twice. A fresh Crystal cracks, then shatters. | Rings twice over, it counts twice. | The card pops, settles, then pops again while the pin glints |
+| **Coin Pin** | +$2 when you discard it. | Copper is the coin of small trades. | A coin flips from the pin as the card leaves |
+| **Anchor Pin** | Always in your opening hand. | Anchored at the front of the cabinet. | Dealt first, sliding in ahead of the rest |
 
 ## Getting changes: reagents
 
@@ -80,7 +80,7 @@ Using reagents only during fights is deliberate: it puts the choice in front of 
 | **Petrifying Draught** | Fossil | 1 | $4 |
 | **Chimera Blood** | Chimera | 1 | $6 |
 | **Warding Thread** | Talisman | 1 | $4 |
-| **Brass Pin**, **Copper Pin**, **Iron Pin** | Mount the pin | 1 | $5, $3, $4 |
+| **Echo Pin**, **Coin Pin**, **Anchor Pin** | Mount the pin | 1 | $5, $3, $4 |
 
 The Alembic goes by the order cards are chosen, because the hand sorts itself and left and right aren’t the player’s to set. The table names the result before it is applied: “4 of Nature becomes Runed Queen of Fire.”
 
@@ -95,9 +95,9 @@ The deck view (Options, View Deck) shows every card with its treatment at rest a
 ## How it plays
 
 - **Steering toward a hand.** Salts thin your deck toward one element for flushes, while Quicksilver and Alembic build up a rank for Four and Five of a Kind. Brimstone cuts what you don’t want.
-- **Stacking on the cards you play.** Treatments and pins make individual cards worth building around. A Brass-pinned Runed Archmage is a small engine.
+- **Stacking on the cards you play.** Treatments and pins make individual cards worth building around. An Echo-pinned Runed Archmage is a small engine.
 - **Planning around enemies.** Infusing toward a boss’s weakness, or a Chimera to dodge resistance, gives traits and affinities more counterplay.
-- **Hand management.** Talismans reward keeping cards back. Copper Pins reward discarding. Iron Pins promise an opening.
+- **Hand management.** Talismans reward keeping cards back. Coin Pins reward discarding. Anchor Pins promise an opening.
 
 ### With existing systems
 

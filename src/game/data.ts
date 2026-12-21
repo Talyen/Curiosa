@@ -102,13 +102,9 @@ export const RELIC_POOL: Relic[] = [
     icon: 'sparkles',
     accent: '#c084fc',
     shortTag: 'Arcane ×2.2',
-    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards and no Pairs.',
+    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards and no matching ranks.',
     evaluate: (ctx) => {
-      const hasPair =
-        ctx.patternKey === 'pair' ||
-        ctx.patternKey === 'two_pair' ||
-        ctx.patternKey === 'full_house';
-      if (hasPair) return { triggered: false };
+      if (new Set(ctx.scoringRanks).size !== ctx.scoringRanks.length) return { triggered: false };
       const count = countElement(ctx, 'arcane');
       if (count < 2) return { triggered: false };
       return { triggered: true, xMult: 2.2, badge: '×2.2' };
@@ -181,7 +177,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'elemental-chalice',
-    name: 'Elemental Chalice',
+    name: 'Brimming Chalice',
     rarity: 'uncommon',
     cost: 6,
     icon: 'goblet',
@@ -344,7 +340,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'sundial',
-    name: 'Sundial',
+    name: 'Dawn Dial',
     rarity: 'common',
     cost: 4,
     icon: 'sun',
@@ -363,11 +359,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bone',
     accent: '#e2e8f0',
-    shortTag: 'Four ×3',
-    description: '{r:×3 Mult} on Four of a Kind or Five of a Kind.',
+    shortTag: 'Repeat ×2.5',
+    description: '{r:×2.5 Mult} when you play the same hand as your previous play this fight.',
     evaluate: (ctx) => {
-      if (ctx.patternKey !== 'four_of_a_kind' && ctx.patternKey !== 'five_of_a_kind') return { triggered: false };
-      return { triggered: true, xMult: 3, badge: '×3' };
+      if (!ctx.previousHand || ctx.patternKey !== ctx.previousHand) return { triggered: false };
+      return { triggered: true, xMult: 2.5, badge: '×2.5' };
     },
   },
   {

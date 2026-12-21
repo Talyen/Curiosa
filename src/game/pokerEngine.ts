@@ -237,6 +237,7 @@ export function evaluatePokerScore(params: {
   cardsDiscarded?: number;
   trophies?: number;
   changedCards?: number;
+  previousHand?: HandKind;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -267,7 +268,7 @@ export function evaluatePokerScore(params: {
       gold: c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
       treatment: c.treatment,
     };
-    // A Brass Pin scores its card twice, which can crack a Crystal and then shatter it.
+    // An Echo Pin scores its card twice, which can crack a Crystal and then shatter it.
     const steps: CardStep[] = [];
     let cracked = c.cracked;
     for (let i = 0; i < (c.pin === 'brass' ? 2 : 1); i++) {
@@ -314,6 +315,7 @@ export function evaluatePokerScore(params: {
     scoringPins: scoringCards.filter((c) => c.pin).length,
     scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
     heldTalismans: heldSteps.length,
+    previousHand: params.previousHand,
   };
 
   let totalPower = basePower + cardPower;

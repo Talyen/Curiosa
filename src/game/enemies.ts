@@ -24,7 +24,7 @@ export const ENEMY_POOLS = {
   elite: [
     opponent('blood-cultist', 'Blood Cultist', 'nature', 'arcane'),
     opponent('brawler', 'Brawler', 'arcane', 'frost'),
-    opponent('cleric', 'Cleric', 'fire', 'arcane'),
+    opponent('cleric', 'Cleric', 'nature', 'arcane'),
     opponent('fire-elemental', 'Fire Elemental', 'frost', 'fire'),
     opponent('frost-elemental', 'Frost Elemental', 'fire', 'frost'),
     opponent('giant-snake', 'Giant Snake', 'frost', 'nature'),
@@ -39,7 +39,7 @@ export const ENEMY_POOLS = {
     opponent('plague-doctor', 'Plague Doctor', 'fire', 'nature'),
     opponent('pyromancer', 'Pyromancer', 'frost', 'fire'),
     opponent('stone-golem', 'Stone Golem', 'arcane', 'fire'),
-    opponent('vampire', 'Vampire', 'nature', 'frost'),
+    opponent('vampire', 'Vampire', 'fire', 'frost'),
     opponent('will-o-wisp', 'Will-o-Wisp', 'arcane', 'nature'),
     opponent('yeti', 'Yeti', 'fire', 'frost'),
   ],

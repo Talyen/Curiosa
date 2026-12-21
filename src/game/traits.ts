@@ -20,7 +20,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   },
   mending: {
     id: 'mending',
-    name: 'Mending',
+    name: 'Absorbing',
     tiers: ['elite', 'boss'],
     rule: (e) => `Heals 10% of its health when a ${ELEMENTS[e.resistance].name} card scores.`,
   },
@@ -62,13 +62,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   },
   dull: {
     id: 'dull',
-    name: 'Dull Edge',
+    name: 'Crownless',
     tiers: ['boss'],
     rule: () => 'Face cards (J, Q, K, A) add no power.',
   },
   austere: {
     id: 'austere',
-    name: 'Austere',
+    name: 'Dampening',
     tiers: ['boss'],
     rule: () => 'Every hand starts with −1 Mult (min 1).',
   },

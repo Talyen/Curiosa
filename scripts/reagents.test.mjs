@@ -150,7 +150,7 @@ test('a Talisman multiplies from the hand, not from play', () => {
   assert.equal(score([charm]).totalMult, 1);
 });
 
-test('a Brass Pin scores its card twice', () => {
+test('an Echo Pin scores its card twice', () => {
   const runed = score([card(5, 'fire', { treatment: 'runed', pin: 'brass' })]);
   assert.deepEqual([runed.totalPower, runed.totalMult, runed.cardSteps.length], [3 + 4, 9, 2]);
   const crystal = card(5, 'fire', { treatment: 'crystal', pin: 'brass' });
