@@ -40,6 +40,8 @@ export interface Profile {
     runs: number;
     wins: number;
     deckWins: Partial<Record<DeckId, number>>;
+    /** Highest Omen level cleared per deck (0 = No Omen, 1–5 = Omen I–V). */
+    deckBestOmen?: Partial<Record<DeckId, number>>;
     bestHand?: { damage: number; kind: HandKind; deck: DeckId };
     bestAct?: number;
     streak?: number;
@@ -300,6 +302,11 @@ export const DECK_CONDITIONS: Condition[] = [
     condition: 'Defeat a boss with 2 plays to spare.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.playsLeft >= 2,
   },
+  {
+    id: 'porcelain',
+    condition: 'Have 8 treated or pinned cards in your deck.',
+    test: (e) => e.type === 'holdings' && (e.changed ?? 0) >= 8,
+  },
 ];
 
 export const MECHANIC_CONDITIONS: (Condition & { name: string })[] = [
@@ -361,6 +368,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     stats: {
       ...profile.stats,
       deckWins: { ...profile.stats.deckWins },
+      ...(profile.stats.deckBestOmen ? { deckBestOmen: { ...profile.stats.deckBestOmen } } : {}),
       history: [...(profile.stats.history ?? [])],
       ...(profile.stats.dailyClears ? { dailyClears: [...profile.stats.dailyClears] } : {}),
     },
@@ -406,6 +414,11 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   if (event.type === 'run-won') {
     next.stats.wins += 1;
     next.stats.deckWins[event.deck] = (next.stats.deckWins[event.deck] ?? 0) + 1;
+    const prevDeckOmen = next.stats.deckBestOmen?.[event.deck] ?? -1;
+    next.stats.deckBestOmen = {
+      ...next.stats.deckBestOmen,
+      [event.deck]: Math.max(prevDeckOmen, event.omen),
+    };
     next.stats.streak = (next.stats.streak ?? 0) + 1;
     next.stats.bestStreak = Math.max(next.stats.bestStreak ?? 0, next.stats.streak);
     next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act ?? 3);
@@ -485,6 +498,15 @@ export function parseProfile(raw: unknown): Profile {
       runs: Number(p.stats?.runs) || 0,
       wins: Number(p.stats?.wins) || 0,
       deckWins: typeof p.stats?.deckWins === 'object' && p.stats.deckWins ? p.stats.deckWins : {},
+      ...(typeof p.stats?.deckBestOmen === 'object' && p.stats.deckBestOmen
+        ? {
+            deckBestOmen: Object.fromEntries(
+              Object.entries(p.stats.deckBestOmen)
+                .filter(([k, v]) => k in DECK_BY_ID && typeof v === 'number' && Number.isFinite(v))
+                .map(([k, v]) => [k, Math.max(0, Math.min(MAX_OMEN, Math.floor(v as number)))])
+            ) as Partial<Record<DeckId, number>>,
+          }
+        : {}),
       ...(p.stats?.bestHand && typeof p.stats.bestHand.damage === 'number' ? { bestHand: p.stats.bestHand } : {}),
       ...(typeof p.stats?.bestAct === 'number' ? { bestAct: p.stats.bestAct } : {}),
       ...(typeof p.stats?.streak === 'number' ? { streak: p.stats.streak } : {}),

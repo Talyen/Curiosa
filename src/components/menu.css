@@ -48,17 +48,21 @@
 
 .deck-rack {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(0.5rem, 2cqi, 1.1rem);
-  width: min(100%, 640px);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(0.45rem, 1.8cqi, 1rem);
+  width: min(100%, 740px);
 }
 
-@container (max-width: 520px) {
+@container (max-width: 560px) {
   .deck-rack {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 1.2rem;
-    width: min(100%, 340px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.55rem;
+    row-gap: 1.3rem;
+    width: min(100%, 380px);
   }
+  .deck-choice { width: calc((100% - 1.65rem) / 4) }
   .deck-choice[aria-pressed=true] { transform: translateY(-7px) }
 }
 
@@ -111,6 +115,7 @@
 .deck-back.is-marginalia { background-image: url('../assets/decks/marginalia.webp') }
 .deck-back.is-nacre { background-image: url('../assets/decks/nacre.webp') }
 .deck-back.is-iron { background-image: url('../assets/decks/iron.webp') }
+.deck-back.is-porcelain { background-image: url('../assets/decks/porcelain.webp') }
 
 /* Rotate the red veins on the grayscale stone, leaving the selection outline alone. */
 .deck-back.is-lodestone::before {
@@ -259,6 +264,30 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   align-items: start;
 }
 .cabinet-grid.is-decks .deck-back { grid-row: span 2 }
+.cabinet-deck-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+/* Role: label */
+.cabinet-deck-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-hud);
+  background: var(--hud-inset);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.cabinet-deck-stamp.is-omen {
+  border-color: rgb(var(--gold-rgb) / 0.45);
+  color: var(--gold);
+}
 .cabinet-grid.is-curios { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) }
 
 .cabinet-item { min-width: 0 }

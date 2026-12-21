@@ -61,7 +61,7 @@ export type TraitId =
   | 'dull'
   | 'austere';
 
-export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron';
+export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron' | 'porcelain';
 
 export interface Enemy {
   id: string;

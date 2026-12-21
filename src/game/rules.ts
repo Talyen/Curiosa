@@ -1,4 +1,5 @@
 import { MAX_RELICS } from './data.ts';
+import { SATCHEL_SIZE } from './reagents.ts';
 import { hasTrait } from './traits.ts';
 import type { DeckId, Enemy } from './types.ts';
 
@@ -46,20 +47,26 @@ export interface RunRules {
   tomeCost: number;
   tomeOffers: number;
   rerollCost: number;
+  satchelSize: number;
+  reagentDiscount: number;
+  guaranteedSpecimen: boolean;
   multScale: number;
   bitterResistance: boolean;
 }
 
 export function runRules(deck: DeckId, omen: number): RunRules {
-  const priceBump = omen >= 2 ? 1 : 0;
+  const omenBump = omen >= 2 ? 1 : 0;
   return {
     startingGold: deck === 'reliquary' ? 0 : 4,
     maxCurios: MAX_RELICS - (deck === 'reliquary' ? 1 : 0),
     curioOffers: deck === 'reliquary' ? 2 : 3,
-    priceBump: deck === 'marginalia' ? 1 : 0,
-    tomeCost: 4 + priceBump - (deck === 'marginalia' ? 2 : 0),
+    priceBump: deck === 'marginalia' || deck === 'porcelain' ? 1 : 0,
+    tomeCost: 4 + omenBump - (deck === 'marginalia' ? 2 : 0) + (deck === 'porcelain' ? 1 : 0),
     tomeOffers: deck === 'marginalia' ? 3 : 2,
-    rerollCost: 2 + priceBump,
+    rerollCost: 2 + omenBump,
+    satchelSize: SATCHEL_SIZE + (deck === 'porcelain' ? 1 : 0),
+    reagentDiscount: deck === 'porcelain' ? 1 : 0,
+    guaranteedSpecimen: deck === 'porcelain',
     multScale: deck === 'iron' ? 1.5 : 1,
     bitterResistance: omen >= 5,
   };

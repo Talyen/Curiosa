@@ -319,14 +319,48 @@ export const sfx = {
 
   cardScore(
     stepIndex: number,
-    opts?: { crystal?: 'crack' | 'shatter'; gilded?: boolean; fossil?: boolean; brass?: boolean }
+    opts?: {
+      crystal?: 'crack' | 'shatter';
+      gilded?: boolean;
+      fossil?: boolean;
+      etched?: boolean;
+      runed?: boolean;
+      chimera?: boolean;
+      talisman?: boolean;
+      muted?: boolean;
+      brass?: boolean;
+    }
   ) {
     const ratio = PENTATONIC_RATIOS[Math.min(stepIndex, PENTATONIC_RATIOS.length - 1)];
-    if (opts?.fossil) {
+    if (opts?.muted) {
+      // Nullified by Warded, Thick Hide, or Dull Edge: a dull muted knock.
+      synthTone(140, 0.09, 'triangle', 0.13, 88);
+      synthNoise(0.04, 480, 0.07, 2.2);
+    } else if (opts?.fossil) {
+      // Petrified stone thud.
       synthTone(115, 0.18, 'triangle', 0.2, 52);
       synthNoise(0.09, 360, 0.12, 1.8);
+    } else if (opts?.talisman) {
+      // Held charm pulsing warmly from the hand.
+      synthTone(330 * ratio, 0.24, 'sine', 0.09);
+      synthTone(495 * ratio, 0.26, 'sine', 0.06);
+    } else if (opts?.chimera) {
+      // Four quarters flashing in turn.
+      [1, 1.25, 1.5, 2].forEach((mult, i) => {
+        window.setTimeout(() => synthTone(440 * ratio * mult, 0.11, 'triangle', 0.065), i * 32);
+      });
     } else if (!playSample('chime', { gain: 0.24, rate: 0.85 * ratio, maxDuration: 0.35 })) {
       synthTone(440 * ratio, 0.16, 'triangle', 0.11);
+    }
+    if (opts?.etched) {
+      // Fine acid-etched lines filling with blue light.
+      synthNoise(0.07, 3400, 0.07, 3.6);
+      synthTone(880 * ratio, 0.11, 'sine', 0.055, 1175 * ratio);
+    }
+    if (opts?.runed) {
+      // Inked runes igniting in red.
+      synthTone(260 * ratio, 0.16, 'sawtooth', 0.05, 390 * ratio);
+      synthTone(520 * ratio, 0.14, 'triangle', 0.06);
     }
     if (opts?.gilded) sfx.coin();
     if (opts?.crystal === 'crack') {

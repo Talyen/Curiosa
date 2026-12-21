@@ -54,6 +54,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
 | Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight dealing only weakness hits |
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
+| Porcelain Deck | Glazed white porcelain with cobalt apothecary scrollwork | Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more. | Have 8 treated or pinned cards in your deck |
 
 The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. The deck rack shows Lodestone’s veins in the color of the current run’s element. Locked decks keep their silhouettes.
 
@@ -149,9 +150,7 @@ In development, open `http://localhost:5173/?unlock-all` to play with every deck
 
 The bot plays the same moves as the app, from `src/game/run.ts`, and earns unlocks as it goes. It plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford, studies Tomes for its favorite hands and spends what is left on reagents and specimens. It passes over Curios that build on cards it doesn’t have. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
 
-Tuning on December 18, 2026 used 2,000 runs per row. With everything unlocked and no Omen, every deck won 37–44% of bot runs and Vellum 43%. Omens I–V lowered Vellum’s rate to about 41, 40, 28, 14 and 9%. Without the Apothecary, Vellum won 30%.
-
-A new profile’s first run won 57%, and 28% without the Apothecary. It has no traits, and its smaller pool of Curios and reagents is all easy to use. If first runs feel too easy with people, raise act III health for runs without traits, or open the Apothecary later.
+Tuning on December 21, 2026 (300 runs per row, after adding Dull Edge, Austere, and the Porcelain Deck) put a new profile’s first run at 46% and unlocked Omen 0 runs at 35–47% across all seven decks (Vellum 43%, Porcelain 35%), dropping to 6–12% at Omen V (Vellum 8%, Porcelain 7%). All four boss traits sit between 28% and 36% fight-loss rate.
 
 Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
 

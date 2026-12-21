@@ -45,6 +45,11 @@ test('fight and run rules combine deck, traits and Omens', () => {
   assert.deepEqual([runRules('vellum', 2).tomeCost, runRules('vellum', 2).rerollCost, runRules('vellum', 2).priceBump], [5, 3, 0]);
   const marginalia = runRules('marginalia', 0);
   assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 3, 1]);
+  const porcelain = runRules('porcelain', 0);
+  assert.deepEqual(
+    [porcelain.satchelSize, porcelain.reagentDiscount, porcelain.guaranteedSpecimen, porcelain.priceBump, porcelain.tomeCost],
+    [3, 1, true, 1, 5]
+  );
 });
 
 test('scoring applies Iron, Warded and Thick Hide', () => {
@@ -107,6 +112,9 @@ test('unlocks add options only, and Omens open one at a time', () => {
   assert.equal(applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 }).profile.omen, 1);
   for (let i = 1; i <= MAX_OMEN + 1; i++) p = applyEvent(p, { type: 'run-won', deck: 'iron', omen: p.omen }).profile;
   assert.equal(p.omen, MAX_OMEN);
+  assert.equal(p.stats.deckBestOmen?.vellum, 0);
+  assert.equal(p.stats.deckBestOmen?.iron, MAX_OMEN);
+  assert.ok(applyEvent(p, { type: 'holdings', curios: 0, gold: 0, tomes: 0, changed: 8 }).profile.decks.includes('porcelain'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(p))), p);
   assert.deepEqual(parseProfile({ version: 9 }), newProfile());
 });

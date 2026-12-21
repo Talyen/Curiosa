@@ -146,10 +146,23 @@ export function CabinetDialog({ open, onClose, profile }: CabinetDialogProps) {
             <ul className="cabinet-grid is-decks">
               {DECKS.map((d) => {
                 const open = profile.decks.includes(d.id);
+                const wins = profile.stats.deckWins[d.id] ?? 0;
+                const bestOmen = profile.stats.deckBestOmen?.[d.id];
+                const hasClear = wins > 0 || bestOmen !== undefined;
                 return (
                   <li key={d.id} className={`cabinet-item ${open ? '' : 'is-locked'}`}>
                     <span className={`deck-back is-${d.id} is-small`} aria-hidden="true" />
-                    <span className="cabinet-item-name">{d.name}</span>
+                    <span className="cabinet-deck-head">
+                      <span className="cabinet-item-name">{d.name}</span>
+                      {open && hasClear && (
+                        <span
+                          className={`cabinet-deck-stamp ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}
+                          title={wins > 0 ? `${wins} win${wins === 1 ? '' : 's'}` : undefined}
+                        >
+                          {(bestOmen ?? 0) > 0 ? `Omen ${ROMAN[bestOmen!]}` : 'Cleared'}
+                        </span>
+                      )}
+                    </span>
                     <span className="cabinet-item-note">{open ? d.rule : deckCondition(d.id)}</span>
                   </li>
                 );

@@ -41,7 +41,7 @@ export function nextRandom(state: number): [number, number] {
 
 import type { DeckId, ElementType } from './types.ts';
 
-const DAILY_DECKS: DeckId[] = ['vellum', 'lodestone', 'reliquary', 'marginalia', 'nacre', 'iron'];
+const DAILY_DECKS: DeckId[] = ['vellum', 'lodestone', 'reliquary', 'marginalia', 'nacre', 'iron', 'porcelain'];
 const DAILY_ELEMENTS: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
 
 export interface DailyDeal {

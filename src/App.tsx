@@ -328,6 +328,11 @@ export function App() {
           crystal: step.crystal,
           gilded: step.gold > 0,
           fossil: card?.treatment === 'fossil',
+          etched: card?.treatment === 'etched',
+          runed: card?.treatment === 'runed',
+          chimera: card?.treatment === 'chimera',
+          talisman: step.held,
+          muted: !step.held && step.power === 0 && step.addMult === 0 && step.xMult === 1,
           brass: card?.pin === 'brass',
         });
         changeCasting((prev) => ({
@@ -587,6 +592,7 @@ export function App() {
             satchel={run.satchel}
             rerollCost={run.rerollCost}
             maxCurios={rules.maxCurios}
+            maxSatchel={rules.satchelSize}
             nextIsBoss={run.encounters[run.encounterIndex + 1]?.isBoss ?? false}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id), 'coin')}

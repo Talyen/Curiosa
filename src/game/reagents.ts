@@ -297,8 +297,8 @@ const SPECIMEN_CHANCE = 0.45;
 const SPECIMEN_PIN_CHANCE = 0.3;
 
 /** Sometimes a specimen, prepared only in ways the player has unlocked. Any rank is as likely as another. */
-export function stockSpecimen(unlocked: string[], random = Math.random): Specimen | null {
-  if (random() >= SPECIMEN_CHANCE) return null;
+export function stockSpecimen(unlocked: string[], random = Math.random, guaranteed = false): Specimen | null {
+  if (!guaranteed && random() >= SPECIMEN_CHANCE) return null;
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
   const known = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
   const treatment = pick(known.flatMap((r) => (r.effect.kind === 'treat' ? [r.effect.treatment] : [])));
@@ -319,7 +319,12 @@ export function stockSpecimen(unlocked: string[], random = Math.random): Specime
 }
 
 /** Two different reagents, weighted so the four Salts together appear about as often as one treatment. */
-export function stockApothecary(unlocked: string[], random = Math.random, count = APOTHECARY_OFFERS): ApothecaryOffer[] {
+export function stockApothecary(
+  unlocked: string[],
+  random = Math.random,
+  count = APOTHECARY_OFFERS,
+  discount = 0
+): ApothecaryOffer[] {
   const pool = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
   const picked: ReagentDef[] = [];
   while (picked.length < count && pool.length) {
@@ -331,7 +336,7 @@ export function stockApothecary(unlocked: string[], random = Math.random, count 
   return shuffle(picked, random).map((r) => ({
     id: `${r.id}-${random().toString(36).slice(2, 7)}`,
     reagent: r.id,
-    cost: r.cost,
+    cost: Math.max(1, r.cost - discount),
     purchased: false,
   }));
 }

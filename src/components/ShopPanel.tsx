@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Backpack, Coins, RefreshCw, X } from 'lucide-react';
 import { prefersReducedMotion } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
-import { type ApothecaryOffer, REAGENTS, type ReagentId, SATCHEL_SIZE, type Specimen } from '../game/reagents';
+import { type ApothecaryOffer, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
 import type { Bounty, TomeOffer } from '../game/run';
 import type { Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
@@ -30,6 +30,7 @@ interface ShopPanelProps {
   satchel: ReagentId[];
   rerollCost: number;
   maxCurios: number;
+  maxSatchel: number;
   /** The tier of the next fight is known; only the opponent is hidden. */
   nextIsBoss: boolean;
   bounty: Bounty | null;
@@ -52,6 +53,7 @@ export function ShopPanel({
   satchel,
   rerollCost,
   maxCurios,
+  maxSatchel,
   nextIsBoss,
   bounty,
   onBuyRelic,
@@ -104,7 +106,7 @@ export function ShopPanel({
   const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
   const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
   const offer = relic ?? tome ?? jar ?? prepared;
-  const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= SATCHEL_SIZE ? 'Satchel' : null;
+  const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
 
   const inspect = (id: string, button: HTMLButtonElement) => {
     selectedButton.current = button;

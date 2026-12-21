@@ -5,7 +5,7 @@ import { evaluatePokerScore, POKER_HAND_ORDER } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
-  reviseFight, SATCHEL_SIZE, type Specimen, stockApothecary, stockSpecimen,
+  reviseFight, type Specimen, stockApothecary, stockSpecimen,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedToState } from './rng.ts';
 import { actName, fightRules, ROMAN, runRules } from './rules.ts';
@@ -394,9 +394,16 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
 /* ---- The shop ---- */
 
 /** The Apothecary's shelf, bare until it is unlocked. */
-function stockShelf({ mechanics, reagents }: ShopUnlocks, random: () => number): Pick<RunState, 'apothecary' | 'specimen'> {
+function stockShelf(
+  { mechanics, reagents }: ShopUnlocks,
+  rules: ReturnType<typeof runRules>,
+  random: () => number
+): Pick<RunState, 'apothecary' | 'specimen'> {
   if (!mechanics.includes('apothecary')) return { apothecary: [], specimen: null };
-  return { apothecary: stockApothecary(reagents, random), specimen: stockSpecimen(reagents, random) };
+  return {
+    apothecary: stockApothecary(reagents, random, undefined, rules.reagentDiscount),
+    specimen: stockSpecimen(reagents, random, rules.guaranteedSpecimen),
+  };
 }
 
 function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number): Relic[] {
@@ -446,7 +453,7 @@ export function openShop(
           .slice(0, rules.tomeOffers)
           .map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }))
       : [],
-    ...stockShelf(unlocked, random),
+    ...stockShelf(unlocked, rules, random),
     rerollCost: rules.rerollCost,
   });
   return { run: next, events: [holdings(next)], bounty };
@@ -503,7 +510,7 @@ export function studyTome(run: RunState, offerId: string): Move {
 
 export function buyReagent(run: RunState, offerId: string): Move {
   const offer = run.apothecary.find((o) => o.id === offerId);
-  if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost || run.satchel.length >= SATCHEL_SIZE) return refused(run);
+  if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost || run.satchel.length >= rulesOf(run).satchelSize) return refused(run);
   return {
     run: {
       ...run,
@@ -538,7 +545,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       ...run,
       gold: run.gold - run.rerollCost,
       shopRelics: stockCurios(run, unlocked, random),
-      ...stockShelf(unlocked, random),
+      ...stockShelf(unlocked, rulesOf(run), random),
       rerollCost: run.rerollCost + 1,
     }),
     events: [],

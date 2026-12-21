@@ -49,6 +49,12 @@ export const DECKS: DeckDef[] = [
     back: 'Riveted black iron',
     rule: '3 plays per fight instead of 4. Every hand starts with half again as much Mult.',
   },
+  {
+    id: 'porcelain',
+    name: 'Porcelain Deck',
+    back: 'Glazed white porcelain with cobalt apothecary scrollwork',
+    rule: 'Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more.',
+  },
 ];
 
 export const DECK_BY_ID = Object.fromEntries(DECKS.map((d) => [d.id, d])) as Record<DeckId, DeckDef>;
