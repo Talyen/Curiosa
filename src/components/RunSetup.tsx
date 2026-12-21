@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { ArrowRight, Hash, Library, Lock, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Calendar, Check, Hash, Library, Lock, X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
-import { normalizeSeed } from '../game/rng';
+import { dailyDeal, normalizeSeed } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { DECK_CONDITIONS, Profile } from '../game/progress';
@@ -14,7 +14,7 @@ interface RunSetupProps {
   profile: Profile;
   initialDeck: DeckId;
   initialOmen: number;
-  onBegin: (deck: DeckId, omen: number, attunement: ElementType, seed?: string) => void;
+  onBegin: (deck: DeckId, omen: number, attunement: ElementType, seed?: string, dailyDate?: string) => void;
   onOpenCabinet: () => void;
 }
 
@@ -24,6 +24,8 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
   const [omen, setOmen] = useState(initialOmen);
   const [seedOpen, setSeedOpen] = useState(false);
   const [seedInput, setSeedInput] = useState('');
+  const today = useMemo(() => dailyDeal(), []);
+  const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
   // Lodestone's element is drawn once per visit to the table, so the player sees it before committing.
   const [attunement] = useState(() => randomElement());
   const attuned = ELEMENTS[attunement];
@@ -122,9 +124,21 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
 
       <div className="setup-seed">
         {!seedOpen ? (
-          <button type="button" className="setup-seed-toggle" onClick={() => setSeedOpen(true)}>
-            <Hash size={13} /> Enter seed
-          </button>
+          <>
+            <button
+              type="button"
+              className={`setup-seed-toggle ${dailyCleared ? 'is-cleared' : ''}`}
+              title={`Daily Deal · ${DECK_BY_ID[today.deck].name}${today.omen ? ` · Omen ${ROMAN[today.omen]}` : ''}`}
+              onClick={() => onBegin(today.deck, today.omen, today.attunement, today.seed, today.dateKey)}
+            >
+              {dailyCleared ? <Check size={13} /> : <Calendar size={13} />}
+              Daily Deal
+            </button>
+            <span className="setup-seed-sep" aria-hidden="true">·</span>
+            <button type="button" className="setup-seed-toggle" onClick={() => setSeedOpen(true)}>
+              <Hash size={13} /> Enter seed
+            </button>
+          </>
         ) : (
           <div className="setup-seed-bar">
             <label className="sr-only" htmlFor="run-seed-input">Run seed</label>

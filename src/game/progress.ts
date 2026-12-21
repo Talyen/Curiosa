@@ -40,6 +40,8 @@ export interface Profile {
     streak?: number;
     bestStreak?: number;
     history?: RunRecord[];
+    /** Local dates (YYYY-MM-DD) on which the Daily Deal was won. */
+    dailyClears?: string[];
   };
 }
 
@@ -92,7 +94,7 @@ export type ProgressEvent =
       changed?: number;
       pinned?: number;
     }
-  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; seed?: string }
+  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; seed?: string; dailyDate?: string }
   | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; seed?: string };
 
 export interface Unlock {
@@ -329,6 +331,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       ...profile.stats,
       deckWins: { ...profile.stats.deckWins },
       history: [...(profile.stats.history ?? [])],
+      ...(profile.stats.dailyClears ? { dailyClears: [...profile.stats.dailyClears] } : {}),
     },
   };
   const unlocked: Unlock[] = [];
@@ -370,6 +373,12 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     next.stats.streak = (next.stats.streak ?? 0) + 1;
     next.stats.bestStreak = Math.max(next.stats.bestStreak ?? 0, next.stats.streak);
     next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act ?? 3);
+    if (event.dailyDate) {
+      const clears = next.stats.dailyClears ?? [];
+      if (!clears.includes(event.dailyDate)) {
+        next.stats.dailyClears = [event.dailyDate, ...clears].slice(0, 30);
+      }
+    }
     next.stats.history = [
       {
         deck: event.deck,
@@ -443,6 +452,7 @@ export function parseProfile(raw: unknown): Profile {
       ...(typeof p.stats?.streak === 'number' ? { streak: p.stats.streak } : {}),
       ...(typeof p.stats?.bestStreak === 'number' ? { bestStreak: p.stats.bestStreak } : {}),
       ...(Array.isArray(p.stats?.history) ? { history: p.stats.history.slice(0, 10) } : {}),
+      ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: strings(p.stats.dailyClears).slice(0, 30) } : {}),
     },
   };
 }

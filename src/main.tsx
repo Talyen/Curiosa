@@ -19,6 +19,12 @@ const Specimens = import.meta.env.DEV && new URLSearchParams(location.search).ha
   ? lazy(() => import('./components/SpecimenSheet').then((m) => ({ default: m.SpecimenSheet })))
   : null;
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {Specimens ? <Suspense><Specimens /></Suspense> : <App />}

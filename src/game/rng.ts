@@ -39,6 +39,33 @@ export function nextRandom(state: number): [number, number] {
   return [value, next];
 }
 
+import type { DeckId, ElementType } from './types.ts';
+
+const DAILY_DECKS: DeckId[] = ['vellum', 'lodestone', 'reliquary', 'marginalia', 'nacre', 'iron'];
+const DAILY_ELEMENTS: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
+
+export interface DailyDeal {
+  dateKey: string;
+  seed: string;
+  deck: DeckId;
+  omen: number;
+  attunement: ElementType;
+}
+
+/** Deterministic daily run derived from the local calendar date (YYYY-MM-DD). */
+export function dailyDeal(date = new Date()): DailyDeal {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const dateKey = `${y}-${m}-${d}`;
+  const seed = `DAILY-${y}${m}${d}`;
+  const rng = createRng(seedToState(seed));
+  const deck = DAILY_DECKS[Math.floor(rng.next() * DAILY_DECKS.length)];
+  const omen = Math.floor(rng.next() * 3); // Omen 0, I, or II
+  const attunement = DAILY_ELEMENTS[Math.floor(rng.next() * DAILY_ELEMENTS.length)];
+  return { dateKey, seed, deck, omen, attunement };
+}
+
 /** Creates a stateful PRNG whose current uint32 state can be saved and resumed. */
 export function createRng(initialState: number) {
   let state = initialState >>> 0;

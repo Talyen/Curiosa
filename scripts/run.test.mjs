@@ -4,6 +4,7 @@ import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
 import { applyEvent, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
+import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
   applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, openShop,
@@ -232,4 +233,27 @@ test('continueEndless extends a victorious run into Act IV+ and updates the ledg
   assert.equal(profile.stats.bestAct, 4);
   assert.equal(profile.stats.streak, 1, 'losing in Endless keeps the win streak intact');
   assert.equal(profile.stats.history[0].act, 4);
+});
+
+test('dailyDeal is deterministic for a date and records daily clears', () => {
+  const day = new Date(2026, 11, 21);
+  const a = dailyDeal(day);
+  const b = dailyDeal(new Date(2026, 11, 21));
+  assert.deepEqual(a, b);
+  assert.equal(a.dateKey, '2026-12-21');
+  assert.equal(a.seed, 'DAILY-20261221');
+
+  let run = startRun({
+    deck: a.deck,
+    omen: a.omen,
+    attunement: a.attunement,
+    seed: a.seed,
+    dailyDate: a.dateKey,
+    curios: STARTING_CURIOS,
+    traits: true,
+  });
+  run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1 };
+  const won = playCards(run, first(run, 1));
+  const profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
+  assert.deepEqual(profile.stats.dailyClears, ['2026-12-21']);
 });

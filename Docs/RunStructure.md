@@ -17,7 +17,7 @@ Before a run, the player chooses a **deck** and a **difficulty level**. The run 
   | Elite | 300 | $7 | 3 |
   | Boss | 600 | $10 | 2 |
 
-  Health is multiplied by 1, 3 and 7.5 in acts I–III and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
+  Health is multiplied by 1, 3 and 7.5 in acts I–III (with normals and elites tightening by ~22–35% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
 - **Bosses of acts 1 and 2 pay out** like other fights. The third boss ends the run.
 - **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
 

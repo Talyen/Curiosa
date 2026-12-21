@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Settings } from 'lucide-react';
+import { ArrowRight, Check, Copy, RotateCcw, Settings } from 'lucide-react';
 import { setSoundEnabled, sfx } from './audio';
 import victoryArt from './assets/endings/victory.webp';
 import defeatArt from './assets/endings/defeat.webp';
@@ -47,6 +47,8 @@ export function App() {
   const [relicsOpen, setRelicsOpen] = useState(false);
   const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
   const [cabinetOpen, setCabinetOpen] = useState(false);
+  const [copiedEndSeed, setCopiedEndSeed] = useState(false);
+  const returnToOptionsRef = useRef(false);
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.fast ? 'fast' : 'normal');
   const [screenShake, setScreenShake] = useState(preferences.shake);
   const [sound, setSound] = useState(preferences.sound);
@@ -145,7 +147,7 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType, seed?: string) => {
+  const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType, seed?: string, dailyDate?: string) => {
     const { stats, curios, mechanics } = profileRef.current;
     profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
     setProfile(profileRef.current);
@@ -153,12 +155,33 @@ export function App() {
     settleTable();
     setLastChoice({ deck, omen });
     setBounty(null);
+    setCopiedEndSeed(false);
     setIntroKey((k) => k + 1);
     sfx.cardDeal();
     setRun(commit({
-      run: startRun({ deck, omen, attunement, seed, curios, traits: mechanics.includes('traits') }),
+      run: startRun({
+        deck,
+        omen,
+        attunement,
+        seed,
+        dailyDate,
+        curios,
+        traits: dailyDate ? true : mechanics.includes('traits'),
+      }),
       events: [],
     }));
+  };
+
+  const handleReplaySeed = () => {
+    if (!run) return;
+    handleBegin(run.deck, run.omen, undefined, run.seed, run.dailyDate);
+  };
+
+  const handleCopyEndSeed = () => {
+    if (!run?.seed) return;
+    navigator.clipboard?.writeText(run.seed).catch(() => {});
+    setCopiedEndSeed(true);
+    window.setTimeout(() => setCopiedEndSeed(false), 1600);
   };
 
   const handleContinueEndless = () => {
@@ -570,7 +593,15 @@ export function App() {
             )}
             {run.seed && (
               <div className="end-seed-row">
-                <span>Seed {run.seed}</span>
+                <button
+                  type="button"
+                  className="end-seed-copy"
+                  onClick={handleCopyEndSeed}
+                  aria-label={copiedEndSeed ? 'Seed copied' : `Copy seed ${run.seed}`}
+                >
+                  <span>Seed {run.seed}</span>
+                  {copiedEndSeed ? <Check size={13} /> : <Copy size={13} />}
+                </button>
                 {Boolean(run.runStats.bestDamage) && (
                   <>
                     <span>·</span>
@@ -595,6 +626,11 @@ export function App() {
                   Continue ({actName(enemy.act + 1)}) <ArrowRight size={16} />
                 </button>
               )}
+              {run.seed && (
+                <button type="button" className="arcade-btn is-reroll" onClick={handleReplaySeed}>
+                  <RotateCcw size={15} /> Replay Seed
+                </button>
+              )}
               <button type="button" className="arcade-btn is-next" onClick={returnToMenu}>
                 New Run
               </button>
@@ -605,7 +641,13 @@ export function App() {
 
       <GuideDialog
         open={guideOpen}
-        onClose={() => setGuideOpen(false)}
+        onClose={() => {
+          setGuideOpen(false);
+          if (returnToOptionsRef.current) {
+            returnToOptionsRef.current = false;
+            setOptionsOpen(true);
+          }
+        }}
         pokerLevels={run?.pokerLevels ?? {}}
         multScale={inRun && rules ? rules.multScale : 1}
       />
@@ -624,14 +666,26 @@ export function App() {
         deckSize={(phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0}
         wholeDeck={phase === 'shop'}
         inRun={inRun}
-        onOpenHands={() => setGuideOpen(true)}
-        onOpenDeck={() => setDeckOpen(true)}
+        onOpenHands={() => {
+          returnToOptionsRef.current = true;
+          setGuideOpen(true);
+        }}
+        onOpenDeck={() => {
+          returnToOptionsRef.current = true;
+          setDeckOpen(true);
+        }}
         onEndRun={returnToMenu}
       />
 
       <DeckDialog
         open={deckOpen}
-        onClose={() => setDeckOpen(false)}
+        onClose={() => {
+          setDeckOpen(false);
+          if (returnToOptionsRef.current) {
+            returnToOptionsRef.current = false;
+            setOptionsOpen(true);
+          }
+        }}
         deck={(phase === 'shop' ? run?.template : run?.drawPile) ?? []}
         deckId={run?.deck}
         whole={phase === 'shop'}

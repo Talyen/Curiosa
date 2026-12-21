@@ -16,8 +16,8 @@ import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, openShop, playCards, rerollShop, rulesOf,
-  scoreCards, startFight, startRun, studyTome,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, openShop, playCards,
+  rerollShop, rulesOf, scoreCards, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
@@ -27,6 +27,7 @@ const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DE
 const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
 
 const APOTHECARY = args.reagents !== 'off';
+const ENDLESS_CAP = Number(args.endless ?? 0);
 
 const RARITY = { common: 0, uncommon: 1, rare: 2 };
 const WEAK_HANDS = new Set(['high_card', 'pair', 'two_pair']);
@@ -159,9 +160,30 @@ function playRun({ deck, omen, start }) {
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
     if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog };
-    if (run.phase === 'victory') return { cleared: run.encounters.length, traitLog };
+    if (run.phase === 'victory') {
+      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog };
+      const cont = continueEndless(run, profile);
+      if (!cont) return { cleared: run.encounters.length, traitLog };
+      run = startFight(shopEndless(cont.run, profile, played));
+      continue;
+    }
+    if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
+      return { cleared: run.encounterIndex + 1, traitLog };
+    }
     run = startFight(shop(run, profile, played));
   }
+}
+
+function shopEndless(run, unlocked, played) {
+  run = buyCurios(run);
+  if (run.relics.length < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
+    run = buyCurios(rerollShop(run, unlocked).run);
+  }
+  const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
+  for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
+  if (!APOTHECARY) return run;
+  for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
+  return buySpecimen(run).run;
 }
 
 function report(label, setup) {

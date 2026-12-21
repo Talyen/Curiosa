@@ -339,8 +339,15 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 /* Quiet seed entry below the setup actions */
 .setup-seed {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 0.3rem;
   min-height: 2rem;
+}
+.setup-seed-sep {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  opacity: 0.6;
 }
 .setup-seed-toggle {
   display: inline-flex;
@@ -357,6 +364,7 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   cursor: pointer;
 }
 .setup-seed-toggle:hover { color: var(--text-light) }
+.setup-seed-toggle.is-cleared { color: var(--gold) }
 
 .setup-seed-bar {
   display: inline-flex;

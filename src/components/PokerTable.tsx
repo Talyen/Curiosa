@@ -218,14 +218,38 @@ export function PokerTable({
   shortcutRef.current = (event: KeyboardEvent) => {
     if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
         document.querySelector('dialog[open]')) return;
+    const target = event.target as HTMLElement | null;
+    if (target && target.matches('input, textarea, select')) return;
     if (event.key === 'Escape') {
       if (handView === 'relics') setHandView('cards');
       else if (reagent) onCancelReagent();
       else onClear();
+      return;
     }
     if (handView === 'cards' && /^[1-8]$/.test(event.key)) {
       const card = hand[Number(event.key) - 1];
-      if (card) onToggleCard(card.id);
+      if (card) {
+        if (target?.closest('button') && !target.closest('.card-fan')) target.blur();
+        onToggleCard(card.id);
+      }
+      return;
+    }
+    if (event.key === 's' || event.key === 'S') {
+      toggleSort();
+      return;
+    }
+    if (event.key === 'd' || event.key === 'D') {
+      if (handView === 'cards' && !reagent && selectedIds.length > 0 && discardsLeft > 0) onDiscard();
+      return;
+    }
+    if (event.key === 'Enter' && (!target || !target.closest('button, a'))) {
+      if (handView !== 'cards' || selectedIds.length === 0) return;
+      if (reagent) {
+        const ready = reagent.effect.kind === 'distil' ? selectedIds.length === 2 : selectedIds.length >= 1;
+        if (ready) onApplyReagent();
+      } else if (turnsLeft > 0) {
+        handlePlayClick();
+      }
     }
   };
   useEffect(() => {

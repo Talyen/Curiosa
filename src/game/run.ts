@@ -49,6 +49,8 @@ export interface RunState {
   traits?: boolean;
   /** True once the player continues past Act III into Endless mode. */
   endless?: boolean;
+  /** Local YYYY-MM-DD date if this run is a Daily Deal. */
+  dailyDate?: string;
   /** The run's deck. Changes to its cards last until the run ends. */
   template: CardSpec[];
   encounters: Enemy[];
@@ -125,10 +127,18 @@ function resolveRng(run: Pick<RunState, 'rngState'>, explicit?: () => number) {
 /* ---- Starting ---- */
 
 export function startRun(
-  options: { deck: DeckId; omen: number; curios: string[]; traits: boolean; attunement?: ElementType; seed?: string },
+  options: {
+    deck: DeckId;
+    omen: number;
+    curios: string[];
+    traits: boolean;
+    attunement?: ElementType;
+    seed?: string;
+    dailyDate?: string;
+  },
   explicitRandom?: () => number
 ): RunState {
-  const { deck, omen, curios, traits, attunement } = options;
+  const { deck, omen, curios, traits, attunement, dailyDate } = options;
   const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
   const useSeeded = Boolean(cleanSeed) || !explicitRandom;
   const seed = useSeeded ? (cleanSeed || generateSeed()) : undefined;
@@ -142,6 +152,7 @@ export function startRun(
     omen,
     ...(seed ? { seed } : {}),
     ...(rng ? { rngState: rng.state } : {}),
+    ...(dailyDate ? { dailyDate } : {}),
     traits,
     template: createDeckTemplate(deck, random, attunement),
     encounters: createEncounters(random, { traits, omen }),
@@ -331,6 +342,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
         act: enemy.act + 1,
         bestDamage,
         seed: run.seed,
+        ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
       });
     }
   } else if (turnsLeft <= 0) {

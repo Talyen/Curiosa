@@ -66,9 +66,20 @@ export const TIER_TUNING = {
 export const ACT_HEALTH = [1, 3, 7.5];
 export const ACTS = ACT_HEALTH.length;
 
-export function actHealthMultiplier(act: number): number {
-  if (act < ACT_HEALTH.length) return ACT_HEALTH[act];
-  return ACT_HEALTH[ACT_HEALTH.length - 1] * Math.pow(2.2, act - (ACT_HEALTH.length - 1));
+/** Normals and elites tighten in acts II–III so non-boss fights stay meaningful once a build comes online. */
+const TIER_LATE_SCALE: Record<EnemyTier, number[]> = {
+  normal: [1, 1.25, 1.35],
+  elite: [1, 1.22, 1.25],
+  boss: [1, 1, 1],
+};
+
+export function actHealthMultiplier(act: number, tier: EnemyTier = 'boss'): number {
+  const base =
+    act < ACT_HEALTH.length
+      ? ACT_HEALTH[act]
+      : ACT_HEALTH[ACT_HEALTH.length - 1] * Math.pow(2.2, act - (ACT_HEALTH.length - 1));
+  const late = TIER_LATE_SCALE[tier][Math.min(act, ACTS - 1)];
+  return base * late;
 }
 
 export interface EncounterOptions {
@@ -93,6 +104,14 @@ function traitCount(tier: EnemyTier, act: number, omen: number) {
   return tier === 'elite' && act >= 1 && omen >= 1 ? 2 : 1;
 }
 
+function fightHealth(baseHp: number, tier: EnemyTier, act: number, options: EncounterOptions): number {
+  const omen = options.omen ?? 0;
+  const omenScale = omen >= 4 && tier !== 'normal' ? 1.25 : 1;
+  // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
+  const traitlessScale = !options.traits && act === 2 ? 1.15 : 1;
+  return Math.round((baseHp * actHealthMultiplier(act, tier) * omenScale * traitlessScale) / 10) * 10;
+}
+
 /** Nine fights: normal, elite and boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
   const omen = options.omen ?? 0;
@@ -104,13 +123,12 @@ export function createEncounters(random = Math.random, options: EncounterOptions
       const base = TIER_TUNING[tier];
       const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
       const traits: TraitId[] = options.traits ? draw(pool, traitCount(tier, act, omen), random) : [];
-      const health = base.maxHp * actHealthMultiplier(act) * (omen >= 4 && tier !== 'normal' ? 1.25 : 1);
       lineup.push({
         ...opponent,
         tier,
         act,
         traits,
-        maxHp: Math.round(health / 10) * 10,
+        maxHp: fightHealth(base.maxHp, tier, act, options),
         rewardGold: base.rewardGold + act,
         isBoss: tier === 'boss',
       });
@@ -135,13 +153,12 @@ export function createEndlessAct(
     const base = TIER_TUNING[tier];
     const traitPool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
     const traits: TraitId[] = options.traits ? draw(traitPool, traitCount(tier, act, omen), random) : [];
-    const health = base.maxHp * actHealthMultiplier(act) * (omen >= 4 && tier !== 'normal' ? 1.25 : 1);
     lineup.push({
       ...opponent,
       tier,
       act,
       traits,
-      maxHp: Math.round(health / 10) * 10,
+      maxHp: fightHealth(base.maxHp, tier, act, options),
       rewardGold: base.rewardGold + act,
       isBoss: tier === 'boss',
     });

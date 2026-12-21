@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
-import { ACT_HEALTH, createEncounters, ENEMY_POOLS, TIER_TUNING } from '../src/game/enemies.ts';
+import { actHealthMultiplier, createEncounters, ENEMY_POOLS, TIER_TUNING } from '../src/game/enemies.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
   const roster = Object.values(ENEMY_POOLS).flat();
@@ -31,7 +31,8 @@ test('a run is three acts of normal, elite and boss with no repeats', () => {
       assert.equal(enemy.tier, tier);
       assert.equal(enemy.isBoss, tier === 'boss');
       assert.ok(ENEMY_POOLS[tier].some(o => o.id === enemy.id));
-      assert.equal(enemy.maxHp, Math.round((TIER_TUNING[tier].maxHp * ACT_HEALTH[act]) / 10) * 10);
+      const traitless = act === 2 ? 1.15 : 1;
+      assert.equal(enemy.maxHp, Math.round((TIER_TUNING[tier].maxHp * actHealthMultiplier(act, tier) * traitless) / 10) * 10);
       assert.equal(enemy.rewardGold, TIER_TUNING[tier].rewardGold + act);
       assert.deepEqual(enemy.traits, []);
     });
@@ -47,6 +48,6 @@ test('traits appear only once unlocked, and Omens add to them', () => {
     assert.equal(new Set(e.traits).size, e.traits.length);
     if (e.tier === 'elite') assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting'));
     const moon = e.tier === 'normal' ? 1 : 1.25;
-    assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * ACT_HEALTH[e.act] * moon) / 10) * 10);
+    assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * actHealthMultiplier(e.act, e.tier) * moon) / 10) * 10);
   }
 });
