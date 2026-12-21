@@ -1,7 +1,7 @@
 /**
  * Tactile card-table audio. Uses real sound effects from src/assets/sfx/ when
  * present, with acoustic Web Audio fallbacks for sounds not in the library or
- * while buffers are still decoding.
+ * while buffers are still decoding, plus a subtle candlelit-study ambience bed.
  *
  * Follows Docs/InteractionDesign.md: sound confirms actions and scoring beats
  * without spoiling outcomes before commitment.
@@ -26,28 +26,83 @@ type SfxKey =
   | 'victory'
   | 'defeat';
 
+export type SoundVolume = 'off' | 'low' | 'med' | 'high';
+
+const VOLUME_GAIN: Record<SoundVolume, number> = {
+  off: 0,
+  low: 0.35,
+  med: 0.72,
+  high: 1.0,
+};
+
 const urlFor = (key: SfxKey): string | undefined => sfxUrls[`./assets/sfx/${key}.mp3`];
 
 let ctx: AudioContext | null = null;
-let enabled = true;
+let masterGain: GainNode | null = null;
+let sfxBus: GainNode | null = null;
+let ambienceGain: GainNode | null = null;
+let ambienceRunning = false;
+
+let volume: SoundVolume = 'med';
+let ambienceEnabled = true;
+
 const bufferCache = new Map<SfxKey, AudioBuffer>();
 const loading = new Map<SfxKey, Promise<AudioBuffer | null>>();
 
-export function setSoundEnabled(next: boolean) {
-  enabled = next;
+export function setSoundVolume(next: SoundVolume) {
+  volume = next;
+  syncGains();
 }
 
-export function isSoundEnabled() {
-  return enabled;
+export function setAmbienceEnabled(next: boolean) {
+  ambienceEnabled = next;
+  syncGains();
 }
 
-function getContext(): AudioContext | null {
-  if (!enabled || typeof window === 'undefined') return null;
+function syncGains() {
+  if (!ctx || !masterGain || !ambienceGain) return;
+  const now = ctx.currentTime;
+  const targetMaster = VOLUME_GAIN[volume];
+  masterGain.gain.cancelScheduledValues(now);
+  masterGain.gain.setTargetAtTime(targetMaster, now, 0.04);
+
+  const targetAmbience = ambienceEnabled && targetMaster > 0 ? 0.22 : 0;
+  ambienceGain.gain.cancelScheduledValues(now);
+  ambienceGain.gain.setTargetAtTime(targetAmbience, now, 0.25);
+
+  if (ambienceEnabled && targetMaster > 0 && !ambienceRunning) {
+    startAmbience(ctx);
+  }
+}
+
+function ensureGraph(): AudioContext | null {
+  if (volume === 'off' || typeof window === 'undefined') return null;
   if (!ctx) {
-    const AudioCtx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
     try {
       ctx = new AudioCtx();
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.15;
+
+      masterGain = ctx.createGain();
+      masterGain.gain.value = VOLUME_GAIN[volume];
+
+      sfxBus = ctx.createGain();
+      sfxBus.gain.value = 1;
+
+      ambienceGain = ctx.createGain();
+      ambienceGain.gain.value = 0;
+
+      sfxBus.connect(compressor);
+      ambienceGain.connect(compressor);
+      compressor.connect(masterGain);
+      masterGain.connect(ctx.destination);
     } catch {
       return null;
     }
@@ -55,7 +110,81 @@ function getContext(): AudioContext | null {
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
+  if (ambienceEnabled && !ambienceRunning) {
+    startAmbience(ctx);
+  }
   return ctx;
+}
+
+/**
+ * Quiet, warm study-table ambience: soft low-passed room warmth + slow-breathing
+ * D-minor harmonic drone. Starts on first user interaction and ducks gently on impact.
+ */
+function startAmbience(audioCtx: AudioContext) {
+  if (ambienceRunning || !ambienceGain) return;
+  ambienceRunning = true;
+
+  // 1. Warm hearth/study room tone (3s looping filtered brown-ish noise)
+  const len = audioCtx.sampleRate * 3;
+  const noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.025 * white) / 1.025;
+    data[i] = last * 2.2;
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuf;
+  noise.loop = true;
+
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 210;
+
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.value = 0.16;
+  noise.connect(lp);
+  lp.connect(noiseGain);
+  noiseGain.connect(ambienceGain);
+  noise.start();
+
+  // 2. Subtle breathing open-fifth harmonic bed (D3 + A3)
+  const freqs = [146.83, 220.0];
+  freqs.forEach((f, idx) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+
+    const padGain = audioCtx.createGain();
+    padGain.gain.value = idx === 0 ? 0.055 : 0.032;
+
+    const lfo = audioCtx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = idx === 0 ? 0.07 : 0.11;
+    const lfoDepth = audioCtx.createGain();
+    lfoDepth.gain.value = idx === 0 ? 0.022 : 0.015;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(padGain.gain);
+
+    osc.connect(padGain);
+    padGain.connect(ambienceGain!);
+    osc.start();
+    lfo.start();
+  });
+
+  const now = audioCtx.currentTime;
+  ambienceGain.gain.setValueAtTime(0, now);
+  ambienceGain.gain.setTargetAtTime(ambienceEnabled ? 0.22 : 0, now, 0.8);
+}
+
+/** Briefly ducks the ambient bed on dramatic hits or endings so SFX land cleanly. */
+function duckAmbience(seconds = 0.6) {
+  if (!ctx || !ambienceGain || !ambienceEnabled || volume === 'off') return;
+  const now = ctx.currentTime;
+  ambienceGain.gain.cancelScheduledValues(now);
+  ambienceGain.gain.setTargetAtTime(0.06, now, 0.04);
+  ambienceGain.gain.setTargetAtTime(0.22, now + seconds, 0.35);
 }
 
 function loadBuffer(key: SfxKey, audioCtx: AudioContext): Promise<AudioBuffer | null> {
@@ -96,8 +225,8 @@ interface PlayOpts {
 }
 
 function playSample(key: SfxKey, opts: PlayOpts = {}): boolean {
-  const audioCtx = getContext();
-  if (!audioCtx) return false;
+  const audioCtx = ensureGraph();
+  if (!audioCtx || !sfxBus) return false;
   warmBuffers(audioCtx);
   const buf = bufferCache.get(key);
   if (!buf) {
@@ -118,7 +247,7 @@ function playSample(key: SfxKey, opts: PlayOpts = {}): boolean {
   }
 
   source.connect(gainNode);
-  gainNode.connect(audioCtx.destination);
+  gainNode.connect(sfxBus);
   source.start(now);
   if (opts.maxDuration) source.stop(now + opts.maxDuration + 0.02);
   return true;
@@ -127,8 +256,8 @@ function playSample(key: SfxKey, opts: PlayOpts = {}): boolean {
 /* ---- Lightweight Web Audio fallbacks & specialized foley ---- */
 
 function synthTone(freq: number, duration: number, type: OscillatorType, gain = 0.12, endFreq?: number) {
-  const audioCtx = getContext();
-  if (!audioCtx) return;
+  const audioCtx = ensureGraph();
+  if (!audioCtx || !sfxBus) return;
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const g = audioCtx.createGain();
@@ -139,14 +268,14 @@ function synthTone(freq: number, duration: number, type: OscillatorType, gain = 
   g.gain.linearRampToValueAtTime(gain, now + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   osc.connect(g);
-  g.connect(audioCtx.destination);
+  g.connect(sfxBus);
   osc.start(now);
   osc.stop(now + duration + 0.01);
 }
 
 function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) {
-  const audioCtx = getContext();
-  if (!audioCtx) return;
+  const audioCtx = ensureGraph();
+  if (!audioCtx || !sfxBus) return;
   const sampleCount = Math.max(1, Math.floor(audioCtx.sampleRate * duration));
   const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -166,7 +295,7 @@ function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) 
 
   src.connect(filter);
   filter.connect(g);
-  g.connect(audioCtx.destination);
+  g.connect(sfxBus);
   src.start(now);
 }
 
@@ -177,13 +306,13 @@ const PENTATONIC_RATIOS = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52];
 export const sfx = {
   cardSelect(selected: boolean) {
     const rate = selected ? 1.06 + Math.random() * 0.06 : 0.88 + Math.random() * 0.04;
-    if (!playSample('card-draw', { gain: selected ? 0.32 : 0.2, rate, maxDuration: 0.18 })) {
+    if (!playSample('card-draw', { gain: selected ? 0.3 : 0.18, rate, maxDuration: 0.18 })) {
       synthNoise(0.05, selected ? 1600 : 1100, selected ? 0.08 : 0.05, 2);
     }
   },
 
   cardDeal() {
-    if (!playSample('card-fan', { gain: 0.36, rate: 0.96 + Math.random() * 0.08, maxDuration: 0.45 })) {
+    if (!playSample('card-fan', { gain: 0.34, rate: 0.96 + Math.random() * 0.08, maxDuration: 0.45 })) {
       synthNoise(0.14, 1400, 0.09, 1.4);
     }
   },
@@ -196,16 +325,16 @@ export const sfx = {
     if (opts?.fossil) {
       synthTone(115, 0.18, 'triangle', 0.2, 52);
       synthNoise(0.09, 360, 0.12, 1.8);
-    } else if (!playSample('chime', { gain: 0.26, rate: 0.85 * ratio, maxDuration: 0.35 })) {
+    } else if (!playSample('chime', { gain: 0.24, rate: 0.85 * ratio, maxDuration: 0.35 })) {
       synthTone(440 * ratio, 0.16, 'triangle', 0.11);
     }
     if (opts?.gilded) sfx.coin();
     if (opts?.crystal === 'crack') {
-      if (!playSample('freeze', { gain: 0.28, rate: 1.35, maxDuration: 0.25 })) {
+      if (!playSample('freeze', { gain: 0.26, rate: 1.35, maxDuration: 0.25 })) {
         synthTone(1800, 0.12, 'sine', 0.09, 1100);
       }
     } else if (opts?.crystal === 'shatter') {
-      playSample('freeze', { gain: 0.34, rate: 1.5, maxDuration: 0.35 });
+      playSample('freeze', { gain: 0.32, rate: 1.5, maxDuration: 0.35 });
       synthNoise(0.22, 4200, 0.14, 2.4);
       synthTone(2400, 0.16, 'sine', 0.08, 900);
     }
@@ -216,34 +345,35 @@ export const sfx = {
 
   curioFlare(index: number) {
     const ratio = PENTATONIC_RATIOS[Math.min(index + 1, PENTATONIC_RATIOS.length - 1)];
-    if (!playSample('chime', { gain: 0.32, rate: 0.92 * ratio, maxDuration: 0.4 })) {
+    if (!playSample('chime', { gain: 0.3, rate: 0.92 * ratio, maxDuration: 0.4 })) {
       synthTone(520 * ratio, 0.2, 'sine', 0.12, 660 * ratio);
     }
   },
 
   enemyHit(opts?: { armored?: boolean; weakness?: boolean; resisted?: boolean }) {
+    duckAmbience(0.5);
     if (opts?.armored || opts?.resisted) {
-      if (!playSample('block', { gain: 0.44, rate: 0.95, maxDuration: 0.45 })) {
+      if (!playSample('block', { gain: 0.42, rate: 0.95, maxDuration: 0.45 })) {
         synthTone(160, 0.18, 'square', 0.12, 90);
       }
       return;
     }
     const rate = opts?.weakness ? 1.08 : 0.96;
-    if (!playSample('impact', { gain: opts?.weakness ? 0.5 : 0.42, rate, maxDuration: 0.55 })) {
+    if (!playSample('impact', { gain: opts?.weakness ? 0.48 : 0.4, rate, maxDuration: 0.55 })) {
       synthTone(150, 0.22, 'sawtooth', 0.14, 55);
       synthNoise(0.14, 700, 0.16, 1);
     }
   },
 
   enemyHeal() {
-    if (!playSample('buff', { gain: 0.26, rate: 1.1, maxDuration: 0.45 })) {
+    if (!playSample('buff', { gain: 0.24, rate: 1.1, maxDuration: 0.45 })) {
       synthTone(392, 0.25, 'sine', 0.08, 523);
     }
   },
 
   reagentApply(kind: 'burn' | 'infuse' | 'treat' | 'pin' | 'copy' | 'distil' | 'whet') {
     if (kind === 'burn') {
-      if (!playSample('fire', { gain: 0.38, rate: 1.05, maxDuration: 0.55 })) {
+      if (!playSample('fire', { gain: 0.36, rate: 1.05, maxDuration: 0.55 })) {
         synthNoise(0.28, 600, 0.14, 0.9);
       }
       return;
@@ -258,7 +388,7 @@ export const sfx = {
       synthTone(980, 0.16, 'triangle', 0.08, 1480);
       return;
     }
-    if (!playSample('buff', { gain: 0.34, rate: kind === 'copy' ? 1.15 : 1.0, maxDuration: 0.55 })) {
+    if (!playSample('buff', { gain: 0.32, rate: kind === 'copy' ? 1.15 : 1.0, maxDuration: 0.55 })) {
       synthTone(440, 0.24, 'sine', 0.1, 660);
     }
   },
@@ -269,12 +399,13 @@ export const sfx = {
   },
 
   pageTurn() {
-    if (!playSample('page-turn', { gain: 0.38, maxDuration: 0.45 })) {
+    if (!playSample('page-turn', { gain: 0.36, maxDuration: 0.45 })) {
       synthNoise(0.12, 1800, 0.08, 1.5);
     }
   },
 
   victory() {
+    duckAmbience(2.0);
     if (!playSample('victory', { gain: 0.42, maxDuration: 2.2 })) {
       synthTone(523.25, 0.2, 'triangle', 0.1);
       window.setTimeout(() => synthTone(659.25, 0.22, 'triangle', 0.1), 120);
@@ -283,6 +414,7 @@ export const sfx = {
   },
 
   defeat() {
+    duckAmbience(2.0);
     if (!playSample('defeat', { gain: 0.38, maxDuration: 2.2 })) {
       synthTone(349.23, 0.24, 'triangle', 0.09, 311.13);
       window.setTimeout(() => synthTone(261.63, 0.42, 'triangle', 0.09, 220), 200);

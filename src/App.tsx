@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Copy, RotateCcw, Settings } from 'lucide-react';
-import { setSoundEnabled, sfx } from './audio';
+import { setAmbienceEnabled, setSoundVolume, sfx, type SoundVolume } from './audio';
 import victoryArt from './assets/endings/victory.webp';
 import defeatArt from './assets/endings/defeat.webp';
 import { CabinetDialog } from './components/CabinetDialog';
@@ -26,12 +26,23 @@ import {
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
-function readPreferences() {
+function readPreferences(): { fast: boolean; shake: boolean; volume: SoundVolume; ambience: boolean } {
   try {
     const saved = JSON.parse(localStorage.getItem('curiosa.preferences') ?? '{}');
-    return { fast: saved?.speed === 'fast', shake: saved?.shake !== false, sound: saved?.sound !== false };
+    const validVols: SoundVolume[] = ['off', 'low', 'med', 'high'];
+    const volume: SoundVolume = validVols.includes(saved?.volume)
+      ? saved.volume
+      : saved?.sound === false
+        ? 'off'
+        : 'med';
+    return {
+      fast: saved?.speed === 'fast',
+      shake: saved?.shake !== false,
+      volume,
+      ambience: saved?.ambience !== false,
+    };
   } catch {
-    return { fast: false, shake: true, sound: true };
+    return { fast: false, shake: true, volume: 'med', ambience: true };
   }
 }
 
@@ -51,15 +62,20 @@ export function App() {
   const returnToOptionsRef = useRef(false);
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.fast ? 'fast' : 'normal');
   const [screenShake, setScreenShake] = useState(preferences.shake);
-  const [sound, setSound] = useState(preferences.sound);
+  const [volume, setVolume] = useState<SoundVolume>(preferences.volume);
+  const [ambience, setAmbience] = useState(preferences.ambience);
   useEffect(() => {
-    setSoundEnabled(sound);
+    setSoundVolume(volume);
+    setAmbienceEnabled(ambience);
     try {
-      localStorage.setItem('curiosa.preferences', JSON.stringify({ speed: animSpeed, shake: screenShake, sound }));
+      localStorage.setItem(
+        'curiosa.preferences',
+        JSON.stringify({ speed: animSpeed, shake: screenShake, volume, ambience })
+      );
     } catch {
       // Private browsing may disable storage. Keep preferences for this session.
     }
-  }, [animSpeed, screenShake, sound]);
+  }, [animSpeed, screenShake, volume, ambience]);
 
   // Progress between runs, and the run on screen. No run means the deck table.
   const [profile, setProfile] = useState(loadProfile);
@@ -659,8 +675,10 @@ export function App() {
         onAnimSpeedChange={setAnimSpeed}
         screenShake={screenShake}
         onScreenShakeChange={setScreenShake}
-        sound={sound}
-        onSoundChange={setSound}
+        volume={volume}
+        onVolumeChange={setVolume}
+        ambience={ambience}
+        onAmbienceChange={setAmbience}
         seed={inRun ? run?.seed : undefined}
         deckCount={(phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0}
         deckSize={(phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { BookOpen, Check, Copy, Layers, X } from 'lucide-react';
+import type { SoundVolume } from '../audio';
 import { useModalDialog } from './useModalDialog';
 
 export type AnimSpeed = 'normal' | 'fast';
@@ -11,8 +12,10 @@ interface OptionsDialogProps {
   onAnimSpeedChange: (speed: AnimSpeed) => void;
   screenShake: boolean;
   onScreenShakeChange: (enabled: boolean) => void;
-  sound: boolean;
-  onSoundChange: (enabled: boolean) => void;
+  volume: SoundVolume;
+  onVolumeChange: (vol: SoundVolume) => void;
+  ambience: boolean;
+  onAmbienceChange: (enabled: boolean) => void;
   seed?: string;
   deckCount: number;
   deckSize: number;
@@ -32,8 +35,10 @@ export function OptionsDialog({
   onAnimSpeedChange,
   screenShake,
   onScreenShakeChange,
-  sound,
-  onSoundChange,
+  volume,
+  onVolumeChange,
+  ambience,
+  onAmbienceChange,
   seed,
   deckCount,
   deckSize,
@@ -161,25 +166,51 @@ export function OptionsDialog({
 
           <div className="option-row">
             <span className="option-label">Table Sound</span>
-            <div className="option-segmented" role="group" aria-label="Table sound">
-              <button
-                type="button"
-                className={`opt-seg-btn ${sound ? 'is-active' : ''}`}
-                aria-pressed={sound}
-                onClick={() => onSoundChange(true)}
-              >
-                On
-              </button>
-              <button
-                type="button"
-                className={`opt-seg-btn ${!sound ? 'is-active' : ''}`}
-                aria-pressed={!sound}
-                onClick={() => onSoundChange(false)}
-              >
-                Off
-              </button>
+            <div className="option-segmented" role="group" aria-label="Table sound volume">
+              {(
+                [
+                  ['off', 'Off'],
+                  ['low', 'Low'],
+                  ['med', 'Med'],
+                  ['high', 'High'],
+                ] as [SoundVolume, string][]
+              ).map(([level, label]) => (
+                <button
+                  key={level}
+                  type="button"
+                  className={`opt-seg-btn ${volume === level ? 'is-active' : ''}`}
+                  aria-pressed={volume === level}
+                  onClick={() => onVolumeChange(level)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
+
+          {volume !== 'off' && (
+            <div className="option-row">
+              <span className="option-label">Ambience</span>
+              <div className="option-segmented" role="group" aria-label="Table ambience">
+                <button
+                  type="button"
+                  className={`opt-seg-btn ${ambience ? 'is-active' : ''}`}
+                  aria-pressed={ambience}
+                  onClick={() => onAmbienceChange(true)}
+                >
+                  On
+                </button>
+                <button
+                  type="button"
+                  className={`opt-seg-btn ${!ambience ? 'is-active' : ''}`}
+                  aria-pressed={!ambience}
+                  onClick={() => onAmbienceChange(false)}
+                >
+                  Off
+                </button>
+              </div>
+            </div>
+          )}
 
           {inRun && seed && (
             <div className="option-row">
