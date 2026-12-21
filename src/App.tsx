@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Settings } from 'lucide-react';
+import { ArrowRight, Settings } from 'lucide-react';
+import { setSoundEnabled, sfx } from './audio';
 import victoryArt from './assets/endings/victory.webp';
 import defeatArt from './assets/endings/defeat.webp';
 import { CabinetDialog } from './components/CabinetDialog';
@@ -17,9 +18,9 @@ import { ShopPanel } from './components/ShopPanel';
 import { DECK_BY_ID } from './game/decks';
 import { applyEvent } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
-import { ACT_NAMES, ROMAN } from './game/rules';
+import { actName, ROMAN } from './game/rules';
 import {
-  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, fightRulesOf, type Move, openShop,
+  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, type Move, openShop,
   playCards, rerollShop, rulesOf, type RunState, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
@@ -28,9 +29,9 @@ import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage'
 function readPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem('curiosa.preferences') ?? '{}');
-    return { fast: saved?.speed === 'fast', shake: saved?.shake !== false };
+    return { fast: saved?.speed === 'fast', shake: saved?.shake !== false, sound: saved?.sound !== false };
   } catch {
-    return { fast: false, shake: true };
+    return { fast: false, shake: true, sound: true };
   }
 }
 
@@ -48,13 +49,15 @@ export function App() {
   const [cabinetOpen, setCabinetOpen] = useState(false);
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.fast ? 'fast' : 'normal');
   const [screenShake, setScreenShake] = useState(preferences.shake);
+  const [sound, setSound] = useState(preferences.sound);
   useEffect(() => {
+    setSoundEnabled(sound);
     try {
-      localStorage.setItem('curiosa.preferences', JSON.stringify({ speed: animSpeed, shake: screenShake }));
+      localStorage.setItem('curiosa.preferences', JSON.stringify({ speed: animSpeed, shake: screenShake, sound }));
     } catch {
       // Private browsing may disable storage. Keep preferences for this session.
     }
-  }, [animSpeed, screenShake]);
+  }, [animSpeed, screenShake, sound]);
 
   // Progress between runs, and the run on screen. No run means the deck table.
   const [profile, setProfile] = useState(loadProfile);
@@ -142,7 +145,7 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType) => {
+  const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType, seed?: string) => {
     const { stats, curios, mechanics } = profileRef.current;
     profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
     setProfile(profileRef.current);
@@ -151,10 +154,21 @@ export function App() {
     setLastChoice({ deck, omen });
     setBounty(null);
     setIntroKey((k) => k + 1);
+    sfx.cardDeal();
     setRun(commit({
-      run: startRun({ deck, omen, attunement, curios, traits: mechanics.includes('traits') }),
+      run: startRun({ deck, omen, attunement, seed, curios, traits: mechanics.includes('traits') }),
       events: [],
     }));
+  };
+
+  const handleContinueEndless = () => {
+    if (!run || run.phase !== 'victory') return;
+    const next = continueEndless(run, profileRef.current);
+    if (!next) return;
+    settleTable();
+    setBounty(next.bounty);
+    sfx.coin();
+    setRun(commit(next));
   };
 
   const returnToMenu = () => {
@@ -182,8 +196,13 @@ export function App() {
     if (!run || isBusy) return;
     const limit = applying === null ? 5 : REAGENTS[run.satchel[applying]].targets;
     setSelectedIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      return prev.length >= limit ? prev : [...prev, id];
+      if (prev.includes(id)) {
+        sfx.cardSelect(false);
+        return prev.filter((x) => x !== id);
+      }
+      if (prev.length >= limit) return prev;
+      sfx.cardSelect(true);
+      return [...prev, id];
     });
   };
 
@@ -204,6 +223,7 @@ export function App() {
     // Played cards stay in the hand as invisible spacers, so the rest never snap sideways
     // while the hand tucks down.
     setSelectedIds([]);
+    sfx.cardSelect(true);
     setCasting({
       playedCards: cards, origins, scoringIds: score.scoringIds,
       held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
@@ -231,6 +251,8 @@ export function App() {
     // Each scoring card pops in turn, then the Talismans still in hand. A card with a Brass Pin
     // settles before it pops again.
     let previous: string | null = null;
+    let stepIndex = 0;
+    const cardById = new Map([...cards, ...hand].map((c) => [c.id, c]));
     for (const step of [...score.cardSteps, ...score.heldSteps]) {
       if (step.id === previous) {
         after(delay, () => changeCasting(() => ({ active: null })));
@@ -240,7 +262,15 @@ export function App() {
       power += step.power;
       mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
       const shown = { power, mult };
+      const idx = stepIndex++;
+      const card = cardById.get(step.id);
       after(delay, () => {
+        sfx.cardScore(idx, {
+          crystal: step.crystal,
+          gilded: step.gold > 0,
+          fossil: card?.treatment === 'fossil',
+          brass: card?.pin === 'brass',
+        });
         changeCasting((prev) => ({
           phase: 'scoring',
           active: step,
@@ -252,13 +282,16 @@ export function App() {
     }
 
     // Each Curio that triggered flares in turn.
+    let flareIndex = 0;
     for (const trigger of score.relicTriggers) {
       power += trigger.addPower ?? 0;
       mult = Math.round((mult + (trigger.addMult ?? 0)) * (trigger.xMult ?? 1) * 100) / 100;
       const relic = run.relics.find((r) => r.id === trigger.relicId);
       if (!relic) continue;
       const shown = { power, mult };
+      const idx = flareIndex++;
       after(delay, () => {
+        sfx.curioFlare(idx);
         changeCasting(() => ({ active: null }));
         setRelicFlare({ relic, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
@@ -277,6 +310,11 @@ export function App() {
 
     // The cards strike, then leave, then the run catches up.
     after(delay, () => {
+      sfx.enemyHit({
+        armored: dealt < score.finalDamage,
+        weakness: score.elementalMult > 1,
+        resisted: score.elementalMult < 1,
+      });
       setRelicFlare(null);
       changeCasting(() => ({ phase: 'strike', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
@@ -290,6 +328,7 @@ export function App() {
     after(delay + 480, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (healing) {
+        sfx.enemyHeal();
         setShownHp(run.enemyHp - dealt + healed);
         setHeal(healing);
       }
@@ -298,6 +337,9 @@ export function App() {
       const impactLeft = isLethal ? null : dealt;
       const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
+      if (settled.phase === 'victory') sfx.victory();
+      else if (settled.phase === 'defeat') sfx.defeat();
+      else if (isLethal) sfx.coin();
       setRun(settled);
       setBounty(payout);
       // The damage number outlasts the sweep by a moment, and healing, which starts later, by longer.
@@ -317,6 +359,8 @@ export function App() {
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
     const settled = commit(move);
+    sfx.cardDeal();
+    if (settled.gold > run.gold) sfx.coin();
     setDiscardingIds(selectedIds);
     setSelectedIds([]);
     after(370, () => {
@@ -341,6 +385,7 @@ export function App() {
     const move = applyFromSatchel(run, applying, selectedIds);
     if (move.run === run) return;
     const settled = commit(move);
+    sfx.reagentApply(kind);
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
     setReagentAct({
       // Cards change where they lie and are sorted afterwards. Burned ones stay until they crumble.
@@ -361,11 +406,18 @@ export function App() {
     if (!run) return;
     settleTable();
     setIntroKey((k) => k + 1);
+    sfx.cardDeal();
     setRun(commit({ run: startFight(run), events: [] }));
   };
 
   /** Shop moves settle at once: the shelves are their own feedback. */
-  const shopMove = (move: Move) => setRun(commit(move));
+  const shopMove = (move: Move, soundEffect?: 'coin' | 'page' | 'deal') => {
+    if (move.run === run) return;
+    if (soundEffect === 'coin') sfx.coin();
+    else if (soundEffect === 'page') sfx.pageTurn();
+    else if (soundEffect === 'deal') sfx.cardDeal();
+    setRun(commit(move));
+  };
 
   const phase = run?.phase ?? 'menu';
   const enemy = run ? enemyOf(run) : null;
@@ -478,11 +530,11 @@ export function App() {
             maxCurios={rules.maxCurios}
             nextIsBoss={run.encounters[run.encounterIndex + 1]?.isBoss ?? false}
             bounty={bounty}
-            onBuyRelic={(id) => shopMove(buyCurio(run, id))}
-            onBuyShrine={(id) => shopMove(studyTome(run, id))}
-            onBuyReagent={(id) => shopMove(buyReagent(run, id))}
-            onBuySpecimen={() => shopMove(buySpecimen(run))}
-            onRerollShop={() => shopMove(rerollShop(run, profileRef.current))}
+            onBuyRelic={(id) => shopMove(buyCurio(run, id), 'coin')}
+            onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
+            onBuyReagent={(id) => shopMove(buyReagent(run, id), 'coin')}
+            onBuySpecimen={() => shopMove(buySpecimen(run), 'coin')}
+            onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
             onOpenRelics={() => setRelicsOpen(true)}
             onNextEncounter={handleNextFight}
           />
@@ -492,7 +544,7 @@ export function App() {
           <section className={`end-overlay ${phase === 'victory' ? 'is-victory' : 'is-defeat'}`}>
             <img className="end-art" src={phase === 'victory' ? victoryArt : defeatArt} alt="" draggable={false} />
             <h2 className="end-title">
-              {phase === 'victory' ? 'Victory' : 'Defeated'}
+              {phase === 'victory' ? 'Victory' : run.endless ? `Fell in ${actName(enemy.act)}` : 'Defeated'}
             </h2>
             {phase === 'defeat' ? (
               <div className="end-survivor">
@@ -503,7 +555,7 @@ export function App() {
                   </div>
                 </div>
                 <span className="end-stat-row">
-                  {ACT_NAMES[enemy.act]} · {enemy.name} held on with {Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100))}% vitality
+                  {actName(enemy.act)} · {enemy.name} held on with {Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100))}% vitality
                 </span>
               </div>
             ) : (
@@ -516,6 +568,17 @@ export function App() {
                 <span>${run.gold}</span>
               </div>
             )}
+            {run.seed && (
+              <div className="end-seed-row">
+                <span>Seed {run.seed}</span>
+                {Boolean(run.runStats.bestDamage) && (
+                  <>
+                    <span>·</span>
+                    <span>Best hand {run.runStats.bestDamage}</span>
+                  </>
+                )}
+              </div>
+            )}
             {run.unlocks.length > 0 && (
               <div className="end-unlocks">
                 <span className="end-unlocks-label">Added to your cabinet</span>
@@ -526,9 +589,16 @@ export function App() {
                 </ul>
               </div>
             )}
-            <button type="button" className="arcade-btn is-next" onClick={returnToMenu}>
-              New Run
-            </button>
+            <div className="end-actions">
+              {phase === 'victory' && (
+                <button type="button" className="arcade-btn is-reroll" onClick={handleContinueEndless}>
+                  Continue ({actName(enemy.act + 1)}) <ArrowRight size={16} />
+                </button>
+              )}
+              <button type="button" className="arcade-btn is-next" onClick={returnToMenu}>
+                New Run
+              </button>
+            </div>
           </section>
         )}
       </main>
@@ -547,6 +617,9 @@ export function App() {
         onAnimSpeedChange={setAnimSpeed}
         screenShake={screenShake}
         onScreenShakeChange={setScreenShake}
+        sound={sound}
+        onSoundChange={setSound}
+        seed={inRun ? run?.seed : undefined}
         deckCount={(phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0}
         deckSize={(phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0}
         wholeDeck={phase === 'shop'}
@@ -571,7 +644,7 @@ export function App() {
         relics={run?.relics ?? []}
         maxCurios={rules?.maxCurios ?? 0}
         canSell={phase === 'shop'}
-        onSellRelic={(id) => run && shopMove(sellCurio(run, id))}
+        onSellRelic={(id) => run && shopMove(sellCurio(run, id), 'coin')}
       />
 
       {enemy && fight && <EnemyInspectDialog

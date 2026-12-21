@@ -1,0 +1,55 @@
+/**
+ * Deterministic PRNG for seeded runs (Mulberry32 + FNV-1a string hash).
+ * Keeps seeds short, readable, and case-insensitive.
+ */
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Generates an 8-character human-readable seed like "K7M4-Q2RX". */
+export function generateSeed(random = Math.random): string {
+  let out = '';
+  for (let i = 0; i < 8; i++) {
+    if (i === 4) out += '-';
+    out += ALPHABET[Math.floor(random() * ALPHABET.length)];
+  }
+  return out;
+}
+
+/** Normalizes user-entered seeds so spacing and letter case don't matter. */
+export function normalizeSeed(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+}
+
+/** Hashes a seed string to a non-zero 32-bit state. */
+export function seedToState(seed: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h || 0x9e3779b9;
+}
+
+/** One Mulberry32 step, returning [float in [0, 1), next uint32 state]. */
+export function nextRandom(state: number): [number, number] {
+  const next = (state + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(next ^ (next >>> 15), 1 | next);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  const value = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return [value, next];
+}
+
+/** Creates a stateful PRNG whose current uint32 state can be saved and resumed. */
+export function createRng(initialState: number) {
+  let state = initialState >>> 0;
+  return {
+    next(): number {
+      const [val, nextState] = nextRandom(state);
+      state = nextState;
+      return val;
+    },
+    get state(): number {
+      return state;
+    },
+  };
+}

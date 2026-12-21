@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { ShieldAlert, Skull, X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
-import { ACT_NAMES, TIER_NAMES } from '../game/rules';
+import { actName, TIER_NAMES } from '../game/rules';
 import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -98,7 +98,7 @@ export function EnemyInspectDialog({
           <div className={`inspect-boss-rule ${enemy.isBoss ? 'is-boss' : ''}`}>
             {enemy.isBoss && <ShieldAlert size={14} />}
             <span>
-              {ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]} · {plays} {plays === 1 ? 'play' : 'plays'} · {discards} {discards === 1 ? 'discard' : 'discards'}
+              {actName(enemy.act)} · {TIER_NAMES[enemy.tier]} · {plays} {plays === 1 ? 'play' : 'plays'} · {discards} {discards === 1 ? 'discard' : 'discards'}
             </span>
           </div>
         </div>

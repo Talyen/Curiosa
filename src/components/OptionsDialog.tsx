@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BookOpen, Layers, X } from 'lucide-react';
+import { BookOpen, Check, Copy, Layers, X } from 'lucide-react';
 import { useModalDialog } from './useModalDialog';
 
 export type AnimSpeed = 'normal' | 'fast';
@@ -11,6 +11,9 @@ interface OptionsDialogProps {
   onAnimSpeedChange: (speed: AnimSpeed) => void;
   screenShake: boolean;
   onScreenShakeChange: (enabled: boolean) => void;
+  sound: boolean;
+  onSoundChange: (enabled: boolean) => void;
+  seed?: string;
   deckCount: number;
   deckSize: number;
   /** Between fights, show only the total deck size. */
@@ -29,6 +32,9 @@ export function OptionsDialog({
   onAnimSpeedChange,
   screenShake,
   onScreenShakeChange,
+  sound,
+  onSoundChange,
+  seed,
   deckCount,
   deckSize,
   wholeDeck = false,
@@ -39,15 +45,27 @@ export function OptionsDialog({
 }: OptionsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [copiedSeed, setCopiedSeed] = useState(false);
   const dialogProps = useModalDialog(
     dialogRef,
     open,
     () => {
       setConfirmingEnd(false);
+      setCopiedSeed(false);
       onClose();
     },
-    () => setConfirmingEnd(false)
+    () => {
+      setConfirmingEnd(false);
+      setCopiedSeed(false);
+    }
   );
+
+  const handleCopySeed = () => {
+    if (!seed) return;
+    navigator.clipboard?.writeText(seed).catch(() => {});
+    setCopiedSeed(true);
+    window.setTimeout(() => setCopiedSeed(false), 1600);
+  };
 
   const handleConfirmEndRun = () => {
     setConfirmingEnd(false);
@@ -140,6 +158,43 @@ export function OptionsDialog({
               </button>
             </div>
           </div>
+
+          <div className="option-row">
+            <span className="option-label">Table Sound</span>
+            <div className="option-segmented" role="group" aria-label="Table sound">
+              <button
+                type="button"
+                className={`opt-seg-btn ${sound ? 'is-active' : ''}`}
+                aria-pressed={sound}
+                onClick={() => onSoundChange(true)}
+              >
+                On
+              </button>
+              <button
+                type="button"
+                className={`opt-seg-btn ${!sound ? 'is-active' : ''}`}
+                aria-pressed={!sound}
+                onClick={() => onSoundChange(false)}
+              >
+                Off
+              </button>
+            </div>
+          </div>
+
+          {inRun && seed && (
+            <div className="option-row">
+              <span className="option-label">Run Seed</span>
+              <button
+                type="button"
+                className="opt-seg-btn option-seed-btn"
+                onClick={handleCopySeed}
+                aria-label={copiedSeed ? 'Seed copied' : `Copy seed ${seed}`}
+              >
+                <span className="option-seed-code">{seed}</span>
+                {copiedSeed ? <Check size={14} /> : <Copy size={14} />}
+              </button>
+            </div>
+          )}
 
           {inRun && <div className="option-danger-zone">
             {!confirmingEnd ? (

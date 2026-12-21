@@ -73,9 +73,9 @@ export function loadRun(): RunState | null {
   }
 }
 
-/** Stores a run in progress, or forgets it once it has ended. */
+/** Stores a run in progress, or forgets it once it has ended (victory stays resumable until New Run so Endless can be chosen). */
 export function saveRun(run: RunState) {
-  if (run.phase === 'victory' || run.phase === 'defeat') return clearRun();
+  if (run.phase === 'defeat') return clearRun();
   const saved: SavedRun = {
     ...run,
     version: 1,

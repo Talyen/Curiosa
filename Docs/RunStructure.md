@@ -73,7 +73,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 22 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 26 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -155,4 +155,3 @@ Reports from before `run.ts` can’t be compared with these. The old bot kept it
 ## Next
 
 - Playtest with people: the bot can’t judge whether fights feel fair or whether traits read clearly.
-- Paint the six deck backs, the reagents and four Curios: Curator’s Seal, Pincushion, Assayer’s Scale and Glazier’s Kiln.

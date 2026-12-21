@@ -4,9 +4,10 @@ import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
 import { applyEvent, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
+import { actName } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, fightRulesOf, openShop, playCards, rerollShop,
-  scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, openShop,
+  playCards, rerollShop, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -189,4 +190,46 @@ test('shop purchases are refused outside the shop phase, and Hand Rankings lists
   assert.equal(buyReagent(fighting, reagent.id).run, fighting);
   assert.equal(buySpecimen(withSpecimen).run, withSpecimen);
   assert.equal(GUIDE_HAND_ORDER[0], 'five_of_a_kind');
+});
+
+test('seeded runs deal the same encounters, opening hand, and draws', () => {
+  const opts = { deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'curiosa-42' };
+  const a = startRun(opts);
+  const b = startRun(opts);
+  assert.equal(a.seed, 'CURIOSA-42');
+  assert.deepEqual(a.encounters.map((e) => e.id), b.encounters.map((e) => e.id));
+  assert.deepEqual(a.hand.map((c) => `${c.element}-${c.rank}`), b.hand.map((c) => `${c.element}-${c.rank}`));
+  const nextA = discardCards(a, first(a, 2)).run;
+  const nextB = discardCards(b, first(b, 2)).run;
+  assert.deepEqual(nextA.hand.map((c) => `${c.element}-${c.rank}`), nextB.hand.map((c) => `${c.element}-${c.rank}`));
+});
+
+test('continueEndless extends a victorious run into Act IV+ and updates the ledger', () => {
+  let run = begin({ traits: true });
+  run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1 };
+  const won = playCards(run, first(run, 1), seeded());
+  assert.equal(won.run.phase, 'victory');
+
+  let profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
+  assert.equal(profile.stats.wins, 1);
+  assert.equal(profile.stats.bestStreak, 1);
+  assert.ok(profile.stats.bestHand && profile.stats.bestHand.damage > 0);
+  assert.equal(profile.stats.history?.length, 1);
+  assert.equal(profile.stats.history[0].won, true);
+
+  const endlessShop = continueEndless(won.run, unlocked, seeded());
+  assert.ok(endlessShop);
+  assert.equal(endlessShop.run.phase, 'shop');
+  assert.equal(endlessShop.run.endless, true);
+  assert.equal(endlessShop.run.encounters.length, 12);
+  assert.equal(endlessShop.run.encounters[9].act, 3);
+  assert.equal(actName(3), 'Act IV');
+
+  const act4 = startFight(endlessShop.run, 9, seeded());
+  const lost = playCards({ ...act4, enemyHp: 99999, turnsLeft: 1 }, first(act4, 1), seeded());
+  assert.equal(lost.run.phase, 'defeat');
+  profile = lost.events.reduce((p, e) => applyEvent(p, e).profile, profile);
+  assert.equal(profile.stats.bestAct, 4);
+  assert.equal(profile.stats.streak, 1, 'losing in Endless keeps the win streak intact');
+  assert.equal(profile.stats.history[0].act, 4);
 });

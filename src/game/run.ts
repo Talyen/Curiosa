@@ -1,12 +1,13 @@
 import { distinctElements, ELEMENT_LIST, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, nextUid, shuffle } from './decks.ts';
-import { createEncounters } from './enemies.ts';
+import { createEncounters, createEndlessAct } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_ORDER } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
   reviseFight, SATCHEL_SIZE, type Specimen, stockApothecary, stockSpecimen,
 } from './reagents.ts';
+import { createRng, generateSeed, normalizeSeed, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
 import { damageDealt, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
@@ -33,12 +34,21 @@ export interface RunStats {
   /** The last kind of hand played, and how many times in a row. */
   lastHand?: HandKind;
   streak?: number;
+  /** Highest single-play damage dealt during this run. */
+  bestDamage?: number;
 }
 
 export interface RunState {
   phase: 'playing' | 'shop' | 'victory' | 'defeat';
   deck: DeckId;
   omen: number;
+  /** Shareable run seed and current PRNG state for deterministic replays. */
+  seed?: string;
+  rngState?: number;
+  /** Whether enemy traits are active in this run (preserved for Endless acts). */
+  traits?: boolean;
+  /** True once the player continues past Act III into Endless mode. */
+  endless?: boolean;
   /** The run's deck. Changes to its cards last until the run ends. */
   template: CardSpec[];
   encounters: Enemy[];
@@ -102,18 +112,37 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
   );
 }
 
+/** Resolves the RNG for a move: explicit test/bot RNG takes precedence; otherwise uses the run's seeded state. */
+function resolveRng(run: Pick<RunState, 'rngState'>, explicit?: () => number) {
+  if (explicit) return { random: explicit, save: <T extends RunState>(next: T): T => next };
+  if (typeof run.rngState === 'number') {
+    const rng = createRng(run.rngState);
+    return { random: () => rng.next(), save: <T extends RunState>(next: T): T => ({ ...next, rngState: rng.state }) };
+  }
+  return { random: Math.random, save: <T extends RunState>(next: T): T => next };
+}
+
 /* ---- Starting ---- */
 
 export function startRun(
-  options: { deck: DeckId; omen: number; curios: string[]; traits: boolean; attunement?: ElementType },
-  random = Math.random
+  options: { deck: DeckId; omen: number; curios: string[]; traits: boolean; attunement?: ElementType; seed?: string },
+  explicitRandom?: () => number
 ): RunState {
   const { deck, omen, curios, traits, attunement } = options;
+  const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
+  const useSeeded = Boolean(cleanSeed) || !explicitRandom;
+  const seed = useSeeded ? (cleanSeed || generateSeed()) : undefined;
+  const rng = useSeeded && seed ? createRng(seedToState(seed)) : null;
+  const random = rng ? () => rng.next() : (explicitRandom ?? Math.random);
+
   const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && curios.includes(r.id));
   const run: RunState = {
     phase: 'playing',
     deck,
     omen,
+    ...(seed ? { seed } : {}),
+    ...(rng ? { rngState: rng.state } : {}),
+    traits,
     template: createDeckTemplate(deck, random, attunement),
     encounters: createEncounters(random, { traits, omen }),
     encounterIndex: 0,
@@ -121,7 +150,7 @@ export function startRun(
     relics: deck === 'reliquary' ? shuffle(commons, random).slice(0, 1) : [],
     satchel: [],
     pokerLevels: {},
-    runStats: { tomes: 0, straights: 0 },
+    runStats: { tomes: 0, straights: 0, bestDamage: 0 },
     unlocks: [],
     enemyHp: 0,
     turnsLeft: 0,
@@ -137,14 +166,16 @@ export function startRun(
     specimen: null,
     rerollCost: runRules(deck, omen).rerollCost,
   };
-  return startFight(run, 0, random);
+  const started = startFight(run, 0, random);
+  return rng ? { ...started, rngState: rng.state } : started;
 }
 
-export function startFight(run: RunState, encounterIndex = run.encounterIndex + 1, random = Math.random): RunState {
+export function startFight(run: RunState, encounterIndex = run.encounterIndex + 1, explicitRandom?: () => number): RunState {
+  const { random, save } = resolveRng(run, explicitRandom);
   const enemy = run.encounters[encounterIndex];
   const limits = fightRules(enemy, run.deck, run.omen);
   const cards = buildFightDeck(run.template, run.deck, enemy, random);
-  return {
+  return save({
     ...run,
     phase: 'playing',
     encounterIndex,
@@ -156,7 +187,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     deckSize: cards.length,
     fightWeakness: true,
     discarded: 0,
-  };
+  });
 }
 
 /* ---- Fighting ---- */
@@ -221,7 +252,8 @@ export interface Play extends Move {
  * Plays cards from the hand. A win leaves the run in its fight with the enemy at 0 health, ready
  * for `openShop`, or in victory after the last fight.
  */
-export function playCards(run: RunState, ids: string[], random = Math.random): Play | null {
+export function playCards(run: RunState, ids: string[], explicitRandom?: () => number): Play | null {
+  const { random, save } = resolveRng(run, explicitRandom);
   const cards = pick(run, ids);
   const score = run.phase === 'playing' && run.enemyHp > 0 && run.turnsLeft > 0 ? scoreCards(run, cards) : null;
   if (!score) return null;
@@ -232,9 +264,10 @@ export function playCards(run: RunState, ids: string[], random = Math.random): P
   const dealt = damageDealt(enemy, score.finalDamage);
   const isLethal = dealt >= run.enemyHp;
   const healed = isLethal ? 0 : Math.min(enemy.maxHp - (run.enemyHp - dealt), mendingHeal(enemy, elements));
-  const isFinal = run.encounterIndex >= run.encounters.length - 1;
+  const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
   const turnsLeft = run.turnsLeft - 1;
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
+  const bestDamage = Math.max(run.runStats.bestDamage ?? 0, dealt);
 
   // Crystals crack or shatter for good, including copies waiting in the draw pile.
   const { template, changes } = crystalChanges(
@@ -254,11 +287,13 @@ export function playCards(run: RunState, ids: string[], random = Math.random): P
       straights: run.runStats.straights + (isStraight ? 1 : 0),
       lastHand: score.patternKey,
       streak: run.runStats.lastHand === score.patternKey ? (run.runStats.streak ?? 0) + 1 : 1,
+      bestDamage,
     },
     fightWeakness: run.fightWeakness && score.hitWeakness,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
   if (!isLethal && turnsLeft > 0) next = refill(next, random);
+  next = save(next);
 
   const events: ProgressEvent[] = [{
     type: 'play',
@@ -269,6 +304,8 @@ export function playCards(run: RunState, ids: string[], random = Math.random): P
     streak: next.runStats.streak,
     gilded: scoring.filter((c) => c.treatment === 'gilded').length,
     shattered: score.cardSteps.some((s) => s.crystal === 'shatter'),
+    damage: dealt,
+    deck: run.deck,
   }];
   if (score.goldEarned) events.push(holdings(next));
   if (isLethal) {
@@ -286,34 +323,55 @@ export function playCards(run: RunState, ids: string[], random = Math.random): P
       discarded: run.discarded,
       heldFaces: next.hand.filter((c) => c.rank >= 11 && c.treatment !== 'fossil').length,
     });
-    if (isFinal) events.push({ type: 'run-won', deck: run.deck, omen: run.omen });
+    if (isFinal) {
+      events.push({
+        type: 'run-won',
+        deck: run.deck,
+        omen: run.omen,
+        act: enemy.act + 1,
+        bestDamage,
+        seed: run.seed,
+      });
+    }
+  } else if (turnsLeft <= 0) {
+    events.push({
+      type: 'run-lost',
+      deck: run.deck,
+      omen: run.omen,
+      act: enemy.act + 1,
+      bestDamage,
+      endless: run.endless,
+      seed: run.seed,
+    });
   }
   return { run: next, events, cards, score, dealt, healed, isLethal };
 }
 
-export function discardCards(run: RunState, ids: string[], random = Math.random): Move {
+export function discardCards(run: RunState, ids: string[], explicitRandom?: () => number): Move {
+  const { random, save } = resolveRng(run, explicitRandom);
   const cards = pick(run, ids);
   if (!cards.length || run.discardsLeft <= 0 || run.phase !== 'playing') return refused(run);
-  const next = refill({
+  const next = save(refill({
     ...run,
     hand: run.hand.filter((c) => !cards.includes(c)),
     discardsLeft: run.discardsLeft - 1,
     discarded: run.discarded + cards.length,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
-  }, random);
+  }, random));
   const events: ProgressEvent[] = [{ type: 'discard', count: cards.length, discardedThisFight: next.discarded }];
   if (next.gold !== run.gold) events.push(holdings(next));
   return { run: next, events };
 }
 
 /** Uses a carried reagent on cards in hand, in the order they were chosen. Burned cards aren't replaced until the next draw. */
-export function applyFromSatchel(run: RunState, slot: number, ids: string[], random = Math.random): Move {
+export function applyFromSatchel(run: RunState, slot: number, ids: string[], explicitRandom?: () => number): Move {
+  const { random, save } = resolveRng(run, explicitRandom);
   const reagent = REAGENTS[run.satchel[slot]];
   if (!reagent || run.phase !== 'playing') return refused(run);
   const cards = ids.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
   const { template, changes } = applyReagent(run.template, reagent, cards.map((c) => c.uid), run.deck);
   if (!changes.length) return refused(run);
-  const next = { ...reviseCards(run, template, changes, random), satchel: run.satchel.filter((_, i) => i !== slot) };
+  const next = save({ ...reviseCards(run, template, changes, random), satchel: run.satchel.filter((_, i) => i !== slot) });
   return { run: next, events: [holdings(next)] };
 }
 
@@ -338,19 +396,34 @@ export interface Bounty {
   unusedPlays: number;
 }
 
+/** Appends one Endless act (3 escalated fights) when the current lineup is exhausted. */
+function appendEndlessAct(run: RunState, random: () => number): RunState {
+  const lastAct = run.encounters[run.encounters.length - 1]?.act ?? 2;
+  const seenIds = new Set(run.encounters.slice(-9).map((e) => e.id));
+  const extra = createEndlessAct(lastAct + 1, seenIds, random, {
+    traits: run.traits ?? true,
+    omen: run.omen,
+  });
+  return { ...run, endless: true, encounters: [...run.encounters, ...extra] };
+}
+
 /** After a fight is won: pays the bounty and stocks the shop from what the player has unlocked. */
 export function openShop(
   run: RunState,
   unlocked: ShopUnlocks,
-  random = Math.random
+  explicitRandom?: () => number
 ): Move & { bounty: Bounty } {
-  const rules = rulesOf(run);
-  const bounty = { from: run.gold, reward: enemyOf(run).rewardGold, unusedPlays: run.turnsLeft };
-  const cleared = { ...run, shopRelics: [] };
-  const next: RunState = {
+  const { random, save } = resolveRng(run, explicitRandom);
+  const prepared = run.endless && run.encounterIndex >= run.encounters.length - 1
+    ? appendEndlessAct(run, random)
+    : run;
+  const rules = rulesOf(prepared);
+  const bounty = { from: prepared.gold, reward: enemyOf(prepared).rewardGold, unusedPlays: prepared.turnsLeft };
+  const cleared = { ...prepared, shopRelics: [] };
+  const next: RunState = save({
     ...cleared,
     phase: 'shop',
-    gold: run.gold + bounty.reward + bounty.unusedPlays,
+    gold: prepared.gold + bounty.reward + bounty.unusedPlays,
     shopRelics: stockCurios(cleared, unlocked, random),
     shrineOffers: unlocked.mechanics.includes('tomes')
       ? shuffle(POKER_HAND_ORDER.filter((k) => k !== 'high_card'), random)
@@ -359,8 +432,21 @@ export function openShop(
       : [],
     ...stockShelf(unlocked, random),
     rerollCost: rules.rerollCost,
-  };
+  });
   return { run: next, events: [holdings(next)], bounty };
+}
+
+/** Continues a victorious run into Endless mode (Act IV+), paying the Act III boss bounty and opening the shop. */
+export function continueEndless(
+  run: RunState,
+  unlocked: ShopUnlocks,
+  explicitRandom?: () => number
+): (Move & { bounty: Bounty }) | null {
+  if (run.phase !== 'victory') return null;
+  const { random, save } = resolveRng(run, explicitRandom);
+  const extended = appendEndlessAct({ ...run, phase: 'playing' }, random);
+  const shop = openShop(extended, unlocked, random);
+  return { ...shop, run: save(shop.run) };
 }
 
 export function buyCurio(run: RunState, id: string): Move {
@@ -428,16 +514,17 @@ export function buySpecimen(run: RunState): Move {
 }
 
 /** Restocks the Curios and the Apothecary, but not the Tomes. Costs $1 more each time. */
-export function rerollShop(run: RunState, unlocked: ShopUnlocks, random = Math.random): Move {
+export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?: () => number): Move {
+  const { random, save } = resolveRng(run, explicitRandom);
   if (run.gold < run.rerollCost || run.phase !== 'shop') return refused(run);
   return {
-    run: {
+    run: save({
       ...run,
       gold: run.gold - run.rerollCost,
       shopRelics: stockCurios(run, unlocked, random),
       ...stockShelf(unlocked, random),
       rerollCost: run.rerollCost + 1,
-    },
+    }),
     events: [],
   };
 }

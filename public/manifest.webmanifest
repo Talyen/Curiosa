@@ -1,0 +1,18 @@
+{
+  "name": "Curiosa",
+  "short_name": "Curiosa",
+  "description": "Play elemental poker hands, collect Curios, study Tomes, and reshape your deck at an enchanted card table.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a2019",
+  "theme_color": "#0a2019",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

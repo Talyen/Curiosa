@@ -66,6 +66,11 @@ export const TIER_TUNING = {
 export const ACT_HEALTH = [1, 3, 7.5];
 export const ACTS = ACT_HEALTH.length;
 
+export function actHealthMultiplier(act: number): number {
+  if (act < ACT_HEALTH.length) return ACT_HEALTH[act];
+  return ACT_HEALTH[ACT_HEALTH.length - 1] * Math.pow(2.2, act - (ACT_HEALTH.length - 1));
+}
+
 export interface EncounterOptions {
   /** Elites and bosses have traits once the player has unlocked them. */
   traits?: boolean;
@@ -84,6 +89,7 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
 
 function traitCount(tier: EnemyTier, act: number, omen: number) {
   if (tier === 'normal') return 0;
+  if (act >= ACTS) return 2;
   return tier === 'elite' && act >= 1 && omen >= 1 ? 2 : 1;
 }
 
@@ -98,7 +104,7 @@ export function createEncounters(random = Math.random, options: EncounterOptions
       const base = TIER_TUNING[tier];
       const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
       const traits: TraitId[] = options.traits ? draw(pool, traitCount(tier, act, omen), random) : [];
-      const health = base.maxHp * ACT_HEALTH[act] * (omen >= 4 && tier !== 'normal' ? 1.25 : 1);
+      const health = base.maxHp * actHealthMultiplier(act) * (omen >= 4 && tier !== 'normal' ? 1.25 : 1);
       lineup.push({
         ...opponent,
         tier,
@@ -109,6 +115,36 @@ export function createEncounters(random = Math.random, options: EncounterOptions
         isBoss: tier === 'boss',
       });
     }
+  }
+  return lineup;
+}
+
+/** Three escalated fights for an Endless act (Act IV and beyond), avoiding recent repeats when possible. */
+export function createEndlessAct(
+  act: number,
+  seenIds: Set<string>,
+  random = Math.random,
+  options: EncounterOptions = {}
+): Enemy[] {
+  const omen = options.omen ?? 0;
+  const lineup: Enemy[] = [];
+  for (const tier of tiers) {
+    const fresh = ENEMY_POOLS[tier].filter((e) => !seenIds.has(e.id));
+    const pool = fresh.length ? fresh : ENEMY_POOLS[tier];
+    const opponent = draw(pool, 1, random)[0];
+    const base = TIER_TUNING[tier];
+    const traitPool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
+    const traits: TraitId[] = options.traits ? draw(traitPool, traitCount(tier, act, omen), random) : [];
+    const health = base.maxHp * actHealthMultiplier(act) * (omen >= 4 && tier !== 'normal' ? 1.25 : 1);
+    lineup.push({
+      ...opponent,
+      tier,
+      act,
+      traits,
+      maxHp: Math.round(health / 10) * 10,
+      rewardGold: base.rewardGold + act,
+      isBoss: tier === 'boss',
+    });
   }
   return lineup;
 }

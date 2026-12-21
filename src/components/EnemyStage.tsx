@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ELEMENTS } from '../game/data';
-import { ACT_NAMES, TIER_NAMES } from '../game/rules';
+import { actName, TIER_NAMES } from '../game/rules';
 import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -131,7 +131,7 @@ export function EnemyStage({
               <strong className="curiosa-tooltip-title">{enemy.name}</strong>
             </div>
             <div className="curiosa-tooltip-sub">
-              {ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]} · Vitality {hpPctLabel}%
+              {actName(enemy.act)} · {TIER_NAMES[enemy.tier]} · Vitality {hpPctLabel}%
             </div>
             <div className="curiosa-tooltip-chips">
               <span
@@ -181,7 +181,7 @@ export function EnemyStage({
       </Tooltip>
 
       <div className={`enemy-intro ${introVisible ? 'is-visible' : ''}`} aria-hidden={!introVisible}>
-        <div className="enemy-intro-act">{ACT_NAMES[enemy.act]} · {TIER_NAMES[enemy.tier]}</div>
+        <div className="enemy-intro-act">{actName(enemy.act)} · {TIER_NAMES[enemy.tier]}</div>
         <div className="enemy-intro-name">{enemy.name}</div>
         <div className="enemy-intro-affinities">
           <span className="enemy-intro-chip is-weak" style={{ color: weak.color, borderColor: weak.border }}>

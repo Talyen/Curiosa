@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowRight, Library, Lock } from 'lucide-react';
+import { ArrowRight, Hash, Library, Lock, X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
+import { normalizeSeed } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { DECK_CONDITIONS, Profile } from '../game/progress';
@@ -13,7 +14,7 @@ interface RunSetupProps {
   profile: Profile;
   initialDeck: DeckId;
   initialOmen: number;
-  onBegin: (deck: DeckId, omen: number, attunement: ElementType) => void;
+  onBegin: (deck: DeckId, omen: number, attunement: ElementType, seed?: string) => void;
   onOpenCabinet: () => void;
 }
 
@@ -21,6 +22,8 @@ interface RunSetupProps {
 export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCabinet }: RunSetupProps) {
   const [deck, setDeck] = useState<DeckId>(initialDeck);
   const [omen, setOmen] = useState(initialOmen);
+  const [seedOpen, setSeedOpen] = useState(false);
+  const [seedInput, setSeedInput] = useState('');
   // Lodestone's element is drawn once per visit to the table, so the player sees it before committing.
   const [attunement] = useState(() => randomElement());
   const attuned = ELEMENTS[attunement];
@@ -111,11 +114,45 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
           type="button"
           className="arcade-btn is-next"
           disabled={!unlocked}
-          onClick={() => onBegin(deck, omen, attunement)}
+          onClick={() => onBegin(deck, omen, attunement, normalizeSeed(seedInput) || undefined)}
         >
           {unlocked ? <>Begin <ArrowRight size={16} /></> : 'Locked'}
         </button>
       </footer>
+
+      <div className="setup-seed">
+        {!seedOpen ? (
+          <button type="button" className="setup-seed-toggle" onClick={() => setSeedOpen(true)}>
+            <Hash size={13} /> Enter seed
+          </button>
+        ) : (
+          <div className="setup-seed-bar">
+            <label className="sr-only" htmlFor="run-seed-input">Run seed</label>
+            <input
+              id="run-seed-input"
+              type="text"
+              className="setup-seed-input"
+              placeholder="Random seed"
+              value={seedInput}
+              maxLength={24}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setSeedInput(e.target.value)}
+            />
+            <button
+              type="button"
+              className="setup-seed-clear"
+              aria-label="Close seed entry"
+              onClick={() => {
+                setSeedInput('');
+                setSeedOpen(false);
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

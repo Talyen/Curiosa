@@ -13,6 +13,16 @@ export type Mechanic = 'apothecary' | 'tomes' | 'traits' | 'omens';
 
 const MECHANICS: Mechanic[] = ['apothecary', 'tomes', 'traits', 'omens'];
 
+export interface RunRecord {
+  deck: DeckId;
+  omen: number;
+  won: boolean;
+  /** 1-indexed act reached (3 for a standard win, 4+ for Endless). */
+  act: number;
+  bestDamage: number;
+  seed?: string;
+}
+
 export interface Profile {
   version: 1;
   curios: string[];
@@ -21,7 +31,16 @@ export interface Profile {
   /** Highest difficulty level unlocked, 0–5. */
   omen: number;
   mechanics: Mechanic[];
-  stats: { runs: number; wins: number; deckWins: Partial<Record<DeckId, number>> };
+  stats: {
+    runs: number;
+    wins: number;
+    deckWins: Partial<Record<DeckId, number>>;
+    bestHand?: { damage: number; kind: HandKind; deck: DeckId };
+    bestAct?: number;
+    streak?: number;
+    bestStreak?: number;
+    history?: RunRecord[];
+  };
 }
 
 export type ProgressEvent =
@@ -37,6 +56,9 @@ export type ProgressEvent =
       gilded?: number;
       /** A Crystal shattered. */
       shattered?: boolean;
+      /** Final damage dealt by this play, for the collector's ledger. */
+      damage?: number;
+      deck?: DeckId;
     }
   | { type: 'discard'; count: number; discardedThisFight?: number }
   | {
@@ -70,7 +92,8 @@ export type ProgressEvent =
       changed?: number;
       pinned?: number;
     }
-  | { type: 'run-won'; deck: DeckId; omen: number };
+  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; seed?: string }
+  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; seed?: string };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
@@ -302,7 +325,11 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     decks: [...profile.decks],
     reagents: [...profile.reagents],
     mechanics: [...profile.mechanics],
-    stats: { ...profile.stats, deckWins: { ...profile.stats.deckWins } },
+    stats: {
+      ...profile.stats,
+      deckWins: { ...profile.stats.deckWins },
+      history: [...(profile.stats.history ?? [])],
+    },
   };
   const unlocked: Unlock[] = [];
 
@@ -332,13 +359,58 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       unlocked.push({ kind: 'mechanic', id, name: c.name });
     }
   }
+  if (event.type === 'play' && event.damage && event.deck) {
+    if (!next.stats.bestHand || event.damage > next.stats.bestHand.damage) {
+      next.stats.bestHand = { damage: event.damage, kind: event.kind, deck: event.deck };
+    }
+  }
   if (event.type === 'run-won') {
     next.stats.wins += 1;
     next.stats.deckWins[event.deck] = (next.stats.deckWins[event.deck] ?? 0) + 1;
+    next.stats.streak = (next.stats.streak ?? 0) + 1;
+    next.stats.bestStreak = Math.max(next.stats.bestStreak ?? 0, next.stats.streak);
+    next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act ?? 3);
+    next.stats.history = [
+      {
+        deck: event.deck,
+        omen: event.omen,
+        won: true,
+        act: event.act ?? 3,
+        bestDamage: event.bestDamage ?? 0,
+        ...(event.seed ? { seed: event.seed } : {}),
+      },
+      ...(next.stats.history ?? []),
+    ].slice(0, 10);
     if (event.omen >= next.omen && next.omen < MAX_OMEN) {
       next.omen = Math.min(MAX_OMEN, event.omen + 1);
       const omen = OMENS[next.omen - 1];
       unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
+    }
+  }
+  if (event.type === 'run-lost') {
+    next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act);
+    if (event.endless) {
+      // Already recorded as a win after Act III; update that top ledger entry with the Endless act reached.
+      const [latest, ...rest] = next.stats.history ?? [];
+      if (latest && latest.won && latest.deck === event.deck && latest.seed === event.seed) {
+        next.stats.history = [
+          { ...latest, act: Math.max(latest.act, event.act), bestDamage: Math.max(latest.bestDamage, event.bestDamage) },
+          ...rest,
+        ];
+      }
+    } else {
+      next.stats.streak = 0;
+      next.stats.history = [
+        {
+          deck: event.deck,
+          omen: event.omen,
+          won: false,
+          act: event.act,
+          bestDamage: event.bestDamage,
+          ...(event.seed ? { seed: event.seed } : {}),
+        },
+        ...(next.stats.history ?? []),
+      ].slice(0, 10);
     }
   }
   return { profile: next, unlocked };
@@ -366,6 +438,11 @@ export function parseProfile(raw: unknown): Profile {
       runs: Number(p.stats?.runs) || 0,
       wins: Number(p.stats?.wins) || 0,
       deckWins: typeof p.stats?.deckWins === 'object' && p.stats.deckWins ? p.stats.deckWins : {},
+      ...(p.stats?.bestHand && typeof p.stats.bestHand.damage === 'number' ? { bestHand: p.stats.bestHand } : {}),
+      ...(typeof p.stats?.bestAct === 'number' ? { bestAct: p.stats.bestAct } : {}),
+      ...(typeof p.stats?.streak === 'number' ? { streak: p.stats.streak } : {}),
+      ...(typeof p.stats?.bestStreak === 'number' ? { bestStreak: p.stats.bestStreak } : {}),
+      ...(Array.isArray(p.stats?.history) ? { history: p.stats.history.slice(0, 10) } : {}),
     },
   };
 }
