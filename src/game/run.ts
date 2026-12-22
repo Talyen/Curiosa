@@ -240,7 +240,7 @@ const holdings = (run: RunState): ProgressEvent => ({
 
 /** What playing these cards now would score. */
 export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown | null {
-  const rules = rulesOf(run);
+  const fight = fightRulesOf(run);
   return evaluatePokerScore({
     selectedCards: cards,
     heldCards: run.hand.filter((c) => !cards.includes(c)),
@@ -250,9 +250,9 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     discardsLeft: run.discardsLeft,
     turnsLeft: run.turnsLeft,
     gold: run.gold,
-    multScale: rules.multScale,
-    bitterResistance: rules.bitterResistance,
-    playsTotal: fightRulesOf(run).plays,
+    multScale: rulesOf(run).multScale,
+    bitterResistance: fight.bitterResistance,
+    playsTotal: fight.plays,
     cardsDiscarded: run.discarded,
     trophies: defeated(run, 'elite') + defeated(run, 'boss'),
     changedCards: changedCards(run),

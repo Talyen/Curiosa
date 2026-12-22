@@ -764,7 +764,7 @@ export function App() {
                 introKey={introKey}
                 menace={menace}
                 heal={heal}
-                bitterResistance={rules?.bitterResistance ?? false}
+                bitterResistance={fight?.bitterResistance ?? false}
                 onInspect={() => setEnemyInspectOpen(true)}
               />
             }
@@ -843,7 +843,7 @@ export function App() {
         initialTab={guideTab}
         pokerLevels={run?.pokerLevels ?? {}}
         multScale={inRun && rules ? rules.multScale : 1}
-        bitterResistance={rules?.bitterResistance ?? false}
+        bitterResistance={fight?.bitterResistance ?? false}
       />
 
       {run && enemy && (
@@ -926,7 +926,7 @@ export function App() {
         onClose={() => setEnemyInspectOpen(false)}
         enemy={enemy}
         currentHp={enemyHp}
-        bitterResistance={rules?.bitterResistance ?? false}
+        bitterResistance={fight?.bitterResistance ?? false}
       />}
 
       <CabinetSheet

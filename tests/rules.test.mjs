@@ -33,12 +33,16 @@ test('deck templates', () => {
 });
 
 test('fight and run rules combine deck, traits and Omens', () => {
-  assert.deepEqual(fightRules(enemy(), 'vellum', 0), { plays: 4, discards: 3, handSize: 8 });
+  assert.deepEqual(fightRules(enemy(), 'vellum', 0), { plays: 4, discards: 3, handSize: 8, bitterResistance: false });
   const boss = enemy({ tier: 'boss', isBoss: true, traits: ['fleeting'] });
-  assert.deepEqual(fightRules(boss, 'iron', 3), { plays: 2, discards: 1, handSize: 8 });
+  assert.deepEqual(fightRules(boss, 'iron', 5), { plays: 2, discards: 2, handSize: 8, bitterResistance: false }, 'act I is spared');
+  const later = { ...boss, act: 1 };
+  assert.deepEqual(fightRules(later, 'iron', 1), { plays: 2, discards: 1, handSize: 8, bitterResistance: false });
+  assert.deepEqual(fightRules(later, 'iron', 5), { plays: 2, discards: 1, handSize: 8, bitterResistance: true });
   assert.equal(fightRules(enemy({ traits: ['crowding', 'relentless'] }), 'vellum', 0).handSize, 7);
   assert.deepEqual([runRules('reliquary', 0).curioOffers, runRules('reliquary', 0).maxCurios], [2, 4]);
-  assert.deepEqual([runRules('vellum', 2).tomeCost, runRules('vellum', 2).rerollCost, runRules('vellum', 2).priceBump], [5, 3, 0]);
+  const coin = (omen) => [runRules('vellum', omen).tomeCost, runRules('vellum', omen).rerollCost, runRules('vellum', omen).priceBump];
+  assert.deepEqual([coin(2), coin(3)], [[4, 2, 0], [4, 2, 1]]);
   const marginalia = runRules('marginalia', 0);
   assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 3, 1]);
   const porcelain = runRules('porcelain', 0);

@@ -1,3 +1,4 @@
+import { omenFalls } from './rules.ts';
 import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
 
@@ -105,12 +106,25 @@ function traitCount(tier: EnemyTier, act: number, omen: number) {
     return 2;
   }
   if (tier === 'normal') return 0;
-  return tier === 'elite' && act >= 1 && omen >= 1 ? 2 : 1;
+  return omenFalls(2, omen, act) ? 2 : 1;
+}
+
+/** Armored and Fleeting never meet: two plays capped at 40% each would leave the Iron Deck no way to win. */
+function drawTraits(tier: EnemyTier, count: number, random: () => number): TraitId[] {
+  let pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
+  const traits: TraitId[] = [];
+  while (traits.length < count && pool.length) {
+    const [trait] = draw(pool, 1, random);
+    traits.push(trait);
+    const rival = trait === 'armored' ? 'fleeting' : trait === 'fleeting' ? 'armored' : null;
+    pool = pool.filter((t) => t !== trait && t !== rival);
+  }
+  return traits;
 }
 
 function fightHealth(baseHp: number, tier: EnemyTier, act: number, options: EncounterOptions): number {
   const omen = options.omen ?? 0;
-  const omenScale = omen >= 4 && tier !== 'normal' ? 1.25 : 1;
+  const omenScale = tier !== 'normal' && omenFalls(4, omen, act) ? 1.25 : 1;
   // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
   const traitlessScale = !options.traits && act === 2 ? 1.15 : 1;
   return Math.round((baseHp * actHealthMultiplier(act, tier) * omenScale * traitlessScale) / 10) * 10;
@@ -125,8 +139,7 @@ export function createEncounters(random = Math.random, options: EncounterOptions
     for (const tier of tiers) {
       const opponent = drawn[tier][act];
       const base = TIER_TUNING[tier];
-      const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
-      const traits: TraitId[] = options.traits ? draw(pool, traitCount(tier, act, omen), random) : [];
+      const traits: TraitId[] = options.traits ? drawTraits(tier, traitCount(tier, act, omen), random) : [];
       lineup.push({
         ...opponent,
         tier,
@@ -156,8 +169,7 @@ export function createEndlessAct(
     const opponent = draw(pool, 1, random)[0];
     const base = TIER_TUNING[tier];
     const poolTier: EnemyTier = tier === 'normal' ? 'elite' : tier;
-    const traitPool = TRAIT_LIST.filter((t) => t.tiers.includes(poolTier)).map((t) => t.id);
-    const traits: TraitId[] = options.traits ? draw(traitPool, traitCount(tier, act, omen), random) : [];
+    const traits: TraitId[] = options.traits ? drawTraits(poolTier, traitCount(tier, act, omen), random) : [];
     lineup.push({
       ...opponent,
       tier,

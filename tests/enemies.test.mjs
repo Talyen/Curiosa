@@ -44,13 +44,23 @@ test('traits appear only once unlocked, and Omens add to them', () => {
   for (const e of plain) assert.equal(e.traits.length, e.tier === 'normal' ? 0 : 1, e.name);
   const omened = createEncounters(Math.random, { traits: true, omen: 4 });
   for (const e of omened) {
-    assert.equal(e.traits.length, e.tier === 'normal' ? 0 : e.tier === 'elite' && e.act > 0 ? 2 : 1);
+    assert.equal(e.traits.length, e.tier === 'normal' ? 0 : e.act > 0 ? 2 : 1);
     assert.equal(new Set(e.traits).size, e.traits.length);
     if (e.tier === 'elite') {
       assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting') && !e.traits.includes('dull') && !e.traits.includes('austere'));
     }
-    const moon = e.tier === 'normal' ? 1 : 1.25;
+    const moon = e.tier === 'normal' || e.act === 0 ? 1 : 1.25;
     assert.equal(e.maxHp, Math.round((TIER_TUNING[e.tier].maxHp * actHealthMultiplier(e.act, e.tier) * moon) / 10) * 10);
+  }
+});
+
+test('no boss is both Armored and Fleeting, which the Iron Deck could not beat', () => {
+  for (let i = 0; i < 300; i++) {
+    const bosses = [
+      ...createEncounters(Math.random, { traits: true, omen: 5 }),
+      ...createEndlessAct(4, new Set(), Math.random, { traits: true, omen: 5 }),
+    ].filter((e) => e.isBoss);
+    for (const e of bosses) assert.ok(!(e.traits.includes('armored') && e.traits.includes('fleeting')), e.name);
   }
 });
 

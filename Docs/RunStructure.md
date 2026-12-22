@@ -40,6 +40,8 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 
 Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name between plays, the card power badges during scoring, the health bar and a heal number for Absorbing.
 
+Armored and Fleeting never appear together. Two plays capped at 40% each would leave the Iron Deck no way to win.
+
 A trait lives on the enemy. It is visible on inspection and stated in plain words, like a cost or an unusual rule. When a trait changes a play, the enemy should react on the table, not in a log.
 
 ### Endless, seeds and the Daily Deal
@@ -70,11 +72,13 @@ The Iron Deck’s bonus goes into the starting Mult rather than the final damage
 
 Difficulty levels are called **Omens**. They stack: each adds one rule to all those below it. Winning at a level unlocks the next one. Progress is tracked once for the whole game, not per deck.
 
-1. **Doubled Shadow.** Elites in acts II and III gain a second trait.
-2. **Tarnished Coin.** Tomes and rerolls cost $1 more.
-3. **Guttering Candle.** Bosses have one fewer discard.
-4. **Blood Moon.** Elite and boss health +25%.
-5. **Bitter Tide.** A resisted card subtracts 0.5 from the elemental multiplier instead of 0.25, with a floor of ×0.25.
+1. **Guttering Candle.** From act II, bosses allow one fewer discard.
+2. **Doubled Shadow.** From act II, elites and bosses gain a second trait.
+3. **Tarnished Coin.** Curios cost $1 more.
+4. **Blood Moon.** From act II, elites and bosses have 25% more health.
+5. **Bitter Tide.** From act II, a resisted card subtracts 0.5 from the elemental multiplier instead of 0.25, with a floor of ×0.25.
+
+Every Omen except Tarnished Coin spares act I, because a run has no build to answer with yet. Each level should lower the win rate by a similar step, and the added losses should come in acts II and III.
 
 ## The cabinet
 
@@ -156,7 +160,7 @@ In development, open `http://localhost:5173/?unlock-all` to play with every deck
 
 The bot plays the same moves as the app, from `src/game/run.ts`, and earns unlocks as it goes. It plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford, studies Tomes for its favorite hands and spends what is left on reagents and specimens. It passes over Curios that build on cards it doesn’t have. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
 
-Tuning on December 21, 2026 (300 runs per row, after adding Dull Edge, Austere, and the Porcelain Deck) put a new profile’s first run at 46% and unlocked Omen 0 runs at 35–47% across all seven decks (Vellum 43%, Porcelain 35%), dropping to 6–12% at Omen V (Vellum 8%, Porcelain 7%). All four boss traits sit between 28% and 36% fight-loss rate.
+Tuning on December 22, 2026 reordered the Omens and moved most of their weight out of act I. The Vellum Deck (500 runs per row) now wins 39% with no Omen, then 35%, 28%, 22%, 13% and 10% at Omens I to V. Before, Omens I and II changed nothing measurable, Omen IV fell to 14%, and about two thirds of Omen V runs ended in act I. That share is now about two fifths, close to its level with no Omen at some 30%. Across all seven decks (300 runs per row), no Omen gives 36–48%, Omen III 18–25% and Omen V 7–12%. A new profile’s first run wins about 44%.
 
 Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
 

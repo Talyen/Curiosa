@@ -4,7 +4,7 @@ Curiosa has **39 enemies**, each with one static illustration from Alchemy. Each
 
 ## Weakness and resistance
 
-Each scoring card matching the weakness adds 0.25 to the elemental multiplier. A resisted card subtracts 0.25, with a floor of ×0.5. [Bitter Tide](RunStructure.md#difficulty-levels) doubles the penalty.
+Each scoring card matching the weakness adds 0.25 to the elemental multiplier. A resisted card subtracts 0.25, with a floor of ×0.5. [Bitter Tide](RunStructure.md#difficulty-levels) doubles the penalty from act II.
 
 Combat and defeat use the same 4∶3 illustration with health along the bottom. Inspection shows the full image. The shop preloads the next opponent without revealing it. See [Interaction design](InteractionDesign.md).
 
