@@ -14,7 +14,7 @@ const portraits: Partial<Record<string, string>> = {
   'elemental-chalice': new URL('../assets/curios/elemental-chalice.webp', import.meta.url).href,
   'prismatic-lens': new URL('../assets/curios/prismatic-lens.webp', import.meta.url).href,
   'alchemist-flask': new URL('../assets/curios/hoarders-satchel.webp', import.meta.url).href,
-  'empty-quiver': new URL('../assets/curios/empty-quiver.webp', import.meta.url).href,
+  'empty-quiver': new URL('../assets/curios/lightened-pack.webp', import.meta.url).href,
   'obsidian-hourglass': new URL('../assets/curios/hourglass.webp', import.meta.url).href,
   'gilded-coinpurse': new URL('../assets/curios/gilded-purse.webp', import.meta.url).href,
   'bloodstone-ring': new URL('../assets/curios/bane-signet.webp', import.meta.url).href,

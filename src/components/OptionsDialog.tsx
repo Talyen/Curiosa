@@ -153,7 +153,7 @@ export function OptionsDialog({
               onClick={() => switchTo(onOpenDeck)}
             >
               <Layers size={16} />
-              <span>View Deck ({wholeDeck ? deckCount : `${deckCount}/${deckSize}`})</span>
+              <span>Deck ({wholeDeck ? deckCount : `${deckCount}/${deckSize}`})</span>
             </button>}
           </div>
 

@@ -82,6 +82,9 @@
   outline: 2px solid var(--select);
   outline-offset: 3px;
 }
+.deck-choice.is-locked[aria-pressed=true] .deck-back {
+  outline-color: rgb(var(--parchment-rgb) / 0.42);
+}
 .deck-rack:has([aria-pressed=true]) .deck-choice[aria-pressed=false] {
   filter: brightness(0.74) saturate(0.75);
 }
@@ -354,6 +357,17 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
 /* Bestiary plates: dark portrait frames for defeated opponents. */
 .cabinet-grid.is-bestiary { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) }
 .is-bestiary .cabinet-curio-art { padding: 0; overflow: hidden; background: var(--hud-inset); box-shadow: var(--shop-shadow) }
+.is-bestiary .cabinet-curio-art.is-silhouette {
+  box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.16);
+}
+.is-bestiary .cabinet-curio-art.is-silhouette::after {
+  content: '';
+  position: absolute;
+  inset: 7%;
+  border-radius: var(--radius-sm);
+  border: 1px dashed rgb(var(--parchment-rgb) / 0.16);
+  pointer-events: none;
+}
 .is-bestiary .cabinet-curio-art .card-illustration { width: 100%; height: 100%; object-fit: cover; object-position: top center }
 .cabinet-tier-pill {
   font-family: var(--font-body);

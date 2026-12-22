@@ -279,10 +279,9 @@ export function App() {
       settled = commit(shop);
     }
 
-    // Played cards stay in the hand as invisible spacers, so the rest never snap sideways
-    // while the hand tucks down.
+    // Played cards stay in the hand row so Bookend Stacks can center them while unplayed cards flip & flank.
     setSelectedIds([]);
-    sfx.cardSelect(true);
+    sfx.cardBookendFold(Math.max(0, hand.length - cards.length), speedScale);
     setCasting({
       playedCards: cards, origins, scoringIds: score.scoringIds,
       held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
@@ -404,6 +403,7 @@ export function App() {
       if (settled.phase === 'victory') sfx.victory();
       else if (settled.phase === 'defeat') sfx.defeat();
       else if (isLethal) sfx.coin();
+      else sfx.cardBookendUnfold(speedScale);
       setRun(settled);
       setBounty(payout);
       // The damage number outlasts the sweep by a moment, and healing, which starts later, by longer.

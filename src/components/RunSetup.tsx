@@ -5,6 +5,7 @@ import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
 import { dailyDeal, normalizeSeed } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
+import { Tooltip } from './Tooltip';
 import { DECK_CONDITIONS, Profile } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import { DeckId, ElementType } from '../game/types';
@@ -125,15 +126,20 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
       <div className="setup-seed">
         {!seedOpen ? (
           <>
-            <button
-              type="button"
-              className={`setup-seed-toggle ${dailyCleared ? 'is-cleared' : ''}`}
-              title={`Daily Deal · ${DECK_BY_ID[today.deck].name}${today.omen ? ` · Omen ${ROMAN[today.omen]}` : ''}`}
-              onClick={() => onBegin(today.deck, today.omen, today.attunement, today.seed, today.dateKey)}
+            <Tooltip
+              variant="compact"
+              preferred="bottom"
+              content={`Daily Deal · ${DECK_BY_ID[today.deck].name}${today.omen ? ` · Omen ${ROMAN[today.omen]}` : ''}`}
             >
-              {dailyCleared ? <Check size={13} /> : <Calendar size={13} />}
-              Daily Deal
-            </button>
+              <button
+                type="button"
+                className={`setup-seed-toggle ${dailyCleared ? 'is-cleared' : ''}`}
+                onClick={() => onBegin(today.deck, today.omen, today.attunement, today.seed, today.dateKey)}
+              >
+                {dailyCleared ? <Check size={13} /> : <Calendar size={13} />}
+                Daily Deal
+              </button>
+            </Tooltip>
             <span className="setup-seed-sep" aria-hidden="true">·</span>
             <button type="button" className="setup-seed-toggle" onClick={() => setSeedOpen(true)}>
               <Hash size={13} /> Enter seed

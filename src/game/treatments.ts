@@ -45,7 +45,7 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
 
 export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice.' },
-  copper: { id: 'copper', name: 'Coin Pin', rule: `Earns $${COPPER_GOLD} when you discard it.` },
+  copper: { id: 'copper', name: 'Toll Pin', rule: `Earns $${COPPER_GOLD} when you discard it.` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always in your opening hand.' },
 };
 

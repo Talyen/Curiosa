@@ -50,7 +50,7 @@ const PAIRS = [
   ['Curio title on paper', '#31221b', '#f3e5c4', 'text'],
   ['Foil on wine leather', '#ecd08a', '#732f39', 'text'],
   ['Foil on blue leather', '#ecd08a', '#354572', 'text'],
-  ['Disabled Play label', '#2c281f', '#c8b888', 'text'],
+  ['Disabled Play label', '#ffe08a', '#0c1714', 'text'],
   ['Gold button vs felt', '#e4ad38', '#164435', 'ui'],
   ['Control outline vs felt', '#919380', '#164435', 'ui'],
   ['Available pip on felt', '#cbc9b0', '#164435', 'ui'],

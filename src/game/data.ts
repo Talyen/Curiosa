@@ -102,7 +102,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'sparkles',
     accent: '#c084fc',
     shortTag: 'Arcane ×2.2',
-    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards and no matching ranks.',
+    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards, all of different ranks.',
     evaluate: (ctx) => {
       if (new Set(ctx.scoringRanks).size !== ctx.scoringRanks.length) return { triggered: false };
       const count = countElement(ctx, 'arcane');
@@ -224,7 +224,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'empty-quiver',
-    name: 'Empty Quiver',
+    name: 'Lightened Pack',
     rarity: 'uncommon',
     cost: 5,
     icon: 'swords',

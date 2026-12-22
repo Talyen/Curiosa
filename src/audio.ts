@@ -16,6 +16,8 @@ const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
 type SfxKey =
   | 'card-draw'
   | 'card-fan'
+  | 'card-flip'
+  | 'card-ripple'
   | 'chime'
   | 'impact'
   | 'block'
@@ -212,7 +214,7 @@ function warmBuffers(audioCtx: AudioContext) {
   if (preloaded) return;
   preloaded = true;
   const keys: SfxKey[] = [
-    'card-draw', 'card-fan', 'chime', 'impact', 'block',
+    'card-draw', 'card-fan', 'card-flip', 'card-ripple', 'chime', 'impact', 'block',
     'buff', 'fire', 'freeze', 'page-turn', 'victory', 'defeat',
   ];
   for (const key of keys) loadBuffer(key, audioCtx);
@@ -314,6 +316,27 @@ export const sfx = {
   cardDeal() {
     if (!playSample('card-fan', { gain: 0.34, rate: 0.96 + Math.random() * 0.08, maxDuration: 0.45 })) {
       synthNoise(0.14, 1400, 0.09, 1.4);
+    }
+  },
+
+  /** Crisp 3D card turn-down & gather into the Bookend Stacks when a hand is played. */
+  cardBookendFold(unplayedCount: number, speedScale = 1) {
+    const taps = Math.min(3, Math.max(1, Math.ceil(unplayedCount / 2)));
+    for (let i = 0; i < taps; i++) {
+      window.setTimeout(() => {
+        const rate = 0.94 + i * 0.05 + Math.random() * 0.04;
+        if (!playSample('card-flip', { gain: i === 0 ? 0.34 : 0.22, rate, maxDuration: 0.22 })) {
+          synthNoise(0.06, 1300 + i * 180, 0.07, 1.8);
+        }
+      }, Math.round(i * 48 * speedScale));
+    }
+  },
+
+  /** Smooth unfold & center-out face-up ripple after the played cards sweep away. */
+  cardBookendUnfold(speedScale = 1) {
+    const rate = speedScale < 1 ? 1.28 : 1.02;
+    if (!playSample('card-ripple', { gain: 0.36, rate, maxDuration: 0.58 })) {
+      synthNoise(0.18, 1650, 0.09, 1.4);
     }
   },
 

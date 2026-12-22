@@ -1,9 +1,48 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject, useCallback, useEffect, useRef } from 'react';
 import { dismissAllTooltips } from './Tooltip';
 
+let supportsDisplayTransition: boolean | undefined;
+function canTransitionDisplay(): boolean {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+
+function supportsTopLayerExit(): boolean {
+  return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+}
+
+async function closeTopLayer(dialog: HTMLDialogElement) {
+  if (!dialog.open) return;
+  if (!supportsTopLayerExit()) {
+    if (dialog.hasAttribute('data-closing')) return;
+    dialog.setAttribute('data-closing', '');
+    const animations = dialog.getAnimations({ subtree: false });
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((r) => window.setTimeout(r, 400)),
+      ]);
+    }
+    if (!dialog.hasAttribute('data-closing')) return;
+    dialog.removeAttribute('data-closing');
+  }
+  if (dialog.open) dialog.close();
+}
+
 /**
- * Syncs a native `<dialog>` with React's `open` prop and adds the backdrop-click
- * fallback for browsers without `closedby="any"`.
+ * Syncs a native `<dialog>` with React's `open` prop, animates top-layer exits
+ * in browsers without `overlay` / discrete `display` transitions, and adds the
+ * backdrop-click fallback for browsers without `closedby="any"`.
  */
 export function useModalDialog(
   dialogRef: RefObject<HTMLDialogElement | null>,
@@ -17,19 +56,33 @@ export function useModalDialog(
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
+    if (open) {
+      dialog.removeAttribute('data-closing');
+      if (!dialog.open) {
+        dismissAllTooltips();
+        onOpenRef.current?.();
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
       dismissAllTooltips();
-      onOpenRef.current?.();
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dismissAllTooltips();
-      dialog.close();
+      void closeTopLayer(dialog);
     }
   }, [dialogRef, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+    if (!dialog) return;
+
+    const onCancel = (e: Event) => {
+      if (supportsTopLayerExit()) return;
+      e.preventDefault();
+      void closeTopLayer(dialog);
+    };
+    dialog.addEventListener('cancel', onCancel);
+
+    if ('closedBy' in HTMLDialogElement.prototype) {
+      return () => dialog.removeEventListener('cancel', onCancel);
+    }
 
     const outside = (e: PointerEvent) => {
       const r = dialog.getBoundingClientRect();
@@ -41,21 +94,25 @@ export function useModalDialog(
       pressedOutside = outside(e);
     };
     const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
+      if (pressedOutside && outside(e)) void closeTopLayer(dialog);
     };
 
     dialog.addEventListener('pointerdown', onDown);
     dialog.addEventListener('pointerup', onUp);
     return () => {
+      dialog.removeEventListener('cancel', onCancel);
       dialog.removeEventListener('pointerdown', onDown);
       dialog.removeEventListener('pointerup', onUp);
     };
   }, [dialogRef]);
 
-  const handleClose = () => {
-    if (dialogRef.current) dialogRef.current.returnValue = '';
+  const handleClose = useCallback(() => {
+    if (dialogRef.current) {
+      dialogRef.current.removeAttribute('data-closing');
+      dialogRef.current.returnValue = '';
+    }
     onClose();
-  };
+  }, [dialogRef, onClose]);
 
   return {
     onClose: handleClose,

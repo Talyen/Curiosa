@@ -23,7 +23,7 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
   ['Chimera', { treatment: 'chimera' }],
   ['Talisman', { treatment: 'talisman' }],
   ['Echo Pin', { pin: 'brass' }],
-  ['Coin Pin', { pin: 'copper' }],
+  ['Toll Pin', { pin: 'copper' }],
   ['Anchor Pin', { pin: 'iron' }],
   ['Brass-pinned Runed', { pin: 'brass', treatment: 'runed' }],
 ];

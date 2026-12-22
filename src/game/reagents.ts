@@ -122,7 +122,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
     effect: { kind: 'copy' }, form: 'vial', color: '#c9d2da', weight: 1.5,
   },
   'gold-leaf': treat('gold-leaf', 'Gold Leaf', 'gilded', 2, 3, '#e8b931', 'leaf'),
-  'etching-acid': treat('etching-acid', 'Etching Acid', 'etched', 2, 3, '#8fd14f'),
+  'etching-acid': treat('etching-acid', 'Etching Acid', 'etched', 2, 3, '#58b4e8'),
   'rune-ink': treat('rune-ink', 'Rune Ink', 'runed', 2, 3, '#b3283a'),
   'molten-glass': treat('molten-glass', 'Molten Glass', 'crystal', 1, 4, '#9fe3f0'),
   'petrifying-draught': treat('petrifying-draught', 'Petrifying Draught', 'fossil', 1, 4, '#9a958a', 'vial', 1),

@@ -25,24 +25,24 @@ Run `node --test scripts/enemies.test.mjs` with Node 24 to check every roster sl
 
 | Element | Normal weak / resist | Elite weak / resist | Boss weak / resist | Total weak / resist |
 |---|---:|---:|---:|---:|
-| Fire | 3 / 3 | 5 / 5 | 2 / 2 | 10 / 10 |
-| Frost | 3 / 3 | 5 / 5 | 2 / 1 | 10 / 9 |
-| Nature | 3 / 3 | 5 / 5 | 2 / 2 | 10 / 10 |
-| Arcane | 3 / 3 | 5 / 5 | 1 / 2 | 9 / 10 |
+| Fire | 4 / 2 | 5 / 5 | 2 / 3 | 11 / 10 |
+| Frost | 2 / 3 | 5 / 5 | 1 / 1 | 8 / 9 |
+| Nature | 3 / 5 | 5 / 5 | 2 / 2 | 10 / 12 |
+| Arcane | 3 / 2 | 5 / 5 | 2 / 1 | 10 / 8 |
 
-Each element has a one-in-four chance of being the weakness and a one-in-four chance of being resisted in either opening fight. Arcane has the toughest boss draw. Watch Arcane-heavy builds in playtests, especially against The Seraph and The Blood Countess.
+Elites remain balanced at five weaknesses and five resistances per element; Normal and Boss pools lean slightly toward thematic affinities. Fire has the toughest boss draw (resisted by The Forge Golem, The Seraph, and The Stone Titan).
 
 ## Normal · 12
 
 | Enemy | Alchemy WebP | Weak to | Resists | Theme |
 |---|---|---|---|---|
-| Bandit | `bandit.webp` | Frost | Arcane | Ice ruins a quick getaway. A thief who lives by deception sees through illusions. |
+| Bandit | `bandit.webp` | Arcane | Nature | Mundane highwaymen have no answer to spells, though the forest is home. |
 | Banshee | `banshee.webp` | Arcane | Frost | A binding spell silences her wail. She already carries the chill of the grave. |
 | Dire Wolf | `dire-wolf.webp` | Fire | Frost | Flame drives the wolf back. Its winter coat keeps out the cold. |
 | Earth Elemental | `earth-elemental.webp` | Nature | Fire | Roots split the boulders that shrug off flame. |
 | Fire Imp | `fire-imp.webp` | Frost | Fire | A hard freeze snuffs out the embers it plays with. |
 | Giant Spider | `giant-spider.webp` | Fire | Nature | Fire races along its silk. Venom is its own trade. |
-| Goblin | `goblin.webp` | Arcane | Fire | Illusions fool a jumpy thief used to darting past open torches. |
+| Goblin | `goblin.webp` | Fire | Nature | Torchlight and flame scatter cave goblins, though feral scavengers shrug off wild toxins. |
 | Inquisitor | `inquisitor.webp` | Nature | Arcane | Thorny vines can bind the spell hunter despite his wards. |
 | Skeleton | `skeleton.webp` | Arcane | Nature | Dispel the magic holding its bones together. Poison needs living tissue. |
 | Slime | `slime.webp` | Frost | Nature | Cold sets its flowing body solid. It thrives on forest decay. |
@@ -54,22 +54,22 @@ Each element has a one-in-four chance of being the weakness and a one-in-four ch
 | Enemy | Alchemy WebP | Weak to | Resists | Theme |
 |---|---|---|---|---|
 | Blood Cultist | `blood-cultist.webp` | Nature | Arcane | Healing herbs close the wounds that feed the ritual. The circle wards off spells. |
-| Brawler | `brawler.webp` | Arcane | Frost | Illusions draw punches wide. A bareknuckle fighter shrugs off numbing cold. |
+| Brawler | `brawler.webp` | Arcane | Nature | Illusions draw punches wide. A hardy tavern fighter shrugs off natural wear and venom. |
 | Cleric | `cleric.webp` | Nature | Arcane | Venom and thorns bypass wards blessed against spells. |
 | Fire Elemental | `fire-elemental.webp` | Frost | Fire | Frost quenches the living flame. Fire feeds it. |
 | Frost Elemental | `frost-elemental.webp` | Fire | Frost | Heat melts its crystalline body. Cold builds it back up. |
 | Giant Snake | `giant-snake.webp` | Frost | Nature | Cold slows the coils of this venomous jungle hunter. |
 | Hellhound | `hellhound.webp` | Frost | Fire | Ice cools its furnace throat. Its paws run through lava. |
 | Ice Wraith | `ice-wraith.webp` | Arcane | Frost | Break the spell tethering this spirit to the ice that sustains it. |
-| Living Armor | `living-armor.webp` | Nature | Arcane | Corrosive sap eats through plate held together by enchantments. |
-| Mimic | `mimic.webp` | Fire | Nature | Its wooden shell makes good kindling and keeps out poisonous spores. |
+| Living Armor | `living-armor.webp` | Arcane | Frost | Unbind the magic animating the suit; empty steel feels no chill. |
+| Mimic | `mimic.webp` | Fire | Arcane | Its wooden shell burns easily, while its ambush enchantment turns spells. |
 | Mud Elemental | `mud-elemental.webp` | Frost | Fire | Frozen mud cannot reform. Heat bakes a hard outer crust. |
 | Necromancer | `necromancer.webp` | Nature | Arcane | New life overgrows the grave. The caster knows how to counter spells. |
 | Ogre | `ogre.webp` | Arcane | Nature | Glamour misdirects a brute whose thick hide turns thorns. |
 | Paladin | `paladin.webp` | Nature | Arcane | Acid from plants pits sacred plate even when its blessing turns spells. |
 | Plague Doctor | `plague-doctor.webp` | Fire | Nature | Fire purges contagion. A sealed mask filters toxic spores. |
 | Pyromancer | `pyromancer.webp` | Frost | Fire | Frost extinguishes the flames the caster commands. |
-| Stone Golem | `stone-golem.webp` | Arcane | Fire | Unravel the command rune. Ordinary flame barely marks the stone. |
+| Stone Golem | `stone-golem.webp` | Nature | Fire | Roots pry apart the boulders that shrug off flame. |
 | Vampire | `vampire.webp` | Fire | Frost | Fire and sunlight turn the undead to ash; the chill of the grave cannot harm it. |
 | Will-o-Wisp | `will-o-wisp.webp` | Arcane | Nature | A binding spell traps the wandering light. Vines pass straight through it. |
 | Yeti | `yeti.webp` | Fire | Frost | Fire singes the dense fur that shields it from mountain storms. |
@@ -83,5 +83,5 @@ Each element has a one-in-four chance of being the weakness and a one-in-four ch
 | The Forge Golem | `the-forge-golem.webp` | Frost | Fire | Quench the forge in its chest. More heat only stokes it. |
 | The Frostwarden | `the-frostwarden.webp` | Fire | Frost | Flame thaws the glacial shell that winter renews. |
 | The Iron Bear | `iron-bear.webp` | Arcane | Nature | Disrupt the magic driving its metal limbs. Fangs and thorns glance off iron. |
-| The Seraph | `the-seraph.webp` | Frost | Arcane | Frost weighs down its wings. Its halo shields it from spells. |
+| The Seraph | `the-seraph.webp` | Arcane | Fire | Profane sorcery mars the celestial, while divine radiance shrugs off flame. |
 | The Stone Titan | `the-stone-titan.webp` | Nature | Fire | Roots pry apart the joints of a body too massive for fire to scorch deeply. |

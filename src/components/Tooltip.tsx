@@ -414,6 +414,7 @@ export function Tooltip({
       childProps.onFocus?.(e);
       if (
         !disabled &&
+        lastPointerType.current !== 'touch' &&
         (document.documentElement.dataset.keyboard !== undefined || e.currentTarget.matches(':focus-visible'))
       ) {
         openNow(false);

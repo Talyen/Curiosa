@@ -83,7 +83,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | --- | --- |
   | Lone Wolf | Finish a fight with a single card. |
   | Hourglass | Finish a fight on your final play. |
-  | Empty Quiver | Win a fight after spending every discard. |
+  | Lightened Pack | Win a fight after spending every discard. |
   | Prismatic Lens | Score a hand with all four elements. |
   | Wayfarer Compass | Play 3 Straights in one run. |
   | Gilded Purse | Hold $20 at once. |
@@ -110,7 +110,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Warding Thread | Finish a fight with 3 Face cards still in your hand. |
   | Alembic | Play a Full House. |
   | Echo Pin | Play the same hand 3 times in a row. |
-  | Coin Pin | Discard 12 cards in one fight. |
+  | Toll Pin | Discard 12 cards in one fight. |
   | Anchor Pin | Defeat an elite without discarding. |
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.

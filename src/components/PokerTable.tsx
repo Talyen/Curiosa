@@ -2,6 +2,7 @@ import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Backpack, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
+import { damageDealt } from '../game/traits';
 import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
@@ -121,15 +122,10 @@ interface PokerTableProps {
   onApplyReagent: () => void;
 }
 
-function ActionCount({ remaining, total }: { remaining: number; total: number }) {
-  const numeric = total >= 6;
-  const format = numeric ? 'action-number' : 'action-pips';
-
+function ActionCount({ remaining, isFinal = false }: { remaining: number; isFinal?: boolean }) {
   return (
-    <span className={remaining === 1 ? format + ' is-final' : format} aria-hidden="true">
-      {numeric ? remaining : Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < remaining ? 'is-filled' : undefined} />
-      ))}
+    <span className={`action-count-badge${isFinal ? ' is-final' : ''}`} aria-hidden="true">
+      {remaining}
     </span>
   );
 }
@@ -141,8 +137,7 @@ export function PokerTable({
   discardingIds,
   turnsLeft,
   discardsLeft,
-  playsTotal,
-  discardsTotal,
+  enemy,
   enemyBanner,
   relicFlare,
   scoreDisplay,
@@ -163,6 +158,30 @@ export function PokerTable({
   onCancelReagent,
   onApplyReagent,
 }: PokerTableProps) {
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window === 'undefined' || window.matchMedia('(min-width: 651px)').matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 651px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Trigger the center-out 3D face-up reveal ripple right when Bookend Stacks unfold after casting.
+  const [revealing, setRevealing] = useState(false);
+  const prevCastingRef = useRef(false);
+  useEffect(() => {
+    const wasCasting = prevCastingRef.current;
+    prevCastingRef.current = Boolean(casting);
+    if (wasCasting && !casting && isDesktop && !prefersReducedMotion()) {
+      setRevealing(true);
+      const t = window.setTimeout(() => setRevealing(false), Math.round(580 * speedScale));
+      return () => window.clearTimeout(t);
+    }
+    if (casting) setRevealing(false);
+  }, [casting, isDesktop, speedScale]);
+
   const reagent = applying === null ? null : REAGENTS[satchel[applying]];
   const [handView, setHandView] = useState<'cards' | 'relics'>('cards');
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
@@ -506,11 +525,60 @@ export function PokerTable({
         </Tooltip>
       )}
 
-      {/* Center Focal Point: Enemy Arena + Casting Stage */}
+      <div className="dock-left">
+        <div className="sort-segmented is-triple" role="group" aria-label="Hand view and sort">
+          <button
+            type="button"
+            className={`sort-seg-btn ${handView === 'cards' && sortMode === 'rank' ? 'is-active' : ''}`}
+            disabled={isAnimating}
+            aria-pressed={handView === 'cards' && sortMode === 'rank'}
+            onClick={() => {
+              setHandView('cards');
+              onSetSortMode('rank');
+            }}
+          >
+            Rank
+          </button>
+          <button
+            type="button"
+            className={`sort-seg-btn ${handView === 'cards' && sortMode === 'element' ? 'is-active' : ''}`}
+            disabled={isAnimating}
+            aria-pressed={handView === 'cards' && sortMode === 'element'}
+            onClick={() => {
+              setHandView('cards');
+              onSetSortMode('element');
+            }}
+          >
+            Suit
+          </button>
+          <Tooltip variant="compact" preferred="top" omitAriaDescription content={sortAction}>
+            <button
+              type="button"
+              className="sort-toggle"
+              aria-label={sortAction}
+              disabled={isAnimating}
+              onClick={toggleSort}
+            >
+              {nextSort === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
+            </button>
+          </Tooltip>
+          {relics.length > 0 && <button
+            type="button"
+            className={`sort-seg-btn ${handView === 'relics' ? 'is-active' : ''}`}
+            disabled={isAnimating}
+            aria-pressed={handView === 'relics'}
+            onClick={toggleRelicsView}
+          >
+            Curios
+          </button>}
+        </div>
+      </div>
+
+      {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
         {enemyBanner}
 
-        <div className="spell-stage">
+        {!isDesktop && <div className="spell-stage">
           {casting ? (
             <div className={`stage-cards-wrap phase-${casting.phase}`}>
               <div className="stage-cards">
@@ -541,24 +609,17 @@ export function PokerTable({
             </div>
           ) : null}
 
-          {/* Live Rolling Score Calculation — smoothly fades out on Strike so Enemy hosts the single impact burst */}
-          {casting && scoreDisplay ? (
-            <div
-              className={`stage-hand-name ${
-                casting.phase === 'strike' || casting.phase === 'sweep' ? 'is-exiting' : ''
-              }`}
-            >
-              {scoreDisplay.handName}
-              {scoreDisplay.handLevel > 1 && <span className="stage-hand-level">Lv.{scoreDisplay.handLevel}</span>}
-            </div>
-          ) : null}
-
           {casting && scoreDisplay ? (
             <div
               className={`spell-equation is-casting phase-${casting.phase} ${
                 casting.phase === 'strike' || casting.phase === 'sweep' ? 'is-exiting' : ''
               }`}
             >
+              <span className="eq-hand-label">
+                {scoreDisplay.handName}
+                {scoreDisplay.handLevel > 1 && <span className="stage-hand-level">Lv.{scoreDisplay.handLevel}</span>}
+              </span>
+              <span className="eq-divider" aria-hidden="true" />
               <div className="spell-math">
                 <div ref={powerWellRef} className="eq-well is-power">
                   <span className="eq-well-num">{rolledPower}</span>
@@ -581,16 +642,16 @@ export function PokerTable({
               </div>
             </div>
           ) : null}
-        </div>
+        </div>}
       </div>
 
-      {/* Bottom Hand / Relics Flip-Fan + Centered Action Dock */}
+      {/* Bottom Unified Hand + Bookend Scoring Stage + Centered Action Dock */}
       <div className="hand-section">
         {!casting && <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={(slot) => {
           setHandView('cards');
           onPickReagent(slot);
         }} />}
-        {casting && casting.held.length > 0 && (
+        {!isDesktop && casting && casting.held.length > 0 && (
           <div className={`held-cards phase-${casting.phase}`}>
             {casting.held.map((card) => (
               <PlayingCard key={card.id} card={card} disabled
@@ -599,27 +660,65 @@ export function PokerTable({
             ))}
           </div>
         )}
-        <div
-          className={`hand-name-whisper ${
-            handView === 'cards' && (reagent || (preview && !casting)) ? 'is-visible' : ''
-          }`}
-          role={reagent ? 'status' : undefined}
-        >
-          {reagent ? (
-            <>
-              {reagent.name}
-              <span className="whisper-note"><RichEffectText text={outcome!} /></span>
-            </>
-          ) : handView === 'cards' && preview && !casting ? (
-            <>
-              {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
-              {showInspectedWhisper && inspected && (
-                <span className="whisper-note">
-                  <RichEffectText text={cardChanges(inspected, deckId, hasKiln).map((c) => c.rule).join(' ')} />
-                </span>
-              )}
-            </>
-          ) : lastHandNameRef.current || '\u00A0'}
+        <div className="whisper-stage-slot">
+          {isDesktop && casting && scoreDisplay ? (
+            <div
+              className={`spell-equation is-casting phase-${casting.phase} ${
+                casting.phase === 'strike' || casting.phase === 'sweep' ? 'is-exiting' : ''
+              }`}
+            >
+              <span className="eq-hand-label">
+                {scoreDisplay.handName}
+                {scoreDisplay.handLevel > 1 && <span className="stage-hand-level">Lv.{scoreDisplay.handLevel}</span>}
+              </span>
+              <span className="eq-divider" aria-hidden="true" />
+              <div className="spell-math">
+                <div ref={powerWellRef} className="eq-well is-power">
+                  <span className="eq-well-num">{rolledPower}</span>
+                </div>
+                <span className="eq-x" aria-hidden="true">×</span>
+                <div ref={multWellRef} className="eq-well is-mult">
+                  <span className="eq-well-num">{rolledMult}</span>
+                </div>
+                {scoreDisplay.elementalMult !== 1 && showElement && (
+                  <span
+                    className={`eq-el-chip ${
+                      scoreDisplay.elementalMult > 1 ? 'is-weak' : 'is-resist'
+                    } is-el-pop`}
+                  >
+                    ×{scoreDisplay.elementalMult.toFixed(2)}
+                  </span>
+                )}
+                <span className="eq-x" aria-hidden="true">=</span>
+                <span className="eq-total-num">{(casting.burstDamage ?? rolledTotal).toLocaleString()}</span>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`hand-name-whisper ${
+                handView === 'cards' && (reagent || (preview && !casting)) ? 'is-visible' : ''
+              }`}
+              role={reagent ? 'status' : undefined}
+            >
+              {reagent ? (
+                <>
+                  {reagent.name}
+                  <span className="whisper-note"><RichEffectText text={outcome!} /></span>
+                </>
+              ) : handView === 'cards' && preview && !casting ? (
+                <>
+                  {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
+                  <span className="whisper-sep" aria-hidden="true">·</span>
+                  <span className="whisper-damage">{damageDealt(enemy, preview.finalDamage).toLocaleString()}</span>
+                  {showInspectedWhisper && inspected && (
+                    <span className="whisper-note">
+                      <RichEffectText text={cardChanges(inspected, deckId, hasKiln).map((c) => c.rule).join(' ')} />
+                    </span>
+                  )}
+                </>
+              ) : lastHandNameRef.current || '\u00A0'}
+            </div>
+          )}
         </div>
 
         <div
@@ -628,7 +727,7 @@ export function PokerTable({
           }`}
         >
           {handView === 'cards' ? (
-            <div key="cards-fan" className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''}`} role="group" aria-label="Your Hand"
+            <div key="cards-fan" className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
               onPointerDown={event => {
                 if (isAnimating || !event.isPrimary || event.button !== 0) return;
                 const start = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
@@ -700,8 +799,9 @@ export function PokerTable({
                 const fanLift = Math.abs(offset) * Math.abs(offset) * 1.1;
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
-                const isHiddenSlot =
-                  casting !== null && casting.playedCards.some((pc) => pc.id === card.id);
+                const playedIdx = casting ? casting.playedCards.findIndex((pc) => pc.id === card.id) : -1;
+                const isPlayed = playedIdx !== -1;
+                const isHiddenSlot = !isDesktop && isPlayed;
 
                 const changes = cardChanges(card, deckId, hasKiln);
                 const cardTooltip =
@@ -716,36 +816,152 @@ export function PokerTable({
                     </>
                   ) : undefined;
 
-                return (
-                  <PlayingCard
-                    key={card.id}
-                    card={card}
-                    cardRef={(el) => {
-                      if (el) handNodeMap.current.set(card.id, el);
-                      else handNodeMap.current.delete(card.id);
-                    }}
-                    isSelected={isSelected}
-                    isDiscarding={isDiscarding}
-                    isRefused={refusedId === card.id}
-                    isIneligible={isCardIneligible(card)}
-                    fx={cardFx?.[card.id]}
-                    isHiddenSlot={isHiddenSlot}
-                    fanAngle={fanAngle}
-                    fanLift={fanLift}
-                    disabled={isAnimating}
-                    tooltip={cardTooltip}
-                    tooltipDisabled={isAnimating || isHiddenSlot}
-                    onTooltipOpenChange={(isOpen) =>
-                      setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev))
+                if (!isDesktop) {
+                  return (
+                    <PlayingCard
+                      key={card.id}
+                      card={card}
+                      cardRef={(el) => {
+                        if (el) handNodeMap.current.set(card.id, el);
+                        else handNodeMap.current.delete(card.id);
+                      }}
+                      isSelected={isSelected}
+                      isPopping={Boolean(casting?.active?.held && casting.active.id === card.id)}
+                      step={casting?.active?.held && casting.active.id === card.id ? casting.active : null}
+                      isDiscarding={isDiscarding}
+                      isRefused={refusedId === card.id}
+                      isIneligible={isCardIneligible(card)}
+                      fx={cardFx?.[card.id]}
+                      isHiddenSlot={isHiddenSlot}
+                      fanAngle={fanAngle}
+                      fanLift={fanLift}
+                      disabled={isAnimating}
+                      tooltip={cardTooltip}
+                      tooltipDisabled={isAnimating || isHiddenSlot}
+                      onTooltipOpenChange={(isOpen) =>
+                        setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev))
+                      }
+                      onLongPressStart={() => {
+                        sweep.current = null;
+                      }}
+                      onClick={() => {
+                        if (suppressNextClick.current) return;
+                        onToggleCard(card.id);
+                      }}
+                    />
+                  );
+                }
+
+                // Desktop Bookend Stacks: played cards center & score in the same row while
+                // unplayed cards 3D-flip face-down onto their deck backs into symmetrical left/right stacks.
+                const isHeldTalisman = Boolean(casting?.held.some((h) => h.id === card.id));
+                const isScoring = Boolean(casting && isPlayed && casting.scoringIds.includes(card.id));
+                const isPopping = Boolean(casting?.active?.id === card.id);
+                const isDimmed = Boolean(casting && isPlayed && !isScoring && casting.phase !== 'enter');
+
+                let posTransform = `translate3d(0px, ${fanLift}px, 0px) rotate(${fanAngle}deg)`;
+                let slotZ = isSelected ? 18 : idx + 1;
+                let flipState: 'face-up' | 'to-back' | 'to-front' = 'face-up';
+                let flipDelayMs = 0;
+
+                if (casting) {
+                  if (isPlayed) {
+                    const pCenter = (casting.playedCards.length - 1) / 2;
+                    const desiredX = (playedIdx - pCenter) * 114;
+                    const currentX = offset * 98;
+                    const dx = Math.round(desiredX - currentX);
+                    posTransform = `translate3d(${dx}px, -8px, 0px) rotate(0deg) scale(1.04)`;
+                    slotZ = 30 + playedIdx;
+                  } else {
+                    const unplayed = hand.filter((c) => !casting.playedCards.some((pc) => pc.id === c.id));
+                    const uIdx = unplayed.findIndex((c) => c.id === card.id);
+                    const leftCount = Math.ceil(unplayed.length / 2);
+                    const isLeft = uIdx < leftCount;
+                    const sideIdx = isLeft ? uIdx : uIdx - leftCount;
+                    const sideAnchor = Math.min(320, Math.max(230, Math.round(window.innerWidth * 0.25)));
+                    const targetX = (isLeft ? -sideAnchor : sideAnchor) + (isLeft ? sideIdx * 4 : -sideIdx * 4);
+                    const currentX = offset * 98;
+                    const dx = Math.round(targetX - currentX);
+                    const dy = Math.round(8 - sideIdx * 1.5);
+                    const rot = isLeft ? -4 + sideIdx * 1.2 : 4 - sideIdx * 1.2;
+                    posTransform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg) scale(0.88)`;
+                    slotZ = isHeldTalisman ? 22 + sideIdx : 5 + sideIdx;
+                    if (!isHeldTalisman) {
+                      flipState = 'to-back';
+                      flipDelayMs = Math.round(uIdx * 28 * speedScale);
                     }
-                    onLongPressStart={() => {
-                      sweep.current = null;
-                    }}
-                    onClick={() => {
-                      if (suppressNextClick.current) return;
-                      onToggleCard(card.id);
-                    }}
-                  />
+                  }
+                } else if (revealing) {
+                  flipState = 'to-front';
+                  flipDelayMs = Math.round(Math.abs(offset) * 34 * speedScale);
+                }
+
+                const sweepStagger = isPlayed ? Math.round(playedIdx * 45 * speedScale) : 0;
+
+                return (
+                  <div
+                    key={card.id}
+                    className={`card-flip-slot ${isPlayed ? 'is-played' : 'is-unplayed'} ${
+                      casting?.phase === 'sweep' && isPlayed ? 'is-sweeping' : ''
+                    } ${casting?.phase === 'strike' && isScoring ? 'is-strike-pulse' : ''}`}
+                    style={
+                      {
+                        transform: posTransform,
+                        zIndex: slotZ,
+                        '--stagger': `${sweepStagger}ms`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div
+                      className={`flip-shadow is-${flipState}`}
+                      style={{ animationDelay: `${flipDelayMs}ms` }}
+                      aria-hidden="true"
+                    />
+                    <div
+                      className={`flip-card-inner is-${flipState}`}
+                      style={{ animationDelay: `${flipDelayMs}ms` }}
+                    >
+                      <div className="flip-face flip-front">
+                        <PlayingCard
+                          card={card}
+                          cardRef={(el) => {
+                            if (el) handNodeMap.current.set(card.id, el);
+                            else handNodeMap.current.delete(card.id);
+                          }}
+                          isSelected={isSelected}
+                          isScoring={isScoring}
+                          isPopping={isPopping}
+                          isDimmed={isDimmed}
+                          popTilt={playedIdx % 2 === 0 ? -5 : 5}
+                          step={isPopping ? casting?.active ?? null : null}
+                          crystal={casting?.broken[card.id]}
+                          isDiscarding={isDiscarding}
+                          isRefused={refusedId === card.id}
+                          isIneligible={isCardIneligible(card)}
+                          fx={cardFx?.[card.id]}
+                          fanAngle={0}
+                          fanLift={0}
+                          disabled={isAnimating}
+                          tooltip={cardTooltip}
+                          tooltipDisabled={isAnimating}
+                          onTooltipOpenChange={(isOpen) =>
+                            setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev))
+                          }
+                          onLongPressStart={() => {
+                            sweep.current = null;
+                          }}
+                          onClick={() => {
+                            if (suppressNextClick.current) return;
+                            onToggleCard(card.id);
+                          }}
+                        />
+                        <span className="flip-sheen" aria-hidden="true" />
+                      </div>
+                      <div className={`flip-face flip-back deck-back is-${deckId}`} aria-hidden="true">
+                        <span className="flip-sheen" />
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -817,55 +1033,6 @@ export function PokerTable({
             </div>
           )}
 
-          <div className="dock-left">
-            <div className="sort-segmented is-triple" role="group" aria-label="Hand view and sort">
-              <button
-                type="button"
-                className={`sort-seg-btn ${handView === 'cards' && sortMode === 'rank' ? 'is-active' : ''}`}
-                disabled={isAnimating}
-                aria-pressed={handView === 'cards' && sortMode === 'rank'}
-                onClick={() => {
-                  setHandView('cards');
-                  onSetSortMode('rank');
-                }}
-              >
-                Rank
-              </button>
-              <button
-                type="button"
-                className={`sort-seg-btn ${handView === 'cards' && sortMode === 'element' ? 'is-active' : ''}`}
-                disabled={isAnimating}
-                aria-pressed={handView === 'cards' && sortMode === 'element'}
-                onClick={() => {
-                  setHandView('cards');
-                  onSetSortMode('element');
-                }}
-              >
-                Suit
-              </button>
-              <Tooltip variant="compact" preferred="top" omitAriaDescription content={sortAction}>
-                <button
-                  type="button"
-                  className="sort-toggle"
-                  aria-label={sortAction}
-                  disabled={isAnimating}
-                  onClick={toggleSort}
-                >
-                  {nextSort === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
-                </button>
-              </Tooltip>
-              {relics.length > 0 && <button
-                type="button"
-                className={`sort-seg-btn ${handView === 'relics' ? 'is-active' : ''}`}
-                disabled={isAnimating}
-                aria-pressed={handView === 'relics'}
-                onClick={toggleRelicsView}
-              >
-                Curios
-              </button>}
-            </div>
-          </div>
-
           {reagent ? (
             <div className="dock-buttons">
               <div className="dock-action">
@@ -891,14 +1058,14 @@ export function PokerTable({
               <div className="dock-action">
                 <button
                   type="button"
-                  className="arcade-btn is-play"
+                  className={`arcade-btn is-play${turnsLeft === 1 ? ' is-final-play' : ''}`}
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
                   disabled={isAnimating || handView !== 'cards' || selectedIds.length === 0}
                   onClick={handlePlayClick}
                 >
-                  Play
+                  <span>Play</span>
+                  <ActionCount remaining={turnsLeft} isFinal={turnsLeft === 1} />
                 </button>
-                <ActionCount remaining={turnsLeft} total={playsTotal} />
               </div>
 
               <div className="dock-action">
@@ -911,9 +1078,9 @@ export function PokerTable({
                   }
                   onClick={onDiscard}
                 >
-                  Discard
+                  <span>Discard</span>
+                  <ActionCount remaining={discardsLeft} />
                 </button>
-                <ActionCount remaining={discardsLeft} total={discardsTotal} />
               </div>
             </div>
           )}
