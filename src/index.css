@@ -1603,6 +1603,25 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   letter-spacing: var(--tracking-snug);
 }
 
+/* Role: action. Separate actions, unlike the joined choices of a segmented control. */
+.option-actions { display: flex; gap: 0.5rem }
+.option-action {
+  min-width: 6.25rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border-hud);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-light);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition: background-color 140ms var(--ease-out);
+}
+.option-action:hover, .option-action[aria-expanded=true] { background: var(--hud-inset) }
+@media (pointer: coarse), (max-width: 650px) {
+  .option-action { min-height: var(--touch-target) }
+  .option-row:has(.option-actions) { padding-block: 0.3rem }
+}
+
 .option-backup-box {
   display: grid;
   gap: 0.55rem;
@@ -2050,21 +2069,6 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
     bottom: 0;
     z-index: 31;
   }
-  .sort-segmented { height: auto; padding: 0; border: none; background: transparent }
-  .sort-seg-btn { display: none }
-  .sort-toggle {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    border: none;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-muted);
-  }
-  .sort-toggle:active { color: var(--ivory) }
-
   .felt-table.is-proportional .dock-buttons {
     grid-area: 1 / 2;
     margin: 0;
@@ -2075,6 +2079,7 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
   .felt-table.is-proportional .hand-name-whisper { margin:0 }
 }
 @media (max-width:370px) {
+  .felt-table.is-proportional .dock-left { left: 0 }
   .p-card-face-name { display:none }
   .card-fan .p-card-art svg { width: 26px; height: 26px }
 }
@@ -2661,6 +2666,25 @@ dialog.run-info-dialog {
 .end-unlock-name {
   font-family: var(--font-display);
   font-weight: var(--weight-semibold);
+}
+
+/* Where the hand reaches the corner, one button sorts instead of two. */
+@media (max-width: 1200px), (max-height: 560px) {
+  .felt-table.is-proportional .dock-left { bottom: 0 }
+  .sort-segmented { height: auto; padding: 0; border: none; background: transparent }
+  .sort-seg-btn { display: none }
+  .sort-toggle {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .sort-toggle:active { color: var(--ivory) }
 }
 
 /* Short windows: the opponent's name stands beside the portrait, so the hand keeps the space below. */

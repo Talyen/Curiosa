@@ -1,7 +1,7 @@
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Check, Copy, Download, Maximize2, Minimize2, RotateCcw, Upload, Volume2, VolumeX, X,
+  Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { type AudioSettings, sfx } from '../audio';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
@@ -395,38 +395,30 @@ export function OptionsDialog({
           {tab === 'data' && (
             <>
               <div className="option-row">
-                <span className="option-label">Cabinet Backup</span>
-                <div className="option-segmented" role="group" aria-label="Cabinet backup">
-                  <button
-                    type="button"
-                    className="opt-seg-btn option-seed-btn"
-                    onClick={handleCopyBackup}
-                  >
-                    {copiedBackup ? <Check size={14} /> : <Copy size={14} />}
-                    <span>{copiedBackup ? 'Copied' : 'Copy'}</span>
+                <span className="option-label">Backup</span>
+                <div className="option-actions">
+                  <button type="button" className="option-action" onClick={handleCopyBackup}>
+                    {copiedBackup ? 'Copied' : 'Copy Code'}
                   </button>
-                  <button
-                    type="button"
-                    className="opt-seg-btn option-seed-btn"
-                    onClick={handleDownloadBackup}
-                  >
-                    <Download size={14} />
-                    <span>File</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`opt-seg-btn option-seed-btn ${restoring ? 'is-active' : ''}`}
-                    aria-expanded={restoring}
-                    onClick={() => {
-                      sfx.uiClick();
-                      setRestoring((v) => !v);
-                      setBackupStatus('idle');
-                    }}
-                  >
-                    <Upload size={14} />
-                    <span>Restore</span>
+                  <button type="button" className="option-action" onClick={handleDownloadBackup}>
+                    Save File
                   </button>
                 </div>
+              </div>
+              <div className="option-row">
+                <span className="option-label">Restore</span>
+                <button
+                  type="button"
+                  className="option-action"
+                  aria-expanded={restoring}
+                  onClick={() => {
+                    sfx.uiClick();
+                    setRestoring((v) => !v);
+                    setBackupStatus('idle');
+                  }}
+                >
+                  Enter Code
+                </button>
               </div>
               {backupStatus === 'ok' && (
                 <p className="option-backup-msg is-ok" role="status">Cabinet restored.</p>
