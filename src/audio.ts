@@ -452,6 +452,15 @@ export const sfx = {
     }
   },
 
+  /** A boss drops into its place at the table. */
+  bossArrive() {
+    duckAmbience(1.2);
+    if (!playSample('impact', { gain: 0.5, rate: 0.62, maxDuration: 1 })) {
+      synthTone(82, 0.5, 'sawtooth', 0.16, 38);
+      synthNoise(0.3, 320, 0.16, 1);
+    }
+  },
+
   enemyHeal() {
     if (!playSample('buff', { gain: 0.24, rate: 1.1, maxDuration: 0.45 })) {
       synthTone(392, 0.25, 'sine', 0.08, 523);

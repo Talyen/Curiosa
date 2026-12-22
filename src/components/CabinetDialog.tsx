@@ -29,7 +29,7 @@ import { handleTablistKeyDown } from './useTablist';
 import './menu.css';
 
 export type CabinetTab = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
-const CABINET_TAB_IDS: readonly CabinetTab[] = ['ledger', 'decks', 'curios', 'apothecary', 'bestiary', 'omens'];
+const CABINET_TAB_IDS: readonly CabinetTab[] = ['curios', 'decks', 'apothecary', 'bestiary', 'omens', 'ledger'];
 
 interface CabinetDialogProps {
   open: boolean;
@@ -61,7 +61,7 @@ const GENERIC_TRAIT_RULES: Record<string, string> = {
 export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<CabinetTab>('ledger');
+  const [tab, setTab] = useState<CabinetTab>('curios');
   const [curioFilter, setCurioFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | EnemyTier>('all');
   const [copiedSeed, setCopiedSeed] = useState<string | null>(null);
@@ -107,12 +107,12 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
   const filteredBestiary = BESTIARY_LIST.filter((e) => tierFilter === 'all' || e.tier === tierFilter);
 
   const tabs: { id: CabinetTab; label: string; count?: string }[] = [
-    { id: 'ledger', label: 'Ledger' },
-    { id: 'decks', label: 'Decks', count: `${profile.decks.length}/${DECKS.length}` },
     { id: 'curios', label: 'Curios', count: `${profile.curios.length}/${RELIC_POOL.length}` },
+    { id: 'decks', label: 'Decks', count: `${profile.decks.length}/${DECKS.length}` },
     { id: 'apothecary', label: 'Apothecary', count: `${profile.reagents.length}/${REAGENT_LIST.length}` },
     { id: 'bestiary', label: 'Bestiary', count: `${(profile.enemies ?? []).length}/${BESTIARY_LIST.length}` },
     { id: 'omens', label: 'Omens', count: `${profile.omen}/${OMENS.length}` },
+    { id: 'ledger', label: 'Ledger' },
   ];
 
   return (

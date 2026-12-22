@@ -56,90 +56,22 @@ img.reagent-art { object-fit: cover; border-radius: var(--radius-sm) }
 /* Cards a reagent can't change step back while it is in hand. */
 .card-fan.is-applying .p-card.is-ineligible { filter: brightness(0.6) saturate(0.6) }
 
-/* The Apothecary: full-bleed reagent portraits and an optional specimen card below the Tomes. */
-.reagent-row {
-  display: flex;
-  justify-content: center;
-  gap: 3.5cqi;
-  margin-top: 3.2cqi;
-}
-.shop-offer.reagent-offer {
-  min-width: 0;
-  flex: 0 0 calc((100% - 7cqi) / 3);
-  width: calc((100% - 7cqi) / 3);
-  aspect-ratio: 4 / 3;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  justify-items: center;
-  align-items: end;
-  row-gap: 0.15em;
-  min-height: var(--touch-target);
-  padding: 2cqi 1.5cqi 1.8cqi;
-  border-radius: var(--radius-md);
-  color: var(--ivory);
-  text-align: center;
-  font-size: clamp(var(--text-xs), 3.1cqi, var(--text-md));
-  text-shadow: 0 1px 3px var(--hud-inset);
-  background: linear-gradient(#3a2a20, #261a14);
-  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.2), 0 3px 0 #170f0b, var(--shop-shadow);
-  overflow: hidden;
-}
-.reagent-offer .reagent-art {
-  grid-row: 1;
-  align-self: center;
-  width: clamp(32px, 10cqi, 52px);
-  height: clamp(38px, 11.5cqi, 60px);
-}
-.reagent-offer img.reagent-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-  z-index: -2;
-}
-.reagent-offer:has(img.reagent-art)::after,
-.reagent-offer.is-specimen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(transparent 34%, rgb(var(--felt-deep-rgb) / 0.84) 68%, rgb(var(--felt-deep-rgb) / 0.96));
-  pointer-events: none;
-}
-.reagent-offer .offer-title { grid-row: 2; text-align: center; align-self: end; max-width: 96% }
-.reagent-offer .offer-price { grid-row: 3; color: var(--gold-pale); align-self: start; font-size: 0.9em }
+/* The Apothecary's jars, and sometimes a card prepared for sale, beside the Tomes. */
+.reagent-offer { width: var(--goods); aspect-ratio: 1; border-radius: var(--radius-md) }
+.reagent-offer.shop-offer { background: linear-gradient(#3a2a20, #261a14); color: var(--ivory) }
+.reagent-offer img.reagent-art { border-radius: inherit }
+.reagent-offer.is-specimen { width: auto; height: var(--goods); aspect-ratio: 3 / 4; background: none }
 .felt-table .shop-offer.is-specimen .p-card.specimen-card {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  aspect-ratio: auto;
   margin: 0;
   transform: none;
   border-radius: inherit;
   --card-radius: var(--radius-md);
-  z-index: -2;
   pointer-events: none;
 }
-.felt-table .shop-offer.is-specimen .p-card.specimen-card .card-illustration {
-  object-position: center 22%;
-}
-.reagent-offer.is-specimen:disabled .specimen-card { opacity: 0.25 }
-.reagent-offer:disabled { opacity: 0.48; filter: grayscale(0.75) }
-.reagent-offer:disabled .reagent-art { opacity: 0.3 }
-@media (max-width: 650px) {
-  .reagent-row { gap: 2.5cqi }
-  .shop-offer.reagent-offer {
-    flex-basis: calc((100% - 5cqi) / 3);
-    width: calc((100% - 5cqi) / 3);
-  }
-}
-
-/* The Marginalia Deck's third Tome shares the row instead of adding one. */
-.tome-row:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5cqi; padding: 0 }
-.tome-row:has(> :nth-child(3)) .tome { aspect-ratio: 8 / 5; font-size: clamp(var(--text-xs), 3cqi, var(--text-md)) }
 
 /* At the table the satchel waits beside the hand. On phones it shares the row above the opponent with the Curios. */
 .hand-section { position: relative }

@@ -6,6 +6,7 @@ import type { RelicFlare } from './components/CurioShelf';
 import { DeckDialog } from './components/DeckDialog';
 import { DeckPile } from './components/DeckPile';
 import { EndScreen } from './components/EndScreen';
+import { FeltCloth } from './components/FeltCloth';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { GuideDialog, type GuideTab } from './components/GuideDialog';
@@ -645,6 +646,10 @@ export function App() {
     : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
     : null;
 
+  const menace = run?.phase === 'playing' && fight && fight.plays > 1
+    ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
+    : 0;
+
   const actFights = useMemo(() => {
     if (!run || !enemy) return [];
     return run.encounters
@@ -667,6 +672,11 @@ export function App() {
       style={{ '--game-speed': speedScale * (hurried ? HURRY : 1) } as React.CSSProperties}
     >
       <main className="felt-table is-proportional">
+        <FeltCloth
+          act={screen === 'run' && enemy ? enemy.act + 1 : 1}
+          boss={screen === 'run' && phase === 'playing' && enemy?.isBoss ? enemy : null}
+          dread={screen === 'run' ? menace * menace : 0}
+        />
         {/* Top-left Run Progress pill during an active run */}
         {inRun && run && enemy && (
           <Tooltip variant="compact" preferred="right" omitAriaDescription content="Run overview">
@@ -791,7 +801,6 @@ export function App() {
             discardsLeft={run.discardsLeft}
             playsTotal={fight.plays}
             discardsTotal={fight.discards}
-            enemy={enemy}
             enemyBanner={
               <EnemyStage
                 enemy={enemy}
@@ -804,6 +813,7 @@ export function App() {
                 speedScale={speedScale}
                 vanquished={vanquished}
                 introKey={introKey}
+                menace={menace}
                 heal={heal}
                 bitterResistance={rules?.bitterResistance ?? false}
                 onInspect={() => setEnemyInspectOpen(true)}

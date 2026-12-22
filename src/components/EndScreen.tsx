@@ -10,8 +10,10 @@ import { REAGENTS, type ReagentId } from '../game/reagents';
 import { actName, OMENS, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
 import type { DeckId, Enemy } from '../game/types';
+import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
+import { elementVars } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
@@ -140,6 +142,7 @@ interface EndScreenProps {
 export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const won = run.phase === 'victory';
+  const trophy = won ? run.winningHand : undefined;
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
   const favorite = [...played].sort((a, b) => b[1] - a[1])[0];
   const stats: [string, string][] = [
@@ -160,11 +163,31 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
 
   return (
     <section className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title">
-      <img className="end-art" src={won ? victoryArt : defeatArt} alt="" draggable={false} />
+      <div className="end-scene">
+        <img className="end-art" src={won ? victoryArt : defeatArt} alt="" draggable={false} />
+        {trophy && (
+          <div className="end-hand" role="img" aria-label={`Winning hand: ${POKER_HAND_DEFS[trophy.kind].name}, ${trophy.damage.toLocaleString()} damage`}>
+            {trophy.cards.map((card, i) => (
+              <span
+                key={i}
+                className="p-card"
+                style={{ ...elementVars(card), '--seat': i - (trophy.cards.length - 1) / 2 } as React.CSSProperties}
+              >
+                <CardFace card={card} preview />
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="end-heading">
         <h1 className="end-title" id="end-title">
           {won ? 'Victory' : run.endless ? `Fell in ${actName(enemy.act)}` : 'Defeated'}
         </h1>
+        {trophy && (
+          <p className="end-winning-hand">
+            {POKER_HAND_DEFS[trophy.kind].name} <span>{trophy.damage.toLocaleString()}</span>
+          </p>
+        )}
         <p className="end-line">
           {won
             ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
@@ -172,7 +195,7 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
         </p>
       </div>
 
-      {stats.length > 0 && (
+      {!trophy && stats.length > 0 && (
         <dl className="end-stats">
           {stats.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
@@ -218,7 +241,7 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
         <button type="button" className="arcade-btn is-next" onClick={act(onNewRun)}>New Run</button>
       </div>
       <div className="end-links">
-        {run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
+        {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
         <button type="button" className="text-link" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy result'}</button>
         <button type="button" className="text-link" onClick={act(onMenu)}>Menu</button>
       </div>

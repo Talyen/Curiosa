@@ -6,6 +6,7 @@ import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/fraunces/opsz-italic.css';
 import '@fontsource-variable/work-sans';
 import './index.css';
+import './components/room.css';
 import './components/paper.css';
 
 // Keep native focus and dialog restoration. Only deliberate navigation shows rings.

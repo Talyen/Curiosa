@@ -206,13 +206,13 @@ export function ShopPanel({
                 aria-pressed={selected === item.id}
                 onClick={event => inspect(item.id, event.currentTarget)}>
                 <CurioArt relic={item} />
-                <span className="offer-title">{item.name}</span>
                 <span className="offer-price">${item.cost}</span>
               </button>
             </Tooltip>
           ) : <div key={i} className="curio vacant" aria-hidden="true" />)}
           {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
+        <div className="goods-row" data-crowded={shrineOffers.length > 2 || undefined}>
         {shrineOffers.length > 0 && <div className="tome-row" role="group" aria-label="Tomes for sale">
           {shrineOffers.map(item => {
             const def = POKER_HAND_DEFS[item.patternKey];
@@ -272,7 +272,6 @@ export function ShopPanel({
                   disabled={item.purchased} aria-pressed={selected === item.id}
                   onClick={event => inspect(item.id, event.currentTarget)}>
                   <ReagentArt id={item.reagent} />
-                  <span className="offer-title">{name}</span>
                   <span className="offer-price">{item.purchased ? 'Bought' : `$${item.cost}`}</span>
                 </button>
               </Tooltip>
@@ -299,12 +298,12 @@ export function ShopPanel({
                 disabled={specimen.purchased} aria-pressed={selected === specimen.id}
                 onClick={event => inspect(specimen.id, event.currentTarget)}>
                 <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
-                <span className="offer-title">Specimen</span>
                 <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
               </button>
             </Tooltip>
           )}
         </div>}
+        </div>
       </div>
 
       <footer className="shop-footer">
@@ -348,11 +347,14 @@ export function ShopPanel({
         ) : offer ? (
           <div className="shop-detail" key={selected}>
             <div>
+              <strong className="shop-detail-name">
+                {relic ? relic.name : jar ? REAGENTS[jar.reagent].name : prepared ? cardName({ ...prepared.card, uid: '' }) : `Tome of ${hand!.name}`}
+              </strong>
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <RichEffectText text={relic.description} />}
               {jar && <RichEffectText text={REAGENTS[jar.reagent].rule} />}
-              {prepared && <RichEffectText text={`${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} />}
-              {hand && <RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} for ${hand.name} this run.`} />}
+              {prepared && <RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} />}
+              {hand && <RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} this run.`} />}
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button"

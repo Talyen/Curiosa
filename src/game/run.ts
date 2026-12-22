@@ -65,6 +65,9 @@ export interface RunState {
   /** What this run has added to the cabinet, announced when it ends. */
   unlocks: Unlock[];
 
+  /** The hand that won the run, kept to show at the end. */
+  winningHand?: { kind: HandKind; damage: number; cards: CardSpec[] };
+
   /* The fight */
   enemyHp: number;
   turnsLeft: number;
@@ -311,6 +314,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     lastFightHand: score.patternKey,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
+  if (isLethal && isFinal) {
+    next.winningHand = {
+      kind: score.patternKey,
+      damage: dealt,
+      cards: cards.map(({ id: _id, ...card }) => card),
+    };
+  }
   if (!isLethal && turnsLeft > 0) next = refill(next, random);
   next = save(next);
 

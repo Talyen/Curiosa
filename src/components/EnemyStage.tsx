@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '../motion';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
 import { TRAITS } from '../game/traits';
@@ -22,6 +23,8 @@ interface EnemyStageProps {
   speedScale: number;
   vanquished: boolean;
   introKey: number;
+  /** Plays spent, from 0 to 1 at the last one. */
+  menace: number;
   /** Health a Mending enemy just restored. */
   heal: { amount: number; key: number } | null;
   /** Fifth Omen: resisted cards subtract twice as much. */
@@ -40,24 +43,48 @@ export function EnemyStage({
   speedScale,
   vanquished,
   introKey,
+  menace,
   heal,
   bitterResistance = false,
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
-  // Introduce each opponent once: name and affinities rise under the card, then the table settles.
-  const [introVisible, setIntroVisible] = useState(true);
-  useEffect(() => {
-    setIntroVisible(true);
-    // Traits add a line to read, so they keep the introduction up longer.
-    const hold = 2600 + enemy.traits.length * 900;
-    const t = window.setTimeout(() => setIntroVisible(false), Math.round(hold * Math.max(speedScale, 0.75)));
-    return () => window.clearTimeout(t);
+  // A boss arrives: it looms over the table, then drops into place.
+  useLayoutEffect(() => {
+    if (!enemy.isBoss || prefersReducedMotion()) return;
+    const arrival = stageRef.current?.animate(
+      [
+        { transform: 'scale(1.55)', opacity: 0, easing: 'ease-out' },
+        { transform: 'scale(1.4)', opacity: 1, offset: 0.4, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+        { transform: 'scale(0.98)', offset: 0.8, easing: 'ease-out' },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 1000 * speedScale }
+    );
+    const landing = window.setTimeout(() => sfx.bossArrive(), 800 * speedScale);
+    return () => {
+      arrival?.cancel();
+      window.clearTimeout(landing);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [introKey]);
+
+  // A hand that doesn't finish it brings it a step closer.
+  const lastMenace = useRef(menace);
   useEffect(() => {
-    if (casting) setIntroVisible(false);
-  }, [casting]);
+    const closer = menace > lastMenace.current;
+    lastMenace.current = menace;
+    if (!closer || prefersReducedMotion()) return;
+    stageRef.current?.animate(
+      [
+        { scale: '1' },
+        { scale: '0.985', offset: 0.2, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)' },
+        { scale: String(1.04 + 0.03 * menace), offset: 0.5, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        { scale: '1' },
+      ],
+      { duration: 620 * speedScale }
+    );
+  }, [menace, speedScale]);
 
   // Ease into the centered scoring layout independently of the hit recoil.
   const previousTop = useRef<number | null>(null);
@@ -157,7 +184,7 @@ export function EnemyStage({
       <Tooltip
         preferred="right"
         triggerMode="hover"
-        disabled={casting || vanquished || introVisible}
+        disabled={casting || vanquished}
         content={
           <>
             <div className="curiosa-tooltip-head">
@@ -200,7 +227,9 @@ export function EnemyStage({
           onClick={onInspect}
           aria-label={`Inspect ${enemy.name}, ${hpPctLabel}% health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
         >
-          <img className="monster-full-art" src={enemy.art} alt="" />
+          <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
+            <img className="monster-full-art" src={enemy.art} alt="" />
+          </span>
           <span ref={flashRef} className="monster-flash" aria-hidden="true" />
           {enemy.traits.length > 0 && (
             <span className="monster-trait-marks" aria-hidden="true">
@@ -216,11 +245,7 @@ export function EnemyStage({
         </button>
       </Tooltip>
 
-      <div className={`enemy-intro ${introVisible ? 'is-visible' : ''}`} aria-hidden={!introVisible}>
-        <div className="enemy-intro-act meta-strip">
-          <span>{actName(enemy.act)}</span>
-          <span>{TIER_NAMES[enemy.tier]}</span>
-        </div>
+      <div className={`enemy-intro ${casting ? '' : 'is-visible'}`} aria-hidden={casting}>
         <div className="enemy-intro-name">{enemy.name}</div>
         <div className="enemy-intro-affinities">
           <span className="enemy-intro-chip is-weak" style={{ color: weak.color, borderColor: weak.border }}>

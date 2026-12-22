@@ -38,7 +38,7 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 | Crownless | Face cards (J, Q, K, A) add no power. | Boss |
 | Dampening | Every hand starts with −1 Mult (min 1). | Boss |
 
-Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name when the fight begins, the card power badges during scoring, the health bar and a heal number for Absorbing.
+Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name between plays, the card power badges during scoring, the health bar and a heal number for Absorbing.
 
 A trait lives on the enemy. It is visible on inspection and stated in plain words, like a cost or an unusual rule. When a trait changes a play, the enemy should react on the table, not in a log.
 
