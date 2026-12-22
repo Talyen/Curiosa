@@ -256,14 +256,10 @@ export function EnemyStage({
             <ElementSvg element={enemy.resistance} size={12} />
             <span>Resists {resist.name}</span>
           </span>
+          {enemy.traits.map((t) => (
+            <span key={t} className="enemy-intro-chip is-trait">{TRAITS[t].name}</span>
+          ))}
         </div>
-        {enemy.traits.length > 0 && (
-          <div className="enemy-intro-affinities">
-            {enemy.traits.map((t) => (
-              <span key={t} className="enemy-intro-chip is-trait">{TRAITS[t].name}</span>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );

@@ -159,7 +159,8 @@ export function CurioShelf({ relics, flare = null, locked = false, selectedId = 
           <Tooltip
             key={relic.id}
             triggerMode={onSelect ? 'hover' : 'inspect'}
-            preferred="right"
+            preferred={onSelect ? 'top' : 'left'}
+            beside={onSelect ? undefined : '.curio-shelf'}
             disabled={locked || draggingId !== null || selectedId === relic.id}
             content={
               <>

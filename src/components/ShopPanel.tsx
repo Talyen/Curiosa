@@ -204,6 +204,7 @@ export function ShopPanel({
                 style={{ '--accent': item.accent, '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
                 aria-label={`Inspect ${item.name}, $${item.cost}`}
                 aria-pressed={selected === item.id}
+                data-short={gold < item.cost || undefined}
                 onClick={event => inspect(item.id, event.currentTarget)}>
                 <CurioArt relic={item} />
                 <span className="offer-price">${item.cost}</span>
@@ -238,6 +239,7 @@ export function ShopPanel({
                 <button type="button" className="shop-offer tome"
                   aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
                   disabled={item.purchased} aria-pressed={selected === item.id}
+                  data-short={gold < item.cost || undefined}
                   onClick={event => inspect(item.id, event.currentTarget)}>
                   {cover && <img className="tome-cover" src={cover} alt="" decoding="sync" draggable={false} />}
                   <span className="tome-label">Tome of</span>
@@ -270,6 +272,7 @@ export function ShopPanel({
                 <button type="button" className="shop-offer reagent-offer"
                   aria-label={item.purchased ? `${name}, bought` : `Inspect ${name}, $${item.cost}`}
                   disabled={item.purchased} aria-pressed={selected === item.id}
+                  data-short={gold < item.cost || undefined}
                   onClick={event => inspect(item.id, event.currentTarget)}>
                   <ReagentArt id={item.reagent} />
                   <span className="offer-price">{item.purchased ? 'Bought' : `$${item.cost}`}</span>
@@ -296,6 +299,7 @@ export function ShopPanel({
               <button type="button" className="shop-offer reagent-offer is-specimen"
                 aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
                 disabled={specimen.purchased} aria-pressed={selected === specimen.id}
+                data-short={gold < specimen.cost || undefined}
                 onClick={event => inspect(specimen.id, event.currentTarget)}>
                 <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
                 <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
@@ -321,7 +325,10 @@ export function ShopPanel({
         </div>
         {carried ? (
           <div className="shop-detail" key={selected}>
-            <div><RichEffectText text={`${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`} /></div>
+            <div>
+              <strong className="shop-detail-name">{REAGENTS[carried].name}</strong>
+              <span className="shop-detail-rule"><RichEffectText text={REAGENTS[carried].rule} /></span>
+            </div>
             <div className="shop-actions">
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => setSelected(null)}>
                 <X size={18} />
@@ -331,9 +338,9 @@ export function ShopPanel({
         ) : owned ? (
           <div className="shop-detail" key={selected}>
             <div>
-              <strong className="shop-detail-name">{owned.name}</strong>
+              <strong className="shop-detail-name">{owned.name}</strong>{' '}
               <span className={`rarity-pill rarity-${owned.rarity}`}>{owned.rarity}</span>
-              <RichEffectText text={owned.description} />
+              <span className="shop-detail-rule"><RichEffectText text={owned.description} /></span>
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
@@ -349,12 +356,12 @@ export function ShopPanel({
             <div>
               <strong className="shop-detail-name">
                 {relic ? relic.name : jar ? REAGENTS[jar.reagent].name : prepared ? cardName({ ...prepared.card, uid: '' }) : `Tome of ${hand!.name}`}
-              </strong>
+              </strong>{' '}
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
-              {relic && <RichEffectText text={relic.description} />}
-              {jar && <RichEffectText text={REAGENTS[jar.reagent].rule} />}
-              {prepared && <RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} />}
-              {hand && <RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} this run.`} />}
+              {relic && <span className="shop-detail-rule"><RichEffectText text={relic.description} /></span>}
+              {jar && <span className="shop-detail-rule"><RichEffectText text={REAGENTS[jar.reagent].rule} /></span>}
+              {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} /></span>}
+              {hand && <span className="shop-detail-rule"><RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} this run.`} /></span>}
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button"

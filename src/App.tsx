@@ -801,6 +801,7 @@ export function App() {
             discardsLeft={run.discardsLeft}
             playsTotal={fight.plays}
             discardsTotal={fight.discards}
+            enemy={enemy}
             enemyBanner={
               <EnemyStage
                 enemy={enemy}

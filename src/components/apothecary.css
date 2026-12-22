@@ -35,9 +35,9 @@ img.reagent-art { object-fit: cover; border-radius: var(--radius-sm) }
 .satchel-slot:disabled:not(.is-active) { opacity: 0.6 }
 
 /* What you own stays along the bottom edge, in a fight and in the shop: Curios and satchel, then the deck. */
-.shop-carried { position: absolute; left: -0.5rem; bottom: 6px; z-index: 26; display: flex; align-items: center; gap: 0.5rem }
+.shop-carried { position: absolute; left: -0.5rem; bottom: 6px; z-index: 26; display: flex; align-items: center; gap: 1rem }
 @media (max-width: 650px) {
-  .shop-carried { left: 0; bottom: calc(var(--touch-target) * -1) }
+  .shop-carried { gap: 0.5rem; left: 0; bottom: calc(var(--touch-target) * -1) }
 }
 
 /* While a reagent is in hand, its instruction takes the hand name's place. */

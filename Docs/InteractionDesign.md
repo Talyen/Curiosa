@@ -13,7 +13,7 @@ Before designing a surface, decide whether the information belongs to the player
 | When | What belongs there | Example |
 | --- | --- | --- |
 | At rest | What the player can act on and the resources they can spend now | Cards in hand, the enemy’s name, affinities and health bar, plays and discards on their buttons |
-| While acting | Feedback that confirms their input | Cards lift into a selection. The hand’s name appears, without the damage it will do. Changing the selection changes the name. |
+| While acting | Feedback that confirms their input | Cards lift into a selection. The hand’s name and its damage appear. Changing the selection changes both. |
 | On inspection | Details worth an intentional look, attached to the relevant object | Inspect the enemy for what its traits do. Focus a Curio for its effect. Consult the deck for remaining cards. |
 | After commitment | What happened and enough of the cause to learn from it | Scoring cards pulse in turn, a Curio flares, the hit lands and health falls. Then the table settles. |
 | Left to discovery | Outcomes, opportunities and deductions that create suspense | Whether this play will finish the fight, calculated redraw odds, future opponents, unseen offers and draw order |
@@ -39,7 +39,7 @@ The last row is a design choice. Moving a spoiler into a tooltip still gives the
 - **A hit has one number.** The hand’s total leaves the felt and lands on the opponent. The flash, the recoil, the sound and the lost health all happen as it lands. Heavier hits are larger and throw the opponent further.
 - **Each act has its own table.** Emerald, midnight blue, oxblood, then slate for Endless. `room.css` recuts the felt tokens, so panels and outlines follow. A boss lights the room with the colors of its portrait, and arrives from above the table.
 - **The danger closes in.** The fight is lost by running out of plays, so each one spent brings the opponent closer and the dark further in from the edges. It repeats what the Play button already counts, and never says whether the next hand is enough.
-- **Goods lie on a cloth with a paper price tag.** Names and effects appear when one is picked up. Tomes keep their titles, as books do.
+- **Goods lie on the act’s own table, with the price beneath.** No panel or cloth of their own. A price the purse can’t reach is muted. Names and effects appear when one is picked up. Tomes keep their titles, as books do.
 - **A win is a trophy.** The hand that ended the run is laid out with the Curios that carried it.
 - **Move with `transform` and `opacity`.** A production build should hold 60 frames a second, with only stray drops when the processor is slowed four times. Measure with a production build, because React’s development build adds hitches that players never see.
 

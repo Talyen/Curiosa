@@ -35,6 +35,8 @@ interface TooltipProps {
   /** Called when a touch long-press activates so parents (e.g. sweep-select) can cancel. */
   onLongPressStart?: () => void;
   tooltipClassName?: string;
+  /** Stand to the side of the closest element matching this, not just of the trigger. */
+  beside?: string;
 }
 
 const EDGE_PAD = 12;
@@ -76,16 +78,17 @@ function computePosition(
   tipW: number,
   tipH: number,
   preferred: TooltipPlacement,
-  gap: number
+  gap: number,
+  side: { left: number; right: number } = tr
 ): ComputedPos {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
 
-  const fits = (side: TooltipPlacement): boolean => {
-    if (side === 'top') return tr.top - tipH - gap >= EDGE_PAD;
-    if (side === 'bottom') return tr.bottom + tipH + gap <= vh - EDGE_PAD;
-    if (side === 'right') return tr.right + tipW + gap <= vw - EDGE_PAD;
-    return tr.left - tipW - gap >= EDGE_PAD;
+  const fits = (place: TooltipPlacement): boolean => {
+    if (place === 'top') return tr.top - tipH - gap >= EDGE_PAD;
+    if (place === 'bottom') return tr.bottom + tipH + gap <= vh - EDGE_PAD;
+    if (place === 'right') return side.right + tipW + gap <= vw - EDGE_PAD;
+    return side.left - tipW - gap >= EDGE_PAD;
   };
 
   const order: Record<TooltipPlacement, TooltipPlacement[]> = {
@@ -114,7 +117,7 @@ function computePosition(
 
   top = tr.top + tr.height / 2 - tipH / 2;
   top = Math.max(EDGE_PAD, Math.min(vh - tipH - EDGE_PAD, top));
-  left = placement === 'right' ? tr.right + gap : tr.left - tipW - gap;
+  left = placement === 'right' ? side.right + gap : side.left - tipW - gap;
   left = Math.max(EDGE_PAD, Math.min(vw - tipW - EDGE_PAD, left));
   const caretOffset = Math.max(
     CARET_CLAMP,
@@ -150,6 +153,7 @@ export function Tooltip({
   onOpenChange,
   onLongPressStart,
   tooltipClassName = '',
+  beside,
 }: TooltipProps) {
   const tipId = useId();
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -256,8 +260,9 @@ export function Tooltip({
     const tipW = tip.offsetWidth || 224;
     const tipH = tip.offsetHeight || 72;
     const gap = touchPeek ? TOUCH_GAP : DESKTOP_GAP;
-    setPos(computePosition(tr, tipW, tipH, preferred, gap));
-  }, [preferred, touchPeek]);
+    const group = beside ? trigger.closest(beside)?.getBoundingClientRect() : undefined;
+    setPos(computePosition(tr, tipW, tipH, preferred, gap, group));
+  }, [preferred, touchPeek, beside]);
 
   // Promote into top layer via native Popover API when available, and track position / dismissal.
   useLayoutEffect(() => {

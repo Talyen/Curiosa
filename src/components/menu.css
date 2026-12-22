@@ -216,7 +216,11 @@
 /* The cabinet: shelves of everything found so far. */
 dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 
-.cabinet-shelf { display: grid; gap: 0.6rem }
+.cabinet-shelf { display: grid; gap: 1rem }
+.cabinet-shelf + .cabinet-shelf { margin-top: 0.8rem }
+/* Nothing recorded yet: the note sits in the middle of the page. */
+.cabinet-dialog .guide-body { flex: 1 }
+.guide-body > .cabinet-shelf:has(> .deck-empty-note) { margin-block: auto }
 
 /* Role: label */
 .cabinet-shelf-title {
@@ -247,14 +251,14 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 0.6rem;
+  gap: 1rem 0.8rem;
 }
 .cabinet-grid.is-decks .cabinet-item {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto 1fr;
-  column-gap: 0.8rem;
-  row-gap: 0.15rem;
+  column-gap: 1.1rem;
+  row-gap: 0.25rem;
   align-items: start;
 }
 .cabinet-grid.is-decks .deck-back { grid-row: span 2 }
@@ -381,7 +385,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 
 .cabinet-omen {
   display: flex;
-  gap: 0.75rem;
+  gap: 1.1rem;
   align-items: center;
 }
 /* Role: number */

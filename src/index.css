@@ -139,7 +139,6 @@
   --paper-gold: #7a4e00;
   --paper-chip: #1a4f9c;
   --paper-mult: #a32626;
-  --cloth: #4f1f2a;        /* the merchant's cloth, always against the felt's color */
   --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
   --shop-title: clamp(var(--text-xl), 5vw, var(--text-display));
   --pip-offset: 16px;
@@ -465,6 +464,14 @@ button:disabled {
   font-style: italic;
   font-weight: var(--weight-medium);
   color: var(--text-muted);
+}
+
+.whisper-damage {
+  font-family: var(--font-num);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--gold-pale);
 }
 
 .spell-stage {
@@ -813,7 +820,7 @@ button:disabled {
 
 .felt-table.is-proportional .hand-section {
   position: relative;
-  gap: 18px;
+  gap: 26px;
 }
 
 .felt-table.is-proportional .action-dock {
@@ -1216,6 +1223,8 @@ button:disabled {
   color: var(--text-muted);
 }
 
+.tt-blue, .tt-red { white-space: nowrap }
+
 /* Unified Modality-Aware Tooltips (Rich Inspector & Compact Micro-Tooltip) */
 .curiosa-tooltip {
   position: fixed;
@@ -1422,10 +1431,11 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
 .deck-row {
   --seat: clamp(50px, 11vw, 5.5rem);
   display: grid;
-  grid-template-columns: 2.9rem minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.9rem;
   align-items: center;
 }
-.deck-row-mark { display: inline-flex; align-items: center; gap: 0.35rem }
+.deck-row-mark { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 2.7rem }
 /* Role: number */
 .deck-row-count {
   font-family: var(--font-num);
@@ -2119,7 +2129,7 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
   font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-md);
   letter-spacing: var(--tracking-name); color: rgb(var(--text-light-rgb) / 0.95); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
-.enemy-intro-affinities { display: flex; gap: 1.1rem }
+.enemy-intro-affinities { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; width: max-content; max-width: max(var(--portrait), min(94vw, 22rem)) }
 .enemy-intro-chip {
   display: inline-flex; align-items: center; gap: 0.35rem;
   font-size: var(--text-sm); font-weight: var(--weight-medium);
@@ -2690,7 +2700,7 @@ dialog.run-info-dialog {
 @media (min-width: 651px) and (max-height: 760px) {
   .enemy-intro { top: 50%; left: calc(100% + 1.75rem); align-items: flex-start; transform: translate(-6px, -50%) }
   .enemy-intro.is-visible { transform: translate(0, -50%) }
-  .enemy-intro-affinities { flex-direction: column; gap: 0.4rem }
+  .enemy-intro-affinities { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0.4rem }
   .felt-table { --portrait: min(48vw, 48dvh) }
 }
 /* A phone on its side, or a very short window. */

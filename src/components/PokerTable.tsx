@@ -3,7 +3,8 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
-import { ArcanaCard, CardStep, DeckId, Relic, ScoreBreakdown } from '../game/types';
+import { damageDealt } from '../game/traits';
+import { ArcanaCard, CardStep, DeckId, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { ScoreEquation } from './ScoreEquation';
 import { Satchel } from './Satchel';
@@ -51,6 +52,7 @@ interface PokerTableProps {
   discardsLeft: number;
   playsTotal: number;
   discardsTotal: number;
+  enemy: Enemy;
   enemyBanner: ReactNode;
   relicFlare: RelicFlare | null;
   scoreDisplay: LiveScoreDisplay | null;
@@ -95,6 +97,7 @@ export function PokerTable({
   discardingIds,
   turnsLeft,
   discardsLeft,
+  enemy,
   enemyBanner,
   relicFlare,
   scoreDisplay,
@@ -499,6 +502,7 @@ export function PokerTable({
               ) : preview && !casting ? (
                 <>
                   {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
+                  <span className="whisper-damage">{damageDealt(enemy, preview.finalDamage).toLocaleString()}</span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
                       <RichEffectText text={cardChanges(inspected, deckId, hasKiln).map((c) => c.rule).join(' ')} />

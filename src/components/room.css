@@ -4,17 +4,14 @@
 :root[data-room="2"] {
   --felt-edge: #0d1729; --felt-deep-rgb: 9 14 26;
   --hud-bg: #0d1322; --hud-panel: #151e33; --hud-panel-hover: #1e2a46; --hud-inset: #090d18;
-  --cloth: #4d2a1c;
 }
 :root[data-room="3"] {
   --felt-edge: #230c13; --felt-deep-rgb: 24 9 13;
   --hud-bg: #1c0c11; --hud-panel: #2a141a; --hud-panel-hover: #3b1d26; --hud-inset: #14080b;
-  --cloth: #17383a;
 }
 :root[data-room="4"] {
   --felt-edge: #11141b; --felt-deep-rgb: 12 14 19;
   --hud-bg: #12141a; --hud-panel: #1c2028; --hud-panel-hover: #282d38; --hud-inset: #0b0d11;
-  --cloth: #43202f;
 }
 
 .felt-table > .felt-cloth { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden }
@@ -89,12 +86,26 @@
   .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md) }
 }
 
+/* A phone on its side: the hand lies flat and lifts less, clear of its name and the buttons. */
+@media (min-width: 651px) and (max-height: 560px) {
+  .felt-table .card-fan .p-card { --card-lift: 6px }
+  .card-fan:not(.is-casting) .card-flip-slot { transform: none !important }
+  .felt-table.is-proportional .hand-section { gap: 9px }
+  .felt-table { --portrait: min(46vw, 42dvh) }
+  .whisper-stage-slot { min-height: 42px; align-items: flex-start }
+}
+@media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
+  .felt-table { --hand-card: 10vw }
+  .enemy-intro, .enemy-intro.is-visible { top: auto; bottom: 0; transform: none; gap: 0.25rem }
+  .enemy-intro-affinities { gap: 0.2rem }
+}
+
 /* A small phone: a smaller portrait leaves room for the name. Its marks still show there are traits. */
 @media (max-width: 650px) and (max-height: 760px) {
   .felt-table:has(.felt-arena) { --portrait: min(92vw, 31dvh, 392px) }
   .enemy-intro { top: calc(100% + 5px); gap: 0.1rem }
   .enemy-intro-name, .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md); line-height: 1.2 }
-  .enemy-intro-affinities:has(.is-trait) { display: none }
+  .enemy-intro-chip.is-trait { display: none }
 }
 
 @media (prefers-reduced-motion: reduce) {
