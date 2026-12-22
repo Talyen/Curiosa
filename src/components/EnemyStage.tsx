@@ -25,7 +25,7 @@ interface EnemyStageProps {
   introKey: number;
   /** Plays spent, from 0 to 1 at the last one. */
   menace: number;
-  /** Health a Mending enemy just restored. */
+  /** Health an Absorbing enemy just restored. */
   heal: { amount: number; key: number } | null;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;

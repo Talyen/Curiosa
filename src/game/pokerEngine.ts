@@ -13,7 +13,7 @@ import type {
   ScoringContext,
 } from './types.ts';
 
-export interface PokerHandDef {
+interface PokerHandDef {
   key: HandKind;
   name: string;
   basePower: number;
@@ -168,7 +168,7 @@ function isFiveCardStraight(ranks: number[]): boolean {
   );
 }
 
-export function detectPokerHand(played: ArcanaCard[]): {
+function detectPokerHand(played: ArcanaCard[]): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
 } {

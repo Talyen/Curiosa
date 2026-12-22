@@ -1,0 +1,254 @@
+/* Adjustments by screen size and input, then the states added on top of them. */
+
+@keyframes cardDiscardOut {
+  from {
+    transform: translateY(calc(var(--fan-y, 0px) - 28px)) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate(-65vw, 140px) rotate(-22deg) scale(0.9);
+  }
+}
+
+@media (max-width: 960px) {
+  html,
+  body {
+    overflow: auto;
+  }
+  .game-viewport {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .p-card {
+    width: 84px;
+    height: 122px;
+    margin: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Keep a drag inside the hand and leave purchased offers in place. */
+.card-fan .p-card { touch-action:none; user-select:none; -webkit-touch-callout:none }
+:root:not([data-keyboard]) :focus { outline: none }
+
+:root[data-keyboard] button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:root[data-keyboard] .card-fan .p-card:focus-visible {
+  z-index: 24;
+  outline-offset: -4px;
+  outline-color: var(--card-ink);
+}
+
+@media (pointer: coarse), (max-width: 650px) {
+  .opt-seg-btn, .icon-close-btn {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+  .guide-header { padding-block: 0.55rem }
+  .option-row { padding-block: 0 }
+}
+@media (max-height:760px) {
+  .battle-center { padding-top:4px }
+  .felt-table { --portrait: clamp(300px, min(48vw, 46dvh), 420px) }
+  .spell-stage { margin-top: 22px }
+}
+@media (max-width:960px), (max-height:690px) {
+  html,body { overflow:auto; height:auto }
+  .game-viewport { height:auto; min-height:100dvh; overflow:visible }
+  .felt-table { padding:12px var(--mobile-gutter) 22px }
+  .battle-center { flex:auto; min-height:265px }
+}
+@media (max-width:820px) {
+  .felt-table.is-proportional .action-dock { gap: 0.65rem }
+  .dock-buttons { margin-bottom: var(--pip-offset) }
+  .felt-table.is-proportional .dock-buttons .arcade-btn { padding: 0.62rem 1rem; min-width: 88px }
+
+  .felt-table { --hand-card: 11.9vw }
+  .felt-table.is-proportional .p-card { margin:0 -2px }
+  .felt-table.is-proportional .card-fan,.fan-stage { min-height:0 }
+  .card-fan { padding:0 }
+}
+@media (max-width:650px) {
+  .felt-table { padding-top: calc(12px + var(--options-size)) }
+  .felt-table:has(.felt-arena) { padding-top: 12px }
+  .felt-table:has(.setup-felt) {
+    padding-top: 12px;
+    overflow-y: auto;
+  }
+  .game-viewport:has(.felt-arena) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .battle-center {
+    flex: 1;
+    justify-content: flex-start;
+    padding: 62px 0 0;
+    min-height: 0;
+  }
+  .felt-table { --portrait: min(92vw, 44dvh, 392px) }
+
+  .spell-stage { margin-top: 28px }
+  .spell-stage:empty { display: none }
+  .fan-stage.is-tucked {
+    filter: none;
+    transform: translateY(calc(100% + 104px));
+    transition: transform calc(280ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  .stage-cards { gap:5px }
+  .felt-table.is-proportional .p-card { width:min(20vw,92px); margin:0 }
+  .card-fan .p-card { --fan-rot:0deg!important; --fan-y:0px!important }
+  .card-fan { --card-lift: 5px; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px }
+  .card-fan .p-card:hover:not(:disabled):not(.is-selected) { transform: none }
+  .card-fan .p-card.is-selected {
+    box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4px var(--select), 0 7px 10px var(--felt-edge);
+  }
+
+  .card-pop-badge { right: 6%; padding: 0.1rem 0.25rem; font-size: var(--text-xs) }
+  .stage-cards .p-card-inner { inset: 3px; padding: 2px }
+  .stage-cards .p-card-face-name { display: none }
+  .stage-cards .p-card-art svg { width: min(7vw, 30px); height: min(7vw, 30px) }
+  .stage-cards .p-card.is-popping { transform: translateY(-12px) scale(1.04) }
+  .felt-table.is-proportional .stage-cards .p-card { width: min(17vw, 90px) }
+  .p-card-art svg { width:32px; height:32px }
+  .p-card-face-name { font-size:var(--card-label-compact) }
+  .felt-table.is-proportional .hand-section { gap:14px }
+  .guide-header { padding-inline: 1rem 0.5rem }
+  .guide-body { padding: 0.6rem 1rem 1rem }
+}
+@media (min-width:821px) {
+  .card-fan .p-card { margin:0 -2px }
+}
+@media (max-width:370px) {
+  .p-card-inner { padding:3px }
+
+  .dock-buttons .arcade-btn { font-size:var(--text-sm) }
+}
+@media (max-width:820px) {
+  .felt-table.is-proportional .hand-name-whisper { margin-bottom:8px }
+}
+@media (max-width:650px) {
+  .felt-table.is-proportional .action-dock {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 2px;
+  }
+  .felt-table.is-proportional .dock-left {
+    position: absolute;
+    top: auto;
+    right: auto;
+    left: var(--mobile-gutter);
+    bottom: 0;
+    z-index: 31;
+  }
+  .felt-table.is-proportional .dock-buttons {
+    grid-area: 1 / 2;
+    margin: 0;
+    width: min(224px, 100vw - 2 * (var(--mobile-gutter) + var(--touch-target) + 8px));
+    gap: 8px;
+  }
+  .felt-table.is-proportional .dock-buttons .arcade-btn { padding-inline: 0; min-width: 0; min-height: var(--touch-target) }
+  .felt-table.is-proportional .hand-name-whisper { margin:0 }
+}
+@media (max-width:370px) {
+  .felt-table.is-proportional .dock-left { left: 0 }
+  .p-card-face-name { display:none }
+  .card-fan .p-card-art svg { width: 26px; height: 26px }
+}
+
+/* A sixth card shakes and drops back instead of being silently ignored. */
+.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { animation: cardRefuse 380ms var(--ease-out); border-color: var(--red-mult); box-shadow: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.55), 0 10px 22px rgba(0, 0, 0, 0.4) }
+@keyframes cardRefuse {
+  0%, 100% { translate: 0 0 }
+  20% { translate: -6px -6px }
+  40% { translate: 6px -6px }
+  60% { translate: -4px -2px }
+  80% { translate: 3px 0 }
+}
+
+@media (max-height: 720px) {
+  .end-overlay { gap: 0.6rem }
+}
+
+/* The opponent's name and affinities stand under it between plays. The score takes their place. */
+.enemy-intro {
+  position: absolute; top: calc(100% + 14px); left: 50%;
+  display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+  white-space: nowrap; pointer-events: none; z-index: 21;
+  opacity: 0; transform: translate(-50%, -6px);
+  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+}
+.enemy-intro:not(.is-visible) { transition-duration: 150ms }
+.enemy-intro.is-visible { opacity: 1; transform: translate(-50%, 0) }
+.enemy-intro-name {
+  font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-md);
+  letter-spacing: var(--tracking-name); color: rgb(var(--text-light-rgb) / 0.95); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.enemy-intro-affinities { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; width: max-content; max-width: max(var(--portrait), min(94vw, 22rem)) }
+.enemy-intro-chip {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: var(--text-sm); font-weight: var(--weight-medium);
+}
+.enemy-intro-chip > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
+
+/* Reroll is a side bet; Continue stays the primary way forward. */
+.arcade-btn.is-reroll {
+  background: rgb(var(--felt-deep-rgb) / 0.78);
+  color: var(--gold);
+  border: 1px solid rgb(var(--gold-rgb) / 0.4);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 8px 16px rgba(0, 0, 0, 0.3);
+}
+
+.arcade-btn:disabled {
+  opacity: 1;
+  background: rgb(var(--felt-deep-rgb) / 0.72);
+  color: rgb(var(--parchment-rgb) / 0.4);
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.1), 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+  border: 1px solid transparent;
+}
+.arcade-btn.is-play:disabled {
+  background: var(--hud-bg);
+  color: var(--gold-pale);
+  border-color: rgb(var(--gold-rgb) / 0.42);
+}
+.arcade-btn.is-reroll:disabled { color: rgb(var(--gold-rgb) / 0.4); border-color: rgb(var(--gold-rgb) / 0.14) }
+
+/* A lethal hit topples the enemy card before the table moves on. */
+.enemy-card-stage.is-vanquished .monster-card {
+  animation: enemyVanquish calc(520ms * var(--game-speed, 1)) calc(360ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.5) forwards;
+}
+@keyframes enemyVanquish {
+  to { transform: translateY(34px) rotate(-6deg) scale(0.9); opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enemy-card-stage.is-vanquished .monster-card { animation: none; opacity: 0 }
+}
+
+@media (max-width:650px) and (max-height:760px) {
+  .battle-center { min-height: 242px }
+  .enemy-intro { top: calc(100% + 8px); gap: 0.25rem }
+
+  .stage-cards { gap: 4px }
+  .felt-table.is-proportional .hand-section { gap: 10px }
+  .felt-table.is-proportional .card-fan .p-card { width: min(20vw, 10.4dvh) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enemy-impact-float { animation: none }
+  .monster-embedded-hp .hp-trail { transition: none }
+  .stage-cards-wrap.phase-sweep .p-card { animation: none; opacity: 0 }
+}

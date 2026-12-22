@@ -53,7 +53,7 @@ export const PINS: Record<Pin, PinDef> = {
 export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused);
 
 /** What a card's treatment will do next, in plain words. */
-export function treatmentRule(card: CardSpec, hasKiln = false): string {
+function treatmentRule(card: CardSpec, hasKiln = false): string {
   if (card.treatment === 'crystal' && hasKiln) {
     return `{r:×${CRYSTAL_X} Mult} when it scores. Glazier's Kiln keeps it from shattering.`;
   }

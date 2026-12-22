@@ -11,7 +11,7 @@ import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { GuideDialog, type GuideTab } from './components/GuideDialog';
 import { MainMenu } from './components/MainMenu';
-import { AnimSpeed, OptionsDialog } from './components/OptionsDialog';
+import { OptionsDialog } from './components/OptionsDialog';
 import { PauseDialog } from './components/PauseDialog';
 import { type CardFx, FX_MS } from './components/PlayingCard';
 import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable } from './components/PokerTable';
@@ -32,6 +32,7 @@ import {
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
 import { setReducedMotionOverride } from './motion';
+import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
@@ -48,58 +49,12 @@ type Screen = 'title' | 'setup' | 'run';
 /** What a hurried scoring sequence keeps of the time it had left. */
 const HURRY = 0.3;
 
-interface SavedPreferences {
-  speed: AnimSpeed;
-  shake: boolean;
-  reducedMotion: boolean;
-  audio: AudioSettings;
-}
-
-function readPreferences(): SavedPreferences {
-  const defaults: SavedPreferences = {
-    speed: 'normal',
-    shake: true,
-    reducedMotion: false,
-    audio: { muted: false, master: 75, sfx: 100, ambience: 75 },
-  };
-  try {
-    const saved = JSON.parse(localStorage.getItem('curiosa.preferences') ?? '{}');
-    const speed: AnimSpeed =
-      saved?.speed === 'fastest' ? 'fastest' : saved?.speed === 'fast' ? 'fast' : 'normal';
-    const shake = saved?.shake !== false;
-    const reducedMotion = Boolean(saved?.reducedMotion);
-
-    let audio = defaults.audio;
-    if (saved?.audio && typeof saved.audio === 'object') {
-      audio = {
-        muted: Boolean(saved.audio.muted),
-        master: typeof saved.audio.master === 'number' ? saved.audio.master : 75,
-        sfx: typeof saved.audio.sfx === 'number' ? saved.audio.sfx : 100,
-        ambience: typeof saved.audio.ambience === 'number' ? saved.audio.ambience : 75,
-      };
-    } else if (saved?.volume || saved?.sound === false || saved?.ambience === false) {
-      const legacyMap: Record<string, number> = { off: 0, low: 35, med: 75, high: 100 };
-      const muted = saved?.volume === 'off' || saved?.sound === false;
-      const master = saved?.volume in legacyMap ? legacyMap[saved.volume] : 75;
-      audio = {
-        muted,
-        master: muted ? 75 : master,
-        sfx: 100,
-        ambience: saved?.ambience === false ? 0 : 75,
-      };
-    }
-    return { speed, shake, reducedMotion, audio };
-  } catch {
-    return defaults;
-  }
-}
-
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
  * saved at once, and this component animates from the run on screen to that result.
  */
 export function App() {
-  const [preferences] = useState(readPreferences);
+  const [preferences] = useState(loadPreferences);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideTab, setGuideTab] = useState<GuideTab>('hands');
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -119,14 +74,7 @@ export function App() {
   useEffect(() => {
     setAudioSettings(audio);
     setReducedMotionOverride(reducedMotion);
-    try {
-      localStorage.setItem(
-        'curiosa.preferences',
-        JSON.stringify({ speed: animSpeed, shake: screenShake, reducedMotion, audio })
-      );
-    } catch {
-      // Private browsing may disable storage. Keep preferences for this session.
-    }
+    savePreferences({ speed: animSpeed, shake: screenShake, reducedMotion, audio });
   }, [animSpeed, screenShake, reducedMotion, audio]);
 
   // Progress between runs, and the run on screen.
@@ -287,10 +235,10 @@ export function App() {
   };
 
   const handleRestoreDefaults = () => {
-    setAnimSpeed('normal');
-    setScreenShake(true);
-    setReducedMotion(false);
-    setAudio({ muted: false, master: 75, sfx: 100, ambience: 75 });
+    setAnimSpeed(DEFAULT_PREFERENCES.speed);
+    setScreenShake(DEFAULT_PREFERENCES.shake);
+    setReducedMotion(DEFAULT_PREFERENCES.reducedMotion);
+    setAudio(DEFAULT_PREFERENCES.audio);
   };
 
   const handleToggleMute = () => {

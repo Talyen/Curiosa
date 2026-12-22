@@ -96,7 +96,7 @@ export function damageDealt(enemy: Enemy, damage: number) {
   return Math.min(damage, Math.ceil(enemy.maxHp * 0.4));
 }
 
-/** Health restored after a hit that the enemy survives, from Mending. */
+/** Health restored after a hit that the enemy survives, from Absorbing (id `mending`). */
 export function mendingHeal(enemy: Enemy, scoringElements: string[]) {
   if (!hasTrait(enemy, 'mending') || !scoringElements.includes(enemy.resistance)) return 0;
   return Math.round(enemy.maxHp * 0.1);

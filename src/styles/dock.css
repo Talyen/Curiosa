@@ -1,0 +1,235 @@
+/* The sort control, Play and Discard under the hand */
+.action-dock {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.dock-left {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+}
+
+/* =========================================================
+   Card-Sized Relic Artwork Frames (4 Layout Variants)
+   ========================================================= */
+
+.relic-art-frame {
+  flex: 1;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.55));
+  border: 1px solid rgb(var(--white-rgb) / 0.1);
+  color: var(--gold-pale);
+  display: grid;
+  place-items: center;
+}
+
+/* The table: 3:4 cards and a 4:3 opponent. */
+.felt-table.is-proportional .p-card {
+  width: var(--hand-card);
+  height: auto;
+  aspect-ratio: 3 / 4;
+}
+
+.felt-table.is-proportional .monster-card {
+  width: var(--portrait);
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.felt-table.is-proportional .card-fan {
+  min-height: 8.5rem;
+}
+
+.felt-table.is-proportional .hand-name-whisper {
+  margin-bottom: 1.65rem;
+}
+
+.felt-table.is-proportional .hand-section {
+  position: relative;
+  gap: 26px;
+}
+
+.felt-table.is-proportional .action-dock {
+  position: static;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 30;
+}
+
+.felt-table.is-proportional .dock-left {
+  position: absolute;
+  bottom: 20px;
+  left: 1.5rem;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+}
+
+.felt-table.is-proportional .dock-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+
+.felt-table.is-proportional .dock-buttons .arcade-btn {
+  padding: 0.64rem 1.05rem;
+  min-width: 7rem;
+}
+
+/* Five across leaves no room for names on a phone. */
+
+.arcade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0.78rem 1.7rem;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  color: var(--text-light);
+  transition: transform 130ms var(--ease-out), filter 130ms var(--ease-out),
+    background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  text-shadow: none;
+}
+
+.arcade-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.arcade-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.dock-action {
+  position: relative;
+  display: grid;
+  justify-items: stretch;
+}
+
+/* Reserve the border in both states so selecting a card never moves the dock. */
+.dock-buttons .arcade-btn {
+  border: 1px solid transparent;
+}
+
+.action-count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.arcade-btn.is-play .action-count-badge {
+  background: rgb(28 19 5 / 0.16);
+  color: inherit;
+}
+
+.arcade-btn.is-play:disabled .action-count-badge {
+  background: rgb(var(--gold-rgb) / 0.16);
+  color: var(--gold-pale);
+}
+
+.arcade-btn.is-play .action-count-badge.is-final {
+  background: var(--ember);
+  color: var(--cta-ink);
+  box-shadow: 0 0 8px rgb(var(--ember-rgb) / 0.55);
+}
+
+.arcade-btn.is-play:disabled .action-count-badge.is-final {
+  background: rgb(var(--ember-rgb) / 0.28);
+  color: var(--ember-text);
+  box-shadow: none;
+}
+
+.arcade-btn.is-discard .action-count-badge {
+  background: rgb(var(--parchment-rgb) / 0.14);
+  color: inherit;
+}
+
+.arcade-btn.is-discard:disabled .action-count-badge {
+  background: rgb(var(--parchment-rgb) / 0.08);
+  color: rgb(var(--parchment-rgb) / 0.45);
+}
+
+.arcade-btn.is-play,
+.arcade-btn.is-next {
+  background: linear-gradient(180deg, var(--cta-top) 0%, var(--cta) 100%);
+  color: var(--cta-ink);
+  text-shadow: none;
+  box-shadow: 0 4px 0 var(--cta-edge), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.arcade-btn.is-discard, .arcade-btn.shop-action-btn {
+  background: rgb(var(--felt-deep-rgb) / 0.78);
+  color: var(--text-light);
+  text-shadow: none;
+  border: 1px solid var(--border-control);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 8px 16px rgba(0, 0, 0, 0.3);
+}
+
+.arcade-btn.is-discard { box-shadow: 0 4px 0 rgb(var(--felt-deep-rgb) / 0.9), 0 8px 16px rgb(var(--felt-deep-rgb) / 0.4) }
+.sort-toggle { display: none }
+
+.sort-segmented {
+  display: inline-flex;
+  align-items: center;
+  height: var(--options-size);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: rgb(var(--felt-deep-rgb) / 0.55);
+  border: 1px solid rgb(var(--parchment-rgb) / 0.14);
+}
+
+.sort-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 0.42rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.sort-seg-btn:hover:not(:disabled):not(.is-active) {
+  color: var(--text-light);
+}
+
+.sort-seg-btn.is-active {
+  background: rgb(var(--parchment-rgb) / 0.14);
+  color: var(--text-light);
+}
+
+@keyframes impactFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.65);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -65%) scale(1.12);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -95%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -125%) scale(0.92);
+  }
+}

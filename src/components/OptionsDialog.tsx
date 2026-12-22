@@ -5,10 +5,10 @@ import {
 } from 'lucide-react';
 import { type AudioSettings, sfx } from '../audio';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
+import type { AnimSpeed } from '../preferences';
 import { useModalDialog } from './useModalDialog';
 import { handleTablistKeyDown } from './useTablist';
 
-export type AnimSpeed = 'normal' | 'fast' | 'fastest';
 type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data' | 'about';
 
 const OPTIONS_TABS: readonly [OptionsTab, string][] = [

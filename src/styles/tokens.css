@@ -1,0 +1,166 @@
+/* =========================================================
+   Design tokens
+   Use these instead of literal values. Colors that need
+   transparency have an -rgb channel token:
+     rgb(var(--gold-rgb) / 0.4)
+   Alpha ladder for gold, parchment and white:
+     0.1, 0.14, 0.2, 0.28, 0.4, 0.55, 0.7, 0.85
+   One-off colors inside art (flames, gems, elements) can
+   stay literal.
+
+   Contrast rules (check with `npm run audit:color`)
+   Every text color must pass both measures on its surface:
+     WCAG 2 ratio  4.5:1 text, 3:1 large text (24px+, or 18.66px+ bold)
+     APCA Lc       60 for UI text, 45 for large or bold display numbers,
+                   75 for paragraphs. APCA models dark themes better
+                   than WCAG 2, which overrates dark-on-dark pairs.
+   - Text on a hue: on dark surfaces use the lighter text tint
+     (--chip-text, --mult-text, element names lifted toward white),
+     never the fill color itself.
+   - Text on gold: always the dark ink. White fails at every gold.
+   - Outlines that define a control: 3:1 against the felt
+     (--border-control).
+   - Resource pips must separate 3:1 from the felt.
+   - Pairs that must read as different (chips/mult, the suits) must
+     stay apart under color blindness, or carry a second cue: suits
+     always show their icon.
+   - Off-white text, never pure white on near-black (halation).
+   ========================================================= */
+:root {
+  color-scheme: dark;
+  --scrollbar-thumb: rgb(var(--parchment-rgb) / 0.34);
+  --scrollbar-track: transparent;
+  /* --- Type families ---
+     Direction: a cabinet of curiosities. Specimen labels, engraved
+     plates, card indices set in a serif. Three voices:
+       display  names and moments (Fraunces, mixed case, italic for labels)
+       num      chips, mult, damage, prices, ranks (Fraunces, lining tabular)
+       body     everything else, kept quiet (Work Sans)
+     Roles, not elements, pick weight:
+       moment 600, number 700, name/action 600, label 500, text 400
+     A moment gets its force from size. Fraunces turns sharp and engraved
+     when it is large, and heavy weights fill that in. */
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --font-num: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --font-body: 'Work Sans Variable', 'Work Sans', system-ui, sans-serif;
+
+  /* --- UI type scale (12px floor) --- */
+  --text-xs: 0.75rem;      /* 12px: pills, badges, chip labels */
+  --text-sm: 0.8125rem;    /* 13px: secondary buttons, tooltips, captions */
+  --text-base: 0.9375rem;  /* 15px: primary buttons, body copy in dialogs */
+  --text-md: 1.125rem;     /* 18px: hand name, enemy name, numbers in the equation */
+  --text-lg: 1.375rem;     /* 22px: section headings */
+  --text-xl: 1.625rem;     /* 26px: screen headings */
+  --text-display: 2.5rem;  /* 40px: damage bursts */
+  --moment-size: clamp(2.75rem, 7vw, 4.25rem); /* New Run, Victory, Defeated */
+
+  /* Card-internal type scales with the card, so it has its own sizes */
+  --card-rank: 23cqw;      /* a share of the card's width */
+  --card-label: 0.7rem;
+  --card-label-compact: 9px;
+
+  /* --- Weight --- */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-moment: 600;
+  --weight-heavy: 800;     /* damage numbers only */
+
+  /* --- Tracking --- */
+  --tracking-display: -0.01em; /* large display sizes tighten slightly */
+  --tracking-name: 0.005em;    /* mixed-case names: no wide spacing */
+  --tracking-snug: 0.03em;
+
+  /* --- Radius --- */
+  --radius-sm: 6px;        /* chips, pills with corners, small controls */
+  --radius-md: 10px;       /* buttons, panels */
+  --radius-lg: 14px;       /* dialogs, large surfaces */
+  --radius-pill: 999px;
+  --card-radius: 12px;
+
+  /* --- Surfaces --- */
+  /* Act I. room.css recuts these for the later acts. */
+  --felt-edge: #0a2019;
+  --felt-deep-rgb: 8 20 16;
+  --hud-bg: #0c1714;
+  --hud-panel: #13221e;
+  --hud-inset: #08110f;
+  --border-control: rgb(var(--parchment-rgb) / 0.6);  /* 3:1 on felt: outlines that define a control */
+  --border-hud: rgb(var(--parchment-rgb) / 0.1);
+
+  /* --- Ink --- */
+  --text-light: #f6f2e9;
+  --text-light-rgb: 246 242 233;
+  --text-muted: #bbc5bd;
+  --parchment-rgb: 235 224 198;
+  --white-rgb: 255 255 255;
+
+  /* --- Accents --- */
+  --gold: #f5b841;
+  --gold-rgb: 245 184 65;
+  --gold-bright: #ffcf5a;
+  --gold-pale: #ffe08a;
+
+  --blue-chip: #2b82f6;
+  --blue-chip-dark: #1a58b8;
+  --red-mult: #e64545;
+  --red-mult-rgb: 230 69 69;
+  /* Text tints: chip and mult as small text on dark surfaces (APCA Lc 60+) */
+  --chip-text: #7ebbff;
+  --mult-text: #ffa090;
+
+  /* --- Color meanings ---
+     Gold   the theme accent: the one primary action per screen (Play,
+            Continue, Play Again) and value (money, prices, rarity, bosses,
+            the damage payoff). Everything else stays off gold.
+     Dark   secondary actions (Discard, Buy, Study, Reroll).
+     Ivory  selection and active toggles.
+     Blue / red  chips and mult only. Buttons never borrow them.
+     Ember  the final play, and hostile modifiers. */
+  --cta-top: #f6c85a;
+  --cta: #e4ad38;
+  --cta-edge: #a87a1f;
+  --cta-ink: #1c1305;
+  --shop-paper: #f3e5c4;
+  --shop-edge: #c4a275;
+  --shop-ink: #31221b;
+  --shop-foil: #ecd08a;
+  --shop-wine: #732f39;
+  --shop-indigo: #354572;
+  /* Paper: sheets that are read. See paper.css. */
+  --paper: #f0e4c8;
+  --paper-ink: #2b1e17;
+  --paper-ink-rgb: 43 30 23;
+  --paper-muted: #665142;
+  --paper-gold: #7a4e00;
+  --paper-chip: #1a4f9c;
+  --paper-mult: #a32626;
+  --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
+  --shop-title: clamp(var(--text-xl), 5vw, var(--text-display));
+  --pip-offset: 16px;
+  --ivory: #f4ecd8;
+  --ivory-rgb: 244 236 216;
+  --select: var(--ivory);
+  --ember: #e8743b;
+  --ember-rgb: 232 116 59;
+  --ember-text: #ffb27d;
+
+  /* Destructive confirmation only (End Run, Sell): deeper than mult red
+     so white labels pass 4.5:1. */
+  --red-action: #c93636;
+
+  --card-paper-face: #fdf7e3;
+  --card-ink: #1a2124;
+
+  --touch-target: 44px;
+  --options-size: 38px;
+  --mobile-gutter: 14px;
+  --focus-ring: var(--gold-pale);
+  --card-lift: 28px;
+  --health-trail: var(--gold-pale);
+
+  /* --- Motion --- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}

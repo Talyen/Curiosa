@@ -31,7 +31,7 @@ export function seedToState(seed: string): number {
 }
 
 /** One Mulberry32 step, returning [float in [0, 1), next uint32 state]. */
-export function nextRandom(state: number): [number, number] {
+function nextRandom(state: number): [number, number] {
   const next = (state + 0x6d2b79f5) >>> 0;
   let t = Math.imul(next ^ (next >>> 15), 1 | next);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;

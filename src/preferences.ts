@@ -1,0 +1,59 @@
+import type { AudioSettings } from './audio';
+
+const KEY = 'curiosa.preferences';
+
+export type AnimSpeed = 'normal' | 'fast' | 'fastest';
+
+export interface Preferences {
+  speed: AnimSpeed;
+  shake: boolean;
+  reducedMotion: boolean;
+  audio: AudioSettings;
+}
+
+export const DEFAULT_PREFERENCES: Preferences = {
+  speed: 'normal',
+  shake: true,
+  reducedMotion: false,
+  audio: { muted: false, master: 75, sfx: 100, ambience: 75 },
+};
+
+/** Volume was once a named level, with separate switches for sound and ambience. */
+const OLD_VOLUME: Record<string, number> = { off: 0, low: 35, med: 75, high: 100 };
+
+export function loadPreferences(): Preferences {
+  const defaults = DEFAULT_PREFERENCES;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    let audio = defaults.audio;
+    if (saved?.audio && typeof saved.audio === 'object') {
+      const level = (key: 'master' | 'sfx' | 'ambience') =>
+        typeof saved.audio[key] === 'number' ? saved.audio[key] : defaults.audio[key];
+      audio = { muted: Boolean(saved.audio.muted), master: level('master'), sfx: level('sfx'), ambience: level('ambience') };
+    } else if (saved?.volume || saved?.sound === false || saved?.ambience === false) {
+      const muted = saved.volume === 'off' || saved.sound === false;
+      audio = {
+        ...defaults.audio,
+        muted,
+        master: muted ? defaults.audio.master : OLD_VOLUME[saved.volume] ?? defaults.audio.master,
+        ambience: saved.ambience === false ? 0 : defaults.audio.ambience,
+      };
+    }
+    return {
+      speed: saved?.speed === 'fast' || saved?.speed === 'fastest' ? saved.speed : defaults.speed,
+      shake: saved?.shake !== false,
+      reducedMotion: Boolean(saved?.reducedMotion),
+      audio,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function savePreferences(preferences: Preferences) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(preferences));
+  } catch {
+    // Private browsing may disable storage. Keep preferences for this session.
+  }
+}

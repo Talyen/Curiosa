@@ -21,7 +21,6 @@ dialog.guide-dialog:not(.is-felt) {
   --ember-text: var(--paper-mult);
   --hud-bg: var(--paper);
   --hud-panel: rgb(var(--paper-ink-rgb) / 0.07);
-  --hud-panel-hover: rgb(var(--paper-ink-rgb) / 0.1);
   --hud-inset: transparent;
   --border-hud: rgb(var(--paper-ink-rgb) / 0.2);
   --border-control: rgb(var(--paper-ink-rgb) / 0.55);

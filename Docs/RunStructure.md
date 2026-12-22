@@ -18,7 +18,7 @@ Before a run, the player chooses a **deck** and a **difficulty level**. The run 
   | Boss | 600 | $10 | 2 |
 
   Health is multiplied by 1, 3 and 7.5 in acts I–III (with normals and elites tightening by ~22–35% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
-- **Bosses of acts 1 and 2 pay out** like other fights. The third boss ends the run.
+- **Bosses of acts 1 and 2 pay out** like other fights. The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
 - **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
 
 ### Enemy traits
@@ -42,6 +42,12 @@ Every trait shows on the table: an ember mark on the enemy card per trait, the t
 
 A trait lives on the enemy. It is visible on inspection and stated in plain words, like a cost or an unusual rule. When a trait changes a play, the enemy should react on the table, not in a log.
 
+### Endless, seeds and the Daily Deal
+
+- **Endless.** After a win, the player can carry the same build into act IV and beyond. Each act multiplies health by a further 2.2, and in runs with traits, normal enemies have one and elites and bosses two. From act V, bosses have three. The win is already recorded, so losing here costs nothing.
+- **Seeds.** Every run has a seed. The same seed, deck and choices repeat its opponents and deals. Players can enter one before a run, replay a run’s seed, and share it with a summary that gives nothing else away.
+- **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. It always uses enemy traits, and it can hand a player a deck they haven’t unlocked.
+
 ## Decks
 
 A deck is the starting card set plus **one rule** that shapes the whole run. Each deck takes its name from the material of its painted back. A compass star ties the six designs together.
@@ -52,7 +58,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Lodestone Deck | Twin ravens circling a star veined with one element’s color | 18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
 | Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer. | Own 5 Curios at once |
 | Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
-| Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight dealing only weakness hits |
+| Nacre Deck | Iridescent mother-of-pearl | Every card’s element is redrawn at the start of each fight, unless Salts have fixed it. | Win a fight in which every play strikes its weakness |
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
 | Porcelain Deck | Glazed white porcelain with cobalt apothecary scrollwork | Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more. | Have 8 treated or pinned cards in your deck |
 

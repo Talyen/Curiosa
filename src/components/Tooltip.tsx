@@ -14,13 +14,13 @@ import {
 } from 'react';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
-export type TooltipVariant = 'rich' | 'compact';
+type TooltipVariant = 'rich' | 'compact';
 /**
  * - 'hover': Mouse/pen hover and keyboard focus. Touch never triggers hover.
  * - 'inspect': Hover/focus on desktop/keyboard + tap toggle on touch.
  * - 'long-press': Hover/focus on desktop/keyboard + press-and-hold peek on touch.
  */
-export type TooltipTriggerMode = 'hover' | 'inspect' | 'long-press';
+type TooltipTriggerMode = 'hover' | 'inspect' | 'long-press';
 
 interface TooltipProps {
   children: ReactElement;

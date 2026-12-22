@@ -1,0 +1,219 @@
+/* Color-coded bold damage tokens inside tooltips */
+.tt-blue {
+  color: var(--chip-text);
+  font-weight: var(--weight-semibold);
+}
+
+.tt-red {
+  color: var(--mult-text);
+  font-weight: var(--weight-semibold);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.deck-empty-note {
+  margin: 0.75rem 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.tt-blue, .tt-red { white-space: nowrap }
+
+/* Unified Modality-Aware Tooltips (Rich Inspector & Compact Micro-Tooltip) */
+.curiosa-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  background: var(--hud-bg);
+  border: 1px solid rgb(var(--parchment-rgb) / 0.28);
+  color: var(--text-light);
+  text-align: left;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+  z-index: 9999;
+  pointer-events: auto;
+  animation: tipFadeIn 130ms var(--ease-out);
+}
+
+.curiosa-tooltip.is-rich {
+  width: max-content;
+  min-width: 176px;
+  max-width: min(264px, calc(100vw - 24px));
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.78rem;
+}
+
+.curiosa-tooltip.is-compact {
+  width: max-content;
+  max-width: min(220px, calc(100vw - 24px));
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.55rem;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.curiosa-tooltip.is-touch-peek {
+  pointer-events: none;
+}
+
+.curiosa-tooltip p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.curiosa-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.32rem;
+}
+
+.curiosa-tooltip-title {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-name);
+  color: var(--text-light);
+  line-height: 1.2;
+}
+
+.curiosa-tooltip-sub {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.curiosa-tooltip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.42rem;
+}
+
+.curiosa-tooltip-chips:last-child {
+  margin-bottom: 0;
+}
+
+.curiosa-tooltip-traits {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0 0;
+  border-top: 1px solid var(--border-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.curiosa-tooltip-trait {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.curiosa-tooltip-trait strong {
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
+  color: var(--text-light);
+  margin-right: 0.32rem;
+}
+
+/* Directional caret tied to the trigger center */
+.curiosa-tooltip.is-rich::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--hud-bg);
+  border: 1px solid rgb(var(--parchment-rgb) / 0.28);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.curiosa-tooltip.is-rich[data-placement='top']::after {
+  bottom: -5px;
+  left: calc(var(--caret-offset, 24px) - 4px);
+  border-top: none;
+  border-left: none;
+}
+
+.curiosa-tooltip.is-rich[data-placement='bottom']::after {
+  top: -5px;
+  left: calc(var(--caret-offset, 24px) - 4px);
+  border-bottom: none;
+  border-right: none;
+}
+
+.curiosa-tooltip.is-rich[data-placement='right']::after {
+  left: -5px;
+  top: calc(var(--caret-offset, 24px) - 4px);
+  border-top: none;
+  border-right: none;
+}
+
+.curiosa-tooltip.is-rich[data-placement='left']::after {
+  right: -5px;
+  top: calc(var(--caret-offset, 24px) - 4px);
+  border-bottom: none;
+  border-left: none;
+}
+
+@keyframes tipFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curiosa-tooltip {
+    animation: none;
+  }
+}
+
+.p-card.is-deck-preview {
+  --card-radius: clamp(5px, 1.6vw, 9px); /* small cards, so the curve stays clear of the corner */
+  width: 100%;
+  height: auto; /* keep 3:4, so illustrated ranks aren't cropped */
+  max-width: 102px;
+  margin: 0;
+  transform: none;
+  cursor: default;
+  pointer-events: none;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
+}
+
+.p-card.is-deck-preview.is-inspectable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.p-card.is-deck-preview.is-inspectable:hover {
+  transform: translateY(-2px);
+}

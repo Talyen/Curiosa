@@ -33,7 +33,7 @@ function focusFirst() {
   );
 }
 
-export function moveFocus(direction: Direction): boolean {
+function moveFocus(direction: Direction): boolean {
   const from = document.activeElement as HTMLElement | null;
   const all = targets();
   if (!from || !all.includes(from)) return focusFirst();

@@ -72,7 +72,7 @@ export function runRules(deck: DeckId, omen: number): RunRules {
   };
 }
 
-export const ACT_NAMES = ['Act I', 'Act II', 'Act III'];
+const ACT_NAMES = ['Act I', 'Act II', 'Act III'];
 export const TIER_NAMES = { normal: 'Normal', elite: 'Elite', boss: 'Boss' } as const;
 
 /** Formats any 0-indexed act number (including Endless Act IV+) as "Act I", "Act IV", etc. */

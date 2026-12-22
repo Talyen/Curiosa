@@ -1,0 +1,110 @@
+/* End Overlay */
+.end-overlay {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+/* What happened, then how, then what next. */
+.end-overlay > * { animation: endRise 520ms var(--ease-out) calc(var(--step, 0) * 110ms) backwards }
+.end-overlay > :nth-child(2) { --step: 2 }
+.end-overlay > :nth-child(3) { --step: 4 }
+.end-overlay > :nth-child(4) { --step: 5 }
+.end-overlay > :nth-child(n + 5) { --step: 6 }
+@keyframes endRise { from { opacity: 0; transform: translateY(14px) } }
+
+.end-art {
+  width: min(100%, 64dvh, 600px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shop-shadow);
+}
+
+/* The painting, with the hand that won laid across its foot. */
+.end-scene { display: grid; justify-items: center }
+.end-scene .end-art { width: min(92vw, 58dvh, 600px) }
+.end-overlay.is-defeat .end-scene .end-art { width: min(92vw, 46dvh, 480px) }
+.end-hand { --trophy: min(15.5vw, 13.5dvh, 7.5rem); position: relative; display: flex; margin-top: calc(var(--trophy) * -0.8) }
+.felt-table.is-proportional .end-hand .p-card {
+  position: relative;
+  width: var(--trophy);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  margin: 0 -3px;
+  rotate: calc(var(--seat) * 4deg);
+  translate: 0 calc(var(--seat) * var(--seat) * 3px);
+  animation: trophyLand 460ms var(--ease-out) calc(420ms + (var(--seat) + 2) * 90ms) backwards;
+}
+@keyframes trophyLand { from { opacity: 0; transform: translateY(-46px) scale(1.25) } }
+@media (prefers-reduced-motion: reduce) {
+  .felt-table.is-proportional .end-hand .p-card { animation: none }
+}
+/* A phone on its side has room for the hand, not the painting too. */
+@media (max-height: 480px) {
+  .end-overlay { gap: 0.4rem }
+  .end-scene:has(.end-hand) .end-art { display: none }
+  .end-hand { --trophy: 17dvh; margin-top: 0 }
+  .end-overlay .end-title { font-size: var(--text-xl) }
+  .end-heading { gap: 0.2rem }
+}
+/* Role: name, then number */
+.end-winning-hand { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-display); color: var(--text-light) }
+.end-winning-hand span { margin-left: 0.4rem; font-family: var(--font-num); font-weight: var(--weight-bold); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
+
+.end-heading { display: grid; gap: 0.5rem }
+/* Role: moment */
+.end-title {
+  margin: 0;
+  font: var(--weight-moment) var(--moment-size)/1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ivory);
+}
+/* Role: text */
+.end-line { margin: 0; font-size: var(--text-base); color: var(--text-muted) }
+
+.end-stats { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2.4rem }
+.end-stats > div { display: grid; gap: 0.15rem }
+/* Role: label */
+.end-stats dt { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
+/* Role: number */
+.end-stats dd {
+  margin: 0;
+  font: var(--weight-bold) var(--text-lg)/1.2 var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.end-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.6rem }
+/* Role: action. For anything that shouldn't compete with the way forward. */
+.text-link {
+  min-height: var(--touch-target);
+  padding: 0 0.7rem;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.text-link:hover { color: var(--text-light) }
+
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.option-seed-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.75rem;
+}
+.option-seed-code {
+  font-family: var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: var(--tracking-snug);
+}

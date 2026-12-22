@@ -320,7 +320,7 @@ export function PokerTable({
     lastAnimatedHandKeyRef.current = handKey;
     if (!changed || prefersReducedMotion()) return;
 
-    // Cards with an Iron Pin arrive ahead of the rest.
+    // Cards with an Anchor Pin arrive ahead of the rest.
     hand.filter((c) => !before.has(c.id))
       .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'))
       .forEach((card, order) => dealFromPile(handNodeMap.current.get(card.id), order));

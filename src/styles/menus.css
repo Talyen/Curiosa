@@ -1,0 +1,221 @@
+/* =========================================================
+   Pause Menu Dialog
+   ========================================================= */
+dialog.pause-dialog { --dialog-width: 21.875rem }
+.pause-dialog .menu-list { --menu-size: var(--text-lg); padding: 0.1rem 1.4rem 1.3rem }
+
+.confirm-end-box.is-neutral {
+  background: var(--hud-inset);
+  border-color: rgb(var(--gold-rgb) / 0.35);
+}
+.confirm-yes-btn.is-gold {
+  background: var(--cta);
+  color: var(--cta-ink);
+}
+
+/* =========================================================
+   Options Sliders, Shortcuts & Version
+   ========================================================= */
+.options-tab-body {
+  min-height: 230px;
+}
+.option-slider-row {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.35rem 0;
+}
+.option-slider-row.is-muted { opacity: 0.45 }
+.option-slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+/* Role: number */
+.option-slider-val {
+  font-family: var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+}
+/* Custom brass range slider (native <input type="range">) */
+.option-range {
+  --slider-track-size: 6px;
+  --slider-thumb-size: 18px;
+  --slider-track-radius: var(--radius-pill);
+  --slider-thumb-radius: 50%;
+  --slider-track-color: rgb(var(--parchment-rgb) / 0.18);
+  --slider-fill-color: var(--gold);
+  --attr-min: 0;
+  --attr-max: 100;
+  --control-value: 75;
+  --slider-progress: calc(
+    progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+  );
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  .option-range {
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) /
+      (var(--attr-max) - var(--attr-min)) * 100%
+    );
+  }
+}
+
+.option-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.option-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 2px solid var(--cta-edge);
+  border-radius: var(--slider-thumb-radius);
+  background: radial-gradient(circle at 35% 30%, var(--card-paper-face), var(--gold-pale));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  transition: transform 120ms var(--ease-out);
+}
+
+.option-range:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+.option-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.option-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.option-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--cta-edge);
+  border-radius: var(--slider-thumb-radius);
+  background: radial-gradient(circle at 35% 30%, var(--card-paper-face), var(--gold-pale));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.option-range:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.option-range:disabled { cursor: not-allowed }
+
+.option-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.65rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border-hud);
+}
+
+.option-about-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--ivory);
+}
+
+.option-about-copy {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.shortcuts-list {
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--hud-inset);
+}
+.shortcut-row dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: right;
+}
+.shortcut-kbd {
+  display: inline-block;
+  min-width: 2.2rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(var(--parchment-rgb) / 0.25);
+  background: var(--hud-panel);
+  color: var(--ivory);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+/* =========================================================
+   Run Info Dialog (Path Map + Deck + Omens)
+   ========================================================= */
+dialog.run-info-dialog {
+  width: min(480px, calc(100vw - 2rem));
+}
+.run-info-deck-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+/* Structured metadata row: separates items with subtle hairlines instead of text dots */
+.meta-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0;
+}
+.meta-strip > * + * {
+  margin-left: 0.5rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgb(var(--parchment-rgb) / 0.22);
+}
+.arcade-btn.is-next .meta-strip > * + * {
+  border-left-color: rgb(28 19 5 / 0.28);
+}

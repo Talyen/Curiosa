@@ -63,8 +63,8 @@ export const TIER_TUNING = {
   boss: { maxHp: 600, rewardGold: 10 },
 };
 
-export const ACT_HEALTH = [1, 3, 7.5];
-export const ACTS = ACT_HEALTH.length;
+const ACT_HEALTH = [1, 3, 7.5];
+const ACTS = ACT_HEALTH.length;
 
 /** Normals and elites tighten in acts II–III so non-boss fights stay meaningful once a build comes online. */
 const TIER_LATE_SCALE: Record<EnemyTier, number[]> = {

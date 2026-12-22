@@ -1,0 +1,41 @@
+/* Where the hand reaches the corner, one button sorts instead of two. */
+@media (max-width: 1200px), (max-height: 560px) {
+  .felt-table.is-proportional .dock-left { bottom: 0 }
+  .sort-segmented { height: auto; padding: 0; border: none; background: transparent }
+  .sort-seg-btn { display: none }
+  .sort-toggle {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .sort-toggle:active { color: var(--ivory) }
+}
+
+/* Short windows: the opponent's name stands beside the portrait, so the hand keeps the space below. */
+@media (min-width: 651px) and (max-height: 760px) {
+  .enemy-intro { top: 50%; left: calc(100% + 1.75rem); align-items: flex-start; transform: translate(-6px, -50%) }
+  .enemy-intro.is-visible { transform: translate(0, -50%) }
+  .enemy-intro-affinities { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0.4rem }
+  .felt-table { --portrait: min(48vw, 48dvh) }
+}
+/* A phone on its side, or a very short window. */
+@media (min-width: 651px) and (max-height: 560px) {
+  .felt-table { --hand-card: min(6.375rem, 11.9vw, 21dvh); padding-block: 10px 14px }
+  .battle-center { min-height: 0 }
+  .felt-table { --portrait: min(48vw, 45dvh) }
+  .battle-center { padding-bottom: 0 }
+  .whisper-stage-slot .spell-equation { translate: 0 }
+  .dock-buttons { margin-bottom: 0 }
+  .felt-table.is-proportional .card-fan { min-height: 0; padding: 0 }
+  .fan-stage { min-height: 0 }
+  .felt-table.is-proportional .hand-section { gap: 4px }
+  .felt-table.is-proportional .hand-name-whisper { margin-bottom: 0 }
+  .whisper-stage-slot { min-height: 34px }
+  .felt-table > .deck-pile, .felt-table.is-proportional .dock-left { bottom: 12px }
+}

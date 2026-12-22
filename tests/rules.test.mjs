@@ -8,11 +8,7 @@ import {
 } from '../src/game/progress.ts';
 import { fightRules, MAX_OMEN, runRules } from '../src/game/rules.ts';
 import { damageDealt, mendingHeal } from '../src/game/traits.ts';
-
-const enemy = (over = {}) => ({
-  id: 'bandit', name: 'Bandit', tier: 'normal', act: 0, traits: [], isBoss: false,
-  maxHp: 100, weakness: 'frost', resistance: 'arcane', rewardGold: 5, art: '', ...over,
-});
+import { enemy } from './fixtures.mjs';
 
 test('every Curio and deck is either available from the start or has one condition', () => {
   const lockable = new Set(CURIO_CONDITIONS.map(c => c.id));

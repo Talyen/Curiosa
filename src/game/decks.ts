@@ -107,7 +107,7 @@ export function drawnCopy(card: CardSpec, random = Math.random): ArcanaCard {
 
 /**
  * A shuffled deck for one fight, after the deck's rule and the enemy's traits.
- * Cards with an Iron Pin are on top, so they are in the opening hand.
+ * Cards with an Anchor Pin (id `iron`) are on top, so they are in the opening hand.
  */
 export function buildFightDeck(
   template: CardSpec[],

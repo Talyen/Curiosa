@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "node scripts/style-audit.mjs && tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node --test scripts/*.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "audit:color": "node scripts/color-audit.mjs",
     "audit:style": "node scripts/style-audit.mjs",
     "balance": "node scripts/balance.mjs"

@@ -1,0 +1,233 @@
+/* The hand, and the cards in it */
+.hand-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-top: 0.25rem;
+}
+
+.card-fan {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 176px;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.p-card {
+  position: relative;
+  width: 102px;
+  aspect-ratio: 3 / 4;
+  margin: 0 -4px;
+  padding: 5px;
+  border: none;
+  border-radius: var(--card-radius);
+  pointer-events: auto;
+  background: linear-gradient(175deg, #fbf8ef 0%, #efe8d5 100%);
+  color: var(--card-ink);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.5),
+    0 2px 0 rgb(var(--white-rgb) / 0.9) inset,
+    0 -2px 0 rgba(138, 122, 92, 0.25) inset;
+  transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+  transition: transform 260ms var(--ease-bounce), box-shadow 220ms var(--ease-out),
+    filter 260ms var(--ease-out);
+  flex-shrink: 0;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.p-card.is-hidden-slot {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.p-card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.stage-cards .p-card {
+  margin: 0;
+  transform: none;
+  animation: none;
+}
+
+.p-card.is-face {
+  background: linear-gradient(175deg, #fffaf0 0%, #f4e6c2 100%);
+}
+
+.p-card.is-face .p-card-inner {
+  border: 1.5px solid rgba(196, 146, 46, 0.52);
+  box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 0.55);
+}
+
+.p-card:hover:not(:disabled) {
+  transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(1.06);
+  z-index: 20;
+  box-shadow:
+    0 0 0 2px rgba(255, 248, 225, 0.72),
+    0 18px 30px rgba(0, 0, 0, 0.55),
+    0 2px 0 rgb(var(--white-rgb) / 0.95) inset;
+}
+
+.p-card:active:not(:disabled) {
+  transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(0.98);
+  transition-duration: 70ms;
+}
+
+.p-card.is-selected {
+  transform: translateY(calc(-1 * var(--card-lift)));
+  z-index: 15;
+  box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select), 0 22px 34px rgba(0, 0, 0, 0.6);
+}
+
+.p-card.is-selected:hover:not(:disabled) {
+  transform: translateY(calc(-1 * var(--card-lift))) scale(1.02);
+  z-index: 22;
+  box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px #fffaf0, 0 24px 36px rgba(0, 0, 0, 0.62);
+}
+
+.p-card.is-scoring:not(.is-selected) {
+  box-shadow:
+    0 0 0 3px var(--el-color),
+    0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.p-card.is-popping {
+  transform: translateY(-18px) scale(1.12) rotate(var(--pop-tilt, -4deg));
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 20px 34px rgb(var(--gold-rgb) / 0.4);
+  z-index: 20;
+}
+
+.p-card.is-discarding {
+  animation: cardDiscardOut calc(330ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+
+.p-card.is-dimmed {
+  transform: translateY(10px) scale(0.95);
+  filter: brightness(0.74) saturate(0.8);
+}
+
+.card-illustration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-radius);
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.p-card-inner {
+  position: absolute;
+  inset: 5px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid rgba(26, 33, 36, 0.14);
+  background: linear-gradient(160deg, rgb(var(--white-rgb) / 0.7), var(--el-bg) 100%);
+  padding: 0.35rem 0.42rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* ---- The corner: one rank and element for every card, sized from the card's width ---- */
+.p-card-front {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+/* Lifts busy art behind the corner. Lighten leaves pale and white art alone. */
+.p-card-glow {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: lighten;
+  background: radial-gradient(ellipse 25% 31% at 13.5% 15%,
+    rgb(253 247 232 / 0.62) 0 30%, rgb(253 247 232 / 0.36) 62%, transparent);
+}
+
+.p-card-corner {
+  position: absolute;
+  top: 4.5cqw;
+  left: 3cqw;
+  width: 22cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqw;
+  color: var(--el-ink);
+  pointer-events: none;
+}
+/* Gold leaf, etching and glass frame the card, so its corner moves inside the frame. */
+.p-card-front:has(+ .is-gilded) .p-card-corner { translate: 4cqw 4.5cqw }
+.p-card-front:has(+ .is-etched) .p-card-corner { translate: 2.5cqw 2.5cqw }
+.p-card-front:has(+ .is-crystal) .p-card-corner { translate: 2cqw 2cqw }
+
+/* Role: number, but semibold: at this size, bold looks heavy beside the art. */
+.p-card-rank {
+  font-family: var(--font-num);
+  font-size: var(--card-rank);
+  font-weight: var(--weight-semibold);
+  font-variation-settings: 'opsz' 72; /* the same letterforms at every card size */
+  font-variant-numeric: lining-nums;
+  line-height: 0.78;
+}
+.p-card-corner.is-wide .p-card-rank {
+  letter-spacing: -0.07em;
+  margin-inline: -4cqw;
+  transform: scaleX(0.84);
+}
+.p-card-suit { width: 14cqw; height: 14cqw; overflow: visible }
+
+.p-card-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-color);
+  margin: auto 0;
+  filter: drop-shadow(0 2px 6px var(--el-bg));
+}
+
+.p-card-face-name {
+  font-family: var(--font-display);
+  font-size: var(--card-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  color: #3a3122;
+  text-align: center;
+  width: 100%;
+  padding-top: 3px;
+  border-top: 1px solid rgba(196, 146, 46, 0.28);
+  font-style: italic;
+}
+
+.card-pop-badge {
+  position: absolute;
+  top: 7%;
+  right: 8%;
+  background: var(--blue-chip-dark);
+  color: var(--text-light);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  animation: chipArrive calc(135ms * var(--game-speed, 1)) var(--ease-out);
+  z-index: 30;
+  pointer-events: none;
+  font-family: var(--font-num);
+}
+
+@keyframes chipArrive {
+  from { opacity: 0; transform: translateY(4px) scale(0.8) }
+}

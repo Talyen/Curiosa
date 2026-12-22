@@ -28,7 +28,7 @@ import { useModalDialog } from './useModalDialog';
 import { handleTablistKeyDown } from './useTablist';
 import './menu.css';
 
-export type CabinetTab = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
+type CabinetTab = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
 const CABINET_TAB_IDS: readonly CabinetTab[] = ['curios', 'decks', 'apothecary', 'bestiary', 'omens', 'ledger'];
 
 interface CabinetDialogProps {

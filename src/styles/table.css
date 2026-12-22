@@ -1,0 +1,331 @@
+/* =========================================================
+   The full-window table
+   ========================================================= */
+.game-viewport {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.hud-hp-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--red-mult), #ff7b54);
+  transition: width calc(520ms * var(--game-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================================
+   The felt
+   ========================================================= */
+.felt-table {
+  /* A card in the hand, how far apart two of them sit, and where the unplayed ones stack. */
+  --hand-card: 6.375rem;
+  --hand-pitch: calc(var(--hand-card) - 4px);
+  /* The opponent's width. The Curios beside it measure from its edge. */
+  --portrait: clamp(360px, min(56vw, 54dvh), 32.5rem);
+  --stack-side: clamp(230px, 25vw, 20rem);
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem 2rem 18px;
+  overflow: hidden;
+}
+
+/* Tactile felt grain weave */
+.felt-table::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.felt-table > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes screenFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.screen-stage {
+  animation: screenFadeIn 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-stage { animation: none }
+}
+
+/* =========================================================
+   4:3 Landscape Monster Card with Embedded Bottom HP Bar
+   ========================================================= */
+.enemy-card-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.enemy-impact-float {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  font-family: var(--font-num);
+  font-size: var(--text-display);
+  font-weight: var(--weight-heavy);
+  color: var(--gold-pale);
+  text-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.85),
+    0 0 28px rgb(var(--gold-rgb) / 0.75);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 30;
+  animation: impactFloat calc(880ms * var(--game-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  letter-spacing: var(--tracking-display);
+}
+
+.monster-card {
+  position: relative;
+  width: var(--portrait);
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border-radius: var(--card-radius);
+  background: linear-gradient(165deg, #212e29 0%, #0d1613 100%);
+  border: 2px solid rgb(var(--parchment-rgb) / 0.28);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 170ms var(--ease-out), border-color 170ms var(--ease-out),
+    box-shadow 170ms var(--ease-out);
+}
+
+.monster-card.is-full-art:hover {
+  transform: scale(1.02);
+  border-color: rgb(var(--parchment-rgb) / 0.45);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.65);
+}
+
+.monster-full-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.monster-flash { position: absolute; inset: 0; background: var(--card-paper-face); opacity: 0; pointer-events: none }
+
+.enemy-card-stage.is-boss .monster-card {
+  border-color: rgb(var(--gold-rgb) / 0.7);
+  box-shadow:
+    0 0 36px rgb(var(--gold-rgb) / 0.2),
+    0 22px 46px rgba(0, 0, 0, 0.62);
+}
+
+.monster-embedded-hp {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  background: rgba(0, 0, 0, 0.68);
+  border-top: 1px solid rgb(var(--parchment-rgb) / 0.14);
+  overflow: hidden;
+}
+
+.hp-trail {
+  position: absolute;
+  inset: 0;
+  background: var(--health-trail);
+  transform-origin: 0 50%;
+  transition: transform calc(360ms * var(--game-speed, 1)) var(--ease-out) calc(210ms * var(--game-speed, 1));
+}
+
+.monster-embedded-hp .hud-hp-fill {
+  position: relative;
+  transform-origin: 0 50%;
+  transition: transform calc(180ms * var(--game-speed, 1)) var(--ease-out);
+  border-radius: 0;
+}
+
+/* =========================================================
+   Rarity pill
+   ========================================================= */
+
+/* Role: label */
+.rarity-pill {
+  font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
+  text-transform: capitalize;
+  color: var(--text-muted);
+}
+
+.rarity-pill.rarity-uncommon {
+  color: #38bdf8;
+}
+
+.rarity-pill.rarity-rare {
+  color: var(--gold);
+}
+
+/* =========================================================
+   Felt Arena: Center Casting Stage & Fanned Playing Cards
+   ========================================================= */
+.felt-arena {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.battle-center {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0.5rem;
+  min-height: 0;
+}
+
+.whisper-stage-slot {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.whisper-stage-slot .spell-equation {
+  translate: 0 -32px;
+}
+
+.whisper-stage-slot .hand-name-whisper {
+  margin-bottom: 0;
+}
+
+.hand-name-whisper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-name);
+  color: rgb(var(--text-light-rgb) / 0.92);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  min-height: 30px;
+  margin-bottom: 2.35rem;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  pointer-events: none;
+}
+
+.hand-name-whisper.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Role: label */
+.hand-name-whisper.is-hint {
+  font-size: var(--text-md);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.whisper-damage {
+  font-family: var(--font-num);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--gold-pale);
+}
+
+.spell-stage {
+  flex-shrink: 0;
+  margin-top: clamp(2.25rem, 4.5dvh, 3rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  z-index: 22;
+}
+.spell-stage:empty {
+  display: none;
+}
+
+.stage-cards-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Clean golden lock-in pulse on strike, then staggered dealer sweep off the right edge */
+.stage-cards-wrap.phase-strike .p-card.is-scoring {
+  animation: sweepPulse calc(240ms * var(--game-speed, 1)) var(--ease-out);
+}
+
+.stage-cards-wrap.phase-sweep .p-card {
+  animation: dealerSweepRight calc(360ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.2, 1)
+    var(--stagger, 0ms) forwards;
+}
+
+@keyframes sweepPulse {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 3px var(--gold), 0 0 24px rgb(var(--gold-rgb) / 0.55);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dealerSweepRight {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(110vw, -22px) rotate(14deg);
+  }
+}
+
+.stage-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}

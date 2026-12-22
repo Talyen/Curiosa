@@ -28,8 +28,6 @@ type SfxKey =
   | 'victory'
   | 'defeat';
 
-export type SoundVolume = 'off' | 'low' | 'med' | 'high';
-
 export interface AudioSettings {
   muted: boolean;
   /** 0–100 */
@@ -39,13 +37,6 @@ export interface AudioSettings {
   /** 0–100 */
   ambience: number;
 }
-
-const VOLUME_GAIN: Record<SoundVolume, number> = {
-  off: 0,
-  low: 0.35,
-  med: 0.72,
-  high: 1.0,
-};
 
 const urlFor = (key: SfxKey): string | undefined => sfxUrls[`./assets/sfx/${key}.mp3`];
 
@@ -68,17 +59,6 @@ export function setAudioSettings(next: AudioSettings) {
   masterLevel = Math.max(0, Math.min(1, next.master / 100));
   sfxLevel = Math.max(0, Math.min(1, next.sfx / 100));
   ambienceLevel = Math.max(0, Math.min(1, next.ambience / 100));
-  syncGains();
-}
-
-export function setSoundVolume(next: SoundVolume) {
-  muted = next === 'off';
-  masterLevel = VOLUME_GAIN[next];
-  syncGains();
-}
-
-export function setAmbienceEnabled(next: boolean) {
-  ambienceLevel = next ? 0.75 : 0;
   syncGains();
 }
 

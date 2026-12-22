@@ -1,7 +1,25 @@
-// Color audit for the design tokens in src/index.css.
+// Color audit for the design tokens in src/styles/tokens.css.
 // Checks text pairs against WCAG 2 and APCA, and checks that colors which must
 // read as different stay apart under color blindness. Run: npm run audit:color
-// Update PAIRS and DISTINCT when you add or change a color token.
+// Token and element colors are read from the source. Update PAIRS and DISTINCT when you add a token
+// or use one on a new surface.
+
+import { readFileSync } from 'node:fs';
+import { ELEMENTS } from '../src/game/data.ts';
+
+const TOKENS = Object.fromEntries(
+  readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8').matchAll(/^\s*(--[\w-]+):\s*(#[0-9a-f]{6});/gm)
+    .map(([, name, value]) => [name, value]),
+);
+/** A token's value, or the literal color given. */
+const color = (c) => {
+  const value = c.startsWith('--') ? TOKENS[c] : c;
+  if (!value) throw new Error(`No hex color token named ${c} in tokens.css`);
+  return value;
+};
+
+/** The lit part of each act's cloth, where text sits. The cloths are gradients in room.css, so these are samples. */
+const FELT = { 1: '#164435', 2: '#1e3355', 3: '#4a1d27', 4: '#292e39' };
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -28,66 +46,66 @@ function apca(text, bg) {
 
 // [label, text, background, kind]
 const PAIRS = [
-  ['Text on felt', '#f6f2e9', '#164435', 'body'],
-  ['Text on HUD panel', '#f6f2e9', '#13221e', 'body'],
-  ['Muted on felt', '#bbc5bd', '#164435', 'text'],
-  ['Muted on HUD panel', '#bbc5bd', '#13221e', 'text'],
-  ['Gold on felt', '#f5b841', '#164435', 'text'],
-  ['Gold on HUD inset', '#f5b841', '#08110f', 'text'],
-  ['Ember text on HUD', '#ffb27d', '#13221e', 'text'],
-  ['Chip text on HUD', '#7ebbff', '#13221e', 'text'],
-  ['Mult text on HUD', '#ffa090', '#13221e', 'text'],
-  ['White on chip blue', '#ffffff', '#2b82f6', 'large'],
-  ['White on mult red', '#ffffff', '#e64545', 'large'],
-  ['White on destructive red', '#ffffff', '#c93636', 'text'],
-  ['Ink on card paper', '#1a2124', '#fdf7e3', 'text'],
-  ['Fire rank on paper', '#b82914', '#fdf7e3', 'large'],
-  ['Frost rank on paper', '#0d5fa1', '#fdf7e3', 'large'],
-  ['Nature rank on paper', '#137049', '#fdf7e3', 'large'],
-  ['Arcane rank on paper', '#5f2bb0', '#fdf7e3', 'large'],
-  ['CTA ink on gold, top', '#1c1305', '#f6c85a', 'text'],
-  ['CTA ink on gold, bottom', '#1c1305', '#e4ad38', 'text'],
-  ['Curio title on paper', '#31221b', '#f3e5c4', 'text'],
-  ['Text on a sheet', '#2b1e17', '#f0e4c8', 'body'],
-  ['Muted on a sheet', '#665142', '#f0e4c8', 'text'],
-  ['Gold on a sheet', '#7a4e00', '#f0e4c8', 'text'],
-  ['Chip text on a sheet', '#1a4f9c', '#f0e4c8', 'text'],
-  ['Mult text on a sheet', '#a32626', '#f0e4c8', 'text'],
-  ['Fire name on a sheet', '#b82914', '#f0e4c8', 'text'],
-  ['Frost name on a sheet', '#0d5fa1', '#f0e4c8', 'text'],
-  ['Nature name on a sheet', '#137049', '#f0e4c8', 'text'],
-  ['Arcane name on a sheet', '#5f2bb0', '#f0e4c8', 'text'],
-  ['Foil on wine leather', '#ecd08a', '#732f39', 'text'],
-  ['Foil on blue leather', '#ecd08a', '#354572', 'text'],
-  ['Disabled Play label', '#ffe08a', '#0c1714', 'text'],
-  ['Gold button vs felt', '#e4ad38', '#164435', 'ui'],
-  ['Control outline vs felt', '#919380', '#164435', 'ui'],
-  ['Available pip on felt', '#cbc9b0', '#164435', 'ui'],
-  ['Final play on felt', '#e8743b', '#164435', 'ui'],
-  ['Text on act II felt', '#f6f2e9', '#1e3355', 'body'],
-  ['Muted on act II felt', '#bbc5bd', '#1e3355', 'text'],
-  ['Gold on act II felt', '#f5b841', '#1e3355', 'text'],
-  ['Gold button, act II felt', '#e4ad38', '#1e3355', 'ui'],
-  ['Final play, act II felt', '#e8743b', '#1e3355', 'ui'],
-  ['Ember text, act II felt', '#ffb27d', '#1e3355', 'text'],
-  ['Chip text, act II felt', '#9acaff', '#1e3355', 'text'],
-  ['Mult text, act II felt', '#ffb3a5', '#1e3355', 'text'],
-  ['Text on act III felt', '#f6f2e9', '#4a1d27', 'body'],
-  ['Muted on act III felt', '#bbc5bd', '#4a1d27', 'text'],
-  ['Gold on act III felt', '#f5b841', '#4a1d27', 'text'],
-  ['Gold button, act III felt', '#e4ad38', '#4a1d27', 'ui'],
-  ['Final play, act III felt', '#e8743b', '#4a1d27', 'ui'],
-  ['Ember text, act III felt', '#ffb27d', '#4a1d27', 'text'],
-  ['Chip text, act III felt', '#9acaff', '#4a1d27', 'text'],
-  ['Mult text, act III felt', '#ffb3a5', '#4a1d27', 'text'],
-  ['Text on slate felt', '#f6f2e9', '#292e39', 'body'],
-  ['Muted on slate felt', '#bbc5bd', '#292e39', 'text'],
-  ['Gold on slate felt', '#f5b841', '#292e39', 'text'],
-  ['Gold button, slate felt', '#e4ad38', '#292e39', 'ui'],
-  ['Final play, slate felt', '#e8743b', '#292e39', 'ui'],
-  ['Ember text, slate felt', '#ffb27d', '#292e39', 'text'],
-  ['Chip text, slate felt', '#9acaff', '#292e39', 'text'],
-  ['Mult text, slate felt', '#ffb3a5', '#292e39', 'text'],
+  ['Text on felt', '--text-light', FELT[1], 'body'],
+  ['Text on HUD panel', '--text-light', '--hud-panel', 'body'],
+  ['Muted on felt', '--text-muted', FELT[1], 'text'],
+  ['Muted on HUD panel', '--text-muted', '--hud-panel', 'text'],
+  ['Gold on felt', '--gold', FELT[1], 'text'],
+  ['Gold on HUD inset', '--gold', '--hud-inset', 'text'],
+  ['Ember text on HUD', '--ember-text', '--hud-panel', 'text'],
+  ['Chip text on HUD', '--chip-text', '--hud-panel', 'text'],
+  ['Mult text on HUD', '--mult-text', '--hud-panel', 'text'],
+  ['White on chip blue', '#ffffff', '--blue-chip', 'large'],
+  ['White on mult red', '#ffffff', '--red-mult', 'large'],
+  ['White on destructive red', '#ffffff', '--red-action', 'text'],
+  ['Ink on card paper', '--card-ink', '--card-paper-face', 'text'],
+  ['Fire rank on paper', ELEMENTS.fire.ink, '--card-paper-face', 'large'],
+  ['Frost rank on paper', ELEMENTS.frost.ink, '--card-paper-face', 'large'],
+  ['Nature rank on paper', ELEMENTS.nature.ink, '--card-paper-face', 'large'],
+  ['Arcane rank on paper', ELEMENTS.arcane.ink, '--card-paper-face', 'large'],
+  ['CTA ink on gold, top', '--cta-ink', '--cta-top', 'text'],
+  ['CTA ink on gold, bottom', '--cta-ink', '--cta', 'text'],
+  ['Curio title on paper', '--shop-ink', '--shop-paper', 'text'],
+  ['Text on a sheet', '--paper-ink', '--paper', 'body'],
+  ['Muted on a sheet', '--paper-muted', '--paper', 'text'],
+  ['Gold on a sheet', '--paper-gold', '--paper', 'text'],
+  ['Chip text on a sheet', '--paper-chip', '--paper', 'text'],
+  ['Mult text on a sheet', '--paper-mult', '--paper', 'text'],
+  ['Fire name on a sheet', ELEMENTS.fire.ink, '--paper', 'text'],
+  ['Frost name on a sheet', ELEMENTS.frost.ink, '--paper', 'text'],
+  ['Nature name on a sheet', ELEMENTS.nature.ink, '--paper', 'text'],
+  ['Arcane name on a sheet', ELEMENTS.arcane.ink, '--paper', 'text'],
+  ['Foil on wine leather', '--shop-foil', '--shop-wine', 'text'],
+  ['Foil on blue leather', '--shop-foil', '--shop-indigo', 'text'],
+  ['Disabled Play label', '--gold-pale', '--hud-bg', 'text'],
+  ['Gold button vs felt', '--cta', FELT[1], 'ui'],
+  ['Control outline vs felt', '#919380', FELT[1], 'ui'],
+  ['Available pip on felt', '#cbc9b0', FELT[1], 'ui'],
+  ['Final play on felt', '--ember', FELT[1], 'ui'],
+  ['Text on act II felt', '--text-light', FELT[2], 'body'],
+  ['Muted on act II felt', '--text-muted', FELT[2], 'text'],
+  ['Gold on act II felt', '--gold', FELT[2], 'text'],
+  ['Gold button, act II felt', '--cta', FELT[2], 'ui'],
+  ['Final play, act II felt', '--ember', FELT[2], 'ui'],
+  ['Ember text, act II felt', '--ember-text', FELT[2], 'text'],
+  ['Chip text, act II felt', '#9acaff', FELT[2], 'text'],
+  ['Mult text, act II felt', '#ffb3a5', FELT[2], 'text'],
+  ['Text on act III felt', '--text-light', FELT[3], 'body'],
+  ['Muted on act III felt', '--text-muted', FELT[3], 'text'],
+  ['Gold on act III felt', '--gold', FELT[3], 'text'],
+  ['Gold button, act III felt', '--cta', FELT[3], 'ui'],
+  ['Final play, act III felt', '--ember', FELT[3], 'ui'],
+  ['Ember text, act III felt', '--ember-text', FELT[3], 'text'],
+  ['Chip text, act III felt', '#9acaff', FELT[3], 'text'],
+  ['Mult text, act III felt', '#ffb3a5', FELT[3], 'text'],
+  ['Text on slate felt', '--text-light', FELT[4], 'body'],
+  ['Muted on slate felt', '--text-muted', FELT[4], 'text'],
+  ['Gold on slate felt', '--gold', FELT[4], 'text'],
+  ['Gold button, slate felt', '--cta', FELT[4], 'ui'],
+  ['Final play, slate felt', '--ember', FELT[4], 'ui'],
+  ['Ember text, slate felt', '--ember-text', FELT[4], 'text'],
+  ['Chip text, slate felt', '#9acaff', FELT[4], 'text'],
+  ['Mult text, slate felt', '#ffb3a5', FELT[4], 'text'],
 ];
 const NEED = { body: [4.5, 75], text: [4.5, 60], large: [3, 45], ui: [3, 30] };
 
@@ -108,23 +126,25 @@ const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) * 100;
 
 // [a, colorA, b, colorB, has a second cue besides color]
 const DISTINCT = [
-  ['chip blue', '#2b82f6', 'mult red', '#e64545', false],
-  ['ember', '#e8743b', 'gold', '#f5b841', false],
-  ['fire', '#ff5e42', 'nature', '#34d399', true],
-  ['frost', '#38bdf8', 'arcane', '#c084fc', true],
-  ['nature', '#34d399', 'frost', '#38bdf8', true],
+  ['chip blue', '--blue-chip', 'mult red', '--red-mult', false],
+  ['ember', '--ember', 'gold', '--gold', false],
+  ['fire', ELEMENTS.fire.color, 'nature', ELEMENTS.nature.color, true],
+  ['frost', ELEMENTS.frost.color, 'arcane', ELEMENTS.arcane.color, true],
+  ['nature', ELEMENTS.nature.color, 'frost', ELEMENTS.frost.color, true],
 ];
 
 let failures = 0;
 console.log('Text and controls (WCAG 2 ratio / APCA Lc)');
-for (const [label, t, b, kind] of PAIRS) {
+for (const [label, text, surface, kind] of PAIRS) {
+  const t = color(text), b = color(surface);
   const w = wcag(t, b), a = Math.abs(apca(t, b)), [nw, na] = NEED[kind];
   const ok = w >= nw && a >= na;
   if (!ok) failures++;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(26)} ${w.toFixed(1).padStart(4)}:1 (${nw})  Lc ${a.toFixed(0).padStart(3)} (${na})`);
 }
 console.log('\nMust look different (OKLab distance under color blindness; under 10 needs a second cue)');
-for (const [an, a, bn, b, cue] of DISTINCT) {
+for (const [an, colorA, bn, colorB, cue] of DISTINCT) {
+  const a = color(colorA), b = color(colorB);
   const worst = Math.min(...Object.values(CVD).map((m) => dist(oklab(simulate(a, m)), oklab(simulate(b, m)))));
   const ok = worst >= 10 || cue;
   if (!ok) failures++;

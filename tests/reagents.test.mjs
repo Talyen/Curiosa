@@ -7,11 +7,8 @@ import {
   applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
 import { cardChanges } from '../src/game/treatments.ts';
+import { enemy } from './fixtures.mjs';
 
-const enemy = (over = {}) => ({
-  id: 'bandit', name: 'Bandit', tier: 'normal', act: 0, traits: [], isBoss: false,
-  maxHp: 100, weakness: 'frost', resistance: 'arcane', rewardGold: 5, art: '', ...over,
-});
 const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, uid: `u${rank}${element}`, rank, element, ...extra });
 const score = (cards, extra = {}) => evaluatePokerScore({
   selectedCards: cards, relics: [], patternLevels: {}, enemy: enemy(), discardsLeft: 0, turnsLeft: 4, gold: 0, ...extra,

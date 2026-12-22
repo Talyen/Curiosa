@@ -1,0 +1,93 @@
+/* Preview cards are too small for the court title; rank and emblem identify them. */
+.p-card.is-deck-preview .p-card-face-name {
+  display: none;
+}
+
+/* The deck laid out: a row to each suit, overlapped so every corner shows. */
+dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
+/* Role: text */
+.deck-title-count {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+.deck-row {
+  --seat: clamp(50px, 11vw, 5.5rem);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.9rem;
+  align-items: center;
+}
+.deck-row-mark { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 2.7rem }
+/* Role: number */
+.deck-row-count {
+  font-family: var(--font-num);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text-light);
+}
+.deck-row-cards { display: flex; padding-right: calc(var(--seat) * 0.62) }
+/* Seats share the width; the card in each is wider than its seat. */
+.deck-row-seat { flex: 1 1 0; min-width: 0; max-width: calc(var(--seat) * 0.8) }
+.felt-table .deck-row-seat .p-card, .deck-row-seat .p-card { display: block; width: var(--seat); max-width: none }
+.deck-row-seat.is-spent .p-card { filter: brightness(0.34) saturate(0.4); box-shadow: none }
+@media (hover: hover) {
+  .deck-row-seat:hover { position: relative; z-index: 2 }
+}
+
+/* The deck on the felt. Cards are dealt from here. */
+.felt-table > .deck-pile {
+  --pile: 3.875rem;
+  position: absolute;
+  right: 2rem;
+  bottom: 26px;
+  z-index: 31;
+}
+.deck-pile {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.deck-pile-stack {
+  position: relative;
+  width: var(--pile);
+  aspect-ratio: 3 / 4;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.2);
+  transition: transform 200ms var(--ease-out);
+}
+.deck-pile-stack .deck-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  translate: calc(var(--layer) * 1.5px) calc(var(--layer) * -2px);
+  box-shadow: inset 0 0 0 1px rgb(var(--felt-deep-rgb) / 0.35), 0 1px 3px rgb(var(--felt-deep-rgb) / 0.6);
+}
+.deck-pile-stack .deck-back:first-child { box-shadow: 0 8px 14px rgb(var(--felt-deep-rgb) / 0.7) }
+.deck-pile:hover .deck-pile-stack { transform: translateY(-4px) }
+.deck-pile:active .deck-pile-stack { transform: translateY(1px) }
+/* Role: number */
+.deck-pile-count {
+  font-family: var(--font-num);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.deck-pile:hover .deck-pile-count { color: var(--text-light) }
+@media (max-width: 1020px) {
+  .felt-table > .deck-pile { --pile: 30px; right: 1.5rem; bottom: 22px }
+  .deck-pile { grid-auto-flow: column; align-items: center; min-height: var(--touch-target) }
+  .deck-pile-stack, .deck-pile-stack .deck-back { border-radius: 4px }
+}
+@media (max-width: 650px) {
+  .felt-table > .deck-pile { --pile: 27px; right: var(--mobile-gutter); bottom: 20px }
+  .deck-pile { gap: 0.35rem }
+}

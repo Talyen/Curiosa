@@ -4,8 +4,6 @@
 
 Without this, a run’s 52 cards never change and every build comes from Curios. Deck shaping adds the missing layer: permanent changes to individual cards. It aims for the depth of the genre’s best deckbuilders while keeping each piece explainable in one sentence, and each change visible on the card itself, both at rest and when it acts.
 
-Status: both slices are built.
-
 Review the visuals at `http://localhost:5173/?specimens` during development.
 
 ## Principles
@@ -111,28 +109,6 @@ The deck view (Options, View Deck) shows every card with its treatment at rest a
 
 One new object (the satchel), one new shelf, and a short list of materials whose looks suggest their effects. Exact numbers appear on inspection: pick up a single treated card and its name and rule take the hand name’s place.
 
-## Building it
+## Open question
 
-### Foundations
-
-1. **Move run state out of `App.tsx`.** Done. `src/game/run.ts` holds a run and every move in it, tested and free of the screen. `App.tsx` saves each move’s result and animates toward it, and the balance bot plays the same moves.
-2. **Give every card a permanent identity for the run.** Done. The deck becomes a list of cards with stable ids, a treatment and a pin. Each fight copies it instead of rebuilding from a template. Saves carry it.
-3. **A specimen sheet** in development (`?specimens`). Done: every treatment, pin and reagent effect on drawn and illustrated cards, at rest and animating on a loop, at desktop and phone sizes. Visuals get reviewed here before they go into the game.
-
-### First playable slice (built)
-
-- The satchel, the Apothecary shelf and applying reagents from the hand.
-- Salts, Whetstone, Brimstone, Quicksilver, Gold Leaf, Etching Acid, Rune Ink and Molten Glass.
-- Gilded, Etched, Runed and Crystal, with their scoring beats.
-- The deck view showing changes, and `npm run balance` teaching the bot to use reagents.
-
-### Second slice (built)
-
-- Fossil, Chimera, Talisman, Alembic, the three pins and specimens for sale.
-- Unlock conditions for the rare reagents and the Apothecary.
-- Four illustrated Curios that build on treatments and pins.
-- Painted portraits for all 18 reagents, shared by the Apothecary, Satchel, Cabinet and specimen sheet.
-
-### Later
-
-- Playtest whether reagents feel good mid-fight, and whether a first run with the Apothecary is too easy.
+Playtest whether reagents feel good mid-fight, and whether a first run with the Apothecary is too easy.

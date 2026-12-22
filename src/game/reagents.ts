@@ -38,7 +38,7 @@ export type ReagentEffect =
   | { kind: 'pin'; pin: Pin };
 
 /** How the reagent is drawn until it has art: a vial of liquid, a stone, a booklet of leaf… */
-export type ReagentForm = 'vial' | 'stone' | 'leaf' | 'alembic' | 'spool' | 'pin';
+type ReagentForm = 'vial' | 'stone' | 'leaf' | 'alembic' | 'spool' | 'pin';
 
 export interface ReagentDef {
   id: ReagentId;
@@ -60,7 +60,7 @@ export interface ReagentDef {
 }
 
 export const SATCHEL_SIZE = 2;
-export const APOTHECARY_OFFERS = 2;
+const APOTHECARY_OFFERS = 2;
 
 const salts = (id: ReagentId, element: ElementType, name: string): ReagentDef => ({
   id,

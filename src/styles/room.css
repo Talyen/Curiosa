@@ -3,15 +3,15 @@
 :root:is([data-room="2"], [data-room="3"], [data-room="4"]) { --chip-text: #9acaff; --mult-text: #ffb3a5 }
 :root[data-room="2"] {
   --felt-edge: #0d1729; --felt-deep-rgb: 9 14 26;
-  --hud-bg: #0d1322; --hud-panel: #151e33; --hud-panel-hover: #1e2a46; --hud-inset: #090d18;
+  --hud-bg: #0d1322; --hud-panel: #151e33; --hud-inset: #090d18;
 }
 :root[data-room="3"] {
   --felt-edge: #230c13; --felt-deep-rgb: 24 9 13;
-  --hud-bg: #1c0c11; --hud-panel: #2a141a; --hud-panel-hover: #3b1d26; --hud-inset: #14080b;
+  --hud-bg: #1c0c11; --hud-panel: #2a141a; --hud-inset: #14080b;
 }
 :root[data-room="4"] {
   --felt-edge: #11141b; --felt-deep-rgb: 12 14 19;
-  --hud-bg: #12141a; --hud-panel: #1c2028; --hud-panel-hover: #282d38; --hud-inset: #0b0d11;
+  --hud-bg: #12141a; --hud-panel: #1c2028; --hud-inset: #0b0d11;
 }
 
 .felt-table > .felt-cloth { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden }

@@ -249,7 +249,7 @@
 .p-card.is-popping .card-pin.is-brass { animation: pinGlint calc(280ms * var(--game-speed, 1)) var(--ease-out) }
 @keyframes pinGlint { 40% { scale: 1.45; filter: brightness(1.5) drop-shadow(0 0 7px #ffe39a) } }
 
-/* A Copper Pin pays as its card leaves the hand. */
+/* A Toll Pin pays as its card leaves the hand. */
 .p-card.is-discarding:has(> .is-copper) { overflow: visible }
 
 /* A ring through the glass, then the crack runs across it… */
