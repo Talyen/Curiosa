@@ -1,14 +1,14 @@
 import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown10, Backpack, Shapes } from 'lucide-react';
+import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { damageDealt } from '../game/traits';
 import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
+import { ScoreEquation } from './ScoreEquation';
 import { Satchel } from './Satchel';
-import { RelicIcon } from './RelicIcon';
-import { OwnedCurio } from './CurioArt';
+import { CurioShelf, type RelicFlare } from './CurioShelf';
 import { RichEffectText } from './RichEffectText';
 import { Tooltip, dismissAllTooltips } from './Tooltip';
 
@@ -21,13 +21,6 @@ export interface LiveScoreDisplay {
   totalDamage: number | null;
   isAnimating: boolean;
   pulseKey: number;
-}
-
-export interface RelicFlare {
-  relic: Relic;
-  badge: string;
-  kind: 'power' | 'mult' | 'xmult';
-  key: number;
 }
 
 export interface CardOriginRect {
@@ -50,45 +43,6 @@ export interface CastingState {
   burstDamage: number | null;
 }
 
-function useRollingValue(target: number, duration = 220): number {
-  const [display, setDisplay] = useState(target);
-  const fromRef = useRef(target);
-
-  useEffect(() => {
-    const startVal = fromRef.current;
-    if (startVal === target || prefersReducedMotion()) {
-      fromRef.current = target;
-      setDisplay(target);
-      return;
-    }
-    const startTime = performance.now();
-    let rafId = 0;
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = startVal + (target - startVal) * eased;
-      const rounded = Number.isInteger(target)
-        ? Math.round(next)
-        : Math.round(next * 10) / 10;
-      setDisplay(rounded);
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        fromRef.current = target;
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafId);
-      fromRef.current = target;
-    };
-  }, [target, duration]);
-
-  return display;
-}
-
 interface PokerTableProps {
   hand: ArcanaCard[];
   relics: Relic[];
@@ -108,6 +62,7 @@ interface PokerTableProps {
   speedScale: number;
   onClear: () => void;
   onToggleCard: (id: string) => void;
+  onMoveCurio: (id: string, to: number) => void;
   onPlayHand: (origins: Record<string, CardOriginRect>) => void;
   onDiscard: () => void;
   onSetSortMode: (mode: 'rank' | 'element') => void;
@@ -120,6 +75,11 @@ interface PokerTableProps {
   onPickReagent: (slot: number) => void;
   onCancelReagent: () => void;
   onApplyReagent: () => void;
+  onOpenPause?: () => void;
+  /** Speeds up the scoring being shown. */
+  onHurry: () => void;
+  /** A line for a first run, while nothing is selected. */
+  hint: string | null;
 }
 
 function ActionCount({ remaining, isFinal = false }: { remaining: number; isFinal?: boolean }) {
@@ -147,6 +107,7 @@ export function PokerTable({
   speedScale,
   onClear,
   onToggleCard: toggleCard,
+  onMoveCurio,
   onPlayHand,
   onDiscard,
   onSetSortMode,
@@ -157,6 +118,9 @@ export function PokerTable({
   onPickReagent,
   onCancelReagent,
   onApplyReagent,
+  onOpenPause,
+  onHurry,
+  hint,
 }: PokerTableProps) {
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window === 'undefined' || window.matchMedia('(min-width: 651px)').matches
@@ -183,17 +147,9 @@ export function PokerTable({
   }, [casting, isDesktop, speedScale]);
 
   const reagent = applying === null ? null : REAGENTS[satchel[applying]];
-  const [handView, setHandView] = useState<'cards' | 'relics'>('cards');
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
   const sortAction = nextSort === 'element' ? 'Sort by suit' : 'Sort by rank';
-  const toggleSort = () => {
-    setHandView('cards');
-    onSetSortMode(nextSort);
-  };
-  const toggleRelicsView = () => {
-    if (handView !== 'relics' && reagent) onCancelReagent();
-    setHandView((v) => (v === 'relics' ? 'cards' : 'relics'));
-  };
+  const toggleSort = () => onSetSortMode(nextSort);
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
@@ -235,17 +191,25 @@ export function PokerTable({
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcutRef.current = (event: KeyboardEvent) => {
+    if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ') && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      onHurry();
+      return;
+    }
     if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
         document.querySelector('dialog[open]')) return;
     const target = event.target as HTMLElement | null;
     if (target && target.matches('input, textarea, select')) return;
     if (event.key === 'Escape') {
-      if (handView === 'relics') setHandView('cards');
-      else if (reagent) onCancelReagent();
-      else onClear();
+      if (reagent) onCancelReagent();
+      else if (selectedIds.length > 0) onClear();
+      else if (onOpenPause) {
+        event.preventDefault();
+        onOpenPause();
+      }
       return;
     }
-    if (handView === 'cards' && /^[1-8]$/.test(event.key)) {
+    if (/^[1-8]$/.test(event.key)) {
       const card = hand[Number(event.key) - 1];
       if (card) {
         if (target?.closest('button') && !target.closest('.card-fan')) target.blur();
@@ -258,11 +222,11 @@ export function PokerTable({
       return;
     }
     if (event.key === 'd' || event.key === 'D') {
-      if (handView === 'cards' && !reagent && selectedIds.length > 0 && discardsLeft > 0) onDiscard();
+      if (!reagent && selectedIds.length > 0 && discardsLeft > 0) onDiscard();
       return;
     }
     if (event.key === 'Enter' && (!target || !target.closest('button, a'))) {
-      if (handView !== 'cards' || selectedIds.length === 0) return;
+      if (selectedIds.length === 0) return;
       if (reagent) {
         const ready = reagent.effect.kind === 'distil' ? selectedIds.length === 2 : selectedIds.length >= 1;
         if (ready) onApplyReagent();
@@ -276,44 +240,6 @@ export function PokerTable({
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, []);
-  const rolledPower = useRollingValue(scoreDisplay?.power ?? 0, Math.round(240 * speedScale));
-  const rolledMult = useRollingValue(scoreDisplay?.mult ?? 0, Math.round(240 * speedScale));
-
-  // Pulse Blue / Red wells cleanly via Web Animations API without remounting DOM
-  const powerWellRef = useRef<HTMLDivElement>(null);
-  const multWellRef = useRef<HTMLDivElement>(null);
-  const prevPowerRef = useRef<number>(scoreDisplay?.power ?? 0);
-  const prevMultRef = useRef<number>(scoreDisplay?.mult ?? 0);
-
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const p = scoreDisplay?.power ?? 0;
-    const m = scoreDisplay?.mult ?? 0;
-    const pulseDur = Math.round(220 * speedScale);
-    if (casting && p !== prevPowerRef.current && powerWellRef.current) {
-      powerWellRef.current.animate(
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(1.16)' },
-          { transform: 'scale(1)' },
-        ],
-        { duration: pulseDur, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
-      );
-    }
-    if (casting && m !== prevMultRef.current && multWellRef.current) {
-      multWellRef.current.animate(
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(1.16)' },
-          { transform: 'scale(1)' },
-        ],
-        { duration: pulseDur, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
-      );
-    }
-    prevPowerRef.current = p;
-    prevMultRef.current = m;
-  }, [casting, scoreDisplay?.power, scoreDisplay?.mult, speedScale]);
-
   // Keep last hand name during fade-out so text never blinks blank before fading
   const lastHandNameRef = useRef<string>('');
   if (preview && !casting) {
@@ -336,123 +262,82 @@ export function PokerTable({
     ? `${cardName(chosen[0])} becomes ${cardName(chosen[1])}.`
     : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
 
-  // Live running damage total during calculation
-  const showElement = casting?.phase === 'elemental' || casting?.phase === 'strike' || casting?.phase === 'sweep';
-  const liveTotalTarget = scoreDisplay
-    ? Math.max(
-        1,
-        Math.round(
-          scoreDisplay.power *
-            scoreDisplay.mult *
-            (showElement ? scoreDisplay.elementalMult : 1)
-        )
-      )
-    : 0;
-  const rolledTotal = useRollingValue(casting?.burstDamage ?? liveTotalTarget, Math.round(240 * speedScale));
-
-  // Automatically flip back to cards and dismiss tooltips if casting starts
   useEffect(() => {
-    if (casting) {
-      dismissAllTooltips();
-      if (handView === 'relics') setHandView('cards');
-    }
-  }, [casting, handView]);
+    if (casting) dismissAllTooltips();
+  }, [casting]);
 
   // FLIP refs for buttery hand reflow & staggered draw-in
   const handNodeMap = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const prevHandRects = useRef<Map<string, { left: number; top: number }>>(new Map());
+  const prevSeats = useRef<Map<string, { left: number; top: number }>>(new Map());
   const stageNodeMap = useRef<Map<string, HTMLButtonElement>>(new Map());
   const animatedCastRef = useRef<CastingState | null>(null);
-  const wasCastingRef = useRef(false);
   const lastAnimatedHandKeyRef = useRef<string>('');
 
-  // FLIP animation whenever hand cards actually change (order, draw, or discard)
+  /** Slides a drawn card off the deck and turns it over on the way to the hand. */
+  const dealFromPile = (el: HTMLElement | undefined, order: number) => {
+    const pile = document.querySelector('[data-deck-pile] .deck-pile-stack')?.getBoundingClientRect();
+    if (!el || !pile) return;
+    const slot = el.closest<HTMLElement>('.card-flip-slot');
+    const mover = slot ?? el;
+    const to = mover.getBoundingClientRect();
+    const dx = pile.left + pile.width / 2 - to.left - to.width / 2;
+    const dy = pile.top + pile.height / 2 - to.top - to.height / 2;
+    const timing = {
+      duration: Math.round(440 * speedScale),
+      delay: Math.round(order * 60 * speedScale),
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'backwards' as const,
+    };
+    mover.animate(
+      [
+        { translate: `${dx}px ${dy}px`, scale: String(pile.width / mover.offsetWidth) },
+        { translate: '0px 0px', scale: '1' },
+      ],
+      timing
+    );
+    slot?.querySelector('.flip-card-inner')?.animate(
+      [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }],
+      { ...timing, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
+    );
+  };
+
+  // Reflow the hand whenever its cards change: kept cards slide to their new places and drawn ones
+  // come off the deck. Seats are compared by layout position, which running animations don't move,
+  // so a change that lands in the middle of a flourish still starts from the right place.
   useLayoutEffect(() => {
-    const justFinishedCast = wasCastingRef.current && !casting;
-    wasCastingRef.current = Boolean(casting);
-
-    if (handView !== 'cards' || prefersReducedMotion()) return;
-
     const handKey = hand.map((c) => c.id).join(',');
+    if (casting && handKey === lastAnimatedHandKeyRef.current) return;
 
-    // While casting (hand is tucking down) or right as the full hand rises back up,
-    // simply record fresh rects so cards don't fight the smooth vertical tuck/rise!
-    if (casting || justFinishedCast) {
-      const nextRects = new Map<string, { left: number; top: number }>();
-      hand.forEach((card) => {
-        const el = handNodeMap.current.get(card.id);
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        nextRects.set(card.id, { left: rect.left, top: rect.top });
-      });
-      prevHandRects.current = nextRects;
-      lastAnimatedHandKeyRef.current = handKey;
-      return;
-    }
-
-    // Prevent React StrictMode double-invoke or unrelated re-renders from re-running FLIP
-    if (handKey === lastAnimatedHandKeyRef.current) return;
-    lastAnimatedHandKeyRef.current = handKey;
-
-    const nextRects = new Map<string, { left: number; top: number }>();
-    // Cards with an Iron Pin arrive ahead of the rest.
-    const arrivals = hand.filter((c) => !prevHandRects.current.has(c.id))
-      .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'));
-
+    const before = prevSeats.current;
+    const seats = new Map<string, { left: number; top: number }>();
     hand.forEach((card) => {
       const el = handNodeMap.current.get(card.id);
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      nextRects.set(card.id, { left: rect.left, top: rect.top });
-
-      const prev = prevHandRects.current.get(card.id);
-      // Animate relative to the live CSS pose, including flat phone rows and lifted selections.
-
-      if (prev) {
-        const dx = prev.left - rect.left;
-        const dy = prev.top - rect.top;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-          el.animate(
-            [
-              {
-                translate: `${dx}px ${dy}px`,
-              },
-              {
-                translate: '0px 0px',
-              },
-            ],
-            {
-              duration: Math.round(360 * speedScale),
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            }
-          );
-        }
-      } else {
-        // Freshly drawn card physically glides in from off-screen right (always 100% opaque)
-        const delay = Math.round(arrivals.indexOf(card) * 55 * speedScale);
-        el.animate(
-          [
-            {
-              translate: '62vw 40px', rotate: '14deg', scale: '0.94',
-            },
-            {
-              translate: '0px 0px', rotate: '0deg', scale: '1',
-            },
-          ],
-          {
-            duration: Math.round(420 * speedScale),
-            delay,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            fill: 'backwards',
-          }
-        );
-      }
+      const seat = el?.closest<HTMLElement>('.card-flip-slot') ?? el;
+      if (seat) seats.set(card.id, { left: seat.offsetLeft, top: seat.offsetTop });
     });
+    prevSeats.current = seats;
+    const changed = handKey !== lastAnimatedHandKeyRef.current;
+    lastAnimatedHandKeyRef.current = handKey;
+    if (!changed || prefersReducedMotion()) return;
 
-    prevHandRects.current = nextRects;
-  }, [hand, handView, casting]);
+    // Cards with an Iron Pin arrive ahead of the rest.
+    hand.filter((c) => !before.has(c.id))
+      .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'))
+      .forEach((card, order) => dealFromPile(handNodeMap.current.get(card.id), order));
 
-  // True coordinate-to-coordinate flight from Hand → Center Stage on Play
+    hand.forEach((card) => {
+      const from = before.get(card.id);
+      const to = seats.get(card.id);
+      if (!from || !to || (from.left === to.left && from.top === to.top)) return;
+      const el = handNodeMap.current.get(card.id)!;
+      (el.closest<HTMLElement>('.card-flip-slot') ?? el).animate(
+        [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
+        { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    });
+  }, [hand, casting]);
+
+  // True coordinate-to-coordinate flight from Hand to Center Stage on Play
   useLayoutEffect(() => {
     if (prefersReducedMotion() || !casting || casting.phase !== 'enter' || animatedCastRef.current === casting) return;
     animatedCastRef.current = casting;
@@ -502,52 +387,31 @@ export function PokerTable({
     onPlayHand(origins);
   };
 
-  return (
-    <div className="felt-arena" onClick={event => {
-      if (isAnimating || !(event.target instanceof Element) ||
-          event.target.closest('button, .curiosa-tooltip, .card-fan')) return;
-      if (handView === 'relics') setHandView('cards');
-      else onClear();
-    }}>
-      {relics.length > 0 && !casting && (
-        <Tooltip variant="compact" preferred="right" omitAriaDescription content="Curios">
-          <button
-            type="button"
-            className={`mobile-curios-btn ${handView === 'relics' ? 'is-active' : ''}`}
-            disabled={isAnimating}
-            aria-pressed={handView === 'relics'}
-            aria-label={`Curios (${relics.length})`}
-            onClick={toggleRelicsView}
-          >
-            <Backpack size={18} />
-            <span className="bag-count-pip">{relics.length}</span>
-          </button>
-        </Tooltip>
-      )}
+  const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
+  return (
+    <div className={`felt-arena ${casting ? 'is-casting' : ''}`} onPointerDown={casting ? onHurry : undefined} onClick={event => {
+      if (isAnimating || !(event.target instanceof Element) ||
+          event.target.closest('button, .curiosa-tooltip, .card-fan, .curio-shelf')) return;
+      onClear();
+    }}>
       <div className="dock-left">
-        <div className="sort-segmented is-triple" role="group" aria-label="Hand view and sort">
+        <div className="sort-segmented" role="group" aria-label="Sort hand">
           <button
             type="button"
-            className={`sort-seg-btn ${handView === 'cards' && sortMode === 'rank' ? 'is-active' : ''}`}
+            className={`sort-seg-btn ${sortMode === 'rank' ? 'is-active' : ''}`}
             disabled={isAnimating}
-            aria-pressed={handView === 'cards' && sortMode === 'rank'}
-            onClick={() => {
-              setHandView('cards');
-              onSetSortMode('rank');
-            }}
+            aria-pressed={sortMode === 'rank'}
+            onClick={() => onSetSortMode('rank')}
           >
             Rank
           </button>
           <button
             type="button"
-            className={`sort-seg-btn ${handView === 'cards' && sortMode === 'element' ? 'is-active' : ''}`}
+            className={`sort-seg-btn ${sortMode === 'element' ? 'is-active' : ''}`}
             disabled={isAnimating}
-            aria-pressed={handView === 'cards' && sortMode === 'element'}
-            onClick={() => {
-              setHandView('cards');
-              onSetSortMode('element');
-            }}
+            aria-pressed={sortMode === 'element'}
+            onClick={() => onSetSortMode('element')}
           >
             Suit
           </button>
@@ -562,20 +426,13 @@ export function PokerTable({
               {nextSort === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
             </button>
           </Tooltip>
-          {relics.length > 0 && <button
-            type="button"
-            className={`sort-seg-btn ${handView === 'relics' ? 'is-active' : ''}`}
-            disabled={isAnimating}
-            aria-pressed={handView === 'relics'}
-            onClick={toggleRelicsView}
-          >
-            Curios
-          </button>}
         </div>
       </div>
 
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
+        <CurioShelf relics={relics} flare={relicFlare} locked={isAnimating} onMove={onMoveCurio} />
+        {!isDesktop && satchelView}
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -610,47 +467,14 @@ export function PokerTable({
           ) : null}
 
           {casting && scoreDisplay ? (
-            <div
-              className={`spell-equation is-casting phase-${casting.phase} ${
-                casting.phase === 'strike' || casting.phase === 'sweep' ? 'is-exiting' : ''
-              }`}
-            >
-              <span className="eq-hand-label">
-                {scoreDisplay.handName}
-                {scoreDisplay.handLevel > 1 && <span className="stage-hand-level">Lv.{scoreDisplay.handLevel}</span>}
-              </span>
-              <span className="eq-divider" aria-hidden="true" />
-              <div className="spell-math">
-                <div ref={powerWellRef} className="eq-well is-power">
-                  <span className="eq-well-num">{rolledPower}</span>
-                </div>
-                <span className="eq-x" aria-hidden="true">×</span>
-                <div ref={multWellRef} className="eq-well is-mult">
-                  <span className="eq-well-num">{rolledMult}</span>
-                </div>
-                {scoreDisplay.elementalMult !== 1 && showElement && (
-                  <span
-                    className={`eq-el-chip ${
-                      scoreDisplay.elementalMult > 1 ? 'is-weak' : 'is-resist'
-                    } is-el-pop`}
-                  >
-                    ×{scoreDisplay.elementalMult.toFixed(2)}
-                  </span>
-                )}
-                <span className="eq-x" aria-hidden="true">=</span>
-                <span className="eq-total-num">{(casting.burstDamage ?? rolledTotal).toLocaleString()}</span>
-              </div>
-            </div>
+            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} />
           ) : null}
         </div>}
       </div>
 
       {/* Bottom Unified Hand + Bookend Scoring Stage + Centered Action Dock */}
       <div className="hand-section">
-        {!casting && <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={(slot) => {
-          setHandView('cards');
-          onPickReagent(slot);
-        }} />}
+        {isDesktop && !casting && satchelView}
         {!isDesktop && casting && casting.held.length > 0 && (
           <div className={`held-cards phase-${casting.phase}`}>
             {casting.held.map((card) => (
@@ -662,42 +486,12 @@ export function PokerTable({
         )}
         <div className="whisper-stage-slot">
           {isDesktop && casting && scoreDisplay ? (
-            <div
-              className={`spell-equation is-casting phase-${casting.phase} ${
-                casting.phase === 'strike' || casting.phase === 'sweep' ? 'is-exiting' : ''
-              }`}
-            >
-              <span className="eq-hand-label">
-                {scoreDisplay.handName}
-                {scoreDisplay.handLevel > 1 && <span className="stage-hand-level">Lv.{scoreDisplay.handLevel}</span>}
-              </span>
-              <span className="eq-divider" aria-hidden="true" />
-              <div className="spell-math">
-                <div ref={powerWellRef} className="eq-well is-power">
-                  <span className="eq-well-num">{rolledPower}</span>
-                </div>
-                <span className="eq-x" aria-hidden="true">×</span>
-                <div ref={multWellRef} className="eq-well is-mult">
-                  <span className="eq-well-num">{rolledMult}</span>
-                </div>
-                {scoreDisplay.elementalMult !== 1 && showElement && (
-                  <span
-                    className={`eq-el-chip ${
-                      scoreDisplay.elementalMult > 1 ? 'is-weak' : 'is-resist'
-                    } is-el-pop`}
-                  >
-                    ×{scoreDisplay.elementalMult.toFixed(2)}
-                  </span>
-                )}
-                <span className="eq-x" aria-hidden="true">=</span>
-                <span className="eq-total-num">{(casting.burstDamage ?? rolledTotal).toLocaleString()}</span>
-              </div>
-            </div>
+            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} />
           ) : (
             <div
               className={`hand-name-whisper ${
-                handView === 'cards' && (reagent || (preview && !casting)) ? 'is-visible' : ''
-              }`}
+                !casting && (reagent || hint || preview) ? 'is-visible' : ''
+              } ${hint && !preview && !reagent ? 'is-hint' : ''}`}
               role={reagent ? 'status' : undefined}
             >
               {reagent ? (
@@ -705,10 +499,9 @@ export function PokerTable({
                   {reagent.name}
                   <span className="whisper-note"><RichEffectText text={outcome!} /></span>
                 </>
-              ) : handView === 'cards' && preview && !casting ? (
+              ) : preview && !casting ? (
                 <>
                   {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
-                  <span className="whisper-sep" aria-hidden="true">·</span>
                   <span className="whisper-damage">{damageDealt(enemy, preview.finalDamage).toLocaleString()}</span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
@@ -716,18 +509,15 @@ export function PokerTable({
                     </span>
                   )}
                 </>
-              ) : lastHandNameRef.current || '\u00A0'}
+              ) : hint ?? (lastHandNameRef.current || '\u00A0')}
             </div>
           )}
         </div>
 
         <div
-          className={`fan-stage ${handView === 'relics' ? 'is-relics-view' : 'is-cards-view'} ${
-            casting ? 'is-tucked' : ''
-          }`}
+          className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
-          {handView === 'cards' ? (
-            <div key="cards-fan" className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
+            <div className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
               onPointerDown={event => {
                 if (isAnimating || !event.isPrimary || event.button !== 0) return;
                 const start = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
@@ -867,10 +657,9 @@ export function PokerTable({
                 if (casting) {
                   if (isPlayed) {
                     const pCenter = (casting.playedCards.length - 1) / 2;
-                    const desiredX = (playedIdx - pCenter) * 114;
-                    const currentX = offset * 98;
-                    const dx = Math.round(desiredX - currentX);
-                    posTransform = `translate3d(${dx}px, -8px, 0px) rotate(0deg) scale(1.04)`;
+                    // Seats are one --hand-pitch apart; played cards spread a little wider than that.
+                    const dx = `calc(var(--hand-pitch) * ${(playedIdx - pCenter) * 1.16 - offset})`;
+                    posTransform = `translate3d(${dx}, -8px, 0px) rotate(0deg) scale(1.04)`;
                     slotZ = 30 + playedIdx;
                   } else {
                     const unplayed = hand.filter((c) => !casting.playedCards.some((pc) => pc.id === c.id));
@@ -878,13 +667,11 @@ export function PokerTable({
                     const leftCount = Math.ceil(unplayed.length / 2);
                     const isLeft = uIdx < leftCount;
                     const sideIdx = isLeft ? uIdx : uIdx - leftCount;
-                    const sideAnchor = Math.min(320, Math.max(230, Math.round(window.innerWidth * 0.25)));
-                    const targetX = (isLeft ? -sideAnchor : sideAnchor) + (isLeft ? sideIdx * 4 : -sideIdx * 4);
-                    const currentX = offset * 98;
-                    const dx = Math.round(targetX - currentX);
+                    const side = isLeft ? -1 : 1;
+                    const dx = `calc(var(--stack-side) * ${side} + ${-side * sideIdx * 4}px - var(--hand-pitch) * ${offset})`;
                     const dy = Math.round(8 - sideIdx * 1.5);
                     const rot = isLeft ? -4 + sideIdx * 1.2 : 4 - sideIdx * 1.2;
-                    posTransform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg) scale(0.88)`;
+                    posTransform = `translate3d(${dx}, ${dy}px, 0px) rotate(${rot}deg) scale(0.88)`;
                     slotZ = isHeldTalisman ? 22 + sideIdx : 5 + sideIdx;
                     if (!isHeldTalisman) {
                       flipState = 'to-back';
@@ -965,74 +752,9 @@ export function PokerTable({
                 );
               })}
             </div>
-          ) : (
-            <div key="relics-fan" className="card-fan relic-hand-fan is-flip-in" role="group" aria-label="Equipped Curios">
-              {relics.length === 0 ? (
-                <div className="curios-empty-fan">No Curios yet</div>
-              ) : (
-                relics.map((relic, idx) => {
-                  const center = (relics.length - 1) / 2;
-                  const offset = idx - center;
-                  const fanAngle = offset * 2.2;
-                  const fanLift = Math.abs(offset) * Math.abs(offset) * 1.6;
-                  return (
-                    <Tooltip
-                      key={relic.id}
-                      triggerMode="inspect"
-                      preferred="top"
-                      content={
-                        <>
-                          <div className="curiosa-tooltip-head">
-                            <strong className="curiosa-tooltip-title">{relic.name}</strong>
-                            <span className={`rarity-pill rarity-${relic.rarity}`}>
-                              {relic.rarity}
-                            </span>
-                          </div>
-                          <p>
-                            <RichEffectText text={relic.description} />
-                          </p>
-                        </>
-                      }
-                    >
-                      <button
-                        type="button"
-                        className={`relic-art-card is-fan-relic rarity-${relic.rarity}`}
-                        style={
-                          {
-                            '--relic-accent': relic.accent,
-                            '--fan-rot': `${fanAngle}deg`,
-                            '--fan-y': `${fanLift}px`,
-                          } as React.CSSProperties
-                        }
-                        aria-label={`${relic.name}, ${relic.rarity}`}
-                      >
-                        <OwnedCurio relic={relic} />
-                      </button>
-                    </Tooltip>
-                  );
-                })
-              )}
-            </div>
-          )}
         </div>
 
         <div className="action-dock">
-          {relicFlare && (
-            <div
-              key={relicFlare.key}
-              className={`relic-cast-flare is-center-flare kind-${relicFlare.kind}`}
-              style={{ '--relic-accent': relicFlare.relic.accent } as React.CSSProperties}
-            >
-              <span className="relic-flare-icon">
-                <RelicIcon name={relicFlare.relic.icon} size={16} />
-              </span>
-              <span className="relic-flare-name">{relicFlare.relic.name}</span>
-              <span className={`relic-flare-badge kind-${relicFlare.kind}`}>
-                {relicFlare.badge}
-              </span>
-            </div>
-          )}
-
           {reagent ? (
             <div className="dock-buttons">
               <div className="dock-action">
@@ -1060,7 +782,7 @@ export function PokerTable({
                   type="button"
                   className={`arcade-btn is-play${turnsLeft === 1 ? ' is-final-play' : ''}`}
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
-                  disabled={isAnimating || handView !== 'cards' || selectedIds.length === 0}
+                  disabled={isAnimating || selectedIds.length === 0}
                   onClick={handlePlayClick}
                 >
                   <span>Play</span>
@@ -1074,7 +796,7 @@ export function PokerTable({
                   className="arcade-btn is-discard"
                   aria-label={`Discard, ${discardsLeft} left`}
                   disabled={
-                    isAnimating || handView !== 'cards' || selectedIds.length === 0 || discardsLeft <= 0
+                    isAnimating || selectedIds.length === 0 || discardsLeft <= 0
                   }
                   onClick={onDiscard}
                 >
@@ -1085,7 +807,6 @@ export function PokerTable({
             </div>
           )}
 
-          <div className="dock-right" />
         </div>
       </div>
     </div>

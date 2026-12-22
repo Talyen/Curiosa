@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, Calendar, Check, Hash, Library, Lock, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Lock, X } from 'lucide-react';
+import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
-import { dailyDeal, normalizeSeed } from '../game/rng';
+import { normalizeSeed } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
-import { Tooltip } from './Tooltip';
 import { DECK_CONDITIONS, Profile } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import { DeckId, ElementType } from '../game/types';
@@ -15,18 +15,25 @@ interface RunSetupProps {
   profile: Profile;
   initialDeck: DeckId;
   initialOmen: number;
+  hasActiveRun: boolean;
+  onBack: () => void;
   onBegin: (deck: DeckId, omen: number, attunement: ElementType, seed?: string, dailyDate?: string) => void;
-  onOpenCabinet: () => void;
 }
 
 /** Before a run: choose a deck and, once unlocked, an Omen. */
-export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCabinet }: RunSetupProps) {
+export function RunSetup({
+  profile,
+  initialDeck,
+  initialOmen,
+  hasActiveRun,
+  onBack,
+  onBegin,
+}: RunSetupProps) {
   const [deck, setDeck] = useState<DeckId>(initialDeck);
   const [omen, setOmen] = useState(initialOmen);
   const [seedOpen, setSeedOpen] = useState(false);
   const [seedInput, setSeedInput] = useState('');
-  const today = useMemo(() => dailyDeal(), []);
-  const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
+  const [confirmReplace, setConfirmReplace] = useState(false);
   // Lodestone's element is drawn once per visit to the table, so the player sees it before committing.
   const [attunement] = useState(() => randomElement());
   const attuned = ELEMENTS[attunement];
@@ -34,17 +41,63 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
   const chosen = DECK_BY_ID[deck];
   const condition = DECK_CONDITIONS.find((c) => c.id === deck)?.condition;
   const showOmens = profile.mechanics.includes('omens') && profile.omen > 0;
+  const unlockedDecks = DECKS.filter((d) => profile.decks.includes(d.id));
+  const chosenWins = profile.stats.deckWins[deck] ?? 0;
+  const chosenBestOmen = profile.stats.deckBestOmen?.[deck];
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (confirmReplace) {
+        event.preventDefault();
+        setConfirmReplace(false);
+      } else if (seedOpen) {
+        event.preventDefault();
+        setSeedInput('');
+        setSeedOpen(false);
+      } else {
+        event.preventDefault();
+        sfx.uiClick();
+        onBack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmReplace, seedOpen, onBack]);
+
+  const handleRandomDeck = () => {
+    if (unlockedDecks.length < 2) return;
+    const candidates = unlockedDecks.filter((d) => d.id !== deck);
+    const pick = candidates[Math.floor(Math.random() * candidates.length)] ?? unlockedDecks[0];
+    sfx.cardSelect(true);
+    setDeck(pick.id);
+    setConfirmReplace(false);
+  };
+
+  const handleBeginClick = () => {
+    if (!unlocked) return;
+    if (hasActiveRun && !confirmReplace) {
+      sfx.uiClick();
+      setConfirmReplace(true);
+      return;
+    }
+    setConfirmReplace(false);
+    onBegin(deck, omen, attunement, normalizeSeed(seedInput) || undefined);
+  };
 
   return (
-    <section className="setup-felt" aria-labelledby="setup-title">
+    <section className="setup-felt screen-stage" aria-labelledby="setup-title">
       <header className="setup-header">
-        <h1 className="setup-title" id="setup-title">Curiosa</h1>
-        <p className="setup-prompt">Choose a deck</p>
+        <h1 className="setup-title" id="setup-title">New Run</h1>
       </header>
 
       <div className="deck-rack" role="group" aria-label="Decks">
         {DECKS.map((d, i) => {
           const open = profile.decks.includes(d.id);
+          const wins = profile.stats.deckWins[d.id] ?? 0;
+          const bestOmen = profile.stats.deckBestOmen?.[d.id];
+          const hasClear = open && (wins > 0 || bestOmen !== undefined);
           return (
             <button
               key={d.id}
@@ -53,7 +106,11 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
               style={{ '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
               aria-pressed={deck === d.id}
               aria-label={open ? d.name : `${d.name}, locked`}
-              onClick={() => setDeck(d.id)}
+              onClick={() => {
+                sfx.cardSelect(true);
+                setDeck(d.id);
+                setConfirmReplace(false);
+              }}
             >
               <span
                 className={`deck-back is-${d.id}`}
@@ -61,6 +118,11 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
                 data-element={d.id === 'lodestone' && open ? attunement : undefined}
               >
                 {!open && <Lock size={18} />}
+                {hasClear && (
+                  <span className={`deck-seal ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}>
+                    {(bestOmen ?? 0) > 0 ? ROMAN[bestOmen!] : <Check size={10} strokeWidth={3} />}
+                  </span>
+                )}
               </span>
               <span className="deck-choice-name">{d.name.replace(' Deck', '')}</span>
             </button>
@@ -69,7 +131,19 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
       </div>
 
       <div className="setup-detail" role="status">
-        <h2 className="setup-detail-name">{chosen.name}</h2>
+        <div className="setup-detail-head">
+          <h2 className="setup-detail-name">{chosen.name}</h2>
+          {unlocked && chosenWins > 0 && (
+            <span className="cabinet-deck-stamp">
+              {chosenWins} {chosenWins === 1 ? 'win' : 'wins'}
+            </span>
+          )}
+          {unlocked && (chosenBestOmen ?? 0) > 0 && (
+            <span className="cabinet-deck-stamp is-omen">
+              Omen {ROMAN[chosenBestOmen!]}
+            </span>
+          )}
+        </div>
         <p className="setup-detail-text">{unlocked ? chosen.rule : condition}</p>
         {unlocked && deck === 'lodestone' && (
           <p className="setup-attunement" style={{ color: attuned.color }}>
@@ -81,70 +155,90 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
 
       {showOmens && (
         <div className="omen-picker">
-          <div className="option-segmented" role="group" aria-label="Omen">
-            {[0, ...OMENS.filter((o) => o.level <= profile.omen).map((o) => o.level)].map((level) => (
+          <div className="omen-row" role="group" aria-label="Omens">
+            {OMENS.filter((o) => o.level <= profile.omen).map((o) => (
               <button
-                key={level}
+                key={o.level}
                 type="button"
-                className={`opt-seg-btn ${omen === level ? 'is-active' : ''}`}
-                aria-pressed={omen === level}
-                aria-label={level ? `Omen ${ROMAN[level]}, ${OMENS[level - 1].name}` : 'No Omen'}
-                onClick={() => setOmen(level)}
+                className="omen-choice"
+                aria-pressed={o.level <= omen}
+                aria-label={`Omen ${ROMAN[o.level]}, ${o.name}. ${o.rule}`}
+                onClick={() => {
+                  sfx.cardSelect(o.level !== omen);
+                  setOmen(o.level === omen ? o.level - 1 : o.level);
+                }}
               >
-                {level ? ROMAN[level] : 'None'}
+                <OmenArt omen={o} />
               </button>
             ))}
           </div>
           <p className="omen-rule" aria-live="polite">
-            {omen === 0 ? 'No Omen. Enemies follow the usual rules.' : (
-              <>
-                <OmenArt omen={OMENS[omen - 1]} />
-                <span>
-                  <span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}
-                  {omen > 1 && ' And every Omen before it.'}
-                </span>
-              </>
+            {omen === 0 ? 'Turn over an Omen for a harder run' : (
+              <><span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}</>
             )}
           </p>
         </div>
       )}
 
-      <footer className="setup-footer">
-        <button type="button" className="arcade-btn is-reroll" onClick={onOpenCabinet}>
-          <Library size={16} /> Cabinet
-        </button>
-        <button
-          type="button"
-          className="arcade-btn is-next"
-          disabled={!unlocked}
-          onClick={() => onBegin(deck, omen, attunement, normalizeSeed(seedInput) || undefined)}
-        >
-          {unlocked ? <>Begin <ArrowRight size={16} /></> : 'Locked'}
-        </button>
-      </footer>
+      {confirmReplace ? (
+        <div className="confirm-end-box is-neutral setup-confirm-box">
+          <span className="confirm-end-text">
+            This replaces the run you have in progress.
+          </span>
+          <div className="confirm-end-actions">
+            <button type="button" className="confirm-yes-btn is-gold" onClick={handleBeginClick}>
+              Begin New Run
+            </button>
+            <button
+              type="button"
+              className="confirm-cancel-btn"
+              onClick={() => {
+                sfx.uiClick();
+                setConfirmReplace(false);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <footer className="setup-footer">
+          <button
+            type="button"
+            className="arcade-btn is-reroll"
+            onClick={() => {
+              sfx.uiClick();
+              onBack();
+            }}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            className="arcade-btn is-next"
+            disabled={!unlocked}
+            onClick={handleBeginClick}
+          >
+            {unlocked ? 'Begin' : 'Locked'}
+          </button>
+        </footer>
+      )}
 
       <div className="setup-seed">
+        {!seedOpen && unlockedDecks.length > 1 && (
+          <button type="button" className="setup-seed-toggle" onClick={handleRandomDeck}>Random deck</button>
+        )}
         {!seedOpen ? (
-          <>
-            <Tooltip
-              variant="compact"
-              preferred="bottom"
-              content={`Daily Deal · ${DECK_BY_ID[today.deck].name}${today.omen ? ` · Omen ${ROMAN[today.omen]}` : ''}`}
-            >
-              <button
-                type="button"
-                className={`setup-seed-toggle ${dailyCleared ? 'is-cleared' : ''}`}
-                onClick={() => onBegin(today.deck, today.omen, today.attunement, today.seed, today.dateKey)}
-              >
-                {dailyCleared ? <Check size={13} /> : <Calendar size={13} />}
-                Daily Deal
-              </button>
-            </Tooltip>
-            <span className="setup-seed-sep" aria-hidden="true">·</span>
-            <button type="button" className="setup-seed-toggle" onClick={() => setSeedOpen(true)}>
-              <Hash size={13} /> Enter seed
-            </button>
-          </>
+          <button
+            type="button"
+            className="setup-seed-toggle"
+            onClick={() => {
+              sfx.uiClick();
+              setSeedOpen(true);
+            }}
+          >
+            Enter seed
+          </button>
         ) : (
           <div className="setup-seed-bar">
             <label className="sr-only" htmlFor="run-seed-input">Run seed</label>
@@ -157,6 +251,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
               maxLength={24}
               autoComplete="off"
               spellCheck={false}
+              autoFocus
               onChange={(e) => setSeedInput(e.target.value)}
             />
             <button
@@ -164,6 +259,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, onBegin, onOpenCab
               className="setup-seed-clear"
               aria-label="Close seed entry"
               onClick={() => {
+                sfx.uiClick();
                 setSeedInput('');
                 setSeedOpen(false);
               }}

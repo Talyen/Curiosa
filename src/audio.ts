@@ -30,6 +30,16 @@ type SfxKey =
 
 export type SoundVolume = 'off' | 'low' | 'med' | 'high';
 
+export interface AudioSettings {
+  muted: boolean;
+  /** 0–100 */
+  master: number;
+  /** 0–100 */
+  sfx: number;
+  /** 0–100 */
+  ambience: number;
+}
+
 const VOLUME_GAIN: Record<SoundVolume, number> = {
   off: 0,
   low: 0.35,
@@ -45,40 +55,54 @@ let sfxBus: GainNode | null = null;
 let ambienceGain: GainNode | null = null;
 let ambienceRunning = false;
 
-let volume: SoundVolume = 'med';
-let ambienceEnabled = true;
+let muted = false;
+let masterLevel = 0.72;
+let sfxLevel = 1.0;
+let ambienceLevel = 0.75;
 
 const bufferCache = new Map<SfxKey, AudioBuffer>();
 const loading = new Map<SfxKey, Promise<AudioBuffer | null>>();
 
+export function setAudioSettings(next: AudioSettings) {
+  muted = next.muted;
+  masterLevel = Math.max(0, Math.min(1, next.master / 100));
+  sfxLevel = Math.max(0, Math.min(1, next.sfx / 100));
+  ambienceLevel = Math.max(0, Math.min(1, next.ambience / 100));
+  syncGains();
+}
+
 export function setSoundVolume(next: SoundVolume) {
-  volume = next;
+  muted = next === 'off';
+  masterLevel = VOLUME_GAIN[next];
   syncGains();
 }
 
 export function setAmbienceEnabled(next: boolean) {
-  ambienceEnabled = next;
+  ambienceLevel = next ? 0.75 : 0;
   syncGains();
 }
 
 function syncGains() {
-  if (!ctx || !masterGain || !ambienceGain) return;
+  if (!ctx || !masterGain || !ambienceGain || !sfxBus) return;
   const now = ctx.currentTime;
-  const targetMaster = VOLUME_GAIN[volume];
+  const targetMaster = muted ? 0 : masterLevel;
   masterGain.gain.cancelScheduledValues(now);
   masterGain.gain.setTargetAtTime(targetMaster, now, 0.04);
 
-  const targetAmbience = ambienceEnabled && targetMaster > 0 ? 0.22 : 0;
+  sfxBus.gain.cancelScheduledValues(now);
+  sfxBus.gain.setTargetAtTime(sfxLevel, now, 0.04);
+
+  const targetAmbience = targetMaster > 0 ? ambienceLevel * 0.28 : 0;
   ambienceGain.gain.cancelScheduledValues(now);
   ambienceGain.gain.setTargetAtTime(targetAmbience, now, 0.25);
 
-  if (ambienceEnabled && targetMaster > 0 && !ambienceRunning) {
+  if (ambienceLevel > 0 && targetMaster > 0 && !ambienceRunning) {
     startAmbience(ctx);
   }
 }
 
 function ensureGraph(): AudioContext | null {
-  if (volume === 'off' || typeof window === 'undefined') return null;
+  if (muted || masterLevel <= 0 || typeof window === 'undefined') return null;
   if (!ctx) {
     const AudioCtx =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -93,10 +117,10 @@ function ensureGraph(): AudioContext | null {
       compressor.release.value = 0.15;
 
       masterGain = ctx.createGain();
-      masterGain.gain.value = VOLUME_GAIN[volume];
+      masterGain.gain.value = masterLevel;
 
       sfxBus = ctx.createGain();
-      sfxBus.gain.value = 1;
+      sfxBus.gain.value = sfxLevel;
 
       ambienceGain = ctx.createGain();
       ambienceGain.gain.value = 0;
@@ -105,6 +129,11 @@ function ensureGraph(): AudioContext | null {
       ambienceGain.connect(compressor);
       compressor.connect(masterGain);
       masterGain.connect(ctx.destination);
+      // Go quiet while the game is out of sight.
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) ctx?.suspend().catch(() => {});
+        else ctx?.resume().catch(() => {});
+      });
     } catch {
       return null;
     }
@@ -112,7 +141,7 @@ function ensureGraph(): AudioContext | null {
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
-  if (ambienceEnabled && !ambienceRunning) {
+  if (ambienceLevel > 0 && !ambienceRunning) {
     startAmbience(ctx);
   }
   return ctx;
@@ -177,16 +206,17 @@ function startAmbience(audioCtx: AudioContext) {
 
   const now = audioCtx.currentTime;
   ambienceGain.gain.setValueAtTime(0, now);
-  ambienceGain.gain.setTargetAtTime(ambienceEnabled ? 0.22 : 0, now, 0.8);
+  ambienceGain.gain.setTargetAtTime(!muted && masterLevel > 0 ? ambienceLevel * 0.28 : 0, now, 0.8);
 }
 
 /** Briefly ducks the ambient bed on dramatic hits or endings so SFX land cleanly. */
 function duckAmbience(seconds = 0.6) {
-  if (!ctx || !ambienceGain || !ambienceEnabled || volume === 'off') return;
+  if (!ctx || !ambienceGain || muted || masterLevel <= 0 || ambienceLevel <= 0) return;
   const now = ctx.currentTime;
+  const base = ambienceLevel * 0.28;
   ambienceGain.gain.cancelScheduledValues(now);
-  ambienceGain.gain.setTargetAtTime(0.06, now, 0.04);
-  ambienceGain.gain.setTargetAtTime(0.22, now + seconds, 0.35);
+  ambienceGain.gain.setTargetAtTime(base * 0.25, now, 0.04);
+  ambienceGain.gain.setTargetAtTime(base, now + seconds, 0.35);
 }
 
 function loadBuffer(key: SfxKey, audioCtx: AudioContext): Promise<AudioBuffer | null> {
@@ -458,6 +488,25 @@ export const sfx = {
   pageTurn() {
     if (!playSample('page-turn', { gain: 0.36, maxDuration: 0.45 })) {
       synthNoise(0.12, 1800, 0.08, 1.5);
+    }
+  },
+
+  /** Crisp, understated brass-and-wood click for menus and option toggles. */
+  uiClick() {
+    synthTone(620, 0.035, 'triangle', 0.055, 420);
+    synthNoise(0.022, 2200, 0.035, 2.4);
+  },
+
+  /** Soft paper/drawer tick for switching tabs or filters. */
+  uiTab() {
+    synthTone(520, 0.04, 'sine', 0.045, 680);
+    synthNoise(0.025, 1900, 0.025, 2.0);
+  },
+
+  /** Short chime preview when adjusting the SFX volume slider. */
+  sfxPreview() {
+    if (!playSample('chime', { gain: 0.22, rate: 1.0, maxDuration: 0.28 })) {
+      synthTone(587.33, 0.14, 'triangle', 0.09);
     }
   },
 

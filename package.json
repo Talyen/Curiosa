@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/style-audit.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test scripts/*.test.mjs",
     "audit:color": "node scripts/color-audit.mjs",
+    "audit:style": "node scripts/style-audit.mjs",
     "balance": "node scripts/balance.mjs"
   },
   "dependencies": {

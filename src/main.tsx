@@ -1,10 +1,12 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { listenForInput } from './input';
 import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/fraunces/opsz-italic.css';
 import '@fontsource-variable/work-sans';
 import './index.css';
+import './components/paper.css';
 
 // Keep native focus and dialog restoration. Only deliberate navigation shows rings.
 document.addEventListener('keydown', event => {
@@ -13,6 +15,8 @@ document.addEventListener('keydown', event => {
 document.addEventListener('pointerdown', () => {
   delete document.documentElement.dataset.keyboard;
 }, true);
+
+listenForInput();
 
 // In development, /?specimens shows every card treatment and reagent effect for review.
 const Specimens = import.meta.env.DEV && new URLSearchParams(location.search).has('specimens')

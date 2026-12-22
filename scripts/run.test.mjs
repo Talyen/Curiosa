@@ -7,7 +7,7 @@ import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, openShop,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop,
   playCards, rerollShop, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
@@ -182,6 +182,31 @@ test('Lone Wolf needs a single card played, not just one that scores', () => {
   assert.equal(triggers(king, { ...run.hand[1], rank: 2 }), 0);
 });
 
+test('Curios trigger in the order they lie, and can be moved in a fight or the shop', () => {
+  const curio = (id) => RELIC_POOL.find((r) => r.id === id);
+  const crown = curio('sovereign-crown');
+  const fang = curio('twin-fang-dagger');
+  const run = { ...begin(), relics: [crown, fang] };
+  const queens = run.hand.slice(0, 2).map((c, i) => ({
+    ...c, rank: 12, element: i ? 'fire' : 'frost', treatment: undefined, pin: undefined,
+  }));
+  const pair = { ...run, hand: [...queens, ...run.hand.slice(2)] };
+  const ids = queens.map((c) => c.id);
+
+  const { run: moved, events } = moveCurio(pair, fang.id, 0);
+  assert.deepEqual(moved.relics.map((r) => r.id), [fang.id, crown.id]);
+  assert.deepEqual(events, []);
+  assert.deepEqual(pair.relics, [crown, fang], 'moves never change the run they are given');
+  // Twin Fang's added Mult is doubled only when it acts before the crown.
+  assert.ok(playCards(moved, ids, seeded()).score.finalDamage > playCards(pair, ids, seeded()).score.finalDamage);
+
+  assert.equal(moveCurio({ ...pair, phase: 'shop' }, crown.id, 9).run.relics[1], crown);
+  assert.equal(moveCurio(pair, crown.id, 0).run, pair, 'staying put is not a move');
+  assert.equal(moveCurio(pair, 'not-owned', 0).run, pair);
+  const over = { ...pair, phase: 'defeat' };
+  assert.equal(moveCurio(over, fang.id, 0).run, over);
+});
+
 test('shop purchases are refused outside the shop phase, and Hand Rankings lists Five of a Kind', () => {
   const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 99 };
   const fighting = { ...shop, phase: 'playing' };
@@ -271,7 +296,7 @@ test('formatRunSummary formats a spoiler-free shareable summary', () => {
   const won = playCards(run, first(run, 1));
   const summary = formatRunSummary(won.run);
   assert.match(summary, /Daily Deal 2026-12-21/);
-  assert.match(summary, /Vellum Deck · Omen II · Victory \(Act III\)/);
+  assert.match(summary, /Vellum Deck \(Omen II\): Victory \(Act III\)/);
   assert.match(summary, /1 Curio \(Pyre Heart\)/);
   assert.match(summary, /Seed TEST-1234/);
 });

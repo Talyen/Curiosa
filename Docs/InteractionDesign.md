@@ -29,6 +29,16 @@ The last row is a design choice. Moving a spoiler into a tooltip still gives the
 - **Use words where precision matters.** Costs, irreversible choices and unusual rules deserve plain language. A symbol that requires guessing can be more distracting than a short verb. Diegetic presentation serves comprehension.
 - **Protect access to intended information.** Support touch, keyboard and assistive technology. A hover-only explanation cannot carry an essential rule. Use shape or motion alongside color and preserve meaning with reduced motion. A shortcut can be optional. A required action must be discoverable.
 
+## What Curiosa looks like
+
+**Things you play lie on the felt. Things you read are paper.**
+
+- **On the felt:** cards, Curios, the satchel, the deck, the opponent and the score. They have no panels around them. The deck viewer and the pause menu belong to the table too, so they sit straight on the darkened felt (`.is-felt`).
+- **On paper:** the guide, the cabinet, options, a run’s summary and an opponent’s plate. `paper.css` re-inks the shared tokens inside a sheet, so components keep using the same names. Set a sheet like a page in a catalogue: names, rules and hairlines, without chips or boxes inside boxes.
+- **Curios act where they lie.** They sit beside the opponent in trigger order and can be dragged into another order. The one that is acting lifts and shows what it adds. In the shop, pick one out to sell it.
+- **A hit has one number.** The hand’s total leaves the felt and lands on the opponent. The flash, the recoil, the sound and the lost health all happen as it lands. Heavier hits are larger and throw the opponent further.
+- **Move with `transform` and `opacity`.** Scoring holds 60 frames a second in a production build with the processor slowed four times. Measure with a production build, because React’s development build adds hitches that players never see.
+
 ## How to judge an addition
 
 Start by naming the decision we want the player to make. Watch someone play without narrating the interface. Distinguish “I didn’t know I could discard” from “I wasn’t sure I should discard.” Fix the first. Protect the second.

@@ -1,0 +1,144 @@
+import { useRef, useState } from 'react';
+import { Check, Copy, X } from 'lucide-react';
+import { DECK_BY_ID } from '../game/decks';
+import { actName, OMENS, TIER_NAMES } from '../game/rules';
+import type { DeckId, Enemy } from '../game/types';
+import { OmenArt } from './OmenArt';
+import { useModalDialog } from './useModalDialog';
+
+interface RunInfoDialogProps {
+  open: boolean;
+  onClose: () => void;
+  deck: DeckId;
+  omen: number;
+  encounters: Enemy[];
+  encounterIndex: number;
+  phase: 'playing' | 'shop' | 'victory' | 'defeat';
+  seed?: string;
+  dailyDate?: string;
+}
+
+export function RunInfoDialog({
+  open,
+  onClose,
+  deck,
+  omen,
+  encounters,
+  encounterIndex,
+  phase,
+  seed,
+  dailyDate,
+}: RunInfoDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [copiedSeed, setCopiedSeed] = useState(false);
+
+  const dialogProps = useModalDialog(
+    dialogRef,
+    open,
+    () => {
+      setCopiedSeed(false);
+      onClose();
+    },
+    () => setCopiedSeed(false)
+  );
+
+  const deckInfo = DECK_BY_ID[deck];
+  const activeOmens = OMENS.filter((o) => o.level <= omen);
+
+  // Group encounters by act (3 fights per act).
+  const acts: { act: number; fights: { index: number; tier: Enemy['tier'] }[] }[] = [];
+  encounters.forEach((enc, index) => {
+    let group = acts.find((g) => g.act === enc.act);
+    if (!group) {
+      group = { act: enc.act, fights: [] };
+      acts.push(group);
+    }
+    group.fights.push({ index, tier: enc.tier });
+  });
+
+  const handleCopySeed = () => {
+    if (!seed) return;
+    navigator.clipboard?.writeText(seed).catch(() => {});
+    setCopiedSeed(true);
+    window.setTimeout(() => setCopiedSeed(false), 1600);
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="guide-dialog run-info-dialog"
+      aria-labelledby="run-info-title"
+      {...dialogProps}
+    >
+      <div className="guide-dialog-inner">
+        <div className="guide-header">
+          <h1 id="run-info-title" className="guide-title">
+            This Run
+          </h1>
+          <form method="dialog">
+            <button type="submit" className="icon-close-btn" aria-label="Close run overview" autoFocus>
+              <X size={18} />
+            </button>
+          </form>
+        </div>
+
+        <div className="guide-body">
+          <ol className="run-path" aria-label="Fights">
+            {acts.map((group) => (
+              <li key={group.act} className="run-path-act">
+                <span className="run-path-nodes">
+                  {group.fights.map((f) => {
+                    const past = f.index < encounterIndex || (f.index === encounterIndex && phase !== 'playing');
+                    const here = f.index === encounterIndex + (phase === 'shop' ? 1 : 0) && !past;
+                    return (
+                      <span
+                        key={f.index}
+                        role="img"
+                        aria-label={`${TIER_NAMES[f.tier]}${past ? ', cleared' : here ? (phase === 'shop' ? ', next' : ', now') : ''}`}
+                        className={`run-path-node is-${f.tier} ${past ? 'is-cleared' : ''} ${here ? 'is-here' : ''}`}
+                      />
+                    );
+                  })}
+                </span>
+                <span className="run-act-label">{actName(group.act)}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="run-fact">
+            <span className={`deck-back is-${deck} is-small`} aria-hidden="true" />
+            <div className="run-info-deck-copy">
+              <span className="cabinet-item-name">{deckInfo.name}</span>
+              <span className="cabinet-item-note">{deckInfo.rule}</span>
+            </div>
+          </div>
+
+          {activeOmens.map((o) => (
+            <div key={o.level} className="run-fact">
+              <OmenArt omen={o} />
+              <div className="run-info-deck-copy">
+                <span className="cabinet-item-name">{o.name}</span>
+                <span className="cabinet-item-note">{o.rule}</span>
+              </div>
+            </div>
+          ))}
+
+          {seed && (
+            <div className="run-seed">
+              <span className="option-label">{dailyDate ? `Daily run, ${dailyDate}` : 'Seed'}</span>
+              <button
+                type="button"
+                className="opt-seg-btn option-seed-btn"
+                onClick={handleCopySeed}
+                aria-label={copiedSeed ? 'Seed copied' : `Copy seed ${seed}`}
+              >
+                <span className="option-seed-code">{seed}</span>
+                {copiedSeed ? <Check size={14} /> : <Copy size={14} />}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </dialog>
+  );
+}

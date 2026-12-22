@@ -1,0 +1,33 @@
+import type { DeckId, ElementType } from '../game/types';
+
+interface DeckPileProps {
+  deckId: DeckId;
+  /** Lodestone's element for this run. */
+  element?: ElementType;
+  count: number;
+  /** Cards the pile started with, or null between fights. */
+  of: number | null;
+  onOpen: () => void;
+}
+
+/** The deck itself, face down on the felt. Cards are dealt from it, and it opens to be read. */
+export function DeckPile({ deckId, element, count, of, onOpen }: DeckPileProps) {
+  // The pile thins as cards leave it.
+  const layers = count === 0 ? 0 : Math.max(1, Math.round((count / Math.max(count, of ?? count)) * 4));
+  return (
+    <button
+      type="button"
+      className="deck-pile"
+      data-deck-pile
+      onClick={onOpen}
+      aria-label={of === null ? `Deck, ${count} cards` : `Deck, ${count} of ${of} cards left to draw`}
+    >
+      <span className="deck-pile-stack" aria-hidden="true">
+        {Array.from({ length: layers }, (_, i) => (
+          <span key={i} className={`deck-back is-${deckId}`} data-element={element} style={{ '--layer': i } as React.CSSProperties} />
+        ))}
+      </span>
+      <span className="deck-pile-count" aria-hidden="true">{count}</span>
+    </button>
+  );
+}

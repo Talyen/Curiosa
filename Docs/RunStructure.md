@@ -138,7 +138,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 - **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 
-A run that ends in defeat or is abandoned from Options returns to the deck table.
+A finished run ends on its summary, which leads to a new run or the menu. A run abandoned from the pause menu returns to the title.
 
 ## Testing the late game
 

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { getRankFull, getRankShort } from '../game/pokerEngine';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import type { CardSpec } from '../game/types';
@@ -140,7 +141,7 @@ export function CardMarks({ card }: { card: CardSpec }) {
   }
 }
 
-export function CardFace({ card, preview = false }: { card: CardSpec; preview?: boolean }) {
+export const CardFace = memo(function CardFace({ card, preview = false }: { card: CardSpec; preview?: boolean }) {
   return (
     <>
       <CardFront card={card} preview={preview} />
@@ -148,7 +149,7 @@ export function CardFace({ card, preview = false }: { card: CardSpec; preview?: 
       <CardPin card={card} />
     </>
   );
-}
+});
 
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];

@@ -36,6 +36,8 @@ export interface RunStats {
   streak?: number;
   /** Highest single-play damage dealt during this run. */
   bestDamage?: number;
+  /** How often each kind of hand was played, for the end of the run. */
+  hands?: Partial<Record<HandKind, number>>;
 }
 
 export interface RunState {
@@ -303,6 +305,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       lastHand: score.patternKey,
       streak: run.runStats.lastHand === score.patternKey ? (run.runStats.streak ?? 0) + 1 : 1,
       bestDamage,
+      hands: { ...run.runStats.hands, [score.patternKey]: (run.runStats.hands?.[score.patternKey] ?? 0) + 1 },
     },
     fightWeakness: run.fightWeakness && score.hitWeakness,
     lastFightHand: score.patternKey,
@@ -489,15 +492,27 @@ export function buyCurio(run: RunState, id: string): Move {
   return { run: next, events: [holdings(next)] };
 }
 
+export const sellValue = (relic: Relic) => Math.max(1, Math.floor(relic.cost / 2));
+
 export function sellCurio(run: RunState, id: string): Move {
   const relic = run.relics.find((r) => r.id === id);
   if (!relic || run.phase !== 'shop') return refused(run);
   const next = {
     ...run,
     relics: run.relics.filter((r) => r !== relic),
-    gold: run.gold + Math.max(1, Math.floor(relic.cost / 2)),
+    gold: run.gold + sellValue(relic),
   };
   return { run: next, events: [holdings(next)] };
+}
+
+/** Curios trigger in the order they are carried, which decides what a multiplier multiplies. */
+export function moveCurio(run: RunState, id: string, to: number): Move {
+  const relic = run.relics.find((r) => r.id === id);
+  if (!relic || (run.phase !== 'shop' && run.phase !== 'playing')) return refused(run);
+  const relics = run.relics.filter((r) => r !== relic);
+  relics.splice(Math.max(0, Math.min(relics.length, to)), 0, relic);
+  if (relics.every((r, i) => r === run.relics[i])) return refused(run);
+  return { run: { ...run, relics }, events: [] };
 }
 
 export function studyTome(run: RunState, offerId: string): Move {
@@ -560,9 +575,9 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
 /** Spoiler-free plain-text summary for sharing a finished run or Daily Deal. */
 export function formatRunSummary(run: RunState): string {
   const enemy = enemyOf(run);
-  const header = run.dailyDate ? `Curiosa · Daily Deal ${run.dailyDate}` : 'Curiosa';
+  const header = run.dailyDate ? `Curiosa - Daily Deal ${run.dailyDate}` : 'Curiosa';
   const deckName = DECK_BY_ID[run.deck].name;
-  const omenPart = run.omen > 0 ? ` · Omen ${ROMAN[run.omen]}` : '';
+  const omenPart = run.omen > 0 ? ` (Omen ${ROMAN[run.omen]})` : '';
   const actLabel = enemy ? actName(enemy.act) : 'Act I';
   const outcome =
     run.phase === 'victory'
@@ -570,14 +585,14 @@ export function formatRunSummary(run: RunState): string {
       : run.endless
         ? `Fell in ${actLabel}`
         : `Defeated in ${actLabel}`;
-  const lines = [header, `${deckName}${omenPart} · ${outcome}`];
+  const lines = [header, `${deckName}${omenPart}: ${outcome}`];
   const details: string[] = [];
   if (run.runStats.bestDamage) details.push(`Best hand ${run.runStats.bestDamage}`);
   if (run.relics.length) {
     const names = run.relics.map((r) => r.name).join(', ');
     details.push(`${run.relics.length} Curio${run.relics.length === 1 ? '' : 's'} (${names})`);
   }
-  if (details.length) lines.push(details.join(' · '));
+  if (details.length) lines.push(details.join(', '));
   if (run.seed) lines.push(`Seed ${run.seed}`);
   return lines.join('\n');
 }

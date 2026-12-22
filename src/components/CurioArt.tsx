@@ -34,25 +34,9 @@ const portraits: Partial<Record<string, string>> = {
   'velvet-cord': new URL('../assets/curios/velvet-cord.webp', import.meta.url).href,
 };
 
-export function OwnedCurio({ relic }: { relic: Relic }) {
-  const art = portraits[relic.id];
-  return (
-    <div className="relic-art-inner">
-      {art ? (
-        <img className="card-illustration" src={art} alt="" draggable={false} />
-      ) : (
-        <div className="relic-art-frame">
-          <RelicIcon name={relic.icon} size={36} />
-        </div>
-      )}
-      <div className="relic-art-name">{relic.name}</div>
-    </div>
-  );
-}
-
 export function CurioArt({ relic }: { relic: Relic }) {
   const art = portraits[relic.id];
-  if (art) return <img className="card-illustration" src={art} alt="" draggable={false} />;
+  if (art) return <img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />;
   return (
     <div className="relic-art-frame">
       <RelicIcon name={relic.icon} size={44} />

@@ -274,8 +274,10 @@ export function Tooltip({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
+      if (triggerMode === 'inspect') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       closeNow();
     };
 

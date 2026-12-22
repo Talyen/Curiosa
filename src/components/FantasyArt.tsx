@@ -42,14 +42,14 @@ export function ElementSvg({
 
 export function FaceEmblemSvg({ rank, size = 46 }: { rank: CardRank; size?: number }) {
   switch (rank) {
-    case 11: // Justicar — paladin shield & radiant blade
+    case 11: // Justicar: paladin shield & radiant blade
       return (
         <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <path d="M24 6l13 5v12c0 9-5.5 15-13 19-7.5-4-13-10-13-19V11l13-5z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" />
           <path d="M24 12v22M17 20h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       );
-    case 12: // Queen — graceful arched diadem
+    case 12: // Queen: graceful arched diadem
       return (
         <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <path d="M10 33c1-8 5-16 14-19 9 3 13 11 14 19H10z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" />
@@ -58,7 +58,7 @@ export function FaceEmblemSvg({ rank, size = 46 }: { rank: CardRank; size?: numb
           <rect x="10" y="34" width="28" height="4.5" rx="2" fill="currentColor" />
         </svg>
       );
-    case 13: // King — grand royal crown
+    case 13: // King: grand royal crown
       return (
         <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <path d="M8 33L11 15l9 8 4-12 4 12 9-8 3 18H8z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
@@ -66,7 +66,7 @@ export function FaceEmblemSvg({ rank, size = 46 }: { rank: CardRank; size?: numb
           <circle cx="24" cy="10" r="2.2" fill="currentColor" />
         </svg>
       );
-    case 14: // Archmage — arcane orb & crescent staff
+    case 14: // Archmage: arcane orb & crescent staff
       return (
         <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <circle cx="24" cy="17" r="7" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2.4" />

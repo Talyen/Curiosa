@@ -1,49 +1,95 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Copy, RotateCcw, Settings } from 'lucide-react';
-import { setAmbienceEnabled, setSoundVolume, sfx, type SoundVolume } from './audio';
-import victoryArt from './assets/endings/victory.webp';
-import defeatArt from './assets/endings/defeat.webp';
+import { BookOpen, Menu, Skull } from 'lucide-react';
+import { type AudioSettings, setAudioSettings, sfx } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
+import type { RelicFlare } from './components/CurioShelf';
 import { DeckDialog } from './components/DeckDialog';
+import { DeckPile } from './components/DeckPile';
+import { EndScreen } from './components/EndScreen';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
-import { EnemyStage } from './components/EnemyStage';
-import { GuideDialog } from './components/GuideDialog';
+import { EnemyStage, STRIKE_FLIGHT_MS } from './components/EnemyStage';
+import { GuideDialog, type GuideTab } from './components/GuideDialog';
+import { MainMenu } from './components/MainMenu';
 import { AnimSpeed, OptionsDialog } from './components/OptionsDialog';
+import { PauseDialog } from './components/PauseDialog';
 import { type CardFx, FX_MS } from './components/PlayingCard';
-import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable, RelicFlare } from './components/PokerTable';
-import { RelicsDialog } from './components/RelicsDialog';
-import { Tooltip } from './components/Tooltip';
+import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable } from './components/PokerTable';
+import { RunInfoDialog } from './components/RunInfoDialog';
 import { RunSetup } from './components/RunSetup';
 import { ShopPanel } from './components/ShopPanel';
+import { Tooltip } from './components/Tooltip';
+import { whileOpen } from './components/whileOpen';
+import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent, type Profile } from './game/progress';
+import { applyEvent, parseProfile, type Profile } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, type Move, openShop,
-  playCards, rerollShop, rulesOf, type RunState, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
+  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf,
+  fightRulesOf, type Move, moveCurio, openShop, playCards, rerollShop, rulesOf, type RunState,
+  scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType } from './game/types';
+import { setReducedMotionOverride } from './motion';
 import { preloadImage, warmGameAssets } from './preload';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
-function readPreferences(): { fast: boolean; shake: boolean; volume: SoundVolume; ambience: boolean } {
+const CabinetSheet = whileOpen(CabinetDialog);
+const DeckSheet = whileOpen(DeckDialog);
+const EnemyInspectSheet = whileOpen(EnemyInspectDialog);
+const GuideSheet = whileOpen(GuideDialog);
+const OptionsSheet = whileOpen(OptionsDialog);
+const PauseSheet = whileOpen(PauseDialog);
+const RunInfoSheet = whileOpen(RunInfoDialog);
+
+type Screen = 'title' | 'setup' | 'run';
+
+/** What a hurried scoring sequence keeps of the time it had left. */
+const HURRY = 0.3;
+
+interface SavedPreferences {
+  speed: AnimSpeed;
+  shake: boolean;
+  reducedMotion: boolean;
+  audio: AudioSettings;
+}
+
+function readPreferences(): SavedPreferences {
+  const defaults: SavedPreferences = {
+    speed: 'normal',
+    shake: true,
+    reducedMotion: false,
+    audio: { muted: false, master: 75, sfx: 100, ambience: 75 },
+  };
   try {
     const saved = JSON.parse(localStorage.getItem('curiosa.preferences') ?? '{}');
-    const validVols: SoundVolume[] = ['off', 'low', 'med', 'high'];
-    const volume: SoundVolume = validVols.includes(saved?.volume)
-      ? saved.volume
-      : saved?.sound === false
-        ? 'off'
-        : 'med';
-    return {
-      fast: saved?.speed === 'fast',
-      shake: saved?.shake !== false,
-      volume,
-      ambience: saved?.ambience !== false,
-    };
+    const speed: AnimSpeed =
+      saved?.speed === 'fastest' ? 'fastest' : saved?.speed === 'fast' ? 'fast' : 'normal';
+    const shake = saved?.shake !== false;
+    const reducedMotion = Boolean(saved?.reducedMotion);
+
+    let audio = defaults.audio;
+    if (saved?.audio && typeof saved.audio === 'object') {
+      audio = {
+        muted: Boolean(saved.audio.muted),
+        master: typeof saved.audio.master === 'number' ? saved.audio.master : 75,
+        sfx: typeof saved.audio.sfx === 'number' ? saved.audio.sfx : 100,
+        ambience: typeof saved.audio.ambience === 'number' ? saved.audio.ambience : 75,
+      };
+    } else if (saved?.volume || saved?.sound === false || saved?.ambience === false) {
+      const legacyMap: Record<string, number> = { off: 0, low: 35, med: 75, high: 100 };
+      const muted = saved?.volume === 'off' || saved?.sound === false;
+      const master = saved?.volume in legacyMap ? legacyMap[saved.volume] : 75;
+      audio = {
+        muted,
+        master: muted ? 75 : master,
+        sfx: 100,
+        ambience: saved?.ambience === false ? 0 : 75,
+      };
+    }
+    return { speed, shake, reducedMotion, audio };
   } catch {
-    return { fast: false, shake: true, volume: 'med', ambience: true };
+    return defaults;
   }
 }
 
@@ -54,35 +100,39 @@ function readPreferences(): { fast: boolean; shake: boolean; volume: SoundVolume
 export function App() {
   const [preferences] = useState(readPreferences);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [guideTab, setGuideTab] = useState<GuideTab>('hands');
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [runInfoOpen, setRunInfoOpen] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
-  const [relicsOpen, setRelicsOpen] = useState(false);
   const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
   const [cabinetOpen, setCabinetOpen] = useState(false);
-  const [copiedEndSeed, setCopiedEndSeed] = useState(false);
-  const [copiedSummary, setCopiedSummary] = useState(false);
-  const returnToOptionsRef = useRef(false);
-  const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.fast ? 'fast' : 'normal');
+  const [hasNewUnlocks, setHasNewUnlocks] = useState(false);
+  const returnToPauseRef = useRef(false);
+
+  const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.speed);
   const [screenShake, setScreenShake] = useState(preferences.shake);
-  const [volume, setVolume] = useState<SoundVolume>(preferences.volume);
-  const [ambience, setAmbience] = useState(preferences.ambience);
+  const [reducedMotion, setReducedMotion] = useState(preferences.reducedMotion);
+  const [audio, setAudio] = useState<AudioSettings>(preferences.audio);
+
   useEffect(() => {
-    setSoundVolume(volume);
-    setAmbienceEnabled(ambience);
+    setAudioSettings(audio);
+    setReducedMotionOverride(reducedMotion);
     try {
       localStorage.setItem(
         'curiosa.preferences',
-        JSON.stringify({ speed: animSpeed, shake: screenShake, volume, ambience })
+        JSON.stringify({ speed: animSpeed, shake: screenShake, reducedMotion, audio })
       );
     } catch {
       // Private browsing may disable storage. Keep preferences for this session.
     }
-  }, [animSpeed, screenShake, volume, ambience]);
+  }, [animSpeed, screenShake, reducedMotion, audio]);
 
-  // Progress between runs, and the run on screen. No run means the deck table.
+  // Progress between runs, and the run on screen.
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
   const [run, setRun] = useState<RunState | null>(() => loadRun());
+  const [screen, setScreen] = useState<Screen>('title');
   const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>({
     deck: run?.deck ?? 'vellum', omen: run?.omen ?? 0,
   });
@@ -109,20 +159,37 @@ export function App() {
   const [introKey, setIntroKey] = useState(0);
   const [bounty, setBounty] = useState<Bounty | null>(null);
 
-  const speedScale = animSpeed === 'fast' ? 0.5 : 1.0;
-  const timersRef = useRef<number[]>([]);
-  /** Runs after `ms` at normal speed, unless the table is cleared first. */
-  const after = (ms: number, act: () => void) => {
-    timersRef.current.push(window.setTimeout(act, Math.round(ms * speedScale)));
+  const speedScale = animSpeed === 'fastest' ? 0.33 : animSpeed === 'fast' ? 0.5 : 1.0;
+  const timersRef = useRef<{ id: number; due: number; act: () => void }[]>([]);
+  const [hurried, setHurried] = useState(false);
+  const schedule = (delay: number, act: () => void) => {
+    const timer = { id: 0, due: performance.now() + delay, act };
+    timer.id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== timer);
+      act();
+    }, delay);
+    timersRef.current.push(timer);
   };
+  /** Runs after `ms` at normal speed, unless the table is cleared first. */
+  const after = (ms: number, act: () => void) => schedule(Math.round(ms * speedScale), act);
   const clearTimers = () => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current.forEach((t) => window.clearTimeout(t.id));
     timersRef.current = [];
+  };
+  /** Plays out the rest of a scoring sequence quickly. Nothing is skipped, so the result still reads. */
+  const hurry = () => {
+    if (hurried || !casting) return;
+    setHurried(true);
+    const now = performance.now();
+    const waiting = timersRef.current;
+    clearTimers();
+    waiting.forEach((t) => schedule(Math.max(0, t.due - now) * HURRY, t.act));
   };
   useEffect(() => clearTimers, []);
 
   const settleTable = () => {
     clearTimers();
+    setHurried(false);
     setSelectedIds([]);
     setApplying(null);
     setCasting(null);
@@ -150,6 +217,7 @@ export function App() {
       setProfile(profileRef.current);
       saveProfile(profileRef.current);
     }
+    if (unlocks.length) setHasNewUnlocks(true);
     const settled = unlocks.length ? { ...next, unlocks: [...next.unlocks, ...unlocks] } : next;
     saveRun(settled);
     return settled;
@@ -173,9 +241,8 @@ export function App() {
     settleTable();
     setLastChoice({ deck, omen });
     setBounty(null);
-    setCopiedEndSeed(false);
-    setCopiedSummary(false);
     setIntroKey((k) => k + 1);
+    setScreen('run');
     sfx.cardDeal();
     setRun(commit({
       run: startRun({
@@ -196,24 +263,41 @@ export function App() {
     handleBegin(run.deck, run.omen, undefined, run.seed, run.dailyDate);
   };
 
-  const handleCopyEndSeed = () => {
-    if (!run?.seed) return;
-    navigator.clipboard?.writeText(run.seed).catch(() => {});
-    setCopiedEndSeed(true);
-    window.setTimeout(() => setCopiedEndSeed(false), 1600);
-  };
-
-  const handleCopySummary = () => {
-    if (!run) return;
-    navigator.clipboard?.writeText(formatRunSummary(run)).catch(() => {});
-    setCopiedSummary(true);
-    window.setTimeout(() => setCopiedSummary(false), 1800);
+  const handleReplayFromCabinet = (deck: DeckId, omen: number, seed: string, dailyDate?: string) => {
+    handleBegin(deck, omen, undefined, seed, dailyDate);
   };
 
   const handleImportProfile = (next: Profile) => {
     profileRef.current = next;
     setProfile(next);
     saveProfile(next);
+  };
+
+  const handleResetProfile = () => {
+    const fresh = parseProfile(null);
+    profileRef.current = fresh;
+    setProfile(fresh);
+    saveProfile(fresh);
+    settleTable();
+    clearRun();
+    setRun(null);
+    setHasNewUnlocks(false);
+    setScreen('title');
+  };
+
+  const handleRestoreDefaults = () => {
+    setAnimSpeed('normal');
+    setScreenShake(true);
+    setReducedMotion(false);
+    setAudio({ muted: false, master: 75, sfx: 100, ambience: 75 });
+  };
+
+  const handleToggleMute = () => {
+    setAudio((prev) => {
+      const nextMuted = !prev.muted;
+      if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
+      return { ...prev, muted: nextMuted };
+    });
   };
 
   const handleContinueEndless = () => {
@@ -226,10 +310,23 @@ export function App() {
     setRun(commit(next));
   };
 
-  const returnToMenu = () => {
+  const handleSaveAndExit = () => {
+    settleTable();
+    setScreen('title');
+  };
+
+  const handleAbandonRun = () => {
     settleTable();
     clearRun();
     setRun(null);
+    setScreen('title');
+  };
+
+  const returnToSetup = () => {
+    settleTable();
+    clearRun();
+    setRun(null);
+    setScreen('setup');
   };
 
   const hand = useMemo(
@@ -238,8 +335,8 @@ export function App() {
   );
   const selectedCards = useMemo(() => hand.filter((c) => selectedIds.includes(c.id)), [hand, selectedIds]);
   const preview = useMemo(
-    () => (run?.phase === 'playing' ? scoreCards(run, selectedCards) : null),
-    [run, selectedCards]
+    () => (screen === 'run' && run?.phase === 'playing' ? scoreCards(run, selectedCards) : null),
+    [screen, run, selectedCards]
   );
 
   useEffect(() => {
@@ -250,6 +347,50 @@ export function App() {
     const next = run?.phase === 'shop' && run.encounters[run.encounterIndex + 1];
     if (next) preloadImage(next.art);
   }, [run]);
+
+  const phase = screen === 'run' && run ? run.phase : 'menu';
+  const enemy = run ? enemyOf(run) : null;
+  const rules = run ? rulesOf(run) : null;
+  const fight = run ? fightRulesOf(run) : null;
+  const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
+  const enemyHp = shownHp ?? run?.enemyHp ?? 0;
+
+  // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && target.matches('input, textarea, select')) return;
+
+      if (event.key === 'm' || event.key === 'M') {
+        handleToggleMute();
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
+
+      if (event.key === 'h' || event.key === 'H') {
+        sfx.uiClick();
+        setGuideTab('hands');
+        setGuideOpen(true);
+        return;
+      }
+      if ((event.key === 'v' || event.key === 'V') && inRun) {
+        sfx.uiClick();
+        setDeckOpen(true);
+        return;
+      }
+      if (event.key === 'Escape' && screen === 'run' && phase === 'shop') {
+        // ShopPanel handles Esc to dismiss an inspected offer; if none is active, open Pause.
+        if (!document.querySelector('.shop-detail')) {
+          event.preventDefault();
+          sfx.uiClick();
+          setPauseOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inRun, screen, phase]);
 
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
@@ -267,7 +408,6 @@ export function App() {
 
   const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
     if (!run || isBusy || applying !== null) return;
-    // Play from the hand as it is sorted on screen, so the cards land and score in that order.
     const play = playCards({ ...run, hand }, selectedIds);
     if (!play) return;
     const { cards, score, dealt, healed, isLethal } = play;
@@ -279,7 +419,6 @@ export function App() {
       settled = commit(shop);
     }
 
-    // Played cards stay in the hand row so Bookend Stacks can center them while unplayed cards flip & flank.
     setSelectedIds([]);
     sfx.cardBookendFold(Math.max(0, hand.length - cards.length), speedScale);
     setCasting({
@@ -306,8 +445,6 @@ export function App() {
     showScore({ power, mult });
     let delay = 380 + (cards.length - 1) * 45;
 
-    // Each scoring card pops in turn, then the Talismans still in hand. A card with an Echo Pin
-    // settles before it pops again.
     let previous: string | null = null;
     let stepIndex = 0;
     const cardById = new Map([...cards, ...hand].map((c) => [c.id, c]));
@@ -344,7 +481,6 @@ export function App() {
       delay += 310;
     }
 
-    // Each Curio that triggered flares in turn.
     let flareIndex = 0;
     for (const trigger of score.relicTriggers) {
       power += trigger.addPower ?? 0;
@@ -356,13 +492,12 @@ export function App() {
       after(delay, () => {
         sfx.curioFlare(idx);
         changeCasting(() => ({ active: null }));
-        setRelicFlare({ relic, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
+        setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
       });
       delay += 370;
     }
 
-    // The enemy's weakness or resistance.
     if (score.elementalMult !== 1) {
       after(delay, () => {
         setRelicFlare(null);
@@ -371,19 +506,22 @@ export function App() {
       delay += 320;
     }
 
-    // The cards strike, then leave, then the run catches up.
+    // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
+    after(delay, () => {
+      setRelicFlare(null);
+      changeCasting(() => ({ phase: 'strike', active: null, burstDamage: score.finalDamage }));
+      showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
+      setImpactDamage(dealt);
+      setImpactArmored(dealt < score.finalDamage);
+    });
+    delay += STRIKE_FLIGHT_MS;
     after(delay, () => {
       sfx.enemyHit({
         armored: dealt < score.finalDamage,
         weakness: score.elementalMult > 1,
         resisted: score.elementalMult < 1,
       });
-      setRelicFlare(null);
-      changeCasting(() => ({ phase: 'strike', active: null, burstDamage: score.finalDamage }));
-      showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
       setShownHp(Math.max(0, run.enemyHp - dealt));
-      setImpactDamage(dealt);
-      setImpactArmored(dealt < score.finalDamage);
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
@@ -396,7 +534,7 @@ export function App() {
         setHeal(healing);
       }
     });
-    after(delay + (isLethal ? 1500 : 860), () => {
+    after(delay + (isLethal ? 1150 : 860), () => {
       const impactLeft = isLethal ? null : dealt;
       const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
@@ -406,7 +544,6 @@ export function App() {
       else sfx.cardBookendUnfold(speedScale);
       setRun(settled);
       setBounty(payout);
-      // The damage number outlasts the sweep by a moment, and healing, which starts later, by longer.
       setImpactDamage(impactLeft);
       setImpactArmored(armoredLeft);
       setHeal(healing);
@@ -433,7 +570,6 @@ export function App() {
     });
   };
 
-  /** Take a reagent in hand, or put it back. Cards already chosen stay chosen if it can use them. */
   const handlePickReagent = (slot: number) => {
     if (!run || isBusy) return;
     if (applying === slot) return setApplying(null);
@@ -452,7 +588,6 @@ export function App() {
     sfx.reagentApply(kind);
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
     setReagentAct({
-      // Cards change where they lie and are sorted afterwards. Burned ones stay until they crumble.
       hand: hand.map((c) => changed.get(c.id) ?? c),
       fx: Object.fromEntries(selectedCards.map((c) => [
         c.id, { kind: kind === 'distil' && c.id !== selectedIds[0] ? 'source' : kind, before: c },
@@ -466,6 +601,12 @@ export function App() {
     });
   };
 
+  const handleMoveCurio = (id: string, to: number) => {
+    if (!run || isBusy) return;
+    const move = moveCurio(run, id, to);
+    if (move.run !== run) setRun(commit(move));
+  };
+
   const handleNextFight = () => {
     if (!run) return;
     settleTable();
@@ -474,7 +615,6 @@ export function App() {
     setRun(commit({ run: startFight(run), events: [] }));
   };
 
-  /** Shop moves settle at once: the shelves are their own feedback. */
   const shopMove = (move: Move, soundEffect?: 'coin' | 'page' | 'deal') => {
     if (move.run === run) return;
     if (soundEffect === 'coin') sfx.coin();
@@ -482,13 +622,6 @@ export function App() {
     else if (soundEffect === 'deal') sfx.cardDeal();
     setRun(commit(move));
   };
-
-  const phase = run?.phase ?? 'menu';
-  const enemy = run ? enemyOf(run) : null;
-  const rules = run ? rulesOf(run) : null;
-  const fight = run ? fightRulesOf(run) : null;
-  const inRun = phase === 'playing' || phase === 'shop';
-  const enemyHp = shownHp ?? run?.enemyHp ?? 0;
 
   const scoreDisplay: LiveScoreDisplay | null =
     animScore ??
@@ -505,34 +638,150 @@ export function App() {
         }
       : null);
 
+  // The first fight of a first run says the two things the table can't: how to begin, and what a
+  // discard is for. Each line leaves once the player has done it.
+  const hint = !run || !fight || profile.stats.runs > 1 || run.encounterIndex > 0 ? null
+    : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Choose up to five cards'
+    : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
+    : null;
+
+  const actFights = useMemo(() => {
+    if (!run || !enemy) return [];
+    return run.encounters
+      .map((enc, idx) => ({ enc, idx }))
+      .filter(({ enc }) => enc.act === enemy.act);
+  }, [run, enemy]);
+
+  const deckCount = (phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0;
+  const lodestoneElement = useMemo(() => {
+    if (run?.deck !== 'lodestone') return undefined;
+    // Every Lodestone deck is built around one element, so it is the most common one.
+    const count = (el: ElementType) => run.template.filter((c) => c.element === el).length;
+    return [...ELEMENT_LIST].sort((a, b) => count(b) - count(a))[0];
+  }, [run?.deck, run?.template]);
+  const deckSize = (phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0;
+
   return (
     <div
       className="game-viewport"
-      style={{ '--game-speed': speedScale } as React.CSSProperties}
+      style={{ '--game-speed': speedScale * (hurried ? HURRY : 1) } as React.CSSProperties}
     >
       <main className="felt-table is-proportional">
-        <Tooltip variant="compact" preferred="left" omitAriaDescription content="Options">
-          <button
-            type="button"
-            className="table-options-btn"
-            onClick={() => setOptionsOpen(true)}
-            aria-label="Options"
-          >
-            <Settings size={18} />
-          </button>
-        </Tooltip>
+        {/* Top-left Run Progress pill during an active run */}
+        {inRun && run && enemy && (
+          <Tooltip variant="compact" preferred="right" omitAriaDescription content="Run overview">
+            <button
+              type="button"
+              className="run-progress-pill"
+              onClick={() => setRunInfoOpen(true)}
+              aria-label={`Run overview: ${actName(enemy.act)}, ${DECK_BY_ID[run.deck].name}`}
+            >
+              <span className="run-progress-act">{actName(enemy.act)}</span>
+              <span className="run-progress-pips" aria-hidden="true">
+                {actFights.map(({ enc, idx }) => {
+                  const isPast =
+                    idx < run.encounterIndex ||
+                    (idx === run.encounterIndex && phase === 'shop');
+                  const isCurrent = idx === run.encounterIndex && phase === 'playing';
+                  return (
+                    <span
+                      key={idx}
+                      className={`run-pip ${enc.isBoss ? 'is-boss' : ''} ${isPast ? 'is-cleared' : isCurrent ? 'is-current' : ''}`}
+                    >
+                      {enc.isBoss && <Skull size={9} />}
+                    </span>
+                  );
+                })}
+              </span>
+              {phase === 'playing' && (
+                <span className="run-progress-gold" aria-label={`Gold: $${run.gold}`}>
+                  ${run.gold}
+                </span>
+              )}
+              {run.omen > 0 && (
+                <span className="run-progress-omen">Omen {ROMAN[run.omen]}</span>
+              )}
+            </button>
+          </Tooltip>
+        )}
 
-        {!run && (
+        {inRun && run && (
+          <>
+            <div className="table-utility-cluster" role="toolbar" aria-label="Table tools">
+              <Tooltip variant="compact" preferred="bottom" omitAriaDescription content="Poker hands (H)">
+                <button
+                  type="button"
+                  className="table-util-btn"
+                  onClick={() => {
+                    sfx.uiClick();
+                    setGuideTab('hands');
+                    setGuideOpen(true);
+                  }}
+                  aria-label="Poker hands"
+                >
+                  <BookOpen size={19} />
+                </button>
+              </Tooltip>
+              <Tooltip variant="compact" preferred="left" omitAriaDescription content="Pause (Esc)">
+                <button
+                  type="button"
+                  className="table-util-btn"
+                  data-pause
+                  onClick={() => {
+                    sfx.uiClick();
+                    setPauseOpen(true);
+                  }}
+                  aria-label="Pause"
+                >
+                  <Menu size={20} />
+                </button>
+              </Tooltip>
+            </div>
+            <DeckPile
+              deckId={run.deck}
+              element={lodestoneElement}
+              count={deckCount}
+              of={phase === 'shop' ? null : deckSize}
+              onOpen={() => {
+                sfx.uiClick();
+                setDeckOpen(true);
+              }}
+            />
+          </>
+        )}
+
+        {screen === 'title' && (
+          <MainMenu
+            profile={profile}
+            activeRun={run}
+            hasNewUnlocks={hasNewUnlocks}
+            onContinueRun={() => setScreen('run')}
+            onOpenNewRun={() => setScreen('setup')}
+            onStartDaily={handleBegin}
+            onOpenCabinet={() => {
+              setHasNewUnlocks(false);
+              setCabinetOpen(true);
+            }}
+            onOpenHowToPlay={() => {
+              setGuideTab('rules');
+              setGuideOpen(true);
+            }}
+            onOpenOptions={() => setOptionsOpen(true)}
+          />
+        )}
+
+        {screen === 'setup' && (
           <RunSetup
             profile={profile}
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
+            hasActiveRun={Boolean(run && (run.phase === 'playing' || run.phase === 'shop'))}
+            onBack={() => setScreen('title')}
             onBegin={handleBegin}
-            onOpenCabinet={() => setCabinetOpen(true)}
           />
         )}
 
-        {run?.phase === 'playing' && enemy && fight && (
+        {screen === 'run' && run?.phase === 'playing' && enemy && fight && (
           <PokerTable
             hand={hand}
             relics={run.relics}
@@ -568,6 +817,7 @@ export function App() {
             speedScale={speedScale}
             onClear={() => setSelectedIds([])}
             onToggleCard={handleToggleCard}
+            onMoveCurio={handleMoveCurio}
             onPlayHand={handlePlayHand}
             onDiscard={handleDiscard}
             onSetSortMode={setSortMode}
@@ -578,10 +828,13 @@ export function App() {
             onPickReagent={handlePickReagent}
             onCancelReagent={() => setApplying(null)}
             onApplyReagent={handleApplyReagent}
+            onOpenPause={() => setPauseOpen(true)}
+            onHurry={hurry}
+            hint={hint}
           />
         )}
 
-        {run?.phase === 'shop' && rules && (
+        {screen === 'run' && run?.phase === 'shop' && rules && (
           <ShopPanel
             gold={run.gold}
             relics={run.relics}
@@ -600,179 +853,128 @@ export function App() {
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'coin')}
             onBuySpecimen={() => shopMove(buySpecimen(run), 'coin')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
-            onOpenRelics={() => setRelicsOpen(true)}
+            onMoveCurio={handleMoveCurio}
+            onSellCurio={(id) => shopMove(sellCurio(run, id), 'coin')}
             onNextEncounter={handleNextFight}
           />
         )}
 
-        {run && enemy && (phase === 'victory' || phase === 'defeat') && (
-          <section className={`end-overlay ${phase === 'victory' ? 'is-victory' : 'is-defeat'}`}>
-            <img className="end-art" src={phase === 'victory' ? victoryArt : defeatArt} alt="" draggable={false} />
-            <h2 className="end-title">
-              {phase === 'victory' ? 'Victory' : run.endless ? `Fell in ${actName(enemy.act)}` : 'Defeated'}
-            </h2>
-            {phase === 'defeat' ? (
-              <div className="end-survivor">
-                <div className="end-survivor-card" aria-hidden="true">
-                  <img className="monster-full-art" src={enemy.art} alt="" />
-                  <div className="end-survivor-hp">
-                    <div className="hud-hp-fill" style={{ width: `${Math.max(2, (enemyHp / enemy.maxHp) * 100)}%` }} />
-                  </div>
-                </div>
-                <span className="end-stat-row">
-                  {actName(enemy.act)} · {enemy.name} held on with {Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100))}% vitality
-                </span>
-              </div>
-            ) : (
-              <div className="end-stat-row">
-                <span>{DECK_BY_ID[run.deck].name}</span>
-                <span>·</span>
-                {run.omen > 0 && <><span>Omen {ROMAN[run.omen]}</span><span>·</span></>}
-                <span>{run.relics.length} Curios</span>
-                <span>·</span>
-                <span>${run.gold}</span>
-              </div>
-            )}
-            {(run.seed || Boolean(run.runStats.bestDamage)) && (
-              <div className="end-seed-row">
-                {run.seed && (
-                  <button
-                    type="button"
-                    className="end-seed-copy"
-                    onClick={handleCopyEndSeed}
-                    aria-label={copiedEndSeed ? 'Seed copied' : `Copy seed ${run.seed}`}
-                  >
-                    <span>Seed {run.seed}</span>
-                    {copiedEndSeed ? <Check size={13} /> : <Copy size={13} />}
-                  </button>
-                )}
-                {Boolean(run.runStats.bestDamage) && (
-                  <>
-                    {run.seed && <span>·</span>}
-                    <span>Best hand {run.runStats.bestDamage}</span>
-                  </>
-                )}
-                <span>·</span>
-                <button
-                  type="button"
-                  className="end-seed-copy"
-                  onClick={handleCopySummary}
-                  aria-label={copiedSummary ? 'Result copied' : 'Copy run summary'}
-                >
-                  <span>{copiedSummary ? 'Result copied' : 'Copy result'}</span>
-                  {copiedSummary ? <Check size={13} /> : <Copy size={13} />}
-                </button>
-              </div>
-            )}
-            {run.unlocks.length > 0 && (
-              <div className="end-unlocks">
-                <span className="end-unlocks-label">Added to your cabinet</span>
-                <ul className="end-unlocks-list">
-                  {run.unlocks.map((u) => (
-                    <li key={`${u.kind}-${u.id}`} className={`end-unlock is-${u.kind}`}>{u.name}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="end-actions">
-              {phase === 'victory' && (
-                <button type="button" className="arcade-btn is-reroll" onClick={handleContinueEndless}>
-                  Continue ({actName(enemy.act + 1)}) <ArrowRight size={16} />
-                </button>
-              )}
-              {run.seed && (
-                <button type="button" className="arcade-btn is-reroll" onClick={handleReplaySeed}>
-                  <RotateCcw size={15} /> Replay Seed
-                </button>
-              )}
-              <button type="button" className="arcade-btn is-next" onClick={returnToMenu}>
-                New Run
-              </button>
-            </div>
-          </section>
+        {screen === 'run' && run && enemy && (phase === 'victory' || phase === 'defeat') && (
+          <EndScreen
+            run={run}
+            enemy={enemy}
+            enemyHp={enemyHp}
+            onMenu={handleAbandonRun}
+            onEndless={handleContinueEndless}
+            onReplay={handleReplaySeed}
+            onNewRun={returnToSetup}
+          />
         )}
       </main>
 
-      <GuideDialog
+      <GuideSheet
         open={guideOpen}
         onClose={() => {
           setGuideOpen(false);
-          if (returnToOptionsRef.current) {
-            returnToOptionsRef.current = false;
-            setOptionsOpen(true);
+          if (returnToPauseRef.current) {
+            returnToPauseRef.current = false;
+            setPauseOpen(true);
           }
         }}
+        initialTab={guideTab}
         pokerLevels={run?.pokerLevels ?? {}}
         multScale={inRun && rules ? rules.multScale : 1}
+        bitterResistance={rules?.bitterResistance ?? false}
       />
 
-      <OptionsDialog
+      {run && enemy && (
+        <PauseSheet
+          open={pauseOpen}
+          onClose={() => setPauseOpen(false)}
+          onOpenRunInfo={() => {
+            returnToPauseRef.current = true;
+            setRunInfoOpen(true);
+          }}
+          onOpenHowToPlay={() => {
+            returnToPauseRef.current = true;
+            setGuideTab('rules');
+            setGuideOpen(true);
+          }}
+          onOpenOptions={() => {
+            returnToPauseRef.current = true;
+            setOptionsOpen(true);
+          }}
+          onRestartRun={handleReplaySeed}
+          onSaveAndExit={handleSaveAndExit}
+          onAbandonRun={handleAbandonRun}
+        />
+      )}
+
+      {run && (
+        <RunInfoSheet
+          open={runInfoOpen}
+          onClose={() => {
+            setRunInfoOpen(false);
+            if (returnToPauseRef.current) {
+              returnToPauseRef.current = false;
+              setPauseOpen(true);
+            }
+          }}
+          deck={run.deck}
+          omen={run.omen}
+          encounters={run.encounters}
+          encounterIndex={run.encounterIndex}
+          phase={run.phase}
+          seed={run.seed}
+          dailyDate={run.dailyDate}
+        />
+      )}
+
+      <OptionsSheet
         open={optionsOpen}
-        onClose={() => setOptionsOpen(false)}
+        onClose={() => {
+          setOptionsOpen(false);
+          if (returnToPauseRef.current) {
+            returnToPauseRef.current = false;
+            setPauseOpen(true);
+          }
+        }}
         animSpeed={animSpeed}
         onAnimSpeedChange={setAnimSpeed}
         screenShake={screenShake}
         onScreenShakeChange={setScreenShake}
-        volume={volume}
-        onVolumeChange={setVolume}
-        ambience={ambience}
-        onAmbienceChange={setAmbience}
-        seed={inRun ? run?.seed : undefined}
-        deckCount={(phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0}
-        deckSize={(phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0}
-        wholeDeck={phase === 'shop'}
-        inRun={inRun}
-        onOpenHands={() => {
-          returnToOptionsRef.current = true;
-          setGuideOpen(true);
-        }}
-        onOpenDeck={() => {
-          returnToOptionsRef.current = true;
-          setDeckOpen(true);
-        }}
-        onEndRun={returnToMenu}
+        reducedMotion={reducedMotion}
+        onReducedMotionChange={setReducedMotion}
+        audio={audio}
+        onAudioChange={setAudio}
+        onRestoreDefaults={handleRestoreDefaults}
         profile={profile}
         onImportProfile={handleImportProfile}
+        onResetProfile={handleResetProfile}
       />
 
-      <DeckDialog
+      <DeckSheet
         open={deckOpen}
-        onClose={() => {
-          setDeckOpen(false);
-          if (returnToOptionsRef.current) {
-            returnToOptionsRef.current = false;
-            setOptionsOpen(true);
-          }
-        }}
-        deck={(phase === 'shop' ? run?.template : run?.drawPile) ?? []}
+        onClose={() => setDeckOpen(false)}
+        deck={run?.template ?? []}
+        drawPile={phase === 'shop' ? undefined : run?.drawPile}
         deckId={run?.deck}
-        whole={phase === 'shop'}
         hasKiln={run?.relics.some((r) => r.id === 'glaziers-kiln') ?? false}
       />
 
-      <RelicsDialog
-        open={relicsOpen}
-        onClose={() => setRelicsOpen(false)}
-        relics={run?.relics ?? []}
-        maxCurios={rules?.maxCurios ?? 0}
-        canSell={phase === 'shop'}
-        onSellRelic={(id) => run && shopMove(sellCurio(run, id), 'coin')}
-      />
-
-      {enemy && fight && <EnemyInspectDialog
+      {enemy && fight && <EnemyInspectSheet
         open={enemyInspectOpen}
         onClose={() => setEnemyInspectOpen(false)}
         enemy={enemy}
         currentHp={enemyHp}
-        plays={fight.plays}
-        discards={fight.discards}
         bitterResistance={rules?.bitterResistance ?? false}
       />}
 
-      <CabinetDialog
+      <CabinetSheet
         open={cabinetOpen}
         onClose={() => setCabinetOpen(false)}
         profile={profile}
+        onReplayRun={handleReplayFromCabinet}
       />
     </div>
   );

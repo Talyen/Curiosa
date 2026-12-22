@@ -1,10 +1,24 @@
-import { useRef, useState } from 'react';
-import { BookOpen, Check, Copy, Download, Layers, Upload, X } from 'lucide-react';
-import type { SoundVolume } from '../audio';
+import { version } from '../../package.json';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Check, Copy, Download, Maximize2, Minimize2, RotateCcw, Upload, Volume2, VolumeX, X,
+} from 'lucide-react';
+import { type AudioSettings, sfx } from '../audio';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
 import { useModalDialog } from './useModalDialog';
+import { handleTablistKeyDown } from './useTablist';
 
-export type AnimSpeed = 'normal' | 'fast';
+export type AnimSpeed = 'normal' | 'fast' | 'fastest';
+type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data' | 'about';
+
+const OPTIONS_TABS: readonly [OptionsTab, string][] = [
+  ['gameplay', 'Gameplay'],
+  ['audio', 'Audio'],
+  ['controls', 'Controls'],
+  ['data', 'Save'],
+  ['about', 'About'],
+];
+const TAB_IDS = OPTIONS_TABS.map(([id]) => id);
 
 interface OptionsDialogProps {
   open: boolean;
@@ -13,23 +27,37 @@ interface OptionsDialogProps {
   onAnimSpeedChange: (speed: AnimSpeed) => void;
   screenShake: boolean;
   onScreenShakeChange: (enabled: boolean) => void;
-  volume: SoundVolume;
-  onVolumeChange: (vol: SoundVolume) => void;
-  ambience: boolean;
-  onAmbienceChange: (enabled: boolean) => void;
-  seed?: string;
-  deckCount: number;
-  deckSize: number;
-  /** Between fights, show only the total deck size. */
-  wholeDeck?: boolean;
-  /** Deck and End Run only apply during a run. */
-  inRun: boolean;
-  onOpenHands: () => void;
-  onOpenDeck: () => void;
-  onEndRun: () => void;
+  reducedMotion: boolean;
+  onReducedMotionChange: (enabled: boolean) => void;
+  audio: AudioSettings;
+  onAudioChange: (next: AudioSettings) => void;
+  onRestoreDefaults: () => void;
   profile: Profile;
   onImportProfile: (profile: Profile) => void;
+  onResetProfile: () => void;
 }
+
+const CONTROLLER: { keys: string; label: string }[] = [
+  { keys: 'A', label: 'Select' },
+  { keys: 'B', label: 'Back, or clear the selection' },
+  { keys: 'X', label: 'Play the hand, or speed up scoring' },
+  { keys: 'Y', label: 'Discard selected cards' },
+  { keys: 'LB / RB', label: 'Sort by rank or suit' },
+  { keys: 'View', label: 'Open the deck' },
+  { keys: 'Menu', label: 'Pause' },
+];
+
+const SHORTCUTS: { keys: string; label: string }[] = [
+  { keys: 'Arrows', label: 'Move around the table' },
+  { keys: '1-8', label: 'Select or deselect cards in hand' },
+  { keys: 'Enter', label: 'Play the hand, or speed up scoring' },
+  { keys: 'D', label: 'Discard selected cards' },
+  { keys: 'S', label: 'Sort by rank or suit' },
+  { keys: 'V', label: 'Look through the deck' },
+  { keys: 'H', label: 'How to play' },
+  { keys: 'M', label: 'Mute or unmute' },
+  { keys: 'Esc', label: 'Clear the selection, go back or pause' },
+];
 
 export function OptionsDialog({
   open,
@@ -38,36 +66,47 @@ export function OptionsDialog({
   onAnimSpeedChange,
   screenShake,
   onScreenShakeChange,
-  volume,
-  onVolumeChange,
-  ambience,
-  onAmbienceChange,
-  seed,
-  deckCount,
-  deckSize,
-  wholeDeck = false,
-  inRun,
-  onOpenHands,
-  onOpenDeck,
-  onEndRun,
+  reducedMotion,
+  onReducedMotionChange,
+  audio,
+  onAudioChange,
+  onRestoreDefaults,
   profile,
   onImportProfile,
+  onResetProfile,
 }: OptionsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [confirmingEnd, setConfirmingEnd] = useState(false);
-  const [copiedSeed, setCopiedSeed] = useState(false);
+  const previewTimerRef = useRef<number>(0);
+  const [tab, setTab] = useState<OptionsTab>('gameplay');
+  const hasController = open && (navigator.getGamepads?.().some(Boolean) ?? false);
   const [copiedBackup, setCopiedBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backupInput, setBackupInput] = useState('');
   const [backupStatus, setBackupStatus] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [defaultsNotice, setDefaultsNotice] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
+  );
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.clearTimeout(previewTimerRef.current);
+    };
+  }, []);
+
   const resetTransient = () => {
-    setConfirmingEnd(false);
-    setCopiedSeed(false);
     setCopiedBackup(false);
     setRestoring(false);
     setBackupInput('');
     setBackupStatus('idle');
+    setConfirmReset(false);
+    setDefaultsNotice(false);
   };
+
   const dialogProps = useModalDialog(
     dialogRef,
     open,
@@ -79,9 +118,24 @@ export function OptionsDialog({
   );
 
   const handleCopyBackup = () => {
+    sfx.uiClick();
     navigator.clipboard?.writeText(exportProfileCode(profile)).catch(() => {});
     setCopiedBackup(true);
     window.setTimeout(() => setCopiedBackup(false), 1800);
+  };
+
+  const handleDownloadBackup = () => {
+    sfx.uiClick();
+    const code = exportProfileCode(profile);
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `curiosa-save-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleApplyBackup = () => {
@@ -90,6 +144,7 @@ export function OptionsDialog({
       setBackupStatus('err');
       return;
     }
+    sfx.uiClick();
     onImportProfile(parsed);
     setBackupInput('');
     setRestoring(false);
@@ -97,26 +152,32 @@ export function OptionsDialog({
     window.setTimeout(() => setBackupStatus('idle'), 2400);
   };
 
-  const handleCopySeed = () => {
-    if (!seed) return;
-    navigator.clipboard?.writeText(seed).catch(() => {});
-    setCopiedSeed(true);
-    window.setTimeout(() => setCopiedSeed(false), 1600);
+  const handleRestoreDefaults = () => {
+    sfx.uiClick();
+    onRestoreDefaults();
+    setDefaultsNotice(true);
+    window.setTimeout(() => setDefaultsNotice(false), 1800);
   };
 
-  const handleConfirmEndRun = () => {
-    setConfirmingEnd(false);
-    onEndRun();
-    onClose();
+  const handleSliderChange = (key: 'master' | 'sfx' | 'ambience', value: number) => {
+    onAudioChange({ ...audio, [key]: value });
+    if (key !== 'ambience') {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = window.setTimeout(() => sfx.sfxPreview(), 90);
+    }
   };
 
-  const switchTo = (openNext: () => void) => {
-    // Close this modal synchronously before the next dialog calls showModal(), so native focus
-    // restoration doesn't pull focus out of the newly opened dialog.
-    if (dialogRef.current?.open) dialogRef.current.close();
-    else onClose();
-    openNext();
+  const toggleFullscreen = () => {
+    if (!document.fullscreenEnabled) return;
+    sfx.uiClick();
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
   };
+
+  const canFullscreen = typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
 
   return (
     <dialog
@@ -137,229 +198,335 @@ export function OptionsDialog({
           </form>
         </div>
 
-        <div className="guide-body">
-          <div className={`option-quick-links ${inRun ? '' : 'is-single'}`}>
+        <div className="dialog-tabs" role="tablist" aria-label="Options sections">
+          {OPTIONS_TABS.map(([id, label]) => (
             <button
+              key={id}
+              id={`opt-tab-${id}`}
               type="button"
-              className="option-link-btn"
-              onClick={() => switchTo(onOpenHands)}
+              role="tab"
+              aria-selected={tab === id}
+              tabIndex={tab === id ? 0 : -1}
+              className={`dialog-tab ${tab === id ? 'is-active' : ''}`}
+              onClick={() => {
+                if (tab !== id) sfx.uiTab();
+                setTab(id);
+              }}
+              onKeyDown={(e) => handleTablistKeyDown(e, TAB_IDS, tab, setTab)}
             >
-              <BookOpen size={16} />
-              <span>Hand Rankings</span>
+              {label}
             </button>
-            {inRun && <button
-              type="button"
-              className="option-link-btn"
-              onClick={() => switchTo(onOpenDeck)}
-            >
-              <Layers size={16} />
-              <span>Deck ({wholeDeck ? deckCount : `${deckCount}/${deckSize}`})</span>
-            </button>}
-          </div>
+          ))}
+        </div>
 
-          <div className="option-row">
-            <span className="option-label">Game Speed</span>
-            <div className="option-segmented" role="group" aria-label="Game speed">
-              {(['normal', 'fast'] as AnimSpeed[]).map((spd) => (
-                <button
-                  key={spd}
-                  type="button"
-                  className={`opt-seg-btn ${animSpeed === spd ? 'is-active' : ''}`}
-                  aria-pressed={animSpeed === spd}
-                  onClick={() => onAnimSpeedChange(spd)}
-                >
-                  {spd === 'normal' ? '1×' : '2×'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="option-row">
-            <span className="option-label">Hit Shake</span>
-            <div className="option-segmented" role="group" aria-label="Hit shake">
-              <button
-                type="button"
-                className={`opt-seg-btn ${screenShake ? 'is-active' : ''}`}
-                aria-pressed={screenShake}
-                onClick={() => onScreenShakeChange(true)}
-              >
-                On
-              </button>
-              <button
-                type="button"
-                className={`opt-seg-btn ${!screenShake ? 'is-active' : ''}`}
-                aria-pressed={!screenShake}
-                onClick={() => onScreenShakeChange(false)}
-              >
-                Off
-              </button>
-            </div>
-          </div>
-
-          <div className="option-row">
-            <span className="option-label">Table Sound</span>
-            <div className="option-segmented" role="group" aria-label="Table sound volume">
-              {(
-                [
-                  ['off', 'Off'],
-                  ['low', 'Low'],
-                  ['med', 'Med'],
-                  ['high', 'High'],
-                ] as [SoundVolume, string][]
-              ).map(([level, label]) => (
-                <button
-                  key={level}
-                  type="button"
-                  className={`opt-seg-btn ${volume === level ? 'is-active' : ''}`}
-                  aria-pressed={volume === level}
-                  onClick={() => onVolumeChange(level)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {volume !== 'off' && (
-            <div className="option-row">
-              <span className="option-label">Ambience</span>
-              <div className="option-segmented" role="group" aria-label="Table ambience">
-                <button
-                  type="button"
-                  className={`opt-seg-btn ${ambience ? 'is-active' : ''}`}
-                  aria-pressed={ambience}
-                  onClick={() => onAmbienceChange(true)}
-                >
-                  On
-                </button>
-                <button
-                  type="button"
-                  className={`opt-seg-btn ${!ambience ? 'is-active' : ''}`}
-                  aria-pressed={!ambience}
-                  onClick={() => onAmbienceChange(false)}
-                >
-                  Off
-                </button>
+        <div className="guide-body options-tab-body" role="tabpanel" aria-labelledby={`opt-tab-${tab}`}>
+          {tab === 'gameplay' && (
+            <>
+              <div className="option-row">
+                <span className="option-label">Game Speed</span>
+                <div className="option-segmented" role="group" aria-label="Game speed">
+                  {(
+                    [
+                      ['normal', '1×'],
+                      ['fast', '2×'],
+                      ['fastest', '3×'],
+                    ] as [AnimSpeed, string][]
+                  ).map(([spd, label]) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      className={`opt-seg-btn ${animSpeed === spd ? 'is-active' : ''}`}
+                      aria-pressed={animSpeed === spd}
+                      onClick={() => {
+                        sfx.uiClick();
+                        onAnimSpeedChange(spd);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
 
-          {inRun && seed && (
-            <div className="option-row">
-              <span className="option-label">Run Seed</span>
-              <button
-                type="button"
-                className="opt-seg-btn option-seed-btn"
-                onClick={handleCopySeed}
-                aria-label={copiedSeed ? 'Seed copied' : `Copy seed ${seed}`}
-              >
-                <span className="option-seed-code">{seed}</span>
-                {copiedSeed ? <Check size={14} /> : <Copy size={14} />}
-              </button>
-            </div>
-          )}
-
-          <div className="option-row">
-            <span className="option-label">Cabinet Backup</span>
-            <div className="option-segmented" role="group" aria-label="Cabinet backup">
-              <button
-                type="button"
-                className="opt-seg-btn option-seed-btn"
-                onClick={handleCopyBackup}
-              >
-                {copiedBackup ? <Check size={14} /> : <Download size={14} />}
-                <span>{copiedBackup ? 'Copied' : 'Copy'}</span>
-              </button>
-              <button
-                type="button"
-                className={`opt-seg-btn option-seed-btn ${restoring ? 'is-active' : ''}`}
-                aria-expanded={restoring}
-                onClick={() => {
-                  setRestoring((v) => !v);
-                  setBackupStatus('idle');
-                }}
-              >
-                <Upload size={14} />
-                <span>Restore</span>
-              </button>
-            </div>
-          </div>
-          {backupStatus === 'ok' && (
-            <p className="option-backup-msg is-ok" role="status">Cabinet restored.</p>
-          )}
-          {restoring && (
-            <div className="option-backup-box">
-              <input
-                type="text"
-                className="option-backup-input"
-                value={backupInput}
-                onChange={(e) => {
-                  setBackupInput(e.target.value);
-                  if (backupStatus === 'err') setBackupStatus('idle');
-                }}
-                placeholder="Paste CURIOSA1:… code"
-                aria-label="Cabinet backup code"
-                spellCheck={false}
-                autoComplete="off"
-              />
-              {backupStatus === 'err' && (
-                <span className="option-backup-msg is-err" role="alert">That backup code isn’t valid.</span>
-              )}
-              <div className="confirm-end-actions">
-                <button
-                  type="button"
-                  className="opt-seg-btn is-active"
-                  disabled={!backupInput.trim()}
-                  onClick={handleApplyBackup}
-                >
-                  Apply
-                </button>
-                <button
-                  type="button"
-                  className="confirm-cancel-btn"
-                  onClick={() => {
-                    setRestoring(false);
-                    setBackupInput('');
-                    setBackupStatus('idle');
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-
-          {inRun && <div className="option-danger-zone">
-            {!confirmingEnd ? (
-              <button
-                type="button"
-                className="danger-outline-btn"
-                onClick={() => setConfirmingEnd(true)}
-              >
-                End Current Run
-              </button>
-            ) : (
-              <div className="confirm-end-box">
-                <span className="confirm-end-text">Abandon this run and return to the deck table?</span>
-                <div className="confirm-end-actions">
+              <div className="option-row">
+                <span className="option-label">Hit Shake</span>
+                <div className="option-segmented" role="group" aria-label="Hit shake">
                   <button
                     type="button"
-                    className="confirm-yes-btn"
-                    onClick={handleConfirmEndRun}
+                    className={`opt-seg-btn ${screenShake ? 'is-active' : ''}`}
+                    aria-pressed={screenShake}
+                    onClick={() => {
+                      sfx.uiClick();
+                      onScreenShakeChange(true);
+                    }}
                   >
-                    End Run
+                    On
                   </button>
                   <button
                     type="button"
-                    className="confirm-cancel-btn"
-                    onClick={() => setConfirmingEnd(false)}
+                    className={`opt-seg-btn ${!screenShake ? 'is-active' : ''}`}
+                    aria-pressed={!screenShake}
+                    onClick={() => {
+                      sfx.uiClick();
+                      onScreenShakeChange(false);
+                    }}
                   >
-                    Keep Playing
+                    Off
                   </button>
                 </div>
               </div>
-            )}
-          </div>}
+
+              <div className="option-row">
+                <span className="option-label">Reduced Motion</span>
+                <div className="option-segmented" role="group" aria-label="Reduced motion">
+                  <button
+                    type="button"
+                    className={`opt-seg-btn ${!reducedMotion ? 'is-active' : ''}`}
+                    aria-pressed={!reducedMotion}
+                    onClick={() => {
+                      sfx.uiClick();
+                      onReducedMotionChange(false);
+                    }}
+                  >
+                    System
+                  </button>
+                  <button
+                    type="button"
+                    className={`opt-seg-btn ${reducedMotion ? 'is-active' : ''}`}
+                    aria-pressed={reducedMotion}
+                    onClick={() => {
+                      sfx.uiClick();
+                      onReducedMotionChange(true);
+                    }}
+                  >
+                    On
+                  </button>
+                </div>
+              </div>
+
+              {canFullscreen && (
+                <div className="option-row">
+                  <span className="option-label">Display</span>
+                  <button
+                    type="button"
+                    className="opt-seg-btn option-seed-btn"
+                    onClick={toggleFullscreen}
+                  >
+                    {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                    <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="option-footer-row">
+                <span className="option-backup-msg is-ok" role="status">
+                  {defaultsNotice ? 'Defaults restored.' : ''}
+                </span>
+                <button
+                  type="button"
+                  className="opt-seg-btn option-seed-btn"
+                  onClick={handleRestoreDefaults}
+                >
+                  <RotateCcw size={13} /> Restore Defaults
+                </button>
+              </div>
+            </>
+          )}
+
+          {tab === 'audio' && (
+            <>
+              <div className="option-row">
+                <span className="option-label">Sound</span>
+                <button
+                  type="button"
+                  className={`opt-seg-btn option-seed-btn ${!audio.muted ? 'is-active' : ''}`}
+                  aria-pressed={!audio.muted}
+                  onClick={() => {
+                    const nextMuted = !audio.muted;
+                    onAudioChange({ ...audio, muted: nextMuted });
+                    if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
+                  }}
+                >
+                  {audio.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                  <span>{audio.muted ? 'Muted' : 'On'}</span>
+                </button>
+              </div>
+
+              {(
+                [
+                  ['master', 'Master Volume'],
+                  ['sfx', 'Sound Effects'],
+                  ['ambience', 'Table Ambience'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className={`option-slider-row ${audio.muted ? 'is-muted' : ''}`}>
+                  <span className="option-slider-head">
+                    <span className="option-label">{label}</span>
+                    <span className="option-slider-val">{audio[key]}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={audio[key]}
+                    aria-valuetext={`${audio[key]}%`}
+                    disabled={audio.muted}
+                    className="option-range"
+                    style={{ '--control-value': audio[key] } as React.CSSProperties}
+                    onChange={(e) => handleSliderChange(key, Number(e.target.value))}
+                  />
+                </label>
+              ))}
+            </>
+          )}
+
+          {tab === 'controls' && (
+            <dl className="shortcuts-list">
+              {(hasController ? CONTROLLER : SHORTCUTS).map((s) => (
+                <div key={s.keys} className="shortcut-row">
+                  <dt><kbd className="shortcut-kbd">{s.keys}</kbd></dt>
+                  <dd>{s.label}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {tab === 'data' && (
+            <>
+              <div className="option-row">
+                <span className="option-label">Cabinet Backup</span>
+                <div className="option-segmented" role="group" aria-label="Cabinet backup">
+                  <button
+                    type="button"
+                    className="opt-seg-btn option-seed-btn"
+                    onClick={handleCopyBackup}
+                  >
+                    {copiedBackup ? <Check size={14} /> : <Copy size={14} />}
+                    <span>{copiedBackup ? 'Copied' : 'Copy'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="opt-seg-btn option-seed-btn"
+                    onClick={handleDownloadBackup}
+                  >
+                    <Download size={14} />
+                    <span>File</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`opt-seg-btn option-seed-btn ${restoring ? 'is-active' : ''}`}
+                    aria-expanded={restoring}
+                    onClick={() => {
+                      sfx.uiClick();
+                      setRestoring((v) => !v);
+                      setBackupStatus('idle');
+                    }}
+                  >
+                    <Upload size={14} />
+                    <span>Restore</span>
+                  </button>
+                </div>
+              </div>
+              {backupStatus === 'ok' && (
+                <p className="option-backup-msg is-ok" role="status">Cabinet restored.</p>
+              )}
+              {restoring && (
+                <div className="option-backup-box">
+                  <input
+                    type="text"
+                    className="option-backup-input"
+                    value={backupInput}
+                    onChange={(e) => {
+                      setBackupInput(e.target.value);
+                      if (backupStatus === 'err') setBackupStatus('idle');
+                    }}
+                    placeholder="Paste CURIOSA1:... code"
+                    aria-label="Cabinet backup code"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  {backupStatus === 'err' && (
+                    <span className="option-backup-msg is-err" role="alert">That backup code isn’t valid.</span>
+                  )}
+                  <div className="confirm-end-actions">
+                    <button
+                      type="button"
+                      className="opt-seg-btn is-active"
+                      disabled={!backupInput.trim()}
+                      onClick={handleApplyBackup}
+                    >
+                      Apply
+                    </button>
+                    <button
+                      type="button"
+                      className="confirm-cancel-btn"
+                      onClick={() => {
+                        sfx.uiClick();
+                        setRestoring(false);
+                        setBackupInput('');
+                        setBackupStatus('idle');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="option-danger-zone">
+                {!confirmReset ? (
+                  <button
+                    type="button"
+                    className="danger-outline-btn"
+                    onClick={() => {
+                      sfx.uiClick();
+                      setConfirmReset(true);
+                    }}
+                  >
+                    <RotateCcw size={15} /> Reset All Progress
+                  </button>
+                ) : (
+                  <div className="confirm-end-box">
+                    <span className="confirm-end-text">
+                      Erase all unlocked decks, Curios, stats, and any active run?
+                    </span>
+                    <div className="confirm-end-actions">
+                      <button
+                        type="button"
+                        className="confirm-yes-btn"
+                        onClick={() => {
+                          setConfirmReset(false);
+                          onResetProfile();
+                          onClose();
+                        }}
+                      >
+                        Erase Save
+                      </button>
+                      <button
+                        type="button"
+                        className="confirm-cancel-btn"
+                        onClick={() => {
+                          sfx.uiClick();
+                          setConfirmReset(false);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {tab === 'about' && (
+            <div className="option-about">
+              <p className="option-about-title">Curiosa</p>
+              <p className="option-about-copy">A poker deckbuilder. Version {version}.</p>
+              <p className="option-about-copy">Runs and unlocks are saved in this browser. Keep a copy from the Save tab.</p>
+            </div>
+          )}
         </div>
       </div>
     </dialog>

@@ -18,10 +18,10 @@
     padding: 0.75rem var(--mobile-gutter) calc(var(--touch-target) + 1rem);
   }
   .setup-detail { min-height: 3.6rem }
-  .omen-rule { min-height: 3.8rem }
 }
 
 .setup-header {
+  margin-bottom: 0.6rem;
   display: grid;
   justify-items: center;
   gap: 0.3rem;
@@ -30,27 +30,17 @@
 /* Role: moment */
 .setup-title {
   margin: 0;
-  font: var(--weight-heavy) var(--shop-title)/1.05 var(--font-display);
+  font: var(--weight-moment) var(--moment-size)/1 var(--font-display);
   letter-spacing: var(--tracking-display);
   color: var(--ivory);
   text-shadow: 0 2px 6px var(--hud-inset);
-}
-
-/* Role: label */
-.setup-prompt {
-  margin: 0;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
 }
 
 .deck-rack {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(0.45rem, 1.8cqi, 1rem);
-  width: min(100%, 740px);
+  width: min(100%, 46.25rem);
 }
 
 @container (max-width: 560px) {
@@ -150,7 +140,7 @@
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  width: min(100%, 460px);
+  width: min(100%, 28.75rem);
   min-height: 4.6rem;
   text-align: center;
 }
@@ -191,7 +181,7 @@
   display: grid;
   justify-items: center;
   gap: 0.55rem;
-  width: min(100%, 460px);
+  width: min(100%, 28.75rem);
   text-align: center;
 }
 .omen-art {
@@ -201,15 +191,16 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--shop-shadow);
 }
-.omen-rule {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: var(--text-sm);
-  min-height: 5rem;
-}
-.omen-rule:has(.omen-art) { text-align: left; text-wrap: pretty }
+/* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
+.omen-row { display: flex; gap: 0.6rem }
+.omen-choice { padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform 170ms var(--ease-out) }
+.omen-choice .omen-art { display: block; width: 3.1rem; opacity: 0.38; transition: opacity 170ms var(--ease-out) }
+.omen-choice:hover .omen-art { opacity: 0.7 }
+.omen-choice[aria-pressed=true] { transform: translateY(-5px) }
+.omen-choice[aria-pressed=true] .omen-art { opacity: 1; box-shadow: 0 0 0 1.5px var(--ember), var(--shop-shadow) }
+.omen-rule { min-height: 2.9em }
 .omen-name {
+  margin-right: 0.35rem;
   font-family: var(--font-display);
   font-style: italic;
   font-weight: var(--weight-medium);
@@ -223,7 +214,7 @@
 }
 
 /* The cabinet: shelves of everything found so far. */
-dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(88dvh, 760px) }
+dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 
 .cabinet-shelf { display: grid; gap: 0.6rem }
 
@@ -410,11 +401,6 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   gap: 0.3rem;
   min-height: 2rem;
 }
-.setup-seed-sep {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  opacity: 0.6;
-}
 .setup-seed-toggle {
   display: inline-flex;
   align-items: center;
@@ -561,3 +547,335 @@ dialog.cabinet-dialog { width: min(640px, calc(100vw - 2rem)); max-height: min(8
   cursor: pointer;
 }
 .cabinet-history-seed:hover { color: var(--text-light) }
+
+/* Mastery seal on completed decks in Run Setup */
+.deck-seal {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--felt-deep-rgb) / 0.88);
+  border: 1px solid rgb(var(--parchment-rgb) / 0.45);
+  color: var(--ivory);
+  font-family: var(--font-num);
+  font-size: 0.65rem;
+  font-weight: var(--weight-bold);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+.deck-seal.is-omen {
+  background: linear-gradient(180deg, var(--cta-top), var(--cta));
+  border-color: var(--cta-edge);
+  color: var(--cta-ink);
+}
+
+.setup-detail-head {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.setup-confirm-box {
+  width: min(100%, 400px);
+}
+
+/* =========================================================
+   Shared Dialog Tabs & Compendium Controls
+   ========================================================= */
+@property --tab-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tab-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.dialog-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.4rem 1.2rem 0;
+  border-bottom: 1px solid var(--border-hud);
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 2rem;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.dialog-tabs::-webkit-scrollbar { display: none }
+
+@supports (animation-timeline: scroll(self inline)) {
+  .dialog-tabs {
+    --tab-fade-size: 2.25rem;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--tab-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--tab-fade-end) 100% no-repeat no-clip;
+    animation: tab-fade-start linear both, tab-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--tab-fade-size), calc(100% - var(--tab-fade-size)) 100%;
+  }
+}
+
+@keyframes tab-fade-start {
+  to { --tab-fade-start: var(--tab-fade-size); }
+}
+@keyframes tab-fade-end {
+  from { --tab-fade-end: var(--tab-fade-size); }
+}
+
+/* Role: action */
+.dialog-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.54rem 0.78rem;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  transition: color 140ms var(--ease-out);
+}
+.dialog-tab:hover { color: var(--text-light) }
+.dialog-tab[aria-selected="true"],
+.dialog-tab.is-active {
+  color: var(--ivory);
+}
+.dialog-tab[aria-selected="true"]::after,
+.dialog-tab.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--gold);
+}
+/* Role: number */
+.dialog-tab-count {
+  font-family: var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+}
+.dialog-tab[aria-selected="true"] .dialog-tab-count,
+.dialog-tab.is-active .dialog-tab-count { color: var(--gold-pale) }
+
+.cabinet-tabs {
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+  padding-inline: 1rem;
+}
+.cabinet-tabs .dialog-tab {
+  padding: 0.5rem 0.68rem;
+  font-size: var(--text-xs);
+}
+
+.cabinet-header-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+/* Role: text */
+.cabinet-completion-pill {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+.cabinet-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cabinet-history-seed.is-replay {
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--border-hud);
+  background: var(--hud-panel);
+  color: var(--text-light);
+}
+.cabinet-history-seed.is-replay:hover {
+  border-color: rgb(var(--gold-rgb) / 0.55);
+  color: var(--gold-pale);
+}
+
+.cabinet-glossary {
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.cabinet-glossary-row {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--hud-inset);
+}
+.cabinet-glossary-row dd { margin: 0 }
+
+/* =========================================================
+   Title screen: the hand is dealt, and the menu is set in type beside it
+   ========================================================= */
+.title-screen {
+  --title-card: min(23vw, 38dvh, 24rem);
+  position: relative;
+  flex: 1;
+  display: grid;
+  align-items: center;
+  padding-inline: clamp(1rem, 7vw, 7.5rem);
+}
+.title-column {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: clamp(1.25rem, 5dvh, 3rem);
+}
+
+/* Role: moment. The one place the name is set this large. */
+.title-wordmark {
+  margin: 0 0 0 -0.045em;
+  font: var(--weight-moment) clamp(3.25rem, min(12vw, 21dvh), 12rem)/0.86 var(--font-display);
+  letter-spacing: -0.045em;
+  color: var(--ivory);
+}
+
+/* Cards are held from below the table's edge, like a hand. */
+.title-hand {
+  position: absolute;
+  right: clamp(8rem, 21vw, 21rem);
+  bottom: calc(var(--title-card) * -0.12);
+  width: var(--title-card);
+  aspect-ratio: 3 / 4;
+}
+.title-card-seat {
+  position: absolute;
+  inset: 0;
+  rotate: calc(var(--i) * 13deg);
+  transform-origin: 50% 155%;
+  animation: titleDeal 760ms var(--ease-out) calc((var(--i) + 2) * 70ms + 80ms) backwards;
+}
+@keyframes titleDeal {
+  from { translate: 0 70dvh; rotate: 0deg }
+}
+.felt-table.is-proportional .title-hand .title-card {
+  --card-radius: 18px;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  transition: transform 420ms var(--ease-out);
+}
+@media (hover: hover) {
+  .title-card-seat:hover .title-card { transform: translateY(-9%) }
+}
+
+/* =========================================================
+   Menu lines, shared by the title screen and Pause
+   ========================================================= */
+.menu-list {
+  display: grid;
+  justify-items: start;
+}
+/* Role: name. A menu is read, so its lines are type and not boxes. */
+.menu-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  min-height: var(--touch-target);
+  padding: 0.3rem 0;
+  border: none;
+  background: none;
+  color: rgb(var(--text-light-rgb) / 0.78);
+  text-align: left;
+}
+.menu-item-name {
+  font: var(--weight-medium) var(--menu-size, var(--text-xl))/1.15 var(--font-display);
+  letter-spacing: var(--tracking-display);
+  transition: transform 220ms var(--ease-out), color 140ms var(--ease-out);
+}
+.menu-item.is-lead .menu-item-name { color: var(--gold-bright) }
+/* Role: text */
+.menu-item-note {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+  transition: transform 220ms var(--ease-out);
+}
+.menu-item-fresh {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+  background: var(--gold);
+}
+@media (hover: hover) {
+  .menu-item:hover .menu-item-name { color: var(--ivory); transform: translateX(0.5rem) }
+  .menu-item:hover .menu-item-note { transform: translateX(0.5rem) }
+  .menu-item.is-lead:hover .menu-item-name { color: var(--gold-pale) }
+}
+.menu-item:active .menu-item-name { transform: translateX(0.25rem); transition-duration: 60ms }
+
+.menu-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  min-height: var(--touch-target);
+  animation: tipFadeIn 160ms var(--ease-out);
+}
+.menu-confirm-text { font-size: var(--text-base); color: var(--text-light) }
+.menu-confirm-actions { display: inline-flex; gap: 0.4rem }
+/* Role: action */
+.menu-confirm-yes, .menu-confirm-no {
+  min-height: var(--touch-target);
+  padding: 0 0.5rem;
+  border: none;
+  background: none;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.menu-confirm-yes { color: var(--gold-bright) }
+.menu-confirm-yes.is-danger { color: var(--mult-text) }
+.menu-confirm-no { color: var(--text-muted) }
+.menu-confirm-yes:hover, .menu-confirm-no:hover { color: var(--ivory) }
+
+@media (max-width: 760px) {
+  .title-screen {
+    --title-card: min(35vw, 21dvh, 190px);
+    grid-template-rows: 1fr auto;
+    padding-inline: 1rem;
+    padding-block: 0 1rem;
+  }
+  .title-hand {
+    position: relative;
+    inset: auto;
+    place-self: end center;
+    margin-bottom: 1.5rem;
+  }
+  .title-card-seat { rotate: calc(var(--i) * 11deg); transform-origin: 50% 190% }
+  .felt-table.is-proportional .title-hand .title-card { --card-radius: 11px }
+  .title-column { gap: 1rem }
+  .title-wordmark { font-size: clamp(3.75rem, 21vw, 6rem) }
+}
+@media (max-height: 640px) {
+  .menu-list { --menu-size: var(--text-lg) }
+}
+@media (min-width: 761px) and (max-height: 480px) {
+  .menu-item { min-height: 0 }
+  .title-column { gap: 0.75rem }
+}

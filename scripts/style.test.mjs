@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import test from 'node:test';
+import { scanDir } from './style-audit.mjs';
+
+test('src/ contains no banned punctuation (middle dots, em dashes, inline bullets)', () => {
+  const violations = scanDir(path.resolve('src'));
+  assert.equal(
+    violations.length,
+    0,
+    `Found banned punctuation:\n${violations.map((v) => `  ${v.file}:${v.line} [${v.rule}] ${v.text}`).join('\n')}`
+  );
+});

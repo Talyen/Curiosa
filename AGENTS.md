@@ -2,7 +2,7 @@
 
 Read [the interaction design guide](Docs/InteractionDesign.md) before changing the game loop, player-facing UI or feedback. Keep the table sparse. Favor direct manipulation and feedback through game objects. Reveal intended detail progressively and preserve uncertainty where the player should make a judgment. Read [the run structure design](Docs/RunStructure.md) before changing runs, decks, difficulty or unlocks, and keep unlocks free of raw power.
 
-Style with the tokens at the top of `src/index.css`, not literal values. Give new text a type role (moment, number, name, action, label or text) as described there instead of choosing a weight per element, and keep names in mixed case.
+Style with the tokens at the top of `src/index.css`, not literal values. Give new text a type role (moment, number, name, action, label or text) as described there instead of choosing a weight per element, and keep names in mixed case. Never use middle dots, inline bullets, em dashes, pipe-separated text strings, raw Unicode symbol/emoji hacks, `<Sparkles>` chrome icons, or generic AI marketing copy anywhere in `src/` (enforced by `npm run audit:style`, `npm test`, and `npm run build`); separate metadata with real layout spacing, subtle CSS dividers, or natural phrasing instead.
 
 For visible changes, play the affected interaction at normal size. Check what the player can tell before acting and what visibly changes afterward. Compare supplied sketches or screenshots directly, preserving unmarked details on targeted revisions. For motion, watch the transition through to the next playable state.
 

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Backpack, Coins, RefreshCw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { prefersReducedMotion } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
-import type { Bounty, TomeOffer } from '../game/run';
+import { type Bounty, sellValue, type TomeOffer } from '../game/run';
 import type { Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
+import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
@@ -39,7 +40,8 @@ interface ShopPanelProps {
   onBuyReagent: (offerId: string) => void;
   onBuySpecimen: () => void;
   onRerollShop: () => void;
-  onOpenRelics: () => void;
+  onMoveCurio: (id: string, to: number) => void;
+  onSellCurio: (id: string) => void;
   onNextEncounter: () => void;
 }
 
@@ -61,7 +63,8 @@ export function ShopPanel({
   onBuyReagent,
   onBuySpecimen,
   onRerollShop,
-  onOpenRelics,
+  onMoveCurio,
+  onSellCurio,
   onNextEncounter,
 }: ShopPanelProps) {
   const slotsFull = relics.length >= maxCurios;
@@ -104,6 +107,7 @@ export function ShopPanel({
   const jar = apothecary.find(item => item.id === selected && !item.purchased);
   // A carried reagent can be looked at here, but it needs a hand of cards to be used.
   const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
+  const owned = selected?.startsWith('owned-') ? relics.find((r) => r.id === selected.slice(6)) : undefined;
   const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
   const offer = relic ?? tome ?? jar ?? prepared;
   const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
@@ -145,15 +149,16 @@ export function ShopPanel({
         if (!(event.target as Element).closest('button, .shop-detail')) setSelected(null);
       }}>
       <div className="shop-carried">
-        {relics.length > 0 && (
-          <button type="button" className="relic-bag-btn" onClick={onOpenRelics}>
-            <Backpack size={16} /> Curios <span className="bag-count-pip">{relics.length}</span>
-          </button>
-        )}
+        <CurioShelf
+          relics={relics}
+          selectedId={owned?.id}
+          onMove={onMoveCurio}
+          onSelect={(id, button) => inspect(`owned-${id}`, button)}
+        />
         <Satchel
           reagents={satchel}
           active={carried ? Number(selected!.slice(8)) : null}
-          preferredPlacement="bottom"
+          preferredPlacement="top"
           onPick={(slot) => {
             setSelected(selected === `satchel-${slot}` ? null : `satchel-${slot}`);
             setLedgerVisible(false);
@@ -163,12 +168,16 @@ export function ShopPanel({
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">Curio Shop</h1>
         <div className="shop-gold" aria-label={`Gold balance: $${gold}`}>
-          <Coins size={20} /> ${shownGold}
+          ${shownGold}
         </div>
         {bounty && (
-          <div className={`shop-bounty ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
-            +${bounty.reward} bounty
-            {bounty.unusedPlays > 0 && ` · +$${bounty.unusedPlays} for ${bounty.unusedPlays === 1 ? 'an unused play' : `${bounty.unusedPlays} unused plays`}`}
+          <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
+            <span>+${bounty.reward} bounty</span>
+            {bounty.unusedPlays > 0 && (
+              <span>
+                +${bounty.unusedPlays} for {bounty.unusedPlays === 1 ? 'an unused play' : `${bounty.unusedPlays} unused plays`}
+              </span>
+            )}
           </div>
         )}
       </header>
@@ -230,7 +239,7 @@ export function ShopPanel({
                   aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
                   disabled={item.purchased} aria-pressed={selected === item.id}
                   onClick={event => inspect(item.id, event.currentTarget)}>
-                  {cover && <img className="tome-cover" src={cover} alt="" draggable={false} />}
+                  {cover && <img className="tome-cover" src={cover} alt="" decoding="sync" draggable={false} />}
                   <span className="tome-label">Tome of</span>
                   <span className="offer-title">{name}</span>
                   <span className="offer-price">{item.purchased ? 'Studied' : `$${item.cost}`}</span>
@@ -303,6 +312,7 @@ export function ShopPanel({
           {stripEffectMarkup(
             carried
               ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`
+              : owned ? `${owned.name}, ${owned.rarity}. ${owned.description}`
               : relic ? `${relic.name}, ${relic.rarity}. ${relic.description}`
               : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule}`
               : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`
@@ -317,6 +327,22 @@ export function ShopPanel({
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => setSelected(null)}>
                 <X size={18} />
               </button>
+            </div>
+          </div>
+        ) : owned ? (
+          <div className="shop-detail" key={selected}>
+            <div>
+              <strong className="shop-detail-name">{owned.name}</strong>
+              <span className={`rarity-pill rarity-${owned.rarity}`}>{owned.rarity}</span>
+              <RichEffectText text={owned.description} />
+            </div>
+            <div className="shop-actions">
+              <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
+                onSellCurio(owned.id);
+                setSelected(null);
+              }}>Sell ${sellValue(owned)}</button>
+              <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
+                onClick={() => { setSelected(null); selectedButton.current?.focus(); }}><X size={18} /></button>
             </div>
           </div>
         ) : offer ? (
@@ -341,10 +367,10 @@ export function ShopPanel({
           <div className="shop-actions">
             <button type="button" className="arcade-btn is-reroll"
               disabled={gold < rerollCost} onClick={onRerollShop}>
-              <RefreshCw size={16} /> Reroll ${rerollCost}
+              Reroll ${rerollCost}
             </button>
             <button type="button" className="arcade-btn is-next" onClick={onNextEncounter}>
-              {nextIsBoss ? 'Face the Boss' : 'Continue'} <ArrowRight size={16} />
+              {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
             </button>
           </div>
         )}

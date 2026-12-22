@@ -8,7 +8,7 @@ const portraits = import.meta.glob<string>('../assets/reagents/*.webp', {
 
 export function ReagentArt({ id }: { id: ReagentId }) {
   const portrait = portraits[`../assets/reagents/${id}.webp`];
-  if (portrait) return <img className="reagent-art" src={portrait} alt="" draggable={false} />;
+  if (portrait) return <img className="reagent-art" src={portrait} alt="" decoding="sync" draggable={false} />;
 
   // Keep new reagents usable while their portraits are in production.
   const { form, color } = REAGENTS[id];

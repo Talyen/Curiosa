@@ -13,6 +13,10 @@ npm run dev
 
 Then open http://localhost:5173. `npm run build` type-checks and makes a production build in `dist/`.
 
+## Controls
+
+Everything works by mouse or touch. Options lists the keyboard shortcuts, and the controller layout once a controller is connected. Arrow keys and controllers move focus between whatever is on the table, so new buttons need no extra wiring (`src/input.ts`). Tapping the table, or pressing Enter, hurries a hand that is scoring.
+
 ## Check it
 
 ```bash
@@ -42,6 +46,7 @@ The color audit checks the token pairs in `src/index.css` for contrast and color
 - `src/game/`: rules, data, the enemy roster and the poker engine
 - `src/components/`: the table, shop and dialogs
 - `src/assets/`: card, Curio and enemy illustrations
+- `src/input.ts`: arrow-key and controller input
 - `src/index.css`: styles, with the design tokens and type roles at the top
 - `src/game/run.ts`: a run and every move in it, shared by the app and the balance bot
 - `scripts/`: the tests, the balance report and the color audit
