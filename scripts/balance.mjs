@@ -5,6 +5,7 @@
 //   npm run balance -- --decks=iron --omens=0,3
 //   npm run balance -- --tension         how close each of the nine fights came
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
+//   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
 //
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
 // It plays the highest-damage hand, discards when a weak hand won't win in time, buys
@@ -19,7 +20,7 @@ import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
   applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
-  rerollShop, rulesOf, scoreCards, startFight, startRun, studyTome,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
@@ -29,7 +30,8 @@ const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DE
 const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
 
 const APOTHECARY = args.reagents !== 'off';
-const ORDERED = 'ordered' in args;
+const CAREFUL = 'careful' in args;
+const ORDERED = CAREFUL || 'ordered' in args;
 const ENDLESS_CAP = Number(args.endless ?? 0);
 
 const RARITY = { common: 0, uncommon: 1, rare: 2 };
@@ -100,7 +102,7 @@ function useReagents(run) {
 }
 
 /** Plays until the fight is won or the run is over. `note` records each move's progress. */
-function playFight(run, played, note) {
+function playFight(run, played, note, hits) {
   while (run.phase === 'playing' && run.enemyHp > 0) {
     run = useReagents(run);
     let best = bestPlay(run);
@@ -115,6 +117,7 @@ function playFight(run, played, note) {
       best = bestPlay(run);
     }
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;
+    hits.push(best.score.finalDamage / enemyOf(run).maxHp);
     run = note(playCards(run, idsOf(best.cards)));
   }
   return run;
@@ -131,7 +134,45 @@ const NEEDS = {
   'velvet-cord': (deck) => deck.some((c) => c.treatment === 'talisman'),
 };
 
+/** Eight-card hands from the player's own deck, to judge a Curio on. */
+const sampleHands = (run, n = 5) => Array.from({ length: n }, () => {
+  const deck = [...run.template];
+  return Array.from({ length: 8 }, (_, i) => {
+    const [card] = deck.splice(Math.floor(Math.random() * deck.length), 1);
+    return { ...card, id: `sample-${i}` };
+  });
+});
+
+/** What these Curios would deal over the sample hands, with a fight's discards partly spent. */
+function worth(run, relics, hands) {
+  // The next opponent is hidden, so the last one stands in for it.
+  const at = orderCurios({ ...run, relics });
+  return hands.reduce((sum, hand, i) => sum + Math.log(bestPlay({ ...at, hand, discardsLeft: i % 3, turnsLeft: 4 - (i % 4) }).score.finalDamage), 0);
+}
+
+/** Buys, or trades a carried Curio for, whatever adds most to the sample hands. */
+function buyCuriosCarefully(run) {
+  for (;;) {
+    const hands = sampleHands(run);
+    const now = worth(run, run.relics, hands);
+    const full = run.relics.length >= rulesOf(run).maxCurios;
+    let best = null;
+    for (const offer of run.shopRelics) {
+      if (!offer) continue;
+      for (const out of full ? run.relics : [null]) {
+        if (run.gold + (out ? sellValue(out) : 0) < offer.cost) continue;
+        const gain = worth(run, [...run.relics.filter((r) => r !== out), offer], hands) - now;
+        if (gain > (full ? 0.6 : 0.2) && gain > (best?.gain ?? 0)) best = { offer, out, gain };
+      }
+    }
+    if (!best) return orderCurios(run);
+    if (best.out) run = sellCurio(run, best.out.id).run;
+    run = buyCurio(run, best.offer.id).run;
+  }
+}
+
 function buyCurios(run) {
+  if (CAREFUL) return buyCuriosCarefully(run);
   const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template) ?? true))
     .sort((a, b) => RARITY[b.rarity] - RARITY[a.rarity] || b.cost - a.cost);
   for (const r of offers) run = buyCurio(run, r.id).run;
@@ -170,8 +211,9 @@ function playRun({ deck, omen, start }) {
   const fights = [];
   let run = startRun({ deck, omen, curios: profile.curios, traits: profile.mechanics.includes('traits') });
   for (;;) {
-    run = playFight(run, played, note);
-    fights.push({ lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
+    const hits = [];
+    run = playFight(run, played, note, hits);
+    fights.push({ best: Math.max(...hits), lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
@@ -206,13 +248,14 @@ function report(label, setup) {
   const ends = new Array(10).fill(0);
   const traits = {};
   let closeness = 0;
-  const tension = SLOTS.map(() => ({ faced: 0, lost: 0, last: 0, first: 0 }));
+  const tension = SLOTS.map(() => ({ faced: 0, lost: 0, last: 0, first: 0, best: [] }));
   for (let i = 0; i < RUNS; i++) {
     const r = playRun(setup);
     ends[r.cleared]++;
     r.fights.slice(0, 9).forEach((f, slot) => {
       const t = tension[slot];
       t.faced++;
+      t.best.push(f.best);
       if (f.lost) t.lost++;
       else if (f.playsLeft === 0) t.last++;
       else if (f.playsUsed === 1) t.first++;
@@ -232,8 +275,10 @@ function report(label, setup) {
   if ('tension' in args) {
     for (const [i, t] of tension.entries()) {
       if (!t.faced) continue;
+      t.best.sort((a, b) => a - b);
+      const reach = (p) => `${t.best[Math.floor(p * (t.best.length - 1))].toFixed(1)}×`;
       const share = (n) => `${Math.round((n / t.faced) * 100)}%`.padStart(4);
-      console.log(`    ${SLOTS[i].padEnd(6)} lost ${share(t.lost)}   won on the last play ${share(t.last)}   won in one ${share(t.first)}   (${t.faced})`);
+      console.log(`    ${SLOTS[i].padEnd(6)} lost ${share(t.lost)}   won on the last play ${share(t.last)}   won in one ${share(t.first)}   best hit ${reach(0.5)}, top tenth ${reach(0.9)}   (${t.faced})`);
     }
   }
   return traits;
