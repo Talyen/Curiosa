@@ -60,5 +60,5 @@ The color audit checks the token pairs from `src/styles/tokens.css` for contrast
 - [Runs, decks and progression](Docs/RunStructure.md): acts, enemy traits, decks, Omens, unlocks and balance
 - [Deck shaping](Docs/DeckShaping.md): card treatments, pins, reagents and specimens
 - [Enemies](Docs/Enemies.md): the roster, affinities and where the art came from
-- [First-run playtest](Docs/Playtest.md): what to watch for when someone new plays
+- [First-run playtest](Docs/Playtest.md): what to watch for when someone new plays, with [notes from past sessions](Docs/PlaytestNotes.md)
 - [Artwork](Docs/Artwork.md): how to add card, Curio, enemy and other art

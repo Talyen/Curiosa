@@ -1,0 +1,40 @@
+# Playtest notes
+
+## December 22, 2026: two full runs, played by Claude
+
+A first run on a new profile (Vellum Deck, desktop) and the run after it (Nacre Deck, phone, with enemy traits). Both were wins at normal speed, the first on its last play. The player already knew the rules and drove the page with scripts that listed what each likely hand would deal, so this finds friction and flat spots. It can’t show what a real newcomer would misread. That still needs [people](Playtest.md).
+
+### What works, and deserves more
+
+- **Finding a line, more than having a big number.** The best moments were small discoveries: throwing away two junk cards because the last discard wakes the Lightened Pack, playing two of three Queens because Twin Fang likes a Pair, adding a Fire 5 to two Jacks to strike a weakness. Favor Curios that change which hand is right over ones that only add.
+- **The last play.** The first run came down to one play, one King of Nature against a boss weak to Nature. Two scarce plays and an awkward choice (Flush now, or Kings now?) was the best minute of either run.
+- **The count climbing through the Curios.** 28 × 34 becoming 28 × 45 becoming 1,575 explains the build better than any text.
+- **The table answering a selection.** The weakness line lights up as cards are chosen. It teaches without a word.
+- **Reagents used to solve a problem.** Rime Salts turned a resisted King into a playable one on the final boss.
+- **Boss entrances, act colors, and Crowding**, whose missing seat explains itself.
+
+### What confused or got in the way, now changed
+
+| What happened | Change |
+| --- | --- |
+| The same four Curios dealt 455 in the order bought and 1,575 reordered. Only a line in the guide says order matters. | A line on the table once a multiplier lies ahead of something that adds, until the player first moves a Curio |
+| A Curio sat out a hand and nothing showed it until the damage came up short. | Curios that would act on the selected cards rise and light |
+| Astral Astrolabe read as if only the Arcane cards needed different ranks. | Reworded |
+| Two rerolls spent looking for a Tome. Tomes never restocked, and nothing said so. | Rerolls restock Tomes too |
+| “Curios full” was a dead end. | It says to pick up one of yours to sell it |
+| The first shop is unnamed pictures beside a bright Next Fight. | On a first run, a line says what Curios are for, until one is bought |
+| A Tome’s detail didn’t say it raises one hand only. | It names the hand |
+| A trait’s name was underlined like a link and did nothing. | It opens the opponent’s details |
+| The first win added 24 things to the cabinet and pushed New Run off the screen. | Six show, the most important first, and the rest unfold |
+| Beating a boss passed as quickly as beating anything else, and multipliers flew by. | A boss stands a beat before it falls, and multipliers hold longer |
+| Card names said Justicar and Archmage while the cards show J and A. | Jack and Ace |
+
+### The lull in the middle
+
+Normal fights in acts II and III were one decision long. The bot agreed: it won about half of them in a single hit and almost never lost one. Giving act III normals a trait changed little by itself, so they also have more health (about a third more). The bot now ends 40–45% of act II normals and 33–41% of act III normals in one hit, down from 51–57% and 43–47%, and its win rate is unchanged within the noise.
+
+### Still open
+
+- **A build in good order runs away with it.** The second run reached 7,068 on an act III normal with about 1,600 health. Laying Curios in order is worth five to eight points of win rate to the bot, and likely more to a person.
+- **Act II elites** still fall in one hit about a third of the time.
+- **Dmg and Mult** are never introduced in words outside the guide.

@@ -35,6 +35,8 @@ Keep doubt apart from confusion. “I didn’t know I could discard” is ours t
 
 ## Reading the results
 
+[Earlier notes](PlaytestNotes.md) list what has been found and changed so far.
+
 - Fix anything that confused two or more people. Note what confused one.
 - Compare where runs end with `npm run balance`. The bot loses about a fifth of first runs in act I. If people lose there far more often, the game is teaching too late. If they breeze through, leave act I alone.
 - Reagents and traits are the open questions. Did using one mid-fight feel good? Did an opponent’s trait surprise anyone after they could have read it?
