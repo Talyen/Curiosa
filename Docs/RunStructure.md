@@ -17,13 +17,13 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
   | Elite | 300 | $7 | 3 |
   | Boss | 600 | $10 | 2 |
 
-  Health is multiplied by 1, 3 and 7.5 in acts I–III (with normals and elites tightening by ~22–35% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
+  Health is multiplied by 1, 3 and 7.5 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
 - **Bosses of acts 1 and 2 pay out** like other fights. The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
 - **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
 
 ### Enemy traits
 
-Health alone makes nine fights feel the same. Every elite and boss gets one **trait** that bends a rule for that fight. Normal enemies keep only their weakness and resistance.
+Health alone makes nine fights feel the same. Every elite and boss gets one **trait** that bends a rule for that fight. Normal enemies keep only their weakness and resistance until act III, where they get one from the elites’ list.
 
 | Trait | Rule | Tiers |
 | --- | --- | --- |
@@ -157,13 +157,13 @@ In development, open `http://localhost:5173/?unlock-all` to play with every deck
 
 ## Balance
 
-`npm run balance` plays a few hundred runs per row with a simple bot and reports the win rate, how close losing fights came, and where runs end, for a new player’s first run and for every deck at Omen 0 and V. It ends with how often enemies with each trait won. Pass `--runs=`, `--decks=` and `--omens=` to narrow it, or `--reagents=off` to see what the Apothecary adds.
+`npm run balance` plays a few hundred runs per row with a simple bot and reports the win rate, how close losing fights came, and where runs end, for a new player’s first run and for every deck at Omen 0 and V. It ends with how often enemies with each trait won. Pass `--runs=`, `--decks=` and `--omens=` to narrow it, or `--reagents=off` to see what the Apothecary adds. `--tension` reports how close each of the nine fights came, and `--ordered` has the bot lay Curios that add before ones that multiply, as a player learns to.
 
 The bot plays the same moves as the app, from `src/game/run.ts`, and earns unlocks as it goes. It plays the highest-damage hand, discards when a weak hand won’t win in time, buys the rarest Curio it can afford, studies Tomes for its favorite hands and spends what is left on reagents and specimens. It passes over Curios that build on cards it doesn’t have. A careful player does better, so read the rows against each other rather than as absolute difficulty. The no-power rule applies here too: an unlocked deck should not win clearly more often than the Vellum Deck.
 
 Tuning on December 22, 2026 reordered the Omens and moved most of their weight out of act I. The Vellum Deck (500 runs per row) now wins 39% with no Omen, then 35%, 28%, 22%, 13% and 10% at Omens I to V. Before, Omens I and II changed nothing measurable, Omen IV fell to 14%, and about two thirds of Omen V runs ended in act I. That share is now about two fifths, close to its level with no Omen at some 30%. Across all seven decks (300 runs per row), no Omen gives 36–48%, Omen III 18–25% and Omen V 7–12%. A new profile’s first run wins about 44%.
 
-Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one.
+Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one. Later that day, normals in those acts gained health, act III normals gained a trait, and rerolls began to restock Tomes, so fewer end in a single hit. The Vellum Deck still wins 40–46% with no Omen, the other decks 38–46% (300 runs per row), and Omen V gives 7–14%. [The playtest notes](PlaytestNotes.md) say why.
 
 Reports from before `run.ts` can’t be compared with these. The old bot kept its own copy of the rules, which had drifted: rerolls could offer the Curios just shown, and first runs never got Tomes.
 

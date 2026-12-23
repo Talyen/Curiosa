@@ -67,7 +67,7 @@ Using reagents only during fights is deliberate: it puts the choice in front of 
 | Reagent | Effect | Targets | Price |
 | --- | --- | --- | ---: |
 | **Ember Salts**, **Rime Salts**, **Verdant Salts**, **Aether Salts** | Infuse with Fire, Frost, Nature or Arcane | Up to 3 | $3 |
-| **Whetstone** | Rank +1. The Archmage can’t be raised. | Up to 2 | $3 |
+| **Whetstone** | Rank +1. An Ace can’t be raised. | Up to 2 | $3 |
 | **Brimstone** | Burn: remove from your deck for the rest of the run | Up to 2 | $3 |
 | **Quicksilver** | The card splits into two identical copies | 1 | $5 |
 | **Alembic** | The first card chosen becomes a copy of the second, with its treatment and pin | 2 | $4 |
@@ -86,14 +86,14 @@ Burned cards visibly char, curl and crumble into embers. Copies from Quicksilver
 
 ### In the shop
 
-A third shelf, the **Apothecary**, sits under the Tomes. It holds two reagents and, a little under half the time, one **specimen**: a single prepared card for sale, such as a Runed 9 of Frost, that joins your deck when bought. Specimens use only treatments and pins the player has unlocked. Rerolls restock it along with the Curios.
+A third shelf, the **Apothecary**, sits under the Tomes. It holds two reagents and, a little under half the time, one **specimen**: a single prepared card for sale, such as a Runed 9 of Frost, that joins your deck when bought. Specimens use only treatments and pins the player has unlocked. Rerolls restock it along with the Curios and Tomes.
 
 The deck view (the deck pile, or V) shows every card with its treatment at rest. Inspect a treated card to read what it does. Between fights it shows the whole deck. That is where the player checks what their collection has become.
 
 ## How it plays
 
 - **Steering toward a hand.** Salts thin your deck toward one element for flushes, while Quicksilver and Alembic build up a rank for Four and Five of a Kind. Brimstone cuts what you don’t want.
-- **Stacking on the cards you play.** Treatments and pins make individual cards worth building around. An Echo-pinned Runed Archmage is a small engine.
+- **Stacking on the cards you play.** Treatments and pins make individual cards worth building around. An Echo-pinned Runed Ace is a small engine.
 - **Planning around enemies.** Infusing toward a boss’s weakness, or a Chimera to dodge resistance, gives traits and affinities more counterplay.
 - **Hand management.** Talismans reward keeping cards back. Toll Pins reward discarding. Anchor Pins promise an opening.
 

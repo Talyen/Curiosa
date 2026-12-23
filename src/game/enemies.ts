@@ -69,7 +69,7 @@ const ACTS = ACT_HEALTH.length;
 
 /** Normals and elites tighten in acts II–III so non-boss fights stay meaningful once a build comes online. */
 const TIER_LATE_SCALE: Record<EnemyTier, number[]> = {
-  normal: [1, 1.25, 1.35],
+  normal: [1, 1.7, 1.8],
   elite: [1, 1.22, 1.25],
   boss: [1, 1, 1],
 };
@@ -105,7 +105,7 @@ function traitCount(tier: EnemyTier, act: number, omen: number) {
     if (tier === 'boss' && act >= ACTS + 1) return 3;
     return 2;
   }
-  if (tier === 'normal') return 0;
+  if (tier === 'normal') return act >= 2 ? 1 : 0;
   return omenFalls(2, omen, act) ? 2 : 1;
 }
 
@@ -139,7 +139,7 @@ export function createEncounters(random = Math.random, options: EncounterOptions
     for (const tier of tiers) {
       const opponent = drawn[tier][act];
       const base = TIER_TUNING[tier];
-      const traits: TraitId[] = options.traits ? drawTraits(tier, traitCount(tier, act, omen), random) : [];
+      const traits: TraitId[] = options.traits ? drawTraits(tier === 'normal' ? 'elite' : tier, traitCount(tier, act, omen), random) : [];
       lineup.push({
         ...opponent,
         tier,

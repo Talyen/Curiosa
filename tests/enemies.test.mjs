@@ -41,10 +41,10 @@ test('a run is three acts of normal, elite and boss with no repeats', () => {
 
 test('traits appear only once unlocked, and Omens add to them', () => {
   const plain = createEncounters(Math.random, { traits: true });
-  for (const e of plain) assert.equal(e.traits.length, e.tier === 'normal' ? 0 : 1, e.name);
+  for (const e of plain) assert.equal(e.traits.length, e.tier === 'normal' && e.act < 2 ? 0 : 1, e.name);
   const omened = createEncounters(Math.random, { traits: true, omen: 4 });
   for (const e of omened) {
-    assert.equal(e.traits.length, e.tier === 'normal' ? 0 : e.act > 0 ? 2 : 1);
+    assert.equal(e.traits.length, e.tier === 'normal' ? (e.act < 2 ? 0 : 1) : e.act > 0 ? 2 : 1);
     assert.equal(new Set(e.traits).size, e.traits.length);
     if (e.tier === 'elite') {
       assert.ok(!e.traits.includes('armored') && !e.traits.includes('fleeting') && !e.traits.includes('dull') && !e.traits.includes('austere'));

@@ -448,6 +448,13 @@ function appendEndlessAct(run: RunState, random: () => number): RunState {
   return { ...run, endless: true, encounters: [...run.encounters, ...extra] };
 }
 
+function stockTomes(unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
+  if (!unlocked.mechanics.includes('tomes')) return [];
+  return shuffle(POKER_HAND_ORDER.filter((k) => k !== 'high_card'), random)
+    .slice(0, rules.tomeOffers)
+    .map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
+}
+
 /** After a fight is won: pays the bounty and stocks the shop from what the player has unlocked. */
 export function openShop(
   run: RunState,
@@ -466,11 +473,7 @@ export function openShop(
     phase: 'shop',
     gold: prepared.gold + bounty.reward + bounty.unusedPlays,
     shopRelics: stockCurios(cleared, unlocked, random),
-    shrineOffers: unlocked.mechanics.includes('tomes')
-      ? shuffle(POKER_HAND_ORDER.filter((k) => k !== 'high_card'), random)
-          .slice(0, rules.tomeOffers)
-          .map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }))
-      : [],
+    shrineOffers: stockTomes(unlocked, rules, random),
     ...stockShelf(unlocked, rules, random),
     rerollCost: rules.rerollCost,
   });
@@ -566,7 +569,7 @@ export function buySpecimen(run: RunState): Move {
   return { run: next, events: [holdings(next)] };
 }
 
-/** Restocks the Curios and the Apothecary, but not the Tomes. Costs $1 more each time. */
+/** Restocks every shelf. Costs $1 more each time. */
 export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
   if (run.gold < run.rerollCost || run.phase !== 'shop') return refused(run);
@@ -575,6 +578,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       ...run,
       gold: run.gold - run.rerollCost,
       shopRelics: stockCurios(run, unlocked, random),
+      shrineOffers: stockTomes(unlocked, rulesOf(run), random),
       ...stockShelf(unlocked, rulesOf(run), random),
       rerollCost: run.rerollCost + 1,
     }),

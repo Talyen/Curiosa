@@ -73,7 +73,8 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
 
   const rerolled = rerollShop({ ...shop, gold: 20 }, unlocked, seeded(9)).run;
   assert.deepEqual([rerolled.gold, rerolled.rerollCost], [18, 3]);
-  assert.deepEqual(rerolled.shrineOffers, shop.shrineOffers, 'Tomes stay put');
+  assert.equal(rerolled.shrineOffers.length, 2);
+  assert.notDeepEqual(rerolled.shrineOffers, shop.shrineOffers, 'Tomes restock too');
 });
 
 test('a reagent bought in the shop changes cards in the next fight, for good', () => {
