@@ -1,4 +1,5 @@
 import { RefObject, useCallback, useEffect, useRef } from 'react';
+import { sfx } from '../audio';
 import { dismissAllTooltips } from './Tooltip';
 
 let supportsDisplayTransition: boolean | undefined;
@@ -62,6 +63,7 @@ export function useModalDialog(
         dismissAllTooltips();
         onOpenRef.current?.();
         dialog.showModal();
+        sfx.sheet(true);
       }
     } else if (dialog.open) {
       dismissAllTooltips();
@@ -111,6 +113,7 @@ export function useModalDialog(
       dialogRef.current.removeAttribute('data-closing');
       dialogRef.current.returnValue = '';
     }
+    sfx.sheet(false);
     onClose();
   }, [dialogRef, onClose]);
 

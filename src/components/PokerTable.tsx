@@ -1,3 +1,6 @@
+import { sfx } from '../audio';
+import { swell } from '../flight';
+import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Shapes } from 'lucide-react';
@@ -87,8 +90,14 @@ interface PokerTableProps {
 }
 
 function ActionCount({ remaining, isFinal = false }: { remaining: number; isFinal?: boolean }) {
+  const badge = useRef<HTMLSpanElement>(null);
+  const last = useRef(remaining);
+  useEffect(() => {
+    if (remaining !== last.current) swell(badge.current, 1.3);
+    last.current = remaining;
+  }, [remaining]);
   return (
-    <span className={`action-count-badge${isFinal ? ' is-final' : ''}`} aria-hidden="true">
+    <span ref={badge} className={`action-count-badge${isFinal ? ' is-final' : ''}`} aria-hidden="true">
       {remaining}
     </span>
   );
@@ -165,6 +174,8 @@ export function PokerTable({
         (distilLockedUid !== null && card.uid === distilLockedUid && !selectedIds.includes(card.id)))
     );
   const refuseCard = (id: string) => {
+    sfx.refuse();
+    haptic.refuse();
     setRefusedId(null);
     window.clearTimeout(refuseTimer.current);
     requestAnimationFrame(() => setRefusedId(id));
@@ -181,6 +192,15 @@ export function PokerTable({
     }
     toggleCard(id);
   };
+  // The hand's name answers when a card changes what the selection makes.
+  const whisperRef = useRef<HTMLDivElement>(null);
+  const lastPattern = useRef<string | null>(null);
+  const pattern = casting || reagent ? null : preview?.patternName ?? null;
+  useEffect(() => {
+    if (pattern && lastPattern.current && pattern !== lastPattern.current) swell(whisperRef.current, 1.08);
+    lastPattern.current = pattern;
+  }, [pattern]);
+
   const isAnimating = casting !== null || discardingIds.length > 0 || cardFx !== null;
   const sweep = useRef<{
     pointer: number;
@@ -434,7 +454,7 @@ export function PokerTable({
               disabled={isAnimating}
               onClick={toggleSort}
             >
-              {nextSort === 'element' ? <Shapes size={19} /> : <ArrowDown10 size={20} />}
+              {nextSort === 'element' ? <Shapes key="suit" size={19} /> : <ArrowDown10 key="rank" size={20} />}
             </button>
           </Tooltip>
         </div>
@@ -501,6 +521,7 @@ export function PokerTable({
             <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} />
           ) : (
             <div
+              ref={whisperRef}
               className={`hand-name-whisper ${
                 !casting && (reagent || hint || preview) ? 'is-visible' : ''
               } ${hint && !preview && !reagent ? 'is-hint' : ''}`}

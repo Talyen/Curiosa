@@ -1,3 +1,4 @@
+import { canVibrate } from '../haptics';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -25,6 +26,8 @@ interface OptionsDialogProps {
   onAnimSpeedChange: (speed: AnimSpeed) => void;
   screenShake: boolean;
   onScreenShakeChange: (enabled: boolean) => void;
+  vibration: boolean;
+  onVibrationChange: (enabled: boolean) => void;
   reducedMotion: boolean;
   onReducedMotionChange: (enabled: boolean) => void;
   audio: AudioSettings;
@@ -64,6 +67,8 @@ export function OptionsDialog({
   onAnimSpeedChange,
   screenShake,
   onScreenShakeChange,
+  vibration,
+  onVibrationChange,
   reducedMotion,
   onReducedMotionChange,
   audio,
@@ -143,6 +148,7 @@ export function OptionsDialog({
   const handleApplyBackup = () => {
     const parsed = importProfileCode(backupInput);
     if (!parsed) {
+      sfx.refuse();
       setBackupStatus('err');
       return;
     }
@@ -277,6 +283,28 @@ export function OptionsDialog({
                   </button>
                 </div>
               </div>
+
+              {canVibrate() && (
+                <div className="option-row">
+                  <span className="option-label">Vibration</span>
+                  <div className="option-segmented" role="group" aria-label="Vibration">
+                    {[true, false].map((on) => (
+                      <button
+                        key={String(on)}
+                        type="button"
+                        className={`opt-seg-btn ${vibration === on ? 'is-active' : ''}`}
+                        aria-pressed={vibration === on}
+                        onClick={() => {
+                          sfx.uiClick();
+                          onVibrationChange(on);
+                        }}
+                      >
+                        {on ? 'On' : 'Off'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="option-row">
                 <span className="option-label">Reduced Motion</span>

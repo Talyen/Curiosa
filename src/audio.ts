@@ -326,6 +326,9 @@ function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) 
 
 const PENTATONIC_RATIOS = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52];
 
+let sheetTimer = 0;
+let sheetOpenedAt = -Infinity;
+
 export const sfx = {
   cardSelect(selected: boolean) {
     const rate = selected ? 1.06 + Math.random() * 0.06 : 0.88 + Math.random() * 0.04;
@@ -538,6 +541,45 @@ export const sfx = {
   pageTurn() {
     if (!playSample('page-turn', { gain: 0.36, maxDuration: 0.45 })) {
       synthNoise(0.12, 1800, 0.08, 1.5);
+    }
+  },
+
+  /** A sheet laid over the table, or taken away. When one gives way to another, only the new one is heard. */
+  sheet(opened: boolean) {
+    window.clearTimeout(sheetTimer);
+    if (opened) {
+      sheetOpenedAt = performance.now();
+      if (!playSample('page-turn', { gain: 0.17, rate: 1.16, maxDuration: 0.32 })) synthNoise(0.08, 1700, 0.05, 1.5);
+      return;
+    }
+    if (performance.now() - sheetOpenedAt < 120) return;
+    sheetTimer = window.setTimeout(() => {
+      if (!playSample('page-turn', { gain: 0.11, rate: 0.92, maxDuration: 0.24 })) synthNoise(0.06, 1200, 0.035, 1.5);
+    }, 40);
+  },
+
+  /** The hand put in another order. */
+  sort() {
+    if (!playSample('card-fan', { gain: 0.2, rate: 1.24, maxDuration: 0.3 })) synthNoise(0.1, 1700, 0.06, 1.4);
+  },
+
+  /** One thing slips past another as it is moved along a row. */
+  slip() {
+    if (!playSample('card-draw', { gain: 0.13, rate: 1.3 + Math.random() * 0.06, maxDuration: 0.12 })) {
+      synthNoise(0.03, 1900, 0.04, 2);
+    }
+  },
+
+  /** A dull knock on the table: that can't be done. */
+  refuse() {
+    synthTone(165, 0.08, 'triangle', 0.12, 105);
+    synthNoise(0.035, 420, 0.06, 1.8);
+  },
+
+  /** A jar taken from the satchel to use, or put back. */
+  jar(taken: boolean) {
+    if (!playSample('glass', { gain: taken ? 0.18 : 0.11, rate: taken ? 1.12 : 0.88 })) {
+      synthTone(taken ? 2300 : 1700, 0.1, 'sine', 0.04);
     }
   },
 

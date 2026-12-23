@@ -221,7 +221,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
 
       <div className="end-actions">
         {won && (
-          <button type="button" className="arcade-btn is-reroll" onClick={onEndless}>
+          <button type="button" className="arcade-btn is-reroll" onClick={act(onEndless)}>
             Play on to {actName(enemy.act + 1)}
           </button>
         )}

@@ -1,3 +1,4 @@
+import { sfx } from '../audio';
 import { useRef, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import { DECK_BY_ID } from '../game/decks';
@@ -65,6 +66,7 @@ export function RunInfoDialog({
 
   const handleCopySeed = () => {
     if (!seed) return;
+    sfx.uiClick();
     navigator.clipboard?.writeText(seed).catch(() => {});
     setCopiedSeed(true);
     window.setTimeout(() => setCopiedSeed(false), 1600);

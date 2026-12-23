@@ -7,6 +7,7 @@ export type AnimSpeed = 'normal' | 'fast' | 'fastest';
 export interface Preferences {
   speed: AnimSpeed;
   shake: boolean;
+  vibration: boolean;
   reducedMotion: boolean;
   audio: AudioSettings;
   /** The player has put a Curio in a new place, so the table needn't say they can. */
@@ -16,6 +17,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   speed: 'normal',
   shake: true,
+  vibration: true,
   reducedMotion: false,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75 },
   movedCurio: false,
@@ -45,6 +47,7 @@ export function loadPreferences(): Preferences {
     return {
       speed: saved?.speed === 'fast' || saved?.speed === 'fastest' ? saved.speed : defaults.speed,
       shake: saved?.shake !== false,
+      vibration: saved?.vibration !== false,
       reducedMotion: Boolean(saved?.reducedMotion),
       audio,
       movedCurio: Boolean(saved?.movedCurio),

@@ -196,6 +196,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
                             type="button"
                             className="cabinet-history-replay"
                             onClick={() => {
+                              sfx.uiClick();
                               onClose();
                               onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate);
                             }}

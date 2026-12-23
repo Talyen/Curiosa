@@ -31,6 +31,8 @@ import {
   scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType, ScoreBreakdown } from './game/types';
+import { swell } from './flight';
+import { haptic, setVibration } from './haptics';
 import { prefersReducedMotion, setReducedMotionOverride } from './motion';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
@@ -72,20 +74,24 @@ export function App() {
 
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.speed);
   const [screenShake, setScreenShake] = useState(preferences.shake);
+  const [vibrates, setVibrates] = useState(preferences.vibration);
   const [reducedMotion, setReducedMotion] = useState(preferences.reducedMotion);
   const [audio, setAudio] = useState<AudioSettings>(preferences.audio);
+  const goldRef = useRef<HTMLSpanElement>(null);
   const [movedCurio, setMovedCurio] = useState(preferences.movedCurio);
 
   useEffect(() => {
     setAudioSettings(audio);
     setReducedMotionOverride(reducedMotion);
-    savePreferences({ speed: animSpeed, shake: screenShake, reducedMotion, audio, movedCurio });
-  }, [animSpeed, screenShake, reducedMotion, audio, movedCurio]);
+    setVibration(vibrates);
+    savePreferences({ speed: animSpeed, shake: screenShake, vibration: vibrates, reducedMotion, audio, movedCurio });
+  }, [animSpeed, screenShake, vibrates, reducedMotion, audio, movedCurio]);
 
   // Progress between runs, and the run on screen.
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
   const [run, setRun] = useState<RunState | null>(() => loadRun());
+  useEffect(() => swell(goldRef.current, 1.2), [run?.gold]);
   /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
   const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
   const [screen, setScreen] = useState<Screen>('title');
@@ -269,6 +275,7 @@ export function App() {
   const handleRestoreDefaults = () => {
     setAnimSpeed(DEFAULT_PREFERENCES.speed);
     setScreenShake(DEFAULT_PREFERENCES.shake);
+    setVibrates(DEFAULT_PREFERENCES.vibration);
     setReducedMotion(DEFAULT_PREFERENCES.reducedMotion);
     setAudio(DEFAULT_PREFERENCES.audio);
   };
@@ -387,16 +394,38 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inRun, screen, phase]);
 
+  const handleClear = () => {
+    if (!selectedIds.length) return;
+    sfx.cardSelect(false);
+    haptic.tap();
+    setSelectedIds([]);
+  };
+
+  const handleSort = (mode: 'rank' | 'element') => {
+    if (mode === sortMode) return;
+    sfx.sort();
+    haptic.tap();
+    setSortMode(mode);
+  };
+
+  const putReagentBack = () => {
+    sfx.jar(false);
+    haptic.tap();
+    setApplying(null);
+  };
+
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
     const limit = applying === null ? 5 : REAGENTS[run.satchel[applying]].targets;
     setSelectedIds((prev) => {
       if (prev.includes(id)) {
         sfx.cardSelect(false);
+        haptic.tap();
         return prev.filter((x) => x !== id);
       }
       if (prev.length >= limit) return prev;
       sfx.cardSelect(true);
+      haptic.tap();
       return [...prev, id];
     });
   };
@@ -415,6 +444,7 @@ export function App() {
     }
 
     setSelectedIds([]);
+    haptic.press();
     sfx.cardBookendFold(Math.max(0, hand.length - cards.length), speedScale);
     setCasting({
       playedCards: cards, origins, scoringIds: score.scoringIds,
@@ -517,6 +547,7 @@ export function App() {
     });
     delay += STRIKE_FLIGHT_MS;
     after(delay, () => {
+      haptic.hit(dealt / enemyOf(run).maxHp, isLethal);
       sfx.enemyHit({
         weight: dealt / enemyOf(run).maxHp,
         lethal: isLethal,
@@ -576,6 +607,7 @@ export function App() {
     if (move.run === run) return;
     const settled = commit(move);
     sfx.cardDeal();
+    haptic.press();
     if (settled.gold > run.gold) sfx.coin();
     setDiscardingIds(selectedIds);
     setSelectedIds([]);
@@ -587,7 +619,9 @@ export function App() {
 
   const handlePickReagent = (slot: number) => {
     if (!run || isBusy) return;
-    if (applying === slot) return setApplying(null);
+    if (applying === slot) return putReagentBack();
+    sfx.jar(true);
+    haptic.tap();
     const reagent = REAGENTS[run.satchel[slot]];
     const usable = selectedCards.filter((c) => canApply(reagent, c, run.deck)).map((c) => c.id);
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
@@ -601,6 +635,7 @@ export function App() {
     if (move.run === run) return;
     const settled = commit(move);
     sfx.reagentApply(kind);
+    haptic.press();
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
     setReagentAct({
       hand: hand.map((c) => changed.get(c.id) ?? c),
@@ -637,6 +672,7 @@ export function App() {
 
   const shopMove = (move: Move, soundEffect?: 'pay' | 'sold' | 'page' | 'deal') => {
     if (move.run === run || leavingRef.current) return;
+    haptic.press();
     if (soundEffect === 'pay') sfx.pay();
     else if (soundEffect === 'sold') sfx.sold();
     else if (soundEffect === 'page') sfx.pageTurn();
@@ -731,7 +767,7 @@ export function App() {
                 })}
               </span>
               {phase === 'playing' && (
-                <span className="run-progress-gold" aria-label={`Gold: $${run.gold}`}>
+                <span ref={goldRef} className="run-progress-gold" aria-label={`Gold: $${run.gold}`}>
                   ${run.gold}
                 </span>
               )}
@@ -855,18 +891,18 @@ export function App() {
             casting={casting}
             sortMode={sortMode}
             speedScale={speedScale}
-            onClear={() => setSelectedIds([])}
+            onClear={handleClear}
             onToggleCard={handleToggleCard}
             onMoveCurio={handleMoveCurio}
             onPlayHand={handlePlayHand}
             onDiscard={handleDiscard}
-            onSetSortMode={setSortMode}
+            onSetSortMode={handleSort}
             deckId={run.deck}
             satchel={run.satchel}
             applying={applying}
             cardFx={reagentAct?.fx ?? null}
             onPickReagent={handlePickReagent}
-            onCancelReagent={() => setApplying(null)}
+            onCancelReagent={putReagentBack}
             onApplyReagent={handleApplyReagent}
             onOpenPause={() => setPauseOpen(true)}
             onHurry={hurry}
@@ -979,6 +1015,12 @@ export function App() {
         onAnimSpeedChange={setAnimSpeed}
         screenShake={screenShake}
         onScreenShakeChange={setScreenShake}
+        vibration={vibrates}
+        onVibrationChange={(on) => {
+          setVibration(on);
+          setVibrates(on);
+          haptic.press();
+        }}
         reducedMotion={reducedMotion}
         onReducedMotionChange={setReducedMotion}
         audio={audio}

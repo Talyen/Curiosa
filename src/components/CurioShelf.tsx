@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
+import { haptic } from '../haptics';
 import type { Relic } from '../game/types';
 import { prefersReducedMotion } from '../motion';
 import { CurioArt } from './CurioArt';
@@ -121,6 +122,8 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
     const next = ids.filter((id) => id !== d.id);
     next.splice(ids.indexOf(nearest), 0, d.id);
     setOrder(next);
+    sfx.slip();
+    haptic.tap();
   };
 
   const drop = (keep: boolean) => {
@@ -187,13 +190,16 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight' : undefined}
               onClick={(e) => {
                 if (suppressClick.current || locked) return;
+                if (!onSelect) sfx.goods(true);
                 onSelect?.(relic.id, e.currentTarget);
               }}
               onKeyDown={(e) => {
                 if (!e.shiftKey || locked || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
                 e.preventDefault();
                 const to = i + (e.key === 'ArrowLeft' ? -1 : 1);
-                if (to >= 0 && to < relics.length) onMove(relic.id, to);
+                if (to < 0 || to >= relics.length) return;
+                sfx.slip();
+                onMove(relic.id, to);
               }}
             >
               <span key={acting?.key} className="curio-seat-face"><CurioArt relic={relic} /></span>

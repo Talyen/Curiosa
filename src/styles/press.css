@@ -1,0 +1,43 @@
+/* Small controls answer the hand: they give under a press and spring back.
+   `scale` is separate from `transform`, so a control keeps whatever lift it already has. */
+:is(
+  .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
+  .text-link, .dialog-tab, .menu-confirm-yes, .menu-confirm-no, .setup-seed-toggle, .setup-seed-clear,
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row
+) {
+  transition: scale 200ms var(--ease-bounce), color 150ms var(--ease-out), background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+:is(
+  .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
+  .text-link, .dialog-tab, .menu-confirm-yes, .menu-confirm-no, .setup-seed-toggle, .setup-seed-clear,
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row
+):active:not(:disabled) { scale: 0.94; transition-duration: 50ms }
+:is(.table-util-btn, .sort-toggle, .icon-close-btn):active:not(:disabled) { scale: 0.88 }
+
+.table-util-btn > svg, .icon-close-btn > svg { transition: transform 200ms var(--ease-bounce) }
+/* The next way to sort turns into place. */
+.sort-toggle > svg { animation: sortTurn 240ms var(--ease-bounce) }
+@keyframes sortTurn { from { transform: rotate(-70deg) scale(0.6); opacity: 0 } }
+
+.arcade-btn:active:not(:disabled), .satchel-slot:active:enabled, .curio-seat:active .curio-seat-face { transition-duration: 50ms }
+.satchel-slot:active:enabled:not(.is-active) { transform: translateY(1px) scale(0.96) }
+.curio-seat:not(.is-dragging):active .curio-seat-face { transform: scale(0.96) }
+.monster-card.is-full-art:active { transform: scale(0.99); transition-duration: 60ms }
+.deck-choice, .omen-choice { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out), scale 200ms var(--ease-bounce) }
+.deck-choice:active, .omen-choice:active { scale: 0.96 }
+
+@media (hover: hover) {
+  .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }
+  .sort-toggle:hover:not(:disabled) { color: var(--ivory) }
+  .opt-seg-btn:hover:not(.is-active) { color: var(--text-light) }
+  .satchel-slot:hover:enabled:not(.is-active) { border-color: rgb(var(--parchment-rgb) / 0.55) }
+  .run-progress-pill:hover .run-pip { transform: translateY(-1px) }
+  .run-pip { transition: transform 170ms var(--ease-out) }
+  .run-pip:nth-child(2) { transition-delay: 35ms }
+  .run-pip:nth-child(3) { transition-delay: 70ms }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-toggle > svg { animation: none }
+}

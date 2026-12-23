@@ -1,3 +1,4 @@
+import { haptic } from '../haptics';
 import { createPortal } from 'react-dom';
 import {
   cloneElement,
@@ -360,6 +361,7 @@ export function Tooltip({
         window.clearTimeout(longPressTimer.current);
         longPressTimer.current = window.setTimeout(() => {
           didLongPress.current = true;
+          haptic.tap();
           suppressClick.current = true;
           onLongPressStart?.();
           openNow(true);
