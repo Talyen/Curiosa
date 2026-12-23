@@ -51,4 +51,4 @@ Normal fights in acts II and III were one decision long. The bot agreed: it won 
 
 - **Good builds still outgrow act III.** The second run reached 7,068 on an act III normal with about 1,600 health. A bot that shops with care wins 78% with no Omen, against 40% for one that doesn’t. Its worst habit was playing one Ace at a time, since Lone Wolf, Royal Decree and Archmage’s Signet all fired on a single card. Royal Decree now needs two Face cards for its ×2. For the careful bot, single cards fell from 53% to 39% of best act III hits, and hits worth over 2.5 times the opponent’s health from 17% to 12%. The plain bot’s win rate didn’t move. Bane Signet, Prismatic Lens and Archmage’s Signet are behind most of what remains.
 - **Act II elites** still fall in one hit about a third of the time.
-- **Dmg and Mult** are never introduced in words outside the guide.
+- **Dmg and Mult** are now named beneath the count during a first run, and the first two hands linger on it. No newcomer has confirmed that this is enough.

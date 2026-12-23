@@ -399,6 +399,7 @@ export function App() {
         ...shown,
         elementalMult: score.elementalMult,
         affinities: affinitiesOf(score),
+        named: beginner,
         totalDamage,
         isAnimating: true,
         pulseKey: ++pulseKey,
@@ -406,7 +407,9 @@ export function App() {
     const changeCasting = (change: (prev: CastingState) => Partial<CastingState>) =>
       setCasting((prev) => (prev ? { ...prev, ...change(prev) } : null));
     showScore({ power, mult });
-    let delay = 380 + (cards.length - 1) * 45;
+    // A new player's first two hands linger on the count: once as it opens, and once before it lands.
+    const linger = beginner && run.encounterIndex === 0 && run.turnsLeft > fightRulesOf(run).plays - 2 ? 650 : 0;
+    let delay = 380 + (cards.length - 1) * 45 + linger;
 
     let previous: string | null = null;
     let stepIndex = 0;
@@ -470,6 +473,7 @@ export function App() {
       delay += 460;
     }
 
+    delay += linger;
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
       setRelicFlare(null);

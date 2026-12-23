@@ -18,6 +18,8 @@ export interface LiveScoreDisplay {
   power: number;
   mult: number;
   elementalMult: number;
+  /** Names the two numbers for a new player: Dmg and Mult are what Curios and Tomes go on to raise. */
+  named?: boolean;
   /** The weakness and resistance this hand meets, which explain `elementalMult`. */
   affinities: ElementType[];
   totalDamage: number | null;

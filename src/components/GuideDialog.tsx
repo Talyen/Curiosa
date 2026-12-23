@@ -128,7 +128,8 @@ export function GuideDialog({
                 })}
               </div>
               <p className="guide-note">
-                Each scoring card adds to the first number. Cards up to 9 add half their rank,
+                A hand hits for <strong className="val-power">Dmg</strong> times{' '}
+                <strong className="val-mult">Mult</strong>. Each scoring card adds Dmg. Cards up to 9 add half their rank,
                 rounded down. Tens, Jacks, Queens and Kings add 5, and Aces add 6.
               </p>
             </>
@@ -138,9 +139,9 @@ export function GuideDialog({
                 <h2 className="rules-title">Scoring a hand</h2>
                 <p className="rules-copy">
                   Play up to five cards. The poker hand sets the starting{' '}
-                  <strong className="val-power">damage</strong> and{' '}
-                  <strong className="val-mult">multiplier</strong>, each scoring card adds its
-                  value, and your Curios act in the order they lie. Drag a Curio to move it.
+                  <strong className="val-power">Dmg</strong>, its damage, and{' '}
+                  <strong className="val-mult">Mult</strong>, which multiplies it. Each scoring card
+                  adds Dmg, then your Curios act in the order they lie. Drag a Curio to move it.
                 </p>
               </section>
               <section className="rules-block">
