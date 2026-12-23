@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { sfx } from '../audio';
+import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { prefersReducedMotion } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
@@ -25,6 +27,7 @@ const REAGENT_WHEN = 'Use it on your hand during a fight.';
 const CURIOS_FULL = 'Pick up one of yours to sell it and make room.';
 
 interface ShopPanelProps {
+  speedScale: number;
   gold: number;
   relics: Relic[];
   shopRelics: (Relic | null)[];
@@ -54,6 +57,7 @@ interface ShopPanelProps {
 }
 
 export function ShopPanel({
+  speedScale,
   gold,
   relics,
   shopRelics,
@@ -81,14 +85,18 @@ export function ShopPanel({
   // Count the purse up from what you walked in with, so the bounty lands as coins arriving.
   const [shownGold, setShownGold] = useState(bounty?.from ?? gold);
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
+  const purse = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = shownGold;
     if (from === gold) return;
+    const paidOut = bounty && from === bounty.from;
+    const pour = paidOut ? window.setTimeout(() => sfx.payout(), 330) : 0;
+    swell(purse.current, gold > from ? 1.16 : 0.9, paidOut ? 350 : 0);
     if (prefersReducedMotion()) {
       setShownGold(gold);
-      return;
+      return () => window.clearTimeout(pour);
     }
-    const start = performance.now() + (bounty && from === bounty.from ? 350 : 0);
+    const start = performance.now() + (paidOut ? 350 : 0);
     const duration = 650;
     let raf = 0;
     const tick = (now: number) => {
@@ -97,7 +105,10 @@ export function ShopPanel({
       if (t < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(pour);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gold]);
   useEffect(() => {
@@ -124,14 +135,36 @@ export function ShopPanel({
 
   const inspect = (id: string, button: HTMLButtonElement) => {
     selectedButton.current = button;
+    sfx.goods(selected !== id);
     setSelected(selected === id ? null : id);
     setLedgerVisible(false);
   };
+  const putDown = () => {
+    if (!selected) return;
+    sfx.goods(false);
+    setSelected(null);
+  };
+
+  // What you buy travels from the shelf to its place among your things.
+  const bought = useRef<{ from: DOMRect; seat: string; land: () => void } | null>(null);
+  const landings = useRef<number[]>([]);
+  const later = (act: () => void) => { landings.current.push(window.setTimeout(act, FLIGHT_MS * speedScale)); };
+  useEffect(() => () => landings.current.forEach((t) => window.clearTimeout(t)), []);
+  useLayoutEffect(() => {
+    const purchase = bought.current;
+    bought.current = null;
+    const seat = purchase && shop.current?.querySelector(purchase.seat);
+    if (!purchase || !seat) return;
+    arriveFrom(seat, purchase.from, speedScale);
+    later(purchase.land);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [relics.length, satchel.length]);
 
   useEffect(() => {
     if (!selected) return;
     const dismiss = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      sfx.goods(false);
       setSelected(null);
       selectedButton.current?.focus({ preventScroll: true });
     };
@@ -140,6 +173,28 @@ export function ShopPanel({
   }, [selected]);
 
   const purchase = () => {
+    const goods = shop.current?.querySelector('.shop-offer[aria-pressed=true]');
+    const from = goods?.getBoundingClientRect();
+    if (from && relic) {
+      bought.current = { from, seat: `[data-curio="${relic.id}"]`, land: () => sfx.goods(false) };
+    } else if (from && jar) {
+      bought.current = { from, seat: '.satchel-slot:last-child', land: () => sfx.glass() };
+    } else if (goods && prepared) {
+      // A specimen joins the deck, and what a Tome teaches is kept in the book of hands.
+      const pile = document.querySelector('[data-deck-pile] .deck-pile-stack');
+      sendTo(goods.querySelector('.specimen-card')!, pile, speedScale);
+      later(() => {
+        sfx.cardSelect(false);
+        swell(pile);
+      });
+    } else if (goods && tome) {
+      const book = document.querySelector('[data-hands-book]');
+      sendTo(goods.querySelector('.tome-cover') ?? goods, book, speedScale);
+      later(() => {
+        sfx.bookShut();
+        swell(book, 1.3);
+      });
+    }
     if (relic) onBuyRelic(relic.id);
     if (tome) onBuyShrine(tome.id);
     if (jar) onBuyReagent(jar.id);
@@ -153,10 +208,16 @@ export function ShopPanel({
     }
   };
 
+  // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
+  const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
+  const dealt = (order: number) => ({
+    '--deal-delay': `${order * 45 + (rerollCost === opened.rerollCost ? opened.pause : 0)}ms`,
+  }) as React.CSSProperties;
+
   return (
     <section ref={shop} className="shop-felt" aria-labelledby="shop-title"
       onClick={event => {
-        if (!(event.target as Element).closest('button, .shop-detail')) setSelected(null);
+        if (!(event.target as Element).closest('button, .shop-detail')) putDown();
       }}>
       <div className="shop-carried">
         <CurioShelf
@@ -170,6 +231,7 @@ export function ShopPanel({
           active={carried ? Number(selected!.slice(8)) : null}
           preferredPlacement="top"
           onPick={(slot) => {
+            sfx.goods(selected !== `satchel-${slot}`);
             setSelected(selected === `satchel-${slot}` ? null : `satchel-${slot}`);
             setLedgerVisible(false);
           }}
@@ -177,7 +239,7 @@ export function ShopPanel({
       </div>
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">Curio Shop</h1>
-        <div className="shop-gold" aria-label={`Gold balance: $${gold}`}>
+        <div ref={purse} className="shop-gold" aria-label={`Gold balance: $${gold}`}>
           ${shownGold}
         </div>
         {bounty && (
@@ -196,7 +258,7 @@ export function ShopPanel({
         <div className="curio-row" role="group" aria-label="Curios for sale">
           {shopRelics.map((item, i) => item ? (
             <Tooltip
-              key={item.id}
+              key={`${rerollCost}-${item.id}`}
               triggerMode="hover"
               preferred="top"
               disabled={selected === item.id}
@@ -211,7 +273,7 @@ export function ShopPanel({
               }
             >
               <button type="button" className="shop-offer curio"
-                style={{ '--accent': item.accent, '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
+                style={{ '--accent': item.accent, ...dealt(i) } as React.CSSProperties}
                 aria-label={`Inspect ${item.name}, $${item.cost}`}
                 aria-pressed={selected === item.id}
                 data-short={gold < item.cost || undefined}
@@ -225,13 +287,13 @@ export function ShopPanel({
         </div>
         <div className="goods-row" data-crowded={shrineOffers.length > 2 || undefined}>
         {shrineOffers.length > 0 && <div className="tome-row" role="group" aria-label="Tomes for sale">
-          {shrineOffers.map(item => {
+          {shrineOffers.map((item, i) => {
             const def = POKER_HAND_DEFS[item.patternKey];
             const name = def.name;
             const cover = tomeCovers[`../assets/tomes/${item.patternKey}.webp`];
             return (
               <Tooltip
-                key={item.id}
+                key={`${rerollCost}-${item.id}`}
                 triggerMode="hover"
                 preferred="top"
                 disabled={item.purchased || selected === item.id}
@@ -246,7 +308,7 @@ export function ShopPanel({
                   </>
                 }
               >
-                <button type="button" className="shop-offer tome"
+                <button type="button" className="shop-offer tome" style={dealt(shopRelics.length + i)}
                   aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
                   disabled={item.purchased} aria-pressed={selected === item.id}
                   data-short={gold < item.cost || undefined}
@@ -261,12 +323,12 @@ export function ShopPanel({
           })}
         </div>}
         {apothecary.length > 0 && <div className="reagent-row" role="group" aria-label="The Apothecary">
-          {apothecary.map(item => {
+          {apothecary.map((item, i) => {
             const reagentInfo = REAGENTS[item.reagent];
             const { name } = reagentInfo;
             return (
               <Tooltip
-                key={item.id}
+                key={`${rerollCost}-${item.id}`}
                 triggerMode="hover"
                 preferred="top"
                 disabled={item.purchased || selected === item.id}
@@ -279,7 +341,7 @@ export function ShopPanel({
                   </>
                 }
               >
-                <button type="button" className="shop-offer reagent-offer"
+                <button type="button" className="shop-offer reagent-offer" style={dealt(shopRelics.length + shrineOffers.length + i)}
                   aria-label={item.purchased ? `${name}, bought` : `Inspect ${name}, $${item.cost}`}
                   disabled={item.purchased} aria-pressed={selected === item.id}
                   data-short={gold < item.cost || undefined}
@@ -292,6 +354,7 @@ export function ShopPanel({
           })}
           {specimen && (
             <Tooltip
+              key={`${rerollCost}-${specimen.id}`}
               triggerMode="hover"
               preferred="top"
               disabled={specimen.purchased || selected === specimen.id}
@@ -306,7 +369,7 @@ export function ShopPanel({
                 </>
               }
             >
-              <button type="button" className="shop-offer reagent-offer is-specimen"
+              <button type="button" className="shop-offer reagent-offer is-specimen" style={dealt(shopRelics.length + shrineOffers.length + apothecary.length)}
                 aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
                 disabled={specimen.purchased} aria-pressed={selected === specimen.id}
                 data-short={gold < specimen.cost || undefined}
@@ -341,7 +404,7 @@ export function ShopPanel({
               <span className="shop-detail-when">{REAGENT_WHEN}</span>
             </div>
             <div className="shop-actions">
-              <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => setSelected(null)}>
+              <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={putDown}>
                 <X size={18} />
               </button>
             </div>
@@ -355,11 +418,13 @@ export function ShopPanel({
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
+                const seat = shop.current?.querySelector(`[data-curio="${owned.id}"] .curio-seat-face`);
+                if (seat) sendTo(seat, purse.current, speedScale);
                 onSellCurio(owned.id);
                 setSelected(null);
               }}>Sell ${sellValue(owned)}</button>
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
-                onClick={() => { setSelected(null); selectedButton.current?.focus(); }}><X size={18} /></button>
+                onClick={() => { putDown(); selectedButton.current?.focus(); }}><X size={18} /></button>
             </div>
           </div>
         ) : offer ? (
@@ -382,7 +447,7 @@ export function ShopPanel({
                 {fullOf ? `${fullOf} full` : gold < offer.cost ? `Need $${offer.cost - gold} more` : `${tome ? 'Study' : 'Buy'} $${offer.cost}`}
               </button>
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
-                onClick={() => { setSelected(null); selectedButton.current?.focus(); }}><X size={18} /></button>
+                onClick={() => { putDown(); selectedButton.current?.focus(); }}><X size={18} /></button>
             </div>
           </div>
         ) : (

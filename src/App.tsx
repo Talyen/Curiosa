@@ -31,7 +31,7 @@ import {
   scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType, ScoreBreakdown } from './game/types';
-import { setReducedMotionOverride } from './motion';
+import { prefersReducedMotion, setReducedMotionOverride } from './motion';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
@@ -48,6 +48,9 @@ type Screen = 'title' | 'setup' | 'run';
 
 /** What a hurried scoring sequence keeps of the time it had left. */
 const HURRY = 0.3;
+
+/** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
+const LEAVE_MS = 170;
 
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
@@ -140,8 +143,27 @@ export function App() {
   };
   useEffect(() => clearTimers, []);
 
+  // One screen clears before the next is laid. Nothing else can be pressed on the way.
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(0);
+  const leave = (next: () => void) => {
+    if (leavingRef.current) return;
+    if (prefersReducedMotion()) return next();
+    setLeaving(true);
+    leavingRef.current = window.setTimeout(() => {
+      leavingRef.current = 0;
+      setLeaving(false);
+      next();
+    }, LEAVE_MS * speedScale);
+  };
+  useEffect(() => () => {
+    window.clearTimeout(leavingRef.current);
+    leavingRef.current = 0;
+  }, []);
+
   const settleTable = () => {
     clearTimers();
+    setLeaving(false);
     setHurried(false);
     setSelectedIds([]);
     setApplying(null);
@@ -157,7 +179,7 @@ export function App() {
     setHeal(null);
   };
 
-  const isBusy = Boolean(casting || reagentAct || discardingIds.length);
+  const isBusy = Boolean(leaving || casting || reagentAct || discardingIds.length);
 
   /** Records a move's progress and saves the run it led to. Refreshing can't take it back. */
   const commit = ({ run: next, events }: Move): RunState => {
@@ -187,17 +209,13 @@ export function App() {
   }, []);
 
   const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType, seed?: string, dailyDate?: string) => {
+    if (leavingRef.current) return;
     const { stats, curios, mechanics } = profileRef.current;
     profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
     setProfile(profileRef.current);
     saveProfile(profileRef.current);
-    settleTable();
     setLastChoice({ deck, omen });
-    setBounty(null);
-    setIntroKey((k) => k + 1);
-    setScreen('run');
-    sfx.cardDeal();
-    setRun(commit({
+    const dealt = commit({
       run: startRun({
         deck,
         omen,
@@ -208,7 +226,15 @@ export function App() {
         traits: dailyDate ? true : mechanics.includes('traits'),
       }),
       events: [],
-    }));
+    });
+    leave(() => {
+      settleTable();
+      setBounty(null);
+      setIntroKey((k) => k + 1);
+      setScreen('run');
+      sfx.cardDeal();
+      setRun(dealt);
+    });
   };
 
   const handleReplaySeed = () => {
@@ -256,38 +282,43 @@ export function App() {
   };
 
   const handleContinueEndless = () => {
-    if (!run || run.phase !== 'victory') return;
+    if (!run || run.phase !== 'victory' || leavingRef.current) return;
     const next = continueEndless(run, profileRef.current);
     if (!next) return;
-    settleTable();
-    setBounty(next.bounty);
-    sfx.coin();
-    setRun(commit(next));
+    const opened = commit(next);
+    leave(() => {
+      settleTable();
+      setBounty(next.bounty);
+      setRun(opened);
+    });
   };
 
-  const handleSaveAndExit = () => {
+  const handleSaveAndExit = () => leave(() => {
     settleTable();
     setScreen('title');
-  };
+  });
 
-  const handleAbandonRun = () => {
+  const handleAbandonRun = () => leave(() => {
     settleTable();
     clearRun();
     setRun(null);
     setScreen('title');
-  };
+  });
 
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
   const openNewRun = () => {
-    if (hasRunChoices(profileRef.current)) setScreen('setup');
+    if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'));
     else handleBegin('vellum', 0);
   };
 
   const startAfterEnd = () => {
-    settleTable();
-    clearRun();
-    setRun(null);
-    openNewRun();
+    if (!hasRunChoices(profileRef.current)) return openNewRun();
+    leave(() => {
+      settleTable();
+      clearRun();
+      setRun(null);
+      setScreen('setup');
+    });
   };
 
   const hand = useMemo(
@@ -506,14 +537,16 @@ export function App() {
         setHeal(healing);
       }
     });
-    after(delay + (isLethal ? 1150 : 860) + hold, () => {
+    // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
+    const settleAt = delay + (isLethal ? 1150 : 860) + hold;
+    if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
+    after(settleAt, () => {
       const impactLeft = isLethal ? null : dealt;
       const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
       if (settled.phase === 'victory') sfx.victory();
       else if (settled.phase === 'defeat') sfx.defeat();
-      else if (isLethal) sfx.coin();
-      else sfx.cardBookendUnfold(speedScale);
+      else if (!isLethal) sfx.cardBookendUnfold(speedScale);
       setRun(settled);
       setBounty(payout);
       const opened = settled.unlocks.slice(run.unlocks.length)
@@ -585,16 +618,20 @@ export function App() {
   };
 
   const handleNextFight = () => {
-    if (!run) return;
-    settleTable();
-    setIntroKey((k) => k + 1);
-    sfx.cardDeal();
-    setRun(commit({ run: startFight(run), events: [] }));
+    if (!run || leavingRef.current) return;
+    const next = commit({ run: startFight(run), events: [] });
+    leave(() => {
+      settleTable();
+      setIntroKey((k) => k + 1);
+      sfx.cardDeal();
+      setRun(next);
+    });
   };
 
-  const shopMove = (move: Move, soundEffect?: 'coin' | 'page' | 'deal') => {
-    if (move.run === run) return;
-    if (soundEffect === 'coin') sfx.coin();
+  const shopMove = (move: Move, soundEffect?: 'pay' | 'sold' | 'page' | 'deal') => {
+    if (move.run === run || leavingRef.current) return;
+    if (soundEffect === 'pay') sfx.pay();
+    else if (soundEffect === 'sold') sfx.sold();
     else if (soundEffect === 'page') sfx.pageTurn();
     else if (soundEffect === 'deal') sfx.cardDeal();
     setRun(commit(move));
@@ -654,7 +691,7 @@ export function App() {
       className="game-viewport"
       style={{ '--game-speed': speedScale * (hurried ? HURRY : 1) } as React.CSSProperties}
     >
-      <main className="felt-table is-proportional">
+      <main className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}>
         <FeltCloth
           act={screen === 'run' && enemy ? enemy.act + 1 : 1}
           boss={screen === 'run' && phase === 'playing' && enemy?.isBoss ? enemy : null}
@@ -707,6 +744,7 @@ export function App() {
                     setGuideTab('hands');
                     setGuideOpen(true);
                   }}
+                  data-hands-book
                   aria-label="Poker hands"
                 >
                   <BookOpen size={19} />
@@ -745,7 +783,7 @@ export function App() {
             profile={profile}
             activeRun={run}
             hasNewUnlocks={newUnlocks.length > 0}
-            onContinueRun={() => setScreen('run')}
+            onContinueRun={() => leave(() => setScreen('run'))}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
             onOpenCabinet={() => setCabinetOpen(true)}
@@ -764,7 +802,7 @@ export function App() {
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             hasActiveRun={Boolean(run && (run.phase === 'playing' || run.phase === 'shop'))}
-            onBack={() => setScreen('title')}
+            onBack={() => leave(() => setScreen('title'))}
             onBegin={(...choice) => {
               // The rack has shown its new decks.
               setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
@@ -830,6 +868,7 @@ export function App() {
 
         {screen === 'run' && run?.phase === 'shop' && rules && (
           <ShopPanel
+            speedScale={speedScale}
             firstRun={!hasFinishedRun(profile)}
             newShelf={newShelf}
             gold={run.gold}
@@ -844,13 +883,13 @@ export function App() {
             maxSatchel={rules.satchelSize}
             nextIsBoss={run.encounters[run.encounterIndex + 1]?.isBoss ?? false}
             bounty={bounty}
-            onBuyRelic={(id) => shopMove(buyCurio(run, id), 'coin')}
+            onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
-            onBuyReagent={(id) => shopMove(buyReagent(run, id), 'coin')}
-            onBuySpecimen={() => shopMove(buySpecimen(run), 'coin')}
+            onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
+            onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
             onMoveCurio={handleMoveCurio}
-            onSellCurio={(id) => shopMove(sellCurio(run, id), 'coin')}
+            onSellCurio={(id) => shopMove(sellCurio(run, id), 'sold')}
             onNextEncounter={handleNextFight}
           />
         )}

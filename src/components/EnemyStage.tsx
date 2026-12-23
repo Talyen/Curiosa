@@ -51,9 +51,25 @@ export function EnemyStage({
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
-  // A boss arrives: it looms over the table, then drops into place.
+  // Every opponent is dealt onto the table. A boss looms over it first, then drops into place.
   useLayoutEffect(() => {
-    if (!enemy.isBoss || prefersReducedMotion()) return;
+    if (prefersReducedMotion()) return;
+    if (!enemy.isBoss) {
+      const elite = enemy.tier === 'elite';
+      const arrival = stageRef.current?.animate(
+        [
+          { transform: `translateY(-26px) scale(${elite ? 1.14 : 1.06})`, opacity: 0, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
+          { transform: 'translateY(2px) scale(0.99)', opacity: 1, offset: 0.62, easing: 'ease-out' },
+          { transform: 'none' },
+        ],
+        { duration: (elite ? 560 : 440) * speedScale }
+      );
+      const landing = window.setTimeout(() => sfx.opponentArrive(elite), (elite ? 340 : 265) * speedScale);
+      return () => {
+        arrival?.cancel();
+        window.clearTimeout(landing);
+      };
+    }
     const arrival = stageRef.current?.animate(
       [
         { transform: 'scale(1.55)', opacity: 0, easing: 'ease-out' },

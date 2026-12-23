@@ -14,3 +14,7 @@ The private Curiosa folder in My Drive holds the original artwork. The game ship
 - **Enemies** holds the source illustrations described in [the enemy notes](Enemies.md).
 
 For a new card or Curio, download the 2K upscale from Flow and keep that file in Drive. Generate the 480 × 640 game copy with `cwebp -q 88 -m 6 -resize 480 0 master.jpg -o name.webp`. Check that the card’s corner or the Curio label reads clearly at phone size before shipping.
+
+## Sounds
+
+The masters are in My Drive under Shared Assets, Audio, Source Library. Cut one clean take to under a second, keep it mono at 44.1 kHz and 96 kbps, peak it near 0 dB, and save it in `src/assets/sfx/`. Set how loud it plays in `src/audio.ts`, never in the file. The coins are from EffectsWorks Coinage, `goods` and `book-shut` from 3maze Books and Magazines, and `glass` from Eiravaein Works.

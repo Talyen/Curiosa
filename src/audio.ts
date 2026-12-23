@@ -26,7 +26,13 @@ type SfxKey =
   | 'freeze'
   | 'page-turn'
   | 'victory'
-  | 'defeat';
+  | 'defeat'
+  | 'coin-drop'
+  | 'coins-jingle'
+  | 'coins-pour'
+  | 'goods'
+  | 'book-shut'
+  | 'glass';
 
 export interface AudioSettings {
   muted: boolean;
@@ -226,6 +232,7 @@ function warmBuffers(audioCtx: AudioContext) {
   const keys: SfxKey[] = [
     'card-draw', 'card-fan', 'card-flip', 'card-ripple', 'chime', 'impact', 'block',
     'buff', 'fire', 'freeze', 'page-turn', 'victory', 'defeat',
+    'coin-drop', 'coins-jingle', 'coins-pour', 'goods', 'book-shut', 'glass',
   ];
   for (const key of keys) loadBuffer(key, audioCtx);
 }
@@ -472,6 +479,44 @@ export const sfx = {
   coin() {
     synthTone(1568, 0.09, 'sine', 0.08);
     window.setTimeout(() => synthTone(2093, 0.14, 'sine', 0.07), 45);
+  },
+
+  /** One coin laid down on the table: something was paid for. */
+  pay() {
+    if (!playSample('coin-drop', { gain: 0.34, rate: 0.97 + Math.random() * 0.06 })) sfx.coin();
+  },
+
+  /** A few coins back in the hand: something was sold. */
+  sold() {
+    if (!playSample('coins-jingle', { gain: 0.32, rate: 0.98 + Math.random() * 0.06 })) sfx.coin();
+  },
+
+  /** A fight's bounty poured into the purse, as the count climbs. */
+  payout() {
+    if (!playSample('coins-pour', { gain: 0.34 })) sfx.coin();
+  },
+
+  /** Goods picked up off the table to look at, and set down again. */
+  goods(lifted: boolean) {
+    const rate = (lifted ? 1.35 : 1) + Math.random() * 0.05;
+    if (!playSample('goods', { gain: lifted ? 0.16 : 0.24, rate })) synthNoise(0.05, lifted ? 1300 : 800, 0.06, 1.6);
+  },
+
+  /** A jar set down in the satchel. */
+  glass() {
+    if (!playSample('glass', { gain: 0.2, rate: 0.98 + Math.random() * 0.05 })) synthTone(2200, 0.12, 'sine', 0.05);
+  },
+
+  /** A Tome read and closed. */
+  bookShut() {
+    if (!playSample('book-shut', { gain: 0.32 })) synthNoise(0.08, 420, 0.12, 1.2);
+  },
+
+  /** An opponent takes its place. An elite lands harder than a normal one, and a boss harder still. */
+  opponentArrive(elite: boolean) {
+    if (!playSample('impact', { gain: elite ? 0.22 : 0.1, rate: elite ? 0.74 : 0.9, maxDuration: 0.5 })) {
+      synthTone(elite ? 100 : 130, 0.16, 'triangle', elite ? 0.1 : 0.05, 60);
+    }
   },
 
   pageTurn() {

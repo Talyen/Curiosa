@@ -44,6 +44,8 @@ The last row is a design choice. Moving a spoiler into a tooltip still gives the
 - **Each act has its own table.** Emerald, midnight blue, oxblood, then slate for Endless. `room.css` recuts the felt tokens, so panels and outlines follow. A boss lights the room with the colors of its portrait, and arrives from above the table.
 - **The danger closes in.** The fight is lost by running out of plays, so each one spent brings the opponent closer and the dark further in from the edges. It repeats what the Play button already counts, and never says whether the next hand is enough.
 - **Goods lie on the act’s own table, with the price beneath.** No panel or cloth of their own. A price the purse can’t reach is muted. Names and effects appear when one is picked up. Tomes keep their titles, as books do.
+- **What changes hands travels.** A bought Curio or reagent slides from the shelf to its seat. A specimen goes to the deck, a Tome to the book of hands and a sold Curio to the purse. It makes its own sound as it lands, after the coin. `flight.ts` holds these moves.
+- **One screen clears before the next is laid.** A won fight has three beats: the opponent falls, the bounty pours into the purse, then the goods are dealt. Every opponent is dealt onto the table with some weight, an elite with more. Don’t make the player wait: each change stays under a fifth of a second and follows the game speed.
 - **A win is a trophy.** The hand that ended the run is laid out with the Curios that carried it.
 - **Move with `transform` and `opacity`.** A production build should hold 60 frames a second, with only stray drops when the processor is slowed four times. Measure with a production build, because React’s development build adds hitches that players never see.
 

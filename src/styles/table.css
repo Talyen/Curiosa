@@ -68,8 +68,16 @@
   animation: screenFadeIn 220ms var(--ease-out);
 }
 
+/* One screen clears before the next is laid. The arena only fades, since cards are measured as they are dealt. */
+.felt-arena, .shop-felt, .title-screen { animation: screenAppear 220ms var(--ease-out) }
+.felt-table > :is(.deck-pile, .table-utility-cluster), .run-progress-pill { animation: screenAppear 300ms var(--ease-out) }
+@keyframes screenAppear { from { opacity: 0 } }
+.felt-table :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { transition: opacity calc(170ms * var(--game-speed, 1)) ease-in }
+.felt-table.is-leaving { pointer-events: none }
+.felt-table.is-leaving :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { opacity: 0 }
+
 @media (prefers-reduced-motion: reduce) {
-  .screen-stage { animation: none }
+  .screen-stage, .felt-arena, .shop-felt, .title-screen, .felt-table > :is(.deck-pile, .table-utility-cluster), .run-progress-pill { animation: none }
 }
 
 /* =========================================================
