@@ -197,6 +197,9 @@ test('Curios trigger in the order they lie, and can be moved in a fight or the s
   const pair = { ...run, hand: [...queens, ...run.hand.slice(2)] };
   const ids = queens.map((c) => c.id);
 
+  const decree = (cards) => scoreCards({ ...pair, relics: [crown] }, cards).relicTriggers[0].xMult;
+  assert.equal(decree(pair.hand.slice(0, 1)), undefined, 'one Queen is no court');
+  assert.equal(decree(pair.hand.slice(0, 2)), 2);
   assert.ok(orderMatters([crown, fang]), 'a multiplier ahead of an adder');
   assert.ok(!orderMatters([fang, crown]) && !orderMatters([crown]));
 

@@ -132,11 +132,12 @@ export const RELIC_POOL: Relic[] = [
     icon: 'shield',
     accent: '#fbbf24',
     shortTag: 'Court ×2',
-    description: '{r:+3 Mult} per Face card (J, Q, K, A). {r:×2 Mult} if all scoring cards are Face.',
+    description: '{r:+3 Mult} per Face card (J, Q, K, A). {r:×2 Mult} if 2+ cards score and all are Face.',
     evaluate: (ctx) => {
       const count = ctx.scoringRanks.filter((v) => v >= 11).length;
       if (count === 0) return { triggered: false };
-      const allFace = count === ctx.scoringCount;
+      // A lone Ace is no court. Without this, one card could set off every multiplier at once.
+      const allFace = count > 1 && count === ctx.scoringCount;
       return {
         triggered: true,
         addMult: count * 3,
