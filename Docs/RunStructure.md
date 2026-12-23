@@ -135,7 +135,11 @@ Unlocks also introduce secondary systems one at a time, so the first runs teach 
 - After the first elite is defeated: the Apothecary opens in the shop.
 - After the first finished run: the Daily Deal.
 - After the first boss is defeated: Tomes appear in the shop.
-- After the first win: enemy traits and difficulty levels.
+- After the first win: the Lodestone Deck, and with it the choice of a deck before each run.
+- After the next finished run, won or lost: enemy traits.
+- After the first win against enemy traits: Omens.
+
+The first win used to bring all three at once. Each now gets a run of its own, and no run’s end opens two systems.
 - Later systems arrive the same way.
 
 A shelf that opens mid-run says what it sells in that first shop, once. The run summary says it again beside the unlock.

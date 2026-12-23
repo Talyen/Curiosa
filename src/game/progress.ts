@@ -309,7 +309,19 @@ export const DECK_CONDITIONS: Condition[] = [
   },
 ];
 
-export const MECHANIC_CONDITIONS: (Condition & { name: string; about: string })[] = [
+interface MechanicCondition extends Omit<Condition, 'test'> {
+  name: string;
+  /** What it brings, in a line. */
+  about: string;
+  /** Judged against the profile as it stood before the event, so one run's end opens one system. */
+  test: (e: ProgressEvent, before: Profile) => boolean;
+}
+
+/** The end of a run, once. Losing in Endless ends a run already counted as a win. */
+const endsRun = (e: ProgressEvent) => e.type === 'run-won' || (e.type === 'run-lost' && !e.endless);
+
+/** A first win brings a deck. Traits follow with the next finished run, and Omens once those are beaten. */
+export const MECHANIC_CONDITIONS: MechanicCondition[] = [
   {
     id: 'apothecary',
     name: 'The Apothecary',
@@ -324,8 +336,8 @@ export const MECHANIC_CONDITIONS: (Condition & { name: string; about: string })[
     about: 'Shops sell Tomes, which strengthen one poker hand.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
-  { id: 'traits', name: 'Enemy traits', condition: 'Win a run.', about: 'Stronger opponents bend a rule of the fight.', test: (e) => e.type === 'run-won' },
-  { id: 'omens', name: 'Omens', condition: 'Win a run.', about: 'Choose a harder run before you begin.', test: (e) => e.type === 'run-won' },
+  { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Stronger opponents bend a rule of the fight.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
+  { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Choose a harder run before you begin.', test: (e, before) => e.type === 'run-won' && before.mechanics.includes('traits') },
 ];
 
 /** A run has been played to its end, won or lost. Older profiles kept fewer records, so any of them counts. */
@@ -339,11 +351,13 @@ export function hasRunChoices(profile: Profile) {
 }
 
 export function omenCondition(level: number) {
-  return level === 1 ? 'Win a run.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
+  return level === 1 ? 'Win a run with enemy traits.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
 }
 
 /** One line for an unlock: the deed that earned it or, for a new system, what it brings. */
 export function unlockNote({ kind, id }: Unlock): string {
+  // The first Omen introduces them all.
+  if (kind === 'omen' && id === '1') return unlockNote({ kind: 'mechanic', id: 'omens', name: '' });
   if (kind === 'mechanic') return MECHANIC_CONDITIONS.find((c) => c.id === id)?.about ?? '';
   if (kind === 'omen') return omenCondition(Number(id));
   const conditions = { curio: CURIO_CONDITIONS, reagent: REAGENT_CONDITIONS, deck: DECK_CONDITIONS }[kind];
@@ -419,7 +433,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   // The Apothecary comes first: a reagent means nothing to a player who has never seen its shelf.
   for (const c of MECHANIC_CONDITIONS) {
     const id = c.id as Mechanic;
-    if (!next.mechanics.includes(id) && c.test(event)) {
+    if (!next.mechanics.includes(id) && c.test(event, profile)) {
       next.mechanics.push(id);
       unlocked.push({ kind: 'mechanic', id, name: c.name });
     }
@@ -476,8 +490,9 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       },
       ...(next.stats.history ?? []),
     ].slice(0, 10);
-    if (event.omen >= next.omen && next.omen < MAX_OMEN) {
-      next.omen = Math.min(MAX_OMEN, event.omen + 1);
+    if (next.mechanics.includes('omens') && event.omen >= next.omen && next.omen < MAX_OMEN) {
+      // A Daily Deal can be won under an Omen before any are open. The first is still the first.
+      next.omen = next.omen === 0 ? 1 : Math.min(MAX_OMEN, event.omen + 1);
       const omen = OMENS[next.omen - 1];
       unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
     }

@@ -6,13 +6,15 @@ import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
 import { normalizeSeed } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
-import { Profile } from '../game/progress';
+import type { Profile, Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import { DeckId, ElementType } from '../game/types';
 import './menu.css';
 
 interface RunSetupProps {
   profile: Profile;
+  /** Unlocked since the player last looked through the cabinet. */
+  fresh: Unlock[];
   initialDeck: DeckId;
   initialOmen: number;
   hasActiveRun: boolean;
@@ -23,6 +25,7 @@ interface RunSetupProps {
 /** Before a run: choose a deck and, once unlocked, an Omen. */
 export function RunSetup({
   profile,
+  fresh,
   initialDeck,
   initialOmen,
   hasActiveRun,
@@ -83,6 +86,7 @@ export function RunSetup({
           const wins = profile.stats.deckWins[d.id] ?? 0;
           const bestOmen = profile.stats.deckBestOmen?.[d.id];
           const hasClear = wins > 0 || bestOmen !== undefined;
+          const isNew = fresh.some((u) => u.kind === 'deck' && u.id === d.id);
           return (
             <button
               key={d.id}
@@ -90,7 +94,7 @@ export function RunSetup({
               className="deck-choice"
               style={{ '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
               aria-pressed={deck === d.id}
-              aria-label={d.name}
+              aria-label={isNew ? `${d.name}, new` : d.name}
               onClick={() => {
                 sfx.cardSelect(true);
                 setDeck(d.id);
@@ -102,6 +106,7 @@ export function RunSetup({
                 aria-hidden="true"
                 data-element={d.id === 'lodestone' ? attunement : undefined}
               >
+                {isNew && <span className="menu-item-fresh deck-fresh" />}
                 {hasClear && (
                   <span className={`deck-seal ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}>
                     {(bestOmen ?? 0) > 0 ? ROMAN[bestOmen!] : <Check size={10} strokeWidth={3} />}

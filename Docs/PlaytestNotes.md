@@ -40,6 +40,7 @@ A later pass lost on purpose, several times, to see what a loss gives back.
 | A first loss unlocked an Echo Pin, before any shop sold reagents. | Reagents unlock once the Apothecary is open |
 | A loss with nothing unlocked was a dead end. | It suggests one Curio still to find |
 | The first-run lines vanished on the second run, even after losing the first fight. | They stay until a fight has been won |
+| The first win opened a deck, enemy traits and Omens together. | One each: the deck, then traits after the next run, then Omens after beating those |
 | Reagents and Tomes appeared in the shop unexplained. | The shop says what the new shelf sells, once |
 
 ### The lull in the middle

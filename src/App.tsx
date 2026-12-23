@@ -754,11 +754,16 @@ export function App() {
         {screen === 'setup' && (
           <RunSetup
             profile={profile}
+            fresh={newUnlocks}
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             hasActiveRun={Boolean(run && (run.phase === 'playing' || run.phase === 'shop'))}
             onBack={() => setScreen('title')}
-            onBegin={handleBegin}
+            onBegin={(...choice) => {
+              // The rack has shown its new decks.
+              setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
+              handleBegin(...choice);
+            }}
           />
         )}
 

@@ -86,7 +86,10 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
   const [copied, setCopied] = useState(false);
   const [allUnlocks, setAllUnlocks] = useState(false);
   // The first Omen speaks for Omens as a whole.
-  const unlocks = run.unlocks.filter((u) => u.id !== 'omens').sort((a, b) => UNLOCK_ORDER.indexOf(a.kind) - UNLOCK_ORDER.indexOf(b.kind));
+  // A winner has been shopping from the shelves this run opened, so those go last.
+  const rank = (u: Unlock) =>
+    run.phase === 'victory' && (u.id === 'apothecary' || u.id === 'tomes') ? UNLOCK_ORDER.length : UNLOCK_ORDER.indexOf(u.kind);
+  const unlocks = run.unlocks.filter((u) => u.id !== 'omens').sort((a, b) => rank(a) - rank(b));
   // Folding away a single badge would save nothing.
   const folded = !allUnlocks && unlocks.length > UNLOCKS_SHOWN + 1;
   // Something to try for, when the run itself brought nothing back.
