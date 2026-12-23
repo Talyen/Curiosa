@@ -3,6 +3,8 @@
 //   npm run balance                      every deck at Omen 0 and V, plus a new player's first run
 //   npm run balance -- --runs=400        more runs per row (slower, steadier)
 //   npm run balance -- --decks=iron --omens=0,3
+//   npm run balance -- --tension         how close each of the nine fights came
+//   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
 // It plays the highest-damage hand, discards when a weak hand won't win in time, buys
@@ -16,7 +18,7 @@ import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, openShop, playCards,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
   rerollShop, rulesOf, scoreCards, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -27,6 +29,7 @@ const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DE
 const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
 
 const APOTHECARY = args.reagents !== 'off';
+const ORDERED = 'ordered' in args;
 const ENDLESS_CAP = Number(args.endless ?? 0);
 
 const RARITY = { common: 0, uncommon: 1, rare: 2 };
@@ -132,6 +135,14 @@ function buyCurios(run) {
   const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template) ?? true))
     .sort((a, b) => RARITY[b.rarity] - RARITY[a.rarity] || b.cost - a.cost);
   for (const r of offers) run = buyCurio(run, r.id).run;
+  return ORDERED ? orderCurios(run) : run;
+}
+
+/** Lays the Curios that add before the ones that multiply. */
+function orderCurios(run) {
+  const multiplies = (r) => Number(r.description.includes('{r:×'));
+  const order = [...run.relics].sort((a, b) => multiplies(a) - multiplies(b));
+  order.forEach((r, i) => { run = moveCurio(run, r.id, i).run; });
   return run;
 }
 
@@ -156,22 +167,24 @@ function playRun({ deck, omen, start }) {
   };
   const played = {};
   const traitLog = [];
+  const fights = [];
   let run = startRun({ deck, omen, curios: profile.curios, traits: profile.mechanics.includes('traits') });
   for (;;) {
     run = playFight(run, played, note);
+    fights.push({ lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
-    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog };
+    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights };
     if (run.phase === 'victory') {
-      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog };
+      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights };
       const cont = continueEndless(run, profile);
-      if (!cont) return { cleared: run.encounters.length, traitLog };
+      if (!cont) return { cleared: run.encounters.length, traitLog, fights };
       run = startFight(shopEndless(cont.run, profile, played));
       continue;
     }
     if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
-      return { cleared: run.encounterIndex + 1, traitLog };
+      return { cleared: run.encounterIndex + 1, traitLog, fights };
     }
     run = startFight(shop(run, profile, played));
   }
@@ -193,9 +206,17 @@ function report(label, setup) {
   const ends = new Array(10).fill(0);
   const traits = {};
   let closeness = 0;
+  const tension = SLOTS.map(() => ({ faced: 0, lost: 0, last: 0, first: 0 }));
   for (let i = 0; i < RUNS; i++) {
     const r = playRun(setup);
     ends[r.cleared]++;
+    r.fights.slice(0, 9).forEach((f, slot) => {
+      const t = tension[slot];
+      t.faced++;
+      if (f.lost) t.lost++;
+      else if (f.playsLeft === 0) t.last++;
+      else if (f.playsUsed === 1) t.first++;
+    });
     if (r.cleared < 9) closeness += 1 - r.hpLeft;
     for (const [t, won] of r.traitLog) {
       traits[t] ??= { faced: 0, lost: 0 };
@@ -208,6 +229,13 @@ function report(label, setup) {
   const losses = RUNS - ends[9];
   const close = losses ? `${Math.round((closeness / losses) * 100)}%` : '–';
   console.log(`${label.padEnd(26)} win ${pct(ends[9])}   losing fights ended ${close.padStart(4)} done   lost at: ${deaths}`);
+  if ('tension' in args) {
+    for (const [i, t] of tension.entries()) {
+      if (!t.faced) continue;
+      const share = (n) => `${Math.round((n / t.faced) * 100)}%`.padStart(4);
+      console.log(`    ${SLOTS[i].padEnd(6)} lost ${share(t.lost)}   won on the last play ${share(t.last)}   won in one ${share(t.first)}   (${t.faced})`);
+    }
+  }
   return traits;
 }
 
