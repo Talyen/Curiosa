@@ -1,7 +1,9 @@
-import { type ReactNode, useState } from 'react';
+import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import victoryArt from '../assets/endings/victory.webp';
 import defeatArt from '../assets/endings/defeat.webp';
 import { sfx } from '../audio';
+import { haptic } from '../haptics';
+import { prefersReducedMotion } from '../motion';
 import { RELIC_POOL } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { DECK_BY_ID } from '../game/decks';
@@ -20,6 +22,12 @@ import { Tooltip } from './Tooltip';
 
 /** A first win can add two dozen things. What changes the next run comes first, and the rest folds away. */
 const UNLOCKS_SHOWN = 4;
+/** When the first thing lands on its shelf, once the heading and any trophy are down, and the gap to the next. */
+const UNLOCKS_AT = { won: 1350, lost: 950 };
+const UNLOCK_GAP = 170;
+/** How far into its fall a row or a trophy card touches down. */
+const ROW_LANDS = 150;
+const TROPHY_LANDS = 190;
 const UNLOCK_ORDER: Unlock['kind'][] = ['mechanic', 'omen', 'deck', 'curio', 'reagent'];
 
 /** What an unlock looks like, and what it does once the player asks. */
@@ -40,7 +48,8 @@ function describe(u: Unlock): { art?: ReactNode; rule?: string } {
   return omen ? { art: <OmenArt omen={omen} />, rule: omen.rule } : {};
 }
 
-function UnlockRow({ unlock }: { unlock: Unlock }) {
+/** `at` is when it lands, in milliseconds. A row unfolded later is part of a deal, so it makes no sound of its own. */
+function UnlockRow({ unlock, at, later = false }: { unlock: Unlock; at: number; later?: boolean }) {
   const { art, rule } = describe(unlock);
   const face = (
     <>
@@ -51,7 +60,10 @@ function UnlockRow({ unlock }: { unlock: Unlock }) {
       </span>
     </>
   );
-  if (!rule) return <div className="end-unlock-row">{face}</div>;
+  const className = `end-unlock-row is-landing ${unlock.sought ? 'is-sought' : ''}`;
+  const style = { '--at': `${at}ms` } as CSSProperties;
+  const earned = later ? undefined : unlock.sought ? 'sought' : 'found';
+  if (!rule) return <div className={className} style={style} data-earned={earned}>{face}</div>;
   return (
     <Tooltip
       triggerMode="inspect"
@@ -65,7 +77,7 @@ function UnlockRow({ unlock }: { unlock: Unlock }) {
         </>
       }
     >
-      <button type="button" className="end-unlock-row">{face}</button>
+      <button type="button" className={className} style={style} data-earned={earned}>{face}</button>
     </Tooltip>
   );
 }
@@ -110,6 +122,38 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
     ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]] : []),
     ...(favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),
   ];
+  const firstAt = won ? UNLOCKS_AT.won : UNLOCKS_AT.lost;
+  // Each thing is heard as it lands. The sound follows the element's own animation, so a slow first frame can't part them.
+  const heard = useRef(new Set<EventTarget>());
+  const cardsDown = useRef(0);
+  const rowsDown = useRef(0);
+  const hearLanding = (event: AnimationEvent<HTMLElement>) => {
+    const el = event.target as HTMLElement;
+    if (heard.current.has(el) || prefersReducedMotion()) return;
+    if (event.animationName === 'trophyLand') {
+      heard.current.add(el);
+      const card = cardsDown.current++;
+      window.setTimeout(() => sfx.trophyCard(card), TROPHY_LANDS);
+    } else if (event.animationName === 'unlockRise' && el.dataset.earned) {
+      heard.current.add(el);
+      const row = rowsDown.current++;
+      window.setTimeout(() => {
+        sfx.unlock(row, el.dataset.earned === 'sought');
+        haptic.tap();
+      }, ROW_LANDS);
+    }
+  };
+  // With motion reduced everything is there at once, so it is heard once.
+  const earned = run.unlocks.length > 0;
+  const metGoal = met.length > 0;
+  useEffect(() => {
+    if (!earned || !prefersReducedMotion()) return;
+    const timer = window.setTimeout(() => {
+      sfx.unlock(0, metGoal);
+      haptic.tap();
+    }, UNLOCKS_AT.lost);
+    return () => window.clearTimeout(timer);
+  }, [earned, metGoal]);
   const act = (go: () => void) => () => {
     sfx.uiClick();
     go();
@@ -122,7 +166,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   };
 
   return (
-    <section className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title">
+    <section className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title" onAnimationStart={hearLanding}>
       <div className="end-scene">
         <img className="end-art" src={won ? victoryArt : defeatArt} alt="" draggable={false} />
         {trophy && (
@@ -188,16 +232,26 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
       {met.length > 0 && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Goal met</span>
-          {met.map((u) => <UnlockRow key={u.id} unlock={u} />)}
+          {met.map((u, i) => <UnlockRow key={u.id} unlock={u} at={firstAt + i * UNLOCK_GAP} />)}
         </div>
       )}
 
       {unlocks.length > 0 && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Added to your cabinet</span>
-          <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map((u) => <UnlockRow key={`${u.kind}-${u.id}`} unlock={u} />)}</div>
+          <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map((u, i) => (
+            <UnlockRow
+              key={`${u.kind}-${u.id}`}
+              unlock={u}
+              later={allUnlocks && i >= UNLOCKS_SHOWN}
+              at={allUnlocks && i >= UNLOCKS_SHOWN ? (i - UNLOCKS_SHOWN) * 45 : firstAt + (met.length + i) * UNLOCK_GAP}
+            />
+          ))}</div>
           {folded && (
-            <button type="button" className="text-link" onClick={act(() => setAllUnlocks(true))}>
+            <button type="button" className="text-link" onClick={() => {
+              sfx.cardDeal();
+              setAllUnlocks(true);
+            }}>
               Show {unlocks.length - UNLOCKS_SHOWN} more
             </button>
           )}
@@ -207,13 +261,16 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
       {goal && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Still to find</span>
-          <button type="button" className="end-unlock-row is-goal" aria-pressed={seeking} onClick={act(() => onToggleGoal(goal.id))}>
+          <button type="button" className="end-unlock-row is-goal" aria-pressed={seeking} onClick={() => {
+            sfx.goods(!seeking);
+            onToggleGoal(goal.id);
+          }}>
             <span className="cabinet-curio-art is-silhouette end-unlock-art is-curio" aria-hidden="true">
               <CurioArt relic={RELIC_POOL.find((r) => r.id === goal.id)!} />
             </span>
             <span className="end-unlock-words">
               <span className="end-unlock-note">{unlockNote(goal)}</span>
-              <span className="end-goal-action">{seeking ? 'Your goal' : 'Try for this'}</span>
+              <span className="end-goal-action"><span key={String(seeking)} className="end-swap">{seeking ? 'Your goal' : 'Try for this'}</span></span>
             </span>
           </button>
         </div>
@@ -230,7 +287,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
       <div className="end-links">
         {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
         {(won || run.dailyDate) && (
-          <button type="button" className="text-link" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy result'}</button>
+          <button type="button" className="text-link" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
         )}
         <button type="button" className="text-link" onClick={act(onMenu)}>Menu</button>
       </div>

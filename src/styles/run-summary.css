@@ -68,6 +68,20 @@ button.end-unlock-row:hover .end-unlock-name { color: var(--gold-pale) }
 .end-goal-action { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-light) }
 .end-unlock-row.is-goal:hover .end-goal-action { color: var(--gold-pale) }
 .end-unlock-row.is-goal[aria-pressed=true] .end-unlock-art { outline: 2px solid var(--select); outline-offset: 2px }
+/* Each thing earned is set down in its turn, and EndScreen.tsx sounds it as it lands. */
+.end-unlock-row.is-landing { animation: unlockRise 420ms var(--ease-out) var(--at) backwards }
+.end-unlock-row.is-landing .end-unlock-art { animation: unlockLand 420ms var(--ease-out) var(--at) backwards }
+/* A goal the player chose comes from higher, and catches the light once it is down. */
+.end-unlock-row.is-sought .end-unlock-art { animation: unlockLand 420ms var(--ease-out) var(--at) backwards, soughtGlow 1100ms var(--ease-out) calc(var(--at) + 160ms) }
+@keyframes unlockRise { from { opacity: 0 } }
+@keyframes unlockLand { from { translate: 0 -26px; scale: 1.5; rotate: -7deg } }
+@keyframes soughtGlow { 25% { box-shadow: 0 0 0 2px var(--gold-pale), 0 0 22px 4px var(--gold) } }
+.end-swap { display: inline-block; animation: tipFadeIn 180ms var(--ease-out) }
+@media (prefers-reduced-motion: reduce) {
+  .end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .end-swap { animation: none }
+}
+/* The in-game setting shortens motion but not its delay, and nothing should be kept waiting unseen. */
+:root[data-reduced-motion="true"] :is(.end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .felt-table.is-proportional .end-hand .p-card) { animation: none }
 /* Wide tables lay the rows in pairs, so the way forward stays in view. */
 @media (min-width: 760px) {
   .end-overlay .end-unlocks { max-width: 42rem }

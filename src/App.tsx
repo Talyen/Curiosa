@@ -239,6 +239,7 @@ export function App() {
       setIntroKey((k) => k + 1);
       setScreen('run');
       sfx.cardDeal();
+      haptic.press();
       setRun(dealt);
     });
   };
@@ -582,6 +583,7 @@ export function App() {
       const impactLeft = isLethal ? null : dealt;
       const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
+      if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
       if (settled.phase === 'victory') sfx.victory();
       else if (settled.phase === 'defeat') sfx.defeat();
       else if (!isLethal) sfx.cardBookendUnfold(speedScale);
@@ -666,6 +668,7 @@ export function App() {
       settleTable();
       setIntroKey((k) => k + 1);
       sfx.cardDeal();
+      haptic.press();
       setRun(next);
     });
   };

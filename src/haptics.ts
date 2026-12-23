@@ -23,4 +23,6 @@ export const haptic = {
   /** A hit lands. Weight is the share of the opponent's full health. */
   hit: (weight: number, lethal: boolean) =>
     buzz(lethal ? [60, 50, 30] : Math.round(12 + 30 * Math.sqrt(Math.min(1, weight)))),
+  /** The run is over. */
+  ending: (won: boolean) => buzz(won ? [18, 70, 18, 70, 45] : 55),
 };

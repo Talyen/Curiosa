@@ -602,6 +602,23 @@ export const sfx = {
     }
   },
 
+  /** One card of the winning hand laid down, each a little brighter than the last. */
+  trophyCard(index: number) {
+    if (!playSample('card-flip', { gain: 0.2, rate: 0.92 + index * 0.05, maxDuration: 0.22 })) {
+      synthNoise(0.05, 1200 + index * 150, 0.05, 1.8);
+    }
+  },
+
+  /** Something new set on its shelf. A run of them climbs, and a goal the player chose rings fuller. */
+  unlock(index: number, sought = false) {
+    const ratio = PENTATONIC_RATIOS[Math.min(index, PENTATONIC_RATIOS.length - 1)];
+    playSample('goods', { gain: 0.16, rate: 1.1 });
+    if (!playSample('chime', { gain: sought ? 0.3 : 0.2, rate: 0.75 * ratio, maxDuration: sought ? 1.4 : 0.8 })) {
+      synthTone(392 * ratio, 0.3, 'sine', 0.09);
+    }
+    if (sought) playSample('buff', { gain: 0.22, rate: 1.05, maxDuration: 0.9 });
+  },
+
   victory() {
     duckAmbience(2.0);
     if (!playSample('victory', { gain: 0.42, maxDuration: 2.2 })) {
