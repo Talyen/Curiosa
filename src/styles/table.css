@@ -146,6 +146,28 @@
   object-fit: cover;
 }
 
+/* What a finishing blow leaves: the light goes out of the picture, and a ring leaves the card. */
+.monster-pall {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--felt-deep-rgb));
+  opacity: 0;
+  pointer-events: none;
+}
+.is-vanquished .monster-pall { opacity: 0.62; transition: opacity calc(420ms * var(--game-speed, 1)) var(--ease-out) }
+.monster-ring {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--portrait);
+  aspect-ratio: 4 / 3;
+  margin-left: calc(var(--portrait) / -2);
+  border: 3px solid var(--gold-pale);
+  border-radius: var(--card-radius);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .monster-flash { position: absolute; inset: 0; background: var(--card-paper-face); opacity: 0; pointer-events: none }
 
 .enemy-card-stage.is-boss .monster-card {

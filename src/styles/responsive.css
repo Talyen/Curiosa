@@ -240,7 +240,9 @@
   animation-delay: calc(520ms * var(--game-speed, 1));
 }
 @keyframes enemyVanquish {
-  to { transform: translateY(34px) rotate(-6deg) scale(0.9); opacity: 0 }
+  20% { transform: translateY(-5px) rotate(1deg) }
+  80% { transform: translateY(40px) rotate(-8deg) scale(0.88); opacity: 0.85 }
+  to { transform: translateY(43px) rotate(-8.5deg) scale(0.87); opacity: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .enemy-card-stage.is-vanquished .monster-card { animation: none; opacity: 0 }

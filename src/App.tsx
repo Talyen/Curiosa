@@ -518,6 +518,8 @@ export function App() {
     delay += STRIKE_FLIGHT_MS;
     after(delay, () => {
       sfx.enemyHit({
+        weight: dealt / enemyOf(run).maxHp,
+        lethal: isLethal,
         armored: dealt < score.finalDamage,
         weakness: score.elementalMult > 1,
         resisted: score.elementalMult < 1,
@@ -526,6 +528,11 @@ export function App() {
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
+    // The fall ends just before the table clears. It matches enemyVanquish in responsive.css.
+    if (isLethal && !prefersReducedMotion()) {
+      const { isBoss } = enemyOf(run);
+      after(delay + (isBoss ? 520 + 1050 * 0.8 : 360 + 520 * 0.8), () => sfx.topple(isBoss));
+    }
     const healing = healed > 0 ? { amount: healed, key: run.turnsLeft } : null;
     // A beaten boss closes an act, so the table holds on it before the shop opens.
     const hold = isLethal && enemyOf(run).isBoss ? 700 : 0;
@@ -832,6 +839,7 @@ export function App() {
                 damageFlashKey={damageFlashKey}
                 screenShake={screenShake}
                 speedScale={speedScale}
+                hitScale={speedScale * (hurried ? HURRY : 1)}
                 vanquished={vanquished}
                 introKey={introKey}
                 menace={menace}

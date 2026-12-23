@@ -32,7 +32,10 @@ type SfxKey =
   | 'coins-pour'
   | 'goods'
   | 'book-shut'
-  | 'glass';
+  | 'glass'
+  | 'thud'
+  | 'boom'
+  | 'topple';
 
 export interface AudioSettings {
   muted: boolean;
@@ -233,6 +236,7 @@ function warmBuffers(audioCtx: AudioContext) {
     'card-draw', 'card-fan', 'card-flip', 'card-ripple', 'chime', 'impact', 'block',
     'buff', 'fire', 'freeze', 'page-turn', 'victory', 'defeat',
     'coin-drop', 'coins-jingle', 'coins-pour', 'goods', 'book-shut', 'glass',
+    'thud', 'boom', 'topple',
   ];
   for (const key of keys) loadBuffer(key, audioCtx);
 }
@@ -424,18 +428,30 @@ export const sfx = {
     }
   },
 
-  enemyHit(opts?: { armored?: boolean; weakness?: boolean; resisted?: boolean }) {
-    duckAmbience(0.5);
-    if (opts?.armored || opts?.resisted) {
-      if (!playSample('block', { gain: 0.42, rate: 0.95, maxDuration: 0.45 })) {
+  enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean }) {
+    // Weight is the share of the opponent's full health. The ear hears small hits best told apart.
+    const heft = opts.lethal ? 1 : Math.sqrt(Math.min(1, opts.weight));
+    duckAmbience(opts.lethal ? 1.6 : 0.3 + heft * 0.5);
+    if (opts.armored || opts.resisted) {
+      if (!playSample('block', { gain: 0.3 + heft * 0.16, rate: 1.06 - heft * 0.16, maxDuration: 0.45 })) {
         synthTone(160, 0.18, 'square', 0.12, 90);
       }
-      return;
+      if (!opts.lethal) return;
     }
-    const rate = opts?.weakness ? 1.08 : 0.96;
-    if (!playSample('impact', { gain: opts?.weakness ? 0.48 : 0.4, rate, maxDuration: 0.55 })) {
+    const rate = (opts.weakness ? 1.18 : 1.08) - heft * 0.2 + Math.random() * 0.03;
+    if (!playSample('impact', { gain: 0.26 + heft * 0.24, rate, maxDuration: 0.55 })) {
       synthTone(150, 0.22, 'sawtooth', 0.14, 55);
       synthNoise(0.14, 700, 0.16, 1);
+    }
+    // A heavy hit has a body under the crack.
+    if (heft > 0.45) playSample('thud', { gain: (heft - 0.35) * 0.55, rate: 1.1 - heft * 0.2 });
+    if (opts.lethal) playSample('boom', { gain: 0.4 });
+  },
+
+  /** A beaten opponent hits the table. A boss is heavier. */
+  topple(boss: boolean) {
+    if (!playSample('topple', { gain: boss ? 0.46 : 0.3, rate: boss ? 0.78 : 1 })) {
+      synthTone(boss ? 80 : 110, 0.2, 'triangle', 0.1, 45);
     }
   },
 

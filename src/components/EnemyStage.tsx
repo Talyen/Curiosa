@@ -20,6 +20,8 @@ interface EnemyStageProps {
   damageFlashKey: number;
   screenShake: boolean;
   speedScale: number;
+  /** The speed of the hit itself, which a hurried count shortens. */
+  hitScale: number;
   vanquished: boolean;
   introKey: number;
   /** Plays spent, from 0 to 1 at the last one. */
@@ -42,6 +44,7 @@ export function EnemyStage({
   damageFlashKey,
   screenShake,
   speedScale,
+  hitScale,
   vanquished,
   introKey,
   menace,
@@ -140,21 +143,62 @@ export function EnemyStage({
         { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.8, easing: 'ease-in' },
         { transform: 'translate(0, -18px) scale(1)', opacity: 0 },
       ],
-      { duration: total * speedScale, fill: 'forwards' }
+      { duration: total * hitScale, fill: 'forwards' }
     );
   }, [impactDamage === null]);
 
   // Recoil and flash without remounting the opponent, so the health bar glides across every hit.
   // Heavier hits throw it further.
   const flashRef = useRef<HTMLSpanElement>(null);
+  const ringRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (impactDamage === null || prefersReducedMotion()) return;
     flashRef.current?.animate(
-      [{ opacity: 0.75 }, { opacity: 0 }],
-      { duration: 240 * speedScale, easing: 'ease-out' }
+      vanquished
+        ? [{ opacity: 0.75 }, { opacity: 0.6, offset: 0.25 }, { opacity: 0 }]
+        : [{ opacity: 0.35 + hitWeight * 0.35 }, { opacity: 0 }],
+      { duration: (vanquished ? 380 : 240) * hitScale, easing: 'ease-out' }
     );
+    if (vanquished) {
+      // The finishing blow: the number punches, and a ring of light leaves the card.
+      burstRef.current?.animate(
+        [{ scale: '1' }, { scale: '1.3', offset: 0.25 }, { scale: '1' }],
+        { duration: 420 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      ringRef.current?.animate(
+        [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${enemy.isBoss ? 1.5 : 1.3})`, opacity: 0 }],
+        { duration: (enemy.isBoss ? 760 : 520) * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    }
     if (!screenShake || !stageRef.current) return;
-    const k = 0.6 + hitWeight * 1.2;
+    // Only a heavy hit or the last one is felt through the whole table.
+    const jolt = vanquished ? (enemy.isBoss ? 7 : 5) : hitWeight >= 0.4 ? 1 + hitWeight * 3 : 0;
+    if (jolt) {
+      stageRef.current.closest('.felt-arena')?.animate(
+        [
+          { translate: '0 0' },
+          { translate: `0 ${jolt}px`, offset: 0.2 },
+          { translate: `0 ${-jolt * 0.5}px`, offset: 0.5 },
+          { translate: '0 0' },
+        ],
+        { duration: 280 * hitScale, easing: 'ease-out' }
+      );
+    }
+    if (vanquished) {
+      // Struck, it hangs for a moment at the far end of the blow before it gives way.
+      const blow = stageRef.current.animate(
+        [
+          { transform: 'translate(0, 0) scale(1)' },
+          { transform: 'translate(-6px, -16px) scale(0.95) rotate(1.5deg)', offset: 0.14 },
+          { transform: 'translate(-6px, -16px) scale(0.95) rotate(1.5deg)', offset: 0.5 },
+          { transform: 'translate(4px, 3px) scale(1)', offset: 0.8 },
+          { transform: 'translate(0, 0) scale(1)' },
+        ],
+        { duration: (enemy.isBoss ? 520 : 360) * hitScale, easing: 'ease-out' }
+      );
+      return () => blow.cancel();
+    }
+    const k = 0.5 + hitWeight * 1.5;
     const recoil = stageRef.current.animate(
       [
         { transform: 'translate(0, 0) scale(1)' },
@@ -163,7 +207,7 @@ export function EnemyStage({
         { transform: `translate(${-2 * k}px, 0) scale(1)`, offset: 0.7 },
         { transform: 'translate(0, 0) scale(1)' },
       ],
-      { duration: 340 * speedScale, easing: 'ease-out' }
+      { duration: 340 * hitScale, easing: 'ease-out' }
     );
     return () => recoil.cancel();
     // Runs once for each hit, as it lands.
@@ -180,6 +224,7 @@ export function EnemyStage({
       className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''}`}
       aria-label={`Enemy: ${enemy.name}`}
     >
+      <span ref={ringRef} className="monster-ring" aria-hidden="true" />
       {/* The hit, as it lands */}
       {impactDamage !== null && (
         <div
@@ -243,6 +288,7 @@ export function EnemyStage({
           <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
             <img className="monster-full-art" src={enemy.art} alt="" />
           </span>
+          <span className="monster-pall" aria-hidden="true" />
           <span ref={flashRef} className="monster-flash" aria-hidden="true" />
           {enemy.traits.length > 0 && (
             <span className="monster-trait-marks" aria-hidden="true">
