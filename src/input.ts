@@ -1,4 +1,5 @@
 import { sfx } from './audio';
+import { haptic } from './haptics';
 
 /**
  * Arrow keys and controllers move focus around the table the way it is laid out, then act through
@@ -155,6 +156,10 @@ function poll(now: number) {
 }
 
 export function listenForInput() {
+  // Every button ticks. Capture runs first, so a heavier answer from the button itself replaces the tick.
+  window.addEventListener('click', (event) => {
+    if ((event.target as Element | null)?.closest?.('button:not(:disabled), summary')) haptic.tap();
+  }, true);
   // Bubble phase, after React: tabs and anything else that wants an arrow key has already had it.
   window.addEventListener('keydown', (event) => {
     const direction = ARROWS[event.key];

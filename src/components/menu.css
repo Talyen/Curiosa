@@ -864,3 +864,35 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   .menu-item { min-height: 0 }
   .title-column { gap: 0.75rem }
 }
+
+/* =========================================================
+   Small changes of state, each answered where it happens
+   ========================================================= */
+/* A new thing's gold mark catches the light now and then. */
+.menu-item-fresh { animation: freshGlint 3.6s ease-in-out infinite }
+@keyframes freshGlint { 0%, 78%, 100% { scale: 1 } 88% { scale: 1.4; filter: brightness(1.35) } }
+
+/* What is new on a shelf turns its face up as the shelf is opened. */
+.cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back) { animation: freshTurn 460ms var(--ease-out) 140ms backwards }
+.cabinet-item.is-fresh:nth-child(2) :is(.cabinet-curio-art, .deck-back) { animation-delay: 210ms }
+.cabinet-item.is-fresh:nth-child(n + 3) :is(.cabinet-curio-art, .deck-back) { animation-delay: 280ms }
+@keyframes freshTurn { from { transform: perspective(600px) rotateY(88deg) } }
+
+/* One shelf or page gives way to the next. */
+.guide-body[role=tabpanel] > * { animation: screenAppear 180ms var(--ease-out) }
+.cabinet-goal-mark { animation: goalMark 220ms var(--ease-out) }
+@keyframes goalMark { from { transform: translateY(100%) } }
+.cabinet-reference[open] > .cabinet-glossary { animation: detailRise 220ms var(--ease-out) }
+
+.setup-detail > *, .omen-rule-text, .setup-confirm-box, .setup-seed-bar { animation: detailRise 200ms var(--ease-out) }
+.omen-rule-text { display: block }
+@keyframes detailRise { from { opacity: 0; transform: translateY(5px) } }
+/* An Omen is a card, so choosing it turns it over. */
+.omen-choice[aria-pressed=true] .omen-art { animation: omenTurn 280ms var(--ease-out) }
+@keyframes omenTurn { from { transform: perspective(500px) rotateY(80deg) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-item-fresh, .cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back), .guide-body[role=tabpanel] > *,
+  .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule-text,
+  .setup-confirm-box, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
+}

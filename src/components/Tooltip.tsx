@@ -1,3 +1,4 @@
+import { sfx } from '../audio';
 import { haptic } from '../haptics';
 import { createPortal } from 'react-dom';
 import {
@@ -414,7 +415,11 @@ export function Tooltip({
         return;
       }
       childProps.onClick?.(e);
-      if (triggerMode === 'inspect' && (lastPointerType.current === 'touch' || e.detail === 0)) {
+      if (triggerMode !== 'inspect' || disabled) return;
+      // A mouse has already opened it by hovering, so its press only sounds.
+      const toggles = lastPointerType.current === 'touch' || e.detail === 0;
+      sfx.goods(!(toggles && open));
+      if (toggles) {
         if (open) closeNow();
         else openNow(false);
       }

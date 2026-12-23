@@ -50,9 +50,11 @@ export function RunSetup({
       if (document.querySelector('dialog[open]')) return;
       if (confirmReplace) {
         event.preventDefault();
+        sfx.uiClick();
         setConfirmReplace(false);
       } else if (seedOpen) {
         event.preventDefault();
+        sfx.uiClick();
         setSeedInput('');
         setSeedOpen(false);
       } else {
@@ -120,8 +122,8 @@ export function RunSetup({
       </div>
 
       <div className="setup-detail" role="status">
-        <h2 className="setup-detail-name">{chosen.name}</h2>
-        <p className="setup-detail-text">{chosen.rule}</p>
+        <h2 key={`name-${deck}`} className="setup-detail-name">{chosen.name}</h2>
+        <p key={`rule-${deck}`} className="setup-detail-text">{chosen.rule}</p>
         {deck === 'lodestone' && (
           <p className="setup-attunement" style={{ color: attuned.color }}>
             <ElementSvg element={attunement} size={14} />
@@ -150,9 +152,11 @@ export function RunSetup({
             ))}
           </div>
           <p className="omen-rule" aria-live="polite">
-            {omen === 0 ? 'Turn over an Omen for a harder run' : (
-              <><span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}</>
-            )}
+            <span key={omen} className="omen-rule-text">
+              {omen === 0 ? 'Turn over an Omen for a harder run' : (
+                <><span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}</>
+              )}
+            </span>
           </p>
         </div>
       )}

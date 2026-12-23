@@ -38,6 +38,13 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   .deck-row-seat:hover { position: relative; z-index: 2 }
 }
 
+/* Each suit is spread from its first card as the deck is opened. */
+.deck-row-seat .p-card { animation: deckSpread 340ms var(--ease-out) }
+@keyframes deckSpread { from { translate: calc(var(--i) * -55%) 0 } }
+@media (prefers-reduced-motion: reduce) {
+  .deck-row-seat .p-card { animation: none }
+}
+
 /* The deck on the felt. Cards are dealt from here. */
 .felt-table > .deck-pile {
   --pile: 3.875rem;

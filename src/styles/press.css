@@ -3,7 +3,8 @@
 :is(
   .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .menu-confirm-yes, .menu-confirm-no, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row,
+  .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ) {
   transition: scale 200ms var(--ease-bounce), color 150ms var(--ease-out), background-color 150ms var(--ease-out),
     border-color 150ms var(--ease-out);
@@ -11,7 +12,8 @@
 :is(
   .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .menu-confirm-yes, .menu-confirm-no, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row,
+  .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ):active:not(:disabled) { scale: 0.94; transition-duration: 50ms }
 :is(.table-util-btn, .sort-toggle, .icon-close-btn):active:not(:disabled) { scale: 0.88 }
 
@@ -24,10 +26,16 @@
 .satchel-slot:active:enabled:not(.is-active) { transform: translateY(1px) scale(0.96) }
 .curio-seat:not(.is-dragging):active .curio-seat-face { transform: scale(0.96) }
 .monster-card.is-full-art:active { transform: scale(0.99); transition-duration: 60ms }
+.end-build-curio { transition: transform 150ms var(--ease-out), scale 200ms var(--ease-bounce) }
+.cabinet-reference > summary::after { transition: rotate 200ms var(--ease-out) }
 .deck-choice, .omen-choice { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out), scale 200ms var(--ease-bounce) }
 .deck-choice:active, .omen-choice:active { scale: 0.96 }
 
 @media (hover: hover) {
+  .confirm-yes-btn:hover { filter: brightness(1.08) }
+  .confirm-cancel-btn:hover, .cabinet-reference > summary:hover { color: var(--text-light) }
+  .cabinet-curio-art, .end-unlock-art { transition: transform 170ms var(--ease-out) }
+  .cabinet-curio:hover .cabinet-curio-art, button.end-unlock-row:hover .end-unlock-art { transform: translateY(-3px) }
   .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }
   .sort-toggle:hover:not(:disabled) { color: var(--ivory) }
   .opt-seg-btn:hover:not(.is-active) { color: var(--text-light) }

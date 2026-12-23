@@ -224,7 +224,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
                   const bestOmen = profile.stats.deckBestOmen?.[d.id];
                   const hasClear = wins > 0 || bestOmen !== undefined;
                   return (
-                    <li key={d.id} className={`cabinet-item ${openItem ? '' : 'is-locked'}`}>
+                    <li key={d.id} className={`cabinet-item ${openItem ? '' : 'is-locked'} ${isFresh('deck', d.id) ? 'is-fresh' : ''}`}>
                       <span className={`deck-back is-${d.id} is-small`} aria-hidden="true" />
                       <span className="cabinet-deck-head">
                         <span className="cabinet-item-name">{d.name}{isFresh('deck', d.id) && <FreshMark />}</span>
@@ -250,7 +250,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
               <h2 className="sr-only" id="shelf-curios">Curios</h2>
               <ul className="cabinet-grid is-curios">
                 {foundCurios.map((r) => (
-                  <li key={r.id} className="cabinet-item">
+                  <li key={r.id} className={`cabinet-item ${isFresh('curio', r.id) ? 'is-fresh' : ''}`}>
                     <Tooltip
                       triggerMode="inspect"
                       preferred="top"
@@ -298,7 +298,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
                               className="cabinet-curio"
                               aria-pressed={sought}
                               onClick={() => {
-                                sfx.uiClick();
+                                sfx.goods(!sought);
                                 onToggleGoal(r.id);
                               }}
                             >
@@ -320,7 +320,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
                 <h2 className="sr-only" id="shelf-reagents">Reagents</h2>
                 <ul className="cabinet-grid is-curios is-reagents">
                   {REAGENT_LIST.map((r) => (
-                    <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'}`}>
+                    <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'} ${isFresh('reagent', r.id) ? 'is-fresh' : ''}`}>
                       {profile.reagents.includes(r.id) ? (
                         <Tooltip
                           triggerMode="inspect"
@@ -351,7 +351,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
               </section>
 
               <details className="cabinet-shelf cabinet-reference">
-                <summary className="cabinet-shelf-title">Treatments and Pins</summary>
+                <summary className="cabinet-shelf-title" onClick={() => sfx.uiTab()}>Treatments and Pins</summary>
                 <dl className="cabinet-glossary">
                   {[...Object.values(TREATMENTS), ...Object.values(PINS)].map((item) => (
                     <div key={item.id} className="cabinet-glossary-row">
@@ -409,7 +409,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
 
               {profile.mechanics.includes('traits') && (
                 <details className="cabinet-shelf cabinet-reference">
-                  <summary className="cabinet-shelf-title">Enemy Traits</summary>
+                  <summary className="cabinet-shelf-title" onClick={() => sfx.uiTab()}>Enemy Traits</summary>
                   <dl className="cabinet-glossary">
                     {TRAIT_LIST.map((t) => (
                       <div key={t.id} className="cabinet-glossary-row">

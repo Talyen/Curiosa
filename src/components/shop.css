@@ -224,6 +224,8 @@
 .shop-detail-rule { display: block; margin-top: 0.3rem }
 /* Role: label */
 .shop-detail-when { display: block; margin-top: 0.3rem; font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
+.shop-new-shelf { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out) }
+.shop-new-shelf:not(.is-told) { opacity: 0; transform: translateY(6px) }
 .shop-detail .shop-actions { margin-top: 0.75rem }
 
 @media (max-width: 650px) {

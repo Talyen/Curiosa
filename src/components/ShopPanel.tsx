@@ -86,6 +86,16 @@ export function ShopPanel({
   const [shownGold, setShownGold] = useState(bounty?.from ?? gold);
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
   const purse = useRef<HTMLDivElement>(null);
+  // A shelf that has just opened speaks once, after the bounty has poured and the goods are dealt.
+  const [shelfTold, setShelfTold] = useState(false);
+  useEffect(() => {
+    if (!newShelf) return;
+    const telling = window.setTimeout(() => {
+      setShelfTold(true);
+      sfx.unlock(2);
+    }, 1050);
+    return () => window.clearTimeout(telling);
+  }, [newShelf]);
   useEffect(() => {
     const from = shownGold;
     if (from === gold) return;
@@ -452,7 +462,7 @@ export function ShopPanel({
           </div>
         ) : (
           <>
-          {newShelf ? <p className="shop-detail-when">{newShelf}</p> : firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
+          {newShelf ? <p className={`shop-detail-when shop-new-shelf ${shelfTold ? 'is-told' : ''}`}>{newShelf}</p> : firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
             <p className="shop-detail-when">Curios work in every fight. Pick one up to see how.</p>
           )}
           <div className="shop-actions">

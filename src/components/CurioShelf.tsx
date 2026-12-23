@@ -190,7 +190,6 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight' : undefined}
               onClick={(e) => {
                 if (suppressClick.current || locked) return;
-                if (!onSelect) sfx.goods(true);
                 onSelect?.(relic.id, e.currentTarget);
               }}
               onKeyDown={(e) => {
