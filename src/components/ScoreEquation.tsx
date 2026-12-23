@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { ELEMENTS } from '../game/data';
 import { prefersReducedMotion } from '../motion';
+import { ElementSvg } from './FantasyArt';
 import type { CastingState, LiveScoreDisplay } from './PokerTable';
 import { RollingNumber } from './RollingNumber';
 import './scoring.css';
@@ -47,6 +49,9 @@ export function ScoreEquation({ casting, score, speedScale }: {
         <div ref={mult} className="eq-num is-mult"><RollingNumber value={score.mult} duration={roll} /></div>
         {score.elementalMult !== 1 && showElement && (
           <span className={`eq-num eq-element ${score.elementalMult > 1 ? 'is-weak' : 'is-resist'}`}>
+            {score.affinities.map((el) => (
+              <span key={el} className="eq-sigil" style={{ color: ELEMENTS[el].color }}><ElementSvg element={el} size={20} /></span>
+            ))}
             ×{score.elementalMult.toFixed(2)}
           </span>
         )}

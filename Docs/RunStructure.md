@@ -168,4 +168,4 @@ Reports from before `run.ts` can’t be compared with these. The old bot kept it
 
 ## Next
 
-- Playtest with people: the bot can’t judge whether fights feel fair or whether traits read clearly.
+- [Playtest with people](Playtest.md): the bot can’t judge whether fights feel fair or whether traits read clearly.

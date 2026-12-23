@@ -59,6 +59,8 @@ interface PlayingCardProps {
   cardRef?: Ref<HTMLButtonElement>;
   isSelected?: boolean;
   isScoring?: boolean;
+  /** How the opponent takes this card's element, while that is being counted. */
+  affinity?: 'strikes' | 'resisted';
   isPopping?: boolean;
   isDimmed?: boolean;
   isDiscarding?: boolean;
@@ -89,6 +91,7 @@ export function PlayingCard({
   cardRef,
   isSelected = false,
   isScoring = false,
+  affinity,
   isPopping = false,
   isDimmed = false,
   isDiscarding = false,
@@ -122,6 +125,7 @@ export function PlayingCard({
     'p-card',
     isSelected && 'is-selected',
     isScoring && 'is-scoring',
+    affinity && `is-${affinity}`,
     isPopping && 'is-popping',
     isPopping && step?.held && 'is-held-pop',
     isDimmed && 'is-dimmed',

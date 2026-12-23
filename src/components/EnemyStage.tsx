@@ -29,6 +29,8 @@ interface EnemyStageProps {
   heal: { amount: number; key: number } | null;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
+  /** Whether the chosen cards strike the weakness or meet the resistance. */
+  meets?: { weakness: boolean; resistance: boolean };
   onInspect: () => void;
 }
 
@@ -46,6 +48,7 @@ export function EnemyStage({
   menace,
   heal,
   bitterResistance = false,
+  meets,
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
@@ -248,11 +251,11 @@ export function EnemyStage({
       <div className={`enemy-intro ${casting ? '' : 'is-visible'}`} aria-hidden={casting}>
         <div className="enemy-intro-name">{enemy.name}</div>
         <div className="enemy-intro-affinities">
-          <span className="enemy-intro-chip is-weak" style={{ color: weak.color, borderColor: weak.border }}>
+          <span className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`} style={{ color: weak.color }}>
             <ElementSvg element={enemy.weakness} size={12} />
             <span>Weak to {weak.name}</span>
           </span>
-          <span className="enemy-intro-chip is-resist" style={{ color: resist.color }}>
+          <span className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`} style={{ color: resist.color }}>
             <ElementSvg element={enemy.resistance} size={12} />
             <span>Resists {resist.name}</span>
           </span>

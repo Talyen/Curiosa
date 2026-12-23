@@ -65,7 +65,7 @@
   color: var(--ivory);
 }
 /* Role: text */
-.end-line { margin: 0; font-size: var(--text-base); color: var(--text-muted) }
+.end-line { margin: 0; text-wrap: balance; font-size: var(--text-base); color: var(--text-muted) }
 
 .end-stats { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2.4rem }
 .end-stats > div { display: grid; gap: 0.15rem }

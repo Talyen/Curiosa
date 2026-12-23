@@ -222,6 +222,8 @@
   font: var(--weight-semibold) var(--text-md)/1.2 var(--font-display);
 }
 .shop-detail-rule { display: block; margin-top: 0.3rem }
+/* Role: label */
+.shop-detail-when { display: block; margin-top: 0.3rem; font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
 .shop-detail .shop-actions { margin-top: 0.75rem }
 
 @media (max-width: 650px) {

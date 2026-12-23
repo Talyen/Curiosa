@@ -108,6 +108,10 @@
   pointer-events: none;
 }
 
+/* The element counts: what struck the weakness rises, what was resisted sinks. */
+.p-card.is-strikes { transform: translateY(-14px) scale(1.06) }
+.p-card.is-resisted { transform: translateY(8px) scale(0.95); filter: brightness(0.74) saturate(0.8) }
+
 .p-card.is-dimmed {
   transform: translateY(10px) scale(0.95);
   filter: brightness(0.74) saturate(0.8);

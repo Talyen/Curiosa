@@ -30,7 +30,7 @@ import {
   fightRulesOf, type Move, moveCurio, openShop, playCards, rerollShop, rulesOf, type RunState,
   scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
-import type { ArcanaCard, DeckId, ElementType } from './game/types';
+import type { ArcanaCard, DeckId, ElementType, ScoreBreakdown } from './game/types';
 import { setReducedMotionOverride } from './motion';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
@@ -302,6 +302,9 @@ export function App() {
   const rules = run ? rulesOf(run) : null;
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
+  const affinitiesOf = (score: ScoreBreakdown): ElementType[] => enemy
+    ? [...(score.hitWeakness ? [enemy.weakness] : []), ...(score.hitResistance ? [enemy.resistance] : [])]
+    : [];
   const enemyHp = shownHp ?? run?.enemyHp ?? 0;
 
   // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
@@ -385,6 +388,7 @@ export function App() {
         handLevel: score.patternLevel,
         ...shown,
         elementalMult: score.elementalMult,
+        affinities: affinitiesOf(score),
         totalDamage,
         isAnimating: true,
         pulseKey: ++pulseKey,
@@ -452,7 +456,7 @@ export function App() {
         setRelicFlare(null);
         changeCasting(() => ({ phase: 'elemental', active: null }));
       });
-      delay += 320;
+      delay += 460;
     }
 
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
@@ -581,15 +585,18 @@ export function App() {
           power: preview.basePower,
           mult: preview.baseMult,
           elementalMult: preview.elementalMult,
+          affinities: affinitiesOf(preview),
           totalDamage: null,
           isAnimating: false,
           pulseKey: 0,
         }
       : null);
 
-  // The first fight of a first run says the two things the table can't: how to begin, and what a
-  // discard is for. Each line leaves once the player has done it.
-  const hint = !run || !fight || profile.stats.runs > 1 || run.encounterIndex > 0 ? null
+  // A first run says the three things the table can't: how to begin, what a discard is for, and
+  // that a run ends when its plays do. The first two leave once the player has done them.
+  const hint = !run || !fight || profile.stats.runs > 1 ? null
+    : run.turnsLeft === 1 ? 'Your last play must win the fight'
+    : run.encounterIndex > 0 ? null
     : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Choose up to five cards'
     : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
     : null;
@@ -765,6 +772,7 @@ export function App() {
                 menace={menace}
                 heal={heal}
                 bitterResistance={fight?.bitterResistance ?? false}
+                meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
                 onInspect={() => setEnemyInspectOpen(true)}
               />
             }

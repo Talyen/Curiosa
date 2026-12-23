@@ -4,7 +4,7 @@ import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
 import { damageDealt } from '../game/traits';
-import { ArcanaCard, CardStep, DeckId, Enemy, Relic, ScoreBreakdown } from '../game/types';
+import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { ScoreEquation } from './ScoreEquation';
 import { Satchel } from './Satchel';
@@ -18,6 +18,8 @@ export interface LiveScoreDisplay {
   power: number;
   mult: number;
   elementalMult: number;
+  /** The weakness and resistance this hand meets, which explain `elementalMult`. */
+  affinities: ElementType[];
   totalDamage: number | null;
   isAnimating: boolean;
   pulseKey: number;
@@ -387,6 +389,13 @@ export function PokerTable({
     onPlayHand(origins);
   };
 
+  /** While the element counts, the cards that struck the weakness rise and the resisted ones sink. */
+  const affinityOf = (card: ArcanaCard) => {
+    if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil') return undefined;
+    if (card.treatment === 'chimera' || card.element === enemy.weakness) return 'strikes' as const;
+    return card.element === enemy.resistance ? 'resisted' as const : undefined;
+  };
+
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
   return (
@@ -452,6 +461,7 @@ export function PokerTable({
                         else stageNodeMap.current.delete(card.id);
                       }}
                       isScoring={isScoring}
+                      affinity={affinityOf(card)}
                       isPopping={isPopping}
                       isDimmed={!isScoring && casting.phase !== 'enter'}
                       popTilt={idx % 2 === 0 ? -5 : 5}
@@ -717,6 +727,7 @@ export function PokerTable({
                           }}
                           isSelected={isSelected}
                           isScoring={isScoring}
+                          affinity={affinityOf(card)}
                           isPopping={isPopping}
                           isDimmed={isDimmed}
                           popTilt={playedIdx % 2 === 0 ? -5 : 5}

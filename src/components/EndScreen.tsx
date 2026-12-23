@@ -147,7 +147,9 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
   const favorite = [...played].sort((a, b) => b[1] - a[1])[0];
   const stats: [string, string][] = [
     ...(run.runStats.bestDamage ? [['Best hit', run.runStats.bestDamage.toLocaleString()] as [string, string]] : []),
-    ...(played.length ? [['Hands played', String(played.reduce((n, [, count]) => n + count, 0))] as [string, string]] : []),
+    // A loss with discards in hand is worth seeing: they were the way out.
+    ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]]
+      : played.length ? [['Hands played', String(played.reduce((n, [, count]) => n + count, 0))] as [string, string]] : []),
     ...(favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),
   ];
   const act = (go: () => void) => () => {
@@ -191,7 +193,7 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
         <p className="end-line">
           {won
             ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
-            : `${enemy.name} held on with ${Math.min(enemyHp < enemy.maxHp ? 99 : 100, Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100)))}% health left`}
+            : `Out of plays. ${enemy.name} held on with ${Math.min(enemyHp < enemy.maxHp ? 99 : 100, Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100)))}% health left`}
         </p>
       </div>
 

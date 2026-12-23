@@ -20,6 +20,9 @@ const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 
+/** The shop sells reagents, but only a hand of cards can use one. */
+const REAGENT_WHEN = 'Use it on your hand during a fight.';
+
 interface ShopPanelProps {
   gold: number;
   relics: Relic[];
@@ -314,10 +317,10 @@ export function ShopPanel({
         <div className="sr-only" role="status" aria-live="polite">
           {stripEffectMarkup(
             carried
-              ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule}`
+              ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule} ${REAGENT_WHEN}`
               : owned ? `${owned.name}, ${owned.rarity}. ${owned.description}`
               : relic ? `${relic.name}, ${relic.rarity}. ${relic.description}`
-              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule}`
+              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule} ${REAGENT_WHEN}`
               : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`
               : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult this run.`
               : ''
@@ -328,6 +331,7 @@ export function ShopPanel({
             <div>
               <strong className="shop-detail-name">{REAGENTS[carried].name}</strong>
               <span className="shop-detail-rule"><RichEffectText text={REAGENTS[carried].rule} /></span>
+              <span className="shop-detail-when">{REAGENT_WHEN}</span>
             </div>
             <div className="shop-actions">
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => setSelected(null)}>
@@ -360,6 +364,7 @@ export function ShopPanel({
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <span className="shop-detail-rule"><RichEffectText text={relic.description} /></span>}
               {jar && <span className="shop-detail-rule"><RichEffectText text={REAGENTS[jar.reagent].rule} /></span>}
+              {jar && <span className="shop-detail-when">{REAGENT_WHEN}</span>}
               {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} /></span>}
               {hand && <span className="shop-detail-rule"><RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} this run.`} /></span>}
             </div>

@@ -27,6 +27,8 @@
 .eq-sign { font: var(--weight-regular) var(--text-lg)/1 var(--font-num); color: rgb(var(--parchment-rgb) / 0.7) }
 .eq-element { font-size: var(--text-xl); color: var(--ivory); animation: eqElement calc(300ms * var(--game-speed, 1)) var(--ease-out) }
 .eq-element.is-resist { color: var(--ember-text) }
+.eq-sigil { display: inline-block; vertical-align: -0.12em; margin-right: 0.2rem }
+.eq-sigil svg { display: block }
 @keyframes eqElement { 0% { opacity: 0; transform: translateY(-10px) scale(1.5) } 60% { opacity: 1 } }
 .eq-total { font-size: 2.75rem; letter-spacing: var(--tracking-display); color: var(--gold) }
 
