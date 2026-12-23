@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, RotateCcw, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
@@ -8,7 +8,7 @@ import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import {
   CURIO_CONDITIONS,
   DECK_CONDITIONS,
-  MECHANIC_CONDITIONS,
+  hasFinishedRun,
   omenCondition,
   REAGENT_CONDITIONS,
   Profile,
@@ -17,7 +17,7 @@ import { REAGENT_LIST } from '../game/reagents';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
-import type { DeckId, EnemyTier } from '../game/types';
+import type { DeckId } from '../game/types';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
@@ -29,7 +29,6 @@ import { handleTablistKeyDown } from './useTablist';
 import './menu.css';
 
 type CabinetTab = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
-const CABINET_TAB_IDS: readonly CabinetTab[] = ['curios', 'decks', 'apothecary', 'bestiary', 'omens', 'ledger'];
 
 interface CabinetDialogProps {
   open: boolean;
@@ -61,59 +60,32 @@ const GENERIC_TRAIT_RULES: Record<string, string> = {
 export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<CabinetTab>('curios');
-  const [curioFilter, setCurioFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | EnemyTier>('all');
-  const [copiedSeed, setCopiedSeed] = useState<string | null>(null);
+  const [chosenTab, setTab] = useState<CabinetTab>('curios');
+
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
+
+  const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
+  const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
+  const foundCurios = RELIC_POOL.filter((r) => profile.curios.includes(r.id));
+  const lockedCurios = RELIC_POOL.filter((r) => !profile.curios.includes(r.id));
+  const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
+
+  // A shelf appears once there is something of its kind to put on it.
+  const tabs = ([
+    ['curios', 'Curios', true],
+    ['decks', 'Decks', true],
+    ['apothecary', 'Apothecary', profile.mechanics.includes('apothecary')],
+    ['bestiary', 'Bestiary', met.length > 0],
+    ['omens', 'Omens', profile.omen > 0],
+    ['ledger', 'Ledger', hasFinishedRun(profile)],
+  ] as [CabinetTab, string, boolean][]).filter(([, , shown]) => shown).map(([id, label]) => ({ id, label }));
+  const tabIds = tabs.map((t) => t.id);
+  // Resetting progress can empty the shelf that was last open.
+  const tab = tabIds.includes(chosenTab) ? chosenTab : 'curios';
 
   useEffect(() => {
     if (open && bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [open, tab]);
-
-  const dialogProps = useModalDialog(dialogRef, open, () => {
-    setCopiedSeed(null);
-    onClose();
-  });
-
-  const handleCopySeed = (seed: string) => {
-    navigator.clipboard?.writeText(seed).catch(() => {});
-    setCopiedSeed(seed);
-    window.setTimeout(() => setCopiedSeed((prev) => (prev === seed ? null : prev)), 1500);
-  };
-
-  const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
-  const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
-  const lockedMechanics = MECHANIC_CONDITIONS.filter(
-    (m) => !profile.mechanics.includes(m.id as Profile['mechanics'][number])
-  );
-
-  const foundCount =
-    profile.decks.length +
-    profile.curios.length +
-    profile.reagents.length +
-    profile.omen +
-    (profile.enemies?.length ?? 0);
-  const totalCount =
-    DECKS.length + RELIC_POOL.length + REAGENT_LIST.length + OMENS.length + BESTIARY_LIST.length;
-  const pct = Math.round((foundCount / totalCount) * 100);
-
-  const filteredCurios = RELIC_POOL.filter((r) => {
-    const openItem = profile.curios.includes(r.id);
-    if (curioFilter === 'unlocked') return openItem;
-    if (curioFilter === 'locked') return !openItem;
-    return true;
-  });
-
-  const filteredBestiary = BESTIARY_LIST.filter((e) => tierFilter === 'all' || e.tier === tierFilter);
-
-  const tabs: { id: CabinetTab; label: string; count?: string }[] = [
-    { id: 'curios', label: 'Curios', count: `${profile.curios.length}/${RELIC_POOL.length}` },
-    { id: 'decks', label: 'Decks', count: `${profile.decks.length}/${DECKS.length}` },
-    { id: 'apothecary', label: 'Apothecary', count: `${profile.reagents.length}/${REAGENT_LIST.length}` },
-    { id: 'bestiary', label: 'Bestiary', count: `${(profile.enemies ?? []).length}/${BESTIARY_LIST.length}` },
-    { id: 'omens', label: 'Omens', count: `${profile.omen}/${OMENS.length}` },
-    { id: 'ledger', label: 'Ledger' },
-  ];
 
   return (
     <dialog
@@ -124,10 +96,7 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
     >
       <div className="guide-dialog-inner">
         <div className="guide-header">
-          <div className="cabinet-header-group">
-            <h1 id="cabinet-title" className="guide-title">Cabinet</h1>
-            <span className="cabinet-completion-pill">{pct}% discovered</span>
-          </div>
+          <h1 id="cabinet-title" className="guide-title">Cabinet</h1>
           <form method="dialog">
             <button type="submit" className="icon-close-btn" aria-label="Close cabinet" autoFocus>
               <X size={18} />
@@ -149,10 +118,9 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                 if (tab !== t.id) sfx.uiTab();
                 setTab(t.id);
               }}
-              onKeyDown={(e) => handleTablistKeyDown(e, CABINET_TAB_IDS, tab, setTab)}
+              onKeyDown={(e) => handleTablistKeyDown(e, tabIds, tab, setTab)}
             >
-              <span>{t.label}</span>
-              {t.count && <span className="dialog-tab-count">{t.count}</span>}
+              {t.label}
             </button>
           ))}
         </div>
@@ -161,90 +129,69 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
           {tab === 'ledger' && (
             <section className="cabinet-shelf" aria-labelledby="shelf-ledger">
               <h2 className="sr-only" id="shelf-ledger">Ledger</h2>
-              {profile.stats.runs === 0 && (profile.stats.history?.length ?? 0) === 0 ? (
-                <p className="deck-empty-note">
-                  Complete your first run to record wins, high hands, and replayable seeds here.
-                </p>
-              ) : (
-                <>
-                  <dl className="cabinet-ledger-stats">
-                    <div className="cabinet-stat">
-                      <dt className="cabinet-stat-label">Runs</dt>
-                      <dd className="cabinet-stat-value">{profile.stats.runs}</dd>
-                    </div>
-                    <div className="cabinet-stat">
-                      <dt className="cabinet-stat-label">Wins</dt>
-                      <dd className="cabinet-stat-value">{profile.stats.wins}</dd>
-                    </div>
-                    {profile.stats.bestHand && (
-                      <div className="cabinet-stat">
-                        <dt className="cabinet-stat-label">Best Hand</dt>
-                        <dd className="cabinet-stat-value">
-                          {profile.stats.bestHand.damage}
-                          <span className="cabinet-stat-sub">
-                            {POKER_HAND_DEFS[profile.stats.bestHand.kind].name}
-                          </span>
-                        </dd>
-                      </div>
-                    )}
-                    {(profile.stats.bestStreak ?? 0) > 0 && (
-                      <div className="cabinet-stat">
-                        <dt className="cabinet-stat-label">Best Streak</dt>
-                        <dd className="cabinet-stat-value">{profile.stats.bestStreak}</dd>
-                      </div>
-                    )}
-                    {(profile.stats.bestAct ?? 0) > 3 && (
-                      <div className="cabinet-stat">
-                        <dt className="cabinet-stat-label">Deepest Act</dt>
-                        <dd className="cabinet-stat-value">{actName((profile.stats.bestAct ?? 1) - 1)}</dd>
-                      </div>
-                    )}
-                  </dl>
-                  {(profile.stats.history?.length ?? 0) > 0 && (
-                    <ul className="cabinet-history">
-                      {profile.stats.history!.slice(0, 12).map((entry, idx) => (
-                        <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
-                          <span className={`cabinet-history-result ${entry.won ? 'is-win' : 'is-loss'}`}>
-                            {entry.won ? (entry.act > 3 ? actName(entry.act - 1) : 'Won') : actName(Math.max(0, entry.act - 1))}
-                          </span>
-                          <span className="cabinet-item-name">{DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
-                          {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
-                          {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
-                          <span className="cabinet-history-meta">
-                            {entry.bestDamage > 0 ? `Best ${entry.bestDamage}` : ''}
-                            {entry.seed && (
-                              <>
-                                <button
-                                  type="button"
-                                  className="cabinet-history-seed"
-                                  onClick={() => handleCopySeed(entry.seed!)}
-                                  aria-label={copiedSeed === entry.seed ? 'Seed copied' : `Copy seed ${entry.seed}`}
-                                >
-                                  <span>{entry.seed}</span>
-                                  {copiedSeed === entry.seed ? <Check size={11} /> : <Copy size={11} />}
-                                </button>
-                                {onReplayRun && (
-                                  <button
-                                    type="button"
-                                    className="cabinet-history-seed is-replay"
-                                    onClick={() => {
-                                      onClose();
-                                      onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate);
-                                    }}
-                                    aria-label={`Replay seed ${entry.seed}`}
-                                    title="Replay this seed"
-                                  >
-                                    <RotateCcw size={11} />
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
+              <dl className="cabinet-ledger-stats">
+                <div className="cabinet-stat">
+                  <dt className="cabinet-stat-label">Runs</dt>
+                  <dd className="cabinet-stat-value">{profile.stats.runs}</dd>
+                </div>
+                <div className="cabinet-stat">
+                  <dt className="cabinet-stat-label">Wins</dt>
+                  <dd className="cabinet-stat-value">{profile.stats.wins}</dd>
+                </div>
+                {profile.stats.bestHand && (
+                  <div className="cabinet-stat">
+                    <dt className="cabinet-stat-label">Best Hand</dt>
+                    <dd className="cabinet-stat-value">
+                      {profile.stats.bestHand.damage}
+                      <span className="cabinet-stat-sub">
+                        {POKER_HAND_DEFS[profile.stats.bestHand.kind].name}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+                {(profile.stats.bestStreak ?? 0) > 0 && (
+                  <div className="cabinet-stat">
+                    <dt className="cabinet-stat-label">Best Streak</dt>
+                    <dd className="cabinet-stat-value">{profile.stats.bestStreak}</dd>
+                  </div>
+                )}
+                {(profile.stats.bestAct ?? 0) > 3 && (
+                  <div className="cabinet-stat">
+                    <dt className="cabinet-stat-label">Deepest Act</dt>
+                    <dd className="cabinet-stat-value">{actName((profile.stats.bestAct ?? 1) - 1)}</dd>
+                  </div>
+                )}
+              </dl>
+              {(profile.stats.history?.length ?? 0) > 0 && (
+                <ul className="cabinet-history">
+                  {profile.stats.history!.slice(0, 12).map((entry, idx) => (
+                    <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
+                      <span className={`cabinet-history-result ${entry.won ? 'is-win' : 'is-loss'}`}>
+                        {entry.won ? (entry.act > 3 ? actName(entry.act - 1) : 'Won') : actName(Math.max(0, entry.act - 1))}
+                      </span>
+                      <span className="cabinet-item-name">{DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
+                      {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
+                      {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
+                      <span className="cabinet-history-meta">
+                        {entry.bestDamage > 0 ? `Best ${entry.bestDamage}` : ''}
+                        {entry.seed && onReplayRun && (
+                          <button
+                            type="button"
+                            className="cabinet-history-replay"
+                            onClick={() => {
+                              onClose();
+                              onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate);
+                            }}
+                            aria-label={`Replay this ${DECK_BY_ID[entry.deck].name} run`}
+                            title="Replay this run"
+                          >
+                            <RotateCcw size={13} />
+                          </button>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
           )}
@@ -282,28 +229,55 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
 
           {tab === 'curios' && (
             <section className="cabinet-shelf" aria-labelledby="shelf-curios">
-              <div className="cabinet-filter-bar">
-                <h2 className="sr-only" id="shelf-curios">Curios</h2>
-                <div className="option-segmented" role="group" aria-label="Filter curios">
-                  {(['all', 'unlocked', 'locked'] as const).map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      className={`opt-seg-btn ${curioFilter === f ? 'is-active' : ''}`}
-                      aria-pressed={curioFilter === f}
-                      onClick={() => setCurioFilter(f)}
-                    >
-                      {f === 'all' ? 'All' : f === 'unlocked' ? 'Found' : 'Locked'}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <h2 className="sr-only" id="shelf-curios">Curios</h2>
               <ul className="cabinet-grid is-curios">
-                {filteredCurios.map((r) => {
-                  const openItem = profile.curios.includes(r.id);
-                  return (
-                    <li key={r.id} className={`cabinet-item ${openItem ? '' : 'is-locked'}`}>
-                      {openItem ? (
+                {foundCurios.map((r) => (
+                  <li key={r.id} className="cabinet-item">
+                    <Tooltip
+                      triggerMode="inspect"
+                      preferred="top"
+                      content={
+                        <>
+                          <div className="curiosa-tooltip-head">
+                            <strong className="curiosa-tooltip-title">{r.name}</strong>
+                            <span className={`rarity-pill rarity-${r.rarity}`}>{r.rarity}</span>
+                          </div>
+                          <p><RichEffectText text={r.description} /></p>
+                        </>
+                      }
+                    >
+                      <button type="button" className="cabinet-curio">
+                        <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
+                        <span className="cabinet-item-name">{r.name}</span>
+                      </button>
+                    </Tooltip>
+                  </li>
+                ))}
+              </ul>
+              {lockedCurios.length > 0 && (
+                <>
+                  <h3 className="cabinet-shelf-title">Still to find</h3>
+                  <ul className="cabinet-grid is-curios">
+                    {lockedCurios.map((r) => (
+                      <li key={r.id} className="cabinet-item is-locked">
+                        <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><CurioArt relic={r} /></span>
+                        <span className="cabinet-item-note">{curioCondition(r.id)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          )}
+
+          {tab === 'apothecary' && (
+            <>
+              <section className="cabinet-shelf" aria-labelledby="shelf-reagents">
+                <h2 className="sr-only" id="shelf-reagents">Reagents</h2>
+                <ul className="cabinet-grid is-curios is-reagents">
+                  {REAGENT_LIST.map((r) => (
+                    <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'}`}>
+                      {profile.reagents.includes(r.id) ? (
                         <Tooltip
                           triggerMode="inspect"
                           preferred="top"
@@ -311,152 +285,78 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                             <>
                               <div className="curiosa-tooltip-head">
                                 <strong className="curiosa-tooltip-title">{r.name}</strong>
-                                <span className={`rarity-pill rarity-${r.rarity}`}>{r.rarity}</span>
                               </div>
-                              <p><RichEffectText text={r.description} /></p>
+                              <p><RichEffectText text={r.rule} /></p>
                             </>
                           }
                         >
                           <button type="button" className="cabinet-curio">
-                            <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
+                            <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
                             <span className="cabinet-item-name">{r.name}</span>
                           </button>
                         </Tooltip>
                       ) : (
                         <>
-                          <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><CurioArt relic={r} /></span>
-                          <span className="cabinet-item-note">{curioCondition(r.id)}</span>
+                          <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><ReagentArt id={r.id} /></span>
+                          <span className="cabinet-item-note">{REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition}</span>
                         </>
                       )}
                     </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
+                  ))}
+                </ul>
+              </section>
 
-          {tab === 'apothecary' && (
-            <>
-              {!profile.mechanics.includes('apothecary') ? (
-                <p className="deck-empty-note">
-                  Defeat your first Elite enemy to open the Apothecary in shops and discover Reagents, card Treatments, and Pins.
-                </p>
-              ) : (
-                <>
-                  <section className="cabinet-shelf" aria-labelledby="shelf-reagents">
-                    <h2 className="cabinet-shelf-title" id="shelf-reagents">
-                      Reagents <span className="cabinet-count">{profile.reagents.length} of {REAGENT_LIST.length}</span>
-                    </h2>
-                    <ul className="cabinet-grid is-curios is-reagents">
-                      {REAGENT_LIST.map((r) => (
-                        <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'}`}>
-                          {profile.reagents.includes(r.id) ? (
-                            <Tooltip
-                              triggerMode="inspect"
-                              preferred="top"
-                              content={
-                                <>
-                                  <div className="curiosa-tooltip-head">
-                                    <strong className="curiosa-tooltip-title">{r.name}</strong>
-                                  </div>
-                                  <p><RichEffectText text={r.rule} /></p>
-                                </>
-                              }
-                            >
-                              <button type="button" className="cabinet-curio">
-                                <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
-                                <span className="cabinet-item-name">{r.name}</span>
-                              </button>
-                            </Tooltip>
-                          ) : (
-                            <>
-                              <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><ReagentArt id={r.id} /></span>
-                              <span className="cabinet-item-note">{REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition}</span>
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-
-                  <section className="cabinet-shelf" aria-labelledby="shelf-treatments">
-                    <h2 className="cabinet-shelf-title" id="shelf-treatments">Treatments &amp; Pins</h2>
-                    <dl className="cabinet-glossary">
-                      {[...Object.values(TREATMENTS), ...Object.values(PINS)].map((item) => (
-                        <div key={item.id} className="cabinet-glossary-row">
-                          <dt className="cabinet-item-name">{item.name}</dt>
-                          <dd className="cabinet-item-note"><RichEffectText text={item.rule} /></dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                </>
-              )}
+              <details className="cabinet-shelf cabinet-reference">
+                <summary className="cabinet-shelf-title">Treatments and Pins</summary>
+                <dl className="cabinet-glossary">
+                  {[...Object.values(TREATMENTS), ...Object.values(PINS)].map((item) => (
+                    <div key={item.id} className="cabinet-glossary-row">
+                      <dt className="cabinet-item-name">{item.name}</dt>
+                      <dd className="cabinet-item-note"><RichEffectText text={item.rule} /></dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             </>
           )}
 
           {tab === 'bestiary' && (
             <>
               <section className="cabinet-shelf" aria-labelledby="shelf-bestiary">
-                <div className="cabinet-filter-bar">
-                  <h2 className="sr-only" id="shelf-bestiary">Bestiary</h2>
-                  <div className="option-segmented" role="group" aria-label="Filter enemies by tier">
-                    {(['all', 'normal', 'elite', 'boss'] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        className={`opt-seg-btn ${tierFilter === t ? 'is-active' : ''}`}
-                        aria-pressed={tierFilter === t}
-                        onClick={() => setTierFilter(t)}
-                      >
-                        {t === 'all' ? 'All' : TIER_NAMES[t]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <h2 className="sr-only" id="shelf-bestiary">Bestiary</h2>
                 <ul className="cabinet-grid is-curios is-bestiary">
-                  {filteredBestiary.map((e) => {
-                    const known = (profile.enemies ?? []).includes(e.id);
+                  {met.map((e) => {
                     const weak = ELEMENTS[e.weakness];
                     const resist = ELEMENTS[e.resistance];
                     return (
-                      <li key={e.id} className={`cabinet-item ${known ? '' : 'is-locked'}`}>
-                        {known ? (
-                          <Tooltip
-                            triggerMode="inspect"
-                            preferred="top"
-                            content={
-                              <>
-                                <div className="curiosa-tooltip-head">
-                                  <strong className="curiosa-tooltip-title">{e.name}</strong>
-                                  <span className="cabinet-tier-pill">{TIER_NAMES[e.tier]}</span>
-                                </div>
-                                <p className="cabinet-bestiary-affinities">
-                                  <span className="cabinet-affinity" style={{ color: weak.ink }}>
-                                    <ElementSvg element={e.weakness} size={13} /> Weak to {weak.name}
-                                  </span>
-                                  <span className="cabinet-affinity" style={{ color: resist.ink }}>
-                                    <ElementSvg element={e.resistance} size={13} /> Resists {resist.name}
-                                  </span>
-                                </p>
-                              </>
-                            }
-                          >
-                            <button type="button" className="cabinet-curio">
-                              <span className="cabinet-curio-art">
-                                <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />
-                              </span>
-                              <span className="cabinet-item-name">{e.name}</span>
-                            </button>
-                          </Tooltip>
-                        ) : (
-                          <>
-                            <span className="cabinet-curio-art is-silhouette" aria-hidden="true">
+                      <li key={e.id} className="cabinet-item">
+                        <Tooltip
+                          triggerMode="inspect"
+                          preferred="top"
+                          content={
+                            <>
+                              <div className="curiosa-tooltip-head">
+                                <strong className="curiosa-tooltip-title">{e.name}</strong>
+                                <span className="cabinet-tier-pill">{TIER_NAMES[e.tier]}</span>
+                              </div>
+                              <p className="cabinet-bestiary-affinities">
+                                <span className="cabinet-affinity" style={{ color: weak.ink }}>
+                                  <ElementSvg element={e.weakness} size={13} /> Weak to {weak.name}
+                                </span>
+                                <span className="cabinet-affinity" style={{ color: resist.ink }}>
+                                  <ElementSvg element={e.resistance} size={13} /> Resists {resist.name}
+                                </span>
+                              </p>
+                            </>
+                          }
+                        >
+                          <button type="button" className="cabinet-curio">
+                            <span className="cabinet-curio-art">
                               <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />
                             </span>
-                            <span className="cabinet-item-note">{TIER_NAMES[e.tier]}</span>
-                          </>
-                        )}
+                            <span className="cabinet-item-name">{e.name}</span>
+                          </button>
+                        </Tooltip>
                       </li>
                     );
                   })}
@@ -464,8 +364,8 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
               </section>
 
               {profile.mechanics.includes('traits') && (
-                <section className="cabinet-shelf" aria-labelledby="shelf-traits">
-                  <h2 className="cabinet-shelf-title" id="shelf-traits">Enemy Traits</h2>
+                <details className="cabinet-shelf cabinet-reference">
+                  <summary className="cabinet-shelf-title">Enemy Traits</summary>
                   <dl className="cabinet-glossary">
                     {TRAIT_LIST.map((t) => (
                       <div key={t.id} className="cabinet-glossary-row">
@@ -479,48 +379,30 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                       </div>
                     ))}
                   </dl>
-                </section>
+                </details>
               )}
             </>
           )}
 
           {tab === 'omens' && (
-            <>
-              <section className="cabinet-shelf" aria-labelledby="shelf-omens">
-                <h2 className="sr-only" id="shelf-omens">Omens</h2>
-                <ul className="cabinet-list">
-                  {OMENS.map((o) => {
-                    const openItem = o.level <= profile.omen;
-                    return (
-                      <li key={o.level} className={`cabinet-omen ${openItem ? '' : 'is-locked'}`}>
-                        {openItem && <OmenArt omen={o} />}
-                        <span>
-                          <span className="cabinet-omen-numeral">{ROMAN[o.level]}</span>{' '}
-                          <span className="cabinet-item-name">{openItem ? o.name : 'Unknown Omen'}</span>{' '}
-                          <span className="cabinet-item-note">{openItem ? o.rule : omenCondition(o.level)}</span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-
-              {lockedMechanics.length > 0 && (
-                <section className="cabinet-shelf" aria-labelledby="shelf-systems">
-                  <h2 className="cabinet-shelf-title" id="shelf-systems">Still to come</h2>
-                  <ul className="cabinet-list">
-                    {lockedMechanics.map((m) => (
-                      <li key={m.id} className="cabinet-omen is-locked">
-                        <span>
-                          <span className="cabinet-item-name">{m.name}</span>{' '}
-                          <span className="cabinet-item-note">{m.condition}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
+            <section className="cabinet-shelf" aria-labelledby="shelf-omens">
+              <h2 className="sr-only" id="shelf-omens">Omens</h2>
+              <ul className="cabinet-list">
+                {OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => {
+                  const openItem = o.level <= profile.omen;
+                  return (
+                    <li key={o.level} className={`cabinet-omen ${openItem ? '' : 'is-locked'}`}>
+                      {openItem && <OmenArt omen={o} />}
+                      <span>
+                        <span className="cabinet-omen-numeral">{ROMAN[o.level]}</span>{' '}
+                        <span className="cabinet-item-name">{openItem ? o.name : 'Next Omen'}</span>{' '}
+                        <span className="cabinet-item-note">{openItem ? o.rule : omenCondition(o.level)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
         </div>
       </div>

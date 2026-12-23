@@ -6,7 +6,7 @@ This is how Curiosa’s runs and progression between runs work. Numbers here are
 
 ## A run
 
-Before a run, the player chooses a **deck** and a **difficulty level**. The run then has three acts. Each act is a normal fight, an elite fight and a boss fight, with a shop after every fight except the last.
+Before a run, the player chooses a **deck** and a **difficulty level**. While only the Vellum Deck is unlocked and no Omen is, there is nothing to choose, so New Run deals at once. The run then has three acts. Each act is a normal fight, an elite fight and a boss fight, with a shop after every fight except the last.
 
 - **Nine fights, no repeats.** Draw three normals, three elites and three bosses from [the roster](../src/game/enemies.ts) without replacement. The roster has 12, 20 and 7.
 - **Scaling by act.** Health and gold rewards rise with each act. The first boss of the run should be beatable with a starting deck and a few Curios. The last should need a build. Tune against a target of about 25–35 minutes per run.
@@ -48,7 +48,7 @@ A trait lives on the enemy. It is visible on inspection and stated in plain word
 
 - **Endless.** After a win, the player can carry the same build into act IV and beyond. Each act multiplies health by a further 2.2, and in runs with traits, normal enemies have one and elites and bosses two. From act V, bosses have three. The win is already recorded, so losing here costs nothing.
 - **Seeds.** Every run has a seed. The same seed, deck and choices repeat its opponents and deals. Players can enter one before a run, replay a run’s seed, and share it with a summary that gives nothing else away.
-- **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. It always uses enemy traits, and it can hand a player a deck they haven’t unlocked.
+- **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. It always uses enemy traits, and it can hand a player a deck they haven’t unlocked. It joins the menu once a run has been finished, won or lost.
 
 ## Decks
 
@@ -64,7 +64,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
 | Porcelain Deck | Glazed white porcelain with cobalt apothecary scrollwork | Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more. | Have 8 treated or pinned cards in your deck |
 
-The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. The deck rack shows Lodestone’s veins in the color of the current run’s element. Locked decks keep their silhouettes.
+The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. The deck rack shows Lodestone’s veins in the color of the current run’s element. The rack holds unlocked decks only. Locked ones keep their silhouettes in the cabinet.
 
 The Iron Deck’s bonus goes into the starting Mult rather than the final damage, so the player sees it in the equation before the hand scores.
 
@@ -82,7 +82,7 @@ Every Omen except Tarnished Coin spares act I, because a run has no build to ans
 
 ## The cabinet
 
-Progression between runs is a **cabinet of curiosities**: shelves holding every Curio, deck and difficulty level the player has found. Locked items appear as silhouettes with their unlock condition written beneath them. The player can study the cabinet to choose a goal for the next run.
+Progression between runs is a **cabinet of curiosities**: shelves holding every Curio, deck and difficulty level the player has found. Locked decks, Curios and reagents appear as silhouettes with their unlock condition written beneath them. Shelves for the Apothecary, enemies, Omens and past runs appear with their first item, and only enemies already beaten and the next Omen are shown. The player can study the cabinet to choose a goal for the next run.
 
 ### Curio unlocks
 
@@ -132,6 +132,7 @@ Unlocks also introduce secondary systems one at a time, so the first runs teach 
 
 - First runs: plays, discards, weaknesses and Curios.
 - After the first elite is defeated: the Apothecary opens in the shop.
+- After the first finished run: the Daily Deal.
 - After the first boss is defeated: Tomes appear in the shop.
 - After the first win: enemy traits and difficulty levels.
 - Later systems arrive the same way.
@@ -148,7 +149,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 - **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 
-A finished run ends on its summary, which leads to a new run or the menu. A run abandoned from the pause menu returns to the title.
+A finished run ends on its summary, which leads to a new run or the menu. To give one up, restart it from the pause menu, or save and quit and then start another.
 
 ## Testing the late game
 

@@ -148,8 +148,7 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
   const stats: [string, string][] = [
     ...(run.runStats.bestDamage ? [['Best hit', run.runStats.bestDamage.toLocaleString()] as [string, string]] : []),
     // A loss with discards in hand is worth seeing: they were the way out.
-    ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]]
-      : played.length ? [['Hands played', String(played.reduce((n, [, count]) => n + count, 0))] as [string, string]] : []),
+    ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]] : []),
     ...(favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),
   ];
   const act = (go: () => void) => () => {
@@ -244,7 +243,9 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
       </div>
       <div className="end-links">
         {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
-        <button type="button" className="text-link" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy result'}</button>
+        {(won || run.dailyDate) && (
+          <button type="button" className="text-link" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy result'}</button>
+        )}
         <button type="button" className="text-link" onClick={act(onMenu)}>Menu</button>
       </div>
     </section>

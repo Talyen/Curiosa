@@ -6,26 +6,22 @@ interface PauseDialogProps {
   open: boolean;
   onClose: () => void;
   onOpenRunInfo: () => void;
-  onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
   onRestartRun: () => void;
   onSaveAndExit: () => void;
-  onAbandonRun: () => void;
 }
 
 export function PauseDialog({
   open,
   onClose,
   onOpenRunInfo,
-  onOpenHowToPlay,
   onOpenOptions,
   onRestartRun,
   onSaveAndExit,
-  onAbandonRun,
 }: PauseDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [confirming, setConfirming] = useState<'restart' | 'abandon' | null>(null);
-  const reset = () => setConfirming(null);
+  const [confirming, setConfirming] = useState(false);
+  const reset = () => setConfirming(false);
   const dialogProps = useModalDialog(dialogRef, open, () => {
     reset();
     onClose();
@@ -46,17 +42,11 @@ export function PauseDialog({
         <nav className="menu-list" aria-label="Pause menu">
           <MenuItem lead onSelect={onClose}>Resume</MenuItem>
           <MenuItem onSelect={() => leaveTo(onOpenRunInfo)}>This Run</MenuItem>
-          <MenuItem onSelect={() => leaveTo(onOpenHowToPlay)}>How to Play</MenuItem>
           <MenuItem onSelect={() => leaveTo(onOpenOptions)}>Options</MenuItem>
-          {confirming === 'restart' ? (
+          {confirming ? (
             <MenuConfirm question="Start over from Act I?" confirm="Restart" onConfirm={() => leaveTo(onRestartRun)} onCancel={reset} />
           ) : (
-            <MenuItem onSelect={() => setConfirming('restart')}>Restart Run</MenuItem>
-          )}
-          {confirming === 'abandon' ? (
-            <MenuConfirm question="Lose this run?" confirm="Abandon" cancel="Keep" danger onConfirm={() => leaveTo(onAbandonRun)} onCancel={reset} />
-          ) : (
-            <MenuItem onSelect={() => setConfirming('abandon')}>Abandon Run</MenuItem>
+            <MenuItem onSelect={() => setConfirming(true)}>Restart Run</MenuItem>
           )}
           <MenuItem onSelect={() => leaveTo(onSaveAndExit)}>Save and Quit</MenuItem>
         </nav>

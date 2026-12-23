@@ -502,13 +502,6 @@
 .p-card.fx-source { animation: sourceGlow calc(1000ms * var(--game-speed, 1)) ease-in-out }
 @keyframes sourceGlow { 45% { box-shadow: 0 0 0 3px #f6d9a6, 0 0 26px 8px #e59a5c; filter: brightness(1.15) } }
 
-/* In the deck view, what the treatments on show do. */
-.deck-legend { margin: 0.9rem 0 0; display: grid; gap: 0.3rem; font-size: var(--text-sm); color: var(--text-light) }
-.deck-legend > div { display: flex; gap: 0.6rem }
-/* Role: name */
-.deck-legend dt { font-family: var(--font-display); font-weight: var(--weight-semibold); min-width: 7.5em }
-.deck-legend dd { margin: 0 }
-
 @media (prefers-reduced-motion: reduce) {
   /* Results appear at once: no flying pieces, and nothing waits on a delay. */
   .p-card, .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }

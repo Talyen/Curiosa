@@ -2,7 +2,6 @@ import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { actName, TIER_NAMES } from '../game/rules';
 import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -192,11 +191,6 @@ export function EnemyStage({
           <>
             <div className="curiosa-tooltip-head">
               <strong className="curiosa-tooltip-title">{enemy.name}</strong>
-            </div>
-            <div className="curiosa-tooltip-sub meta-strip">
-              <span>{actName(enemy.act)}</span>
-              <span>{TIER_NAMES[enemy.tier]}</span>
-              <span>{hpPctLabel}% health</span>
             </div>
             <div className="curiosa-tooltip-chips">
               <span

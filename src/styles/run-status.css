@@ -129,13 +129,6 @@
   font-weight: var(--weight-bold);
   color: var(--gold-pale);
 }
-/* Role: number */
-.run-progress-omen {
-  font-family: var(--font-num);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--ember-text);
-}
 
 .table-utility-cluster {
   position: absolute;
@@ -170,7 +163,6 @@
     left: calc(var(--mobile-gutter) - 0.4rem);
     gap: 0.6rem;
   }
-  .run-progress-omen { display: none }
   .table-utility-cluster {
     top: 6px;
     right: calc(var(--mobile-gutter) - 0.6rem);

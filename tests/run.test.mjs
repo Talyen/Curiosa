@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
-import { applyEvent, exportProfileCode, importProfileCode, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
+import { applyEvent, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
@@ -311,4 +311,16 @@ test('profile backup export and import round-trip cleanly and reject garbage', (
   assert.deepEqual(importProfileCode(code), profile);
   assert.equal(importProfileCode('not-a-code'), null);
   assert.equal(importProfileCode('CURIOSA1:!!!invalid!!!'), null);
+});
+
+test('the title screen adds choices only once there are some', () => {
+  const fresh = newProfile();
+  assert.deepEqual([hasFinishedRun(fresh), hasRunChoices(fresh)], [false, false]);
+  const begun = { ...fresh, stats: { ...fresh.stats, runs: 1 } };
+  assert.equal(hasFinishedRun(begun), false, 'starting a run is not finishing one');
+
+  const lost = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 40 }).profile;
+  assert.deepEqual([hasFinishedRun(lost), hasRunChoices(lost)], [true, false]);
+  const won = applyEvent(fresh, { type: 'run-won', deck: 'vellum', omen: 0 }).profile;
+  assert.deepEqual([hasFinishedRun(won), hasRunChoices(won)], [true, true]);
 });

@@ -9,16 +9,14 @@ import type { AnimSpeed } from '../preferences';
 import { useModalDialog } from './useModalDialog';
 import { handleTablistKeyDown } from './useTablist';
 
-type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data' | 'about';
+type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data';
 
 const OPTIONS_TABS: readonly [OptionsTab, string][] = [
   ['gameplay', 'Gameplay'],
   ['audio', 'Audio'],
   ['controls', 'Controls'],
   ['data', 'Save'],
-  ['about', 'About'],
 ];
-const TAB_IDS = OPTIONS_TABS.map(([id]) => id);
 
 interface OptionsDialogProps {
   open: boolean;
@@ -79,6 +77,10 @@ export function OptionsDialog({
   const previewTimerRef = useRef<number>(0);
   const [tab, setTab] = useState<OptionsTab>('gameplay');
   const hasController = open && (navigator.getGamepads?.().some(Boolean) ?? false);
+  // Shortcuts are only worth listing to someone with keys or a controller to press.
+  const hasKeys = hasController || (typeof window !== 'undefined' && window.matchMedia('(any-hover: hover)').matches);
+  const tabs = OPTIONS_TABS.filter(([id]) => id !== 'controls' || hasKeys);
+  const tabIds = tabs.map(([id]) => id);
   const [copiedBackup, setCopiedBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backupInput, setBackupInput] = useState('');
@@ -199,7 +201,7 @@ export function OptionsDialog({
         </div>
 
         <div className="dialog-tabs" role="tablist" aria-label="Options sections">
-          {OPTIONS_TABS.map(([id, label]) => (
+          {tabs.map(([id, label]) => (
             <button
               key={id}
               id={`opt-tab-${id}`}
@@ -212,7 +214,7 @@ export function OptionsDialog({
                 if (tab !== id) sfx.uiTab();
                 setTab(id);
               }}
-              onKeyDown={(e) => handleTablistKeyDown(e, TAB_IDS, tab, setTab)}
+              onKeyDown={(e) => handleTablistKeyDown(e, tabIds, tab, setTab)}
             >
               {label}
             </button>
@@ -394,6 +396,7 @@ export function OptionsDialog({
 
           {tab === 'data' && (
             <>
+              <p className="option-about-copy">Runs and unlocks are saved in this browser. A backup moves them to another.</p>
               <div className="option-row">
                 <span className="option-label">Backup</span>
                 <div className="option-actions">
@@ -509,15 +512,8 @@ export function OptionsDialog({
                   </div>
                 )}
               </div>
+              <p className="option-about-copy">Version {version}</p>
             </>
-          )}
-
-          {tab === 'about' && (
-            <div className="option-about">
-              <p className="option-about-title">Curiosa</p>
-              <p className="option-about-copy">A poker deckbuilder. Version {version}.</p>
-              <p className="option-about-copy">Runs and unlocks are saved in this browser. Keep a copy from the Save tab.</p>
-            </div>
           )}
         </div>
       </div>

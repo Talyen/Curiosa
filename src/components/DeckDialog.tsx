@@ -55,11 +55,6 @@ export function DeckDialog({ open, onClose, deck, drawPile, deckId, hasKiln = fa
     return all.filter((row) => row.cards.length > 0);
   }, [open, deck, drawPile, deckId]);
 
-  // What was done to these cards, each explained once.
-  const legend = [...new Map(
-    rows.flatMap((row) => row.cards).flatMap((c) => cardChanges(c, deckId, hasKiln)).map((c) => [c.name, c.rule])
-  )];
-
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
       <div className="guide-dialog-inner">
@@ -121,14 +116,6 @@ export function DeckDialog({ open, onClose, deck, drawPile, deckId, hasKiln = fa
               </div>
             );
           })}
-
-          {legend.length > 0 && (
-            <dl className="deck-legend">
-              {legend.map(([name, rule]) => (
-                <div key={name}><dt>{name}</dt><dd><RichEffectText text={rule} /></dd></div>
-              ))}
-            </dl>
-          )}
         </div>
       </div>
     </dialog>

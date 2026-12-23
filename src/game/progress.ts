@@ -326,6 +326,16 @@ export const MECHANIC_CONDITIONS: (Condition & { name: string })[] = [
   { id: 'omens', name: 'Omens', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
 ];
 
+/** A run has been played to its end, won or lost. Older profiles kept fewer records, so any of them counts. */
+export function hasFinishedRun({ stats }: Profile) {
+  return stats.wins > 0 || Boolean(stats.bestAct || stats.history?.length || stats.dailyClears?.length);
+}
+
+/** There is a deck or an Omen to choose before a run. Until then, New Run deals straight away. */
+export function hasRunChoices(profile: Profile) {
+  return profile.decks.length > 1 || profile.omen > 0;
+}
+
 export function omenCondition(level: number) {
   return level === 1 ? 'Win a run.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
 }
@@ -353,6 +363,7 @@ export function completeProfile(): Profile {
     omen: MAX_OMEN,
     mechanics: [...MECHANICS],
     enemies: [...ALL_ENEMY_IDS],
+    stats: { ...newProfile().stats, bestAct: 3 },
   };
 }
 

@@ -4,7 +4,7 @@ For watching three to five people play Curiosa for the first time. Allow 30 to 4
 
 ## Before they sit down
 
-- Use a private browser window, so they start with nothing unlocked. Send them to New Run, not the Daily Deal, which turns on enemy traits and may bring an unfamiliar deck and an Omen.
+- Use a private browser window, so they start with nothing unlocked. The Daily Deal stays hidden until they finish a run.
 - Turn the sound on.
 - Say only this: “It’s a card game against monsters. Play it as if I weren’t here, and say what you’re thinking.”
 

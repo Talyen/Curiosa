@@ -88,7 +88,7 @@ Burned cards visibly char, curl and crumble into embers. Copies from Quicksilver
 
 A third shelf, the **Apothecary**, sits under the Tomes. It holds two reagents and, a little under half the time, one **specimen**: a single prepared card for sale, such as a Runed 9 of Frost, that joins your deck when bought. Specimens use only treatments and pins the player has unlocked. Rerolls restock it along with the Curios.
 
-The deck view (Options, View Deck) shows every card with its treatment at rest and explains the treatments on the page. Between fights it shows the whole deck. That is where the player checks what their collection has become.
+The deck view (the deck pile, or V) shows every card with its treatment at rest. Inspect a treated card to read what it does. Between fights it shows the whole deck. That is where the player checks what their collection has become.
 
 ## How it plays
 

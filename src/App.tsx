@@ -22,7 +22,7 @@ import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
 import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent, parseProfile, type Profile } from './game/progress';
+import { applyEvent, hasRunChoices, parseProfile, type Profile } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
@@ -271,11 +271,17 @@ export function App() {
     setScreen('title');
   };
 
-  const returnToSetup = () => {
+  /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
+  const openNewRun = () => {
+    if (hasRunChoices(profileRef.current)) setScreen('setup');
+    else handleBegin('vellum', 0);
+  };
+
+  const startAfterEnd = () => {
     settleTable();
     clearRun();
     setRun(null);
-    setScreen('setup');
+    openNewRun();
   };
 
   const hand = useMemo(
@@ -639,7 +645,7 @@ export function App() {
               type="button"
               className="run-progress-pill"
               onClick={() => setRunInfoOpen(true)}
-              aria-label={`Run overview: ${actName(enemy.act)}, ${DECK_BY_ID[run.deck].name}`}
+              aria-label={`Run overview: ${actName(enemy.act)}, ${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`}
             >
               <span className="run-progress-act">{actName(enemy.act)}</span>
               <span className="run-progress-pips" aria-hidden="true">
@@ -662,9 +668,6 @@ export function App() {
                 <span className="run-progress-gold" aria-label={`Gold: $${run.gold}`}>
                   ${run.gold}
                 </span>
-              )}
-              {run.omen > 0 && (
-                <span className="run-progress-omen">Omen {ROMAN[run.omen]}</span>
               )}
             </button>
           </Tooltip>
@@ -721,7 +724,7 @@ export function App() {
             activeRun={run}
             hasNewUnlocks={hasNewUnlocks}
             onContinueRun={() => setScreen('run')}
-            onOpenNewRun={() => setScreen('setup')}
+            onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
             onOpenCabinet={() => {
               setHasNewUnlocks(false);
@@ -834,7 +837,7 @@ export function App() {
             onMenu={handleAbandonRun}
             onEndless={handleContinueEndless}
             onReplay={handleReplaySeed}
-            onNewRun={returnToSetup}
+            onNewRun={startAfterEnd}
           />
         )}
       </main>
@@ -843,10 +846,6 @@ export function App() {
         open={guideOpen}
         onClose={() => {
           setGuideOpen(false);
-          if (returnToPauseRef.current) {
-            returnToPauseRef.current = false;
-            setPauseOpen(true);
-          }
         }}
         initialTab={guideTab}
         pokerLevels={run?.pokerLevels ?? {}}
@@ -862,18 +861,12 @@ export function App() {
             returnToPauseRef.current = true;
             setRunInfoOpen(true);
           }}
-          onOpenHowToPlay={() => {
-            returnToPauseRef.current = true;
-            setGuideTab('rules');
-            setGuideOpen(true);
-          }}
           onOpenOptions={() => {
             returnToPauseRef.current = true;
             setOptionsOpen(true);
           }}
           onRestartRun={handleReplaySeed}
           onSaveAndExit={handleSaveAndExit}
-          onAbandonRun={handleAbandonRun}
         />
       )}
 

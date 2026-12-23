@@ -72,9 +72,6 @@
   outline: 2px solid var(--select);
   outline-offset: 3px;
 }
-.deck-choice.is-locked[aria-pressed=true] .deck-back {
-  outline-color: rgb(var(--parchment-rgb) / 0.42);
-}
 .deck-rack:has([aria-pressed=true]) .deck-choice[aria-pressed=false] {
   filter: brightness(0.74) saturate(0.75);
 }
@@ -87,7 +84,6 @@
   letter-spacing: var(--tracking-name);
   color: var(--text-light);
 }
-.deck-choice.is-locked .deck-choice-name { color: var(--text-muted) }
 
 /* The deck rack and Cabinet share the same painted backs. */
 .deck-back {
@@ -218,9 +214,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 
 .cabinet-shelf { display: grid; gap: 1rem }
 .cabinet-shelf + .cabinet-shelf { margin-top: 0.8rem }
-/* Nothing recorded yet: the note sits in the middle of the page. */
 .cabinet-dialog .guide-body { flex: 1 }
-.guide-body > .cabinet-shelf:has(> .deck-empty-note) { margin-block: auto }
 
 /* Role: label */
 .cabinet-shelf-title {
@@ -235,15 +229,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   color: var(--text-light);
   border-bottom: 1px solid var(--border-hud);
   padding-bottom: 0.35rem;
-}
-/* Role: number */
-.cabinet-count {
-  font-family: var(--font-num);
-  font-style: normal;
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
 }
 
 .cabinet-grid, .cabinet-list {
@@ -287,6 +272,9 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   color: var(--gold);
 }
 .cabinet-grid.is-curios { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) }
+@media (max-width: 650px) {
+  .cabinet-grid.is-curios { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
 
 .cabinet-item { min-width: 0 }
 .cabinet-grid.is-curios .cabinet-item { display: grid; gap: 0.3rem; align-content: start; justify-items: center; text-align: center }
@@ -538,19 +526,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   font-weight: var(--weight-medium);
   color: var(--gold);
 }
-.cabinet-history-seed {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.1rem 0.3rem;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.cabinet-history-seed:hover { color: var(--text-light) }
 
 /* Mastery seal on completed decks in Run Setup */
 .deck-seal {
@@ -577,13 +552,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   color: var(--cta-ink);
 }
 
-.setup-detail-head {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
 
 .setup-confirm-box {
   width: min(100%, 400px);
@@ -665,16 +633,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   inset: auto 0 0;
   border-block-end: 2px solid var(--gold);
 }
-/* Role: number */
-.dialog-tab-count {
-  font-family: var(--font-num);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
-}
-.dialog-tab[aria-selected="true"] .dialog-tab-count,
-.dialog-tab.is-active .dialog-tab-count { color: var(--gold-pale) }
 
 .cabinet-tabs {
   flex-wrap: nowrap;
@@ -686,36 +644,38 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   font-size: var(--text-xs);
 }
 
-.cabinet-header-group {
-  display: flex;
-  align-items: baseline;
-  gap: 0.7rem;
-}
-/* Role: text */
-.cabinet-completion-pill {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  color: var(--text-muted);
-}
 
-.cabinet-filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 
-.cabinet-history-seed.is-replay {
+.cabinet-history-replay {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
   padding: 0.2rem 0.35rem;
   border: 1px solid var(--border-hud);
   background: var(--hud-panel);
   color: var(--text-light);
 }
-.cabinet-history-seed.is-replay:hover {
+.cabinet-history-replay:hover {
   border-color: rgb(var(--gold-rgb) / 0.55);
   color: var(--gold-pale);
 }
+
+/* Rules met on the cards and opponents themselves, gathered here for anyone who comes looking. */
+.cabinet-reference > summary { cursor: pointer; list-style: none; justify-content: flex-start; gap: 0.5rem }
+.cabinet-reference > summary::-webkit-details-marker { display: none }
+.cabinet-reference > summary::after {
+  content: '';
+  width: 0.4em;
+  height: 0.4em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  align-self: center;
+  rotate: -45deg;
+  transition: rotate 140ms var(--ease-out);
+}
+.cabinet-reference[open] > summary::after { rotate: 45deg }
+.cabinet-reference > .cabinet-glossary { margin-top: 0.6rem }
 
 .cabinet-glossary {
   margin: 0;

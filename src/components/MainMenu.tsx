@@ -1,11 +1,8 @@
 import { type CSSProperties, useMemo, useState } from 'react';
-import { RELIC_POOL } from '../game/data';
-import { DECK_BY_ID, DECKS } from '../game/decks';
-import { ENEMY_POOLS } from '../game/enemies';
-import type { Profile } from '../game/progress';
-import { REAGENT_LIST } from '../game/reagents';
+import { DECK_BY_ID } from '../game/decks';
+import { hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
 import { dailyDeal } from '../game/rng';
-import { actName, OMENS, ROMAN } from '../game/rules';
+import { actName, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
 import { CardFace } from './CardFace';
@@ -25,9 +22,6 @@ interface MainMenuProps {
   onOpenOptions: () => void;
 }
 
-const TOTAL_ENEMIES =
-  ENEMY_POOLS.normal.length + ENEMY_POOLS.elite.length + ENEMY_POOLS.boss.length;
-
 /** The hand on the title screen: the four Archmages and a Queen. */
 const TITLE_HAND: CardSpec[] = ([
   ['nature', 12], ['frost', 14], ['fire', 14], ['arcane', 14], ['nature', 14],
@@ -44,18 +38,16 @@ export function MainMenu({
   onOpenHowToPlay,
   onOpenOptions,
 }: MainMenuProps) {
-  const [confirmDaily, setConfirmDaily] = useState(false);
+  const [confirming, setConfirming] = useState<'new' | 'daily' | null>(null);
   const today = useMemo(() => dailyDeal(), []);
   const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
 
   const resumable = activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop') ? activeRun : null;
-  const found =
-    profile.decks.length + profile.curios.length + profile.reagents.length + profile.omen +
-    (profile.enemies?.length ?? 0);
-  const total = DECKS.length + RELIC_POOL.length + REAGENT_LIST.length + OMENS.length + TOTAL_ENEMIES;
+  // With choices to make, the next screen asks before replacing a run. Without them, this one must.
+  const asksBeforeNewRun = resumable && !hasRunChoices(profile);
 
   const startDaily = () => {
-    setConfirmDaily(false);
+    setConfirming(null);
     onStartDaily(today.deck, today.omen, today.attunement, today.seed, today.dateKey);
   };
 
@@ -83,25 +75,36 @@ export function MainMenu({
               Continue
             </MenuItem>
           )}
-          <MenuItem lead={!resumable} onSelect={onOpenNewRun}>New Run</MenuItem>
-          {confirmDaily ? (
+          {confirming === 'new' ? (
+            <MenuConfirm
+              question="Replace your saved run?"
+              confirm="New Run"
+              onConfirm={onOpenNewRun}
+              onCancel={() => setConfirming(null)}
+            />
+          ) : (
+            <MenuItem lead={!resumable} onSelect={() => (asksBeforeNewRun ? setConfirming('new') : onOpenNewRun())}>
+              New Run
+            </MenuItem>
+          )}
+          {hasFinishedRun(profile) && (confirming === 'daily' ? (
             <MenuConfirm
               question="Replace your saved run?"
               confirm="Start Daily"
               onConfirm={startDaily}
-              onCancel={() => setConfirmDaily(false)}
+              onCancel={() => setConfirming(null)}
             />
           ) : (
             <MenuItem
-              onSelect={() => (resumable ? setConfirmDaily(true) : startDaily())}
+              onSelect={() => (resumable ? setConfirming('daily') : startDaily())}
               note={dailyCleared
                 ? 'Cleared today'
                 : `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`}
             >
               Daily Deal
             </MenuItem>
-          )}
-          <MenuItem onSelect={onOpenCabinet} fresh={hasNewUnlocks} note={`${found} of ${total}`}>Cabinet</MenuItem>
+          ))}
+          <MenuItem onSelect={onOpenCabinet} fresh={hasNewUnlocks}>Cabinet</MenuItem>
           <MenuItem onSelect={onOpenHowToPlay}>How to Play</MenuItem>
           <MenuItem onSelect={onOpenOptions}>Options</MenuItem>
         </nav>
