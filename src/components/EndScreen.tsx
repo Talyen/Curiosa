@@ -75,6 +75,8 @@ interface EndScreenProps {
   profile: Profile;
   enemy: Enemy;
   enemyHp: number;
+  /** Chooses a Curio to try for, or puts it back. */
+  onToggleGoal: (id: string) => void;
   onMenu: () => void;
   onEndless: () => void;
   onReplay: () => void;
@@ -82,18 +84,22 @@ interface EndScreenProps {
 }
 
 /** How a run ended: what happened, how it was played, and what it added to the cabinet. */
-export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
+export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const [allUnlocks, setAllUnlocks] = useState(false);
   // The first Omen speaks for Omens as a whole.
   // A winner has been shopping from the shelves this run opened, so those go last.
   const rank = (u: Unlock) =>
     run.phase === 'victory' && (u.id === 'apothecary' || u.id === 'tomes') ? UNLOCK_ORDER.length : UNLOCK_ORDER.indexOf(u.kind);
-  const unlocks = run.unlocks.filter((u) => u.id !== 'omens').sort((a, b) => rank(a) - rank(b));
+  const met = run.unlocks.filter((u) => u.sought);
+  const unlocks = run.unlocks.filter((u) => u.id !== 'omens' && !u.sought).sort((a, b) => rank(a) - rank(b));
   // Folding away a single badge would save nothing.
   const folded = !allUnlocks && unlocks.length > UNLOCKS_SHOWN + 1;
   // Something to try for, when the run itself brought nothing back.
-  const goal = unlocks.length ? null : nextGoal(profile);
+  // Held still, so putting a goal back doesn't swap it for another.
+  const [candidate] = useState(() => nextGoal(profile));
+  const goal = run.unlocks.length ? null : candidate;
+  const seeking = goal !== null && profile.goal === goal.id;
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
@@ -179,6 +185,13 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
         </div>
       )}
 
+      {met.length > 0 && (
+        <div className="end-unlocks">
+          <span className="end-unlocks-label">Goal met</span>
+          {met.map((u) => <UnlockRow key={u.id} unlock={u} />)}
+        </div>
+      )}
+
       {unlocks.length > 0 && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Added to your cabinet</span>
@@ -194,12 +207,15 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
       {goal && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Still to find</span>
-          <div className="end-unlock-row is-goal">
+          <button type="button" className="end-unlock-row is-goal" aria-pressed={seeking} onClick={act(() => onToggleGoal(goal.id))}>
             <span className="cabinet-curio-art is-silhouette end-unlock-art is-curio" aria-hidden="true">
               <CurioArt relic={RELIC_POOL.find((r) => r.id === goal.id)!} />
             </span>
-            <span className="end-unlock-note">{unlockNote(goal)}</span>
-          </div>
+            <span className="end-unlock-words">
+              <span className="end-unlock-note">{unlockNote(goal)}</span>
+              <span className="end-goal-action">{seeking ? 'Your goal' : 'Try for this'}</span>
+            </span>
+          </button>
         </div>
       )}
 

@@ -22,7 +22,7 @@ import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
 import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent, hasFinishedRun, hasRunChoices, MECHANIC_CONDITIONS, parseProfile, type Profile, type Unlock } from './game/progress';
+import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITIONS, parseProfile, type Profile, toggleGoal, type Unlock } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
@@ -225,6 +225,8 @@ export function App() {
     setProfile(next);
     saveProfile(next);
   };
+
+  const handleToggleGoal = (id: string) => handleImportProfile(toggleGoal(profileRef.current, id));
 
   const handleResetProfile = () => {
     const fresh = parseProfile(null);
@@ -859,6 +861,7 @@ export function App() {
             profile={profile}
             enemy={enemy}
             enemyHp={enemyHp}
+            onToggleGoal={handleToggleGoal}
             onMenu={handleAbandonRun}
             onEndless={handleContinueEndless}
             onReplay={handleReplaySeed}
@@ -912,6 +915,7 @@ export function App() {
           phase={run.phase}
           seed={run.seed}
           dailyDate={run.dailyDate}
+          goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}
         />
       )}
 
@@ -963,6 +967,7 @@ export function App() {
         }}
         profile={profile}
         fresh={newUnlocks}
+        onToggleGoal={handleToggleGoal}
         onReplayRun={handleReplayFromCabinet}
       />
     </div>

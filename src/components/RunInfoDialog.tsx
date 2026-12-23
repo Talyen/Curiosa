@@ -3,6 +3,9 @@ import { Check, Copy, X } from 'lucide-react';
 import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
 import type { DeckId, Enemy } from '../game/types';
+import { RELIC_POOL } from '../game/data';
+import { type Unlock, unlockNote } from '../game/progress';
+import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { useModalDialog } from './useModalDialog';
 
@@ -16,6 +19,8 @@ interface RunInfoDialogProps {
   phase: 'playing' | 'shop' | 'victory' | 'defeat';
   seed?: string;
   dailyDate?: string;
+  /** The Curio the player is trying for, or the one this run has already earned. */
+  goal: Unlock | null;
 }
 
 export function RunInfoDialog({
@@ -28,6 +33,7 @@ export function RunInfoDialog({
   phase,
   seed,
   dailyDate,
+  goal,
 }: RunInfoDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [copiedSeed, setCopiedSeed] = useState(false);
@@ -43,6 +49,7 @@ export function RunInfoDialog({
   );
 
   const deckInfo = DECK_BY_ID[deck];
+  const goalRelic = goal && RELIC_POOL.find((r) => r.id === goal.id);
   const activeOmens = OMENS.filter((o) => o.level <= omen);
 
   // Group encounters by act (3 fights per act).
@@ -122,6 +129,16 @@ export function RunInfoDialog({
               </div>
             </div>
           ))}
+
+          {goal && goalRelic && (
+            <div className="run-fact">
+              <span className="cabinet-curio-art is-silhouette run-goal-art" aria-hidden="true"><CurioArt relic={goalRelic} /></span>
+              <div className="run-info-deck-copy">
+                <span className="cabinet-item-name">{goal.sought ? 'Goal met' : 'Your goal'}</span>
+                <span className="cabinet-item-note">{unlockNote(goal)}</span>
+              </div>
+            </div>
+          )}
 
           {seed && (
             <div className="run-seed">

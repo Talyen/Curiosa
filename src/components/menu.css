@@ -333,6 +333,23 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 /* Painted art fills the frame, so a pure silhouette would be a blank card: show a dim, blurred hint. */
 .cabinet-curio-art.is-silhouette > .card-illustration { filter: grayscale(1) brightness(0.32) blur(3px); opacity: 0.8; overflow: hidden }
 .cabinet-curio-art.is-silhouette { overflow: hidden }
+/* The Curio a player is trying for steps a little out of the dark. */
+.cabinet-curio[aria-pressed=true] .cabinet-curio-art { outline: 2px solid var(--select); outline-offset: 2px }
+.cabinet-curio[aria-pressed=true] .card-illustration { filter: grayscale(1) brightness(0.55) blur(2px) }
+.cabinet-curio[aria-pressed=true] .cabinet-item-note { color: var(--text-light) }
+/* Role: label. It lies on the picture, so choosing one never moves the others. */
+.cabinet-curio-art.is-silhouette > .cabinet-goal-mark {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.3rem 0.2rem;
+  background: var(--shop-paper);
+  color: var(--shop-ink);
+  font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
+  filter: none;
+}
+.cabinet-curio-art.run-goal-art { width: 3rem; --card-radius: var(--radius-sm) }
+/* Small, a silhouette needs more light to look like something waiting. */
+.cabinet-curio-art.run-goal-art > .card-illustration { filter: grayscale(1) brightness(0.62) blur(1.5px) }
 /* Reagents are small drawings, so their frames stay dark and square. */
 .cabinet-grid.is-reagents { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) }
 .is-reagents svg.reagent-art { position: absolute; inset: 18%; width: 64%; height: 64% }

@@ -64,6 +64,10 @@ button.end-unlock-row:hover .end-unlock-name { color: var(--gold-pale) }
 /* Small, a silhouette needs more light to look like something waiting. */
 .end-unlock-row.is-goal .end-unlock-art { width: 44px }
 .end-unlock-row.is-goal .end-unlock-art > .card-illustration { filter: grayscale(1) brightness(0.62) blur(1.5px) }
+/* Role: action */
+.end-goal-action { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-light) }
+.end-unlock-row.is-goal:hover .end-goal-action { color: var(--gold-pale) }
+.end-unlock-row.is-goal[aria-pressed=true] .end-unlock-art { outline: 2px solid var(--select); outline-offset: 2px }
 /* Wide tables lay the rows in pairs, so the way forward stays in view. */
 @media (min-width: 760px) {
   .end-overlay .end-unlocks { max-width: 42rem }

@@ -37,6 +37,8 @@ interface CabinetDialogProps {
   profile: Profile;
   /** Unlocked since the player last looked. */
   fresh: Unlock[];
+  /** Chooses a Curio to try for, or puts it back. */
+  onToggleGoal: (id: string) => void;
   onReplayRun?: (deck: DeckId, omen: number, seed: string, dailyDate?: string) => void;
 }
 
@@ -67,7 +69,7 @@ const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
 const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
 
 /** Progress between runs: tabbed compendium of stats, decks, Curios, reagents, Bestiary and Omens. */
-export function CabinetDialog({ open, onClose, profile, fresh, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [chosenTab, setTab] = useState<CabinetTab>('curios');
@@ -81,6 +83,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onReplayRun }: Ca
     .sort((a, b) => Number(isFresh('curio', b.id)) - Number(isFresh('curio', a.id)));
   const freshTabs = new Set(fresh.map((u) => FRESH_TAB[u.kind]));
   const lockedCurios = RELIC_POOL.filter((r) => !profile.curios.includes(r.id));
+  // A goal means little before the player has seen a run through.
+  const canChoose = hasFinishedRun(profile);
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
 
   // A shelf appears once there is something of its kind to put on it.
@@ -269,14 +273,40 @@ export function CabinetDialog({ open, onClose, profile, fresh, onReplayRun }: Ca
               </ul>
               {lockedCurios.length > 0 && (
                 <>
-                  <h3 className="cabinet-shelf-title">Still to find</h3>
+                  <h3 className="cabinet-shelf-title">
+                    Still to find
+                    {canChoose && <span className="cabinet-item-note">Pick one to try for</span>}
+                  </h3>
                   <ul className="cabinet-grid is-curios">
-                    {lockedCurios.map((r) => (
-                      <li key={r.id} className="cabinet-item is-locked">
-                        <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><CurioArt relic={r} /></span>
-                        <span className="cabinet-item-note">{curioCondition(r.id)}</span>
-                      </li>
-                    ))}
+                    {lockedCurios.map((r) => {
+                      const sought = profile.goal === r.id;
+                      const face = (
+                        <>
+                          <span className="cabinet-curio-art is-silhouette" aria-hidden="true">
+                            <CurioArt relic={r} />
+                            {sought && <span className="cabinet-goal-mark">Your goal</span>}
+                          </span>
+                          <span className="cabinet-item-note">{curioCondition(r.id)}</span>
+                        </>
+                      );
+                      return (
+                        <li key={r.id} className="cabinet-item is-locked">
+                          {canChoose ? (
+                            <button
+                              type="button"
+                              className="cabinet-curio"
+                              aria-pressed={sought}
+                              onClick={() => {
+                                sfx.uiClick();
+                                onToggleGoal(r.id);
+                              }}
+                            >
+                              {face}
+                            </button>
+                          ) : face}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </>
               )}

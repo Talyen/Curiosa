@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
-import { applyEvent, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, unlockNote } from '../src/game/progress.ts';
+import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
@@ -333,6 +333,25 @@ test('every unlock says how it was earned, and there is always a goal within rea
     assert.ok(!fresh.curios.includes(goal.id) && goal.id !== 'glaziers-kiln', 'nothing that needs the Apothecary yet');
   }
   assert.equal(nextGoal(completeProfile()), null);
+});
+
+test('a player tries for one Curio at a time, until it is found', () => {
+  const fresh = newProfile();
+  const seeking = toggleGoal(fresh, 'sundial');
+  assert.equal(nextGoal({ ...seeking, stats: { ...seeking.stats, runs: 7 } }).id, 'sundial', 'it stays from run to run');
+  assert.equal(toggleGoal(seeking, 'obsidian-hourglass').goal, 'obsidian-hourglass');
+  assert.deepEqual(toggleGoal(seeking, 'sundial'), fresh);
+  assert.deepEqual(toggleGoal(fresh, STARTING_CURIOS[0]), fresh, 'nothing already found');
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(seeking))), seeking);
+  assert.equal(parseProfile({ ...seeking, curios: ['sundial'] }).goal, undefined);
+  assert.equal(parseProfile({ ...fresh, goal: 'nonsense' }).goal, undefined);
+
+  const fight = { type: 'fight-won', tier: 'normal', lethalCards: 1, firstPlay: true, playsLeft: 3, discardsLeft: 3, allWeakness: false };
+  const { profile, unlocked } = applyEvent(seeking, fight);
+  assert.deepEqual(unlocked.filter((u) => u.sought).map((u) => u.id), ['sundial']);
+  assert.ok(unlocked.length > 1, 'other finds are not marked');
+  assert.equal(chosenGoal(profile), null);
+  assert.equal(seeking.goal, 'sundial', 'the profile passed in is untouched');
 });
 
 test('the title screen adds choices only once there are some', () => {
