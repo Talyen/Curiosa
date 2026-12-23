@@ -22,6 +22,7 @@ const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
 
 /** The shop sells reagents, but only a hand of cards can use one. */
 const REAGENT_WHEN = 'Use it on your hand during a fight.';
+const CURIOS_FULL = 'Pick up one of yours to sell it and make room.';
 
 interface ShopPanelProps {
   gold: number;
@@ -38,6 +39,8 @@ interface ShopPanelProps {
   /** The tier of the next fight is known; only the opponent is hidden. */
   nextIsBoss: boolean;
   bounty: Bounty | null;
+  /** No run has been finished yet, so nothing has said what a Curio is. */
+  firstRun: boolean;
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
@@ -61,6 +64,7 @@ export function ShopPanel({
   maxSatchel,
   nextIsBoss,
   bounty,
+  firstRun,
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
@@ -319,10 +323,10 @@ export function ShopPanel({
             carried
               ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule} ${REAGENT_WHEN}`
               : owned ? `${owned.name}, ${owned.rarity}. ${owned.description}`
-              : relic ? `${relic.name}, ${relic.rarity}. ${relic.description}`
+              : relic ? `${relic.name}, ${relic.rarity}. ${relic.description}${slotsFull ? ` ${CURIOS_FULL}` : ''}`
               : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule} ${REAGENT_WHEN}`
               : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`
-              : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult this run.`
+              : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult for ${hand.name} this run.`
               : ''
           )}
         </div>
@@ -363,10 +367,11 @@ export function ShopPanel({
               </strong>{' '}
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <span className="shop-detail-rule"><RichEffectText text={relic.description} /></span>}
+              {relic && slotsFull && <span className="shop-detail-when">{CURIOS_FULL}</span>}
               {jar && <span className="shop-detail-rule"><RichEffectText text={REAGENTS[jar.reagent].rule} /></span>}
               {jar && <span className="shop-detail-when">{REAGENT_WHEN}</span>}
               {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} /></span>}
-              {hand && <span className="shop-detail-rule"><RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} this run.`} /></span>}
+              {hand && <span className="shop-detail-rule"><RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} for ${hand.name} this run.`} /></span>}
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button"
@@ -378,6 +383,10 @@ export function ShopPanel({
             </div>
           </div>
         ) : (
+          <>
+          {firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
+            <p className="shop-detail-when">Curios work in every fight. Pick one up to see how.</p>
+          )}
           <div className="shop-actions">
             <button type="button" className="arcade-btn is-reroll"
               disabled={gold < rerollCost} onClick={onRerollShop}>
@@ -387,6 +396,7 @@ export function ShopPanel({
               {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
             </button>
           </div>
+          </>
         )}
       </footer>
     </section>

@@ -22,12 +22,12 @@ import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
 import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent, hasRunChoices, parseProfile, type Profile } from './game/progress';
+import { applyEvent, hasFinishedRun, hasRunChoices, parseProfile, type Profile } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
   applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf,
-  fightRulesOf, type Move, moveCurio, openShop, playCards, rerollShop, rulesOf, type RunState,
+  fightRulesOf, type Move, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
   scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType, ScoreBreakdown } from './game/types';
@@ -70,12 +70,13 @@ export function App() {
   const [screenShake, setScreenShake] = useState(preferences.shake);
   const [reducedMotion, setReducedMotion] = useState(preferences.reducedMotion);
   const [audio, setAudio] = useState<AudioSettings>(preferences.audio);
+  const [movedCurio, setMovedCurio] = useState(preferences.movedCurio);
 
   useEffect(() => {
     setAudioSettings(audio);
     setReducedMotionOverride(reducedMotion);
-    savePreferences({ speed: animSpeed, shake: screenShake, reducedMotion, audio });
-  }, [animSpeed, screenShake, reducedMotion, audio]);
+    savePreferences({ speed: animSpeed, shake: screenShake, reducedMotion, audio, movedCurio });
+  }, [animSpeed, screenShake, reducedMotion, audio, movedCurio]);
 
   // Progress between runs, and the run on screen.
   const [profile, setProfile] = useState(loadProfile);
@@ -454,7 +455,8 @@ export function App() {
         setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
       });
-      delay += 370;
+      // A multiplier is the leap in the count, so it gets longer to read.
+      delay += trigger.xMult ? 540 : 370;
     }
 
     if (score.elementalMult !== 1) {
@@ -485,7 +487,9 @@ export function App() {
       setVanquished(isLethal);
     });
     const healing = healed > 0 ? { amount: healed, key: run.turnsLeft } : null;
-    after(delay + 480, () => {
+    // A beaten boss closes an act, so the table holds on it before the shop opens.
+    const hold = isLethal && enemyOf(run).isBoss ? 700 : 0;
+    after(delay + 480 + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (healing) {
         sfx.enemyHeal();
@@ -493,7 +497,7 @@ export function App() {
         setHeal(healing);
       }
     });
-    after(delay + (isLethal ? 1150 : 860), () => {
+    after(delay + (isLethal ? 1150 : 860) + hold, () => {
       const impactLeft = isLethal ? null : dealt;
       const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
@@ -563,7 +567,9 @@ export function App() {
   const handleMoveCurio = (id: string, to: number) => {
     if (!run || isBusy) return;
     const move = moveCurio(run, id, to);
-    if (move.run !== run) setRun(commit(move));
+    if (move.run === run) return;
+    setMovedCurio(true);
+    setRun(commit(move));
   };
 
   const handleNextFight = () => {
@@ -600,12 +606,15 @@ export function App() {
 
   // A first run says the three things the table can't: how to begin, what a discard is for, and
   // that a run ends when its plays do. The first two leave once the player has done them.
-  const hint = !run || !fight || profile.stats.runs > 1 ? null
+  // The order Curios lie in can triple a hand, so the table says so once it matters, until they move one.
+  const firstRunHint = !run || !fight || profile.stats.runs > 1 ? null
     : run.turnsLeft === 1 ? 'Your last play must win the fight'
     : run.encounterIndex > 0 ? null
     : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Choose up to five cards'
     : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
     : null;
+  const hint = firstRunHint
+    ?? (run && !movedCurio && orderMatters(run.relics) ? 'Curios act in order. Drag one to move it.' : null);
 
   const menace = run?.phase === 'playing' && fight && fight.plays > 1
     ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
@@ -806,6 +815,7 @@ export function App() {
 
         {screen === 'run' && run?.phase === 'shop' && rules && (
           <ShopPanel
+            firstRun={!hasFinishedRun(profile)}
             gold={run.gold}
             relics={run.relics}
             shopRelics={run.shopRelics}

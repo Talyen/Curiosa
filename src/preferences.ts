@@ -9,6 +9,8 @@ export interface Preferences {
   shake: boolean;
   reducedMotion: boolean;
   audio: AudioSettings;
+  /** The player has put a Curio in a new place, so the table needn't say they can. */
+  movedCurio: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -16,6 +18,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shake: true,
   reducedMotion: false,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75 },
+  movedCurio: false,
 };
 
 /** Volume was once a named level, with separate switches for sound and ambience. */
@@ -44,6 +47,7 @@ export function loadPreferences(): Preferences {
       shake: saved?.shake !== false,
       reducedMotion: Boolean(saved?.reducedMotion),
       audio,
+      movedCurio: Boolean(saved?.movedCurio),
     };
   } catch {
     return defaults;

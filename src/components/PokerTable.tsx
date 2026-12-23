@@ -440,7 +440,7 @@ export function PokerTable({
 
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} flare={relicFlare} locked={isAnimating} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} flare={relicFlare} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 

@@ -18,6 +18,8 @@ export interface RelicFlare {
 interface CurioShelfProps {
   relics: Relic[];
   flare?: RelicFlare | null;
+  /** Curios that would act on the cards now selected. */
+  ready?: string[];
   /** Nothing can be moved while a hand scores. */
   locked?: boolean;
   /** In the shop, a Curio can be picked out to sell. */
@@ -33,7 +35,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, locked = false, selectedId = null, onSelect, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], locked = false, selectedId = null, onSelect, onMove }: CurioShelfProps) {
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -179,7 +181,7 @@ export function CurioShelf({ relics, flare = null, locked = false, selectedId = 
               }}
               type="button"
               data-curio={relic.id}
-              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''}`}
+              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''}`}
               aria-label={`${relic.name}, ${relic.rarity}`}
               aria-pressed={onSelect ? selectedId === relic.id : undefined}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight' : undefined}

@@ -254,7 +254,7 @@ export function EnemyStage({
             <span>Resists {resist.name}</span>
           </span>
           {enemy.traits.map((t) => (
-            <span key={t} className="enemy-intro-chip is-trait">{TRAITS[t].name}</span>
+            <button key={t} type="button" className="enemy-intro-chip is-trait" disabled={casting} onClick={onInspect}>{TRAITS[t].name}</button>
           ))}
         </div>
       </div>

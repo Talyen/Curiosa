@@ -7,7 +7,7 @@ import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop, orderMatters,
   playCards, rerollShop, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
@@ -196,6 +196,9 @@ test('Curios trigger in the order they lie, and can be moved in a fight or the s
   }));
   const pair = { ...run, hand: [...queens, ...run.hand.slice(2)] };
   const ids = queens.map((c) => c.id);
+
+  assert.ok(orderMatters([crown, fang]), 'a multiplier ahead of an adder');
+  assert.ok(!orderMatters([fang, crown]) && !orderMatters([crown]));
 
   const { run: moved, events } = moveCurio(pair, fang.id, 0);
   assert.deepEqual(moved.relics.map((r) => r.id), [fang.id, crown.id]);

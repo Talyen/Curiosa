@@ -102,7 +102,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'sparkles',
     accent: '#c084fc',
     shortTag: 'Arcane ×2.2',
-    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards, all of different ranks.',
+    description: '{r:×2.2 Mult} with 2+ scoring Arcane cards, if no two scoring cards share a rank.',
     evaluate: (ctx) => {
       if (new Set(ctx.scoringRanks).size !== ctx.scoringRanks.length) return { triggered: false };
       const count = countElement(ctx, 'arcane');
@@ -117,8 +117,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    shortTag: 'Archmage ×2',
-    description: '{b:+18 Dmg} & {r:×2 Mult} whenever an Archmage (A) scores.',
+    shortTag: 'Ace ×2',
+    description: '{b:+18 Dmg} & {r:×2 Mult} whenever an Ace scores.',
     evaluate: (ctx) => {
       if (!ctx.scoringRanks.includes(14)) return { triggered: false };
       return { triggered: true, addPower: 18, xMult: 2, badge: '×2' };

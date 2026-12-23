@@ -234,6 +234,11 @@
 .enemy-card-stage.is-vanquished .monster-card {
   animation: enemyVanquish calc(520ms * var(--game-speed, 1)) calc(360ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.5) forwards;
 }
+/* A boss takes its time going down. */
+.enemy-card-stage.is-boss.is-vanquished .monster-card {
+  animation-duration: calc(1050ms * var(--game-speed, 1));
+  animation-delay: calc(520ms * var(--game-speed, 1));
+}
 @keyframes enemyVanquish {
   to { transform: translateY(34px) rotate(-6deg) scale(0.9); opacity: 0 }
 }

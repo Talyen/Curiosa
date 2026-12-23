@@ -518,6 +518,12 @@ export function sellCurio(run: RunState, id: string): Move {
   return { run: next, events: [holdings(next)] };
 }
 
+/** Whether a Curio that multiplies acts before one that adds, so another order could hit harder. */
+export function orderMatters(relics: Relic[]): boolean {
+  const first = relics.findIndex((r) => r.description.includes('{r:×'));
+  return first >= 0 && relics.slice(first + 1).some((r) => r.description.includes('{r:+'));
+}
+
 /** Curios trigger in the order they are carried, which decides what a multiplier multiplies. */
 export function moveCurio(run: RunState, id: string, to: number): Move {
   const relic = run.relics.find((r) => r.id === id);

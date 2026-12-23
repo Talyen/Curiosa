@@ -18,6 +18,10 @@ import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
 
+/** A first win can add two dozen things. What changes the next run comes first, and the rest folds away. */
+const UNLOCKS_SHOWN = 6;
+const UNLOCK_ORDER: Unlock['kind'][] = ['mechanic', 'omen', 'deck', 'curio', 'reagent'];
+
 function renderUnlockBadge(u: Unlock) {
   if (u.kind === 'curio') {
     const relic = RELIC_POOL.find((r) => r.id === u.id);
@@ -141,6 +145,10 @@ interface EndScreenProps {
 /** How a run ended: what happened, how it was played, and what it added to the cabinet. */
 export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
+  const [allUnlocks, setAllUnlocks] = useState(false);
+  const unlocks = [...run.unlocks].sort((a, b) => UNLOCK_ORDER.indexOf(a.kind) - UNLOCK_ORDER.indexOf(b.kind));
+  // Folding away a single badge would save nothing.
+  const folded = !allUnlocks && unlocks.length > UNLOCKS_SHOWN + 1;
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
@@ -229,7 +237,12 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
       {run.unlocks.length > 0 && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Added to your cabinet</span>
-          <div className="end-unlocks-grid">{run.unlocks.map(renderUnlockBadge)}</div>
+          <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map(renderUnlockBadge)}</div>
+          {folded && (
+            <button type="button" className="text-link" onClick={act(() => setAllUnlocks(true))}>
+              Show {unlocks.length - UNLOCKS_SHOWN} more
+            </button>
+          )}
         </div>
       )}
 

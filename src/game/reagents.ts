@@ -108,7 +108,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'aether-salts': salts('aether-salts', 'arcane', 'Aether Salts'),
   whetstone: {
     id: 'whetstone', name: 'Whetstone', cost: 3, targets: 2, verb: 'Sharpen',
-    rule: 'Raises up to 2 cards by one rank. An Archmage can go no higher.',
+    rule: 'Raises up to 2 cards by one rank. An Ace can go no higher.',
     effect: { kind: 'whet' }, form: 'stone', color: '#8d9399', weight: 2,
   },
   brimstone: {

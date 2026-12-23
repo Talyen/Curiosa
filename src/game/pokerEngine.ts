@@ -138,13 +138,13 @@ export function getRankShort(rank: CardRank): string {
 export function getRankFull(rank: CardRank): string {
   switch (rank) {
     case 11:
-      return 'Justicar';
+      return 'Jack';
     case 12:
       return 'Queen';
     case 13:
       return 'King';
     case 14:
-      return 'Archmage';
+      return 'Ace';
     default:
       return String(rank);
   }
