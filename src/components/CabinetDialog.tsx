@@ -12,6 +12,7 @@ import {
   omenCondition,
   REAGENT_CONDITIONS,
   Profile,
+  type Unlock,
 } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
@@ -34,6 +35,8 @@ interface CabinetDialogProps {
   open: boolean;
   onClose: () => void;
   profile: Profile;
+  /** Unlocked since the player last looked. */
+  fresh: Unlock[];
   onReplayRun?: (deck: DeckId, omen: number, seed: string, dailyDate?: string) => void;
 }
 
@@ -56,8 +59,15 @@ const GENERIC_TRAIT_RULES: Record<string, string> = {
   austere: 'Every hand starts with −1 Mult (min 1).',
 };
 
+/** The shelf each kind of unlock is put on. */
+const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
+  curio: 'curios', deck: 'decks', reagent: 'apothecary', omen: 'omens',
+};
+
+const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
+
 /** Progress between runs: tabbed compendium of stats, decks, Curios, reagents, Bestiary and Omens. */
-export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ open, onClose, profile, fresh, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [chosenTab, setTab] = useState<CabinetTab>('curios');
@@ -66,7 +76,10 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
-  const foundCurios = RELIC_POOL.filter((r) => profile.curios.includes(r.id));
+  const isFresh = (kind: Unlock['kind'], id: string) => fresh.some((u) => u.kind === kind && u.id === id);
+  const foundCurios = RELIC_POOL.filter((r) => profile.curios.includes(r.id))
+    .sort((a, b) => Number(isFresh('curio', b.id)) - Number(isFresh('curio', a.id)));
+  const freshTabs = new Set(fresh.map((u) => FRESH_TAB[u.kind]));
   const lockedCurios = RELIC_POOL.filter((r) => !profile.curios.includes(r.id));
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
 
@@ -120,7 +133,7 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
               }}
               onKeyDown={(e) => handleTablistKeyDown(e, tabIds, tab, setTab)}
             >
-              {t.label}
+              {t.label}{freshTabs.has(t.id) && <FreshMark />}
             </button>
           ))}
         </div>
@@ -209,7 +222,7 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                     <li key={d.id} className={`cabinet-item ${openItem ? '' : 'is-locked'}`}>
                       <span className={`deck-back is-${d.id} is-small`} aria-hidden="true" />
                       <span className="cabinet-deck-head">
-                        <span className="cabinet-item-name">{d.name}</span>
+                        <span className="cabinet-item-name">{d.name}{isFresh('deck', d.id) && <FreshMark />}</span>
                         {openItem && hasClear && (
                           <span
                             className={`cabinet-deck-stamp ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}
@@ -248,7 +261,7 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                     >
                       <button type="button" className="cabinet-curio">
                         <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
-                        <span className="cabinet-item-name">{r.name}</span>
+                        <span className="cabinet-item-name">{r.name}{isFresh('curio', r.id) && <FreshMark />}</span>
                       </button>
                     </Tooltip>
                   </li>
@@ -292,7 +305,7 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                         >
                           <button type="button" className="cabinet-curio">
                             <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
-                            <span className="cabinet-item-name">{r.name}</span>
+                            <span className="cabinet-item-name">{r.name}{isFresh('reagent', r.id) && <FreshMark />}</span>
                           </button>
                         </Tooltip>
                       ) : (
@@ -371,9 +384,7 @@ export function CabinetDialog({ open, onClose, profile, onReplayRun }: CabinetDi
                       <div key={t.id} className="cabinet-glossary-row">
                         <dt className="cabinet-item-name">
                           {t.name}{' '}
-                          <span className="cabinet-tier-pill">
-                            {t.tiers.length === 1 ? 'Bosses' : 'Elites and bosses'}
-                          </span>
+                          {t.tiers.length === 1 && <span className="cabinet-tier-pill">Bosses</span>}
                         </dt>
                         <dd className="cabinet-item-note">{GENERIC_TRAIT_RULES[t.id]}</dd>
                       </div>

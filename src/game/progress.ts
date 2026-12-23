@@ -309,21 +309,23 @@ export const DECK_CONDITIONS: Condition[] = [
   },
 ];
 
-export const MECHANIC_CONDITIONS: (Condition & { name: string })[] = [
+export const MECHANIC_CONDITIONS: (Condition & { name: string; about: string })[] = [
   {
     id: 'apothecary',
     name: 'The Apothecary',
     condition: 'Defeat an elite.',
+    about: 'Shops sell reagents, which change the cards in your deck.',
     test: (e) => e.type === 'fight-won' && e.tier === 'elite',
   },
   {
     id: 'tomes',
     name: 'Tomes',
     condition: 'Defeat a boss.',
+    about: 'Shops sell Tomes, which strengthen one poker hand.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
-  { id: 'traits', name: 'Enemy traits', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
-  { id: 'omens', name: 'Omens', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
+  { id: 'traits', name: 'Enemy traits', condition: 'Win a run.', about: 'Stronger opponents bend a rule of the fight.', test: (e) => e.type === 'run-won' },
+  { id: 'omens', name: 'Omens', condition: 'Win a run.', about: 'Choose a harder run before you begin.', test: (e) => e.type === 'run-won' },
 ];
 
 /** A run has been played to its end, won or lost. Older profiles kept fewer records, so any of them counts. */
@@ -338,6 +340,28 @@ export function hasRunChoices(profile: Profile) {
 
 export function omenCondition(level: number) {
   return level === 1 ? 'Win a run.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
+}
+
+/** One line for an unlock: the deed that earned it or, for a new system, what it brings. */
+export function unlockNote({ kind, id }: Unlock): string {
+  if (kind === 'mechanic') return MECHANIC_CONDITIONS.find((c) => c.id === id)?.about ?? '';
+  if (kind === 'omen') return omenCondition(Number(id));
+  const conditions = { curio: CURIO_CONDITIONS, reagent: REAGENT_CONDITIONS, deck: DECK_CONDITIONS }[kind];
+  return conditions.find((c) => c.id === id)?.condition ?? '';
+}
+
+/** Curios whose deed needs cards from the Apothecary. */
+const NEEDS_APOTHECARY = new Set([
+  'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest', 'velvet-cord',
+]);
+
+/** A Curio still to find that the next run could earn. It changes from run to run. */
+export function nextGoal(profile: Profile): Unlock | null {
+  const open = CURIO_CONDITIONS.filter((c) =>
+    !profile.curios.includes(c.id) && (profile.mechanics.includes('apothecary') || !NEEDS_APOTHECARY.has(c.id)));
+  if (!open.length) return null;
+  const { id } = open[profile.stats.runs % open.length];
+  return { kind: 'curio', id, name: RELIC_POOL.find((r) => r.id === id)!.name };
 }
 
 export function newProfile(): Profile {
@@ -392,8 +416,16 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       unlocked.push({ kind: 'curio', id: c.id, name: RELIC_POOL.find((r) => r.id === c.id)?.name ?? c.id });
     }
   }
+  // The Apothecary comes first: a reagent means nothing to a player who has never seen its shelf.
+  for (const c of MECHANIC_CONDITIONS) {
+    const id = c.id as Mechanic;
+    if (!next.mechanics.includes(id) && c.test(event)) {
+      next.mechanics.push(id);
+      unlocked.push({ kind: 'mechanic', id, name: c.name });
+    }
+  }
   for (const c of REAGENT_CONDITIONS) {
-    if (!next.reagents.includes(c.id) && c.test(event)) {
+    if (next.mechanics.includes('apothecary') && !next.reagents.includes(c.id) && c.test(event)) {
       next.reagents.push(c.id);
       unlocked.push({ kind: 'reagent', id: c.id, name: REAGENTS[c.id].name });
     }
@@ -403,13 +435,6 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     if (!next.decks.includes(id) && c.test(event)) {
       next.decks.push(id);
       unlocked.push({ kind: 'deck', id, name: DECK_BY_ID[id].name });
-    }
-  }
-  for (const c of MECHANIC_CONDITIONS) {
-    const id = c.id as Mechanic;
-    if (!next.mechanics.includes(id) && c.test(event)) {
-      next.mechanics.push(id);
-      unlocked.push({ kind: 'mechanic', id, name: c.name });
     }
   }
   if (event.type === 'fight-won' && event.enemyId && ALL_ENEMY_IDS.includes(event.enemyId)) {

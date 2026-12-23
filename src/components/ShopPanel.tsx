@@ -41,6 +41,8 @@ interface ShopPanelProps {
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
+  /** What a shelf that has just opened sells. */
+  newShelf: string | null;
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
@@ -65,6 +67,7 @@ export function ShopPanel({
   nextIsBoss,
   bounty,
   firstRun,
+  newShelf,
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
@@ -384,7 +387,7 @@ export function ShopPanel({
           </div>
         ) : (
           <>
-          {firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
+          {newShelf ? <p className="shop-detail-when">{newShelf}</p> : firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
             <p className="shop-detail-when">Curios work in every fight. Pick one up to see how.</p>
           )}
           <div className="shop-actions">

@@ -787,6 +787,8 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   rotate: 45deg;
   background: var(--gold);
 }
+/* The same mark, on paper, beside what is new in the cabinet. */
+.cabinet-fresh { display: inline-block; width: 7px; height: 7px; margin-left: 0.45rem; vertical-align: 0.1em }
 @media (hover: hover) {
   .menu-item:hover .menu-item-name { color: var(--ivory); transform: translateX(0.5rem) }
   .menu-item:hover .menu-item-note { transform: translateX(0.5rem) }

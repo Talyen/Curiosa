@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import victoryArt from '../assets/endings/victory.webp';
 import defeatArt from '../assets/endings/defeat.webp';
 import { sfx } from '../audio';
 import { RELIC_POOL } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { DECK_BY_ID } from '../game/decks';
-import type { Unlock } from '../game/progress';
+import { nextGoal, type Profile, type Unlock, unlockNote } from '../game/progress';
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { actName, OMENS, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
@@ -19,121 +19,60 @@ import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
 
 /** A first win can add two dozen things. What changes the next run comes first, and the rest folds away. */
-const UNLOCKS_SHOWN = 6;
+const UNLOCKS_SHOWN = 4;
 const UNLOCK_ORDER: Unlock['kind'][] = ['mechanic', 'omen', 'deck', 'curio', 'reagent'];
 
-function renderUnlockBadge(u: Unlock) {
+/** What an unlock looks like, and what it does once the player asks. */
+function describe(u: Unlock): { art?: ReactNode; rule?: string } {
   if (u.kind === 'curio') {
     const relic = RELIC_POOL.find((r) => r.id === u.id);
-    if (relic) {
-      return (
-        <Tooltip
-          key={`${u.kind}-${u.id}`}
-          triggerMode="inspect"
-          preferred="top"
-          content={
-            <>
-              <div className="curiosa-tooltip-head">
-                <strong className="curiosa-tooltip-title">{relic.name}</strong>
-                <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>
-              </div>
-              <p><RichEffectText text={relic.description} /></p>
-            </>
-          }
-        >
-          <button type="button" className="end-unlock-card is-curio">
-            <span className="end-unlock-art"><CurioArt relic={relic} /></span>
-            <span className="end-unlock-name">{relic.name}</span>
-          </button>
-        </Tooltip>
-      );
-    }
+    return relic ? { art: <CurioArt relic={relic} />, rule: relic.description } : {};
   }
   if (u.kind === 'reagent') {
     const reagent = REAGENTS[u.id as ReagentId];
-    if (reagent) {
-      return (
-        <Tooltip
-          key={`${u.kind}-${u.id}`}
-          triggerMode="inspect"
-          preferred="top"
-          content={
-            <>
-              <div className="curiosa-tooltip-head">
-                <strong className="curiosa-tooltip-title">{reagent.name}</strong>
-              </div>
-              <p><RichEffectText text={reagent.rule} /></p>
-            </>
-          }
-        >
-          <button type="button" className="end-unlock-card is-reagent">
-            <span className="end-unlock-art"><ReagentArt id={reagent.id} /></span>
-            <span className="end-unlock-name">{reagent.name}</span>
-          </button>
-        </Tooltip>
-      );
-    }
+    return reagent ? { art: <ReagentArt id={reagent.id} />, rule: reagent.rule } : {};
   }
   if (u.kind === 'deck') {
     const deck = DECK_BY_ID[u.id as DeckId];
-    if (deck) {
-      return (
-        <Tooltip
-          key={`${u.kind}-${u.id}`}
-          triggerMode="inspect"
-          preferred="top"
-          content={
-            <>
-              <div className="curiosa-tooltip-head">
-                <strong className="curiosa-tooltip-title">{deck.name}</strong>
-              </div>
-              <p>{deck.rule}</p>
-            </>
-          }
-        >
-          <button type="button" className="end-unlock-card is-deck">
-            <span className={`deck-back is-${deck.id} end-unlock-deck-art`} aria-hidden="true" />
-            <span className="end-unlock-name">{deck.name}</span>
-          </button>
-        </Tooltip>
-      );
-    }
+    return deck ? { art: <span className={`deck-back is-${deck.id} end-unlock-deck-art`} aria-hidden="true" />, rule: deck.rule } : {};
   }
-  if (u.kind === 'omen') {
-    const level = Number(u.id);
-    const omen = OMENS.find((o) => o.level === level);
-    if (omen) {
-      return (
-        <Tooltip
-          key={`${u.kind}-${u.id}`}
-          triggerMode="inspect"
-          preferred="top"
-          content={
-            <>
-              <div className="curiosa-tooltip-head">
-                <strong className="curiosa-tooltip-title">Omen {ROMAN[omen.level]}: {omen.name}</strong>
-              </div>
-              <p>{omen.rule}</p>
-            </>
-          }
-        >
-          <button type="button" className="end-unlock-card is-omen">
-            <OmenArt omen={omen} />
-            <span className="end-unlock-name">{u.name}</span>
-          </button>
-        </Tooltip>
-      );
-    }
-  }
+  const omen = u.kind === 'omen' && OMENS.find((o) => o.level === Number(u.id));
+  return omen ? { art: <OmenArt omen={omen} />, rule: omen.rule } : {};
+}
+
+function UnlockRow({ unlock }: { unlock: Unlock }) {
+  const { art, rule } = describe(unlock);
+  const face = (
+    <>
+      {art && <span className={`end-unlock-art is-${unlock.kind}`}>{art}</span>}
+      <span className="end-unlock-words">
+        <span className="end-unlock-name">{unlock.name}</span>
+        <span className="end-unlock-note">{unlockNote(unlock)}</span>
+      </span>
+    </>
+  );
+  if (!rule) return <div className="end-unlock-row">{face}</div>;
   return (
-    <span key={`${u.kind}-${u.id}`} className={`end-unlock is-${u.kind}`}>
-      {u.name}
-    </span>
+    <Tooltip
+      triggerMode="inspect"
+      preferred="top"
+      content={
+        <>
+          <div className="curiosa-tooltip-head">
+            <strong className="curiosa-tooltip-title">{unlock.name}</strong>
+          </div>
+          <p><RichEffectText text={rule} /></p>
+        </>
+      }
+    >
+      <button type="button" className="end-unlock-row">{face}</button>
+    </Tooltip>
   );
 }
 
 interface EndScreenProps {
   run: RunState;
+  profile: Profile;
   enemy: Enemy;
   enemyHp: number;
   onMenu: () => void;
@@ -143,12 +82,15 @@ interface EndScreenProps {
 }
 
 /** How a run ended: what happened, how it was played, and what it added to the cabinet. */
-export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
+export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const [allUnlocks, setAllUnlocks] = useState(false);
-  const unlocks = [...run.unlocks].sort((a, b) => UNLOCK_ORDER.indexOf(a.kind) - UNLOCK_ORDER.indexOf(b.kind));
+  // The first Omen speaks for Omens as a whole.
+  const unlocks = run.unlocks.filter((u) => u.id !== 'omens').sort((a, b) => UNLOCK_ORDER.indexOf(a.kind) - UNLOCK_ORDER.indexOf(b.kind));
   // Folding away a single badge would save nothing.
   const folded = !allUnlocks && unlocks.length > UNLOCKS_SHOWN + 1;
+  // Something to try for, when the run itself brought nothing back.
+  const goal = unlocks.length ? null : nextGoal(profile);
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
@@ -234,15 +176,27 @@ export function EndScreen({ run, enemy, enemyHp, onMenu, onEndless, onReplay, on
         </div>
       )}
 
-      {run.unlocks.length > 0 && (
+      {unlocks.length > 0 && (
         <div className="end-unlocks">
           <span className="end-unlocks-label">Added to your cabinet</span>
-          <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map(renderUnlockBadge)}</div>
+          <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map((u) => <UnlockRow key={`${u.kind}-${u.id}`} unlock={u} />)}</div>
           {folded && (
             <button type="button" className="text-link" onClick={act(() => setAllUnlocks(true))}>
               Show {unlocks.length - UNLOCKS_SHOWN} more
             </button>
           )}
+        </div>
+      )}
+
+      {goal && (
+        <div className="end-unlocks">
+          <span className="end-unlocks-label">Still to find</span>
+          <div className="end-unlock-row is-goal">
+            <span className="cabinet-curio-art is-silhouette end-unlock-art is-curio" aria-hidden="true">
+              <CurioArt relic={RELIC_POOL.find((r) => r.id === goal.id)!} />
+            </span>
+            <span className="end-unlock-note">{unlockNote(goal)}</span>
+          </div>
         </div>
       )}
 

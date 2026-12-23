@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
-import { applyEvent, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, parseProfile, STARTING_CURIOS } from '../src/game/progress.ts';
+import { applyEvent, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, unlockNote } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
@@ -142,7 +142,7 @@ test('Fossils sort last and Chimeras after the elements', () => {
 test('play unlocks the Apothecary and the reagents it teaches', () => {
   const fight = { type: 'fight-won', tier: 'elite', lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
   const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
-  assert.deepEqual(won.map((u) => u.id), ['chimera-blood', 'warding-thread', 'iron-pin', 'apothecary']);
+  assert.deepEqual(won.map((u) => u.id), ['apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
   const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });
   assert.deepEqual([older.reagents, older.mechanics], [STARTING_REAGENTS, ['apothecary', 'tomes']]);
@@ -150,7 +150,9 @@ test('play unlocks the Apothecary and the reagents it teaches', () => {
 
 test('playing one kind of hand repeatedly unlocks Mimic’s Tooth and the Echo Pin', () => {
   let run = { ...begin(), enemyHp: 9999 };
-  let profile = newProfile();
+  const thrice = { type: 'play', kind: 'pair', cardsPlayed: 2, elementCount: 1, straightsThisRun: 0, streak: 3 };
+  assert.ok(!applyEvent(newProfile(), thrice).profile.reagents.includes('brass-pin'), 'no reagent before its shelf');
+  let profile = { ...newProfile(), mechanics: ['apothecary'] };
   for (let i = 0; i < 3; i++) {
     assert.ok(!profile.reagents.includes('brass-pin'));
     const play = playCards(run, first(run), seeded());
@@ -318,6 +320,19 @@ test('profile backup export and import round-trip cleanly and reject garbage', (
   assert.deepEqual(importProfileCode(code), profile);
   assert.equal(importProfileCode('not-a-code'), null);
   assert.equal(importProfileCode('CURIOSA1:!!!invalid!!!'), null);
+});
+
+test('every unlock says how it was earned, and there is always a goal within reach', () => {
+  const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0 });
+  for (const u of won.unlocked) assert.ok(unlockNote(u), u.name);
+  assert.equal(unlockNote({ kind: 'curio', id: 'winnowing-fan' }), 'Discard 5 cards at once.');
+
+  const fresh = newProfile();
+  for (let runs = 0; runs < 30; runs++) {
+    const goal = nextGoal({ ...fresh, stats: { ...fresh.stats, runs } });
+    assert.ok(!fresh.curios.includes(goal.id) && goal.id !== 'glaziers-kiln', 'nothing that needs the Apothecary yet');
+  }
+  assert.equal(nextGoal(completeProfile()), null);
 });
 
 test('the title screen adds choices only once there are some', () => {

@@ -22,7 +22,7 @@ import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
 import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent, hasFinishedRun, hasRunChoices, parseProfile, type Profile } from './game/progress';
+import { applyEvent, hasFinishedRun, hasRunChoices, MECHANIC_CONDITIONS, parseProfile, type Profile, type Unlock } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
@@ -63,7 +63,8 @@ export function App() {
   const [deckOpen, setDeckOpen] = useState(false);
   const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
   const [cabinetOpen, setCabinetOpen] = useState(false);
-  const [hasNewUnlocks, setHasNewUnlocks] = useState(false);
+  /** A shelf the shop has just gained. It says what it sells, that once. */
+  const [newShelf, setNewShelf] = useState<string | null>(null);
   const returnToPauseRef = useRef(false);
 
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.speed);
@@ -82,6 +83,8 @@ export function App() {
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
   const [run, setRun] = useState<RunState | null>(() => loadRun());
+  /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
+  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
   const [screen, setScreen] = useState<Screen>('title');
   const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>({
     deck: run?.deck ?? 'vellum', omen: run?.omen ?? 0,
@@ -167,7 +170,7 @@ export function App() {
       setProfile(profileRef.current);
       saveProfile(profileRef.current);
     }
-    if (unlocks.length) setHasNewUnlocks(true);
+    if (unlocks.length) setNewUnlocks((earlier) => [...earlier, ...unlocks]);
     const settled = unlocks.length ? { ...next, unlocks: [...next.unlocks, ...unlocks] } : next;
     saveRun(settled);
     return settled;
@@ -231,7 +234,7 @@ export function App() {
     settleTable();
     clearRun();
     setRun(null);
-    setHasNewUnlocks(false);
+    setNewUnlocks([]);
     setScreen('title');
   };
 
@@ -507,6 +510,9 @@ export function App() {
       else sfx.cardBookendUnfold(speedScale);
       setRun(settled);
       setBounty(payout);
+      const opened = settled.unlocks.slice(run.unlocks.length)
+        .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
+      setNewShelf(MECHANIC_CONDITIONS.find((c) => c.id === opened?.id)?.about ?? null);
       setImpactDamage(impactLeft);
       setImpactArmored(armoredLeft);
       setHeal(healing);
@@ -604,10 +610,11 @@ export function App() {
         }
       : null);
 
-  // A first run says the three things the table can't: how to begin, what a discard is for, and
-  // that a run ends when its plays do. The first two leave once the player has done them.
+  // On a first run, and until a player has won a fight, a line says the three things the table can't: how to
+  // begin, what a discard is for, and that a run ends when its plays do. The first two leave once done.
   // The order Curios lie in can triple a hand, so the table says so once it matters, until they move one.
-  const firstRunHint = !run || !fight || profile.stats.runs > 1 ? null
+  const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
+  const firstRunHint = !run || !fight || !beginner ? null
     : run.turnsLeft === 1 ? 'Your last play must win the fight'
     : run.encounterIndex > 0 ? null
     : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Choose up to five cards'
@@ -731,14 +738,11 @@ export function App() {
           <MainMenu
             profile={profile}
             activeRun={run}
-            hasNewUnlocks={hasNewUnlocks}
+            hasNewUnlocks={newUnlocks.length > 0}
             onContinueRun={() => setScreen('run')}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
-            onOpenCabinet={() => {
-              setHasNewUnlocks(false);
-              setCabinetOpen(true);
-            }}
+            onOpenCabinet={() => setCabinetOpen(true)}
             onOpenHowToPlay={() => {
               setGuideTab('rules');
               setGuideOpen(true);
@@ -816,6 +820,7 @@ export function App() {
         {screen === 'run' && run?.phase === 'shop' && rules && (
           <ShopPanel
             firstRun={!hasFinishedRun(profile)}
+            newShelf={newShelf}
             gold={run.gold}
             relics={run.relics}
             shopRelics={run.shopRelics}
@@ -842,6 +847,7 @@ export function App() {
         {screen === 'run' && run && enemy && (phase === 'victory' || phase === 'defeat') && (
           <EndScreen
             run={run}
+            profile={profile}
             enemy={enemy}
             enemyHp={enemyHp}
             onMenu={handleAbandonRun}
@@ -942,8 +948,12 @@ export function App() {
 
       <CabinetSheet
         open={cabinetOpen}
-        onClose={() => setCabinetOpen(false)}
+        onClose={() => {
+          setCabinetOpen(false);
+          setNewUnlocks([]);
+        }}
         profile={profile}
+        fresh={newUnlocks}
         onReplayRun={handleReplayFromCabinet}
       />
     </div>

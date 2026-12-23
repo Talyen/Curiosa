@@ -29,6 +29,19 @@ A first run on a new profile (Vellum Deck, desktop) and the run after it (Nacre 
 | Beating a boss passed as quickly as beating anything else, and multipliers flew by. | A boss stands a beat before it falls, and multipliers hold longer |
 | Card names said Justicar and Archmage while the cards show J and A. | Jack and Ace |
 
+### Between runs
+
+A later pass lost on purpose, several times, to see what a loss gives back.
+
+| What happened | Change |
+| --- | --- |
+| Unlocks were names on badges. Nothing said what had earned them. | Each shows its deed, and a new system says what it brings |
+| The gold mark led to the cabinet, where nothing looked new. | New items lead their shelf and carry the mark until the cabinet is closed |
+| A first loss unlocked an Echo Pin, before any shop sold reagents. | Reagents unlock once the Apothecary is open |
+| A loss with nothing unlocked was a dead end. | It suggests one Curio still to find |
+| The first-run lines vanished on the second run, even after losing the first fight. | They stay until a fight has been won |
+| Reagents and Tomes appeared in the shop unexplained. | The shop says what the new shelf sells, once |
+
 ### The lull in the middle
 
 Normal fights in acts II and III were one decision long. The bot agreed: it won about half of them in a single hit and almost never lost one. Giving act III normals a trait changed little by itself, so they also have more health (about a third more). The bot now ends 40–45% of act II normals and 33–41% of act III normals in one hit, down from 51–57% and 43–47%, and its win rate is unchanged within the noise.

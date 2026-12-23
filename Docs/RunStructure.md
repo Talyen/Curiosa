@@ -124,7 +124,8 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Anchor Pin | Defeat an elite without discarding. |
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
-- **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf. Don’t interrupt a fight for it.
+- **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf and the deed that earned it. Don’t interrupt a fight for it. New items lead their shelf and keep a gold mark until the player closes the cabinet.
+- **A run that brings nothing back suggests one goal**: a silhouette and its condition, changing from run to run, and never one that needs a shelf the player hasn’t opened.
 
 ### Mechanic unlocks
 
@@ -136,6 +137,8 @@ Unlocks also introduce secondary systems one at a time, so the first runs teach 
 - After the first boss is defeated: Tomes appear in the shop.
 - After the first win: enemy traits and difficulty levels.
 - Later systems arrive the same way.
+
+A shelf that opens mid-run says what it sells in that first shop, once. The run summary says it again beside the unlock.
 
 Never gate the core choice of which hand to play, or anything the player needs to understand a fight.
 
