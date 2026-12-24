@@ -46,3 +46,9 @@
   .guide-row .guide-row-score { grid-template-columns: 1.6em 0.9em 1.3em }
   .scoring-figure { gap: 0.55rem }
 }
+/* A phone has no room for three columns: the cards go under the name. */
+@media (max-width: 440px) {
+  .guide-dialog .guide-row { grid-template-columns: 1fr auto; row-gap: 0.4rem }
+  .guide-row > .hand-figure { grid-area: 2 / 1 / auto / -1; justify-self: start }
+  .guide-row > .guide-row-score { grid-area: 1 / 2 }
+}

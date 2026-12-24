@@ -59,6 +59,7 @@
 
 .deck-choice {
   display: grid;
+  grid-template-columns: 100%; /* a long name never widens its deck */
   justify-items: center;
   gap: 0.45rem;
   padding: 0;
@@ -85,6 +86,9 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-name);
   color: var(--text-light);
+}
+@container (max-width: 320px) {
+  .deck-choice-name { font-size: var(--text-xs) }
 }
 
 /* The deck rack and Cabinet share the same painted backs. */

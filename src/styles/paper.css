@@ -147,7 +147,7 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 .run-fact { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center }
 /* Role: label */
 .run-act-label { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
-.run-fact .deck-back.is-small { width: 3rem }
+.run-fact .deck-back.is-small { width: 3.75rem }
 .run-seed { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-hud); padding-top: 0.6rem }
 
 /* Paused: the table's own menu, set in type over it. */
