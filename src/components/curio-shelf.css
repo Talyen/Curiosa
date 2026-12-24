@@ -39,6 +39,8 @@
   box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.28);
 }
 .curio-seat-face .card-illustration { border-radius: inherit }
+/* An emblem lies on a dark seat, so the light edge of a ready Curio still shows. */
+.curio-seat-face .relic-art-frame { background: none; color: var(--gold-pale) }
 .curio-seat:hover .curio-seat-face { transform: translateY(-3px) }
 .curio-seat[aria-pressed=true] .curio-seat-face {
   transform: translateY(-5px);
