@@ -195,12 +195,13 @@ export function applyReagent(
       changes: [{ kind: 'revise', uid: to.uid, card, from: from.uid }],
     };
   }
-  for (const uid of uids.slice(0, reagent.targets)) {
+  for (const uid of Array.from(new Set(uids)).slice(0, reagent.targets)) {
     const card = next.find((c) => c.uid === uid);
     // The Nacre Deck's base element isn't the one on the table, so Salts always take there.
     const fixesNacre = deck === 'nacre' && e.kind === 'infuse' && card?.treatment !== 'fossil' && card?.treatment !== 'chimera';
     if (!card || (!fixesNacre && !canApply(reagent, card))) continue;
     if (e.kind === 'burn') {
+      if (next.length <= 1) continue;
       next = next.filter((c) => c.uid !== uid);
       changes.push({ kind: 'remove', uid });
       continue;
@@ -250,31 +251,34 @@ export function crystalChanges(template: CardSpec[], crystals: { uid: string; cr
  * The Nacre Deck redraws elements each fight, so a card keeps this fight's element unless infused.
  */
 export function reviseFight(
-  cards: { hand: ArcanaCard[]; deck: ArcanaCard[] },
+  cards: { hand: ArcanaCard[]; deck: ArcanaCard[]; discard?: ArcanaCard[] },
   changes: DeckChange[],
   random = Math.random
-): { hand: ArcanaCard[]; deck: ArcanaCard[] } {
+): { hand: ArcanaCard[]; deck: ArcanaCard[]; discard: ArcanaCard[] } {
   let { hand, deck } = cards;
+  let discard = cards.discard ?? [];
   for (const change of changes) {
     if (change.kind === 'remove') {
       hand = hand.filter((c) => c.uid !== change.uid);
       deck = deck.filter((c) => c.uid !== change.uid);
+      discard = discard.filter((c) => c.uid !== change.uid);
     } else if (change.kind === 'revise') {
-      const source = change.from && [...hand, ...deck].find((c) => c.uid === change.from);
+      const source = change.from && [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
       const revise = (c: ArcanaCard) =>
         c.uid === change.uid
           ? { ...change.card, id: c.id, element: change.card.infused ? change.card.element : (source || c).element }
           : c;
       hand = hand.map(revise);
       deck = deck.map(revise);
+      discard = discard.map(revise);
     } else {
       const at = Math.floor(random() * (deck.length + 1));
-      const original = [...hand, ...deck].find((c) => c.uid === change.from);
+      const original = [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
       const copy = drawnCopy({ ...change.card, element: original?.element ?? change.card.element }, random);
       deck = [...deck.slice(0, at), copy, ...deck.slice(at)];
     }
   }
-  return { hand, deck };
+  return { hand, deck, discard };
 }
 
 export interface ApothecaryOffer {

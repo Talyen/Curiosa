@@ -220,9 +220,13 @@ function loadBuffer(key: SfxKey, audioCtx: AudioContext): Promise<AudioBuffer | 
     .then((data) => (data ? audioCtx.decodeAudioData(data) : null))
     .then((buf) => {
       if (buf) bufferCache.set(key, buf);
+      else loading.delete(key);
       return buf;
     })
-    .catch(() => null);
+    .catch(() => {
+      loading.delete(key);
+      return null;
+    });
   loading.set(key, promise);
   return promise;
 }

@@ -1,5 +1,5 @@
 import { distinctElements, ELEMENT_LIST, pickRandomShopRelics, RELIC_POOL } from './data.ts';
-import { buildFightDeck, createDeckTemplate, DECK_BY_ID, nextUid, shuffle } from './decks.ts';
+import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_ORDER } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
@@ -74,6 +74,8 @@ export interface RunState {
   discardsLeft: number;
   hand: ArcanaCard[];
   drawPile: ArcanaCard[];
+  /** Cards already played or discarded in this fight, waiting to be reshuffled if the draw pile runs short. */
+  discardPile?: ArcanaCard[];
   /** Cards in this fight's deck, drawn or not. */
   deckSize: number;
   /** Every play so far struck the enemy's weakness. */
@@ -202,6 +204,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     discardsLeft: limits.discards,
     hand: cards.slice(0, limits.handSize),
     drawPile: cards.slice(limits.handSize),
+    discardPile: [],
     deckSize: cards.length,
     fightWeakness: true,
     discarded: 0,
@@ -211,20 +214,43 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
 
 /* ---- Fighting ---- */
 
-/** Fills the hand, shuffling a fresh deck under the pile if it runs short. */
+/** Fills the hand, reshuffling played/discarded cards from this fight under the pile if it runs short. */
 function refill(run: RunState, random: () => number): RunState {
   const needed = fightRulesOf(run).handSize - run.hand.length;
   if (needed <= 0) return run;
-  const pile = run.drawPile.length < needed
-    ? [...run.drawPile, ...buildFightDeck(run.template, run.deck, enemyOf(run), random)]
-    : run.drawPile;
-  return { ...run, hand: [...run.hand, ...pile.slice(0, needed)], drawPile: pile.slice(needed) };
+  let pile = run.drawPile;
+  let discardPile = run.discardPile ?? [];
+  if (pile.length < needed) {
+    if (discardPile.length > 0) {
+      const reshuffled = shuffle(discardPile.map((c) => drawnCopy(c, random)), random);
+      pile = [...pile, ...reshuffled];
+      discardPile = [];
+    } else if (run.discardPile === undefined) {
+      // Legacy saved run without discardPile: reshuffle template cards not already in hand or drawPile.
+      const inPlay = new Set([...run.hand, ...pile].map((c) => c.uid));
+      const missing = run.template.filter((c) => !inPlay.has(c.uid));
+      const extra = buildFightDeck(missing, run.deck, enemyOf(run), random);
+      pile = [...pile, ...shuffle(extra, random)];
+    }
+  }
+  return { ...run, hand: [...run.hand, ...pile.slice(0, needed)], drawPile: pile.slice(needed), discardPile };
 }
 
 /** Carries deck changes into the cards of the fight. */
 function reviseCards(run: RunState, template: CardSpec[], changes: DeckChange[], random: () => number): RunState {
-  const { hand, deck } = reviseFight({ hand: run.hand, deck: run.drawPile }, changes, random);
-  return { ...run, template, hand, drawPile: deck, deckSize: run.deckSize + sizeChange(changes) };
+  const { hand, deck, discard } = reviseFight(
+    { hand: run.hand, deck: run.drawPile, discard: run.discardPile ?? [] },
+    changes,
+    random
+  );
+  return {
+    ...run,
+    template,
+    hand,
+    drawPile: deck,
+    ...(run.discardPile !== undefined ? { discardPile: discard } : {}),
+    deckSize: run.deckSize + sizeChange(changes),
+  };
 }
 
 const pick = (run: RunState, ids: string[]) => run.hand.filter((c) => ids.includes(c.id));
@@ -275,7 +301,10 @@ export interface Play extends Move {
 export function playCards(run: RunState, ids: string[], explicitRandom?: () => number): Play | null {
   const { random, save } = resolveRng(run, explicitRandom);
   const cards = pick(run, ids);
-  const score = run.phase === 'playing' && run.enemyHp > 0 && run.turnsLeft > 0 ? scoreCards(run, cards) : null;
+  const score =
+    cards.length <= 5 && run.phase === 'playing' && run.enemyHp > 0 && run.turnsLeft > 0
+      ? scoreCards(run, cards)
+      : null;
   if (!score) return null;
   const enemy = enemyOf(run);
   const scoring = cards.filter((c) => score.scoringIds.includes(c.id));
@@ -296,7 +325,16 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       s.crystal ? [{ uid: cards.find((c) => c.id === s.id)!.uid, crystal: s.crystal }] : []
     )
   );
-  let next = reviseCards({ ...run, hand: run.hand.filter((c) => !cards.includes(c)) }, template, changes, random);
+  let next = reviseCards(
+    {
+      ...run,
+      hand: run.hand.filter((c) => !cards.includes(c)),
+      ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
+    },
+    template,
+    changes,
+    random
+  );
   next = {
     ...next,
     enemyHp: isLethal ? 0 : run.enemyHp - dealt + healed,
@@ -376,6 +414,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       bestDamage,
       endless: run.endless,
       seed: run.seed,
+      ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
     });
   }
   return { run: next, events, cards, score, dealt, healed, isLethal };
@@ -384,10 +423,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
 export function discardCards(run: RunState, ids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
   const cards = pick(run, ids);
-  if (!cards.length || run.discardsLeft <= 0 || run.phase !== 'playing') return refused(run);
+  if (!cards.length || cards.length > 5 || run.discardsLeft <= 0 || run.phase !== 'playing' || run.enemyHp <= 0) {
+    return refused(run);
+  }
   const next = save(refill({
     ...run,
     hand: run.hand.filter((c) => !cards.includes(c)),
+    ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
     discardsLeft: run.discardsLeft - 1,
     discarded: run.discarded + cards.length,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
@@ -401,8 +443,9 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
 export function applyFromSatchel(run: RunState, slot: number, ids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
   const reagent = REAGENTS[run.satchel[slot]];
-  if (!reagent || run.phase !== 'playing') return refused(run);
-  const cards = ids.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
+  if (!reagent || run.phase !== 'playing' || run.enemyHp <= 0) return refused(run);
+  const uniqueIds = Array.from(new Set(ids));
+  const cards = uniqueIds.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
   const { template, changes } = applyReagent(run.template, reagent, cards.map((c) => c.uid), run.deck);
   if (!changes.length) return refused(run);
   const next = save({ ...reviseCards(run, template, changes, random), satchel: run.satchel.filter((_, i) => i !== slot) });
@@ -411,13 +454,13 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
 
 /* ---- The shop ---- */
 
-/** The Apothecary's shelf, bare until it is unlocked. */
+/** The Apothecary's shelf, bare until it is unlocked (or opened by a Porcelain Deck run). */
 function stockShelf(
   { mechanics, reagents }: ShopUnlocks,
   rules: ReturnType<typeof runRules>,
   random: () => number
 ): Pick<RunState, 'apothecary' | 'specimen'> {
-  if (!mechanics.includes('apothecary')) return { apothecary: [], specimen: null };
+  if (!mechanics.includes('apothecary') && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
   return {
     apothecary: stockApothecary(reagents, random, undefined, rules.reagentDiscount),
     specimen: stockSpecimen(reagents, random, rules.guaranteedSpecimen),

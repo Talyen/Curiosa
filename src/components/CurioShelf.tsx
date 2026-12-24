@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { haptic } from '../haptics';
 import type { Relic } from '../game/types';
@@ -90,6 +90,10 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
   const onPointerMove = (e: ReactPointerEvent) => {
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return;
+    if (locked) {
+      drop(false);
+      return;
+    }
     if (!d.live) {
       if (relics.length < 2 || Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START) return;
       d.live = true;
@@ -126,10 +130,11 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
     haptic.tap();
   };
 
-  const drop = (keep: boolean) => {
+  const drop = (keep: boolean, pointerId?: number) => {
     const d = drag.current;
+    if (!d || (pointerId !== undefined && d.pointer !== pointerId)) return;
     drag.current = null;
-    if (!d?.live) return;
+    if (!d.live) return;
     const el = seats.current.get(d.id);
     if (el) {
       const from = el.style.translate;
@@ -146,6 +151,10 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
     if (keep && order) onMove(d.id, order.indexOf(d.id));
   };
 
+  useEffect(() => {
+    if (locked && drag.current) drop(false);
+  }, [locked]);
+
   if (!relics.length) return null;
   return (
     <div
@@ -155,8 +164,8 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
       data-many={relics.length > 3 || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={() => drop(true)}
-      onPointerCancel={() => drop(false)}
+      onPointerUp={(e) => drop(true, e.pointerId)}
+      onPointerCancel={(e) => drop(false, e.pointerId)}
     >
       {shown.map((relic, i) => {
         const acting = flare?.relicId === relic.id ? flare : null;

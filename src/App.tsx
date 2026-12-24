@@ -152,6 +152,8 @@ export function App() {
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(0);
+  /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
+  const pendingRunRef = useRef<RunState | null>(null);
   const leave = (next: () => void) => {
     if (leavingRef.current) return;
     if (prefersReducedMotion()) return next();
@@ -166,6 +168,14 @@ export function App() {
     window.clearTimeout(leavingRef.current);
     leavingRef.current = 0;
   }, []);
+
+  const closeRunModals = () => {
+    returnToPauseRef.current = false;
+    setPauseOpen(false);
+    setDeckOpen(false);
+    setEnemyInspectOpen(false);
+    setRunInfoOpen(false);
+  };
 
   const settleTable = () => {
     clearTimers();
@@ -200,6 +210,7 @@ export function App() {
     }
     if (unlocks.length) setNewUnlocks((earlier) => [...earlier, ...unlocks]);
     const settled = unlocks.length ? { ...next, unlocks: [...next.unlocks, ...unlocks] } : next;
+    pendingRunRef.current = settled;
     saveRun(settled);
     return settled;
   };
@@ -233,6 +244,8 @@ export function App() {
       }),
       events: [],
     });
+    clearTimers();
+    closeRunModals();
     leave(() => {
       settleTable();
       setBounty(null);
@@ -240,6 +253,7 @@ export function App() {
       setScreen('run');
       sfx.cardDeal();
       haptic.press();
+      pendingRunRef.current = null;
       setRun(dealt);
     });
   };
@@ -266,8 +280,10 @@ export function App() {
     profileRef.current = fresh;
     setProfile(fresh);
     saveProfile(fresh);
+    closeRunModals();
     settleTable();
     clearRun();
+    pendingRunRef.current = null;
     setRun(null);
     setNewUnlocks([]);
     setScreen('title');
@@ -282,11 +298,9 @@ export function App() {
   };
 
   const handleToggleMute = () => {
-    setAudio((prev) => {
-      const nextMuted = !prev.muted;
-      if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
-      return { ...prev, muted: nextMuted };
-    });
+    const nextMuted = !audio.muted;
+    setAudio((prev) => ({ ...prev, muted: nextMuted }));
+    if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
   };
 
   const handleContinueEndless = () => {
@@ -294,24 +308,39 @@ export function App() {
     const next = continueEndless(run, profileRef.current);
     if (!next) return;
     const opened = commit(next);
+    clearTimers();
+    closeRunModals();
     leave(() => {
       settleTable();
       setBounty(next.bounty);
+      pendingRunRef.current = null;
       setRun(opened);
     });
   };
 
-  const handleSaveAndExit = () => leave(() => {
-    settleTable();
-    setScreen('title');
-  });
+  const handleSaveAndExit = () => {
+    clearTimers();
+    closeRunModals();
+    const pending = pendingRunRef.current;
+    pendingRunRef.current = null;
+    leave(() => {
+      settleTable();
+      if (pending) setRun(pending.phase === 'defeat' ? null : pending);
+      setScreen('title');
+    });
+  };
 
-  const handleAbandonRun = () => leave(() => {
-    settleTable();
-    clearRun();
-    setRun(null);
-    setScreen('title');
-  });
+  const handleAbandonRun = () => {
+    clearTimers();
+    closeRunModals();
+    pendingRunRef.current = null;
+    leave(() => {
+      settleTable();
+      clearRun();
+      setRun(null);
+      setScreen('title');
+    });
+  };
 
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
   const openNewRun = () => {
@@ -583,10 +612,12 @@ export function App() {
       const impactLeft = isLethal ? null : dealt;
       const armoredLeft = !isLethal && dealt < score.finalDamage;
       settleTable();
+      if (settled.phase !== 'playing') closeRunModals();
       if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
       if (settled.phase === 'victory') sfx.victory();
       else if (settled.phase === 'defeat') sfx.defeat();
       else if (!isLethal) sfx.cardBookendUnfold(speedScale);
+      pendingRunRef.current = null;
       setRun(settled);
       setBounty(payout);
       const opened = settled.unlocks.slice(run.unlocks.length)
@@ -615,6 +646,7 @@ export function App() {
     setSelectedIds([]);
     after(370, () => {
       setDiscardingIds([]);
+      pendingRunRef.current = null;
       setRun(settled);
     });
   };
@@ -649,6 +681,7 @@ export function App() {
     setSelectedIds([]);
     after(FX_MS, () => {
       setReagentAct(null);
+      pendingRunRef.current = null;
       setRun(settled);
     });
   };

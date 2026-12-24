@@ -213,9 +213,13 @@ export function PokerTable({
   } | null>(null);
   const suppressNextClick = useRef(false);
 
+  useEffect(() => () => window.clearTimeout(refuseTimer.current), []);
+
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcutRef.current = (event: KeyboardEvent) => {
     if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ') && !document.querySelector('dialog[open]')) {
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest('button:not(:disabled), a[href]')) return;
       event.preventDefault();
       onHurry();
       return;
@@ -606,14 +610,17 @@ export function PokerTable({
                 drag.x = event.clientX;
                 drag.y = event.clientY;
               }}
-              onPointerUp={() => {
-                if (sweep.current && sweep.current.visited.size > 0) {
+              onPointerUp={(event) => {
+                if (!sweep.current || sweep.current.pointer !== event.pointerId) return;
+                if (sweep.current.visited.size > 0) {
                   suppressNextClick.current = true;
                   window.setTimeout(() => { suppressNextClick.current = false; }, 0);
                 }
                 sweep.current = null;
               }}
-              onPointerCancel={() => { sweep.current = null; }}
+              onPointerCancel={(event) => {
+                if (sweep.current?.pointer === event.pointerId) sweep.current = null;
+              }}
             >
               {hand.map((card, idx) => {
                 const center = (hand.length - 1) / 2;

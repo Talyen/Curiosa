@@ -87,6 +87,7 @@ export function useModalDialog(
     }
 
     const outside = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest('[popover]')) return false;
       const r = dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };

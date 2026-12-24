@@ -282,6 +282,7 @@ export function EnemyStage({
         <button
           type="button"
           className="monster-card is-full-art"
+          disabled={casting || vanquished}
           onClick={onInspect}
           aria-label={`Inspect ${enemy.name}, ${hpPctLabel}% health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
         >

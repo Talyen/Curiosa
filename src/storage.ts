@@ -51,9 +51,33 @@ function priced(item: PricedId | null): Relic | null {
 export function loadRun(): RunState | null {
   try {
     const run = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as SavedRun | null;
-    if (!run || run.version !== 1 || !(run.deck in DECK_BY_ID) || !run.encounters?.[run.encounterIndex]) return null;
+    if (
+      !run ||
+      typeof run !== 'object' ||
+      run.version !== 1 ||
+      (run.phase !== 'playing' && run.phase !== 'shop' && run.phase !== 'victory') ||
+      !(run.deck in DECK_BY_ID) ||
+      !Array.isArray(run.encounters) ||
+      !run.encounters[run.encounterIndex] ||
+      !Array.isArray(run.template) ||
+      !Array.isArray(run.hand) ||
+      !Array.isArray(run.drawPile) ||
+      !Array.isArray(run.relics) ||
+      !Array.isArray(run.shopRelics) ||
+      !Array.isArray(run.shrineOffers) ||
+      !Array.isArray(run.unlocks) ||
+      (run.discardPile !== undefined && !Array.isArray(run.discardPile)) ||
+      !run.pokerLevels ||
+      typeof run.pokerLevels !== 'object' ||
+      Array.isArray(run.pokerLevels) ||
+      !run.runStats ||
+      typeof run.runStats !== 'object' ||
+      Array.isArray(run.runStats)
+    ) {
+      return null;
+    }
     // Runs saved before cards had lasting uids can't take deck changes; start fresh.
-    if (!run.template.every((c) => c.uid)) return null;
+    if (!run.template.every((c) => c && typeof c === 'object' && typeof c.uid === 'string' && c.uid)) return null;
     const encounters = run.encounters.map((e) => ({ ...e, art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     const { version: _version, ...state } = run;

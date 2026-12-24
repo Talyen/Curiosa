@@ -75,7 +75,9 @@ const press = (key: string) =>
 function closeTop(): boolean {
   const dialog = topDialog();
   if (!dialog) return false;
-  dialog.querySelector<HTMLElement>('form[method="dialog"] button')?.click();
+  const closeBtn = dialog.querySelector<HTMLElement>('form[method="dialog"] button');
+  if (closeBtn) closeBtn.click();
+  else dialog.close();
   return true;
 }
 
@@ -84,7 +86,7 @@ const BUTTONS: Record<number, () => void> = {
   0: () => {
     const el = document.activeElement as HTMLElement | null;
     if (el && targets().includes(el)) el.click();
-    else if (document.querySelector('.felt-arena.is-casting')) press('Enter');
+    else if (!topDialog() && document.querySelector('.felt-arena.is-casting')) press('Enter');
     else focusFirst();
   },
   1: () => {

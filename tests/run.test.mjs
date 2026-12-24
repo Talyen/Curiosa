@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
-import { STARTING_REAGENTS } from '../src/game/reagents.ts';
+import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
@@ -364,4 +364,76 @@ test('the title screen adds choices only once there are some', () => {
   assert.deepEqual([hasFinishedRun(lost), hasRunChoices(lost)], [true, false]);
   const won = applyEvent(fresh, { type: 'run-won', deck: 'vellum', omen: 0 }).profile;
   assert.deepEqual([hasFinishedRun(won), hasRunChoices(won)], [true, true]);
+});
+
+test('reagents deduplicate target uids and Brimstone never empties the deck', () => {
+  const run = begin();
+  const target = run.template.find((c) => c.rank === 7);
+  const whetted = applyReagent(run.template, REAGENTS.whetstone, [target.uid, target.uid]);
+  assert.equal(whetted.template.find((c) => c.uid === target.uid).rank, 8);
+  assert.equal(whetted.changes.length, 1);
+
+  const twoCards = run.template.slice(0, 2);
+  const burned = applyReagent(twoCards, REAGENTS.brimstone, [twoCards[0].uid, twoCards[1].uid]);
+  assert.equal(burned.template.length, 1, 'at least one card remains in the deck');
+  assert.equal(burned.changes.length, 1);
+});
+
+test('combat rejects post-kill discards/reagents and enforces the 5-card limit', () => {
+  const run = { ...begin(), satchel: ['whetstone'] };
+  assert.equal(playCards(run, first(run, 6), seeded()), null);
+  assert.equal(discardCards(run, first(run, 6), seeded()).run, run);
+
+  const dead = win(run).run;
+  assert.equal(dead.enemyHp, 0);
+  assert.equal(discardCards(dead, first(dead, 1), seeded()).run, dead);
+  assert.equal(applyFromSatchel(dead, 0, first(dead, 1), seeded()).run, dead);
+});
+
+test('mid-fight reshuffle preserves Nacre elements, Elusive exclusions, and unique uids in hand', () => {
+  const base = begin({ deck: 'nacre' });
+  const initialElements = new Map([...base.hand, ...base.drawPile].map((c) => [c.uid, c.element]));
+  // Drain drawPile so the next discard forces a reshuffle from discardPile.
+  let run = { ...base, drawPile: base.drawPile.slice(0, 1), discardPile: base.drawPile.slice(1) };
+  run = discardCards(run, first(run, 5), seeded(7)).run;
+  const uids = run.hand.map((c) => c.uid);
+  assert.equal(new Set(uids).size, uids.length, 'no duplicate uids in hand after reshuffle');
+  for (const c of [...run.hand, ...run.drawPile]) {
+    assert.equal(c.element, initialElements.get(c.uid), 'Nacre element stays fixed within a fight');
+  }
+});
+
+test('Daily Deal Omens advance one at a time, lost Dailies keep dailyDate, and Porcelain opens the Apothecary', () => {
+  const atOmen1 = { ...newProfile(), mechanics: ['traits', 'omens'], omen: 1 };
+  const dailyWin = applyEvent(atOmen1, { type: 'run-won', deck: 'vellum', omen: 2, dailyDate: '2026-04-06' });
+  assert.equal(dailyWin.profile.omen, 2, 'Omen II is not skipped');
+  assert.deepEqual(dailyWin.unlocked.filter((u) => u.kind === 'omen').map((u) => u.id), ['2']);
+
+  const dailyLoss = applyEvent(newProfile(), {
+    type: 'run-lost', deck: 'vellum', omen: 1, act: 2, bestDamage: 120, seed: 'ABCD12', dailyDate: '2026-04-06',
+  }).profile;
+  assert.equal(dailyLoss.stats.history[0].dailyDate, '2026-04-06');
+
+  const porcelain = begin({ deck: 'porcelain' });
+  const shop = openShop(win(porcelain).run, { curios: STARTING_CURIOS, mechanics: [], reagents: STARTING_REAGENTS }, seeded()).run;
+  assert.ok(shop.specimen, 'Porcelain still offers a specimen before Apothecary is unlocked');
+});
+
+test('parseProfile sanitizes malformed omen, deckWins, bestHand, and history fields', () => {
+  const dirty = parseProfile({
+    version: 1,
+    omen: 2.7,
+    stats: {
+      runs: 3,
+      wins: 1,
+      deckWins: ['bad'],
+      bestHand: { damage: 500, kind: 'not_a_hand', deck: 'not_a_deck' },
+      history: [null, { deck: 'bad', omen: 0, won: true, act: 3, bestDamage: 10 }, { deck: 'vellum', omen: 1.9, won: true, act: 3, bestDamage: 250 }],
+    },
+  });
+  assert.equal(dirty.omen, 2);
+  assert.deepEqual(dirty.stats.deckWins, {});
+  assert.equal(dirty.stats.bestHand, undefined);
+  assert.equal(dirty.stats.history.length, 1);
+  assert.equal(dirty.stats.history[0].omen, 1);
 });

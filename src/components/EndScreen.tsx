@@ -127,17 +127,27 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   const heard = useRef(new Set<EventTarget>());
   const cardsDown = useRef(0);
   const rowsDown = useRef(0);
+  const timers = useRef<number[]>([]);
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timers.current.push(id);
+    return id;
+  };
+  useEffect(() => () => {
+    timers.current.forEach((id) => window.clearTimeout(id));
+    timers.current = [];
+  }, []);
   const hearLanding = (event: AnimationEvent<HTMLElement>) => {
     const el = event.target as HTMLElement;
     if (heard.current.has(el) || prefersReducedMotion()) return;
     if (event.animationName === 'trophyLand') {
       heard.current.add(el);
       const card = cardsDown.current++;
-      window.setTimeout(() => sfx.trophyCard(card), TROPHY_LANDS);
+      later(() => sfx.trophyCard(card), TROPHY_LANDS);
     } else if (event.animationName === 'unlockRise' && el.dataset.earned) {
       heard.current.add(el);
       const row = rowsDown.current++;
-      window.setTimeout(() => {
+      later(() => {
         sfx.unlock(row, el.dataset.earned === 'sought');
         haptic.tap();
       }, ROW_LANDS);
@@ -162,7 +172,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
     sfx.uiClick();
     navigator.clipboard?.writeText(formatRunSummary(run)).catch(() => {});
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    later(() => setCopied(false), 1800);
   };
 
   return (

@@ -326,7 +326,7 @@ export function evaluatePokerScore(params: {
     const res = relic.evaluate(ctx);
     if (!res.triggered) continue;
     if (res.addPower) totalPower += res.addPower;
-    if (res.addMult) totalMult += res.addMult;
+    if (res.addMult) totalMult = Math.round((totalMult + res.addMult) * 100) / 100;
     if (res.xMult) totalMult = Math.round(totalMult * res.xMult * 100) / 100;
     relicTriggers.push({
       relicId: relic.id,

@@ -42,7 +42,10 @@ export function MainMenu({
   const today = useMemo(() => dailyDeal(), []);
   const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
 
-  const resumable = activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop') ? activeRun : null;
+  const resumable =
+    activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop' || activeRun.phase === 'victory')
+      ? activeRun
+      : null;
   // With choices to make, the next screen asks before replacing a run. Without them, this one must.
   const asksBeforeNewRun = resumable && !hasRunChoices(profile);
 

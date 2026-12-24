@@ -1,6 +1,7 @@
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ENEMY_POOLS } from './enemies.ts';
+import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
 import type { DeckId, EnemyTier, HandKind } from './types.ts';
@@ -112,7 +113,7 @@ export type ProgressEvent =
       pinned?: number;
     }
   | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; seed?: string; dailyDate?: string }
-  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; seed?: string };
+  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; seed?: string; dailyDate?: string };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
@@ -511,8 +512,8 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       ...(next.stats.history ?? []),
     ].slice(0, 10);
     if (next.mechanics.includes('omens') && event.omen >= next.omen && next.omen < MAX_OMEN) {
-      // A Daily Deal can be won under an Omen before any are open. The first is still the first.
-      next.omen = next.omen === 0 ? 1 : Math.min(MAX_OMEN, event.omen + 1);
+      // Omens open one at a time, even when a Daily Deal rolls a higher Omen.
+      next.omen = Math.min(MAX_OMEN, next.omen + 1);
       const omen = OMENS[next.omen - 1];
       unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
     }
@@ -538,6 +539,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
           act: event.act,
           bestDamage: event.bestDamage,
           ...(event.seed ? { seed: event.seed } : {}),
+          ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
         },
         ...(next.stats.history ?? []),
       ].slice(0, 10);
@@ -562,14 +564,21 @@ export function parseProfile(raw: unknown): Profile {
     ...(canSeek(p.goal, curios) ? { goal: p.goal } : {}),
     decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => id in DECK_BY_ID) as DeckId[],
     reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => id in REAGENTS),
-    omen: Math.max(0, Math.min(MAX_OMEN, Number(p.omen) || 0)),
+    omen: Math.max(0, Math.min(MAX_OMEN, Math.floor(Number(p.omen) || 0))),
     mechanics,
     enemies: Array.from(new Set(strings(p.enemies))).filter((id) => ALL_ENEMY_IDS.includes(id)),
     stats: {
-      runs: Number(p.stats?.runs) || 0,
-      wins: Number(p.stats?.wins) || 0,
-      deckWins: typeof p.stats?.deckWins === 'object' && p.stats.deckWins ? p.stats.deckWins : {},
-      ...(typeof p.stats?.deckBestOmen === 'object' && p.stats.deckBestOmen
+      runs: Math.max(0, Math.floor(Number(p.stats?.runs) || 0)),
+      wins: Math.max(0, Math.floor(Number(p.stats?.wins) || 0)),
+      deckWins:
+        typeof p.stats?.deckWins === 'object' && p.stats.deckWins && !Array.isArray(p.stats.deckWins)
+          ? (Object.fromEntries(
+              Object.entries(p.stats.deckWins)
+                .filter(([k, v]) => k in DECK_BY_ID && typeof v === 'number' && Number.isFinite(v) && v >= 0)
+                .map(([k, v]) => [k, Math.floor(v as number)])
+            ) as Partial<Record<DeckId, number>>)
+          : {},
+      ...(typeof p.stats?.deckBestOmen === 'object' && p.stats.deckBestOmen && !Array.isArray(p.stats.deckBestOmen)
         ? {
             deckBestOmen: Object.fromEntries(
               Object.entries(p.stats.deckBestOmen)
@@ -578,11 +587,54 @@ export function parseProfile(raw: unknown): Profile {
             ) as Partial<Record<DeckId, number>>,
           }
         : {}),
-      ...(p.stats?.bestHand && typeof p.stats.bestHand.damage === 'number' ? { bestHand: p.stats.bestHand } : {}),
-      ...(typeof p.stats?.bestAct === 'number' ? { bestAct: p.stats.bestAct } : {}),
-      ...(typeof p.stats?.streak === 'number' ? { streak: p.stats.streak } : {}),
-      ...(typeof p.stats?.bestStreak === 'number' ? { bestStreak: p.stats.bestStreak } : {}),
-      ...(Array.isArray(p.stats?.history) ? { history: p.stats.history.slice(0, 10) } : {}),
+      ...(p.stats?.bestHand &&
+      typeof p.stats.bestHand === 'object' &&
+      typeof p.stats.bestHand.damage === 'number' &&
+      Number.isFinite(p.stats.bestHand.damage) &&
+      typeof p.stats.bestHand.kind === 'string' &&
+      p.stats.bestHand.kind in POKER_HAND_DEFS &&
+      typeof p.stats.bestHand.deck === 'string' &&
+      p.stats.bestHand.deck in DECK_BY_ID
+        ? {
+            bestHand: {
+              damage: p.stats.bestHand.damage,
+              kind: p.stats.bestHand.kind,
+              deck: p.stats.bestHand.deck,
+            },
+          }
+        : {}),
+      ...(typeof p.stats?.bestAct === 'number' && Number.isFinite(p.stats.bestAct) ? { bestAct: Math.max(0, Math.floor(p.stats.bestAct)) } : {}),
+      ...(typeof p.stats?.streak === 'number' && Number.isFinite(p.stats.streak) ? { streak: Math.max(0, Math.floor(p.stats.streak)) } : {}),
+      ...(typeof p.stats?.bestStreak === 'number' && Number.isFinite(p.stats.bestStreak) ? { bestStreak: Math.max(0, Math.floor(p.stats.bestStreak)) } : {}),
+      ...(Array.isArray(p.stats?.history)
+        ? {
+            history: p.stats.history
+              .filter(
+                (r): r is RunRecord =>
+                  Boolean(r) &&
+                  typeof r === 'object' &&
+                  typeof r.deck === 'string' &&
+                  r.deck in DECK_BY_ID &&
+                  typeof r.omen === 'number' &&
+                  Number.isFinite(r.omen) &&
+                  typeof r.won === 'boolean' &&
+                  typeof r.act === 'number' &&
+                  Number.isFinite(r.act) &&
+                  typeof r.bestDamage === 'number' &&
+                  Number.isFinite(r.bestDamage)
+              )
+              .slice(0, 10)
+              .map((r) => ({
+                deck: r.deck,
+                omen: Math.max(0, Math.min(MAX_OMEN, Math.floor(r.omen))),
+                won: r.won,
+                act: Math.max(1, Math.floor(r.act)),
+                bestDamage: Math.max(0, r.bestDamage),
+                ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
+                ...(typeof r.dailyDate === 'string' ? { dailyDate: r.dailyDate } : {}),
+              })),
+          }
+        : {}),
       ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: strings(p.stats.dailyClears).slice(0, 30) } : {}),
     },
   };
