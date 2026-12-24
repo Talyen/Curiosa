@@ -78,6 +78,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 'H', label: 'How to play' },
   { keys: 'M', label: 'Mute or unmute' },
   { keys: 'Esc', label: 'Clear the selection, go back or pause' },
+  { keys: 'Right click', label: 'Clear the selection' },
 ];
 
 export function OptionsDialog({

@@ -212,6 +212,7 @@ export function PokerTable({
     selected: Set<string>;
   } | null>(null);
   const suppressNextClick = useRef(false);
+  const mouse = useRef(false);
 
   useEffect(() => () => window.clearTimeout(refuseTimer.current), []);
 
@@ -427,7 +428,13 @@ export function PokerTable({
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
   return (
-    <div className={`felt-arena ${casting ? 'is-casting' : ''}`} onPointerDown={casting ? onHurry : undefined} onClick={event => {
+    <div className={`felt-arena ${casting ? 'is-casting' : ''}`} onPointerDown={casting ? onHurry : undefined} onContextMenu={event => {
+      // A right click puts everything back, wherever it lands. On touch the same event is a long press.
+      event.preventDefault();
+      if (isAnimating || !mouse.current) return;
+      if (reagent) onCancelReagent();
+      else onClear();
+    }} onPointerDownCapture={event => { mouse.current = event.pointerType === 'mouse' }} onClick={event => {
       if (isAnimating || !(event.target instanceof Element) ||
           event.target.closest('button, .curiosa-tooltip, .card-fan, .curio-shelf')) return;
       onClear();
