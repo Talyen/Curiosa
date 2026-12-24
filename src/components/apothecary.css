@@ -1,6 +1,7 @@
 /* Reagents, the satchel and the Apothecary shelf. */
 .reagent-art { display: block; width: 100%; height: 100%; overflow: visible }
-img.reagent-art { object-fit: cover; border-radius: var(--radius-sm) }
+/* Clipped, because a picture left visible past its box ignores its rounded corners. */
+img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius-sm) }
 .reagent-art path { stroke-linejoin: round; stroke-linecap: round }
 .r-cork { fill: #a9794a; stroke: #4b3018; stroke-width: 1.5 }
 .r-glass { fill: rgba(225, 240, 238, 0.22); stroke: rgba(236, 246, 243, 0.85); stroke-width: 2 }
