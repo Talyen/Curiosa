@@ -26,6 +26,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 }
 .satchel-slot:has(img.reagent-art) { padding: 0; overflow: hidden }
 .satchel-slot img.reagent-art { border-radius: inherit }
+.satchel-slot.is-free { background: none; border-color: rgb(var(--parchment-rgb) / 0.16); pointer-events: none }
 .satchel-slot:hover:enabled { transform: translateY(-3px) }
 .satchel-slot.is-active {
   transform: translateY(-5px);

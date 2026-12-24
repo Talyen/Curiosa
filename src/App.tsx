@@ -26,11 +26,11 @@ import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITI
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf,
+  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
   fightRulesOf, type Move, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
-  scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
+  scoreCards, sellCurio, sellReagent, sortHand, startFight, startRun, studyTome,
 } from './game/run';
-import type { ArcanaCard, DeckId, ElementType, ScoreBreakdown } from './game/types';
+import type { ArcanaCard, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
 import { haptic, setVibration } from './haptics';
 import { prefersReducedMotion, setReducedMotionOverride } from './motion';
@@ -390,6 +390,7 @@ export function App() {
     ? [...(score.hitWeakness ? [enemy.weakness] : []), ...(score.hitResistance ? [enemy.resistance] : [])]
     : [];
   const enemyHp = shownHp ?? run?.enemyHp ?? 0;
+  const standing = (relic: Relic) => (run ? curioStanding(run, relic) : null);
 
   // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
   useEffect(() => {
@@ -938,6 +939,7 @@ export function App() {
               />
             }
             relicFlare={relicFlare}
+            curioStanding={standing}
             scoreDisplay={scoreDisplay}
             preview={preview}
             casting={casting}
@@ -975,6 +977,10 @@ export function App() {
             specimen={run.specimen}
             satchel={run.satchel}
             rerollCost={run.rerollCost}
+            pokerLevels={run.pokerLevels}
+            handsPlayed={run.runStats.hands ?? {}}
+            multScale={rules.multScale}
+            standing={standing}
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
             nextIsBoss={run.encounters[run.encounterIndex + 1]?.isBoss ?? false}
@@ -986,6 +992,7 @@ export function App() {
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id), 'sold')}
+            onSellReagent={(slot) => shopMove(sellReagent(run, slot), 'sold')}
             onNextEncounter={handleNextFight}
           />
         )}
@@ -1012,6 +1019,7 @@ export function App() {
         }}
         initialTab={guideTab}
         pokerLevels={(inRun && run?.pokerLevels) || {}}
+        handsPlayed={(inRun && run?.runStats.hands) || {}}
         multScale={inRun && rules ? rules.multScale : 1}
         bitterResistance={(inRun && fight?.bitterResistance) || false}
       />

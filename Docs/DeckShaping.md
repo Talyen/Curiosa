@@ -58,7 +58,7 @@ A specimen is pinned to its board. At most one pin per card, shown as a pin head
 
 ## Getting changes: reagents
 
-**Reagents** are single-use preparations bought in the shop and carried in a **satchel** with two slots. During a fight, tap a reagent, select its targets in your hand, and confirm. It costs no play and no discard. The card changes on the spot, in your hand, with its animation. The change is permanent for the run.
+**Reagents** are single-use preparations bought in the shop and carried in a **satchel** with two slots. During a fight, tap a reagent, select its targets in your hand, and confirm. It costs no play and no discard. The card changes on the spot, in your hand, with its animation. The change is permanent for the run. In the shop, a reagent you carry sells for half its price, which makes room for another.
 
 Cards the reagent can’t change step back while it is in hand. Burning doesn’t draw a replacement until the next play or discard. A split card’s copy goes into the draw pile.
 

@@ -3,10 +3,10 @@ import { X } from 'lucide-react';
 import { sfx } from '../audio';
 import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { prefersReducedMotion } from '../motion';
-import { POKER_HAND_DEFS } from '../game/pokerEngine';
+import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, sellValue, type TomeOffer } from '../game/run';
-import type { Relic } from '../game/types';
+import { type Bounty, reagentSellValue, sellValue, type TomeOffer } from '../game/run';
+import type { HandKind, Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
@@ -24,7 +24,7 @@ const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
 
 /** The shop sells reagents, but only a hand of cards can use one. */
 const REAGENT_WHEN = 'Use it on your hand during a fight.';
-const CURIOS_FULL = 'Pick up one of yours to sell it and make room.';
+const NO_ROOM = 'Pick up one of yours to sell it and make room.';
 
 interface ShopPanelProps {
   speedScale: number;
@@ -37,6 +37,12 @@ interface ShopPanelProps {
   specimen: Specimen | null;
   satchel: ReagentId[];
   rerollCost: number;
+  /** The run's hands: their levels, how often each was played, and the deck's Mult. */
+  pokerLevels: Partial<Record<HandKind, number>>;
+  handsPlayed: Partial<Record<HandKind, number>>;
+  multScale: number;
+  /** Where a Curio that keeps count stands now. */
+  standing: (relic: Relic) => string | null;
   maxCurios: number;
   maxSatchel: number;
   /** The tier of the next fight is known; only the opponent is hidden. */
@@ -53,6 +59,7 @@ interface ShopPanelProps {
   onRerollShop: () => void;
   onMoveCurio: (id: string, to: number) => void;
   onSellCurio: (id: string) => void;
+  onSellReagent: (slot: number) => void;
   onNextEncounter: () => void;
 }
 
@@ -66,6 +73,10 @@ export function ShopPanel({
   specimen,
   satchel,
   rerollCost,
+  pokerLevels,
+  handsPlayed,
+  multScale,
+  standing,
   maxCurios,
   maxSatchel,
   nextIsBoss,
@@ -79,6 +90,7 @@ export function ShopPanel({
   onRerollShop,
   onMoveCurio,
   onSellCurio,
+  onSellReagent,
   onNextEncounter,
 }: ShopPanelProps) {
   const slotsFull = relics.length >= maxCurios;
@@ -140,6 +152,17 @@ export function ShopPanel({
   const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
   const owned = selected?.startsWith('owned-') ? relics.find((r) => r.id === selected.slice(6)) : undefined;
   const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
+  const effectOf = (item: Relic) => [item.description, standing(item)].filter(Boolean).join(' ');
+  const teaches = (kind: HandKind) => {
+    const level = pokerLevels[kind] ?? 1;
+    const [from, to] = [handAtLevel(kind, level, multScale), handAtLevel(kind, level + 1, multScale)];
+    return `{b:+${to.power - from.power} Dmg} and {r:+${to.mult - from.mult} Mult} for ${POKER_HAND_DEFS[kind].name} this run.`;
+  };
+  /** Studying is a bet on a hand, so it says how the run has treated that hand so far. */
+  const studied = (kind: HandKind) => {
+    const times = handsPlayed[kind] ?? 0;
+    return `Takes it to level ${(pokerLevels[kind] ?? 1) + 1}. ${times ? `Played ${times === 1 ? 'once' : `${times} times`} so far.` : 'Not played yet.'}`;
+  };
   const offer = relic ?? tome ?? jar ?? prepared;
   const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
 
@@ -190,7 +213,7 @@ export function ShopPanel({
     if (from && relic) {
       bought.current = { from, seat: `[data-curio="${relic.id}"]`, land: () => sfx.goods(false) };
     } else if (from && jar) {
-      bought.current = { from, seat: '.satchel-slot:last-child', land: () => sfx.glass() };
+      bought.current = { from, seat: `.satchel-slot:nth-child(${satchel.length + 1})`, land: () => sfx.glass() };
     } else if (goods && prepared) {
       // A specimen joins the deck, and what a Tome teaches is kept in the book of hands.
       const pile = document.querySelector('[data-deck-pile] .deck-pile-stack');
@@ -230,11 +253,17 @@ export function ShopPanel({
     <section ref={shop} className="shop-felt" aria-labelledby="shop-title"
       onClick={event => {
         if (!(event.target as Element).closest('button, .shop-detail')) putDown();
+      }}
+      onContextMenu={event => {
+        event.preventDefault();
+        putDown();
       }}>
       <div className="shop-carried">
         <CurioShelf
           relics={relics}
           selectedId={owned?.id}
+          standing={standing}
+          seats={maxCurios}
           onMove={onMoveCurio}
           onSelect={(id, button) => inspect(`owned-${id}`, button)}
         />
@@ -242,6 +271,7 @@ export function ShopPanel({
           reagents={satchel}
           active={carried ? Number(selected!.slice(8)) : null}
           preferredPlacement="top"
+          seats={apothecary.length ? maxSatchel : 0}
           onPick={(slot) => {
             selectedButton.current = shop.current?.querySelectorAll<HTMLButtonElement>('.satchel-slot')[slot] ?? null;
             sfx.goods(selected !== `satchel-${slot}`);
@@ -281,7 +311,7 @@ export function ShopPanel({
                     <strong className="curiosa-tooltip-title">{item.name}</strong>
                     <span className={`rarity-pill rarity-${item.rarity}`}>{item.rarity}</span>
                   </div>
-                  <p><RichEffectText text={item.description} /></p>
+                  <p><RichEffectText text={effectOf(item)} /></p>
                 </>
               }
             >
@@ -316,7 +346,7 @@ export function ShopPanel({
                       <strong className="curiosa-tooltip-title">Tome of {name}</strong>
                     </div>
                     <p>
-                      <RichEffectText text={`{b:+${def.levelPower} Dmg} and {r:+${def.levelMult} Mult} for ${name} this run.`} />
+                      <RichEffectText text={teaches(item.patternKey)} />
                     </p>
                   </>
                 }
@@ -401,11 +431,11 @@ export function ShopPanel({
           {stripEffectMarkup(
             carried
               ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule} ${REAGENT_WHEN}`
-              : owned ? `${owned.name}, ${owned.rarity}. ${owned.description}`
-              : relic ? `${relic.name}, ${relic.rarity}. ${relic.description}${slotsFull ? ` ${CURIOS_FULL}` : ''}`
-              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule} ${REAGENT_WHEN}`
+              : owned ? `${owned.name}, ${owned.rarity}. ${effectOf(owned)}`
+              : relic ? `${relic.name}, ${relic.rarity}. ${effectOf(relic)}${slotsFull ? ` ${NO_ROOM}` : ''}`
+              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule} ${fullOf ? NO_ROOM : REAGENT_WHEN}`
               : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`
-              : hand ? `Tome of ${hand.name}: +${hand.levelPower} Dmg and +${hand.levelMult} Mult for ${hand.name} this run.`
+              : hand ? `Tome of ${hand.name}: ${teaches(hand.key)} ${studied(hand.key)}`
               : ''
           )}
         </div>
@@ -417,6 +447,13 @@ export function ShopPanel({
               <span className="shop-detail-when">{REAGENT_WHEN}</span>
             </div>
             <div className="shop-actions">
+              <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
+                const slot = Number(selected!.slice(8));
+                const jarSold = shop.current?.querySelectorAll('.satchel-slot')[slot]?.firstElementChild;
+                if (jarSold) sendTo(jarSold, purse.current, speedScale);
+                onSellReagent(slot);
+                setSelected(null);
+              }}>Sell ${reagentSellValue(carried)}</button>
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={putDown}>
                 <X size={18} />
               </button>
@@ -427,7 +464,7 @@ export function ShopPanel({
             <div>
               <strong className="shop-detail-name">{owned.name}</strong>{' '}
               <span className={`rarity-pill rarity-${owned.rarity}`}>{owned.rarity}</span>
-              <span className="shop-detail-rule"><RichEffectText text={owned.description} /></span>
+              <span className="shop-detail-rule"><RichEffectText text={effectOf(owned)} /></span>
             </div>
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
@@ -447,12 +484,13 @@ export function ShopPanel({
                 {relic ? relic.name : jar ? REAGENTS[jar.reagent].name : prepared ? cardName({ ...prepared.card, uid: '' }) : `Tome of ${hand!.name}`}
               </strong>{' '}
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
-              {relic && <span className="shop-detail-rule"><RichEffectText text={relic.description} /></span>}
-              {relic && slotsFull && <span className="shop-detail-when">{CURIOS_FULL}</span>}
+              {relic && <span className="shop-detail-rule"><RichEffectText text={effectOf(relic)} /></span>}
+              {relic && slotsFull && <span className="shop-detail-when">{NO_ROOM}</span>}
               {jar && <span className="shop-detail-rule"><RichEffectText text={REAGENTS[jar.reagent].rule} /></span>}
-              {jar && <span className="shop-detail-when">{REAGENT_WHEN}</span>}
+              {jar && <span className="shop-detail-when">{fullOf ? NO_ROOM : REAGENT_WHEN}</span>}
               {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} /></span>}
-              {hand && <span className="shop-detail-rule"><RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} for ${hand.name} this run.`} /></span>}
+              {hand && <span className="shop-detail-rule"><RichEffectText text={teaches(hand.key)} /></span>}
+              {hand && <span className="shop-detail-when">{studied(hand.key)}</span>}
             </div>
             <div className="shop-actions">
               <button className={`arcade-btn ${fullOf || gold < offer.cost ? 'shop-action-btn' : 'is-next'}`} type="button"

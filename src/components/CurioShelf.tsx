@@ -26,6 +26,10 @@ interface CurioShelfProps {
   /** In the shop, a Curio can be picked out to sell. */
   selectedId?: string | null;
   onSelect?: (id: string, button: HTMLButtonElement) => void;
+  /** Where a Curio that keeps count stands now. */
+  standing?: (relic: Relic) => string | null;
+  /** How many can be carried. The shop marks the free places; a fight has no use for them. */
+  seats?: number;
   onMove: (id: string, to: number) => void;
 }
 
@@ -36,7 +40,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], locked = false, selectedId = null, onSelect, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], locked = false, selectedId = null, onSelect, standing, seats: places = 0, onMove }: CurioShelfProps) {
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -156,13 +160,14 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
     if (locked && drag.current) drop(false);
   }, [locked]);
 
-  if (!relics.length) return null;
+  const free = Math.max(0, places - relics.length);
+  if (!relics.length && !free) return null;
   return (
     <div
       className="curio-shelf"
       role="group"
       aria-label="Your Curios, in the order they trigger"
-      data-many={relics.length > 3 || undefined}
+      data-many={relics.length + free > 3 || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => drop(true, e.pointerId)}
@@ -183,7 +188,7 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
                   <strong className="curiosa-tooltip-title">{relic.name}</strong>
                   <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>
                 </div>
-                <p><RichEffectText text={relic.description} /></p>
+                <p><RichEffectText text={[relic.description, standing?.(relic)].filter(Boolean).join(' ')} /></p>
               </>
             }
           >
@@ -219,6 +224,7 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
           </Tooltip>
         );
       })}
+      {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="curio-seat is-free" aria-hidden="true" />)}
     </div>
   );
 }

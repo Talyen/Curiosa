@@ -62,6 +62,8 @@ interface PokerTableProps {
   enemy: Enemy;
   enemyBanner: ReactNode;
   relicFlare: RelicFlare | null;
+  /** Where a Curio that keeps count stands now. */
+  curioStanding: (relic: Relic) => string | null;
   scoreDisplay: LiveScoreDisplay | null;
   preview: ScoreBreakdown | null;
   casting: CastingState | null;
@@ -113,6 +115,7 @@ export function PokerTable({
   enemy,
   enemyBanner,
   relicFlare,
+  curioStanding,
   scoreDisplay,
   preview,
   casting,
@@ -475,7 +478,7 @@ export function PokerTable({
 
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} flare={relicFlare} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} flare={relicFlare} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 

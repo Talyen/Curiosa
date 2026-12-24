@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
+import { GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop, orderMatters,
-  playCards, rerollShop, scoreCards, sellCurio, sortHand, startFight, startRun, studyTome,
+  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop, orderMatters,
+  playCards, reagentSellValue, rerollShop, scoreCards, sellCurio, sellReagent, sortHand, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -506,4 +506,51 @@ test('the three late Curios are earned by the plays they reward', () => {
   assert.ok(ids({ ...won, heldAces: 2 }).includes('gamblers-sleeve'));
   assert.ok(ids({ type: 'discard', count: 4, oneElement: true }).includes('lingering-censer'));
   assert.ok(!ids({ type: 'discard', count: 4, oneElement: false }).includes('lingering-censer'));
+});
+
+test('a carried reagent sells for half its price, and only in the shop', () => {
+  const run = { ...begin(), satchel: ['rune-ink', 'molten-glass'] };
+  assert.equal(sellReagent(run, 0).run, run, 'nobody buys during a fight');
+  const shop = { ...run, phase: 'shop' };
+  const sold = sellReagent(shop, 0).run;
+  assert.deepEqual(sold.satchel, ['molten-glass']);
+  assert.equal(sold.gold, shop.gold + reagentSellValue('rune-ink'));
+  assert.equal(sellReagent(shop, 2).run, shop);
+  for (const r of Object.values(REAGENTS)) assert.ok(reagentSellValue(r.id) < r.cost, `${r.id} never sells for a profit`);
+});
+
+test('a Curio that keeps count states what it then scores', () => {
+  const dealt = begin();
+  const template = dealt.template.map((c, i) => (i < 6 ? { ...c, treatment: 'gilded' } : c));
+  const base = { ...dealt, template, encounterIndex: 6, gold: 12, discarded: 7 };
+  for (const id of ['hunters-ledger', 'gilded-coinpurse', 'curators-seal', 'alchemist-flask', 'winnowing-fan']) {
+    const run = { ...base, relics: [RELIC_POOL.find((r) => r.id === id)] };
+    const bare = scoreCards({ ...run, relics: [] }, run.hand.slice(0, 1));
+    const scored = scoreCards(run, run.hand.slice(0, 1));
+    const said = curioStanding(run, run.relics[0]);
+    const [, sign, amount] = said.match(/\{([br]):\+(\d+)/);
+    const key = sign === 'b' ? 'totalPower' : 'totalMult';
+    assert.equal(scored[key] - bare[key], Number(amount), `${id}: ${said}`);
+  }
+  assert.equal(curioStanding(base, RELIC_POOL.find((r) => r.id === 'twin-fang-dagger')), null);
+  const ledger = RELIC_POOL.find((r) => r.id === 'hunters-ledger');
+  assert.equal(curioStanding({ ...base, encounterIndex: 0 }, ledger), 'Adds nothing now.');
+  assert.equal(curioStanding({ ...base, phase: 'shop', encounterIndex: 5 }, ledger), curioStanding(base, ledger), 'the fight just won counts in its shop');
+});
+
+test('a reroll with few Curios unlocked never leaves a gap or a repeat', () => {
+  const few = { ...unlocked, curios: STARTING_CURIOS.slice(0, 4) };
+  let run = { ...openShop(win(begin()).run, few, seeded(2)).run, gold: 200 };
+  for (let i = 0; i < 8; i++) {
+    run = rerollShop(run, few, seeded(i + 3)).run;
+    const ids = run.shopRelics.map((r) => r.id);
+    assert.equal(ids.length, 3);
+    assert.equal(new Set(ids).size, 3);
+  }
+});
+
+test('a Tome adds a level to what a hand starts from', () => {
+  const [one, two] = [handAtLevel('pair', 1), handAtLevel('pair', 2)];
+  assert.ok(two.power > one.power && two.mult > one.mult);
+  assert.equal(handAtLevel('pair', 1, 1.5).mult, Math.ceil(one.mult * 1.5));
 });

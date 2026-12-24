@@ -1,7 +1,7 @@
-import { distinctElements, ELEMENT_LIST, pickRandomShopRelics, RELIC_POOL } from './data.ts';
+import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct } from './enemies.ts';
-import { evaluatePokerScore, POKER_HAND_ORDER } from './pokerEngine.ts';
+import { evaluatePokerScore, POKER_HAND_DEFS, POKER_HAND_ORDER } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
@@ -12,7 +12,7 @@ import { actName, fightRules, ROMAN, runRules } from './rules.ts';
 import { damageDealt, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
-  ArcanaCard, CardSpec, DeckId, ElementType, Enemy, HandKind, Relic, ScoreBreakdown,
+  ArcanaCard, CardSpec, DeckId, ElementType, Enemy, HandKind, Relic, ScoreBreakdown, ScoringContext,
 } from './types.ts';
 
 /**
@@ -278,6 +278,39 @@ const holdings = (run: RunState): ProgressEvent => ({
   pinned: run.template.filter((c) => c.pin).length,
 });
 
+/** Curios whose worth grows with the run or the fight, and not with the cards played. */
+const RUN_COUNTERS = ['hunters-ledger', 'gilded-coinpurse', 'collectors-loupe', 'curators-seal'];
+const FIGHT_COUNTERS = ['alchemist-flask', 'winnowing-fan'];
+
+/**
+ * Where a Curio that keeps count stands now, in plain words, so nobody has to keep the count for it.
+ * Nothing for a Curio that depends only on the cards played.
+ */
+export function curioStanding(run: RunState, relic: Relic): string | null {
+  const fighting = run.phase === 'playing';
+  if (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id))) {
+    const owned = run.relics.some((r) => r.id === relic.id);
+    const beaten = run.phase === 'playing' ? run : { ...run, encounterIndex: run.encounterIndex + 1 };
+    const result = relic.evaluate({
+      gold: run.gold,
+      trophies: defeated(beaten, 'elite') + defeated(beaten, 'boss'),
+      curioCount: run.relics.length + (owned ? 0 : 1),
+      changedCards: changedCards(run),
+      discardsLeft: run.discardsLeft,
+      cardsDiscarded: run.discarded,
+    } as ScoringContext);
+    if (!result.triggered) return 'Adds nothing now.';
+    return result.addPower ? `Now {b:+${result.addPower} Dmg}.` : `Now {r:+${result.addMult} Mult}.`;
+  }
+  if (!fighting) return null;
+  if (relic.id === 'mimics-tooth' && run.lastFightHand) return `Last played: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
+  if (relic.id === 'harlequin-mask' && handsPlayed(run).length) {
+    return `Played so far: ${handsPlayed(run).map((k) => POKER_HAND_DEFS[k].name).join(', ')}.`;
+  }
+  if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}.`;
+  return null;
+}
+
 /** What playing these cards now would score. */
 export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown | null {
   const fight = fightRulesOf(run);
@@ -495,7 +528,13 @@ function stockShelf(
 function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number): Relic[] {
   const { curioOffers, priceBump } = rulesOf(run);
   const shown = [...run.relics, ...run.shopRelics].flatMap((r) => (r ? [r.id] : []));
-  return pickRandomShopRelics(shown, curioOffers, unlocked.curios, random)
+  const fresh = pickRandomShopRelics(shown, curioOffers, unlocked.curios, random);
+  // With few Curios unlocked, a reroll can run out of new ones. Bring back what was just shown over leaving a gap.
+  const held = [...run.relics, ...fresh].map((r) => r.id);
+  const again = fresh.length < curioOffers
+    ? pickRandomShopRelics(held, curioOffers - fresh.length, unlocked.curios, random)
+    : [];
+  return [...fresh, ...again]
     .map((r) => ({ ...r, cost: r.cost + priceBump }));
 }
 
@@ -584,6 +623,16 @@ export function sellCurio(run: RunState, id: string): Move {
     relics: run.relics.filter((r) => r !== relic),
     gold: run.gold + sellValue(relic),
   };
+  return { run: next, events: [holdings(next)] };
+}
+
+export const reagentSellValue = (id: ReagentId) => Math.max(1, Math.floor(REAGENTS[id].cost / 2));
+
+/** Sells a carried reagent, which makes room in a full satchel. */
+export function sellReagent(run: RunState, slot: number): Move {
+  const id = run.satchel[slot];
+  if (!id || run.phase !== 'shop') return refused(run);
+  const next = { ...run, satchel: run.satchel.filter((_, i) => i !== slot), gold: run.gold + reagentSellValue(id) };
   return { run: next, events: [holdings(next)] };
 }
 

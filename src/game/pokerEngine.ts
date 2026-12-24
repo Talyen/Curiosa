@@ -151,6 +151,15 @@ export function getRankFull(rank: CardRank): string {
   }
 }
 
+/** What a hand starts from at a level, before its cards and the opponent's traits. */
+export function handAtLevel(kind: HandKind, level: number, multScale = 1): { power: number; mult: number } {
+  const def = POKER_HAND_DEFS[kind];
+  return {
+    power: def.basePower + (level - 1) * def.levelPower,
+    mult: Math.ceil((def.baseMult + (level - 1) * def.levelMult) * multScale),
+  };
+}
+
 /** What Assayer's Scale adds to each Gilded card's dollar. */
 const ASSAYED_GOLD = 2;
 
@@ -255,8 +264,7 @@ export function evaluatePokerScore(params: {
   const def = POKER_HAND_DEFS[kind];
   const level = patternLevels[kind] ?? 1;
 
-  const basePower = def.basePower + (level - 1) * def.levelPower;
-  const rawBaseMult = Math.ceil((def.baseMult + (level - 1) * def.levelMult) * multScale);
+  const { power: basePower, mult: rawBaseMult } = handAtLevel(kind, level, multScale);
   const baseMult = Math.max(1, rawBaseMult - (hasTrait(enemy, 'austere') ? 1 : 0));
 
   // Cards score left to right, Crystals last, so sorting the hand never changes the damage.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { GUIDE_HAND_ORDER, POKER_HAND_DEFS } from '../game/pokerEngine';
+import { GUIDE_HAND_ORDER, handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { HandKind } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
@@ -17,6 +17,8 @@ interface GuideDialogProps {
   onClose: () => void;
   initialTab?: GuideTab;
   pokerLevels: Partial<Record<HandKind, number>>;
+  /** How often each hand has been played this run. */
+  handsPlayed: Partial<Record<HandKind, number>>;
   /** The Iron Deck raises every hand's starting Mult. */
   multScale: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
@@ -41,6 +43,7 @@ export function GuideDialog({
   onClose,
   initialTab = 'hands',
   pokerLevels,
+  handsPlayed,
   multScale,
   bitterResistance = false,
 }: GuideDialogProps) {
@@ -111,13 +114,14 @@ export function GuideDialog({
                 {GUIDE_HAND_ORDER.map((key) => {
                   const def = POKER_HAND_DEFS[key];
                   const lvl = pokerLevels[key] ?? 1;
-                  const pwr = def.basePower + (lvl - 1) * def.levelPower;
-                  const mult = Math.ceil((def.baseMult + (lvl - 1) * def.levelMult) * multScale);
+                  const { power: pwr, mult } = handAtLevel(key, lvl, multScale);
+                  const times = handsPlayed[key] ?? 0;
                   return (
                     <div key={key} className="guide-row">
                       <div>
                         <span className="guide-row-title">{def.name}</span>
                         {lvl > 1 && <span className="guide-row-level">Level {lvl}</span>}
+                        {times > 0 && <span className="guide-row-played">Played {times === 1 ? 'once' : `${times} times`}</span>}
                       </div>
                       <HandFigure kind={key} label={HAND_HINTS[key]} />
                       <div className="guide-row-score">

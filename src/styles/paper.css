@@ -82,6 +82,8 @@ dialog.guide-dialog.is-reference { --dialog-width: 34rem; --dialog-height: 54rem
   font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
   color: var(--gold);
 }
+/* Role: label */
+.guide-row-played { display: block; font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display); color: var(--text-muted) }
 /* Role: number */
 .guide-row-score {
   display: grid;

@@ -8,6 +8,8 @@ interface SatchelProps {
   /** The slot being applied, if any. */
   active?: number | null;
   disabled?: boolean;
+  /** How many can be carried. The shop marks the free places. */
+  seats?: number;
   preferredPlacement?: TooltipPlacement;
   onPick: (slot: number) => void;
 }
@@ -17,10 +19,12 @@ export function Satchel({
   reagents,
   active = null,
   disabled = false,
+  seats = 0,
   preferredPlacement = 'top',
   onPick,
 }: SatchelProps) {
-  if (!reagents.length) return null;
+  const free = Math.max(0, seats - reagents.length);
+  if (!reagents.length && !free) return null;
   return (
     <div className="satchel" role="group" aria-label="Satchel">
       {reagents.map((id, slot) => {
@@ -55,6 +59,7 @@ export function Satchel({
           </Tooltip>
         );
       })}
+      {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="satchel-slot is-free" aria-hidden="true" />)}
     </div>
   );
 }
