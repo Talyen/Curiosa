@@ -531,7 +531,8 @@ export function continueEndless(
 ): (Move & { bounty: Bounty }) | null {
   if (run.phase !== 'victory') return null;
   const { random, save } = resolveRng(run, explicitRandom);
-  const extended = appendEndlessAct({ ...run, phase: 'playing' }, random);
+  // The win has announced what the run brought back. Endless announces only what it adds.
+  const extended = appendEndlessAct({ ...run, phase: 'playing', unlocks: [] }, random);
   const shop = openShop(extended, unlocked, random);
   return { ...shop, run: save(shop.run) };
 }

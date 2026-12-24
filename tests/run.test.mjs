@@ -267,6 +267,8 @@ test('continueEndless extends a victorious run into Act IV+ and updates the ledg
   assert.equal(endlessShop.run.encounters.length, 12);
   assert.equal(endlessShop.run.encounters[9].act, 3);
   assert.equal(actName(3), 'Act IV');
+  const carried = continueEndless({ ...won.run, unlocks: [{ kind: 'curio', id: 'sundial', name: 'Dawn Dial' }] }, unlocked, seeded());
+  assert.deepEqual(carried.run.unlocks, [], 'the win already announced them');
 
   const act4 = startFight(endlessShop.run, 9, seeded());
   const lost = playCards({ ...act4, enemyHp: 99999, turnsLeft: 1 }, first(act4, 1), seeded());
