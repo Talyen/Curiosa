@@ -24,15 +24,8 @@
 }
 .eq-num.is-power { color: var(--chip-text) }
 .eq-num.is-mult { color: var(--mult-text) }
-/* Role: label. Hangs below its number, so nothing in the count moves to make room. */
-.eq-num:has(> .eq-name) { position: relative }
-.eq-name {
-  position: absolute;
-  top: calc(100% + 0.3rem);
-  left: 50%;
-  translate: -50% 0;
-  font: italic var(--weight-medium) var(--text-sm)/1 var(--font-display);
-}
+/* Role: label. Beside its number, clear of the cards that rise from below as they score. */
+.eq-name { margin-left: 0.3rem; font: italic var(--weight-medium) var(--text-sm)/1 var(--font-display) }
 .eq-sign { font: var(--weight-regular) var(--text-lg)/1 var(--font-num); color: rgb(var(--parchment-rgb) / 0.7) }
 .eq-element { font-size: var(--text-xl); color: var(--ivory); animation: eqElement calc(300ms * var(--game-speed, 1)) var(--ease-out) }
 .eq-element.is-resist { color: var(--ember-text) }
@@ -71,10 +64,13 @@
 @media (max-width: 650px) {
   .spell-equation { flex-wrap: wrap; gap: 0.5rem 1.1rem }
   .eq-hand { width: 100%; text-align: center; font-size: var(--text-md) }
+  /* The cards lie above the count here and the row is narrow, so each name hangs below its number. */
+  .eq-num:has(> .eq-name) { position: relative }
+  .eq-name { position: absolute; top: calc(100% + 0.3rem); left: 50%; margin: 0; translate: -50% 0 }
 }
-/* A phone on its side has cards right under the count, so the names stand beside their numbers. */
+/* A phone on its side has cards right under the count, so a scoring card swells downward instead of rising over it. */
 @media (min-width: 651px) and (max-height: 560px) {
-  .eq-name { position: static; translate: none; margin-left: 0.3rem }
+  .felt-table .p-card.is-popping, .felt-table .p-card.is-strikes { transform: translateY(4px) scale(1.08); transform-origin: top }
 }
 @media (prefers-reduced-motion: reduce) {
   .spell-equation, .eq-element { animation: none }
