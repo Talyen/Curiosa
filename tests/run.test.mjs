@@ -570,3 +570,16 @@ test('Chimera shares an element with matching cards when discarding for Lingerin
   const chimerasOnly = { ...begin(), hand: [{ id: 'x', uid: 'ux', rank: 5, element: 'fire', treatment: 'chimera' }], discardsLeft: 2 };
   assert.equal(discardCards(chimerasOnly, ['x'], seeded(1)).run.lingering, undefined);
 });
+
+test('Gilded Purse shop standing reflects gold remaining after purchase, and Endless fight wins update bestAct', () => {
+  const purse = RELIC_POOL.find((r) => r.id === 'gilded-coinpurse');
+  const shop = { ...begin(), phase: 'shop', relics: [], gold: purse.cost };
+  assert.equal(curioStanding(shop, purse), 'Adds nothing now.');
+  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Now {b:+10 Dmg}.');
+
+  const act4 = { ...begin(), endless: true };
+  act4.encounters[act4.encounterIndex] = { ...act4.encounters[act4.encounterIndex], act: 3 };
+  const move = win(act4);
+  const profile = move.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
+  assert.equal(profile.stats.bestAct, 4);
+});

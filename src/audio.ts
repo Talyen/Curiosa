@@ -85,6 +85,10 @@ function syncGains() {
   ambienceGain.gain.cancelScheduledValues(now);
   ambienceGain.gain.setTargetAtTime(targetAmbience, now, 0.25);
 
+  if (targetMaster > 0 && ctx.state === 'suspended' && !document.hidden) {
+    ctx.resume().catch(() => {});
+  }
+
   if (ambienceLevel > 0 && targetMaster > 0 && !ambienceRunning) {
     startAmbience(ctx);
   }

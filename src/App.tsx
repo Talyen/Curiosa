@@ -222,9 +222,15 @@ export function App() {
   // A save from before plays settled in one step can stop between the win and its shop.
   useEffect(() => {
     if (run?.phase === 'playing' && run.enemyHp <= 0) {
-      const shop = openShop(run, profileRef.current);
-      setBounty(shop.bounty);
-      setRun(commit(shop));
+      if (!run.endless && run.encounterIndex >= run.encounters.length - 1) {
+        const won = { ...run, phase: 'victory' as const };
+        saveRun(won);
+        setRun(won);
+      } else {
+        const shop = openShop(run, profileRef.current);
+        setBounty(shop.bounty);
+        setRun(commit(shop));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -287,6 +293,9 @@ export function App() {
     setRun(null);
     setNewUnlocks([]);
     setMovedCurio(false);
+    setLastChoice({ deck: 'vellum', omen: 0 });
+    setBounty(null);
+    setNewShelf(null);
     setScreen('title');
   };
 
@@ -470,6 +479,7 @@ export function App() {
     const play = playCards({ ...run, hand }, selectedIds);
     if (!play) return;
     clearTimers();
+    setRelicFlare(null);
     setImpactDamage(null);
     setImpactArmored(false);
     setHeal(null);
@@ -649,6 +659,7 @@ export function App() {
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
     clearTimers();
+    setRelicFlare(null);
     setImpactDamage(null);
     setImpactArmored(false);
     setHeal(null);
@@ -695,9 +706,10 @@ export function App() {
     sfx.reagentApply(kind);
     haptic.press();
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
+    const affected = kind === 'burn' ? selectedCards.filter((c) => !changed.has(c.id)) : selectedCards;
     setReagentAct({
       hand: hand.map((c) => changed.get(c.id) ?? c),
-      fx: Object.fromEntries(selectedCards.map((c) => [
+      fx: Object.fromEntries(affected.map((c) => [
         c.id, { kind: kind === 'distil' && c.id !== selectedIds[0] ? 'source' : kind, before: c },
       ])),
     });

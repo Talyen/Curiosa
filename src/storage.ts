@@ -49,6 +49,7 @@ function priced(item: PricedId | null): Relic | null {
 }
 
 export function loadRun(): RunState | null {
+  if (unlockAll) return null;
   try {
     const run = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as SavedRun | null;
     if (
@@ -99,6 +100,7 @@ export function loadRun(): RunState | null {
 
 /** Stores a run in progress, or forgets it once it has ended (victory stays resumable until New Run so Endless can be chosen). */
 export function saveRun(run: RunState) {
+  if (unlockAll) return;
   if (run.phase === 'defeat') return clearRun();
   const saved: SavedRun = {
     ...run,
@@ -115,6 +117,7 @@ export function saveRun(run: RunState) {
 }
 
 export function clearRun() {
+  if (unlockAll) return;
   try {
     localStorage.removeItem(RUN_KEY);
   } catch {

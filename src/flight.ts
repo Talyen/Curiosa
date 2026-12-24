@@ -33,6 +33,7 @@ export function sendTo(source: Element, target: Element | null, speedScale: numb
   ghost.removeAttribute('id');
   ghost.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
   ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
   Object.assign(ghost.style, {
     position: 'fixed', inset: 'auto', left: `${from.left}px`, top: `${from.top}px`,
     width: `${from.width}px`, height: `${from.height}px`, margin: '0', zIndex: '60', pointerEvents: 'none',

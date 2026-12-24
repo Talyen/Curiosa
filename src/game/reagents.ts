@@ -245,9 +245,9 @@ export function crystalChanges(template: CardSpec[], crystals: { uid: string; cr
 }
 
 /**
- * Carries deck changes into the fight in progress. A deck card can be drawn more than once
- * after a reshuffle, so every copy of it changes. New cards are shuffled into the draw pile.
- * The Nacre Deck redraws elements each fight, so a card keeps this fight's element unless infused.
+ * Carries deck changes into the fight in progress across hand, draw pile and discard pile.
+ * New cards are shuffled into the draw pile. The Nacre Deck redraws elements each fight,
+ * so a card keeps this fight's element unless infused.
  */
 export function reviseFight(
   cards: { hand: ArcanaCard[]; deck: ArcanaCard[]; discard?: ArcanaCard[] },

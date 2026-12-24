@@ -294,7 +294,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     const owned = run.relics.some((r) => r.id === relic.id);
     const beaten = run.phase === 'playing' ? run : { ...run, encounterIndex: run.encounterIndex + 1 };
     const result = relic.evaluate({
-      gold: run.gold,
+      gold: owned ? run.gold : Math.max(0, run.gold - relic.cost),
       trophies: defeated(beaten, 'elite') + defeated(beaten, 'boss'),
       curioCount: run.relics.length + (owned ? 0 : 1),
       changedCards: changedCards(run),
@@ -437,6 +437,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       type: 'fight-won',
       tier: enemy.tier,
       enemyId: enemy.id,
+      act: enemy.act + 1,
       lethalCards: cards.length,
       lethalAllResisted: elementsOf(cards).elements.filter((e) => e === enemy.resistance).length === cards.length,
       firstPlay: run.turnsLeft === fightRulesOf(run).plays,

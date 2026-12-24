@@ -88,6 +88,8 @@ export type ProgressEvent =
       tier: EnemyTier;
       /** Defeated enemy's ID, recorded in the Cabinet Bestiary. */
       enemyId?: string;
+      /** 1-indexed act of the defeated enemy, so Endless progress updates bestAct immediately. */
+      act?: number;
       /** Cards in the play that finished the fight. */
       lethalCards: number;
       /** Every card in that play was of the enemy's resistance. */
@@ -493,9 +495,12 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       unlocked.push({ kind: 'deck', id, name: DECK_BY_ID[id].name });
     }
   }
-  if (event.type === 'fight-won' && event.enemyId && ALL_ENEMY_IDS.includes(event.enemyId)) {
-    if (!next.enemies.includes(event.enemyId)) {
+  if (event.type === 'fight-won') {
+    if (event.enemyId && ALL_ENEMY_IDS.includes(event.enemyId) && !next.enemies.includes(event.enemyId)) {
       next.enemies.push(event.enemyId);
+    }
+    if (event.act) {
+      next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act);
     }
   }
   if (event.type === 'play' && event.damage && event.deck) {
