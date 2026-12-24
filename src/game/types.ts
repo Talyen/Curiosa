@@ -111,6 +111,12 @@ export interface ScoringContext {
   heldTalismans: number;
   /** The hand kind played on the previous play of this fight, if any. */
   previousHand?: HandKind;
+  /** Every kind of hand already played this fight. */
+  fightHands: HandKind[];
+  /** A card kept in hand outranks every card in the play. */
+  keptHigher: boolean;
+  /** The one element of the last discard, if nothing has been played since. */
+  lingering?: ElementType;
 }
 
 export interface RelicEffectResult {

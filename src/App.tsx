@@ -20,7 +20,7 @@ import { RunSetup } from './components/RunSetup';
 import { ShopPanel } from './components/ShopPanel';
 import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
-import { ELEMENT_LIST } from './game/data';
+import { ELEMENT_LIST, ELEMENTS } from './game/data';
 import { DECK_BY_ID } from './game/decks';
 import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITIONS, parseProfile, type Profile, toggleGoal, type Unlock } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
@@ -641,6 +641,13 @@ export function App() {
     sfx.cardDeal();
     haptic.press();
     if (settled.gold > run.gold) sfx.coin();
+    // The Censer shows which element it caught, since it says nothing more until a card of it is chosen.
+    if (settled.lingering && run.relics.some((r) => r.id === 'lingering-censer')) {
+      const caught = { relicId: 'lingering-censer', badge: ELEMENTS[settled.lingering].name, kind: 'mult' as const, key: performance.now() };
+      sfx.curioFlare(0);
+      setRelicFlare(caught);
+      after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
+    }
     setDiscardingIds(selectedIds);
     setSelectedIds([]);
     after(370, () => {

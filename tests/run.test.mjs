@@ -460,3 +460,50 @@ test('a seed deals the same Lodestone Deck every time, and a replay keeps its tr
   assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].traits, false);
   assert.ok(applyEvent(ready, { ...won, traits: true }).profile.mechanics.includes('omens'));
 });
+
+test('Curios that ask for a different hand read the fight so far', () => {
+  const cards = (list) => list.map(([rank, element], i) => ({ id: `c${i}`, uid: `u${i}`, rank, element }));
+  const curio = (id) => RELIC_POOL.filter((r) => r.id === id);
+  const lit = (run, ids) => scoreCards(run, run.hand.filter((c) => ids.includes(c.id))).relicTriggers.map((t) => t.badge);
+  const hand = cards([[9, 'fire'], [9, 'frost'], [14, 'fire'], [4, 'fire'], [6, 'nature'], [7, 'nature'], [2, 'arcane'], [3, 'frost']]);
+  const fight = (id) => ({ ...begin(), enemyHp: 9999, hand, relics: curio(id) });
+
+  let run = fight('harlequin-mask');
+  assert.deepEqual(lit(run, ['c0']), [], 'the first play has nothing to differ from');
+  run = { ...playCards(run, ['c0', 'c1'], seeded()).run, hand };
+  assert.deepEqual(run.fightHands, ['pair']);
+  assert.deepEqual(lit(run, ['c0', 'c1']), []);
+  assert.deepEqual(lit(run, ['c2']), ['×2']);
+  const { fightHands: _, ...older } = run;
+  assert.deepEqual(lit(older, ['c0', 'c1']), [], 'a fight saved before this still knows its last hand');
+  assert.deepEqual(startFight(run, 1, seeded()).fightHands, []);
+
+  run = fight('gamblers-sleeve');
+  assert.deepEqual(lit(run, ['c0', 'c1']), ['+24']);
+  assert.deepEqual(lit(run, ['c2']), []);
+  const stone = { ...run, hand: hand.map((c) => (c.id === 'c2' ? { ...c, treatment: 'fossil' } : c)) };
+  assert.deepEqual(lit(stone, ['c0', 'c1']), [], 'a Fossil has no rank to keep');
+
+  run = fight('lingering-censer');
+  assert.deepEqual(lit(run, ['c2']), []);
+  const after = (ids) => ({ ...discardCards(run, ids, seeded()).run, hand });
+  assert.equal(after(['c4', 'c0']).lingering, undefined);
+  assert.equal(after(['c4', 'c5']).lingering, 'nature');
+  const smoke = after(['c3']);
+  assert.deepEqual(lit(smoke, ['c2']), ['+4']);
+  assert.deepEqual(lit(smoke, ['c4']), []);
+  assert.equal(playCards(smoke, ['c4'], seeded()).run.lingering, undefined, 'one play clears the air');
+  const chimera = { ...run, hand: hand.map((c) => (c.id === 'c3' ? { ...c, treatment: 'chimera' } : c)) };
+  assert.equal(discardCards(chimera, ['c3'], seeded()).run.lingering, undefined);
+});
+
+test('the three late Curios are earned by the plays they reward', () => {
+  const ids = (event) => applyEvent(newProfile(), event).unlocked.map((u) => u.id);
+  const play = { type: 'play', kind: 'flush', elementCount: 1, straightsThisRun: 0 };
+  assert.ok(ids({ ...play, handsThisFight: 3 }).includes('harlequin-mask'));
+  assert.ok(!ids({ ...play, handsThisFight: 2 }).includes('harlequin-mask'));
+  const won = { type: 'fight-won', tier: 'normal', lethalCards: 2, playsLeft: 1, discardsLeft: 1, allWeakness: false };
+  assert.ok(ids({ ...won, heldAces: 2 }).includes('gamblers-sleeve'));
+  assert.ok(ids({ type: 'discard', count: 4, oneElement: true }).includes('lingering-censer'));
+  assert.ok(!ids({ type: 'discard', count: 4, oneElement: false }).includes('lingering-censer'));
+});

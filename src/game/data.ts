@@ -477,6 +477,46 @@ export const RELIC_POOL: Relic[] = [
       return { triggered: true, addPower: ctx.heldTalismans * 15, addMult: mult, badge: `+${mult}` };
     },
   },
+  {
+    id: 'harlequin-mask',
+    name: 'Harlequin Mask',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'mask',
+    accent: '#c792d9',
+    shortTag: 'New hand ×2',
+    description: '{r:×2 Mult} after your first Play, on a hand you have not played yet this fight.',
+    evaluate: (ctx) => {
+      if (!ctx.fightHands.length || ctx.fightHands.includes(ctx.patternKey)) return { triggered: false };
+      return { triggered: true, xMult: 2, badge: '×2' };
+    },
+  },
+  {
+    id: 'gamblers-sleeve',
+    name: "Gambler's Sleeve",
+    rarity: 'common',
+    cost: 4,
+    icon: 'spade',
+    accent: '#b9c4d6',
+    shortTag: 'Keep high +24',
+    description: '{b:+24 Dmg} when you keep a card higher than any you play.',
+    evaluate: (ctx) => (ctx.keptHigher ? { triggered: true, addPower: 24, badge: '+24' } : { triggered: false }),
+  },
+  {
+    id: 'lingering-censer',
+    name: 'Lingering Censer',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'censer',
+    accent: '#8fb8a8',
+    shortTag: 'Discard, then +4',
+    description: 'Discard cards of only one element, and each scoring card of it adds {r:+4 Mult} to your next Play.',
+    evaluate: (ctx) => {
+      const count = ctx.lingering ? countElement(ctx, ctx.lingering) : 0;
+      if (count === 0) return { triggered: false };
+      return { triggered: true, addMult: count * 4, badge: `+${count * 4}` };
+    },
+  },
 ];
 
 /** With `bitterResistance` (the fifth Omen) a resisted card subtracts twice as much. */

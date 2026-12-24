@@ -84,6 +84,10 @@ export interface RunState {
   discarded: number;
   /** The hand kind played on the previous play of this fight, if any. */
   lastFightHand?: HandKind;
+  /** Every kind of hand played this fight. Older saves have none. */
+  fightHands?: HandKind[];
+  /** The one element of the last discard, until the next play. */
+  lingering?: ElementType;
 
   /* The shop */
   shopRelics: (Relic | null)[];
@@ -210,6 +214,8 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     fightWeakness: true,
     discarded: 0,
     lastFightHand: undefined,
+    fightHands: [],
+    lingering: undefined,
   });
 }
 
@@ -254,6 +260,13 @@ function reviseCards(run: RunState, template: CardSpec[], changes: DeckChange[],
   };
 }
 
+/** Kinds of hand played this fight. A fight saved before these were kept knows only its last. */
+const handsPlayed = (run: RunState) => run.fightHands ?? (run.lastFightHand ? [run.lastFightHand] : []);
+/** The element these cards share, if every one of them has it. */
+const sharedElement = (cards: CardSpec[]): ElementType | undefined => {
+  const { elements } = elementsOf(cards);
+  return elements.length === cards.length && new Set(elements).size === 1 ? elements[0] : undefined;
+};
 const pick = (run: RunState, ids: string[]) => run.hand.filter((c) => ids.includes(c.id));
 const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;
 const holdings = (run: RunState): ProgressEvent => ({
@@ -284,6 +297,8 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     trophies: defeated(run, 'elite') + defeated(run, 'boss'),
     changedCards: changedCards(run),
     previousHand: run.lastFightHand,
+    fightHands: handsPlayed(run),
+    lingering: run.lingering,
   });
 }
 
@@ -351,6 +366,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     },
     fightWeakness: run.fightWeakness && score.hitWeakness,
     lastFightHand: score.patternKey,
+    fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
+    lingering: undefined,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
   if (isLethal && isFinal) {
@@ -370,6 +387,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     straightsThisRun: next.runStats.straights,
     cardsPlayed: cards.length,
     streak: next.runStats.streak,
+    handsThisFight: next.fightHands?.length,
     gilded: scoring.filter((c) => c.treatment === 'gilded').length,
     shattered: score.cardSteps.some((s) => s.crystal === 'shatter'),
     fossils: scoring.filter((c) => c.treatment === 'fossil').length,
@@ -394,6 +412,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       lethalKind: score.patternKey,
       discarded: run.discarded,
       heldFaces: next.hand.filter((c) => c.rank >= 11 && c.treatment !== 'fossil').length,
+      heldAces: next.hand.filter((c) => c.rank === 14 && c.treatment !== 'fossil').length,
     });
     if (isFinal) {
       events.push({
@@ -435,9 +454,12 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
     discardsLeft: run.discardsLeft - 1,
     discarded: run.discarded + cards.length,
+    lingering: sharedElement(cards),
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
   }, random));
-  const events: ProgressEvent[] = [{ type: 'discard', count: cards.length, discardedThisFight: next.discarded }];
+  const events: ProgressEvent[] = [{
+    type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
+  }];
   if (next.gold !== run.gold) events.push(holdings(next));
   return { run: next, events };
 }

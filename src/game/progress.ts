@@ -66,6 +66,8 @@ export type ProgressEvent =
       cardsPlayed?: number;
       /** Plays in a row of this kind of hand, this one included. */
       streak?: number;
+      /** Different kinds of hand played this fight, this one included. */
+      handsThisFight?: number;
       /** Gilded cards that scored. */
       gilded?: number;
       /** A Crystal shattered. */
@@ -80,7 +82,7 @@ export type ProgressEvent =
       damage?: number;
       deck?: DeckId;
     }
-  | { type: 'discard'; count: number; discardedThisFight?: number }
+  | { type: 'discard'; count: number; discardedThisFight?: number; /** Every card shared one element. */ oneElement?: boolean }
   | {
       type: 'fight-won';
       tier: EnemyTier;
@@ -104,6 +106,8 @@ export type ProgressEvent =
       discarded?: number;
       /** Face cards still in hand. */
       heldFaces?: number;
+      /** Aces still in hand. */
+      heldAces?: number;
     }
   | {
       type: 'holdings';
@@ -245,6 +249,21 @@ export const CURIO_CONDITIONS: Condition[] = [
     id: 'velvet-cord',
     condition: 'Trigger a Talisman held in hand.',
     test: (e) => e.type === 'play' && (e.heldTalismans ?? 0) >= 1,
+  },
+  {
+    id: 'harlequin-mask',
+    condition: 'Play 3 different hands in one fight.',
+    test: (e) => e.type === 'play' && (e.handsThisFight ?? 0) >= 3,
+  },
+  {
+    id: 'gamblers-sleeve',
+    condition: 'Finish a fight with 2 Aces still in your hand.',
+    test: (e) => e.type === 'fight-won' && (e.heldAces ?? 0) >= 2,
+  },
+  {
+    id: 'lingering-censer',
+    condition: 'Discard 4 cards of one element at once.',
+    test: (e) => e.type === 'discard' && e.count >= 4 && Boolean(e.oneElement),
   },
 ];
 

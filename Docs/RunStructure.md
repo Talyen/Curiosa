@@ -86,7 +86,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 29 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 32 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -110,6 +110,9 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Amber Matrix | Score a Fossil card. |
   | Chimera Crest | Score a Chimera card. |
   | Velvet Cord | Trigger a Talisman held in hand. |
+  | Harlequin Mask | Play 3 different hands in one fight. |
+  | Gambler’s Sleeve | Finish a fight with 2 Aces still in your hand. |
+  | Lingering Censer | Discard 4 cards of one element at once. |
 
 - **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
 
@@ -174,6 +177,8 @@ Tuning on December 22, 2026 reordered the Omens and moved most of their weight o
 Bosses end the most runs, then the act I elite. In acts II and III, normals and elites rarely end one. Later that day, normals in those acts gained health, act III normals gained a trait, and rerolls began to restock Tomes, so fewer end in a single hit. The Vellum Deck still wins 40–46% with no Omen, the other decks 38–46% (300 runs per row), and Omen V gives 7–14%. [The playtest notes](PlaytestNotes.md) say why.
 
 Curio choices matter more than anything else in a run. The careful bot wins about 78% with no Omen, 72% at Omen II and 51% at Omen V, against 40% and 6–10% at none and V for the plain one. It almost never loses after act I. Raising act III health is the wrong answer: at 9 and 10 times instead of 7.5, even with an easier act I boss, the plain bot fell from 37% to 32% and 27% while the careful one stayed at 75–79%. Look at how multipliers stack instead, and leave difficulty for skilled players to the Omens.
+
+On December 24, 2026 three Curios joined that change which hand is right: Harlequin Mask, Gambler’s Sleeve and Lingering Censer. The Vellum Deck’s win rate with no Omen didn’t move (1,000 runs each: 41% before, 42% after), and the careful bot stayed at 75%. Given one Curio at the start, the plain bot wins 49% with the Sleeve and 40% with the Mask, against 79% with Twin Fang and 35% with Mimic’s Tooth. It never plans a discard, so it passes over the Censer and can’t judge it. Watch people for that one.
 
 Reports from before `run.ts` can’t be compared with these. The old bot kept its own copy of the rules, which had drifted: rerolls could offer the Curios just shown, and first runs never got Tomes.
 

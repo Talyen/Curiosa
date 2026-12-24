@@ -5,6 +5,7 @@ import type {
   ArcanaCard,
   CardRank,
   CardStep,
+  ElementType,
   Enemy,
   HandKind,
   Relic,
@@ -219,6 +220,10 @@ function detectHand(cards: ArcanaCard[]): {
   return { kind: 'high_card', scoringCards: [highest] };
 }
 
+/** Fossils have no rank, so they never count as high. */
+const highestRank = (cards: ArcanaCard[]) =>
+  Math.max(0, ...cards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank));
+
 export function evaluatePokerScore(params: {
   selectedCards: ArcanaCard[];
   /** Cards staying in hand, for Talismans. */
@@ -238,6 +243,8 @@ export function evaluatePokerScore(params: {
   trophies?: number;
   changedCards?: number;
   previousHand?: HandKind;
+  fightHands?: HandKind[];
+  lingering?: ElementType;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -316,6 +323,9 @@ export function evaluatePokerScore(params: {
     scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
     heldTalismans: heldSteps.length,
     previousHand: params.previousHand,
+    fightHands: params.fightHands ?? [],
+    keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),
+    lingering: params.lingering,
   };
 
   let totalPower = basePower + cardPower;

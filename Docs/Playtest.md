@@ -21,6 +21,7 @@ For watching three to five people play Curiosa for the first time. Allow 30 to 4
 | Poker hands | Do they find the book at the top right? | They don’t know what beats a Pair and never look |
 | First shop | Do they read a Curio before buying it? Does the next fight change how they play? | They buy the art and forget the effect |
 | Apothecary, after the first elite | Do they use the reagent they bought? | It sits in the corner all run |
+| Harlequin Mask, Gambler’s Sleeve or Lingering Censer, if one turns up | Do they change which cards they play or discard because of it? | They buy it and play as before, or can’t say why it didn’t light |
 | Losing | Do they know why? Do they press New Run without being asked? | They blame the game, or stop |
 
 Keep doubt apart from confusion. “I didn’t know I could discard” is ours to fix. “I wasn’t sure I should” is the game working.

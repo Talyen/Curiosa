@@ -132,6 +132,8 @@ const NEEDS = {
   'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
   'chimera-crest': (deck) => deck.some((c) => c.treatment === 'chimera'),
   'velvet-cord': (deck) => deck.some((c) => c.treatment === 'talisman'),
+  // It rewards planning a discard, which this bot never does.
+  'lingering-censer': () => false,
 };
 
 /** Eight-card hands from the player's own deck, to judge a Curio on. */

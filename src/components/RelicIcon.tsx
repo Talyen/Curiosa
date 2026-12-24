@@ -1,4 +1,5 @@
 import {
+  Amphora,
   Bone,
   Pin,
   Scale,
@@ -18,9 +19,11 @@ import {
   Leaf,
   Shield,
   Snowflake,
+  Spade,
   Sparkles,
   Swords,
   Trophy,
+  VenetianMask,
   Wand2,
   CircleDot,
 } from 'lucide-react';
@@ -75,6 +78,12 @@ export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) 
       return <Pin size={size} />;
     case 'scale':
       return <Scale size={size} />;
+    case 'mask':
+      return <VenetianMask size={size} />;
+    case 'spade':
+      return <Spade size={size} />;
+    case 'censer':
+      return <Amphora size={size} />;
     default:
       return <Sparkles size={size} />;
   }
