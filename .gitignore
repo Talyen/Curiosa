@@ -5,3 +5,4 @@ dist/
 .env*
 # Playtest screenshots and source snapshots, kept on disk only
 review/
+.playwright-mcp/

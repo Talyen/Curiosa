@@ -363,17 +363,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 /* Bestiary plates: dark portrait frames for defeated opponents. */
 .cabinet-grid.is-bestiary { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) }
 .is-bestiary .cabinet-curio-art { padding: 0; overflow: hidden; background: var(--hud-inset); box-shadow: var(--shop-shadow) }
-.is-bestiary .cabinet-curio-art.is-silhouette {
-  box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.16);
-}
-.is-bestiary .cabinet-curio-art.is-silhouette::after {
-  content: '';
-  position: absolute;
-  inset: 7%;
-  border-radius: var(--radius-sm);
-  border: 1px dashed rgb(var(--parchment-rgb) / 0.16);
-  pointer-events: none;
-}
 .is-bestiary .cabinet-curio-art .card-illustration { width: 100%; height: 100%; object-fit: cover; object-position: top center }
 .cabinet-tier-pill {
   font-family: var(--font-body);
@@ -431,7 +420,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   cursor: pointer;
 }
 .setup-seed-toggle:hover { color: var(--text-light) }
-.setup-seed-toggle.is-cleared { color: var(--gold) }
 
 .setup-seed-bar {
   display: inline-flex;

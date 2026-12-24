@@ -33,7 +33,7 @@ npm run balance
 
 The balance report plays a few hundred runs per deck and Omen with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
 
-To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without saving.
+To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without reading or overwriting your saved profile or run.
 
 To review card treatments and reagent effects, open http://localhost:5173/?specimens during development. It shows each one at rest and on a loop, with a quarter-speed switch.
 

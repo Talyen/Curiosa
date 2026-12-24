@@ -164,7 +164,7 @@ A finished run ends on its summary, which leads to a new run or the menu. To giv
 
 ## Testing the late game
 
-In development, open `http://localhost:5173/?unlock-all` to play with every deck, Curio, mechanic and Omen unlocked. That visit never saves the profile, so your real progress is untouched.
+In development, open `http://localhost:5173/?unlock-all` to play with every deck, Curio, mechanic and Omen unlocked. That visit never saves the profile or run, so your real progress and saved run are untouched.
 
 ## Balance
 
