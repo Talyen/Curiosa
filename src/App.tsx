@@ -663,7 +663,8 @@ export function App() {
     sfx.jar(true);
     haptic.tap();
     const reagent = REAGENTS[run.satchel[slot]];
-    const usable = selectedCards.filter((c) => canApply(reagent, c, run.deck)).map((c) => c.id);
+    // Kept in the order they were chosen, since an Alembic overwrites the first.
+    const usable = selectedIds.filter((id) => selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck)));
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
     setApplying(slot);
   };
