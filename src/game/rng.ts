@@ -42,14 +42,18 @@ function nextRandom(state: number): [number, number] {
 import type { DeckId, ElementType } from './types.ts';
 
 const DAILY_DECKS: DeckId[] = ['vellum', 'lodestone', 'reliquary', 'marginalia', 'nacre', 'iron', 'porcelain'];
-const DAILY_ELEMENTS: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
+const ELEMENTS: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
+
+/** The Lodestone Deck's element belongs to the seed, so a replayed or shared seed deals the same deck. */
+export function seedAttunement(seed: string): ElementType {
+  return ELEMENTS[Math.floor(createRng(seedToState(`${normalizeSeed(seed)}-LODESTONE`)).next() * ELEMENTS.length)];
+}
 
 export interface DailyDeal {
   dateKey: string;
   seed: string;
   deck: DeckId;
   omen: number;
-  attunement: ElementType;
 }
 
 /** Deterministic daily run derived from the local calendar date (YYYY-MM-DD). */
@@ -62,8 +66,7 @@ export function dailyDeal(date = new Date()): DailyDeal {
   const rng = createRng(seedToState(seed));
   const deck = DAILY_DECKS[Math.floor(rng.next() * DAILY_DECKS.length)];
   const omen = Math.floor(rng.next() * 3); // Omen 0, I, or II
-  const attunement = DAILY_ELEMENTS[Math.floor(rng.next() * DAILY_ELEMENTS.length)];
-  return { dateKey, seed, deck, omen, attunement };
+  return { dateKey, seed, deck, omen };
 }
 
 /** Creates a stateful PRNG whose current uint32 state can be saved and resumed. */

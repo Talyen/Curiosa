@@ -4,7 +4,7 @@ import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
-import { dailyDeal } from '../src/game/rng.ts';
+import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
   applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop, orderMatters,
@@ -290,7 +290,6 @@ test('dailyDeal is deterministic for a date and records daily clears', () => {
   let run = startRun({
     deck: a.deck,
     omen: a.omen,
-    attunement: a.attunement,
     seed: a.seed,
     dailyDate: a.dateKey,
     curios: STARTING_CURIOS,
@@ -438,4 +437,26 @@ test('parseProfile sanitizes malformed omen, deckWins, bestHand, and history fie
   assert.equal(dirty.stats.bestHand, undefined);
   assert.equal(dirty.stats.history.length, 1);
   assert.equal(dirty.stats.history[0].omen, 1);
+});
+
+test('a seed deals the same Lodestone Deck every time, and a replay keeps its traits', () => {
+  const options = { deck: 'lodestone', omen: 0, curios: STARTING_CURIOS, traits: true };
+  const a = startRun({ ...options, seed: 'ABCD-EFGH' });
+  const b = startRun({ ...options, seed: ' abcd-efgh ' });
+  assert.deepEqual(b.template, a.template);
+  assert.deepEqual(b.encounters, a.encounters);
+  assert.deepEqual(b.hand, a.hand);
+  const element = seedAttunement('abcd-efgh');
+  assert.equal(a.template.filter((c) => c.element === element).length, 18, 'the element shown before the run is the one dealt');
+  assert.equal(new Set(Array.from({ length: 60 }, (_, i) => seedAttunement(`SEED-${i}`))).size, 4);
+
+  const plain = startRun({ ...options, traits: false });
+  const last = { ...plain, encounterIndex: plain.encounters.length - 1, enemyHp: 1 };
+  const won = playCards(last, first(last, 1)).events.find((e) => e.type === 'run-won');
+  const ready = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits'], stats: { ...newProfile().stats, wins: 1 } };
+  const { profile } = applyEvent(ready, won);
+  assert.ok(!profile.mechanics.includes('omens'), 'Omens need a win against enemy traits');
+  assert.equal(profile.stats.history[0].traits, false);
+  assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].traits, false);
+  assert.ok(applyEvent(ready, { ...won, traits: true }).profile.mechanics.includes('omens'));
 });

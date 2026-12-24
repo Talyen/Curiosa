@@ -7,7 +7,7 @@ import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
   reviseFight, type Specimen, stockApothecary, stockSpecimen,
 } from './reagents.ts';
-import { createRng, generateSeed, normalizeSeed, seedToState } from './rng.ts';
+import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, ROMAN, runRules } from './rules.ts';
 import { damageDealt, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
@@ -141,6 +141,7 @@ export function startRun(
     omen: number;
     curios: string[];
     traits: boolean;
+    /** Lodestone's element. It comes from the seed unless given. */
     attunement?: ElementType;
     seed?: string;
     dailyDate?: string;
@@ -163,7 +164,7 @@ export function startRun(
     ...(rng ? { rngState: rng.state } : {}),
     ...(dailyDate ? { dailyDate } : {}),
     traits,
-    template: createDeckTemplate(deck, random, attunement),
+    template: createDeckTemplate(deck, random, attunement ?? (seed ? seedAttunement(seed) : undefined)),
     encounters: createEncounters(random, { traits, omen }),
     encounterIndex: 0,
     gold: runRules(deck, omen).startingGold,
@@ -401,6 +402,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
         omen: run.omen,
         act: enemy.act + 1,
         bestDamage,
+        traits: run.traits,
         seed: run.seed,
         ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
       });
@@ -413,6 +415,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       act: enemy.act + 1,
       bestDamage,
       endless: run.endless,
+      traits: run.traits,
       seed: run.seed,
       ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
     });

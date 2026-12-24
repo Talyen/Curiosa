@@ -4,7 +4,7 @@ import { hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
 import { dailyDeal } from '../game/rng';
 import { actName, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
-import type { CardSpec, DeckId, ElementType } from '../game/types';
+import type { CardSpec, DeckId } from '../game/types';
 import { CardFace } from './CardFace';
 import { MenuConfirm, MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
@@ -16,7 +16,7 @@ interface MainMenuProps {
   hasNewUnlocks: boolean;
   onContinueRun: () => void;
   onOpenNewRun: () => void;
-  onStartDaily: (deck: DeckId, omen: number, attunement: ElementType, seed: string, dailyDate: string) => void;
+  onStartDaily: (deck: DeckId, omen: number, seed: string, dailyDate: string) => void;
   onOpenCabinet: () => void;
   onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
@@ -51,7 +51,7 @@ export function MainMenu({
 
   const startDaily = () => {
     setConfirming(null);
-    onStartDaily(today.deck, today.omen, today.attunement, today.seed, today.dateKey);
+    onStartDaily(today.deck, today.omen, today.seed, today.dateKey);
   };
 
   return (
@@ -71,7 +71,7 @@ export function MainMenu({
             <MenuItem
               lead
               onSelect={onContinueRun}
-              note={`${actName(resumable.encounters[resumable.encounterIndex].act)}, ${
+              note={resumable.phase === 'victory' ? 'Victory' : `${actName(resumable.encounters[resumable.encounterIndex].act)}, ${
                 resumable.phase === 'shop' ? 'Curio Shop' : `battle ${resumable.encounterIndex + 1}`
               }`}
             >

@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { DECK_BY_ID, DECKS, randomElement } from '../game/decks';
-import { normalizeSeed } from '../game/rng';
+import { DECK_BY_ID, DECKS } from '../game/decks';
+import { generateSeed, normalizeSeed, seedAttunement } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import type { Profile, Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
-import { DeckId, ElementType } from '../game/types';
+import type { DeckId } from '../game/types';
 import './menu.css';
 
 interface RunSetupProps {
@@ -19,7 +19,7 @@ interface RunSetupProps {
   initialOmen: number;
   hasActiveRun: boolean;
   onBack: () => void;
-  onBegin: (deck: DeckId, omen: number, attunement: ElementType, seed?: string, dailyDate?: string) => void;
+  onBegin: (deck: DeckId, omen: number, seed: string) => void;
 }
 
 /** Before a run: choose a deck and, once unlocked, an Omen. */
@@ -37,8 +37,10 @@ export function RunSetup({
   const [seedOpen, setSeedOpen] = useState(false);
   const [seedInput, setSeedInput] = useState('');
   const [confirmReplace, setConfirmReplace] = useState(false);
-  // Lodestone's element is drawn once per visit to the table, so the player sees it before committing.
-  const [attunement] = useState(() => randomElement());
+  // The seed is drawn once per visit to the table, so the player sees Lodestone's element before committing.
+  const [drawnSeed] = useState(() => generateSeed());
+  const seed = normalizeSeed(seedInput) || drawnSeed;
+  const attunement = seedAttunement(seed);
   const attuned = ELEMENTS[attunement];
   const chosen = DECK_BY_ID[deck];
   const showOmens = profile.mechanics.includes('omens') && profile.omen > 0;
@@ -74,7 +76,7 @@ export function RunSetup({
       return;
     }
     setConfirmReplace(false);
-    onBegin(deck, omen, attunement, normalizeSeed(seedInput) || undefined);
+    onBegin(deck, omen, seed);
   };
 
   return (

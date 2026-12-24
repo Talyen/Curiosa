@@ -12,6 +12,7 @@ import {
   omenCondition,
   REAGENT_CONDITIONS,
   Profile,
+  type RunRecord,
   type Unlock,
 } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
@@ -21,6 +22,7 @@ import { PINS, TREATMENTS } from '../game/treatments';
 import type { DeckId } from '../game/types';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
+import { MenuConfirm } from './MenuList';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
@@ -39,7 +41,9 @@ interface CabinetDialogProps {
   fresh: Unlock[];
   /** Chooses a Curio to try for, or puts it back. */
   onToggleGoal: (id: string) => void;
-  onReplayRun?: (deck: DeckId, omen: number, seed: string, dailyDate?: string) => void;
+  /** A run is in progress, which a replay would replace. */
+  hasSavedRun: boolean;
+  onReplayRun: (deck: DeckId, omen: number, seed: string, dailyDate?: string, traits?: boolean) => void;
 }
 
 const BESTIARY_LIST = [
@@ -69,12 +73,19 @@ const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
 const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
 
 /** Progress between runs: tabbed compendium of stats, decks, Curios, reagents, Bestiary and Omens. */
-export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, hasSavedRun, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [chosenTab, setTab] = useState<CabinetTab>('curios');
 
-  const dialogProps = useModalDialog(dialogRef, open, onClose);
+  /** The past run whose replay would replace the one in progress, until the player says so. */
+  const [replacing, setReplacing] = useState<number | null>(null);
+
+  const dialogProps = useModalDialog(dialogRef, open, onClose, () => setReplacing(null));
+  const replay = (entry: RunRecord) => {
+    onClose();
+    onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate, entry.traits);
+  };
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
@@ -181,7 +192,16 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
               </dl>
               {(profile.stats.history?.length ?? 0) > 0 && (
                 <ul className="cabinet-history">
-                  {profile.stats.history!.slice(0, 12).map((entry, idx) => (
+                  {profile.stats.history!.slice(0, 12).map((entry, idx) => replacing === idx ? (
+                    <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
+                      <MenuConfirm
+                        question="Replace your saved run?"
+                        confirm="Replay"
+                        onConfirm={() => replay(entry)}
+                        onCancel={() => setReplacing(null)}
+                      />
+                    </li>
+                  ) : (
                     <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
                       <span className={`cabinet-history-result ${entry.won ? 'is-win' : 'is-loss'}`}>
                         {entry.won ? (entry.act > 3 ? actName(entry.act - 1) : 'Won') : actName(Math.max(0, entry.act - 1))}
@@ -191,14 +211,14 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, onR
                       {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
                       <span className="cabinet-history-meta">
                         {entry.bestDamage > 0 ? `Best ${entry.bestDamage}` : ''}
-                        {entry.seed && onReplayRun && (
+                        {entry.seed && (
                           <button
                             type="button"
                             className="cabinet-history-replay"
                             onClick={() => {
                               sfx.uiClick();
-                              onClose();
-                              onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate);
+                              if (hasSavedRun) setReplacing(idx);
+                              else replay(entry);
                             }}
                             aria-label={`Replay this ${DECK_BY_ID[entry.deck].name} run`}
                             title="Replay this run"

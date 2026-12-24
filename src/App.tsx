@@ -225,7 +225,8 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleBegin = (deck: DeckId, omen: number, attunement?: ElementType, seed?: string, dailyDate?: string) => {
+  /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
+  const handleBegin = (deck: DeckId, omen: number, seed?: string, dailyDate?: string, traits?: boolean) => {
     if (leavingRef.current) return;
     const { stats, curios, mechanics } = profileRef.current;
     profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
@@ -236,11 +237,10 @@ export function App() {
       run: startRun({
         deck,
         omen,
-        attunement,
         seed,
         dailyDate,
         curios,
-        traits: dailyDate ? true : mechanics.includes('traits'),
+        traits: dailyDate ? true : traits ?? mechanics.includes('traits'),
       }),
       events: [],
     });
@@ -260,11 +260,7 @@ export function App() {
 
   const handleReplaySeed = () => {
     if (!run) return;
-    handleBegin(run.deck, run.omen, undefined, run.seed, run.dailyDate);
-  };
-
-  const handleReplayFromCabinet = (deck: DeckId, omen: number, seed: string, dailyDate?: string) => {
-    handleBegin(deck, omen, undefined, seed, dailyDate);
+    handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits);
   };
 
   const handleImportProfile = (next: Profile) => {
@@ -322,13 +318,13 @@ export function App() {
     clearTimers();
     closeRunModals();
     const pending = pendingRunRef.current;
-      // The shop has already poured this bounty and introduced its shelf.
-      setBounty(null);
-      setNewShelf(null);
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
       if (pending) setRun(pending.phase === 'defeat' ? null : pending);
+      // The shop has already poured this bounty and introduced its shelf.
+      setBounty(null);
+      setNewShelf(null);
       setScreen('title');
     });
   };
@@ -883,7 +879,7 @@ export function App() {
             fresh={newUnlocks}
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
-            hasActiveRun={Boolean(run && (run.phase === 'playing' || run.phase === 'shop'))}
+            hasActiveRun={Boolean(run && run.phase !== 'defeat')}
             onBack={() => leave(() => setScreen('title'))}
             onBegin={(...choice) => {
               // The rack has shown its new decks.
@@ -1071,11 +1067,11 @@ export function App() {
       />
 
       <DeckSheet
-        drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
         open={deckOpen}
         onClose={() => setDeckOpen(false)}
         deck={run?.template ?? []}
         drawPile={phase === 'shop' ? undefined : run?.drawPile}
+        drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
         deckId={run?.deck}
         hasKiln={run?.relics.some((r) => r.id === 'glaziers-kiln') ?? false}
       />
@@ -1097,7 +1093,8 @@ export function App() {
         profile={profile}
         fresh={newUnlocks}
         onToggleGoal={handleToggleGoal}
-        onReplayRun={handleReplayFromCabinet}
+        hasSavedRun={Boolean(run)}
+        onReplayRun={handleBegin}
       />
     </div>
   );

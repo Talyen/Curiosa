@@ -23,6 +23,8 @@ export interface RunRecord {
   /** 1-indexed act reached (3 for a standard win, 4+ for Endless). */
   act: number;
   bestDamage: number;
+  /** Whether opponents had traits, so a replay deals the same fights. */
+  traits?: boolean;
   seed?: string;
   dailyDate?: string;
 }
@@ -112,8 +114,8 @@ export type ProgressEvent =
       changed?: number;
       pinned?: number;
     }
-  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; seed?: string; dailyDate?: string }
-  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; seed?: string; dailyDate?: string };
+  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string }
+  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
@@ -342,7 +344,7 @@ export const MECHANIC_CONDITIONS: MechanicCondition[] = [
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
   { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Stronger opponents bend a rule of the fight.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
-  { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Choose a harder run before you begin.', test: (e, before) => e.type === 'run-won' && before.mechanics.includes('traits') },
+  { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Choose a harder run before you begin.', test: (e, before) => e.type === 'run-won' && e.traits !== false && before.mechanics.includes('traits') },
 ];
 
 /** A run has been played to its end, won or lost. Older profiles kept fewer records, so any of them counts. */
@@ -506,6 +508,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
         won: true,
         act: event.act ?? 3,
         bestDamage: event.bestDamage ?? 0,
+        ...(event.traits === undefined ? {} : { traits: event.traits }),
         ...(event.seed ? { seed: event.seed } : {}),
         ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
       },
@@ -538,6 +541,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
           won: false,
           act: event.act,
           bestDamage: event.bestDamage,
+          ...(event.traits === undefined ? {} : { traits: event.traits }),
           ...(event.seed ? { seed: event.seed } : {}),
           ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
         },
@@ -630,6 +634,7 @@ export function parseProfile(raw: unknown): Profile {
                 won: r.won,
                 act: Math.max(1, Math.floor(r.act)),
                 bestDamage: Math.max(0, r.bestDamage),
+                ...(typeof r.traits === 'boolean' ? { traits: r.traits } : {}),
                 ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
                 ...(typeof r.dailyDate === 'string' ? { dailyDate: r.dailyDate } : {}),
               })),
