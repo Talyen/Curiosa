@@ -90,7 +90,8 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
   const onPointerMove = (e: ReactPointerEvent) => {
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return;
-    if (locked) {
+    // A press let go beyond the shelf never reported back, so nothing is being held.
+    if (locked || !e.buttons) {
       drop(false);
       return;
     }
