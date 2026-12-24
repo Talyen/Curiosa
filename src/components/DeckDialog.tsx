@@ -20,6 +20,8 @@ interface DeckDialogProps {
   deck: CardSpec[];
   /** Cards still to draw in this fight. Left out between fights. */
   drawPile?: DeckCard[];
+  /** Cards drawn in this fight, which on the Nacre Deck have this fight's elements. */
+  drawn?: DeckCard[];
   deckId?: DeckId;
   hasKiln?: boolean;
 }
@@ -31,17 +33,18 @@ interface Row {
 }
 
 /** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
-export function DeckDialog({ open, onClose, deck, drawPile, deckId, hasKiln = false }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKiln = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
 
   const rows = useMemo(() => {
     if (!open) return [];
     const waiting = new Set(drawPile?.map((c) => c.uid));
+    const inPlay = new Map(drawn?.map((c) => [c.uid, c]));
     const cards = drawPile
       ? [
           ...drawPile.map((c) => ({ ...c, spent: false })),
-          ...deck.filter((c) => !waiting.has(c.uid)).map((c) => ({ ...c, spent: true })),
+          ...deck.filter((c) => !waiting.has(c.uid)).map((c) => ({ ...(inPlay.get(c.uid) ?? c), spent: true })),
         ]
       : deck.map((c) => ({ ...c, spent: false }));
     // Chimeras are every element and Fossils are none, so they share a row of their own.
@@ -53,7 +56,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, deckId, hasKiln = fa
       { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(cards.filter(mixed), 'rank') },
     ];
     return all.filter((row) => row.cards.length > 0);
-  }, [open, deck, drawPile, deckId]);
+  }, [open, deck, drawPile, drawn]);
 
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>

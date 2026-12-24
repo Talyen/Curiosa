@@ -998,9 +998,9 @@ export function App() {
           setGuideOpen(false);
         }}
         initialTab={guideTab}
-        pokerLevels={run?.pokerLevels ?? {}}
+        pokerLevels={(inRun && run?.pokerLevels) || {}}
         multScale={inRun && rules ? rules.multScale : 1}
-        bitterResistance={fight?.bitterResistance ?? false}
+        bitterResistance={(inRun && fight?.bitterResistance) || false}
       />
 
       {run && enemy && (
@@ -1071,6 +1071,7 @@ export function App() {
       />
 
       <DeckSheet
+        drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
         open={deckOpen}
         onClose={() => setDeckOpen(false)}
         deck={run?.template ?? []}
