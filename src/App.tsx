@@ -322,6 +322,9 @@ export function App() {
     clearTimers();
     closeRunModals();
     const pending = pendingRunRef.current;
+      // The shop has already poured this bounty and introduced its shelf.
+      setBounty(null);
+      setNewShelf(null);
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
