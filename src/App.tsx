@@ -988,7 +988,7 @@ export function App() {
             enemy={enemy}
             enemyHp={enemyHp}
             onToggleGoal={handleToggleGoal}
-            onMenu={handleAbandonRun}
+            onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
             onEndless={handleContinueEndless}
             onReplay={handleReplaySeed}
             onNewRun={startAfterEnd}
