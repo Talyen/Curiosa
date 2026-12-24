@@ -1,7 +1,7 @@
 const CACHE = 'curiosa-v2';
 const CORE = ['./', './index.html', './favicon.svg', './manifest.webmanifest'];
 
-/** Extract same-origin hashed JS/CSS bundle URLs from index.html so first-visit offline works immediately. */
+/** Extract hashed JS/CSS bundle URLs from index.html, under whatever base the build used, so first-visit offline works immediately. */
 async function precacheShell(cache) {
   await cache.addAll(CORE);
   try {
@@ -9,7 +9,7 @@ async function precacheShell(cache) {
     if (!res) return;
     const html = await res.text();
     const urls = new Set();
-    for (const match of html.matchAll(/(?:src|href)="(\.?\/assets\/[^"]+)"/g)) {
+    for (const match of html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)) {
       urls.add(new URL(match[1], self.location.href).href);
     }
     if (urls.size) await cache.addAll([...urls]);
