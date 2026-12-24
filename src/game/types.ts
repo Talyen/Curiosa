@@ -134,7 +134,6 @@ export interface Relic {
   cost: number;
   icon: string;
   accent: string;
-  shortTag: string;
   description: string;
   evaluate: (ctx: ScoringContext) => RelicEffectResult;
 }

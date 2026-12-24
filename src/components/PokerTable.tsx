@@ -57,8 +57,6 @@ interface PokerTableProps {
   discardingIds: string[];
   turnsLeft: number;
   discardsLeft: number;
-  playsTotal: number;
-  discardsTotal: number;
   enemy: Enemy;
   enemyBanner: ReactNode;
   relicFlare: RelicFlare | null;
@@ -836,7 +834,7 @@ export function PokerTable({
               <div className="dock-action">
                 <button
                   type="button"
-                  className={`arcade-btn is-play${turnsLeft === 1 ? ' is-final-play' : ''}`}
+                  className="arcade-btn is-play"
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
                   data-spent={turnsLeft === 0 || undefined}
                   disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0}

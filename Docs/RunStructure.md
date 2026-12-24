@@ -52,7 +52,7 @@ A trait lives on the enemy. It is visible on inspection and stated in plain word
 
 ## Decks
 
-A deck is the starting card set plus **one rule** that shapes the whole run. Each deck takes its name from the material of its painted back. A compass star ties the six designs together.
+A deck is the starting card set plus **one rule** that shapes the whole run. Each deck takes its name from the material of its painted back. A compass star ties the seven designs together.
 
 | Deck | Back | Rule | Unlocked by |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 
 ## Saved state
 
-- **Profile**, kept in local storage with a version number: unlocked Curios, reagents, decks and difficulty levels, progress toward each condition, and simple stats such as wins per deck.
+- **Profile**, kept in local storage with a version number: unlocked Curios, reagents, decks and difficulty levels, the chosen goal, simple stats such as wins per deck, and recent run history.
 - **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 

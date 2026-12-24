@@ -12,8 +12,7 @@
 .hud-hp-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--red-mult), #ff7b54);
-  transition: width calc(520ms * var(--game-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(90deg, var(--red-mult), var(--ember));
 }
 
 /* =========================================================
@@ -120,7 +119,7 @@
   aspect-ratio: 4 / 3;
   padding: 0;
   border-radius: var(--card-radius);
-  background: linear-gradient(165deg, #212e29 0%, #0d1613 100%);
+  background: linear-gradient(165deg, var(--hud-panel) 0%, var(--hud-inset) 100%);
   border: 2px solid rgb(var(--parchment-rgb) / 0.28);
   box-shadow:
     0 20px 44px rgba(0, 0, 0, 0.58),
@@ -218,7 +217,7 @@
 }
 
 .rarity-pill.rarity-uncommon {
-  color: #38bdf8;
+  color: var(--chip-text);
 }
 
 .rarity-pill.rarity-rare {

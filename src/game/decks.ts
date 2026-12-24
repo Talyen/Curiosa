@@ -6,8 +6,6 @@ import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Enemy } from 
 export interface DeckDef {
   id: DeckId;
   name: string;
-  /** The material and design of the painted card back. */
-  back: string;
   /** The deck's one rule, in plain words. */
   rule: string;
 }
@@ -16,43 +14,36 @@ export const DECKS: DeckDef[] = [
   {
     id: 'vellum',
     name: 'Vellum Deck',
-    back: 'Plain cream vellum with a thin ink border',
     rule: 'The standard 52 cards.',
   },
   {
     id: 'lodestone',
     name: 'Lodestone Deck',
-    back: 'Twin ravens circling a star veined with one element’s color',
     rule: '18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous.',
   },
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
-    back: 'Carved wood with a small glass window',
     rule: 'Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer.',
   },
   {
     id: 'marginalia',
     name: 'Marginalia Deck',
-    back: 'Pages of handwritten notes and diagrams',
     rule: 'Tomes cost $2 less, and every shop offers a third. Curios cost $1 more.',
   },
   {
     id: 'nacre',
     name: 'Nacre Deck',
-    back: 'Iridescent mother-of-pearl',
     rule: 'Every card’s element is redrawn at the start of each fight, unless Salts have fixed it.',
   },
   {
     id: 'iron',
     name: 'Iron Deck',
-    back: 'Riveted black iron',
     rule: '3 plays per fight instead of 4. Every hand starts with half again as much Mult.',
   },
   {
     id: 'porcelain',
     name: 'Porcelain Deck',
-    back: 'Glazed white porcelain with cobalt apothecary scrollwork',
     rule: 'Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more.',
   },
 ];
@@ -84,7 +75,7 @@ export function nextUid(template: CardSpec[]): string {
   return `c${used.length ? Math.max(...used) + 1 : 0}`;
 }
 
-export function randomElement(random = Math.random): ElementType {
+function randomElement(random = Math.random): ElementType {
   return ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
 }
 

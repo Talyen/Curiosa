@@ -926,8 +926,6 @@ export function App() {
             // A play or a discard is spent the moment it is committed, not once its cards have cleared.
             turnsLeft={run.turnsLeft - (casting ? 1 : 0)}
             discardsLeft={run.discardsLeft - (discardingIds.length ? 1 : 0)}
-            playsTotal={fight.plays}
-            discardsTotal={fight.discards}
             enemy={enemy}
             enemyBanner={
               <EnemyStage
