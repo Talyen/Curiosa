@@ -554,3 +554,19 @@ test('a Tome adds a level to what a hand starts from', () => {
   assert.ok(two.power > one.power && two.mult > one.mult);
   assert.equal(handAtLevel('pair', 1, 1.5).mult, Math.ceil(one.mult * 1.5));
 });
+
+test('Chimera shares an element with matching cards when discarding for Lingering Censer', () => {
+  const hand = [
+    { id: 'a', uid: 'ua', rank: 4, element: 'fire' },
+    { id: 'b', uid: 'ub', rank: 7, element: 'fire' },
+    { id: 'c', uid: 'uc', rank: 9, element: 'fire' },
+    { id: 'd', uid: 'ud', rank: 10, element: 'frost', treatment: 'chimera' },
+  ];
+  const run = { ...begin(), hand, discardsLeft: 2 };
+  const after = discardCards(run, ['a', 'b', 'c', 'd'], seeded(1));
+  assert.equal(after.run.lingering, 'fire');
+  assert.ok(after.events.some((e) => e.type === 'discard' && e.count === 4 && e.oneElement));
+
+  const chimerasOnly = { ...begin(), hand: [{ id: 'x', uid: 'ux', rank: 5, element: 'fire', treatment: 'chimera' }], discardsLeft: 2 };
+  assert.equal(discardCards(chimerasOnly, ['x'], seeded(1)).run.lingering, undefined);
+});

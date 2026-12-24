@@ -197,9 +197,7 @@ export function applyReagent(
   }
   for (const uid of Array.from(new Set(uids)).slice(0, reagent.targets)) {
     const card = next.find((c) => c.uid === uid);
-    // The Nacre Deck's base element isn't the one on the table, so Salts always take there.
-    const fixesNacre = deck === 'nacre' && e.kind === 'infuse' && card?.treatment !== 'fossil' && card?.treatment !== 'chimera';
-    if (!card || (!fixesNacre && !canApply(reagent, card))) continue;
+    if (!card || !canApply(reagent, card, deck)) continue;
     if (e.kind === 'burn') {
       if (next.length <= 1) continue;
       next = next.filter((c) => c.uid !== uid);
@@ -234,6 +232,7 @@ export function crystalChanges(template: CardSpec[], crystals: { uid: string; cr
     const card = next.find((c) => c.uid === uid);
     if (!card) continue;
     if (crystal === 'shatter') {
+      if (next.length <= 1) continue;
       next = next.filter((c) => c.uid !== uid);
       changes.push({ kind: 'remove', uid });
     } else {

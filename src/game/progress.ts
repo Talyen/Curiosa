@@ -620,7 +620,7 @@ export function parseProfile(raw: unknown): Profile {
       p.stats.bestHand.deck in DECK_BY_ID
         ? {
             bestHand: {
-              damage: p.stats.bestHand.damage,
+              damage: Math.max(0, Math.floor(p.stats.bestHand.damage)),
               kind: p.stats.bestHand.kind,
               deck: p.stats.bestHand.deck,
             },

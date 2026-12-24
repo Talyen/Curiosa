@@ -191,3 +191,14 @@ test("Glazier's Kiln changes Crystal inspection copy so it no longer warns of sh
   assert.match(cardChanges(cracked, 'vellum', false)[0].rule, /shatters/);
   assert.match(cardChanges(cracked, 'vellum', true)[0].rule, /keeps it from shattering/);
 });
+
+test('shattering the last card in the deck never empties it, and Nacre skips already-infused same-element Salts', () => {
+  const only = card(9, 'fire', { treatment: 'crystal', cracked: true });
+  const kept = crystalChanges([only], [{ uid: only.uid, crystal: 'shatter' }]);
+  assert.equal(kept.template.length, 1);
+  assert.equal(kept.changes.length, 0);
+
+  const infused = card(7, 'frost', { infused: true });
+  assert.equal(applyReagent([infused], REAGENTS['rime-salts'], [infused.uid], 'nacre').changes.length, 0);
+  assert.equal(applyReagent([infused], REAGENTS['ember-salts'], [infused.uid], 'nacre').changes.length, 1);
+});

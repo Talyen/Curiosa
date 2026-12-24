@@ -236,7 +236,7 @@ function refill(run: RunState, random: () => number): RunState {
       // Legacy saved run without discardPile: reshuffle template cards not already in hand or drawPile.
       const inPlay = new Set([...run.hand, ...pile].map((c) => c.uid));
       const missing = run.template.filter((c) => !inPlay.has(c.uid));
-      const extra = buildFightDeck(missing, run.deck, enemyOf(run), random);
+      const extra = buildFightDeck(missing, run.deck, undefined, random);
       pile = [...pile, ...shuffle(extra, random)];
     }
   }
@@ -262,10 +262,12 @@ function reviseCards(run: RunState, template: CardSpec[], changes: DeckChange[],
 
 /** Kinds of hand played this fight. A fight saved before these were kept knows only its last. */
 const handsPlayed = (run: RunState) => run.fightHands ?? (run.lastFightHand ? [run.lastFightHand] : []);
-/** The element these cards share, if every one of them has it. */
+/** The element these cards share, if every one of them has it (Chimeras match any element). */
 const sharedElement = (cards: CardSpec[]): ElementType | undefined => {
-  const { elements } = elementsOf(cards);
-  return elements.length === cards.length && new Set(elements).size === 1 ? elements[0] : undefined;
+  const { elements, chimeras } = elementsOf(cards);
+  return elements.length > 0 && elements.length + chimeras === cards.length && new Set(elements).size === 1
+    ? elements[0]
+    : undefined;
 };
 const pick = (run: RunState, ids: string[]) => run.hand.filter((c) => ids.includes(c.id));
 const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;

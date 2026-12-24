@@ -112,7 +112,7 @@ export function drawnCopy(card: CardSpec, random = Math.random): ArcanaCard {
 export function buildFightDeck(
   template: CardSpec[],
   deck: DeckId,
-  enemy: Enemy,
+  enemy?: Enemy,
   random = Math.random
 ): ArcanaCard[] {
   let cards = template.map((card) =>
@@ -120,7 +120,7 @@ export function buildFightDeck(
       ? { ...card, element: ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)] }
       : card
   );
-  if (hasTrait(enemy, 'elusive')) {
+  if (enemy && hasTrait(enemy, 'elusive')) {
     // Changed cards are the player's investment; a coin flip doesn't take them.
     const weak = shuffle(cards.filter((c) => c.element === enemy.weakness && !isChanged(c)), random);
     const removed = new Set(weak.slice(0, Math.floor(weak.length / 2)));

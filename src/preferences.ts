@@ -33,7 +33,7 @@ export function loadPreferences(): Preferences {
     let audio = defaults.audio;
     if (saved?.audio && typeof saved.audio === 'object') {
       const level = (key: 'master' | 'sfx' | 'ambience') =>
-        typeof saved.audio[key] === 'number' ? saved.audio[key] : defaults.audio[key];
+        typeof saved.audio[key] === 'number' && Number.isFinite(saved.audio[key]) ? saved.audio[key] : defaults.audio[key];
       audio = { muted: Boolean(saved.audio.muted), master: level('master'), sfx: level('sfx'), ambience: level('ambience') };
     } else if (saved?.volume || saved?.sound === false || saved?.ambience === false) {
       const muted = saved.volume === 'off' || saved.sound === false;
