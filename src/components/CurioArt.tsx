@@ -32,6 +32,9 @@ const portraits: Partial<Record<string, string>> = {
   'amber-matrix': new URL('../assets/curios/amber-matrix.webp', import.meta.url).href,
   'chimera-crest': new URL('../assets/curios/chimera-crest.webp', import.meta.url).href,
   'velvet-cord': new URL('../assets/curios/velvet-cord.webp', import.meta.url).href,
+  'harlequin-mask': new URL('../assets/curios/harlequin-mask.webp', import.meta.url).href,
+  'gamblers-sleeve': new URL('../assets/curios/gamblers-sleeve.webp', import.meta.url).href,
+  'lingering-censer': new URL('../assets/curios/lingering-censer.webp', import.meta.url).href,
 };
 
 export function CurioArt({ relic }: { relic: Relic }) {
