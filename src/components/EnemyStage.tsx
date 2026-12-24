@@ -309,16 +309,20 @@ export function EnemyStage({
         <div className="enemy-intro-name">{enemy.name}</div>
         <div className="enemy-intro-affinities">
           <span className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`} style={{ color: weak.color }}>
-            <ElementSvg element={enemy.weakness} size={12} />
+            <ElementSvg element={enemy.weakness} size={18} />
             <span>Weak to {weak.name}</span>
           </span>
           <span className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`} style={{ color: resist.color }}>
-            <ElementSvg element={enemy.resistance} size={12} />
+            <ElementSvg element={enemy.resistance} size={18} />
             <span>Resists {resist.name}</span>
           </span>
-          {enemy.traits.map((t) => (
-            <button key={t} type="button" className="enemy-intro-chip is-trait" disabled={casting} onClick={onInspect}>{TRAITS[t].name}</button>
-          ))}
+          {enemy.traits.length > 0 && (
+            <span className="enemy-intro-traits">
+              {enemy.traits.map((t) => (
+                <button key={t} type="button" className="enemy-intro-chip is-trait" disabled={casting} onClick={onInspect}>{TRAITS[t].name}</button>
+              ))}
+            </span>
+          )}
         </div>
       </div>
     </section>

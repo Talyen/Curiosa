@@ -161,7 +161,7 @@ export function PokerTable({
 
   const reagent = applying === null ? null : REAGENTS[satchel[applying]];
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
-  const sortAction = nextSort === 'element' ? 'Sort by suit' : 'Sort by rank';
+  const sortAction = nextSort === 'element' ? 'Sort by element' : 'Sort by rank';
   const toggleSort = () => onSetSortMode(nextSort);
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
@@ -448,7 +448,7 @@ export function PokerTable({
             aria-pressed={sortMode === 'element'}
             onClick={() => onSetSortMode('element')}
           >
-            Suit
+            Element
           </button>
           <Tooltip variant="compact" preferred="top" omitAriaDescription content={sortAction}>
             <button

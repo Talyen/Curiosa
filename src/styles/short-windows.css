@@ -1,5 +1,5 @@
 /* Where the hand reaches the corner, one button sorts instead of two. */
-@media (max-width: 1200px), (max-height: 560px) {
+@media (max-width: 1400px), (max-height: 560px) {
   .felt-table.is-proportional .dock-left { bottom: 0 }
   .sort-segmented { height: auto; padding: 0; border: none; background: transparent }
   .sort-seg-btn { display: none }
@@ -22,6 +22,7 @@
   .enemy-intro { top: 50%; left: calc(100% + 1.75rem); align-items: flex-start; transform: translate(-6px, -50%) }
   .enemy-intro.is-visible { transform: translate(0, -50%) }
   .enemy-intro-affinities { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0.4rem }
+  .enemy-intro-traits { flex-direction: column; align-items: flex-start; gap: 0.4rem }
   .felt-table { --portrait: min(48vw, 48dvh) }
 }
 /* A phone on its side, or a very short window. */

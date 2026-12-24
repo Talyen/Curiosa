@@ -157,7 +157,7 @@
   .felt-table.is-proportional .dock-buttons {
     grid-area: 1 / 2;
     margin: 0;
-    width: min(224px, 100vw - 2 * (var(--mobile-gutter) + var(--touch-target) + 8px));
+    width: min(224px, 100vw - 168px); /* clear of the deck and its count on both sides */
     gap: 8px;
   }
   .felt-table.is-proportional .dock-buttons .arcade-btn { padding-inline: 0; min-width: 0; min-height: var(--touch-target) }
@@ -194,13 +194,15 @@
 .enemy-intro:not(.is-visible) { transition-duration: 150ms }
 .enemy-intro.is-visible { opacity: 1; transform: translate(-50%, 0) }
 .enemy-intro-name {
-  font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-md);
+  font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-lg);
   letter-spacing: var(--tracking-name); color: rgb(var(--text-light-rgb) / 0.95); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
-.enemy-intro-affinities { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; width: max-content; max-width: max(var(--portrait), min(94vw, 22rem)) }
+.enemy-intro-affinities { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; width: max-content; max-width: max(var(--portrait), min(94vw, 36rem)) }
+/* Traits keep together, so one never wraps onto a line of its own. */
+.enemy-intro-traits { display: inline-flex; gap: 1.1rem }
 .enemy-intro-chip {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  font-size: var(--text-sm); font-weight: var(--weight-medium);
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: var(--text-base); font-weight: var(--weight-medium);
 }
 .enemy-intro-affinities .enemy-intro-chip { padding-bottom: 2px; border-bottom: 1px solid transparent; transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out) }
 /* The chosen cards meet this affinity, so it answers. */

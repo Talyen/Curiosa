@@ -803,7 +803,7 @@ export function App() {
                       key={idx}
                       className={`run-pip ${enc.isBoss ? 'is-boss' : ''} ${isPast ? 'is-cleared' : isCurrent ? 'is-current' : ''}`}
                     >
-                      {enc.isBoss && <Skull size={9} />}
+                      {enc.isBoss && <Skull size={13} />}
                     </span>
                   );
                 })}
@@ -832,7 +832,7 @@ export function App() {
                   data-hands-book
                   aria-label="Poker hands"
                 >
-                  <BookOpen size={19} />
+                  <BookOpen size={23} />
                 </button>
               </Tooltip>
               <Tooltip variant="compact" preferred="left" omitAriaDescription content="Pause (Esc)">
@@ -846,7 +846,7 @@ export function App() {
                   }}
                   aria-label="Pause"
                 >
-                  <Menu size={20} />
+                  <Menu size={24} />
                 </button>
               </Tooltip>
             </div>

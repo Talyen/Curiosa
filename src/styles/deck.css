@@ -82,19 +82,19 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
 /* Role: number */
 .deck-pile-count {
   font-family: var(--font-num);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--ivory);
 }
-.deck-pile:hover .deck-pile-count { color: var(--text-light) }
 @media (max-width: 1020px) {
   .felt-table > .deck-pile { --pile: 30px; right: 1.5rem; bottom: 22px }
   .deck-pile { grid-auto-flow: column; align-items: center; min-height: var(--touch-target) }
   .deck-pile-stack, .deck-pile-stack .deck-back { border-radius: 4px }
 }
 @media (max-width: 650px) {
-  .felt-table > .deck-pile { --pile: 27px; right: var(--mobile-gutter); bottom: 20px }
-  .deck-pile { gap: 0.35rem }
+  .felt-table > .deck-pile { --pile: 32px; right: var(--mobile-gutter); bottom: 20px }
+  .deck-pile { gap: 0.5rem }
+  .deck-pile-count { font-size: var(--text-base) }
 }

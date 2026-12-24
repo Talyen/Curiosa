@@ -74,13 +74,13 @@
 
 /* A boss gets the bigger frame and the bigger name. */
 @media (min-width: 651px) and (min-height: 821px) {
-  .felt-table:has(.enemy-card-stage.is-boss) { --portrait: clamp(380px, min(60vw, 59dvh), 36rem) }
+  .felt-table:has(.enemy-card-stage.is-boss) { --portrait: clamp(380px, min(60vw, 56dvh), 36rem) }
 }
 .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-xl); letter-spacing: var(--tracking-display) }
 
 /* Between the two layouts, the name and the hand's name both need their line. */
 @media (min-width: 651px) and (min-height: 761px) and (max-height: 820px) {
-  .felt-table { --portrait: clamp(340px, min(56vw, 49dvh), 32.5rem) }
+  .felt-table { --portrait: clamp(340px, min(56vw, 46dvh), 32.5rem) }
 }
 @media (max-height: 560px) {
   .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md) }
@@ -105,7 +105,13 @@
   .felt-table:has(.felt-arena) { --portrait: min(92vw, 31dvh, 392px) }
   .enemy-intro { top: calc(100% + 5px); gap: 0.1rem }
   .enemy-intro-name, .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md); line-height: 1.2 }
-  .enemy-intro-chip.is-trait { display: none }
+  .enemy-intro-traits { display: none }
+  .monster-trait-marks { display: flex }
+}
+
+@media (max-width: 650px) {
+  .enemy-intro { top: calc(100% + 8px) }
+  .enemy-intro-chip { font-size: var(--text-sm) }
 }
 
 @media (prefers-reduced-motion: reduce) {
