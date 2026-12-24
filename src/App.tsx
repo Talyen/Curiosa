@@ -282,6 +282,7 @@ export function App() {
     pendingRunRef.current = null;
     setRun(null);
     setNewUnlocks([]);
+    setMovedCurio(false);
     setScreen('title');
   };
 
