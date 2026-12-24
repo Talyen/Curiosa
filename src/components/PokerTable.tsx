@@ -253,8 +253,10 @@ export function PokerTable({
       if (!reagent && selectedIds.length > 0 && discardsLeft > 0) onDiscard();
       return;
     }
-    if (event.key === 'Enter' && (!target || !target.closest('button, a'))) {
+    // A click leaves focus on the card it chose. Enter only presses that card again for someone moving by keyboard.
+    if (event.key === 'Enter' && (!target?.closest('button, a') || !document.documentElement.dataset.keyboard)) {
       if (selectedIds.length === 0) return;
+      event.preventDefault();
       if (reagent) {
         const ready = reagent.effect.kind === 'distil' ? selectedIds.length === 2 : selectedIds.length >= 1;
         if (ready) onApplyReagent();
