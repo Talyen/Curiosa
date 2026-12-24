@@ -5,6 +5,7 @@ import {
   Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { type AudioSettings, sfx } from '../audio';
+import { copyText } from '../clipboard';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
 import type { AnimSpeed } from '../preferences';
 import { useModalDialog } from './useModalDialog';
@@ -124,9 +125,9 @@ export function OptionsDialog({
     resetTransient
   );
 
-  const handleCopyBackup = () => {
+  const handleCopyBackup = async () => {
     sfx.uiClick();
-    navigator.clipboard?.writeText(exportProfileCode(profile)).catch(() => {});
+    if (!await copyText(exportProfileCode(profile))) return;
     setCopiedBackup(true);
     window.setTimeout(() => setCopiedBackup(false), 1800);
   };

@@ -1,4 +1,5 @@
 import { sfx } from '../audio';
+import { copyText } from '../clipboard';
 import { useRef, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import { DECK_BY_ID } from '../game/decks';
@@ -64,10 +65,10 @@ export function RunInfoDialog({
     group.fights.push({ index, tier: enc.tier });
   });
 
-  const handleCopySeed = () => {
+  const handleCopySeed = async () => {
     if (!seed) return;
     sfx.uiClick();
-    navigator.clipboard?.writeText(seed).catch(() => {});
+    if (!await copyText(seed)) return;
     setCopiedSeed(true);
     window.setTimeout(() => setCopiedSeed(false), 1600);
   };

@@ -2,6 +2,7 @@ import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, use
 import victoryArt from '../assets/endings/victory.webp';
 import defeatArt from '../assets/endings/defeat.webp';
 import { sfx } from '../audio';
+import { copyText } from '../clipboard';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { RELIC_POOL } from '../game/data';
@@ -168,9 +169,9 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
     sfx.uiClick();
     go();
   };
-  const copy = () => {
+  const copy = async () => {
     sfx.uiClick();
-    navigator.clipboard?.writeText(formatRunSummary(run)).catch(() => {});
+    if (!await copyText(formatRunSummary(run))) return;
     setCopied(true);
     later(() => setCopied(false), 1800);
   };
