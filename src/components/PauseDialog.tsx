@@ -44,7 +44,7 @@ export function PauseDialog({
           <MenuItem onSelect={() => leaveTo(onOpenRunInfo)}>This Run</MenuItem>
           <MenuItem onSelect={() => leaveTo(onOpenOptions)}>Options</MenuItem>
           {confirming ? (
-            <MenuConfirm question="Start over from Act I?" confirm="Restart" onConfirm={() => leaveTo(onRestartRun)} onCancel={reset} />
+            <MenuConfirm question="Deal this run again from Act I?" confirm="Restart" onConfirm={() => leaveTo(onRestartRun)} onCancel={reset} />
           ) : (
             <MenuItem onSelect={() => setConfirming(true)}>Restart Run</MenuItem>
           )}

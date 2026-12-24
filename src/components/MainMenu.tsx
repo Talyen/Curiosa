@@ -72,7 +72,7 @@ export function MainMenu({
               lead
               onSelect={onContinueRun}
               note={resumable.phase === 'victory' ? 'Victory' : `${actName(resumable.encounters[resumable.encounterIndex].act)}, ${
-                resumable.phase === 'shop' ? 'Curio Shop' : `battle ${resumable.encounterIndex + 1}`
+                resumable.phase === 'shop' ? 'Curio Shop' : `fight ${(resumable.encounterIndex % 3) + 1}`
               }`}
             >
               Continue
