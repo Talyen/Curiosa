@@ -67,9 +67,9 @@ dialog.guide-dialog.is-felt[open]:where(:not([data-closing]))::backdrop { backgr
 dialog.guide-dialog.is-reference { --dialog-width: 34rem; --dialog-height: 54rem }
 .guide-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
-  gap: 1rem;
+  gap: 1.4rem;
   padding: 0.38rem 0;
   border-bottom: 1px solid var(--border-hud);
 }
@@ -82,8 +82,6 @@ dialog.guide-dialog.is-reference { --dialog-width: 34rem; --dialog-height: 54rem
   font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
   color: var(--gold);
 }
-/* Role: text */
-.guide-row-hint { display: block; font-size: var(--text-sm); color: var(--text-muted) }
 /* Role: number */
 .guide-row-score {
   display: grid;
@@ -95,11 +93,10 @@ dialog.guide-dialog.is-reference { --dialog-width: 34rem; --dialog-height: 54rem
 .guide-row-score .val-power { text-align: right }
 .guide-row-score .val-mult { text-align: left }
 .guide-row-score .val-x { font-weight: var(--weight-regular) }
-.guide-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-muted) }
 
 /* Rules */
-.rules-guide { display: grid; gap: 1.25rem }
-.rules-block { display: grid; gap: 0.35rem }
+.rules-guide { display: grid; gap: 1.5rem }
+.rules-block { display: grid; gap: 0.7rem }
 /* Role: name */
 .rules-title { margin: 0; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
 .rules-copy { margin: 0; max-width: 60ch; font-size: var(--text-base); line-height: 1.55; color: var(--text-light) }

@@ -1,0 +1,96 @@
+import { ELEMENTS } from '../game/data';
+import { getRankShort, POKER_HAND_DEFS } from '../game/pokerEngine';
+import { rankPower } from '../game/traits';
+import type { CardRank, ElementType, HandKind } from '../game/types';
+import { ElementSvg } from './FantasyArt';
+import './guide-figures.css';
+
+type Example = [rank: CardRank, element: ElementType, idle?: boolean];
+
+/** One hand of each kind. Cards that would not score are marked idle. */
+const EXAMPLES: Record<HandKind, Example[]> = {
+  five_of_a_kind: [[14, 'fire'], [14, 'frost'], [14, 'nature'], [14, 'arcane'], [14, 'fire']],
+  straight_flush: [[9, 'frost'], [8, 'frost'], [7, 'frost'], [6, 'frost'], [5, 'frost']],
+  four_of_a_kind: [[13, 'fire'], [13, 'frost'], [13, 'nature'], [13, 'arcane'], [4, 'fire', true]],
+  full_house: [[12, 'fire'], [12, 'nature'], [12, 'arcane'], [8, 'frost'], [8, 'fire']],
+  flush: [[14, 'nature'], [11, 'nature'], [8, 'nature'], [6, 'nature'], [3, 'nature']],
+  straight: [[10, 'fire'], [9, 'arcane'], [8, 'frost'], [7, 'nature'], [6, 'fire']],
+  three_of_a_kind: [[9, 'fire'], [9, 'frost'], [9, 'arcane'], [6, 'nature', true], [2, 'fire', true]],
+  two_pair: [[11, 'frost'], [11, 'arcane'], [5, 'fire'], [5, 'nature'], [3, 'frost', true]],
+  pair: [[7, 'fire'], [7, 'frost'], [12, 'nature', true], [8, 'arcane', true], [3, 'fire', true]],
+  high_card: [[14, 'arcane'], [10, 'fire', true], [7, 'nature', true], [5, 'frost', true], [2, 'fire', true]],
+};
+
+function MiniCard({ rank, element, idle }: { rank: CardRank; element: ElementType; idle?: boolean }) {
+  return (
+    <span className={`mini-card ${idle ? 'is-idle' : ''}`} style={{ color: ELEMENTS[element].ink }}>
+      <span className="mini-card-rank">{getRankShort(rank)}</span>
+      <ElementSvg element={element} size={13} />
+    </span>
+  );
+}
+
+/** What a hand looks like, with the cards that score standing out from the rest. */
+export function HandFigure({ kind, label }: { kind: HandKind; label: string }) {
+  return (
+    <span className="hand-figure" role="img" aria-label={label}>
+      {EXAMPLES[kind].map(([rank, element, idle], i) => <MiniCard key={i} rank={rank} element={element} idle={idle} />)}
+    </span>
+  );
+}
+
+/** A Pair worked through, from its cards to the hit. */
+export function ScoringFigure() {
+  const { basePower, baseMult } = POKER_HAND_DEFS.pair;
+  const each = rankPower(7);
+  const dmg = basePower + each * 2;
+  return (
+    <div className="scoring-figure" role="img" aria-label={`A Pair of sevens starts at ${basePower} Dmg. Each seven adds ${each}. ${dmg} Dmg times ${baseMult} Mult hits for ${dmg * baseMult}.`}>
+      <span className="scoring-figure-cards">
+        {(['fire', 'frost'] as const).map((el) => (
+          <span key={el} className="scoring-figure-card">
+            <span className="scoring-figure-add">+{each}</span>
+            <MiniCard rank={7} element={el} />
+          </span>
+        ))}
+      </span>
+      <span className="scoring-figure-term val-power">{dmg}<small>Dmg</small></span>
+      <span className="scoring-figure-sign">×</span>
+      <span className="scoring-figure-term val-mult">{baseMult}<small>Mult</small></span>
+      <span className="scoring-figure-sign">=</span>
+      <span className="scoring-figure-term is-hit">{dmg * baseMult}<small>Hit</small></span>
+    </div>
+  );
+}
+
+/** What each rank adds. */
+export function RankFigure() {
+  const rows: [string, string][] = [
+    ['2 to 9', 'Half its rank'],
+    ['10 J Q K', `+${rankPower(10)}`],
+    ['A', `+${rankPower(14)}`],
+  ];
+  return (
+    <dl className="rank-figure">
+      {rows.map(([ranks, adds]) => <div key={ranks}><dt>{ranks}</dt><dd className="val-power">{adds}</dd></div>)}
+    </dl>
+  );
+}
+
+/** Three acts of three fights, each ending in a boss. */
+export function RunFigure() {
+  return (
+    <div className="run-path" role="img" aria-label="Three acts of three fights. The last fight of each act is a boss.">
+      {['Act I', 'Act II', 'Act III'].map((act) => (
+        <span key={act} className="run-path-act">
+          <span className="run-path-nodes">
+            <span className="run-path-node" />
+            <span className="run-path-node is-elite" />
+            <span className="run-path-node is-boss" />
+          </span>
+          <span className="run-act-label">{act}</span>
+        </span>
+      ))}
+    </div>
+  );
+}

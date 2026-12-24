@@ -4,6 +4,8 @@ import { sfx } from '../audio';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { GUIDE_HAND_ORDER, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { HandKind } from '../game/types';
+import { ElementSvg } from './FantasyArt';
+import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
 import { useModalDialog } from './useModalDialog';
 import { handleTablistKeyDown } from './useTablist';
 
@@ -116,8 +118,8 @@ export function GuideDialog({
                       <div>
                         <span className="guide-row-title">{def.name}</span>
                         {lvl > 1 && <span className="guide-row-level">Level {lvl}</span>}
-                        <span className="guide-row-hint">{HAND_HINTS[key]}</span>
                       </div>
+                      <HandFigure kind={key} label={HAND_HINTS[key]} />
                       <div className="guide-row-score">
                         <span className="val-power">{pwr}</span>
                         <span className="val-x">×</span>
@@ -127,43 +129,35 @@ export function GuideDialog({
                   );
                 })}
               </div>
-              <p className="guide-note">
-                A hand hits for <strong className="val-power">Dmg</strong> times{' '}
-                <strong className="val-mult">Mult</strong>. Each scoring card adds Dmg. Cards up to 9 add half their rank,
-                rounded down. Tens, Jacks, Queens and Kings add 5, and Aces add 6.
-              </p>
             </>
           ) : (
             <div className="rules-guide">
               <section className="rules-block">
                 <h2 className="rules-title">Scoring a hand</h2>
+                <ScoringFigure />
                 <p className="rules-copy">
-                  Play up to five cards. The poker hand sets the starting{' '}
-                  <strong className="val-power">Dmg</strong>, its damage, and{' '}
-                  <strong className="val-mult">Mult</strong>, which multiplies it. Each scoring card
-                  adds Dmg, then your Curios act in the order they lie. Drag a Curio to move it.
+                  Play up to five cards. The hand sets <strong className="val-power">Dmg</strong> and{' '}
+                  <strong className="val-mult">Mult</strong>, its cards add Dmg, then your Curios act in order.
                 </p>
+                <RankFigure />
               </section>
               <section className="rules-block">
                 <h2 className="rules-title">Elements</h2>
-                <p className="rules-copy">
-                  Every card is{' '}
-                  {ELEMENT_LIST.map((el, i) => (
-                    <span key={el}>
-                      {i > 0 && (i === ELEMENT_LIST.length - 1 ? ' or ' : ', ')}
-                      <strong style={{ color: ELEMENTS[el].ink }}>{ELEMENTS[el].name}</strong>
-                    </span>
+                <ul className="element-figure">
+                  {ELEMENT_LIST.map((el) => (
+                    <li key={el} style={{ color: ELEMENTS[el].ink }}><ElementSvg element={el} size={26} />{ELEMENTS[el].name}</li>
                   ))}
-                  . Against an opponent’s weakness, each scoring card adds 25% to the hand. Against
-                  its resistance, each takes away {bitterResistance ? '50%' : '25%'}. Select the
-                  opponent to study it.
-                </p>
+                </ul>
+                <dl className="rank-figure">
+                  <div><dt>Weakness</dt><dd>+25% a card</dd></div>
+                  <div><dt>Resistance</dt><dd>−{bitterResistance ? '50%' : '25%'} a card</dd></div>
+                </dl>
               </section>
               <section className="rules-block">
                 <h2 className="rules-title">The run</h2>
+                <RunFigure />
                 <p className="rules-copy">
-                  Three acts of three fights, and the last of each is a boss. Win before your plays
-                  run out. Every play you keep pays $1 in the shop between fights.
+                  Win each fight before your plays run out. Every play you keep pays $1.
                 </p>
               </section>
             </div>

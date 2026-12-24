@@ -1,0 +1,48 @@
+/* The guide shows hands and sums as small cards on the page. */
+.mini-card {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  width: 1.9rem;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  background: var(--card-paper-face);
+  box-shadow: 0 0 0 1px rgb(var(--paper-ink-rgb) / 0.3), 0 2px 3px rgb(var(--paper-ink-rgb) / 0.22);
+}
+/* Role: number */
+.mini-card-rank { font: var(--weight-bold) var(--text-base)/1 var(--font-num); font-variant-numeric: lining-nums }
+/* Along for the ride: it is played but does not score. */
+.mini-card.is-idle { opacity: 0.38; box-shadow: 0 0 0 1px rgb(var(--paper-ink-rgb) / 0.3) }
+.hand-figure { display: inline-flex; gap: 0.25rem }
+
+.scoring-figure { display: flex; align-items: flex-end; justify-content: center; gap: 0.9rem; padding: 0.3rem 0 }
+.scoring-figure-cards { display: flex; gap: 0.35rem }
+.scoring-figure-card { display: grid; justify-items: center; gap: 0.25rem }
+.scoring-figure .mini-card { width: 2.5rem }
+/* Role: number */
+.scoring-figure-add { font: var(--weight-bold) var(--text-sm)/1.1 var(--font-num); color: var(--chip-text) }
+.scoring-figure-term { display: grid; justify-items: center; gap: 0.2rem; font: var(--weight-bold) var(--text-xl)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums }
+.scoring-figure-term.is-hit { color: var(--gold) }
+/* Role: label */
+.scoring-figure-term small { font: italic var(--weight-medium) var(--text-sm)/1.1 var(--font-display) }
+.scoring-figure-sign { padding-bottom: 1.2rem; font: var(--weight-regular) var(--text-lg)/1 var(--font-num); color: var(--text-muted) }
+
+.rank-figure { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.2rem; margin: 0; padding-top: 0.6rem; border-top: 1px solid var(--border-hud) }
+.rank-figure > div { display: flex; align-items: baseline; gap: 0.5rem }
+/* Role: name, then number */
+.rank-figure dt { font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display) }
+.rank-figure dd { margin: 0; font: var(--weight-bold) var(--text-base)/1.2 var(--font-num); font-variant-numeric: lining-nums }
+
+.element-figure { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0.2rem 0; list-style: none }
+/* Role: name */
+.element-figure li { display: grid; justify-items: center; gap: 0.35rem; font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display) }
+
+@media (max-width: 650px) {
+  .guide-dialog .guide-row { gap: 0.6rem }
+  .guide-dialog .guide-row-title { font-size: var(--text-base) }
+  .mini-card { width: 1.6rem }
+  .hand-figure { gap: 0.15rem }
+  .guide-row .guide-row-score { grid-template-columns: 1.6em 0.9em 1.3em }
+  .scoring-figure { gap: 0.55rem }
+}
