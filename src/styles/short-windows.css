@@ -40,3 +40,28 @@
   .whisper-stage-slot { min-height: 34px }
   .felt-table > .deck-pile, .felt-table.is-proportional .dock-left { bottom: 12px }
 }
+/* A narrow one: a long name takes two lines and stays clear of the table tools. */
+@media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
+  .enemy-intro { left: calc(100% + 1rem) }
+  .enemy-intro-name { max-width: 7rem; white-space: normal; line-height: 1.1 }
+}
+/* An upright phone: traits take a second line under the name, so the portrait gives up the room. */
+@media (max-width: 650px) {
+  .felt-table:has(.enemy-intro-traits) { --portrait: min(86vw, 40dvh, 364px) }
+}
+/* The smallest phones: the portrait gives way so Play and Discard stay on the screen. */
+@media (max-width: 650px) and (max-height: 620px) {
+  .felt-table, .felt-table:has(.enemy-intro-traits) { --portrait: min(92vw, 28dvh) }
+  .battle-center { min-height: 0; padding-top: 48px }
+  .card-fan { gap: 8px 10px }
+  .felt-table.is-proportional .hand-section { gap: 6px }
+  .whisper-stage-slot { align-items: flex-end }
+  .whisper-stage-slot:has(.whisper-note) { translate: 0 -8px }
+  .hand-name-whisper.is-hint { font-size: var(--text-base) }
+}
+/* The narrowest phones: Discard and its count both stay inside the button. */
+@media (max-width: 340px) {
+  .felt-table.is-proportional .dock-buttons { width: calc(100vw - 160px); gap: 6px }
+  .felt-table.is-proportional .dock-buttons .arcade-btn { gap: 0.2rem }
+  .dock-buttons .action-count-badge { min-width: 1.1rem; padding: 0 }
+}
