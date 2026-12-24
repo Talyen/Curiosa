@@ -832,6 +832,7 @@ export function PokerTable({
                   type="button"
                   className={`arcade-btn is-play${turnsLeft === 1 ? ' is-final-play' : ''}`}
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
+                  data-spent={turnsLeft === 0 || undefined}
                   disabled={isAnimating || selectedIds.length === 0}
                   onClick={handlePlayClick}
                 >
@@ -845,6 +846,7 @@ export function PokerTable({
                   type="button"
                   className="arcade-btn is-discard"
                   aria-label={`Discard, ${discardsLeft} left`}
+                  data-spent={discardsLeft === 0 || undefined}
                   disabled={
                     isAnimating || selectedIds.length === 0 || discardsLeft <= 0
                   }

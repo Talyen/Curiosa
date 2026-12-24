@@ -165,8 +165,14 @@
 }
 
 .arcade-btn.is-discard:disabled .action-count-badge {
+  background: rgb(var(--parchment-rgb) / 0.12);
+  color: rgb(var(--parchment-rgb) / 0.85);
+}
+/* The button rests, but what is left to spend stays readable until it is spent. */
+.arcade-btn[data-spent]:disabled .action-count-badge {
   background: rgb(var(--parchment-rgb) / 0.08);
-  color: rgb(var(--parchment-rgb) / 0.45);
+  color: rgb(var(--parchment-rgb) / 0.4);
+  box-shadow: none;
 }
 
 .arcade-btn.is-play,

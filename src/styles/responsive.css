@@ -227,8 +227,8 @@
 }
 .arcade-btn.is-play:disabled {
   background: var(--hud-bg);
-  color: var(--gold-pale);
-  border-color: rgb(var(--gold-rgb) / 0.42);
+  color: rgb(var(--gold-rgb) / 0.5);
+  border-color: rgb(var(--gold-rgb) / 0.18);
 }
 .arcade-btn.is-reroll:disabled { color: rgb(var(--gold-rgb) / 0.4); border-color: rgb(var(--gold-rgb) / 0.14) }
 

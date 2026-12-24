@@ -91,7 +91,10 @@ export function App() {
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
   const [run, setRun] = useState<RunState | null>(() => loadRun());
-  useEffect(() => swell(goldRef.current, 1.2), [run?.gold]);
+  /** Dollars the cards on the table have just earned, before the run catches up. */
+  const [earned, setEarned] = useState(0);
+  const purse = (run?.gold ?? 0) + earned;
+  useEffect(() => swell(goldRef.current, 1.2), [purse]);
   /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
   const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
   const [screen, setScreen] = useState<Screen>('title');
@@ -193,6 +196,7 @@ export function App() {
     setImpactArmored(false);
     setVanquished(false);
     setHeal(null);
+    setEarned(0);
   };
 
   const isBusy = Boolean(leaving || casting || reagentAct || discardingIds.length);
@@ -536,6 +540,7 @@ export function App() {
           broken: step.crystal ? { ...prev.broken, [step.id]: step.crystal } : prev.broken,
         }));
         showScore(shown);
+        if (step.gold) setEarned((sum) => sum + step.gold);
       });
       delay += 310;
     }
@@ -649,10 +654,12 @@ export function App() {
       setRelicFlare(caught);
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
+    setEarned(settled.gold - run.gold);
     setDiscardingIds(selectedIds);
     setSelectedIds([]);
     after(370, () => {
       setDiscardingIds([]);
+      setEarned(0);
       pendingRunRef.current = null;
       setRun(settled);
     });
@@ -811,8 +818,8 @@ export function App() {
                 })}
               </span>
               {phase === 'playing' && (
-                <span ref={goldRef} className="run-progress-gold" aria-label={`Gold: $${run.gold}`}>
-                  ${run.gold}
+                <span ref={goldRef} className="run-progress-gold" aria-label={`Gold: $${purse}`}>
+                  ${purse}
                 </span>
               )}
             </button>
@@ -904,8 +911,9 @@ export function App() {
             relics={run.relics}
             selectedIds={selectedIds}
             discardingIds={discardingIds}
-            turnsLeft={run.turnsLeft}
-            discardsLeft={run.discardsLeft}
+            // A play or a discard is spent the moment it is committed, not once its cards have cleared.
+            turnsLeft={run.turnsLeft - (casting ? 1 : 0)}
+            discardsLeft={run.discardsLeft - (discardingIds.length ? 1 : 0)}
             playsTotal={fight.plays}
             discardsTotal={fight.discards}
             enemy={enemy}
