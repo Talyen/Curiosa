@@ -117,12 +117,15 @@
 @media (max-height: 820px) {
   .shop-carried .curio-shelf, .shop-carried .curio-shelf[data-many] { --curio-w: 3.75rem; --curio-gap: 0.4rem }
 }
+@media (min-width: 651px) and (max-width: 960px) and (max-height: 820px) {
+  .shop-carried .curio-shelf, .shop-carried .curio-shelf[data-many] { --curio-w: 2.5rem; --curio-gap: 0.3rem }
+}
 
 /* On a phone: one row in the band above the opponent. */
 @media (max-width: 650px) {
   .curio-shelf, .curio-shelf[data-many] { --curio-w: 44px; --curio-gap: 6px; display: flex }
-  .curio-seat { width: var(--curio-w); flex: none }
-  .battle-center > .curio-shelf { inset: 0 auto auto 0; translate: none }
+  .curio-seat, .shop-carried .curio-seat { width: var(--curio-w); flex: 0 1 auto; min-width: 0 }
+  .battle-center > .curio-shelf { inset: 0 auto auto 0; translate: none; max-width: calc(100% - var(--satchel-room, 0px)) }
   .shop-carried .curio-shelf { --curio-w: 44px; --curio-gap: 4px }
   .shop-carried .curio-shelf[data-many] { --curio-w: 36px; --curio-gap: 4px }
   .curio-seat, .curio-seat-badge { border-radius: var(--radius-sm) }

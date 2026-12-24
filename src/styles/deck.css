@@ -97,4 +97,6 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   .felt-table > .deck-pile { --pile: 32px; right: var(--mobile-gutter); bottom: 20px }
   .deck-pile { gap: 0.5rem }
   .deck-pile-count { font-size: var(--text-base) }
+  /* In the shop its count goes beneath it, to leave room for what is carried. */
+  .felt-table:has(> .shop-felt) > .deck-pile { grid-auto-flow: row; justify-items: center; gap: 0.35rem; bottom: 12px }
 }

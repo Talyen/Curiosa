@@ -264,7 +264,7 @@
   .shop-header { position: relative; grid-auto-flow: column; align-items: baseline; gap: 0.9rem }
   .shop-bounty { position: absolute; left: calc(100% + 1rem); white-space: nowrap }
   .shop-heading { font-size: var(--text-xl) }
-  .shop-display { display: flex; justify-content: center; align-items: center; gap: 3cqi }
+  .shop-display { display: flex; justify-content: center; align-items: center; gap: 3cqi; margin-top: 0.9rem }
   .curio-row { gap: 1.8cqi; min-height: 0 }
   .curio { width: 9.5cqi }
   .goods-row { --goods: 7.6cqi; gap: 1.6cqi }

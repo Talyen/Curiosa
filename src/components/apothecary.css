@@ -37,8 +37,16 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 
 /* What you own stays along the bottom edge, in a fight and in the shop: Curios and satchel, then the deck. */
 .shop-carried { position: absolute; left: -0.5rem; bottom: 6px; z-index: 26; display: flex; align-items: center; gap: 1rem }
+/* Beside a full shelf the satchel would reach the buttons, so it lies above the Curios. */
+@media (min-width: 651px) and (max-width: 1200px) and (min-height: 561px) {
+  .shop-carried { flex-direction: column-reverse; align-items: flex-start; gap: 0.5rem }
+}
+/* The row gives way before it reaches the deck, which stands over its count here. */
 @media (max-width: 650px) {
-  .shop-carried { gap: 0.5rem; left: 0; bottom: calc(var(--touch-target) * -1) }
+  .shop-carried { gap: 0.5rem; left: 0; right: 2.75rem; bottom: calc(var(--touch-target) * -1) }
+  .shop-carried > * { min-width: 0 }
+  .shop-carried .satchel { gap: 0.25rem }
+  .shop-carried .satchel-slot { flex: 0 1 var(--touch-target); min-width: 0 }
 }
 
 /* While a reagent is in hand, its instruction takes the hand name's place. */
@@ -77,12 +85,25 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 /* At the table the satchel waits beside the hand. On phones it shares the row above the opponent with the Curios. */
 .hand-section { position: relative }
 .hand-section > .satchel { position: absolute; left: 1.5rem; bottom: 72px; z-index: 35 }
+/* A third reagent would reach the first card of the hand, so they stand in a column. */
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .hand-section > .satchel:has(> :nth-child(3)) { flex-direction: column }
+}
 @media (max-width: 1200px), (max-height: 560px) {
+  .hand-section > .satchel:has(> :nth-child(3)) { flex-direction: row }
   .hand-section > .satchel { left: auto; right: 0; bottom: calc(100% + 2px) }
   /* Its instruction can share the opponent's introduction's space here. */
   .felt-arena:has(.is-applying) .enemy-intro { opacity: 0 }
 }
 .battle-center > .satchel { position: absolute; top: 0; right: 0; z-index: 23 }
+/* On phones a full shelf narrows to leave the satchel its room. */
+@media (max-width: 650px) {
+  .battle-center:has(> .satchel) { --satchel-room: 3.25rem }
+  .battle-center:has(> .satchel > :nth-child(2)) { --satchel-room: 6.4rem }
+  .battle-center:has(> .satchel > :nth-child(3)) { --satchel-room: 8.25rem }
+  .battle-center > .satchel:has(> :nth-child(3)) { gap: 0.25rem }
+  .battle-center > .satchel:has(> :nth-child(3)) .satchel-slot { width: 2.35rem }
+}
 
 /* Talismans stay in view while a hand scores, because they act from your hand. */
 .held-cards {
