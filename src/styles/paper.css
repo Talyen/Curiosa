@@ -155,7 +155,8 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 
 /* A sheet keeps its size from one section to the next. */
 .cabinet-dialog .guide-dialog-inner { height: min(86dvh, var(--dialog-height)) }
-.options-dialog .guide-dialog-inner { height: min(86dvh, 31rem) }
+.options-dialog .guide-dialog-inner { height: min(86dvh, 27rem) }
+@media (pointer: coarse), (max-width: 650px) { .options-dialog .guide-dialog-inner { height: min(86dvh, 33rem) } }
 .guide-dialog:not(.is-felt) .rarity-uncommon { color: var(--paper-chip) }
 
 /* A name and what it does, side by side. */

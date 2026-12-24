@@ -2,7 +2,7 @@ import { canVibrate } from '../haptics';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X,
+  Maximize2, Minimize2, RotateCcw, X,
 } from 'lucide-react';
 import { type AudioSettings, sfx } from '../audio';
 import { copyText } from '../clipboard';
@@ -19,6 +19,25 @@ const OPTIONS_TABS: readonly [OptionsTab, string][] = [
   ['controls', 'Controls'],
   ['data', 'Save'],
 ];
+
+/** On or off, as one thing to press. The whole row answers. */
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      className="option-row option-switch"
+      onClick={() => {
+        sfx.uiClick();
+        onChange(!on);
+      }}
+    >
+      <span className="option-label">{label}</span>
+      <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+    </button>
+  );
+}
 
 interface OptionsDialogProps {
   open: boolean;
@@ -44,7 +63,7 @@ const CONTROLLER: { keys: string; label: string }[] = [
   { keys: 'B', label: 'Back, or clear the selection' },
   { keys: 'X', label: 'Play the hand, or speed up scoring' },
   { keys: 'Y', label: 'Discard selected cards' },
-  { keys: 'LB / RB', label: 'Sort by rank or suit' },
+  { keys: 'LB / RB', label: 'Sort by rank or element' },
   { keys: 'View', label: 'Open the deck' },
   { keys: 'Menu', label: 'Pause' },
 ];
@@ -54,7 +73,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: '1-8', label: 'Select or deselect cards in hand' },
   { keys: 'Enter', label: 'Play the hand, or speed up scoring' },
   { keys: 'D', label: 'Discard selected cards' },
-  { keys: 'S', label: 'Sort by rank or suit' },
+  { keys: 'S', label: 'Sort by rank or element' },
   { keys: 'V', label: 'Look through the deck' },
   { keys: 'H', label: 'How to play' },
   { keys: 'M', label: 'Mute or unmute' },
@@ -257,55 +276,8 @@ export function OptionsDialog({
                 </div>
               </div>
 
-              <div className="option-row">
-                <span className="option-label">Hit Shake</span>
-                <div className="option-segmented" role="group" aria-label="Hit shake">
-                  <button
-                    type="button"
-                    className={`opt-seg-btn ${screenShake ? 'is-active' : ''}`}
-                    aria-pressed={screenShake}
-                    onClick={() => {
-                      sfx.uiClick();
-                      onScreenShakeChange(true);
-                    }}
-                  >
-                    On
-                  </button>
-                  <button
-                    type="button"
-                    className={`opt-seg-btn ${!screenShake ? 'is-active' : ''}`}
-                    aria-pressed={!screenShake}
-                    onClick={() => {
-                      sfx.uiClick();
-                      onScreenShakeChange(false);
-                    }}
-                  >
-                    Off
-                  </button>
-                </div>
-              </div>
-
-              {canVibrate() && (
-                <div className="option-row">
-                  <span className="option-label">Vibration</span>
-                  <div className="option-segmented" role="group" aria-label="Vibration">
-                    {[true, false].map((on) => (
-                      <button
-                        key={String(on)}
-                        type="button"
-                        className={`opt-seg-btn ${vibration === on ? 'is-active' : ''}`}
-                        aria-pressed={vibration === on}
-                        onClick={() => {
-                          sfx.uiClick();
-                          onVibrationChange(on);
-                        }}
-                      >
-                        {on ? 'On' : 'Off'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <Switch label="Hit Shake" on={screenShake} onChange={onScreenShakeChange} />
+              {canVibrate() && <Switch label="Vibration" on={vibration} onChange={onVibrationChange} />}
 
               <div className="option-row">
                 <span className="option-label">Reduced Motion</span>
@@ -366,22 +338,14 @@ export function OptionsDialog({
 
           {tab === 'audio' && (
             <>
-              <div className="option-row">
-                <span className="option-label">Sound</span>
-                <button
-                  type="button"
-                  className={`opt-seg-btn option-seed-btn ${!audio.muted ? 'is-active' : ''}`}
-                  aria-pressed={!audio.muted}
-                  onClick={() => {
-                    const nextMuted = !audio.muted;
-                    onAudioChange({ ...audio, muted: nextMuted });
-                    if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
-                  }}
-                >
-                  {audio.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                  <span>{audio.muted ? 'Muted' : 'On'}</span>
-                </button>
-              </div>
+              <Switch
+                label="Sound"
+                on={!audio.muted}
+                onChange={(on) => {
+                  onAudioChange({ ...audio, muted: !on });
+                  if (on) window.setTimeout(() => sfx.uiClick(), 20);
+                }}
+              />
 
               {(
                 [
