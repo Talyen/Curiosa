@@ -115,6 +115,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   const seeking = goal !== null && profile.goal === goal.id;
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
+  const healthLeft = Math.min(enemyHp < enemy.maxHp ? 99 : 100, Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100)));
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
   const favorite = [...played].sort((a, b) => b[1] - a[1])[0];
   const stats: [string, string][] = [
@@ -206,8 +207,13 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
         <p className="end-line">
           {won
             ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
-            : `Out of plays. ${enemy.name} held on with ${Math.min(enemyHp < enemy.maxHp ? 99 : 100, Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100)))}% health left`}
+            : `Out of plays against ${enemy.name}`}
         </p>
+        {!won && (
+          <div className="end-foe-hp" role="img" aria-label={`${enemy.name} had ${healthLeft}% health left`}>
+            <span style={{ '--left': enemyHp / enemy.maxHp } as CSSProperties} />
+          </div>
+        )}
       </div>
 
       {!trophy && stats.length > 0 && (

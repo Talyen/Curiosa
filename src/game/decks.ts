@@ -17,7 +17,7 @@ export const DECKS: DeckDef[] = [
     id: 'vellum',
     name: 'Vellum Deck',
     back: 'Plain cream vellum with a thin ink border',
-    rule: 'The standard 52 cards. No rule.',
+    rule: 'The standard 52 cards.',
   },
   {
     id: 'lodestone',

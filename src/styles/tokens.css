@@ -112,9 +112,9 @@
 
   /* --- Color meanings ---
      Gold   the theme accent: the one primary action per screen (Play,
-            Continue, Play Again) and value (money, prices, rarity, bosses,
+            Continue, Play Again, Buy once something is picked up) and value (money, prices, rarity, bosses,
             the damage payoff). Everything else stays off gold.
-     Dark   secondary actions (Discard, Buy, Study, Reroll).
+     Dark   secondary actions (Discard, Sell, Reroll).
      Ivory  selection and active toggles.
      Blue / red  chips and mult only. Buttons never borrow them.
      Ember  the final play, and hostile modifiers. */

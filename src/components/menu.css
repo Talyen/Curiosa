@@ -41,7 +41,7 @@
   display: flex;
   justify-content: center;
   gap: var(--rack-gap);
-  width: min(100%, 46.25rem);
+  width: min(100%, max(46.25rem, min(60rem, 108dvh)));
 }
 /* Seven decks fill the rack. Fewer sit in its middle. */
 .deck-choice { flex: none; width: calc((100% - 6 * var(--rack-gap)) / 7) }
@@ -192,8 +192,8 @@
 /* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
 .omen-row { display: flex; gap: 0.6rem }
 .omen-choice { padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform 170ms var(--ease-out) }
-.omen-choice .omen-art { display: block; width: 3.1rem; opacity: 0.38; transition: opacity 170ms var(--ease-out) }
-.omen-choice:hover .omen-art { opacity: 0.7 }
+.omen-choice .omen-art { display: block; width: clamp(2.6rem, min(9.5dvh, 15vw), 4.25rem); opacity: 0.6; transition: opacity 170ms var(--ease-out) }
+.omen-choice:hover .omen-art { opacity: 0.85 }
 .omen-choice[aria-pressed=true] { transform: translateY(-5px) }
 .omen-choice[aria-pressed=true] .omen-art { opacity: 1; box-shadow: 0 0 0 1.5px var(--ember), var(--shop-shadow) }
 .omen-rule { min-height: 2.9em }

@@ -67,6 +67,20 @@
 /* Role: text */
 .end-line { margin: 0; text-wrap: balance; font-size: var(--text-base); color: var(--text-muted) }
 
+/* How close it was: the opponent's own health bar, drained to where the last hand left it. */
+.end-foe-hp { justify-self: center; width: min(70vw, 18rem); height: 14px; margin-top: 0.2rem; border-radius: var(--radius-pill); overflow: hidden; background: rgb(var(--felt-deep-rgb) / 0.8); box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.28) }
+.end-foe-hp > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--red-mult), #ff7b54);
+  transform: scaleX(max(0.02, var(--left)));
+  transform-origin: 0 50%;
+  animation: foeDrain 900ms var(--ease-out) 500ms backwards;
+}
+@keyframes foeDrain { from { transform: none } }
+@media (prefers-reduced-motion: reduce) { .end-foe-hp > span { animation: none } }
+:root[data-reduced-motion="true"] .end-foe-hp > span { animation: none }
+
 .end-stats { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2.4rem }
 .end-stats > div { display: grid; gap: 0.15rem }
 /* Role: label */

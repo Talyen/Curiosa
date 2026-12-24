@@ -452,7 +452,7 @@ export function ShopPanel({
               {hand && <span className="shop-detail-rule"><RichEffectText text={`{b:+${hand.levelPower} Dmg} and {r:+${hand.levelMult} Mult} for ${hand.name} this run.`} /></span>}
             </div>
             <div className="shop-actions">
-              <button className="shop-action-btn arcade-btn" type="button"
+              <button className={`arcade-btn ${fullOf || gold < offer.cost ? 'shop-action-btn' : 'is-next'}`} type="button"
                 disabled={Boolean(fullOf) || gold < offer.cost} onClick={purchase}>
                 {fullOf ? `${fullOf} full` : gold < offer.cost ? `Need $${offer.cost - gold} more` : `${tome ? 'Study' : 'Buy'} $${offer.cost}`}
               </button>

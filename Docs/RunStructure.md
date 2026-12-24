@@ -56,7 +56,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 
 | Deck | Back | Rule | Unlocked by |
 | --- | --- | --- | --- |
-| Vellum Deck | Plain cream vellum with a thin ink border | The standard 52 cards. No rule. | Available from the start |
+| Vellum Deck | Plain cream vellum with a thin ink border | The standard 52 cards. | Available from the start |
 | Lodestone Deck | Twin ravens circling a star veined with one element’s color | 18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous. | Win a run |
 | Reliquary Deck | Carved wood with a small glass window | Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer. | Own 5 Curios at once |
 | Marginalia Deck | Pages of handwritten notes and diagrams | Tomes cost $2 less, and every shop offers a third. Curios cost $1 more. | Study 10 Tomes in one run |
