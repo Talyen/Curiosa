@@ -421,7 +421,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inRun, screen, phase]);
+  }, [inRun, screen, phase, audio.muted]);
 
   const handleClear = () => {
     if (!selectedIds.length) return;
