@@ -1,5 +1,9 @@
-/* Where the hand reaches the corner, one button sorts instead of two. */
-@media (max-width: 1400px), (max-height: 560px) {
+/* Sorting sits beside Play, where the hand is being weighed. */
+@media (min-width: 961px) and (min-height: 561px) {
+  .felt-table.is-proportional .dock-left { left: auto; right: calc(50% + 9.9rem); bottom: calc(1.5rem - var(--options-size) / 2) }
+}
+/* Where there is no room beside Play, one button in the corner sorts instead of two. */
+@media (max-width: 960px), (max-height: 560px) {
   .felt-table.is-proportional .dock-left { bottom: 0 }
   .sort-segmented { height: auto; padding: 0; border: none; background: transparent }
   .sort-seg-btn { display: none }
