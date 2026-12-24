@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { sfx } from '../audio';
 
 interface MenuItemProps {
@@ -39,8 +39,24 @@ export function MenuConfirm({ question, confirm, cancel = 'Cancel', danger = fal
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
+  // Escape answers the question first. A second one leaves the menu.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+      if (dialog && !dialog.contains(box.current)) return;
+      event.preventDefault();
+      sfx.uiClick();
+      cancelRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   return (
-    <div className="menu-confirm" role="group" aria-label={question}>
+    <div ref={box} className="menu-confirm" role="group" aria-label={question}>
       <span className="menu-confirm-text">{question}</span>
       <span className="menu-confirm-actions">
         <button type="button" className={`menu-confirm-yes ${danger ? 'is-danger' : ''}`} onClick={() => {

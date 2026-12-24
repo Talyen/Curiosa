@@ -173,7 +173,9 @@ export function ShopPanel({
   useEffect(() => {
     if (!selected) return;
     const dismiss = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      // Spent here, so it doesn't pause the run as well.
+      e.preventDefault();
       sfx.goods(false);
       setSelected(null);
       selectedButton.current?.focus({ preventScroll: true });
@@ -241,6 +243,7 @@ export function ShopPanel({
           active={carried ? Number(selected!.slice(8)) : null}
           preferredPlacement="top"
           onPick={(slot) => {
+            selectedButton.current = shop.current?.querySelectorAll<HTMLButtonElement>('.satchel-slot')[slot] ?? null;
             sfx.goods(selected !== `satchel-${slot}`);
             setSelected(selected === `satchel-${slot}` ? null : `satchel-${slot}`);
             setLedgerVisible(false);
