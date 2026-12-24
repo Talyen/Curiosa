@@ -225,7 +225,7 @@ export function ShopPanel({
     } else if (goods && prepared) {
       // A specimen joins the deck, and what a Tome teaches is kept in the book of hands.
       const pile = document.querySelector('[data-deck-pile] .deck-pile-stack');
-      sendTo(goods.querySelector('.specimen-card')!, pile, speedScale);
+      sendTo(goods.querySelector('.specimen-card') ?? goods, pile, speedScale);
       later(() => {
         sfx.cardSelect(false);
         swell(pile);

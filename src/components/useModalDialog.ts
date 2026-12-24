@@ -53,6 +53,8 @@ export function useModalDialog(
 ) {
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
+  const openRef = useRef(open);
+  openRef.current = open;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -76,6 +78,7 @@ export function useModalDialog(
     if (!dialog) return;
 
     const onCancel = (e: Event) => {
+      dismissAllTooltips();
       if (supportsTopLayerExit()) return;
       e.preventDefault();
       void closeTopLayer(dialog);
@@ -97,7 +100,10 @@ export function useModalDialog(
       pressedOutside = outside(e);
     };
     const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) void closeTopLayer(dialog);
+      if (pressedOutside && outside(e)) {
+        dismissAllTooltips();
+        void closeTopLayer(dialog);
+      }
     };
 
     dialog.addEventListener('pointerdown', onDown);
@@ -115,7 +121,7 @@ export function useModalDialog(
       dialogRef.current.returnValue = '';
     }
     sfx.sheet(false);
-    onClose();
+    if (openRef.current) onClose();
   }, [dialogRef, onClose]);
 
   return {

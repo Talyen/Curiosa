@@ -216,6 +216,7 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
                 if (to < 0 || to >= relics.length) return;
                 sfx.slip();
                 onMove(relic.id, to);
+                requestAnimationFrame(() => seats.current.get(relic.id)?.focus());
               }}
             >
               <span key={acting?.key} className="curio-seat-face"><CurioArt relic={relic} /></span>

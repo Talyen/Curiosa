@@ -160,7 +160,7 @@ export function PokerTable({
     if (casting) setRevealing(false);
   }, [casting, isDesktop, speedScale]);
 
-  const reagent = applying === null ? null : REAGENTS[satchel[applying]];
+  const reagent = applying === null ? null : (REAGENTS[satchel[applying]] ?? null);
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
   const sortAction = nextSort === 'element' ? 'Sort by element' : 'Sort by rank';
   const toggleSort = () => onSetSortMode(nextSort);
@@ -256,7 +256,10 @@ export function PokerTable({
       return;
     }
     // A click leaves focus on the card it chose. Enter only presses that card again for someone moving by keyboard.
-    if (event.key === 'Enter' && (!target?.closest('button, a') || !document.documentElement.dataset.keyboard)) {
+    if (
+      event.key === 'Enter' &&
+      (!target?.closest('button, a') || (!document.documentElement.dataset.keyboard && Boolean(target.closest('.card-fan'))))
+    ) {
       if (selectedIds.length === 0) return;
       event.preventDefault();
       if (reagent) {
@@ -580,7 +583,11 @@ export function PokerTable({
               }}
               onPointerMove={event => {
                 const drag = sweep.current;
-                if (!drag || isAnimating || !event.buttons || drag.pointer !== event.pointerId) return;
+                if (!drag || isAnimating || drag.pointer !== event.pointerId) return;
+                if (!event.buttons) {
+                  sweep.current = null;
+                  return;
+                }
                 const limit = reagent?.targets ?? 5;
                 const applySweepToggle = (id: string) => {
                   const card = hand.find((c) => c.id === id);

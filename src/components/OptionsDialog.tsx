@@ -108,6 +108,7 @@ export function OptionsDialog({
   const hasKeys = hasController || (typeof window !== 'undefined' && window.matchMedia('(any-hover: hover)').matches);
   const tabs = OPTIONS_TABS.filter(([id]) => id !== 'controls' || hasKeys);
   const tabIds = tabs.map(([id]) => id);
+  const activeTab: OptionsTab = tabIds.includes(tab) ? tab : 'gameplay';
   const [copiedBackup, setCopiedBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backupInput, setBackupInput] = useState('');
@@ -173,7 +174,7 @@ export function OptionsDialog({
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleApplyBackup = () => {
@@ -246,22 +247,22 @@ export function OptionsDialog({
               id={`opt-tab-${id}`}
               type="button"
               role="tab"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              className={`dialog-tab ${tab === id ? 'is-active' : ''}`}
+              aria-selected={activeTab === id}
+              tabIndex={activeTab === id ? 0 : -1}
+              className={`dialog-tab ${activeTab === id ? 'is-active' : ''}`}
               onClick={() => {
-                if (tab !== id) sfx.uiTab();
+                if (activeTab !== id) sfx.uiTab();
                 setTab(id);
               }}
-              onKeyDown={(e) => handleTablistKeyDown(e, tabIds, tab, setTab)}
+              onKeyDown={(e) => handleTablistKeyDown(e, tabIds, activeTab, setTab)}
             >
               {label}
             </button>
           ))}
         </div>
 
-        <div className="guide-body options-tab-body" role="tabpanel" aria-labelledby={`opt-tab-${tab}`}>
-          {tab === 'gameplay' && (
+        <div className="guide-body options-tab-body" role="tabpanel" aria-labelledby={`opt-tab-${activeTab}`}>
+          {activeTab === 'gameplay' && (
             <>
               <div className="option-row">
                 <span className="option-label">Game Speed</span>
@@ -349,7 +350,7 @@ export function OptionsDialog({
             </>
           )}
 
-          {tab === 'audio' && (
+          {activeTab === 'audio' && (
             <>
               <Switch
                 label="Sound"
@@ -389,7 +390,7 @@ export function OptionsDialog({
             </>
           )}
 
-          {tab === 'controls' && (
+          {activeTab === 'controls' && (
             <dl className="shortcuts-list">
               {(hasController ? CONTROLLER : SHORTCUTS).map((s) => (
                 <div key={s.keys} className="shortcut-row">
@@ -400,7 +401,7 @@ export function OptionsDialog({
             </dl>
           )}
 
-          {tab === 'data' && (
+          {activeTab === 'data' && (
             <>
               <p className="option-about-copy">Runs and unlocks are saved in this browser. A backup moves them to another.</p>
               <div className="option-row">
@@ -446,6 +447,7 @@ export function OptionsDialog({
                     aria-label="Cabinet backup code"
                     spellCheck={false}
                     autoComplete="off"
+                    autoFocus
                   />
                   {backupStatus === 'err' && (
                     <span className="option-backup-msg is-err" role="alert">That backup code isn’t valid.</span>
@@ -507,6 +509,7 @@ export function OptionsDialog({
                       <button
                         type="button"
                         className="confirm-cancel-btn"
+                        autoFocus
                         onClick={() => {
                           sfx.uiClick();
                           setConfirmReset(false);

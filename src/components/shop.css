@@ -296,6 +296,14 @@
   .goods-row, .goods-row[data-crowded] { --goods: 16cqi }
   .shop-footer { height: 129px; padding-top: 0.4rem }
 }
+@media (max-width: 650px) and (max-height: 620px) {
+  .shop-felt { gap: 0.45rem; margin-bottom: calc(var(--touch-target) + 6px) }
+  .shop-display { --price-room: 1.4rem; row-gap: calc(var(--price-room) + 0.35rem) }
+  .goods-row, .goods-row[data-crowded] { gap: calc(var(--price-room) + 0.35rem); --goods: 14.5cqi }
+  .curio { width: 19cqi }
+  .curio-row { min-height: 25.4cqi }
+  .shop-footer { height: 108px; padding-top: 0.25rem }
+}
 /* The narrowest phones on their side. */
 @media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
   .shop-felt { --spread: calc(100% - 1rem) }

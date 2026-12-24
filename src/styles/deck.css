@@ -37,6 +37,7 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
 @media (hover: hover) {
   .deck-row-seat:hover { position: relative; z-index: 2 }
 }
+.deck-row-seat:focus-within { position: relative; z-index: 2 }
 
 /* Each suit is spread from its first card as the deck is opened. */
 .deck-row-seat .p-card { animation: deckSpread 340ms var(--ease-out) }

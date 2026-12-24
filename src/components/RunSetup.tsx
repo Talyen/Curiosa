@@ -175,6 +175,7 @@ export function RunSetup({
             <button
               type="button"
               className="confirm-cancel-btn"
+              autoFocus
               onClick={() => {
                 sfx.uiClick();
                 setConfirmReplace(false);

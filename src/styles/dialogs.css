@@ -94,7 +94,7 @@ dialog.guide-dialog:modal {
 }
 
 dialog.guide-dialog::backdrop {
-  background: rgba(5, 11, 9, 0);
+  background: rgb(var(--felt-deep-rgb) / 0);
   overflow: hidden;
   overscroll-behavior: contain;
   transition-property: background-color, display, overlay;
@@ -104,13 +104,13 @@ dialog.guide-dialog::backdrop {
 }
 
 dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
-  background: rgba(5, 11, 9, 0.75);
+  background: rgb(var(--felt-deep-rgb) / 0.75);
 }
 
 @starting-style {
   dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
-    background: rgba(5, 11, 9, 0);
-    }
+    background: rgb(var(--felt-deep-rgb) / 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

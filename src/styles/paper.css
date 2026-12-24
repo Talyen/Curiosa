@@ -39,8 +39,6 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop { background: rg
 
 .guide-dialog:not(.is-felt) .guide-header { padding: 1.5rem 1.4rem 0.4rem 1.9rem }
 .guide-dialog:not(.is-felt) .guide-body { padding: 1rem 1.9rem 1.9rem; margin-bottom: 7px }
-/* A row cut by the edge already says there is more. */
-.guide-dialog .guide-body::before, .guide-dialog .guide-body::after { content: none }
 .guide-dialog:not(.is-felt) .opt-seg-btn.is-active { color: var(--card-paper-face) }
 
 /* Section names, set like the headings of a catalogue. */
@@ -169,7 +167,7 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
   align-items: baseline;
   padding: 0.3rem 0;
 }
-.guide-dialog .shortcut-row { grid-template-columns: 5rem 1fr }
+.guide-dialog .shortcut-row { grid-template-columns: 6.25rem 1fr }
 .guide-dialog .shortcut-row dd { text-align: left; color: var(--text-light) }
 .guide-dialog .cabinet-item-note { font-size: var(--text-sm) }
 .guide-dialog .is-decks .cabinet-item-name, .run-fact .cabinet-item-name, .cabinet-omen .cabinet-item-name { font-size: var(--text-md) }

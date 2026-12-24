@@ -188,14 +188,12 @@ export function Tooltip({
 
   const closeNow = useCallback(() => {
     clearTimers();
-    setOpen((was) => {
-      if (was && activeId === tipId) {
-        activeId = null;
-        activeClose = null;
-        lastClosedAt = performance.now();
-      }
-      return false;
-    });
+    if (activeId === tipId) {
+      activeId = null;
+      activeClose = null;
+      lastClosedAt = performance.now();
+    }
+    setOpen(false);
     setTouchPeek(false);
   }, [clearTimers, tipId]);
 
@@ -281,10 +279,8 @@ export function Tooltip({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (triggerMode === 'inspect') {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      e.preventDefault();
+      e.stopPropagation();
       closeNow();
     };
 
@@ -428,9 +424,9 @@ export function Tooltip({
       childProps.onFocus?.(e);
       if (
         !disabled &&
-        lastPointerType.current !== 'touch' &&
         (document.documentElement.dataset.keyboard !== undefined || e.currentTarget.matches(':focus-visible'))
       ) {
+        lastPointerType.current = 'mouse';
         openNow(false);
       }
     },
