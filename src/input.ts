@@ -7,7 +7,7 @@ import { haptic } from './haptics';
  */
 type Direction = 'up' | 'down' | 'left' | 'right';
 
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea, select, a[href]';
+const FOCUSABLE = 'button:not(:disabled), summary, input:not(:disabled), textarea, select, a[href]';
 
 const topDialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? null;
 
@@ -98,8 +98,12 @@ const BUTTONS: Record<number, () => void> = {
   3: () => {
     if (!topDialog()) press('d');
   },
-  4: () => press('s'),
-  5: () => press('s'),
+  4: () => {
+    if (!topDialog()) press('s');
+  },
+  5: () => {
+    if (!topDialog()) press('s');
+  },
   8: () => {
     if (!closeTop()) press('v');
   },

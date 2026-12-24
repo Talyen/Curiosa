@@ -101,6 +101,7 @@ export function OptionsDialog({
 }: OptionsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previewTimerRef = useRef<number>(0);
+  const noticeTimersRef = useRef<{ copy?: number; backup?: number; defaults?: number }>({});
   const [tab, setTab] = useState<OptionsTab>('gameplay');
   const hasController = open && (navigator.getGamepads?.().some(Boolean) ?? false);
   // Shortcuts are only worth listing to someone with keys or a controller to press.
@@ -117,16 +118,24 @@ export function OptionsDialog({
     () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
   );
 
+  const clearNoticeTimers = () => {
+    window.clearTimeout(noticeTimersRef.current.copy);
+    window.clearTimeout(noticeTimersRef.current.backup);
+    window.clearTimeout(noticeTimersRef.current.defaults);
+  };
+
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange);
       window.clearTimeout(previewTimerRef.current);
+      clearNoticeTimers();
     };
   }, []);
 
   const resetTransient = () => {
+    clearNoticeTimers();
     setCopiedBackup(false);
     setRestoring(false);
     setBackupInput('');
@@ -149,7 +158,8 @@ export function OptionsDialog({
     sfx.uiClick();
     if (!await copyText(exportProfileCode(profile))) return;
     setCopiedBackup(true);
-    window.setTimeout(() => setCopiedBackup(false), 1800);
+    window.clearTimeout(noticeTimersRef.current.copy);
+    noticeTimersRef.current.copy = window.setTimeout(() => setCopiedBackup(false), 1800);
   };
 
   const handleDownloadBackup = () => {
@@ -178,14 +188,16 @@ export function OptionsDialog({
     setBackupInput('');
     setRestoring(false);
     setBackupStatus('ok');
-    window.setTimeout(() => setBackupStatus('idle'), 2400);
+    window.clearTimeout(noticeTimersRef.current.backup);
+    noticeTimersRef.current.backup = window.setTimeout(() => setBackupStatus('idle'), 2400);
   };
 
   const handleRestoreDefaults = () => {
     sfx.uiClick();
     onRestoreDefaults();
     setDefaultsNotice(true);
-    window.setTimeout(() => setDefaultsNotice(false), 1800);
+    window.clearTimeout(noticeTimersRef.current.defaults);
+    noticeTimersRef.current.defaults = window.setTimeout(() => setDefaultsNotice(false), 1800);
   };
 
   const handleSliderChange = (key: 'master' | 'sfx' | 'ambience', value: number) => {

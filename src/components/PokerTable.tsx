@@ -262,7 +262,10 @@ export function PokerTable({
       if (selectedIds.length === 0) return;
       event.preventDefault();
       if (reagent) {
-        const ready = reagent.effect.kind === 'distil' ? selectedIds.length === 2 : selectedIds.length >= 1;
+        const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
+        const ready =
+          selectedIds.length >= (reagent.needs ?? 1) &&
+          !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid);
         if (ready) onApplyReagent();
       } else if (turnsLeft > 0) {
         handlePlayClick();
@@ -836,7 +839,7 @@ export function PokerTable({
                   className={`arcade-btn is-play${turnsLeft === 1 ? ' is-final-play' : ''}`}
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
                   data-spent={turnsLeft === 0 || undefined}
-                  disabled={isAnimating || selectedIds.length === 0}
+                  disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0}
                   onClick={handlePlayClick}
                 >
                   <span>Play</span>

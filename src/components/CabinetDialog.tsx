@@ -273,7 +273,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                   <li key={r.id} className={`cabinet-item ${isFresh('curio', r.id) ? 'is-fresh' : ''}`}>
                     <Tooltip
                       triggerMode="inspect"
-                      preferred="top"
+                      preferred="bottom"
                       content={
                         <>
                           <div className="curiosa-tooltip-head">
@@ -344,7 +344,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                       {profile.reagents.includes(r.id) ? (
                         <Tooltip
                           triggerMode="inspect"
-                          preferred="top"
+                          preferred="bottom"
                           content={
                             <>
                               <div className="curiosa-tooltip-head">
@@ -396,7 +396,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                       <li key={e.id} className="cabinet-item">
                         <Tooltip
                           triggerMode="inspect"
-                          preferred="top"
+                          preferred="bottom"
                           content={
                             <>
                               <div className="curiosa-tooltip-head">

@@ -143,6 +143,14 @@ export function ShopPanel({
 
   const [selected, setSelected] = useState<string | null>(null);
   const shop = useRef<HTMLElement>(null);
+  const mouse = useRef(false);
+  const focusNextControl = () => {
+    if (!document.documentElement.dataset.keyboard) return;
+    requestAnimationFrame(() => {
+      const next = shop.current?.querySelector<HTMLButtonElement>('.shop-offer:not(:disabled), .shop-footer .is-next');
+      next?.focus();
+    });
+  };
   const selectedButton = useRef<HTMLButtonElement | null>(null);
   const relic = shopRelics.find(item => item?.id === selected);
   const tome = shrineOffers.find(item => item.id === selected && !item.purchased);
@@ -235,12 +243,7 @@ export function ShopPanel({
     if (jar) onBuyReagent(jar.id);
     if (prepared) onBuySpecimen();
     setSelected(null);
-    if (document.documentElement.dataset.keyboard) {
-      requestAnimationFrame(() => {
-        const next = shop.current?.querySelector<HTMLButtonElement>('.shop-offer:not(:disabled), .shop-footer .is-next');
-        next?.focus();
-      });
-    }
+    focusNextControl();
   };
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
@@ -251,10 +254,12 @@ export function ShopPanel({
 
   return (
     <section ref={shop} className="shop-felt" aria-labelledby="shop-title"
+      onPointerDown={event => { mouse.current = event.pointerType === 'mouse'; }}
       onClick={event => {
         if (!(event.target as Element).closest('button, .shop-detail')) putDown();
       }}
       onContextMenu={event => {
+        if (!mouse.current) return;
         event.preventDefault();
         putDown();
       }}>
@@ -453,8 +458,10 @@ export function ShopPanel({
                 if (jarSold) sendTo(jarSold, purse.current, speedScale);
                 onSellReagent(slot);
                 setSelected(null);
+                focusNextControl();
               }}>Sell ${reagentSellValue(carried)}</button>
-              <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={putDown}>
+              <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
+                onClick={() => { putDown(); selectedButton.current?.focus(); }}>
                 <X size={18} />
               </button>
             </div>
@@ -472,6 +479,7 @@ export function ShopPanel({
                 if (seat) sendTo(seat, purse.current, speedScale);
                 onSellCurio(owned.id);
                 setSelected(null);
+                focusNextControl();
               }}>Sell ${sellValue(owned)}</button>
               <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
                 onClick={() => { putDown(); selectedButton.current?.focus(); }}><X size={18} /></button>

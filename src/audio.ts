@@ -121,7 +121,7 @@ function ensureGraph(): AudioContext | null {
       // Go quiet while the game is out of sight.
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) ctx?.suspend().catch(() => {});
-        else ctx?.resume().catch(() => {});
+        else if (!muted && masterLevel > 0) ctx?.resume().catch(() => {});
       });
     } catch {
       return null;

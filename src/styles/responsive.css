@@ -41,7 +41,7 @@
 .card-fan .p-card { touch-action:none; user-select:none; -webkit-touch-callout:none }
 :root:not([data-keyboard]) :focus { outline: none }
 
-:root[data-keyboard] button:focus-visible {
+:root[data-keyboard] :is(button, summary, input:not([type="range"])):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }

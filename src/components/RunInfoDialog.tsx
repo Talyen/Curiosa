@@ -1,6 +1,6 @@
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
@@ -38,16 +38,24 @@ export function RunInfoDialog({
   goal,
 }: RunInfoDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const copyTimerRef = useRef<number>(0);
   const [copiedSeed, setCopiedSeed] = useState(false);
+
+  const resetCopied = () => {
+    window.clearTimeout(copyTimerRef.current);
+    setCopiedSeed(false);
+  };
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
   const dialogProps = useModalDialog(
     dialogRef,
     open,
     () => {
-      setCopiedSeed(false);
+      resetCopied();
       onClose();
     },
-    () => setCopiedSeed(false)
+    resetCopied
   );
 
   const deckInfo = DECK_BY_ID[deck];
@@ -70,7 +78,8 @@ export function RunInfoDialog({
     sfx.uiClick();
     if (!await copyText(seed)) return;
     setCopiedSeed(true);
-    window.setTimeout(() => setCopiedSeed(false), 1600);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedSeed(false), 1600);
   };
 
   return (

@@ -170,9 +170,9 @@ export function EnemyStage({
         { duration: (enemy.isBoss ? 760 : 520) * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
     }
-    if (!screenShake || !stageRef.current) return;
+    if (!stageRef.current) return;
     // Only a heavy hit or the last one is felt through the whole table.
-    const jolt = vanquished ? (enemy.isBoss ? 7 : 5) : hitWeight >= 0.4 ? 1 + hitWeight * 3 : 0;
+    const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) : hitWeight >= 0.4 ? 1 + hitWeight * 3 : 0) : 0;
     if (jolt) {
       stageRef.current.closest('.felt-arena')?.animate(
         [

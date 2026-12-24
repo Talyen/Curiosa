@@ -201,8 +201,8 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 /* Options & Deck Dialog Controls */
-.options-dialog {
-  width: min(440px, calc(100vw - 2rem));
+dialog.options-dialog {
+  --dialog-width: 27.5rem;
 }
 
 .option-row {

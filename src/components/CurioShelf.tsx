@@ -202,15 +202,17 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
               className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''}`}
               aria-label={`${relic.name}, ${relic.rarity}`}
               aria-pressed={onSelect ? selectedId === relic.id : undefined}
-              aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight' : undefined}
+              aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
               onClick={(e) => {
                 if (suppressClick.current || locked) return;
                 onSelect?.(relic.id, e.currentTarget);
               }}
               onKeyDown={(e) => {
-                if (!e.shiftKey || locked || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+                if (!e.shiftKey || locked) return;
+                const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
+                if (!step) return;
                 e.preventDefault();
-                const to = i + (e.key === 'ArrowLeft' ? -1 : 1);
+                const to = i + step;
                 if (to < 0 || to >= relics.length) return;
                 sfx.slip();
                 onMove(relic.id, to);

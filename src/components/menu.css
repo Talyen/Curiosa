@@ -744,7 +744,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 /* Cards are held from below the table's edge, like a hand. */
 .title-hand {
   position: absolute;
-  right: clamp(8rem, 21vw, 21rem);
+  right: clamp(3rem, 15vw, 21rem);
   bottom: calc(var(--title-card) * -0.12);
   width: var(--title-card);
   aspect-ratio: 3 / 4;
@@ -843,7 +843,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 .menu-confirm-no { color: var(--text-muted) }
 .menu-confirm-yes:hover, .menu-confirm-no:hover { color: var(--ivory) }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .title-screen {
     --title-card: min(35vw, 21dvh, 190px);
     grid-template-rows: 1fr auto;
@@ -864,7 +864,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 @media (max-height: 640px) {
   .menu-list { --menu-size: var(--text-lg) }
 }
-@media (min-width: 761px) and (max-height: 480px) {
+@media (min-width: 821px) and (max-height: 480px) {
   .menu-item { min-height: 0 }
   .title-column { gap: 0.75rem }
 }

@@ -12,7 +12,7 @@ const between = (from: DOMRect, to: DOMRect) =>
 export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
   if (prefersReducedMotion()) return;
   const to = el.getBoundingClientRect();
-  if (!to.width) return;
+  if (!from.width || !to.width) return;
   el.animate(
     [
       { translate: between(from, to), scale: String(from.width / to.width), zIndex: 40 },
@@ -30,6 +30,8 @@ export function sendTo(source: Element, target: Element | null, speedScale: numb
   const to = target.getBoundingClientRect();
   if (!from.width || !to.width) return;
   const ghost = source.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('id');
+  ghost.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
   ghost.setAttribute('aria-hidden', 'true');
   Object.assign(ghost.style, {
     position: 'fixed', inset: 'auto', left: `${from.left}px`, top: `${from.top}px`,

@@ -469,6 +469,10 @@ export function App() {
     if (!run || isBusy || applying !== null) return;
     const play = playCards({ ...run, hand }, selectedIds);
     if (!play) return;
+    clearTimers();
+    setImpactDamage(null);
+    setImpactArmored(false);
+    setHeal(null);
     const { cards, score, dealt, healed, isLethal } = play;
     let settled = commit(play);
     let payout: Bounty | null = null;
@@ -644,6 +648,10 @@ export function App() {
     if (!run || isBusy || applying !== null) return;
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
+    clearTimers();
+    setImpactDamage(null);
+    setImpactArmored(false);
+    setHeal(null);
     const settled = commit(move);
     sfx.cardDeal();
     haptic.press();
@@ -718,6 +726,7 @@ export function App() {
       setIntroKey((k) => k + 1);
       sfx.cardDeal();
       haptic.press();
+      pendingRunRef.current = null;
       setRun(next);
     });
   };
@@ -729,7 +738,9 @@ export function App() {
     else if (soundEffect === 'sold') sfx.sold();
     else if (soundEffect === 'page') sfx.pageTurn();
     else if (soundEffect === 'deal') sfx.cardDeal();
-    setRun(commit(move));
+    const next = commit(move);
+    pendingRunRef.current = null;
+    setRun(next);
   };
 
   const scoreDisplay: LiveScoreDisplay | null =
