@@ -10,7 +10,9 @@
     "test": "node --test tests/*.test.mjs",
     "audit:color": "node scripts/color-audit.mjs",
     "audit:style": "node scripts/style-audit.mjs",
-    "balance": "node scripts/balance.mjs"
+    "balance": "node scripts/balance.mjs",
+    "desktop": "npm run build && electron .",
+    "dev:desktop": "electron . --dev"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
@@ -23,7 +25,9 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^45.8.2",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"
-  }
+  },
+  "main": "desktop/main.mjs"
 }

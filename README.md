@@ -13,6 +13,8 @@ npm run dev
 
 Then open http://localhost:5173. `npm run build` type-checks and makes a production build in `dist/`.
 
+To play in its own window on macOS or Windows, run `npm run dev:desktop` for live reload or `npm run desktop` for the production build. Electron downloads itself on first use. The browser and each desktop command keep separate saves.
+
 ## Controls
 
 Everything works by mouse or touch. Options lists the keyboard shortcuts, and the controller layout once a controller is connected. Arrow keys and controllers move focus between whatever is on the table, so new buttons need no extra wiring (`src/input.ts`). Tapping the table, or pressing Enter, hurries a hand that is scoring.
@@ -50,6 +52,7 @@ The color audit checks the token pairs from `src/styles/tokens.css` for contrast
 - `src/input.ts`: arrow-key and controller input
 - `src/storage.ts` and `src/preferences.ts`: what is kept between visits
 - `src/assets/`: illustrations and sounds
+- `desktop/`: the Electron window and its icon
 - `tests/`: the rules, roster and style tests
 - `scripts/`: the balance report and the color and style audits
 - `review/`: local playtest screenshots, ignored by git
