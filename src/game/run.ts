@@ -728,7 +728,7 @@ export function formatRunSummary(run: RunState): string {
         : `Defeated in ${actLabel}`;
   const lines = [header, `${deckName}${omenPart}: ${outcome}`];
   const details: string[] = [];
-  if (run.runStats.bestDamage) details.push(`Best hand ${run.runStats.bestDamage}`);
+  if (run.runStats.bestDamage) details.push(`Best hand ${run.runStats.bestDamage.toLocaleString('en-US')}`);
   if (run.relics.length) {
     const names = run.relics.map((r) => r.name).join(', ');
     details.push(`${run.relics.length} Curio${run.relics.length === 1 ? '' : 's'} (${names})`);

@@ -256,9 +256,7 @@ export function App() {
   const handleBegin = (deck: DeckId, omen: number, seed?: string, dailyDate?: string, traits?: boolean) => {
     if (leavingRef.current) return;
     const { stats, curios, mechanics } = profileRef.current;
-    profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
-    setProfile(profileRef.current);
-    saveProfile(profileRef.current);
+    keepProfile({ ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } });
     if (!dailyDate) setLastChoice({ deck, omen });
     const dealt = commit({
       run: startRun({
@@ -290,19 +288,22 @@ export function App() {
     handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits);
   };
 
-  const handleImportProfile = (next: Profile) => {
+  const keepProfile = (next: Profile) => {
     profileRef.current = next;
     setProfile(next);
     saveProfile(next);
   };
 
-  const handleToggleGoal = (id: string) => handleImportProfile(toggleGoal(profileRef.current, id));
+  const handleImportProfile = (next: Profile) => {
+    keepProfile(next);
+    // What was new to the old profile says nothing about this one.
+    setNewUnlocks([]);
+  };
+
+  const handleToggleGoal = (id: string) => keepProfile(toggleGoal(profileRef.current, id));
 
   const handleResetProfile = () => {
-    const fresh = parseProfile(null);
-    profileRef.current = fresh;
-    setProfile(fresh);
-    saveProfile(fresh);
+    keepProfile(parseProfile(null));
     closeRunModals();
     settleTable();
     clearRun();

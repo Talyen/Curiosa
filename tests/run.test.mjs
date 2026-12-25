@@ -312,6 +312,8 @@ test('formatRunSummary formats a spoiler-free shareable summary', () => {
   assert.match(summary, /Vellum Deck \(Omen II\): Victory \(Act III\)/);
   assert.match(summary, /1 Curio \(Pyre Heart\)/);
   assert.match(summary, /Seed TEST-1234/);
+  const huge = { ...won.run, runStats: { ...won.run.runStats, bestDamage: 1234567 } };
+  assert.match(formatRunSummary(huge), /Best hand 1,234,567/, 'digits are grouped as they are on the table');
 });
 
 test('profile backup export and import round-trip cleanly and reject garbage', () => {

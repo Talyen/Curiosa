@@ -39,9 +39,6 @@
 .shop-gold {
   color: var(--gold-bright);
   font-size: var(--text-lg);
-  display: flex;
-  gap: 0.45rem;
-  align-items: center;
 }
 
 .shop-bounty {
