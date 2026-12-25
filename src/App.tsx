@@ -103,9 +103,9 @@ export function App() {
   /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
   const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
   const [screen, setScreen] = useState<Screen>('title');
-  const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>({
-    deck: run?.deck ?? 'vellum', omen: run?.omen ?? 0,
-  });
+  /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
+  const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
+    run && !run.dailyDate ? { deck: run.deck, omen: run.omen } : { deck: 'vellum', omen: 0 });
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
@@ -259,7 +259,7 @@ export function App() {
     profileRef.current = { ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } };
     setProfile(profileRef.current);
     saveProfile(profileRef.current);
-    setLastChoice({ deck, omen });
+    if (!dailyDate) setLastChoice({ deck, omen });
     const dealt = commit({
       run: startRun({
         deck,
