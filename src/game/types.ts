@@ -117,6 +117,12 @@ export interface ScoringContext {
   keptHigher: boolean;
   /** The one element of the last discard, if nothing has been played since. */
   lingering?: ElementType;
+  /** Tomes studied so far this run. */
+  tomesStudied?: number;
+  /** Cards burned with Brimstone or shattered as Crystal this run. */
+  cardsLost?: number;
+  /** Consecutive plays this run with no resisted scoring card (including this play if clean). */
+  cleanStreak?: number;
 }
 
 export interface RelicEffectResult {

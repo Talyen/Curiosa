@@ -4,12 +4,15 @@ import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
 import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { prefersReducedMotion } from '../motion';
+import { ELEMENTS } from '../game/data';
 import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
-import { type ApothecaryOffer, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, reagentSellValue, sellValue, type TomeOffer } from '../game/run';
-import type { HandKind, Relic } from '../game/types';
+import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
+import { type Bounty, reagentSellValue, type TomeOffer, WAGER_GOLD_BONUS } from '../game/run';
+import { TRAITS } from '../game/traits';
+import type { CardSpec, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
+import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
@@ -30,6 +33,7 @@ const NO_ROOM = 'Pick up one of yours to sell it and make room.';
 
 interface ShopPanelProps {
   speedScale: number;
+  deck: DeckId;
   gold: number;
   relics: Relic[];
   shopRelics: (Relic | null)[];
@@ -37,6 +41,8 @@ interface ShopPanelProps {
   apothecary: ApothecaryOffer[];
   /** A prepared card for sale, some of the time. */
   specimen: Specimen | null;
+  /** Seeded 5-card deck sample for applying a reagent directly in the shop. */
+  shopSample: CardSpec[];
   satchel: ReagentId[];
   rerollCost: number;
   /** The run's hands: their levels, how often each was played, and the deck's Mult. */
@@ -45,10 +51,17 @@ interface ShopPanelProps {
   multScale: number;
   /** Where a Curio that keeps count stands now. */
   standing: (relic: Relic) => string | null;
+  /** Sell value of an owned Curio (accounts for Gilded Egg growth). */
+  sellPrice: (relic: Relic) => number;
   maxCurios: number;
   maxSatchel: number;
-  /** The tier of the next fight is known; only the opponent is hidden. */
-  nextIsBoss: boolean;
+  /** The tier of the next fight is known; only normal/elite opponents stay hidden. */
+  nextTier: EnemyTier;
+  /** The upcoming Boss of the next fight's act, telegraphed for preparation. */
+  actBoss: Enemy | null;
+  /** Whether the upcoming normal fight has Raised Stakes toggled. */
+  wagerNext: boolean;
+  traitsActive: boolean;
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
@@ -57,8 +70,10 @@ interface ShopPanelProps {
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
+  onUseShopReagent: (offerId: string, uids: string[]) => void;
   onBuySpecimen: () => void;
   onRerollShop: () => void;
+  onToggleWager: () => void;
   onMoveCurio: (id: string, to: number) => void;
   onSellCurio: (id: string) => void;
   onSellReagent: (slot: number) => void;
@@ -112,34 +127,43 @@ function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | nul
 
 export function ShopPanel({
   speedScale,
+  deck,
   gold,
   relics,
   shopRelics,
   shrineOffers,
   apothecary,
   specimen,
+  shopSample,
   satchel,
   rerollCost,
   pokerLevels,
   handsPlayed,
   multScale,
   standing,
+  sellPrice,
   maxCurios,
   maxSatchel,
-  nextIsBoss,
+  nextTier,
+  actBoss,
+  wagerNext,
+  traitsActive,
   bounty,
   firstRun,
   newShelf,
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
+  onUseShopReagent,
   onBuySpecimen,
   onRerollShop,
+  onToggleWager,
   onMoveCurio,
   onSellCurio,
   onSellReagent,
   onNextEncounter,
 }: ShopPanelProps) {
+  const nextIsBoss = nextTier === 'boss';
   const slotsFull = relics.length >= maxCurios;
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
   const purse = useRef<HTMLDivElement>(null);
@@ -158,10 +182,15 @@ export function ShopPanel({
     return () => window.clearTimeout(t);
   }, []);
   useEffect(() => {
-    if (bounty && gold !== bounty.from + bounty.reward + bounty.unusedPlays) setLedgerVisible(false);
+    if (!bounty) return;
+    const expected = bounty.from + bounty.reward + bounty.unusedPlays + bounty.interest + bounty.mintingBonus + bounty.wagerBonus;
+    if (gold !== expected) setLedgerVisible(false);
   }, [gold, bounty]);
 
   const [selected, setSelected] = useState<string | null>(null);
+  /** Applying a shop reagent directly to the 5-card sample instead of packing it in the satchel. */
+  const [usingJarId, setUsingJarId] = useState<string | null>(null);
+  const [sampleTargets, setSampleTargets] = useState<string[]>([]);
   const shop = useRef<HTMLElement>(null);
   const mouse = useRef(false);
   const focusNextControl = () => {
@@ -202,12 +231,38 @@ export function ShopPanel({
     selectedButton.current = button;
     sfx.goods(selected !== id);
     setSelected(selected === id ? null : id);
+    setUsingJarId(null);
+    setSampleTargets([]);
     setLedgerVisible(false);
   };
   const putDown = () => {
-    if (!selected) return;
+    if (!selected && !usingJarId) return;
     sfx.goods(false);
     setSelected(null);
+    setUsingJarId(null);
+    setSampleTargets([]);
+  };
+
+  const activeJar = usingJarId ? apothecary.find((o) => o.id === usingJarId && !o.purchased) : undefined;
+  const activeReagent = activeJar ? REAGENTS[activeJar.reagent] : undefined;
+  const toggleSampleCard = (uid: string) => {
+    if (!activeReagent) return;
+    sfx.cardSelect(!sampleTargets.includes(uid));
+    setSampleTargets((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid)
+        : prev.length < activeReagent.targets ? [...prev, uid] : prev
+    );
+  };
+  const canConfirmSample = Boolean(
+    activeJar && activeReagent && gold >= activeJar.cost && sampleTargets.length >= (activeReagent.needs ?? 1)
+  );
+  const confirmSampleReagent = () => {
+    if (!activeJar || !canConfirmSample) return;
+    onUseShopReagent(activeJar.id, sampleTargets);
+    setUsingJarId(null);
+    setSampleTargets([]);
+    setSelected(null);
+    focusNextControl();
   };
 
   // What you buy travels from the shelf to its place among your things.
@@ -338,6 +393,37 @@ export function ShopPanel({
                 +${bounty.unusedPlays} for {bounty.unusedPlays === 1 ? 'an unused play' : `${bounty.unusedPlays} unused plays`}
               </span>
             )}
+            {bounty.interest > 0 && <span>+${bounty.interest} interest</span>}
+            {bounty.mintingBonus > 0 && <span>+${bounty.mintingBonus} Minting Die</span>}
+            {bounty.wagerBonus > 0 && <span>+${bounty.wagerBonus} Raised Stakes</span>}
+          </div>
+        )}
+        {actBoss && (
+          <div className="shop-boss-forecast" aria-label={`Upcoming boss: ${actBoss.name}`}>
+            <span>{nextIsBoss ? 'Next boss' : 'Act boss'}</span>
+            <span className="shop-boss-name">{actBoss.name}</span>
+            <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }}>
+              <ElementSvg element={actBoss.weakness} size={13} /> Weak to {ELEMENTS[actBoss.weakness].name}
+            </span>
+            <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }}>
+              <ElementSvg element={actBoss.resistance} size={13} /> Resists {ELEMENTS[actBoss.resistance].name}
+            </span>
+            {actBoss.traits.length > 0 && (
+              <Tooltip
+                triggerMode="hover"
+                preferred="bottom"
+                content={
+                  <TooltipText
+                    title={actBoss.name}
+                    rule={actBoss.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].rule(actBoss)}`).join(' ')}
+                  />
+                }
+              >
+                <span className="shop-boss-traits" tabIndex={0}>
+                  {actBoss.traits.map((t) => TRAITS[t].name).join(', ')}
+                </span>
+              </Tooltip>
+            )}
           </div>
         )}
       </header>
@@ -451,7 +537,42 @@ export function ShopPanel({
               : ''
           )}
         </div>
-        {carried ? (
+        {activeJar && activeReagent ? (
+          <div className="shop-detail shop-sample-picker" key={`sample-${activeJar.id}`}>
+            <div className="shop-sample-cards" role="group" aria-label={`Choose cards for ${activeReagent.name}`}>
+              {shopSample.map((card) => {
+                const eligible = canApply(activeReagent, card, deck);
+                const picked = sampleTargets.includes(card.uid);
+                return (
+                  <button
+                    key={card.uid}
+                    type="button"
+                    className="shop-sample-btn"
+                    disabled={!eligible}
+                    aria-pressed={picked}
+                    aria-label={cardName(card)}
+                    onClick={() => toggleSampleCard(card.uid)}
+                  >
+                    <span className="p-card shop-sample-card" style={elementVars(card)} aria-hidden="true">
+                      <CardFace card={card} preview />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="shop-actions">
+              <button
+                type="button"
+                className={`arcade-btn ${canConfirmSample ? 'is-next' : 'shop-action-btn'}`}
+                disabled={!canConfirmSample}
+                onClick={confirmSampleReagent}
+              >
+                {activeReagent.verb} ${activeJar.cost}
+              </button>
+              {putDownButton}
+            </div>
+          </div>
+        ) : carried ? (
           <div className="shop-detail" key={selected}>
             <div>
               <strong className="shop-detail-name">{REAGENTS[carried].name}</strong>
@@ -478,7 +599,7 @@ export function ShopPanel({
               <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
                 const seat = shop.current?.querySelector(`[data-curio="${owned.id}"] .curio-seat-face`);
                 sell(seat, () => onSellCurio(owned.id));
-              }}>Sell ${sellValue(owned)}</button>
+              }}>Sell ${sellPrice(owned)}</button>
               {putDownButton}
             </div>
           </div>
@@ -502,6 +623,20 @@ export function ShopPanel({
                 disabled={Boolean(fullOf) || gold < offer.cost} onClick={purchase}>
                 {fullOf ? `${fullOf} full` : gold < offer.cost ? `Need $${offer.cost - gold} more` : `${tome ? 'Study' : 'Buy'} $${offer.cost}`}
               </button>
+              {jar && shopSample.length > 0 && (
+                <button
+                  type="button"
+                  className="arcade-btn shop-action-btn"
+                  disabled={gold < jar.cost}
+                  onClick={() => {
+                    sfx.jar(true);
+                    setUsingJarId(jar.id);
+                    setSampleTargets([]);
+                  }}
+                >
+                  Use here ${jar.cost}
+                </button>
+              )}
               {putDownButton}
             </div>
           </div>
@@ -515,6 +650,27 @@ export function ShopPanel({
               disabled={gold < rerollCost} onClick={onRerollShop}>
               Reroll ${rerollCost}
             </button>
+            {nextTier === 'normal' && (
+              <Tooltip
+                triggerMode="hover"
+                preferred="top"
+                content={
+                  <TooltipText
+                    title="Raise the Stakes"
+                    rule={`Next opponent gains 40% more health${traitsActive ? ' and an extra trait' : ''}. Win for +$${WAGER_GOLD_BONUS} and a Specimen.`}
+                  />
+                }
+              >
+                <button
+                  type="button"
+                  className="arcade-btn is-reroll shop-wager-btn"
+                  aria-pressed={wagerNext}
+                  onClick={onToggleWager}
+                >
+                  {wagerNext ? 'Stakes Raised' : 'Raise Stakes'}
+                </button>
+              </Tooltip>
+            )}
             <button type="button" className="arcade-btn is-next" onClick={onNextEncounter}>
               {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
             </button>

@@ -113,10 +113,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    description: '{b:+18 Dmg} & {r:×2 Mult} whenever an Ace scores.',
+    description: '{b:+18 Dmg} & {r:×1.75 Mult} whenever an Ace scores.',
     evaluate: (ctx) => {
       if (!ctx.scoringRanks.includes(14)) return { triggered: false };
-      return { triggered: true, addPower: 18, xMult: 2, badge: '×2' };
+      return { triggered: true, addPower: 18, xMult: 1.75, badge: '×1.75' };
     },
   },
   {
@@ -190,11 +190,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#e879f9',
-    description: '{r:×2.2 Mult} with 3 elements, or {r:×3.5 Mult} with all 4 elements.',
+    description: '{r:×2 Mult} with 3 elements, or {r:×3 Mult} with all 4 elements.',
     evaluate: (ctx) => {
       const unique = distinctElements(ctx.scoringElements, ctx.chimeras);
       if (unique < 3) return { triggered: false };
-      const x = unique >= 4 ? 3.5 : 2.2;
+      const x = unique >= 4 ? 3 : 2;
       return { triggered: true, xMult: x, badge: `×${x}` };
     },
   },
@@ -259,9 +259,9 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{r:×2 Mult} whenever you strike an enemy Weakness.',
+    description: '{r:×2 Mult} when 2+ scoring cards strike an enemy Weakness.',
     evaluate: (ctx) => {
-      if (!ctx.hitWeakness) return { triggered: false };
+      if (countElement(ctx, ctx.enemy.weakness) < 2) return { triggered: false };
       return { triggered: true, xMult: 2, badge: '×2' };
     },
   },
@@ -484,6 +484,111 @@ export const RELIC_POOL: Relic[] = [
       if (count === 0) return { triggered: false };
       return { triggered: true, addMult: count * 4, badge: `+${count * 4}` };
     },
+  },
+  {
+    id: 'scholars-quill',
+    name: "Scholar's Quill",
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'feather',
+    accent: '#60a5fa',
+    description: 'Adds {r:×0.25 Mult} for each Tome studied this run.',
+    evaluate: (ctx) => {
+      const tomes = ctx.tomesStudied ?? 0;
+      if (tomes <= 0) return { triggered: false };
+      const x = Math.round((1 + tomes * 0.25) * 100) / 100;
+      return { triggered: true, xMult: x, badge: `×${x}` };
+    },
+  },
+  {
+    id: 'cinder-urn',
+    name: 'Cinder Urn',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'flame',
+    accent: '#f97316',
+    description: '{r:+3 Mult} for each card burned or shattered this run.',
+    evaluate: (ctx) => {
+      const lost = ctx.cardsLost ?? 0;
+      if (lost <= 0) return { triggered: false };
+      const mult = lost * 3;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  {
+    id: 'unbroken-seal',
+    name: 'Unbroken Seal',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'shield',
+    accent: '#34d399',
+    description: '{r:+2 Mult} per consecutive Play without a resisted card.',
+    evaluate: (ctx) => {
+      const streak = ctx.cleanStreak ?? 0;
+      if (streak <= 0) return { triggered: false };
+      const mult = streak * 2;
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  {
+    id: 'mirror-frame',
+    name: 'Mirror Frame',
+    rarity: 'rare',
+    cost: 8,
+    icon: 'copy',
+    accent: '#e2e8f0',
+    description: 'Copies the scoring effect of the Curio to its right.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'four-pointed-star',
+    name: 'Four-Pointed Star',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'compass',
+    accent: '#38bdf8',
+    description: 'Flushes and Straights need only 4 cards.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'gilded-tray',
+    name: 'Gilded Tray',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'scale',
+    accent: '#f5b841',
+    description: 'Every card you play scores, even outside the hand.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'twin-prism',
+    name: 'Twin Prism',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'gem',
+    accent: '#c084fc',
+    description: 'Fire and Frost share a suit for Flushes. Nature and Arcane do too.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'minting-die',
+    name: 'Minting Die',
+    rarity: 'common',
+    cost: 4,
+    icon: 'coins',
+    accent: '#facc15',
+    description: 'Earn $1 for each unused Discard when you win a fight.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'gilded-egg',
+    name: 'Gilded Egg',
+    rarity: 'common',
+    cost: 4,
+    icon: 'egg',
+    accent: '#eab308',
+    description: 'Gains +$2 sell value after every fight you win.',
+    evaluate: () => ({ triggered: false }),
   },
 ];
 

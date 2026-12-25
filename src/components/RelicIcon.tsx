@@ -1,6 +1,9 @@
 import {
   Amphora,
   Bone,
+  Copy,
+  Egg,
+  Feather,
   Pin,
   Scale,
   Stamp,
@@ -84,6 +87,12 @@ export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) 
       return <Spade size={size} />;
     case 'censer':
       return <Amphora size={size} />;
+    case 'feather':
+      return <Feather size={size} />;
+    case 'copy':
+      return <Copy size={size} />;
+    case 'egg':
+      return <Egg size={size} />;
     default:
       return <Sparkles size={size} />;
   }

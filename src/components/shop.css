@@ -51,6 +51,31 @@
 }
 .shop-bounty.is-visible { opacity: 1 }
 
+.shop-boss-forecast {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.75rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.shop-boss-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
+  color: var(--text-light);
+}
+.shop-boss-affinity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: var(--weight-medium);
+}
+.shop-boss-traits {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 /* The goods lie on the act's own table, in a pool of lamplight, each with its price beneath. */
 .shop-display {
   --price-room: 2.1rem;
@@ -168,6 +193,9 @@
   padding-inline: calc(var(--goods) * 0.66) calc(var(--goods) * 0.12);
   background: linear-gradient(150deg, var(--leather), color-mix(in srgb, var(--leather), var(--hud-inset) 52%));
 }
+.tome.shop-offer:not(:has(.tome-cover)) {
+  padding-inline: 0.75em;
+}
 .tome.shop-offer:not([aria-pressed=true]) {
   box-shadow: 0 2px var(--shop-ink), 0 var(--book-depth) var(--shop-paper), 0 6px var(--leather), var(--shop-shadow);
 }
@@ -256,6 +284,42 @@
 .shop-detail .shop-action-btn:disabled {
   color: var(--text-muted);
   border-color: var(--border-hud);
+}
+
+.shop-wager-btn[aria-pressed=true] {
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  box-shadow: 0 0 0 1px var(--gold-bright);
+}
+
+.shop-sample-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.shop-sample-cards {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.shop-sample-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: var(--card-radius);
+  transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+.shop-sample-btn:hover:enabled { transform: translateY(-4px) }
+.shop-sample-btn[aria-pressed=true] {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4px var(--select);
+}
+.shop-sample-btn:disabled { opacity: 0.35; cursor: default }
+.shop-sample-card {
+  width: 3.1rem;
+  aspect-ratio: 5 / 7;
+  pointer-events: none;
 }
 
 /* A phone on its side: Curios and the rest share one row. */

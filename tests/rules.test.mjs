@@ -62,6 +62,11 @@ test('scoring applies Iron, Warded and Thick Hide', () => {
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 0);
   const faces = [card(13, 'fire', 'k1'), card(13, 'frost', 'k2')];
   assert.equal(evaluatePokerScore({ ...base, selectedCards: faces, enemy: enemy({ traits: ['dull'] }) }).cardPower, 0);
+  const runedKing = { ...card(13, 'fire', 'rk'), treatment: 'runed' };
+  const runedKingScore = evaluatePokerScore({ ...base, selectedCards: [runedKing], enemy: enemy({ traits: ['dull'] }) });
+  assert.deepEqual([runedKingScore.cardPower, runedKingScore.cardMult], [0, 1], 'Crownless suppresses treatments on face cards');
+  const etchedResisted = { ...card(10, 'arcane', 'ea'), treatment: 'etched' };
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: [etchedResisted], enemy: enemy({ traits: ['warded'] }) }).cardPower, 0, 'Warded suppresses treatments on resisted cards');
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['dull'] }) }).cardPower, 10);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: [card(5, 'fire', 'h')], enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);

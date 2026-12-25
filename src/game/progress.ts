@@ -81,8 +81,17 @@ export type ProgressEvent =
       /** Final damage dealt by this play, for the collector's ledger. */
       damage?: number;
       deck?: DeckId;
+      /** Consecutive plays this run with no resisted scoring card. */
+      cleanStreak?: number;
+      /** Curios that triggered on this play. */
+      curiosTriggered?: number;
+      /** Played both a Flush and a Straight in this run. */
+      flushAndStraight?: boolean;
+      /** Flushes played in this fight, this one included. */
+      flushesThisFight?: number;
     }
   | { type: 'discard'; count: number; discardedThisFight?: number; /** Every card shared one element. */ oneElement?: boolean }
+  | { type: 'curio-sold' }
   | {
       type: 'fight-won';
       tier: EnemyTier;
@@ -119,6 +128,8 @@ export type ProgressEvent =
       /** Treated or pinned cards in the deck, and those with a pin. */
       changed?: number;
       pinned?: number;
+      /** Cards burned or shattered this run. */
+      cardsLost?: number;
     }
   | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string }
   | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string };
@@ -267,6 +278,51 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Discard 4 cards of one element at once.',
     test: (e) => e.type === 'discard' && e.count >= 4 && Boolean(e.oneElement),
   },
+  {
+    id: 'scholars-quill',
+    condition: 'Study 3 Tomes in one run.',
+    test: (e) => e.type === 'holdings' && e.tomes >= 3,
+  },
+  {
+    id: 'cinder-urn',
+    condition: 'Burn or shatter 2 cards in one run.',
+    test: (e) => e.type === 'holdings' && (e.cardsLost ?? 0) >= 2,
+  },
+  {
+    id: 'unbroken-seal',
+    condition: 'Play 5 hands in a row without a resisted card.',
+    test: (e) => e.type === 'play' && (e.cleanStreak ?? 0) >= 5,
+  },
+  {
+    id: 'mirror-frame',
+    condition: 'Trigger 4 Curios in a single play.',
+    test: (e) => e.type === 'play' && (e.curiosTriggered ?? 0) >= 4,
+  },
+  {
+    id: 'four-pointed-star',
+    condition: 'Play both a Flush and a Straight in one run.',
+    test: (e) => e.type === 'play' && Boolean(e.flushAndStraight),
+  },
+  {
+    id: 'gilded-tray',
+    condition: 'Play 5 cards that make only a Pair.',
+    test: (e) => e.type === 'play' && e.kind === 'pair' && e.cardsPlayed === 5,
+  },
+  {
+    id: 'twin-prism',
+    condition: 'Play 2 Flushes in one fight.',
+    test: (e) => e.type === 'play' && (e.flushesThisFight ?? 0) >= 2,
+  },
+  {
+    id: 'minting-die',
+    condition: 'Win a fight without discarding.',
+    test: (e) => e.type === 'fight-won' && e.discarded === 0,
+  },
+  {
+    id: 'gilded-egg',
+    condition: 'Sell a Curio in the shop.',
+    test: (e) => e.type === 'curio-sold',
+  },
 ];
 
 /** Each teaches the situation its reagent is for. */
@@ -394,7 +450,7 @@ export function unlockNote({ kind, id }: Unlock): string {
 
 /** Curios whose deed needs cards from the Apothecary. */
 const NEEDS_APOTHECARY = new Set([
-  'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest', 'velvet-cord',
+  'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest', 'velvet-cord', 'cinder-urn',
 ]);
 
 const curioUnlock = (id: string): Unlock => ({ kind: 'curio', id, name: RELIC_POOL.find((r) => r.id === id)?.name ?? id });

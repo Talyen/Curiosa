@@ -16,7 +16,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'warded',
     name: 'Warded',
     tiers: ['elite', 'boss'],
-    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards add no power.` : 'Cards of its resistance add no power.'),
+    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards add no power or treatment effects.` : 'Cards of its resistance add no power or treatment effects.'),
   },
   mending: {
     id: 'mending',
@@ -46,7 +46,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'thick-hide',
     name: 'Thick Hide',
     tiers: ['elite', 'boss'],
-    rule: () => 'Cards in a High Card or Pair add no power.',
+    rule: () => 'Cards in a High Card or Pair add no power or treatment effects.',
   },
   armored: {
     id: 'armored',
@@ -64,7 +64,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'dull',
     name: 'Crownless',
     tiers: ['boss'],
-    rule: () => 'Face cards (J, Q, K, A) add no power.',
+    rule: () => 'Face cards (J, Q, K, A) add no power or treatment effects.',
   },
   austere: {
     id: 'austere',
@@ -83,13 +83,20 @@ export function hasTrait(enemy: Enemy, trait: TraitId) {
 /** The Dmg a card adds for its rank alone. */
 export const rankPower = (rank: number) => (rank === 14 ? 6 : rank >= 10 ? 5 : Math.floor(rank / 2));
 
+/** Whether a trait silences this card's own power and treatment effects. Fossils are immune. */
+export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind: HandKind): boolean {
+  if (card.treatment === 'fossil') return false;
+  if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return true;
+  if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return true;
+  if (hasTrait(enemy, 'dull') && card.rank >= 11) return true;
+  return false;
+}
+
 /** Power a scoring card adds against this enemy. */
 export function scoringCardPower(card: ArcanaCard, enemy: Enemy, kind: HandKind): number {
   // A Fossil's power is its treatment, so traits that take a card's own power leave it alone.
   if (card.treatment === 'fossil') return FOSSIL_POWER;
-  if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return 0;
-  if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return 0;
-  if (hasTrait(enemy, 'dull') && card.rank >= 11) return 0;
+  if (isCardSuppressed(card, enemy, kind)) return 0;
   return rankPower(card.rank);
 }
 

@@ -1,6 +1,6 @@
 import { computeElementalMultiplier } from './data.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X } from './treatments.ts';
-import { hasTrait, scoringCardPower } from './traits.ts';
+import { hasTrait, isCardSuppressed, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
   CardRank,
@@ -163,32 +163,78 @@ export function handAtLevel(kind: HandKind, level: number, multScale = 1): { pow
 /** What Assayer's Scale adds to each Gilded card's dollar. */
 const ASSAYED_GOLD = 2;
 
-function isFiveCardStraight(ranks: number[]): boolean {
-  if (ranks.length !== 5) return false;
-  const sorted = [...ranks].sort((a, b) => a - b);
-  const unique = new Set(sorted);
-  if (unique.size !== 5) return false;
-  if (sorted[4] - sorted[0] === 4) return true;
-  return (
-    sorted[0] === 2 &&
-    sorted[1] === 3 &&
-    sorted[2] === 4 &&
-    sorted[3] === 5 &&
-    sorted[4] === 14
-  );
+interface HandOptions {
+  /** Four-Pointed Star: Flushes and Straights need only 4 cards. */
+  shortHands?: boolean;
+  /** Twin Prism: Fire/Frost and Nature/Arcane share a suit for Flushes. */
+  pairedSuits?: boolean;
+  /** Gilded Tray: every played card scores. */
+  allScore?: boolean;
 }
 
-function detectPokerHand(played: ArcanaCard[]): {
+function flushBucket(element: ElementType, paired: boolean): string {
+  if (!paired) return element;
+  return element === 'fire' || element === 'frost' ? 'thermal' : 'aether';
+}
+
+function findFlushCards(cards: ArcanaCard[], minLen: number, paired: boolean): ArcanaCard[] | null {
+  if (cards.length < minLen) return null;
+  const chimeras = cards.filter((c) => c.treatment === 'chimera');
+  const buckets = new Map<string, ArcanaCard[]>();
+  for (const c of cards) {
+    if (c.treatment === 'chimera') continue;
+    const key = flushBucket(c.element, paired);
+    const list = buckets.get(key) ?? [];
+    list.push(c);
+    buckets.set(key, list);
+  }
+  if (buckets.size === 0) return cards;
+  let best: ArcanaCard[] | null = null;
+  for (const list of buckets.values()) {
+    if (list.length + chimeras.length >= minLen) {
+      const group = [...list, ...chimeras];
+      if (!best || group.length > best.length) best = group;
+    }
+  }
+  return best;
+}
+
+function findStraightCards(cards: ArcanaCard[], minLen: number): ArcanaCard[] | null {
+  if (cards.length < minLen) return null;
+  const byRank = new Map<number, ArcanaCard>();
+  for (const c of cards) {
+    if (!byRank.has(c.rank)) byRank.set(c.rank, c);
+  }
+  const check = (ranks: number[]): ArcanaCard[] | null => {
+    if (ranks.every((r) => byRank.has(r))) return ranks.map((r) => byRank.get(r)!);
+    return null;
+  };
+  for (let len = Math.min(5, cards.length); len >= minLen; len--) {
+    for (let high = 14; high >= len + 1; high--) {
+      const seq = Array.from({ length: len }, (_, i) => high - i);
+      const hit = check(seq);
+      if (hit) return hit;
+    }
+    // Ace-low straight: A, 2, 3, 4(, 5)
+    const low = [14, ...Array.from({ length: len - 1 }, (_, i) => i + 2)];
+    const lowHit = check(low);
+    if (lowHit) return lowHit;
+  }
+  return null;
+}
+
+function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
 } {
   // Fossils have no rank or element, so they never help form a hand, but they score with any.
   const fossils = played.filter((c) => c.treatment === 'fossil');
-  const { kind, scoringCards } = detectHand(played.filter((c) => c.treatment !== 'fossil'));
+  const { kind, scoringCards } = detectHand(played.filter((c) => c.treatment !== 'fossil'), opts);
+  if (opts.allScore) return { kind, scoringCards: played };
   return { kind, scoringCards: [...scoringCards, ...fossils] };
 }
 
-function detectHand(cards: ArcanaCard[]): {
+function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
 } {
@@ -207,18 +253,19 @@ function detectHand(cards: ArcanaCard[]): {
     (a, b) => b.length - a.length || b[0].rank - a[0].rank
   );
 
-  const isFlush =
-    cards.length === 5 && new Set(elementsOf(cards).elements).size <= 1;
-  const isStraight = isFiveCardStraight(cards.map((c) => c.rank));
+  const minLen = opts.shortHands ? 4 : 5;
+  const flushCards = findFlushCards(cards, minLen, Boolean(opts.pairedSuits));
+  const straightCards = findStraightCards(cards, minLen);
+  const straightFlushCards = flushCards ? findStraightCards(flushCards, minLen) : null;
 
   if (groups[0].length >= 5) return { kind: 'five_of_a_kind', scoringCards: groups[0] };
-  if (isFlush && isStraight) return { kind: 'straight_flush', scoringCards: cards };
+  if (straightFlushCards) return { kind: 'straight_flush', scoringCards: straightFlushCards };
   if (groups[0].length === 4) return { kind: 'four_of_a_kind', scoringCards: groups[0] };
   if (groups[0].length === 3 && groups[1]?.length === 2) {
     return { kind: 'full_house', scoringCards: [...groups[0], ...groups[1]] };
   }
-  if (isFlush) return { kind: 'flush', scoringCards: cards };
-  if (isStraight) return { kind: 'straight', scoringCards: cards };
+  if (flushCards) return { kind: 'flush', scoringCards: flushCards };
+  if (straightCards) return { kind: 'straight', scoringCards: straightCards };
   if (groups[0].length === 3) return { kind: 'three_of_a_kind', scoringCards: groups[0] };
   if (groups[0].length === 2 && groups[1]?.length === 2) {
     return { kind: 'two_pair', scoringCards: [...groups[0], ...groups[1]] };
@@ -254,13 +301,21 @@ export function evaluatePokerScore(params: {
   previousHand?: HandKind;
   fightHands?: HandKind[];
   lingering?: ElementType;
+  tomesStudied?: number;
+  cardsLost?: number;
+  cleanStreak?: number;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
   const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
-  const { kind, scoringCards } = detectPokerHand(selectedCards);
+  const owns = (id: string) => relics.some((r) => r.id === id);
+  const { kind, scoringCards } = detectPokerHand(selectedCards, {
+    shortHands: owns('four-pointed-star'),
+    pairedSuits: owns('twin-prism'),
+    allScore: owns('gilded-tray'),
+  });
   const def = POKER_HAND_DEFS[kind];
   const level = patternLevels[kind] ?? 1;
 
@@ -269,25 +324,25 @@ export function evaluatePokerScore(params: {
 
   // Cards score left to right, Crystals last, so sorting the hand never changes the damage.
   let cardMult = baseMult;
-  const owns = (id: string) => relics.some((r) => r.id === id);
   const scoring = new Set(scoringCards.map((c) => c.id));
   const inOrder = selectedCards
     .filter((c) => scoring.has(c.id))
     .sort((a, b) => Number(a.treatment === 'crystal') - Number(b.treatment === 'crystal'));
   const cardSteps: CardStep[] = inOrder.flatMap((c) => {
+    const suppressed = isCardSuppressed(c, enemy, kind);
     const step: CardStep = {
       id: c.id,
-      power: scoringCardPower(c, enemy, kind) + (c.treatment === 'etched' ? ETCHED_POWER : 0),
-      addMult: c.treatment === 'runed' ? RUNED_MULT : 0,
-      xMult: c.treatment === 'crystal' ? CRYSTAL_X : 1,
-      gold: c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
-      treatment: c.treatment,
+      power: scoringCardPower(c, enemy, kind) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0),
+      addMult: !suppressed && c.treatment === 'runed' ? RUNED_MULT : 0,
+      xMult: !suppressed && c.treatment === 'crystal' ? CRYSTAL_X : 1,
+      gold: !suppressed && c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
+      treatment: suppressed ? undefined : c.treatment,
     };
     // An Echo Pin scores its card twice, which can crack a Crystal and then shatter it.
     const steps: CardStep[] = [];
     let cracked = c.cracked;
     for (let i = 0; i < (c.pin === 'brass' ? 2 : 1); i++) {
-      const crystal = c.treatment !== 'crystal' ? undefined : !cracked ? 'crack' : owns('glaziers-kiln') ? undefined : 'shatter';
+      const crystal = suppressed || c.treatment !== 'crystal' ? undefined : !cracked ? 'crack' : owns('glaziers-kiln') ? undefined : 'shatter';
       steps.push({ ...step, crystal });
       cardMult = Math.round((cardMult + step.addMult) * step.xMult * 100) / 100;
       if (crystal === 'shatter') break;
@@ -334,14 +389,20 @@ export function evaluatePokerScore(params: {
     fightHands: params.fightHands ?? [],
     keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),
     lingering: params.lingering,
+    tomesStudied: params.tomesStudied ?? 0,
+    cardsLost: params.cardsLost ?? 0,
+    cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
   };
 
   let totalPower = basePower + cardPower;
   let totalMult = cardMult;
   const relicTriggers: RelicTriggerLog[] = [];
 
-  for (const relic of relics) {
-    const res = relic.evaluate(ctx);
+  for (let i = 0; i < relics.length; i++) {
+    const relic = relics[i];
+    const target = relic.id === 'mirror-frame' ? relics[i + 1] : relic;
+    if (!target || (relic.id === 'mirror-frame' && target.id === 'mirror-frame')) continue;
+    const res = target.evaluate(ctx);
     if (!res.triggered) continue;
     if (res.addPower) totalPower += res.addPower;
     if (res.addMult) totalMult = Math.round((totalMult + res.addMult) * 100) / 100;

@@ -188,12 +188,12 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
         <DeckPile key={`pile-${scene === 'deal' ? take : ''}`} deckId={run.deck} count={42} of={52} onOpen={nothing} />
         {scene === 'shop' || scene === 'pick' || scene === 'buy' ? (
           <ShopPanel
-            speedScale={SPEED} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
-            shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} satchel={shop.satchel}
-            rerollCost={shop.rerollCost} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null}
-            maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextIsBoss={false} bounty={null}
-            onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
-            onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
+            speedScale={SPEED} deck={shop.deck} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
+            shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} shopSample={shop.shopSample ?? []} satchel={shop.satchel}
+            rerollCost={shop.rerollCost} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
+            maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" actBoss={null} wagerNext={false} traitsActive={false} bounty={null}
+            onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onUseShopReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
+            onToggleWager={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
           />
         ) : scene === 'end' ? (
           <EndScreen key={`${scoring}-${take}`} rehearsing run={scoring ? { ...won, unlocks: [] } : won} profile={newcomer} enemy={enemy} enemyHp={0}

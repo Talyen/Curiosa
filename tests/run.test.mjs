@@ -7,8 +7,8 @@ import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop, orderMatters,
-  playCards, reagentSellValue, rerollShop, scoreCards, sellCurio, sellReagent, sortHand, startFight, startRun, studyTome,
+  actBossOf, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCurio, openShop, orderMatters,
+  playCards, reagentSellValue, rerollShop, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -142,7 +142,7 @@ test('Fossils sort last and Chimeras after the elements', () => {
 test('play unlocks the Apothecary and the reagents it teaches', () => {
   const fight = { type: 'fight-won', tier: 'elite', lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
   const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
-  assert.deepEqual(won.map((u) => u.id), ['apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
+  assert.deepEqual(won.map((u) => u.id), ['minting-die', 'apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
   const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });
   assert.deepEqual([older.reagents, older.mechanics], [STARTING_REAGENTS, ['apothecary', 'tomes']]);
@@ -592,4 +592,113 @@ test('a seed copied by hand deals the same run with or without its hyphen', () =
   assert.equal(enteredSeed('daily-20261225'), 'DAILY-20261225');
   assert.equal(enteredSeed('my own seed'), 'MYOWNSEED');
   assert.equal(enteredSeed('  '), '');
+});
+
+test('interest, Minting Die, and Gilded Egg reward economic play', () => {
+  assert.deepEqual([interestFor(0), interestFor(4), interestFor(5), interestFor(19), interestFor(25)], [0, 0, 1, 3, 4]);
+  const die = RELIC_POOL.find((r) => r.id === 'minting-die');
+  const egg = RELIC_POOL.find((r) => r.id === 'gilded-egg');
+  const won = win({ ...begin(), gold: 15, discardsLeft: 3, relics: [die, egg] });
+  const { run: shop, bounty } = openShop(won.run, unlocked, seeded());
+  assert.equal(bounty.interest, 3);
+  assert.equal(bounty.mintingBonus, 3);
+  assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3 + 3);
+  assert.equal(sellValue(egg, shop), 4, 'Gilded Egg grows by +$2 after a win');
+  assert.equal(curioStanding(shop, egg), 'Now sells for $4.');
+  const sold = sellCurio(shop, egg.id);
+  assert.equal(sold.run.gold, shop.gold + 4);
+  assert.ok(sold.events.some((e) => e.type === 'curio-sold'));
+});
+
+test('scaling, positional, and rule-bending Curios work as specified', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+  const cards = (list) => list.map(([rank, element, treatment], i) => ({ id: `c${i}`, uid: `u${i}`, rank, element, ...(treatment ? { treatment } : {}) }));
+  const base = begin();
+
+  // Four-Pointed Star: 4-card Flush and 4-card Straight.
+  const starRun = { ...base, relics: [pick('four-pointed-star')] };
+  assert.equal(scoreCards(starRun, cards([[2, 'fire'], [5, 'fire'], [9, 'fire'], [12, 'fire']])).patternKey, 'flush');
+  assert.equal(scoreCards(starRun, cards([[4, 'fire'], [5, 'frost'], [6, 'nature'], [7, 'arcane']])).patternKey, 'straight');
+
+  // Twin Prism: Fire/Frost share a suit for Flushes.
+  const prismRun = { ...base, relics: [pick('twin-prism')] };
+  assert.equal(scoreCards(prismRun, cards([[2, 'fire'], [5, 'frost'], [8, 'fire'], [10, 'frost'], [13, 'fire']])).patternKey, 'flush');
+
+  // Gilded Tray: every played card scores.
+  const trayRun = { ...base, relics: [pick('gilded-tray')] };
+  const trayScore = scoreCards(trayRun, cards([[9, 'fire'], [9, 'frost'], [4, 'nature'], [6, 'arcane'], [2, 'fire']]));
+  assert.equal(trayScore.patternKey, 'pair');
+  assert.equal(trayScore.scoringIds.length, 5);
+
+  // Mirror Frame copies the Curio to its right.
+  const pairHand = cards([[9, 'fire'], [9, 'frost']]);
+  const mirrorRun = { ...base, relics: [pick('mirror-frame'), pick('twin-fang-dagger')] };
+  const singleRun = { ...base, relics: [pick('twin-fang-dagger')] };
+  const mirrorScore = scoreCards(mirrorRun, pairHand);
+  const singleScore = scoreCards(singleRun, pairHand);
+  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 5);
+  assert.equal(mirrorScore.relicTriggers.length, 2);
+  assert.equal(curioStanding(mirrorRun, pick('mirror-frame')), 'Copying Twin Fang.');
+
+  // Scholar's Quill, Cinder Urn, Unbroken Seal standings and scoring.
+  const quill = pick('scholars-quill');
+  const urn = pick('cinder-urn');
+  const seal = pick('unbroken-seal');
+  const scaledRun = {
+    ...base,
+    relics: [urn, seal, quill],
+    runStats: { ...base.runStats, tomes: 4, cardsLost: 3, cleanStreak: 4 },
+  };
+  assert.equal(curioStanding(scaledRun, quill), 'Now {r:×2 Mult}.');
+  assert.equal(curioStanding(scaledRun, urn), 'Now {r:+9 Mult}.');
+  assert.equal(curioStanding(scaledRun, seal), 'Now {r:+8 Mult}.');
+});
+
+test('High Card Tome is available, Five of a Kind Tome unlocks after playing it, and actBossOf telegraphs the act boss', () => {
+  const base = openShop(win(begin()).run, unlocked, seeded()).run;
+  const boss = actBossOf(base);
+  assert.ok(boss && boss.isBoss && boss.act === 0);
+
+  let sawHighCard = false;
+  let sawFiveOfAKind = false;
+  for (let i = 1; i <= 40; i++) {
+    const offers = openShop(win(begin()).run, unlocked, seeded(i)).run.shrineOffers;
+    if (offers.some((o) => o.patternKey === 'high_card')) sawHighCard = true;
+    if (offers.some((o) => o.patternKey === 'five_of_a_kind')) sawFiveOfAKind = true;
+  }
+  assert.ok(sawHighCard, 'High Card Tome appears in shops');
+  assert.ok(!sawFiveOfAKind, 'Five of a Kind Tome stays hidden until played');
+
+  const withFive = { ...win(begin()).run, runStats: { tomes: 0, straights: 0, hands: { five_of_a_kind: 1 } } };
+  let sawSecret = false;
+  for (let i = 1; i <= 40; i++) {
+    const offers = openShop(withFive, unlocked, seeded(i)).run.shrineOffers;
+    if (offers.some((o) => o.patternKey === 'five_of_a_kind')) sawSecret = true;
+  }
+  assert.ok(sawSecret, 'Five of a Kind Tome joins the shop pool once played');
+});
+
+test('shop reagents can be applied directly to the shop sample, and Raise Stakes boosts normal fights', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20 };
+  assert.equal(shop.shopSample.length, 5);
+  const burnOffer = { id: 'burn-1', reagent: 'brimstone', cost: 3, purchased: false };
+  const withBurn = { ...shop, apothecary: [burnOffer] };
+  const applied = applyShopReagent(withBurn, 'burn-1', [shop.shopSample[0].uid, shop.shopSample[1].uid], seeded(3)).run;
+  assert.equal(applied.template.length, 50);
+  assert.equal(applied.runStats.cardsLost, 2);
+  assert.equal(applied.apothecary[0].purchased, true);
+  assert.equal(applied.gold, 17);
+
+  // Raise Stakes is only allowed before a normal fight (encounterIndex 2 -> next is Act II normal at index 3).
+  const beforeAct2Normal = { ...openShop(win({ ...begin({ traits: true }), encounterIndex: 2 }).run, unlocked, seeded()).run };
+  const normalHp = beforeAct2Normal.encounters[3].maxHp;
+  const wagered = toggleWager(beforeAct2Normal).run;
+  assert.equal(wagered.wagerNext, true);
+  const fight = startFight(wagered, undefined, seeded(4));
+  assert.equal(fight.wageredFight, true);
+  assert.equal(enemyOf(fight).maxHp, Math.round((normalHp * 1.4) / 10) * 10);
+  assert.equal(enemyOf(fight).traits.length, 1);
+  const wonWager = openShop(win(fight).run, unlocked, seeded(5));
+  assert.equal(wonWager.bounty.wagerBonus, WAGER_GOLD_BONUS);
+  assert.ok(wonWager.run.specimen, 'winning a wagered fight guarantees a Specimen');
 });

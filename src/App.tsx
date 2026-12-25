@@ -26,9 +26,9 @@ import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITI
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  applyFromSatchel, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
+  actBossOf, applyFromSatchel, applyShopReagent, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
   fightRulesOf, type Move, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
-  scoreCards, sellCurio, sellReagent, sortHand, startFight, startRun, studyTome,
+  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager,
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
@@ -960,6 +960,7 @@ export function App() {
         {screen === 'run' && run?.phase === 'shop' && rules && (
           <ShopPanel
             speedScale={speedScale}
+            deck={run.deck}
             firstRun={!hasFinishedRun(profile)}
             newShelf={newShelf}
             gold={run.gold}
@@ -968,21 +969,28 @@ export function App() {
             shrineOffers={run.shrineOffers}
             apothecary={run.apothecary}
             specimen={run.specimen}
+            shopSample={run.shopSample ?? []}
             satchel={run.satchel}
             rerollCost={run.rerollCost}
             pokerLevels={run.pokerLevels}
             handsPlayed={run.runStats.hands ?? {}}
             multScale={rules.multScale}
             standing={standing}
+            sellPrice={(r) => sellValue(r, run)}
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
-            nextIsBoss={run.encounters[run.encounterIndex + 1]?.isBoss ?? false}
+            nextTier={run.encounters[run.encounterIndex + 1]?.tier ?? 'normal'}
+            actBoss={actBossOf(run)}
+            wagerNext={Boolean(run.wagerNext)}
+            traitsActive={Boolean(run.traits)}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
+            onUseShopReagent={(id, uids) => shopMove(applyShopReagent(run, id, uids), 'pay')}
             onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
+            onToggleWager={() => shopMove(toggleWager(run), 'deal')}
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id), 'sold')}
             onSellReagent={(slot) => shopMove(sellReagent(run, slot), 'sold')}

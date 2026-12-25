@@ -9,7 +9,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, ROMAN, runRules } from './rules.ts';
-import { damageDealt, mendingHeal } from './traits.ts';
+import { damageDealt, mendingHeal, TRAIT_LIST } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
   ArcanaCard, CardSpec, DeckId, ElementType, Enemy, HandKind, Relic, ScoreBreakdown, ScoringContext,
@@ -38,6 +38,12 @@ export interface RunStats {
   bestDamage?: number;
   /** How often each kind of hand was played, for the end of the run. */
   hands?: Partial<Record<HandKind, number>>;
+  /** Cards burned with Brimstone or shattered as Crystal this run. */
+  cardsLost?: number;
+  /** Consecutive plays this run without a resisted scoring card. */
+  cleanStreak?: number;
+  /** Extra sell value accumulated by Gilded Egg across won fights. */
+  eggBonus?: number;
 }
 
 export interface RunState {
@@ -86,14 +92,22 @@ export interface RunState {
   lastFightHand?: HandKind;
   /** Every kind of hand played this fight. Older saves have none. */
   fightHands?: HandKind[];
+  /** Flushes played in this fight. */
+  flushesThisFight?: number;
   /** The one element of the last discard, until the next play. */
   lingering?: ElementType;
+  /** Whether the current fight was entered with Raised Stakes. */
+  wageredFight?: boolean;
 
   /* The shop */
   shopRelics: (Relic | null)[];
   shrineOffers: TomeOffer[];
   apothecary: ApothecaryOffer[];
   specimen: Specimen | null;
+  /** Seeded 5-card sample of the deck, for applying a reagent directly in the shop. */
+  shopSample?: CardSpec[];
+  /** Raise the stakes on the upcoming normal fight for extra gold and a guaranteed specimen. */
+  wagerNext?: boolean;
   rerollCost: number;
 }
 
@@ -106,6 +120,15 @@ export interface Move {
 const refused = (run: RunState): Move => ({ run, events: [] });
 
 export const enemyOf = (run: RunState) => run.encounters[run.encounterIndex];
+/** The upcoming Boss of the next fight's act, so shops can telegraph what the player is preparing for. */
+export function actBossOf(run: RunState): Enemy | null {
+  const next = run.phase === 'shop' ? run.encounters[run.encounterIndex + 1] : enemyOf(run);
+  if (!next) return null;
+  return run.encounters.find((e) => e.act === next.act && e.isBoss) ?? null;
+}
+export const MAX_INTEREST = 4;
+export const WAGER_GOLD_BONUS = 5;
+export const interestFor = (gold: number) => Math.min(MAX_INTEREST, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) => runRules(run.deck, run.omen);
 export const fightRulesOf = (run: RunState) => fightRules(enemyOf(run), run.deck, run.omen);
 const defeated = (run: RunState, tier: Enemy['tier']) =>
@@ -197,11 +220,27 @@ export function startRun(
 
 export function startFight(run: RunState, encounterIndex = run.encounterIndex + 1, explicitRandom?: () => number): RunState {
   const { random, save } = resolveRng(run, explicitRandom);
-  const enemy = run.encounters[encounterIndex];
+  let encounters = run.encounters;
+  let enemy = encounters[encounterIndex];
+  const wagered = Boolean(run.wagerNext && enemy.tier === 'normal');
+  if (wagered) {
+    const boostedHp = Math.round((enemy.maxHp * 1.4) / 10) * 10;
+    let traits = enemy.traits;
+    if (run.traits) {
+      const candidates = TRAIT_LIST.filter((t) => t.tiers.includes('elite') && !traits.includes(t.id));
+      if (candidates.length) {
+        const extra = candidates[Math.floor(random() * candidates.length)].id;
+        traits = [...traits, extra];
+      }
+    }
+    enemy = { ...enemy, maxHp: boostedHp, traits };
+    encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
+  }
   const limits = fightRules(enemy, run.deck, run.omen);
   const cards = buildFightDeck(run.template, run.deck, enemy, random);
   return save({
     ...run,
+    encounters,
     phase: 'playing',
     encounterIndex,
     enemyHp: enemy.maxHp,
@@ -215,7 +254,10 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     discarded: 0,
     lastFightHand: undefined,
     fightHands: [],
+    flushesThisFight: 0,
     lingering: undefined,
+    wagerNext: false,
+    wageredFight: wagered,
   });
 }
 
@@ -278,10 +320,11 @@ const holdings = (run: RunState): ProgressEvent => ({
   tomes: run.runStats.tomes,
   changed: changedCards(run),
   pinned: run.template.filter((c) => c.pin).length,
+  cardsLost: run.runStats.cardsLost ?? 0,
 });
 
 /** Curios whose worth grows with the run or the fight, and not with the cards played. */
-const RUN_COUNTERS = ['hunters-ledger', 'gilded-coinpurse', 'collectors-loupe', 'curators-seal'];
+const RUN_COUNTERS = ['hunters-ledger', 'gilded-coinpurse', 'collectors-loupe', 'curators-seal', 'scholars-quill', 'cinder-urn', 'unbroken-seal'];
 const FIGHT_COUNTERS = ['alchemist-flask', 'winnowing-fan'];
 
 /**
@@ -290,6 +333,15 @@ const FIGHT_COUNTERS = ['alchemist-flask', 'winnowing-fan'];
  */
 export function curioStanding(run: RunState, relic: Relic): string | null {
   const fighting = run.phase === 'playing';
+  if (relic.id === 'gilded-egg') {
+    return `Now sells for $${sellValue(relic, run)}.`;
+  }
+  if (relic.id === 'mirror-frame') {
+    const idx = run.relics.findIndex((r) => r.id === 'mirror-frame');
+    if (idx < 0) return null;
+    const right = run.relics[idx + 1];
+    return right && right.id !== 'mirror-frame' ? `Copying ${right.name}.` : 'Place to the left of a scoring Curio.';
+  }
   if (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id))) {
     const owned = run.relics.some((r) => r.id === relic.id);
     const beaten = run.phase === 'playing' ? run : { ...run, encounterIndex: run.encounterIndex + 1 };
@@ -300,8 +352,12 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       changedCards: changedCards(run),
       discardsLeft: run.discardsLeft,
       cardsDiscarded: run.discarded,
+      tomesStudied: run.runStats.tomes,
+      cardsLost: run.runStats.cardsLost ?? 0,
+      cleanStreak: run.runStats.cleanStreak ?? 0,
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
+    if (result.xMult) return `Now {r:×${result.xMult} Mult}.`;
     return result.addPower ? `Now {b:+${result.addPower} Dmg}.` : `Now {r:+${result.addMult} Mult}.`;
   }
   if (!fighting) return null;
@@ -334,6 +390,9 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     previousHand: run.lastFightHand,
     fightHands: handsPlayed(run),
     lingering: run.lingering,
+    tomesStudied: run.runStats.tomes,
+    cardsLost: run.runStats.cardsLost ?? 0,
+    cleanStreak: run.runStats.cleanStreak ?? 0,
   });
 }
 
@@ -367,7 +426,14 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
   const turnsLeft = run.turnsLeft - 1;
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
+  const isFlush = score.patternKey === 'flush' || score.patternKey === 'straight_flush';
   const bestDamage = Math.max(run.runStats.bestDamage ?? 0, dealt);
+  const shatteredCount = score.cardSteps.filter((s) => s.crystal === 'shatter').length;
+  const nextCleanStreak = score.hitResistance ? 0 : (run.runStats.cleanStreak ?? 0) + 1;
+  const nextFlushes = (run.flushesThisFight ?? 0) + (isFlush ? 1 : 0);
+  const nextHands = { ...run.runStats.hands, [score.patternKey]: (run.runStats.hands?.[score.patternKey] ?? 0) + 1 };
+  const playedFlush = Boolean((nextHands.flush ?? 0) + (nextHands.straight_flush ?? 0) > 0);
+  const playedStraight = Boolean((nextHands.straight ?? 0) + (nextHands.straight_flush ?? 0) > 0);
 
   // Crystals crack or shatter for good, including copies waiting in the draw pile.
   const { template, changes } = crystalChanges(
@@ -397,11 +463,14 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       lastHand: score.patternKey,
       streak: run.runStats.lastHand === score.patternKey ? (run.runStats.streak ?? 0) + 1 : 1,
       bestDamage,
-      hands: { ...run.runStats.hands, [score.patternKey]: (run.runStats.hands?.[score.patternKey] ?? 0) + 1 },
+      hands: nextHands,
+      cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
+      cleanStreak: nextCleanStreak,
     },
     fightWeakness: run.fightWeakness && score.hitWeakness,
     lastFightHand: score.patternKey,
     fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
+    flushesThisFight: nextFlushes,
     lingering: undefined,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
@@ -424,14 +493,18 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     streak: next.runStats.streak,
     handsThisFight: next.fightHands?.length,
     gilded: scoring.filter((c) => c.treatment === 'gilded').length,
-    shattered: score.cardSteps.some((s) => s.crystal === 'shatter'),
+    shattered: shatteredCount > 0,
     fossils: scoring.filter((c) => c.treatment === 'fossil').length,
     chimeras,
     heldTalismans: score.heldSteps.length,
     damage: dealt,
     deck: run.deck,
+    cleanStreak: nextCleanStreak,
+    curiosTriggered: score.relicTriggers.length,
+    flushAndStraight: playedFlush && playedStraight,
+    flushesThisFight: nextFlushes,
   }];
-  if (score.goldEarned) events.push(holdings(next));
+  if (score.goldEarned || shatteredCount > 0) events.push(holdings(next));
   if (isLethal) {
     events.push({
       type: 'fight-won',
@@ -509,22 +582,34 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
   const cards = uniqueIds.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
   const { template, changes } = applyReagent(run.template, reagent, cards.map((c) => c.uid), run.deck);
   if (!changes.length) return refused(run);
-  const next = save({ ...reviseCards(run, template, changes, random), satchel: run.satchel.filter((_, i) => i !== slot) });
+  const burned = changes.filter((c) => c.kind === 'remove').length;
+  const revised = reviseCards(run, template, changes, random);
+  const next = save({
+    ...revised,
+    satchel: run.satchel.filter((_, i) => i !== slot),
+    runStats: burned ? { ...run.runStats, cardsLost: (run.runStats.cardsLost ?? 0) + burned } : run.runStats,
+  });
   return { run: next, events: [holdings(next)] };
 }
 
 /* ---- The shop ---- */
 
+/** Draws 5 cards from the run's deck for applying a reagent directly in the shop. */
+function drawShopSample(template: CardSpec[], random: () => number): CardSpec[] {
+  return shuffle(template, random).slice(0, 5);
+}
+
 /** The Apothecary's shelf, bare until it is unlocked (or opened by a Porcelain Deck run). */
 function stockShelf(
   { mechanics, reagents }: ShopUnlocks,
   rules: ReturnType<typeof runRules>,
-  random: () => number
+  random: () => number,
+  guaranteedSpecimen = false
 ): Pick<RunState, 'apothecary' | 'specimen'> {
-  if (!mechanics.includes('apothecary') && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
+  if (!mechanics.includes('apothecary') && !rules.guaranteedSpecimen && !guaranteedSpecimen) return { apothecary: [], specimen: null };
   return {
     apothecary: stockApothecary(reagents, random, undefined, rules.reagentDiscount),
-    specimen: stockSpecimen(reagents, random, rules.guaranteedSpecimen),
+    specimen: stockSpecimen(reagents, random, rules.guaranteedSpecimen || guaranteedSpecimen),
   };
 }
 
@@ -545,6 +630,9 @@ export interface Bounty {
   from: number;
   reward: number;
   unusedPlays: number;
+  interest: number;
+  mintingBonus: number;
+  wagerBonus: number;
 }
 
 /** Appends one Endless act (3 escalated fights) when the current lineup is exhausted. */
@@ -558,9 +646,12 @@ function appendEndlessAct(run: RunState, random: () => number): RunState {
   return { ...run, endless: true, encounters: [...run.encounters, ...extra] };
 }
 
-function stockTomes(unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
+function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
   if (!unlocked.mechanics.includes('tomes')) return [];
-  return shuffle(POKER_HAND_ORDER.filter((k) => k !== 'high_card'), random)
+  const pool: HandKind[] = (run.runStats.hands?.five_of_a_kind ?? 0) > 0
+    ? ['five_of_a_kind', ...POKER_HAND_ORDER]
+    : [...POKER_HAND_ORDER];
+  return shuffle(pool, random)
     .slice(0, rules.tomeOffers)
     .map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
 }
@@ -576,15 +667,31 @@ export function openShop(
     ? appendEndlessAct(run, random)
     : run;
   const rules = rulesOf(prepared);
-  const bounty = { from: prepared.gold, reward: enemyOf(prepared).rewardGold, unusedPlays: prepared.turnsLeft };
+  const interest = interestFor(prepared.gold);
+  const mintingBonus = prepared.relics.some((r) => r.id === 'minting-die') ? prepared.discardsLeft : 0;
+  const wagerBonus = prepared.wageredFight ? WAGER_GOLD_BONUS : 0;
+  const bounty: Bounty = {
+    from: prepared.gold,
+    reward: enemyOf(prepared).rewardGold,
+    unusedPlays: prepared.turnsLeft,
+    interest,
+    mintingBonus,
+    wagerBonus,
+  };
+  const totalPayout = bounty.reward + bounty.unusedPlays + interest + mintingBonus + wagerBonus;
+  const eggGrow = prepared.relics.some((r) => r.id === 'gilded-egg') ? 2 : 0;
   const cleared = { ...prepared, shopRelics: [] };
   const next: RunState = save({
     ...cleared,
     phase: 'shop',
-    gold: prepared.gold + bounty.reward + bounty.unusedPlays,
+    gold: prepared.gold + totalPayout,
+    runStats: eggGrow ? { ...prepared.runStats, eggBonus: (prepared.runStats.eggBonus ?? 0) + eggGrow } : prepared.runStats,
     shopRelics: stockCurios(cleared, unlocked, random),
-    shrineOffers: stockTomes(unlocked, rules, random),
-    ...stockShelf(unlocked, rules, random),
+    shrineOffers: stockTomes(cleared, unlocked, rules, random),
+    ...stockShelf(unlocked, rules, random, Boolean(prepared.wageredFight)),
+    shopSample: drawShopSample(prepared.template, random),
+    wagerNext: false,
+    wageredFight: false,
     rerollCost: rules.rerollCost,
   });
   return { run: next, events: [holdings(next)], bounty };
@@ -616,7 +723,8 @@ export function buyCurio(run: RunState, id: string): Move {
   return { run: next, events: [holdings(next)] };
 }
 
-export const sellValue = (relic: Relic) => Math.max(1, Math.floor(relic.cost / 2));
+export const sellValue = (relic: Relic, run?: Pick<RunState, 'runStats'>) =>
+  Math.max(1, Math.floor(relic.cost / 2)) + (relic.id === 'gilded-egg' ? (run?.runStats.eggBonus ?? 0) : 0);
 
 export function sellCurio(run: RunState, id: string): Move {
   const relic = run.relics.find((r) => r.id === id);
@@ -624,9 +732,10 @@ export function sellCurio(run: RunState, id: string): Move {
   const next = {
     ...run,
     relics: run.relics.filter((r) => r !== relic),
-    gold: run.gold + sellValue(relic),
+    gold: run.gold + sellValue(relic, run),
+    runStats: relic.id === 'gilded-egg' ? { ...run.runStats, eggBonus: 0 } : run.runStats,
   };
-  return { run: next, events: [holdings(next)] };
+  return { run: next, events: [{ type: 'curio-sold' }, holdings(next)] };
 }
 
 export const reagentSellValue = (id: ReagentId) => Math.max(1, Math.floor(REAGENTS[id].cost / 2));
@@ -696,6 +805,49 @@ export function buySpecimen(run: RunState): Move {
   return { run: next, events: [holdings(next)] };
 }
 
+/** Buys a reagent in the shop and applies it directly to cards in the shop's 5-card deck sample. */
+export function applyShopReagent(run: RunState, offerId: string, uids: string[], explicitRandom?: () => number): Move {
+  const { random, save } = resolveRng(run, explicitRandom);
+  const offer = run.apothecary.find((o) => o.id === offerId);
+  const sample = run.shopSample ?? [];
+  if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost || !sample.length) return refused(run);
+  const reagent = REAGENTS[offer.reagent];
+  const validUids = Array.from(new Set(uids)).filter((uid) => {
+    const card = sample.find((c) => c.uid === uid);
+    return Boolean(card && canApply(reagent, card, run.deck));
+  });
+  const { template, changes } = applyReagent(run.template, reagent, validUids, run.deck);
+  if (!changes.length) return refused(run);
+  const burned = changes.filter((c) => c.kind === 'remove').length;
+  let nextSample = sample
+    .filter((c) => !changes.some((ch) => ch.kind === 'remove' && ch.uid === c.uid))
+    .map((c) => {
+      const rev = changes.find((ch) => ch.kind === 'revise' && ch.uid === c.uid);
+      return rev && rev.kind === 'revise' ? rev.card : c;
+    });
+  if (nextSample.length < 5) {
+    const kept = new Set(nextSample.map((c) => c.uid));
+    const extras = shuffle(template.filter((c) => !kept.has(c.uid)), random).slice(0, 5 - nextSample.length);
+    nextSample = [...nextSample, ...extras];
+  }
+  const next: RunState = save({
+    ...run,
+    gold: run.gold - offer.cost,
+    template,
+    shopSample: nextSample,
+    apothecary: run.apothecary.map((o) => (o === offer ? { ...o, purchased: true } : o)),
+    runStats: burned ? { ...run.runStats, cardsLost: (run.runStats.cardsLost ?? 0) + burned } : run.runStats,
+  });
+  return { run: next, events: [holdings(next)] };
+}
+
+/** Toggles Raised Stakes for the upcoming Normal fight (+40% HP & extra trait for +$5 and a guaranteed Specimen). */
+export function toggleWager(run: RunState): Move {
+  const nextEnemy = run.encounters[run.encounterIndex + 1];
+  if (run.phase !== 'shop' || !nextEnemy || nextEnemy.tier !== 'normal') return refused(run);
+  return { run: { ...run, wagerNext: !run.wagerNext }, events: [] };
+}
+
 /** Restocks every shelf. Costs $1 more each time. */
 export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
@@ -705,8 +857,9 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       ...run,
       gold: run.gold - run.rerollCost,
       shopRelics: stockCurios(run, unlocked, random),
-      shrineOffers: stockTomes(unlocked, rulesOf(run), random),
+      shrineOffers: stockTomes(run, unlocked, rulesOf(run), random),
       ...stockShelf(unlocked, rulesOf(run), random),
+      shopSample: drawShopSample(run.template, random),
       rerollCost: run.rerollCost + 1,
     }),
     events: [],
