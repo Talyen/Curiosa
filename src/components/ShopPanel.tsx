@@ -179,6 +179,10 @@ export function ShopPanel({
   const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
   const owned = selected?.startsWith('owned-') ? relics.find((r) => r.id === selected.slice(6)) : undefined;
   const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
+  /** The card for sale as the deck would hold it. It has no uid until it is bought. */
+  const specimenCard = specimen && { ...specimen.card, uid: '' };
+  const specimenName = specimenCard ? cardName(specimenCard) : '';
+  const specimenRule = specimenCard ? cardChanges(specimenCard).map((c) => c.rule).join(' ') : '';
   const effectOf = (item: Relic) => [item.description, standing(item)].filter(Boolean).join(' ');
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
@@ -428,20 +432,20 @@ export function ShopPanel({
               content={
                 <>
                   <div className="curiosa-tooltip-head">
-                    <strong className="curiosa-tooltip-title">{cardName({ ...specimen.card, uid: '' })}</strong>
+                    <strong className="curiosa-tooltip-title">{specimenName}</strong>
                   </div>
                   <p>
-                    <RichEffectText text={`Joins your deck. ${cardChanges({ ...specimen.card, uid: '' }).map((c) => c.rule).join(' ')}`} />
+                    <RichEffectText text={`Joins your deck. ${specimenRule}`} />
                   </p>
                 </>
               }
             >
               <button type="button" className="shop-offer reagent-offer is-specimen" style={dealt(shopRelics.length + shrineOffers.length + apothecary.length)}
-                aria-label={specimen.purchased ? `${cardName({ ...specimen.card, uid: '' })}, bought` : `Inspect ${cardName({ ...specimen.card, uid: '' })}, $${specimen.cost}`}
+                aria-label={specimen.purchased ? `${specimenName}, bought` : `Inspect ${specimenName}, $${specimen.cost}`}
                 disabled={specimen.purchased} aria-pressed={selected === specimen.id}
                 data-short={gold < specimen.cost || undefined}
                 onClick={event => inspect(specimen.id, event.currentTarget)}>
-                <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={{ ...specimen.card, uid: '' }} preview /></span>
+                <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={specimenCard!} preview /></span>
                 <span className="offer-price">{specimen.purchased ? 'Bought' : `$${specimen.cost}`}</span>
               </button>
             </Tooltip>
@@ -458,7 +462,7 @@ export function ShopPanel({
               : owned ? `${owned.name}, ${owned.rarity}. ${effectOf(owned)}`
               : relic ? `${relic.name}, ${relic.rarity}. ${effectOf(relic)}${slotsFull ? ` ${NO_ROOM}` : ''}`
               : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule} ${fullOf ? NO_ROOM : REAGENT_WHEN}`
-              : prepared ? `${cardName({ ...prepared.card, uid: '' })} joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`
+              : prepared ? `${specimenName} joins your deck. ${specimenRule}`
               : hand ? `Tome of ${hand.name}: ${teaches(hand.key)} ${studied(hand.key)}`
               : ''
           )}
@@ -508,14 +512,14 @@ export function ShopPanel({
           <div className="shop-detail" key={selected}>
             <div>
               <strong className="shop-detail-name">
-                {relic ? relic.name : jar ? REAGENTS[jar.reagent].name : prepared ? cardName({ ...prepared.card, uid: '' }) : `Tome of ${hand!.name}`}
+                {relic ? relic.name : jar ? REAGENTS[jar.reagent].name : prepared ? specimenName : `Tome of ${hand!.name}`}
               </strong>{' '}
               {relic && <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>}
               {relic && <span className="shop-detail-rule"><RichEffectText text={effectOf(relic)} /></span>}
               {relic && slotsFull && <span className="shop-detail-when">{NO_ROOM}</span>}
               {jar && <span className="shop-detail-rule"><RichEffectText text={REAGENTS[jar.reagent].rule} /></span>}
               {jar && <span className="shop-detail-when">{fullOf ? NO_ROOM : REAGENT_WHEN}</span>}
-              {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${cardChanges({ ...prepared.card, uid: '' }).map((c) => c.rule).join(' ')}`} /></span>}
+              {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${specimenRule}`} /></span>}
               {hand && <span className="shop-detail-rule"><RichEffectText text={teaches(hand.key)} /></span>}
               {hand && <span className="shop-detail-when">{studied(hand.key)}</span>}
             </div>

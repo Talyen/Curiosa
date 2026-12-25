@@ -172,6 +172,12 @@ export function PokerTable({
   const refuseTimer = useRef(0);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
   const distilLockedUid = reagent?.effect.kind === 'distil' && chosen.length === 1 ? chosen[0].uid : null;
+  /** Enough cards are chosen, and an Alembic has two different ones. */
+  const reagentReady = Boolean(
+    reagent &&
+    chosen.length >= (reagent.needs ?? 1) &&
+    !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid)
+  );
   const isCardIneligible = (card: ArcanaCard) =>
     Boolean(
       reagent &&
@@ -267,11 +273,7 @@ export function PokerTable({
       if (selectedIds.length === 0) return;
       event.preventDefault();
       if (reagent) {
-        const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
-        const ready =
-          selectedIds.length >= (reagent.needs ?? 1) &&
-          !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid);
-        if (ready) onApplyReagent();
+        if (reagentReady) onApplyReagent();
       } else if (turnsLeft > 0) {
         handlePlayClick();
       }
@@ -827,11 +829,7 @@ export function PokerTable({
                 <button
                   type="button"
                   className="arcade-btn is-play"
-                  disabled={
-                    isAnimating ||
-                    selectedIds.length < (reagent.needs ?? 1) ||
-                    (reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid)
-                  }
+                  disabled={isAnimating || !reagentReady}
                   onClick={onApplyReagent}
                 >
                   {reagent.verb}
