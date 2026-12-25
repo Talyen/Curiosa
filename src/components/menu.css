@@ -395,11 +395,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   font-weight: var(--weight-medium);
 }
 
-.cabinet-omen {
-  display: flex;
-  gap: 1.1rem;
-  align-items: center;
-}
 /* Role: number */
 .cabinet-omen-numeral {
   margin-right: 0.25rem;
@@ -407,7 +402,9 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   font-weight: var(--weight-bold);
   color: var(--ember-text);
 }
-.cabinet-omen.is-locked .cabinet-omen-numeral { color: var(--text-muted) }
+.is-locked .cabinet-omen-numeral { color: var(--text-muted) }
+/* The next one still lies face down. */
+.omen-art.is-unseen { background: rgb(var(--felt-deep-rgb) / 0.7); box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.2) }
 
 /* Quiet seed entry above the setup actions */
 .setup-seed {
@@ -515,16 +512,14 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 0.35rem;
 }
 .cabinet-history-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.45rem;
-  padding: 0.35rem 0.55rem;
-  border-radius: var(--radius-sm);
-  background: var(--hud-inset);
+  align-items: center;
+  gap: 0 0.6rem;
+  min-height: var(--touch-target);
+  border-top: 1px solid var(--border-hud);
   font-size: var(--text-xs);
 }
 .cabinet-history-result {
@@ -665,20 +660,18 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 
 
 
+/* The icon lines up with the sheet's edge, and the whole end of the row answers. */
 .cabinet-history-replay {
   display: inline-grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  padding: 0.2rem 0.35rem;
-  border: 1px solid var(--border-hud);
-  background: var(--hud-panel);
-  color: var(--text-light);
+  place-items: center end;
+  width: 2.25rem;
+  height: var(--touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
 }
-.cabinet-history-replay:hover {
-  border-color: rgb(var(--gold-rgb) / 0.55);
-  color: var(--gold-pale);
-}
+.cabinet-history-replay:hover { color: var(--gold) }
 
 /* Rules met on the cards and opponents themselves, gathered here for anyone who comes looking. */
 .cabinet-reference > summary { cursor: pointer; list-style: none; justify-content: flex-start; gap: 0.5rem }

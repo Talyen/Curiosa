@@ -1,7 +1,6 @@
 import { canVibrate } from '../haptics';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { type AudioSettings, sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
@@ -207,8 +206,6 @@ export function OptionsDialog({
   };
 
   const toggleFullscreen = () => {
-    if (!document.fullscreenEnabled) return;
-    sfx.uiClick();
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
@@ -291,17 +288,7 @@ export function OptionsDialog({
               </div>
 
               {canFullscreen && (
-                <div className="option-row">
-                  <span className="option-label">Display</span>
-                  <button
-                    type="button"
-                    className="opt-seg-btn option-seed-btn"
-                    onClick={toggleFullscreen}
-                  >
-                    {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                    <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-                  </button>
-                </div>
+                <Switch label="Fullscreen" on={isFullscreen} onChange={toggleFullscreen} />
               )}
 
               <div className="option-footer-row">
@@ -310,10 +297,10 @@ export function OptionsDialog({
                 </span>
                 <button
                   type="button"
-                  className="opt-seg-btn option-seed-btn"
+                  className="option-action"
                   onClick={handleRestoreDefaults}
                 >
-                  <RotateCcw size={13} /> Restore Defaults
+                  Restore Defaults
                 </button>
               </div>
             </>
@@ -456,7 +443,7 @@ export function OptionsDialog({
                       setConfirmReset(true);
                     }}
                   >
-                    <RotateCcw size={15} /> Reset All Progress
+                    Reset All Progress
                   </button>
                 ) : (
                   <div className="confirm-end-box">

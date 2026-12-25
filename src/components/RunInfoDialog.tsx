@@ -7,7 +7,7 @@ import { actName, OMENS, TIER_NAMES } from '../game/rules';
 import type { DeckId, Enemy } from '../game/types';
 import { RELIC_POOL } from '../game/data';
 import { type Unlock, unlockNote } from '../game/progress';
-import { DialogHeader } from './DialogParts';
+import { DialogHeader, Fact } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { useModalDialog } from './useModalDialog';
@@ -116,32 +116,22 @@ export function RunInfoDialog({
             ))}
           </ol>
 
-          <div className="run-fact">
-            <span className={`deck-back is-${deck} is-small`} aria-hidden="true" />
-            <div className="run-info-deck-copy">
-              <span className="cabinet-item-name">{deckInfo.name}</span>
-              <span className="cabinet-item-note">{deckInfo.rule}</span>
-            </div>
-          </div>
+          <Fact
+            art={<span className={`deck-back is-${deck} is-small`} aria-hidden="true" />}
+            name={deckInfo.name}
+            note={deckInfo.rule}
+          />
 
           {activeOmens.map((o) => (
-            <div key={o.level} className="run-fact">
-              <OmenArt omen={o} />
-              <div className="run-info-deck-copy">
-                <span className="cabinet-item-name">{o.name}</span>
-                <span className="cabinet-item-note">{o.rule}</span>
-              </div>
-            </div>
+            <Fact key={o.level} art={<OmenArt omen={o} />} name={o.name} note={o.rule} />
           ))}
 
           {goal && goalRelic && (
-            <div className="run-fact">
-              <span className="cabinet-curio-art is-silhouette run-goal-art" aria-hidden="true"><CurioArt relic={goalRelic} /></span>
-              <div className="run-info-deck-copy">
-                <span className="cabinet-item-name">{goal.sought ? 'Goal met' : 'Your goal'}</span>
-                <span className="cabinet-item-note">{unlockNote(goal)}</span>
-              </div>
-            </div>
+            <Fact
+              art={<span className="cabinet-curio-art is-silhouette run-goal-art" aria-hidden="true"><CurioArt relic={goalRelic} /></span>}
+              name={goal.sought ? 'Goal met' : 'Your goal'}
+              note={unlockNote(goal)}
+            />
           )}
 
           {seed && (

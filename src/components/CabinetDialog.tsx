@@ -20,7 +20,7 @@ import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import type { DeckId } from '../game/types';
-import { DialogHeader, DialogTabs } from './DialogParts';
+import { DialogHeader, DialogTabs, Fact } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { MenuConfirm } from './MenuList';
@@ -402,13 +402,12 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                 {OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => {
                   const openItem = o.level <= profile.omen;
                   return (
-                    <li key={o.level} className={`cabinet-omen ${openItem ? '' : 'is-locked'}`}>
-                      {openItem && <OmenArt omen={o} />}
-                      <span>
-                        <span className="cabinet-omen-numeral">{ROMAN[o.level]}</span>{' '}
-                        <span className="cabinet-item-name">{openItem ? o.name : 'Next Omen'}</span>{' '}
-                        <span className="cabinet-item-note">{openItem ? o.rule : omenCondition(o.level)}</span>
-                      </span>
+                    <li key={o.level} className={openItem ? undefined : 'is-locked'}>
+                      <Fact
+                        art={openItem ? <OmenArt omen={o} /> : <span className="omen-art is-unseen" aria-hidden="true" />}
+                        name={<><span className="cabinet-omen-numeral">{ROMAN[o.level]}</span> {openItem ? o.name : 'Next Omen'}</>}
+                        note={openItem ? o.rule : omenCondition(o.level)}
+                      />
                     </li>
                   );
                 })}

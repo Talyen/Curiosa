@@ -16,6 +16,19 @@ export function DialogHeader({ id, closeLabel, children }: { id: string; closeLa
   );
 }
 
+/** One thing and what it does: its picture, then its name over its rule. */
+export function Fact({ art, name, note }: { art: ReactNode; name: ReactNode; note: ReactNode }) {
+  return (
+    <div className="fact">
+      {art}
+      <span className="fact-copy">
+        <span className="cabinet-item-name">{name}</span>
+        <span className="cabinet-item-note">{note}</span>
+      </span>
+    </div>
+  );
+}
+
 interface DialogTabsProps<T extends string> {
   /** Names the tabs, so the panel can point back with `aria-labelledby`: `${prefix}-tab-${id}`. */
   prefix: string;

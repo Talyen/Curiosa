@@ -144,11 +144,13 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 .run-path-node.is-boss { width: 1.15rem; border-width: 3px; border-style: double }
 .run-path-node.is-cleared { background: var(--text-light) }
 .run-path-node.is-here { background: var(--red-action); border-color: var(--red-action); outline: 1.5px solid var(--red-action); outline-offset: 3px }
-.run-fact { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center }
+.fact { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center }
+.fact-copy { display: grid; gap: 0.2rem }
 /* Role: label */
 .run-act-label { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
-.run-fact .deck-back.is-small { width: 3.75rem }
+.fact .deck-back.is-small { width: 3.75rem }
 .run-seed { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-hud); padding-top: 0.6rem }
+.run-seed .option-seed-btn { margin-right: -0.75rem }
 
 /* Paused: the table's own menu, set in type over it. */
 .pause-dialog .guide-title { font-size: var(--moment-size); line-height: 1; padding-bottom: 0.4rem }
@@ -170,7 +172,7 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 .guide-dialog .shortcut-row { grid-template-columns: 6.25rem 1fr }
 .guide-dialog .shortcut-row dd { text-align: left; color: var(--text-light) }
 .guide-dialog .cabinet-item-note { font-size: var(--text-sm) }
-.guide-dialog .is-decks .cabinet-item-name, .run-fact .cabinet-item-name, .cabinet-omen .cabinet-item-name { font-size: var(--text-md) }
+.guide-dialog .is-decks .cabinet-item-name, .fact .cabinet-item-name { font-size: var(--text-md) }
 .guide-dialog .is-decks { gap: 1rem }
 @media (max-width: 650px) {
   .guide-dialog .cabinet-glossary-row { grid-template-columns: 6.5rem 1fr; gap: 0.6rem }

@@ -208,11 +208,6 @@ dialog.pause-dialog { --dialog-width: 21.875rem }
 dialog.run-info-dialog {
   width: min(480px, calc(100vw - 2rem));
 }
-.run-info-deck-copy {
-  display: grid;
-  gap: 0.2rem;
-}
-
 /* Structured metadata row: separates items with subtle hairlines instead of text dots */
 .meta-strip {
   display: inline-flex;
