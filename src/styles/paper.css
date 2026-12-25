@@ -59,7 +59,7 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop { background: rg
 
 /* On the felt: no sheet and no frame, only the dimmed table behind. */
 dialog.guide-dialog.is-felt { background: none; box-shadow: none; border-radius: 0 }
-dialog.guide-dialog.is-felt[open]:where(:not([data-closing]))::backdrop { background: rgb(var(--felt-deep-rgb) / 0.94) }
+dialog.guide-dialog.is-felt[open]:where(:not([data-closing]))::backdrop { background: rgb(var(--felt-deep-rgb) / 0.975) }
 
 /* Poker hands */
 dialog.guide-dialog.is-reference { --dialog-width: 34rem; --dialog-height: 54rem }

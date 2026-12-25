@@ -67,3 +67,7 @@
   .felt-table.is-proportional .dock-buttons .arcade-btn { gap: 0.2rem }
   .dock-buttons .action-count-badge { min-width: 1.1rem; padding: 0 }
 }
+/* Where the opponent's traits stand above the hand's name, it sits halfway to the lifted cards. */
+@media (min-width: 821px) and (min-height: 761px) {
+  .whisper-stage-slot .hand-name-whisper { translate: 0 0.75rem }
+}

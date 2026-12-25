@@ -184,7 +184,7 @@
 .tome:has(.tome-cover)::after {
   content: '';
   z-index: -1;
-  background: linear-gradient(90deg, transparent 22%, rgb(var(--felt-deep-rgb) / 0.8) 52%, rgb(var(--felt-deep-rgb) / 0.55));
+  background: linear-gradient(90deg, transparent 12%, rgb(var(--felt-deep-rgb) / 0.88) 48%, rgb(var(--felt-deep-rgb) / 0.78));
 }
 /* Role: label */
 .tome-label {
@@ -273,6 +273,7 @@
   .offer-price { top: calc(100% + 0.5rem) }
   .tome-label { display: none }
   .shop-footer { height: 128px }
+  .shop-felt .shop-carried { left: 1.375rem }
   .shop-carried .curio-shelf, .shop-carried .curio-shelf[data-many] { --curio-w: 32px; --curio-gap: 4px }
   .shop-carried .satchel-slot { width: 36px; height: 36px }
 }

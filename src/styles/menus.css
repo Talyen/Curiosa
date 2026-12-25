@@ -2,6 +2,7 @@
    Pause Menu Dialog
    ========================================================= */
 dialog.pause-dialog { --dialog-width: 21.875rem }
+.pause-dialog .guide-header { padding-inline: 1.4rem }
 .pause-dialog .menu-list { --menu-size: var(--text-lg); padding: 0.1rem 1.4rem 1.3rem }
 
 
