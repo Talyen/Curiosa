@@ -37,6 +37,7 @@ import { haptic, setVibration } from './haptics';
 import { prefersReducedMotion, setReducedMotionOverride } from './motion';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
+import { HURRY, useTimeline } from './useTimeline';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
 const CabinetSheet = whileOpen(CabinetDialog);
@@ -48,9 +49,6 @@ const PauseSheet = whileOpen(PauseDialog);
 const RunInfoSheet = whileOpen(RunInfoDialog);
 
 type Screen = 'title' | 'setup' | 'run';
-
-/** What a hurried scoring sequence keeps of the time it had left. */
-const HURRY = 0.3;
 
 /** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
 const LEAVE_MS = 170;
@@ -126,32 +124,7 @@ export function App() {
   const [bounty, setBounty] = useState<Bounty | null>(null);
 
   const speedScale = animSpeed === 'fastest' ? 0.33 : animSpeed === 'fast' ? 0.5 : 1.0;
-  const timersRef = useRef<{ id: number; due: number; act: () => void }[]>([]);
-  const [hurried, setHurried] = useState(false);
-  const schedule = (delay: number, act: () => void) => {
-    const timer = { id: 0, due: performance.now() + delay, act };
-    timer.id = window.setTimeout(() => {
-      timersRef.current = timersRef.current.filter((t) => t !== timer);
-      act();
-    }, delay);
-    timersRef.current.push(timer);
-  };
-  /** Runs after `ms` at normal speed, unless the table is cleared first. */
-  const after = (ms: number, act: () => void) => schedule(Math.round(ms * speedScale), act);
-  const clearTimers = () => {
-    timersRef.current.forEach((t) => window.clearTimeout(t.id));
-    timersRef.current = [];
-  };
-  /** Plays out the rest of a scoring sequence quickly. Nothing is skipped, so the result still reads. */
-  const hurry = () => {
-    if (hurried || !casting) return;
-    setHurried(true);
-    const now = performance.now();
-    const waiting = timersRef.current;
-    clearTimers();
-    waiting.forEach((t) => schedule(Math.max(0, t.due - now) * HURRY, t.act));
-  };
-  useEffect(() => clearTimers, []);
+  const { after, clearTimers, hurry, hurried, setHurried } = useTimeline(speedScale);
 
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
@@ -986,7 +959,7 @@ export function App() {
             onCancelReagent={putReagentBack}
             onApplyReagent={handleApplyReagent}
             onOpenPause={() => setPauseOpen(true)}
-            onHurry={hurry}
+            onHurry={() => casting && hurry()}
             hint={hint}
           />
         )}
