@@ -4,8 +4,8 @@ import { haptic } from '../haptics';
 import type { Relic } from '../game/types';
 import { prefersReducedMotion } from '../motion';
 import { CurioArt } from './CurioArt';
-import { RichEffectText } from './RichEffectText';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 import './curio-shelf.css';
 
 /** A Curio acting on the hand being scored. */
@@ -183,13 +183,11 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
             beside={onSelect ? undefined : '.curio-shelf'}
             disabled={locked || draggingId !== null || selectedId === relic.id}
             content={
-              <>
-                <div className="curiosa-tooltip-head">
-                  <strong className="curiosa-tooltip-title">{relic.name}</strong>
-                  <span className={`rarity-pill rarity-${relic.rarity}`}>{relic.rarity}</span>
-                </div>
-                <p><RichEffectText text={[relic.description, standing?.(relic)].filter(Boolean).join(' ')} /></p>
-              </>
+              <TooltipText
+                title={relic.name}
+                rarity={relic.rarity}
+                rule={[relic.description, standing?.(relic)].filter(Boolean).join(' ')}
+              />
             }
           >
             <button

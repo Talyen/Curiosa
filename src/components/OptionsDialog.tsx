@@ -1,23 +1,21 @@
 import { canVibrate } from '../haptics';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Maximize2, Minimize2, RotateCcw, X,
-} from 'lucide-react';
+import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { type AudioSettings, sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
 import type { AnimSpeed } from '../preferences';
+import { DialogHeader, DialogTabs } from './DialogParts';
 import { useModalDialog } from './useModalDialog';
-import { handleTablistKeyDown } from './useTablist';
 
 type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data';
 
-const OPTIONS_TABS: readonly [OptionsTab, string][] = [
-  ['gameplay', 'Gameplay'],
-  ['audio', 'Audio'],
-  ['controls', 'Controls'],
-  ['data', 'Save'],
+const OPTIONS_TABS: readonly { id: OptionsTab; label: string }[] = [
+  { id: 'gameplay', label: 'Gameplay' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'controls', label: 'Controls' },
+  { id: 'data', label: 'Save' },
 ];
 
 /** On or off, as one thing to press. The whole row answers. */
@@ -106,9 +104,8 @@ export function OptionsDialog({
   const hasController = open && (navigator.getGamepads?.().some(Boolean) ?? false);
   // Shortcuts are only worth listing to someone with keys or a controller to press.
   const hasKeys = hasController || (typeof window !== 'undefined' && window.matchMedia('(any-hover: hover)').matches);
-  const tabs = OPTIONS_TABS.filter(([id]) => id !== 'controls' || hasKeys);
-  const tabIds = tabs.map(([id]) => id);
-  const activeTab: OptionsTab = tabIds.includes(tab) ? tab : 'gameplay';
+  const tabs = OPTIONS_TABS.filter(({ id }) => id !== 'controls' || hasKeys);
+  const activeTab: OptionsTab = tabs.some((t) => t.id === tab) ? tab : 'gameplay';
   const [copiedBackup, setCopiedBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backupInput, setBackupInput] = useState('');
@@ -229,37 +226,9 @@ export function OptionsDialog({
       {...dialogProps}
     >
       <div className="guide-dialog-inner">
-        <div className="guide-header">
-          <h1 id="options-dialog-title" className="guide-title">
-            Options
-          </h1>
-          <form method="dialog">
-            <button type="submit" className="icon-close-btn" aria-label="Close options" autoFocus>
-              <X size={18} />
-            </button>
-          </form>
-        </div>
+        <DialogHeader id="options-dialog-title" closeLabel="Close options">Options</DialogHeader>
 
-        <div className="dialog-tabs" role="tablist" aria-label="Options sections">
-          {tabs.map(([id, label]) => (
-            <button
-              key={id}
-              id={`opt-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === id}
-              tabIndex={activeTab === id ? 0 : -1}
-              className={`dialog-tab ${activeTab === id ? 'is-active' : ''}`}
-              onClick={() => {
-                if (activeTab !== id) sfx.uiTab();
-                setTab(id);
-              }}
-              onKeyDown={(e) => handleTablistKeyDown(e, tabIds, activeTab, setTab)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <DialogTabs prefix="opt" label="Options sections" tabs={tabs} active={activeTab} onSelect={setTab} />
 
         <div className="guide-body options-tab-body" role="tabpanel" aria-labelledby={`opt-tab-${activeTab}`}>
           {activeTab === 'gameplay' && (

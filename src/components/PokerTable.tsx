@@ -15,6 +15,7 @@ import { Satchel } from './Satchel';
 import { CurioShelf, type RelicFlare } from './CurioShelf';
 import { RichEffectText } from './RichEffectText';
 import { Tooltip, dismissAllTooltips } from './Tooltip';
+import { TooltipText } from './TooltipText';
 
 export interface LiveScoreDisplay {
   handName: string;
@@ -662,49 +663,46 @@ export function PokerTable({
 
                 const changes = cardChanges(card, deckId, hasKiln);
                 const cardTooltip =
-                  changes.length > 0 ? (
-                    <>
-                      <div className="curiosa-tooltip-head">
-                        <strong className="curiosa-tooltip-title">{cardName(card)}</strong>
-                      </div>
-                      <p>
-                        <RichEffectText text={changes.map((c) => c.rule).join(' ')} />
-                      </p>
-                    </>
-                  ) : undefined;
+                  changes.length > 0
+                    ? <TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />
+                    : undefined;
+
+                // The same card in either layout. Only its place in the hand differs.
+                const cardProps = {
+                  card,
+                  cardRef: (el: HTMLButtonElement | null) => {
+                    if (el) handNodeMap.current.set(card.id, el);
+                    else handNodeMap.current.delete(card.id);
+                  },
+                  isSelected,
+                  isDiscarding,
+                  isRefused: refusedId === card.id,
+                  isIneligible: isCardIneligible(card),
+                  fx: cardFx?.[card.id],
+                  disabled: isAnimating,
+                  tooltip: cardTooltip,
+                  onTooltipOpenChange: (isOpen: boolean) =>
+                    setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev)),
+                  onLongPressStart: () => {
+                    sweep.current = null;
+                  },
+                  onClick: () => {
+                    if (suppressNextClick.current) return;
+                    onToggleCard(card.id);
+                  },
+                };
 
                 if (!isDesktop) {
                   return (
                     <PlayingCard
                       key={card.id}
-                      card={card}
-                      cardRef={(el) => {
-                        if (el) handNodeMap.current.set(card.id, el);
-                        else handNodeMap.current.delete(card.id);
-                      }}
-                      isSelected={isSelected}
+                      {...cardProps}
                       isPopping={Boolean(casting?.active?.held && casting.active.id === card.id)}
                       step={casting?.active?.held && casting.active.id === card.id ? casting.active : null}
-                      isDiscarding={isDiscarding}
-                      isRefused={refusedId === card.id}
-                      isIneligible={isCardIneligible(card)}
-                      fx={cardFx?.[card.id]}
                       isHiddenSlot={isHiddenSlot}
                       fanAngle={fanAngle}
                       fanLift={fanLift}
-                      disabled={isAnimating}
-                      tooltip={cardTooltip}
                       tooltipDisabled={isAnimating || isHiddenSlot}
-                      onTooltipOpenChange={(isOpen) =>
-                        setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev))
-                      }
-                      onLongPressStart={() => {
-                        sweep.current = null;
-                      }}
-                      onClick={() => {
-                        if (suppressNextClick.current) return;
-                        onToggleCard(card.id);
-                      }}
                     />
                   );
                 }
@@ -777,12 +775,7 @@ export function PokerTable({
                     >
                       <div className="flip-face flip-front">
                         <PlayingCard
-                          card={card}
-                          cardRef={(el) => {
-                            if (el) handNodeMap.current.set(card.id, el);
-                            else handNodeMap.current.delete(card.id);
-                          }}
-                          isSelected={isSelected}
+                          {...cardProps}
                           isScoring={isScoring}
                           affinity={affinityOf(card)}
                           isPopping={isPopping}
@@ -790,25 +783,9 @@ export function PokerTable({
                           popTilt={playedIdx % 2 === 0 ? -5 : 5}
                           step={isPopping ? casting?.active ?? null : null}
                           crystal={casting?.broken[card.id]}
-                          isDiscarding={isDiscarding}
-                          isRefused={refusedId === card.id}
-                          isIneligible={isCardIneligible(card)}
-                          fx={cardFx?.[card.id]}
                           fanAngle={0}
                           fanLift={0}
-                          disabled={isAnimating}
-                          tooltip={cardTooltip}
                           tooltipDisabled={isAnimating}
-                          onTooltipOpenChange={(isOpen) =>
-                            setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev))
-                          }
-                          onLongPressStart={() => {
-                            sweep.current = null;
-                          }}
-                          onClick={() => {
-                            if (suppressNextClick.current) return;
-                            onToggleCard(card.id);
-                          }}
                         />
                         <span className="flip-sheen" aria-hidden="true" />
                       </div>

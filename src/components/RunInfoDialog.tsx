@@ -1,12 +1,13 @@
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
 import type { DeckId, Enemy } from '../game/types';
 import { RELIC_POOL } from '../game/data';
 import { type Unlock, unlockNote } from '../game/progress';
+import { DialogHeader } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { useModalDialog } from './useModalDialog';
@@ -90,16 +91,7 @@ export function RunInfoDialog({
       {...dialogProps}
     >
       <div className="guide-dialog-inner">
-        <div className="guide-header">
-          <h1 id="run-info-title" className="guide-title">
-            This Run
-          </h1>
-          <form method="dialog">
-            <button type="submit" className="icon-close-btn" aria-label="Close run overview" autoFocus>
-              <X size={18} />
-            </button>
-          </form>
-        </div>
+        <DialogHeader id="run-info-title" closeLabel="Close run overview">This Run</DialogHeader>
 
         <div className="guide-body">
           <ol className="run-path" aria-label="Fights">

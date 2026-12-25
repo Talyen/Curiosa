@@ -18,8 +18,8 @@ import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { elementVars } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
-import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 
 /** A first win can add two dozen things. What changes the next run comes first, and the rest folds away. */
 const UNLOCKS_SHOWN = 4;
@@ -69,14 +69,7 @@ function UnlockRow({ unlock, at, later = false }: { unlock: Unlock; at: number; 
     <Tooltip
       triggerMode="inspect"
       preferred="top"
-      content={
-        <>
-          <div className="curiosa-tooltip-head">
-            <strong className="curiosa-tooltip-title">{unlock.name}</strong>
-          </div>
-          <p><RichEffectText text={rule} /></p>
-        </>
-      }
+      content={<TooltipText title={unlock.name} rule={rule} />}
     >
       <button type="button" className={className} style={style} data-earned={earned}>{face}</button>
     </Tooltip>
@@ -233,14 +226,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
               key={relic.id}
               triggerMode="inspect"
               preferred="top"
-              content={
-                <>
-                  <div className="curiosa-tooltip-head">
-                    <strong className="curiosa-tooltip-title">{relic.name}</strong>
-                  </div>
-                  <p><RichEffectText text={relic.description} /></p>
-                </>
-              }
+              content={<TooltipText title={relic.name} rule={relic.description} />}
             >
               <button type="button" className="end-build-curio" aria-label={relic.name}><CurioArt relic={relic} /></button>
             </Tooltip>

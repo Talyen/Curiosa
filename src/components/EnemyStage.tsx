@@ -6,6 +6,7 @@ import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 
 /** How long a hand's total takes to reach the opponent, at normal speed. */
 export const STRIKE_FLIGHT_MS = 180;
@@ -252,10 +253,7 @@ export function EnemyStage({
         triggerMode="hover"
         disabled={casting || vanquished}
         content={
-          <>
-            <div className="curiosa-tooltip-head">
-              <strong className="curiosa-tooltip-title">{enemy.name}</strong>
-            </div>
+          <TooltipText title={enemy.name}>
             <div className="curiosa-tooltip-chips">
               <span
                 className="enemy-intro-chip is-weak"
@@ -279,7 +277,7 @@ export function EnemyStage({
                 ))}
               </ul>
             )}
-          </>
+          </TooltipText>
         }
       >
         <button

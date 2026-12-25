@@ -1,7 +1,7 @@
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { ReagentArt } from './ReagentArt';
-import { RichEffectText } from './RichEffectText';
 import { Tooltip, type TooltipPlacement } from './Tooltip';
+import { TooltipText } from './TooltipText';
 
 interface SatchelProps {
   reagents: ReagentId[];
@@ -35,16 +35,7 @@ export function Satchel({
             triggerMode="long-press"
             preferred={preferredPlacement}
             disabled={disabled || active === slot}
-            content={
-              <>
-                <div className="curiosa-tooltip-head">
-                  <strong className="curiosa-tooltip-title">{reagent.name}</strong>
-                </div>
-                <p>
-                  <RichEffectText text={reagent.rule} />
-                </p>
-              </>
-            }
+            content={<TooltipText title={reagent.name} rule={reagent.rule} />}
           >
             <button
               type="button"

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
-import { sfx } from '../audio';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { GUIDE_HAND_ORDER, handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { HandKind } from '../game/types';
+import { DialogHeader, DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
 import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
 import { useModalDialog } from './useModalDialog';
-import { handleTablistKeyDown } from './useTablist';
 
 export type GuideTab = 'hands' | 'rules';
-const GUIDE_TAB_IDS: readonly GuideTab[] = ['hands', 'rules'];
+const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
+  { id: 'hands', label: 'Poker Hands' },
+  { id: 'rules', label: 'Rules' },
+];
 
 interface GuideDialogProps {
   open: boolean;
@@ -63,49 +64,9 @@ export function GuideDialog({
       {...dialogProps}
     >
       <div className="guide-dialog-inner">
-        <div className="guide-header">
-          <h1 id="guide-dialog-title" className="guide-title">
-            How to Play
-          </h1>
-          <form method="dialog">
-            <button type="submit" className="icon-close-btn" aria-label="Close guide" autoFocus>
-              <X size={18} />
-            </button>
-          </form>
-        </div>
+        <DialogHeader id="guide-dialog-title" closeLabel="Close guide">How to Play</DialogHeader>
 
-        <div className="dialog-tabs" role="tablist" aria-label="Reference sections">
-          <button
-            id="guide-tab-hands"
-            type="button"
-            role="tab"
-            aria-selected={tab === 'hands'}
-            tabIndex={tab === 'hands' ? 0 : -1}
-            className={`dialog-tab ${tab === 'hands' ? 'is-active' : ''}`}
-            onClick={() => {
-              if (tab !== 'hands') sfx.uiTab();
-              setTab('hands');
-            }}
-            onKeyDown={(e) => handleTablistKeyDown(e, GUIDE_TAB_IDS, tab, setTab)}
-          >
-            Poker Hands
-          </button>
-          <button
-            id="guide-tab-rules"
-            type="button"
-            role="tab"
-            aria-selected={tab === 'rules'}
-            tabIndex={tab === 'rules' ? 0 : -1}
-            className={`dialog-tab ${tab === 'rules' ? 'is-active' : ''}`}
-            onClick={() => {
-              if (tab !== 'rules') sfx.uiTab();
-              setTab('rules');
-            }}
-            onKeyDown={(e) => handleTablistKeyDown(e, GUIDE_TAB_IDS, tab, setTab)}
-          >
-            Rules
-          </button>
-        </div>
+        <DialogTabs prefix="guide" label="Reference sections" tabs={GUIDE_TABS} active={tab} onSelect={setTab} />
 
         <div className="guide-body" role="tabpanel" aria-labelledby={`guide-tab-${tab}`}>
           {tab === 'hands' ? (

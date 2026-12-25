@@ -1,0 +1,72 @@
+import type { KeyboardEvent, ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { sfx } from '../audio';
+
+/** A dialog's title and the way out of it. */
+export function DialogHeader({ id, closeLabel, children }: { id: string; closeLabel: string; children: ReactNode }) {
+  return (
+    <div className="guide-header">
+      <h1 id={id} className="guide-title">{children}</h1>
+      <form method="dialog">
+        <button type="submit" className="icon-close-btn" aria-label={closeLabel} autoFocus>
+          <X size={18} />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+interface DialogTabsProps<T extends string> {
+  /** Names the tabs, so the panel can point back with `aria-labelledby`: `${prefix}-tab-${id}`. */
+  prefix: string;
+  label: string;
+  tabs: readonly { id: T; label: ReactNode }[];
+  active: T;
+  onSelect: (next: T) => void;
+  className?: string;
+}
+
+/** The sections of a dialog. Arrows move between tabs, Home and End jump, and the choice follows focus. */
+export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSelect, className = '' }: DialogTabsProps<T>) {
+  const select = (next: T) => {
+    if (next === active) return;
+    sfx.uiTab();
+    onSelect(next);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const index = tabs.findIndex((t) => t.id === active);
+    const next = ({
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    } as Record<string, number>)[event.key];
+    if (index === -1 || next === undefined) return;
+    event.preventDefault();
+    select(tabs[next].id);
+    const target = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
+    target?.focus();
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
+  return (
+    <div className={`dialog-tabs ${className}`} role="tablist" aria-label={label}>
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          id={`${prefix}-tab-${t.id}`}
+          type="button"
+          role="tab"
+          aria-selected={active === t.id}
+          tabIndex={active === t.id ? 0 : -1}
+          className={`dialog-tab ${active === t.id ? 'is-active' : ''}`}
+          onClick={() => select(t.id)}
+          onKeyDown={handleKeyDown}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}

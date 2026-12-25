@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
@@ -20,6 +20,7 @@ import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import type { DeckId } from '../game/types';
+import { DialogHeader, DialogTabs } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { MenuConfirm } from './MenuList';
@@ -27,8 +28,8 @@ import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
-import { handleTablistKeyDown } from './useTablist';
 import './menu.css';
 
 type CabinetTab = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
@@ -94,9 +95,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
     ['omens', 'Omens', profile.omen > 0],
     ['ledger', 'Ledger', hasFinishedRun(profile)],
   ] as [CabinetTab, string, boolean][]).filter(([, , shown]) => shown).map(([id, label]) => ({ id, label }));
-  const tabIds = tabs.map((t) => t.id);
   // Resetting progress can empty the shelf that was last open.
-  const tab = tabIds.includes(chosenTab) ? chosenTab : 'curios';
+  const tab = tabs.some((t) => t.id === chosenTab) ? chosenTab : 'curios';
 
   useEffect(() => {
     if (open && bodyRef.current) bodyRef.current.scrollTop = 0;
@@ -110,35 +110,16 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
       {...dialogProps}
     >
       <div className="guide-dialog-inner">
-        <div className="guide-header">
-          <h1 id="cabinet-title" className="guide-title">Cabinet</h1>
-          <form method="dialog">
-            <button type="submit" className="icon-close-btn" aria-label="Close cabinet" autoFocus>
-              <X size={18} />
-            </button>
-          </form>
-        </div>
+        <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
-        <div className="dialog-tabs cabinet-tabs" role="tablist" aria-label="Cabinet sections">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              id={`cab-tab-${t.id}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              tabIndex={tab === t.id ? 0 : -1}
-              className={`dialog-tab ${tab === t.id ? 'is-active' : ''}`}
-              onClick={() => {
-                if (tab !== t.id) sfx.uiTab();
-                setTab(t.id);
-              }}
-              onKeyDown={(e) => handleTablistKeyDown(e, tabIds, tab, setTab)}
-            >
-              {t.label}{freshTabs.has(t.id) && <FreshMark />}
-            </button>
-          ))}
-        </div>
+        <DialogTabs
+          prefix="cab"
+          label="Cabinet sections"
+          className="cabinet-tabs"
+          tabs={tabs.map((t) => ({ id: t.id, label: <>{t.label}{freshTabs.has(t.id) && <FreshMark />}</> }))}
+          active={tab}
+          onSelect={setTab}
+        />
 
         <div ref={bodyRef} className="guide-body" role="tabpanel" aria-labelledby={`cab-tab-${tab}`}>
           {tab === 'ledger' && (
@@ -261,15 +242,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                     <Tooltip
                       triggerMode="inspect"
                       preferred="bottom"
-                      content={
-                        <>
-                          <div className="curiosa-tooltip-head">
-                            <strong className="curiosa-tooltip-title">{r.name}</strong>
-                            <span className={`rarity-pill rarity-${r.rarity}`}>{r.rarity}</span>
-                          </div>
-                          <p><RichEffectText text={r.description} /></p>
-                        </>
-                      }
+                      content={<TooltipText title={r.name} rarity={r.rarity} rule={r.description} />}
                     >
                       <button type="button" className="cabinet-curio">
                         <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
@@ -332,14 +305,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                         <Tooltip
                           triggerMode="inspect"
                           preferred="bottom"
-                          content={
-                            <>
-                              <div className="curiosa-tooltip-head">
-                                <strong className="curiosa-tooltip-title">{r.name}</strong>
-                              </div>
-                              <p><RichEffectText text={r.rule} /></p>
-                            </>
-                          }
+                          content={<TooltipText title={r.name} rule={r.rule} />}
                         >
                           <button type="button" className="cabinet-curio">
                             <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
@@ -385,11 +351,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                           triggerMode="inspect"
                           preferred="bottom"
                           content={
-                            <>
-                              <div className="curiosa-tooltip-head">
-                                <strong className="curiosa-tooltip-title">{e.name}</strong>
-                                <span className="cabinet-tier-pill">{TIER_NAMES[e.tier]}</span>
-                              </div>
+                            <TooltipText title={e.name} tag={TIER_NAMES[e.tier]}>
                               <p className="cabinet-bestiary-affinities">
                                 <span className="cabinet-affinity" style={{ color: weak.ink }}>
                                   <ElementSvg element={e.weakness} size={13} /> Weak to {weak.name}
@@ -398,7 +360,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                                   <ElementSvg element={e.resistance} size={13} /> Resists {resist.name}
                                 </span>
                               </p>
-                            </>
+                            </TooltipText>
                           }
                         >
                           <button type="button" className="cabinet-curio">

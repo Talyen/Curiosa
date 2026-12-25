@@ -17,6 +17,7 @@ import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 import { Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 import './shop.css';
 
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
@@ -269,6 +270,22 @@ export function ShopPanel({
     focusNextControl();
   };
 
+  const sell = (goods: Element | null | undefined, take: () => void) => {
+    if (goods) sendTo(goods, purse.current, speedScale);
+    take();
+    setSelected(null);
+    focusNextControl();
+  };
+
+  const putDownButton = (
+    <button type="button" className="icon-close-btn" aria-label="Cancel inspection" onClick={() => {
+      putDown();
+      selectedButton.current?.focus();
+    }}>
+      <X size={18} />
+    </button>
+  );
+
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
   const dealt = (order: number) => ({
@@ -333,15 +350,7 @@ export function ShopPanel({
               triggerMode="hover"
               preferred="top"
               disabled={selected === item.id}
-              content={
-                <>
-                  <div className="curiosa-tooltip-head">
-                    <strong className="curiosa-tooltip-title">{item.name}</strong>
-                    <span className={`rarity-pill rarity-${item.rarity}`}>{item.rarity}</span>
-                  </div>
-                  <p><RichEffectText text={effectOf(item)} /></p>
-                </>
-              }
+              content={<TooltipText title={item.name} rarity={item.rarity} rule={effectOf(item)} />}
             >
               <button type="button" className="shop-offer curio"
                 style={{ '--accent': item.accent, ...dealt(i) } as React.CSSProperties}
@@ -368,16 +377,7 @@ export function ShopPanel({
                 triggerMode="hover"
                 preferred="top"
                 disabled={item.purchased || selected === item.id}
-                content={
-                  <>
-                    <div className="curiosa-tooltip-head">
-                      <strong className="curiosa-tooltip-title">Tome of {name}</strong>
-                    </div>
-                    <p>
-                      <RichEffectText text={teaches(item.patternKey)} />
-                    </p>
-                  </>
-                }
+                content={<TooltipText title={`Tome of ${name}`} rule={teaches(item.patternKey)} />}
               >
                 <button type="button" className="shop-offer tome" style={dealt(shopRelics.length + i)}
                   aria-label={item.purchased ? `Studied ${name}` : `Inspect Tome of ${name}, $${item.cost}`}
@@ -403,14 +403,7 @@ export function ShopPanel({
                 triggerMode="hover"
                 preferred="top"
                 disabled={item.purchased || selected === item.id}
-                content={
-                  <>
-                    <div className="curiosa-tooltip-head">
-                      <strong className="curiosa-tooltip-title">{name}</strong>
-                    </div>
-                    <p><RichEffectText text={reagentInfo.rule} /></p>
-                  </>
-                }
+                content={<TooltipText title={name} rule={reagentInfo.rule} />}
               >
                 <button type="button" className="shop-offer reagent-offer" style={dealt(shopRelics.length + shrineOffers.length + i)}
                   aria-label={item.purchased ? `${name}, bought` : `Inspect ${name}, $${item.cost}`}
@@ -429,16 +422,7 @@ export function ShopPanel({
               triggerMode="hover"
               preferred="top"
               disabled={specimen.purchased || selected === specimen.id}
-              content={
-                <>
-                  <div className="curiosa-tooltip-head">
-                    <strong className="curiosa-tooltip-title">{specimenName}</strong>
-                  </div>
-                  <p>
-                    <RichEffectText text={`Joins your deck. ${specimenRule}`} />
-                  </p>
-                </>
-              }
+              content={<TooltipText title={specimenName} rule={`Joins your deck. ${specimenRule}`} />}
             >
               <button type="button" className="shop-offer reagent-offer is-specimen" style={dealt(shopRelics.length + shrineOffers.length + apothecary.length)}
                 aria-label={specimen.purchased ? `${specimenName}, bought` : `Inspect ${specimenName}, $${specimen.cost}`}
@@ -478,15 +462,9 @@ export function ShopPanel({
               <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
                 const slot = Number(selected!.slice(8));
                 const jarSold = shop.current?.querySelectorAll('.satchel-slot')[slot]?.firstElementChild;
-                if (jarSold) sendTo(jarSold, purse.current, speedScale);
-                onSellReagent(slot);
-                setSelected(null);
-                focusNextControl();
+                sell(jarSold, () => onSellReagent(slot));
               }}>Sell ${reagentSellValue(carried)}</button>
-              <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
-                onClick={() => { putDown(); selectedButton.current?.focus(); }}>
-                <X size={18} />
-              </button>
+              {putDownButton}
             </div>
           </div>
         ) : owned ? (
@@ -499,13 +477,9 @@ export function ShopPanel({
             <div className="shop-actions">
               <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
                 const seat = shop.current?.querySelector(`[data-curio="${owned.id}"] .curio-seat-face`);
-                if (seat) sendTo(seat, purse.current, speedScale);
-                onSellCurio(owned.id);
-                setSelected(null);
-                focusNextControl();
+                sell(seat, () => onSellCurio(owned.id));
               }}>Sell ${sellValue(owned)}</button>
-              <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
-                onClick={() => { putDown(); selectedButton.current?.focus(); }}><X size={18} /></button>
+              {putDownButton}
             </div>
           </div>
         ) : offer ? (
@@ -528,8 +502,7 @@ export function ShopPanel({
                 disabled={Boolean(fullOf) || gold < offer.cost} onClick={purchase}>
                 {fullOf ? `${fullOf} full` : gold < offer.cost ? `Need $${offer.cost - gold} more` : `${tome ? 'Study' : 'Buy'} $${offer.cost}`}
               </button>
-              <button type="button" className="icon-close-btn" aria-label="Cancel inspection"
-                onClick={() => { putDown(); selectedButton.current?.focus(); }}><X size={18} /></button>
+              {putDownButton}
             </div>
           </div>
         ) : (

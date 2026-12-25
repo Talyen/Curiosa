@@ -1,14 +1,14 @@
 import { type CSSProperties, useMemo, useRef } from 'react';
-import { X } from 'lucide-react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { sortHand } from '../game/run';
 import { cardChanges } from '../game/treatments';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
+import { DialogHeader } from './DialogParts';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
-import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
 
 type DeckCard = CardSpec & { id?: string };
@@ -61,17 +61,12 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
       <div className="guide-dialog-inner">
-        <div className="guide-header">
-          <h1 id="deck-dialog-title" className="guide-title">
-            Deck
+        <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
+          Deck
             <span className="deck-title-count">
               {drawPile ? `${drawPile.length} left to draw` : `${deck.length} cards`}
             </span>
-          </h1>
-          <form method="dialog">
-            <button type="submit" className="icon-close-btn" aria-label="Close deck" autoFocus><X size={18} /></button>
-          </form>
-        </div>
+        </DialogHeader>
 
         <div className="guide-body">
           {rows.map((row) => {
@@ -94,14 +89,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
                           <Tooltip
                             triggerMode="inspect"
                             preferred="top"
-                            content={
-                              <>
-                                <div className="curiosa-tooltip-head">
-                                  <strong className="curiosa-tooltip-title">{cardName(card)}</strong>
-                                </div>
-                                <p><RichEffectText text={changes.map((c) => c.rule).join(' ')} /></p>
-                              </>
-                            }
+                            content={<TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />}
                           >
                             <button type="button" aria-label={label} className={`${className} is-inspectable`} style={seat}>
                               <CardFace card={card} preview />
