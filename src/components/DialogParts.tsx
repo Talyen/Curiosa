@@ -39,7 +39,7 @@ interface DialogTabsProps<T extends string> {
   className?: string;
 }
 
-/** The sections of a dialog. Arrows move between tabs, Home and End jump, and the choice follows focus. */
+/** The sections of a dialog. Arrows move between tabs, across or down, Home and End jump, and the choice follows focus. */
 export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSelect, className = '' }: DialogTabsProps<T>) {
   const select = (next: T) => {
     if (next === active) return;
@@ -49,9 +49,12 @@ export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSe
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = tabs.findIndex((t) => t.id === active);
+    const [after, before] = [(index + 1) % tabs.length, (index - 1 + tabs.length) % tabs.length];
     const next = ({
-      ArrowRight: (index + 1) % tabs.length,
-      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      ArrowRight: after,
+      ArrowDown: after,
+      ArrowLeft: before,
+      ArrowUp: before,
       Home: 0,
       End: tabs.length - 1,
     } as Record<string, number>)[event.key];

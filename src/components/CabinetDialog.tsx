@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
@@ -19,16 +19,14 @@ import { REAGENT_LIST } from '../game/reagents';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
-import type { DeckId } from '../game/types';
-import { DialogHeader, DialogTabs, Fact } from './DialogParts';
+import type { DeckId, Relic } from '../game/types';
+import { DialogHeader, DialogTabs } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { MenuConfirm } from './MenuList';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
-import { Tooltip } from './Tooltip';
-import { TooltipText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
 import './menu.css';
 
@@ -58,9 +56,27 @@ const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
   curio: 'curios', deck: 'decks', reagent: 'apothecary', omen: 'omens',
 };
 
+/** One thing on a shelf, and what is said about it when it is picked out. */
+interface Piece {
+  id: string;
+  art: ReactNode;
+  /** Hidden until it is found. */
+  name: string;
+  rarity?: Relic['rarity'];
+  /** A word on what kind of thing it is, or how it has done. */
+  about?: string;
+  /** What it does, or how to find it. */
+  rule: string;
+  facts?: ReactNode;
+  found: boolean;
+  fresh?: boolean;
+  /** A Curio the player can choose to try for. */
+  seekable?: boolean;
+}
+
 const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
 
-/** Progress between runs: tabbed compendium of stats, decks, Curios, reagents, Bestiary and Omens. */
+/** Progress between runs: shelves of everything found so far, with room for what is still to find. */
 export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, hasSavedRun, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -78,51 +94,130 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const isFresh = (kind: Unlock['kind'], id: string) => fresh.some((u) => u.kind === kind && u.id === id);
-  const foundCurios = RELIC_POOL.filter((r) => profile.curios.includes(r.id))
-    .sort((a, b) => Number(isFresh('curio', b.id)) - Number(isFresh('curio', a.id)));
   const freshTabs = new Set(fresh.map((u) => FRESH_TAB[u.kind]));
-  const lockedCurios = RELIC_POOL.filter((r) => !profile.curios.includes(r.id));
   // A goal means little before the player has seen a run through.
   const canChoose = hasFinishedRun(profile);
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
+  /** What is new leads its shelf. Everything else keeps its place, found or not, so the gaps show. */
+  const freshFirst = (pieces: Piece[]) => [...pieces].sort((a, b) => Number(b.fresh ?? false) - Number(a.fresh ?? false));
+
+  const shelves: Record<Exclude<CabinetTab, 'ledger'>, Piece[]> = {
+    curios: freshFirst(RELIC_POOL.map((r) => {
+      const found = profile.curios.includes(r.id);
+      return {
+        id: r.id, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found, fresh: isFresh('curio', r.id),
+        rule: found ? r.description : curioCondition(r.id), seekable: !found && canChoose,
+      };
+    })),
+    decks: freshFirst(DECKS.map((d) => {
+      const found = profile.decks.includes(d.id);
+      const wins = profile.stats.deckWins[d.id] ?? 0;
+      const bestOmen = profile.stats.deckBestOmen?.[d.id] ?? 0;
+      return {
+        id: d.id, art: <span className={`deck-back ${found ? `is-${d.id}` : ''}`} />, name: d.name, found, fresh: isFresh('deck', d.id),
+        rule: found ? d.rule : deckCondition(d.id),
+        about: !found ? undefined : [
+          wins ? `${wins} ${wins === 1 ? 'win' : 'wins'}` : 'Not yet won', bestOmen ? `best with Omen ${ROMAN[bestOmen]}` : '',
+        ].filter(Boolean).join(', '),
+      };
+    })),
+    apothecary: freshFirst(REAGENT_LIST.map((r) => {
+      const found = profile.reagents.includes(r.id);
+      return {
+        id: r.id, art: <ReagentArt id={r.id} />, name: r.name, found, fresh: isFresh('reagent', r.id),
+        rule: found ? r.rule : REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition ?? '',
+      };
+    })),
+    bestiary: met.map((e) => ({
+      id: e.id, art: <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />, name: e.name, found: true,
+      about: TIER_NAMES[e.tier], rule: '',
+      facts: (
+        <p className="shop-boss-facts">
+          {([['Weak to', e.weakness], ['Resists', e.resistance]] as const).map(([word, element]) => (
+            <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }}>
+              <ElementSvg element={element} size={14} /> <span>{word} {ELEMENTS[element].name}</span>
+            </span>
+          ))}
+        </p>
+      ),
+    })),
+    omens: OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => {
+      const found = o.level <= profile.omen;
+      return {
+        id: String(o.level), art: found ? <OmenArt omen={o} /> : <span className="omen-art is-unseen" />, name: o.name, found, fresh: isFresh('omen', String(o.level)),
+        about: `Omen ${ROMAN[o.level]}`, rule: found ? o.rule : omenCondition(o.level),
+      };
+    }),
+  };
+  const countOf = (pieces: Piece[]) => `${pieces.filter((p) => p.found).length} of ${pieces.length}`;
 
   // A shelf appears once there is something of its kind to put on it.
   const tabs = ([
-    ['curios', 'Curios', true],
-    ['decks', 'Decks', true],
-    ['apothecary', 'Apothecary', profile.mechanics.includes('apothecary')],
-    ['bestiary', 'Bestiary', met.length > 0],
-    ['omens', 'Omens', profile.omen > 0],
-    ['ledger', 'Ledger', hasFinishedRun(profile)],
-  ] as [CabinetTab, string, boolean][]).filter(([, , shown]) => shown).map(([id, label]) => ({ id, label }));
+    ['curios', 'Curios', countOf(shelves.curios), true],
+    ['decks', 'Decks', countOf(shelves.decks), true],
+    ['apothecary', 'Apothecary', countOf(shelves.apothecary), profile.mechanics.includes('apothecary')],
+    ['bestiary', 'Bestiary', `${met.length} beaten`, met.length > 0],
+    ['omens', 'Omens', `Reached ${ROMAN[profile.omen]}`, profile.omen > 0],
+    ['ledger', 'Ledger', `${profile.stats.runs} ${profile.stats.runs === 1 ? 'run' : 'runs'}`, hasFinishedRun(profile)],
+  ] as [CabinetTab, string, string, boolean][]).filter(([, , , shown]) => shown).map(([id, label, count]) => ({ id, label, count }));
   // Resetting progress can empty the shelf that was last open.
   const tab = tabs.some((t) => t.id === chosenTab) ? chosenTab : 'curios';
 
+  /** What the player picked out on this shelf. A phone has room to show it only once they have. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const pieces = tab === 'ledger' ? [] : shelves[tab];
+  const shown = pieces.find((p) => p.id === picked)
+    ?? pieces.find((p) => p.fresh) ?? pieces.find((p) => tab === 'curios' && p.id === profile.goal && !p.found) ?? pieces.find((p) => p.found) ?? pieces[0];
+  const sought = Boolean(shown && tab === 'curios' && profile.goal === shown.id && !shown.found);
+
   useEffect(() => {
+    setPicked(null);
     if (open && bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [open, tab]);
+
+  const putBack = () => {
+    if (picked === null) return;
+    sfx.goods(false);
+    setPicked(null);
+  };
 
   return (
     <dialog
       ref={dialogRef}
-      className="guide-dialog cabinet-dialog"
+      className="guide-dialog is-felt cabinet-dialog"
       aria-labelledby="cabinet-title"
       {...dialogProps}
     >
-      <div className="guide-dialog-inner">
+      <div className="cabinet" data-picked={picked !== null || undefined} data-shelf={tab}>
+        <div className="felt-layer" aria-hidden="true" />
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
         <DialogTabs
           prefix="cab"
           label="Cabinet sections"
           className="cabinet-tabs"
-          tabs={tabs.map((t) => ({ id: t.id, label: <>{t.label}{freshTabs.has(t.id) && <FreshMark />}</> }))}
+          tabs={tabs.map((t) => ({
+            id: t.id,
+            label: (
+              <>
+                <span className="cabinet-tab-name">{t.label}{freshTabs.has(t.id) && <FreshMark />}</span>
+                <span className="cabinet-tab-count">{t.count}</span>
+              </>
+            ),
+          }))}
           active={tab}
           onSelect={setTab}
         />
 
-        <div ref={bodyRef} className="guide-body" role="tabpanel" aria-labelledby={`cab-tab-${tab}`}>
-          {tab === 'ledger' && (
+        <div
+          ref={bodyRef}
+          className="cabinet-body"
+          role="tabpanel"
+          aria-labelledby={`cab-tab-${tab}`}
+          key={tab}
+          onClick={(e) => { if (!(e.target as Element).closest('button, summary')) putBack(); }}
+        >
+          {tab === 'ledger' ? (
             <section className="cabinet-shelf" aria-labelledby="shelf-ledger">
               <h2 className="sr-only" id="shelf-ledger">Ledger</h2>
               <dl className="cabinet-ledger-stats">
@@ -200,129 +295,35 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                 </ul>
               )}
             </section>
-          )}
-
-          {tab === 'decks' && (
-            <section className="cabinet-shelf" aria-labelledby="shelf-decks">
-              <h2 className="sr-only" id="shelf-decks">Decks</h2>
-              <ul className="cabinet-grid is-decks">
-                {DECKS.map((d) => {
-                  const openItem = profile.decks.includes(d.id);
-                  const wins = profile.stats.deckWins[d.id] ?? 0;
-                  const bestOmen = profile.stats.deckBestOmen?.[d.id];
-                  const hasClear = wins > 0 || bestOmen !== undefined;
-                  return (
-                    <li key={d.id} className={`cabinet-item ${openItem ? '' : 'is-locked'} ${isFresh('deck', d.id) ? 'is-fresh' : ''}`}>
-                      <span className={`deck-back is-${d.id} is-small`} aria-hidden="true" />
-                      <span className="cabinet-deck-head">
-                        <span className="cabinet-item-name">{d.name}{isFresh('deck', d.id) && <FreshMark />}</span>
-                        {openItem && hasClear && (
-                          <span
-                            className={`cabinet-deck-stamp ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}
-                            title={wins > 0 ? `${wins} win${wins === 1 ? '' : 's'}` : undefined}
-                          >
-                            {(bestOmen ?? 0) > 0 ? `Omen ${ROMAN[bestOmen!]}` : 'Cleared'}
-                          </span>
-                        )}
-                      </span>
-                      <span className="cabinet-item-note">{openItem ? d.rule : deckCondition(d.id)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {tab === 'curios' && (
-            <section className="cabinet-shelf" aria-labelledby="shelf-curios">
-              <h2 className="sr-only" id="shelf-curios">Curios</h2>
-              <ul className="cabinet-grid is-curios">
-                {foundCurios.map((r) => (
-                  <li key={r.id} className={`cabinet-item ${isFresh('curio', r.id) ? 'is-fresh' : ''}`}>
-                    <Tooltip
-                      triggerMode="inspect"
-                      preferred="bottom"
-                      content={<TooltipText title={r.name} rarity={r.rarity} rule={r.description} />}
-                    >
-                      <button type="button" className="cabinet-curio">
-                        <span className="cabinet-curio-art"><CurioArt relic={r} /></span>
-                        <span className="cabinet-item-name">{r.name}{isFresh('curio', r.id) && <FreshMark />}</span>
-                      </button>
-                    </Tooltip>
-                  </li>
-                ))}
-              </ul>
-              {lockedCurios.length > 0 && (
-                <>
-                  <h3 className="cabinet-shelf-title">
-                    Still to find
-                    {canChoose && <span className="cabinet-item-note">Pick one to try for</span>}
-                  </h3>
-                  <ul className="cabinet-grid is-curios">
-                    {lockedCurios.map((r) => {
-                      const sought = profile.goal === r.id;
-                      const face = (
-                        <>
-                          <span className="cabinet-curio-art is-silhouette" aria-hidden="true">
-                            <CurioArt relic={r} />
-                            {sought && <span className="cabinet-goal-mark">Your goal</span>}
-                          </span>
-                          <span className="cabinet-item-note">{curioCondition(r.id)}</span>
-                        </>
-                      );
-                      return (
-                        <li key={r.id} className="cabinet-item is-locked">
-                          {canChoose ? (
-                            <button
-                              type="button"
-                              className="cabinet-curio"
-                              aria-pressed={sought}
-                              onClick={() => {
-                                sfx.goods(!sought);
-                                onToggleGoal(r.id);
-                              }}
-                            >
-                              {face}
-                            </button>
-                          ) : face}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              )}
-            </section>
+          ) : (
+            <ul className="cabinet-grid">
+              {pieces.map((p) => (
+                <li key={p.id} className={`cabinet-item ${p.found ? '' : 'is-locked'} ${p.fresh ? 'is-fresh' : ''}`}>
+                  <button
+                    type="button"
+                    className="cabinet-curio"
+                    aria-pressed={shown?.id === p.id}
+                    aria-label={p.found ? `${p.name}${p.fresh ? ', new' : ''}` : `Not yet found. ${p.rule}`}
+                    onClick={(e) => {
+                      sfx.goods(true);
+                      setPicked(p.id);
+                      const seat = e.currentTarget;
+                      // Once a sheet has risen, it stays clear of it.
+                      requestAnimationFrame(() => seat.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+                    }}
+                  >
+                    <span className={`cabinet-curio-art ${p.found ? '' : 'is-silhouette'}`} aria-hidden="true">
+                      {p.art}
+                      {tab === 'curios' && !p.found && profile.goal === p.id && <span className="cabinet-goal-mark">Your goal</span>}
+                    </span>
+                    {p.fresh && <FreshMark />}
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
 
           {tab === 'apothecary' && (
-            <>
-              <section className="cabinet-shelf" aria-labelledby="shelf-reagents">
-                <h2 className="sr-only" id="shelf-reagents">Reagents</h2>
-                <ul className="cabinet-grid is-curios is-reagents">
-                  {REAGENT_LIST.map((r) => (
-                    <li key={r.id} className={`cabinet-item ${profile.reagents.includes(r.id) ? '' : 'is-locked'} ${isFresh('reagent', r.id) ? 'is-fresh' : ''}`}>
-                      {profile.reagents.includes(r.id) ? (
-                        <Tooltip
-                          triggerMode="inspect"
-                          preferred="bottom"
-                          content={<TooltipText title={r.name} rule={r.rule} />}
-                        >
-                          <button type="button" className="cabinet-curio">
-                            <span className="cabinet-curio-art"><ReagentArt id={r.id} /></span>
-                            <span className="cabinet-item-name">{r.name}{isFresh('reagent', r.id) && <FreshMark />}</span>
-                          </button>
-                        </Tooltip>
-                      ) : (
-                        <>
-                          <span className="cabinet-curio-art is-silhouette" aria-hidden="true"><ReagentArt id={r.id} /></span>
-                          <span className="cabinet-item-note">{REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition}</span>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
               <details className="cabinet-shelf cabinet-reference">
                 <summary className="cabinet-shelf-title" onClick={() => sfx.uiTab()}>Treatments and Pins</summary>
                 <dl className="cabinet-glossary">
@@ -334,48 +335,9 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                   ))}
                 </dl>
               </details>
-            </>
           )}
-
           {tab === 'bestiary' && (
             <>
-              <section className="cabinet-shelf" aria-labelledby="shelf-bestiary">
-                <h2 className="sr-only" id="shelf-bestiary">Bestiary</h2>
-                <ul className="cabinet-grid is-curios is-bestiary">
-                  {met.map((e) => {
-                    const weak = ELEMENTS[e.weakness];
-                    const resist = ELEMENTS[e.resistance];
-                    return (
-                      <li key={e.id} className="cabinet-item">
-                        <Tooltip
-                          triggerMode="inspect"
-                          preferred="bottom"
-                          content={
-                            <TooltipText title={e.name} tag={TIER_NAMES[e.tier]}>
-                              <p className="cabinet-bestiary-affinities">
-                                <span className="cabinet-affinity" style={{ color: weak.ink }}>
-                                  <ElementSvg element={e.weakness} size={13} /> Weak to {weak.name}
-                                </span>
-                                <span className="cabinet-affinity" style={{ color: resist.ink }}>
-                                  <ElementSvg element={e.resistance} size={13} /> Resists {resist.name}
-                                </span>
-                              </p>
-                            </TooltipText>
-                          }
-                        >
-                          <button type="button" className="cabinet-curio">
-                            <span className="cabinet-curio-art">
-                              <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />
-                            </span>
-                            <span className="cabinet-item-name">{e.name}</span>
-                          </button>
-                        </Tooltip>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-
               {profile.mechanics.includes('traits') && (
                 <details className="cabinet-shelf cabinet-reference">
                   <summary className="cabinet-shelf-title" onClick={() => sfx.uiTab()}>Enemy Traits</summary>
@@ -394,27 +356,40 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
               )}
             </>
           )}
-
-          {tab === 'omens' && (
-            <section className="cabinet-shelf" aria-labelledby="shelf-omens">
-              <h2 className="sr-only" id="shelf-omens">Omens</h2>
-              <ul className="cabinet-list">
-                {OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => {
-                  const openItem = o.level <= profile.omen;
-                  return (
-                    <li key={o.level} className={openItem ? undefined : 'is-locked'}>
-                      <Fact
-                        art={openItem ? <OmenArt omen={o} /> : <span className="omen-art is-unseen" aria-hidden="true" />}
-                        name={<><span className="cabinet-omen-numeral">{ROMAN[o.level]}</span> {openItem ? o.name : 'Next Omen'}</>}
-                        note={openItem ? o.rule : omenCondition(o.level)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
         </div>
+
+        {/* The same fixed place as in the shop: whatever is picked out is shown here, large. */}
+        {shown && (
+          <aside className="cabinet-held" aria-live="polite">
+            <div className="cabinet-held-piece" key={`${tab}-${shown.id}`}>
+              <div className={`cabinet-held-art cabinet-curio-art ${shown.found ? '' : 'is-silhouette'}`} aria-hidden="true">{shown.art}</div>
+              <h2 className="shop-detail-name">
+                {shown.found ? shown.name : 'Not yet found'}{' '}
+                {shown.found && shown.rarity && <span className={`rarity-pill rarity-${shown.rarity}`}>{shown.rarity}</span>}
+              </h2>
+              {shown.about && <p className="cabinet-held-about">{shown.about}</p>}
+              {shown.rule && <p className="cabinet-held-rule"><RichEffectText text={shown.rule} /></p>}
+              {shown.facts}
+              <div className="shop-actions">
+                {shown.seekable && (
+                  <button
+                    type="button"
+                    className={`arcade-btn ${sought ? 'shop-action-btn' : 'is-next'}`}
+                    aria-pressed={sought}
+                    onClick={() => {
+                      sfx.goods(!sought);
+                      onToggleGoal(shown.id);
+                    }}
+                  >
+                    {sought ? 'Stop Trying' : 'Try for This'}
+                  </button>
+                )}
+                <button type="button" className="arcade-btn shop-action-btn cabinet-put-back" onClick={putBack}>Put Back</button>
+              </div>
+              {shown.seekable && <p className="cabinet-held-about">{sought ? 'This is your goal. It stays until you find it.' : 'A goal stays from run to run until you find it.'}</p>}
+            </div>
+          </aside>
+        )}
       </div>
     </dialog>
   );
