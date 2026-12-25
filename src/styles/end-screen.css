@@ -31,6 +31,8 @@
 /* The painting, with the hand that won laid across its foot. */
 .end-scene { display: grid; justify-items: center }
 .end-scene .end-art { width: min(92vw, 58dvh, 600px) }
+/* A long list of what was earned needs the painting's room more than the painting does. */
+.end-overlay:has(.end-unlocks) .end-scene .end-art { width: min(92vw, 48dvh, 600px) }
 .end-overlay.is-defeat .end-scene .end-art { width: min(92vw, 46dvh, 480px) }
 .end-hand { --trophy: min(15.5vw, 13.5dvh, 7.5rem); position: relative; display: flex; margin-top: calc(var(--trophy) * -0.8) }
 .felt-table.is-proportional .end-hand .p-card {
@@ -47,13 +49,26 @@
 @media (prefers-reduced-motion: reduce) {
   .felt-table.is-proportional .end-hand .p-card { animation: none }
 }
-/* A phone on its side has room for the hand, not the painting too. */
+/* A phone on its side has room for the hand, not the painting too, and the way forward stays in reach. */
 @media (max-height: 480px) {
+  /* The page scrolls here, not the table, so the actions have an edge to hold to. */
+  body:has(.end-overlay), .felt-table:has(.end-overlay) { overflow: visible }
   .end-overlay { gap: 0.4rem }
-  .end-scene:has(.end-hand) .end-art { display: none }
+  .end-overlay .end-scene .end-art { display: none }
   .end-hand { --trophy: 17dvh; margin-top: 0 }
   .end-overlay .end-title { font-size: var(--text-xl) }
   .end-heading { gap: 0.2rem }
+  .end-scene:not(:has(.end-hand)) { display: none }
+  .end-overlay .end-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    width: 100%;
+    padding-block: 0.5rem;
+    background: radial-gradient(closest-side, rgb(var(--felt-deep-rgb) / 0.92) 50%, transparent);
+    pointer-events: none;
+  }
+  .end-actions > * { pointer-events: auto }
 }
 /* Role: name, then number */
 .end-winning-hand { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-display); color: var(--text-light) }
