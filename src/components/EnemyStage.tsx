@@ -5,6 +5,7 @@ import { ELEMENTS } from '../game/data';
 import { TRAITS } from '../game/traits';
 import { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { RollingNumber } from './RollingNumber';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
@@ -218,7 +219,6 @@ export function EnemyStage({
   }, [damageFlashKey]);
 
   const hpPct = Math.max(0, Math.min(100, (currentHp / enemy.maxHp) * 100));
-  const hpPctLabel = currentHp > 0 ? Math.max(1, Math.round(hpPct)) : 0;
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
 
@@ -285,7 +285,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}, ${hpPctLabel}% health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
+          aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
         >
           <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
             <img className="monster-full-art" src={enemy.art} alt="" />
@@ -302,6 +302,7 @@ export function EnemyStage({
           <div className="monster-embedded-hp" aria-hidden="true">
             <div className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
             <div className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
+            <span className="monster-hp-count"><RollingNumber value={Math.max(0, Math.ceil(currentHp))} duration={Math.round(180 * hitScale)} /></span>
           </div>
         </button>
       </Tooltip>

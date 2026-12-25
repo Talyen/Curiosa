@@ -2,7 +2,7 @@
 
 **Make the action clear. Leave the outcome to the player.**
 
-A player holds two pairs and has one play left. They can see the enemy’s dwindling health, the cards in their hand and the discard they could spend. Is this enough, or should they chase a full house? That moment of doubt is part of the game. A glowing Play button that guarantees a kill answers the question for them, even if the screen contains no extra words.
+A player holds two pairs and has one play left. They can see how much health the enemy has left, what each of their hands starts from, the cards in their hand and the discard they could spend. Is this enough, or should they chase a full house? That moment of doubt is part of the game. A glowing Play button that guarantees a kill answers the question for them, even if the screen contains no extra words.
 
 Curiosa should feel like sitting at an enchanted card table. The player’s attention belongs on the cards, the opponent and the choice in front of them. Empty felt gives those things room. It also gives a played hand somewhere to land.
 
@@ -12,11 +12,11 @@ Before designing a surface, decide whether the information belongs to the player
 
 | When | What belongs there | Example |
 | --- | --- | --- |
-| At rest | What the player can act on and the resources they can spend now | Cards in hand, the enemy’s name, affinities and health bar, plays and discards on their buttons |
-| While acting | Feedback that confirms their input | Cards lift into a selection. The hand’s name and its damage appear. Changing the selection changes both. |
+| At rest | What the player can act on and the resources they can spend now | Cards in hand, the enemy’s name, affinities and remaining health, plays and discards on their buttons |
+| While acting | Feedback that confirms their input | Cards lift into a selection. The hand’s name appears with the two numbers it starts from. Changing the selection changes both. |
 | On inspection | Details worth an intentional look, attached to the relevant object | Inspect the enemy for what its traits do. Focus a Curio for its effect. Consult the deck for remaining cards. |
 | After commitment | What happened and enough of the cause to learn from it | Scoring cards pulse in turn, a Curio flares, the hit lands and health falls. Then the table settles. |
-| Left to discovery | Outcomes, opportunities and deductions that create suspense | Whether this play will finish the fight, calculated redraw odds, future opponents, unseen offers and draw order |
+| Left to discovery | Outcomes, opportunities and deductions that create suspense | What this hand will deal in total, whether it will finish the fight, calculated redraw odds, future opponents, unseen offers and draw order |
 
 The last row is a design choice. Moving a spoiler into a tooltip still gives the answer away. Apply the same test to sound, vibration, button color, animation, sorting, accessibility labels and disabled states.
 
@@ -36,6 +36,7 @@ The last row is a design choice. Moving a spoiler into a tooltip still gives the
 - **On the felt:** cards, Curios, the satchel, the deck, the opponent and the score. They have no panels around them. The deck viewer, the pause menu and the cabinet belong to the table too, so they sit straight on the darkened felt (`.is-felt`).
 - **On paper:** the guide, options, a run’s summary and an opponent’s plate. `paper.css` re-inks the shared tokens inside a sheet, so components keep using the same names. Set a sheet like a page in a catalogue: names, rules and hairlines, without chips or boxes inside boxes.
 - **Curios act where they lie.** They lie in one row that reads from left to right as they trigger, on both sides of the opponent where the window is tall enough and beside it otherwise, and can be dragged into another order. The one that is acting lifts and shows what it adds. In the shop, pick one out to sell it. One that keeps count says where it stands (“Now +12 Mult.”), so nobody has to keep the count for it.
+- **The preview stops where judgment starts.** A chosen hand shows its name, its level and the two numbers it starts from, in the colors the count uses. It never shows a total, or what the cards, Curios and element will add: those are lit, not summed. The opponent’s remaining health is a plain number on its bar, so a player who wants to work it out can. Keep the total out of labels and tooltips too.
 - **A hit has one number.** The hand’s total leaves the felt and lands on the opponent. The flash, the recoil, the sound and the lost health all happen as it lands. Heavier hits are larger and throw the opponent further, and they sound deeper. Only the heaviest move the table.
 - **The last hit is its own moment.** The opponent hangs at the far end of the blow, the light goes out of its picture, then it topples and lands. Nothing hints at it before the total lands.
 - **An effect points at its cause.** Choosing a card that meets the opponent’s weakness or resistance lights that line under its name. Curios that would act on the chosen cards rise and light too. A Curio that remembers a discard names what it caught as the cards leave, then waits. When the element is counted, its sigil sits beside the multiplier, the cards that struck rise and the resisted ones sink.

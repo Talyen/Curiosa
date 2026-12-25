@@ -184,10 +184,22 @@
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 14px;
+  height: 22px;
   background: rgba(0, 0, 0, 0.68);
   border-top: 1px solid rgb(var(--parchment-rgb) / 0.14);
   overflow: hidden;
+}
+
+/* Role: number. How much is left, for the player to weigh a hand against. */
+.monster-hp-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: var(--weight-bold) var(--text-base)/1 var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text-light);
+  text-shadow: 0 1px 3px rgb(var(--felt-deep-rgb)), 0 0 2px rgb(var(--felt-deep-rgb));
 }
 
 .hp-trail {
@@ -298,13 +310,18 @@
   text-align: center;
 }
 
-.whisper-damage {
+/* Role: number. In the colors the count uses for the same two numbers. */
+.whisper-start {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
   font-family: var(--font-num);
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   font-variant-numeric: lining-nums tabular-nums;
-  color: var(--gold-pale);
 }
+.whisper-start .is-power { color: var(--chip-text) }
+.whisper-start .is-mult { color: var(--mult-text) }
 
 .spell-stage {
   flex-shrink: 0;

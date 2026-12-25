@@ -28,7 +28,7 @@ export function EnemyInspectDialog({
 
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
-  const hpPct = currentHp > 0 ? Math.max(1, Math.min(100, Math.round((currentHp / enemy.maxHp) * 100))) : 0;
+  const health = Math.max(0, Math.ceil(currentHp));
 
   const rate = bitterResistance ? '50%' : '25%';
 
@@ -48,13 +48,14 @@ export function EnemyInspectDialog({
 
         <div className="guide-body">
           <img className="plate-art" src={enemy.art} alt="" />
-          <div className="plate-hp" role="img" aria-label={`${hpPct}% health left`}>
-            <div className="plate-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
+          <div className="plate-hp" aria-hidden="true">
+            <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / enemy.maxHp)})` }} />
           </div>
           <div className="plate-caption">
             <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
             <span className="plate-tier">{actName(enemy.act)}{enemy.tier === 'normal' ? '' : `, ${TIER_NAMES[enemy.tier]}`}</span>
           </div>
+          <p className="plate-health"><strong>{health.toLocaleString()}</strong> of {enemy.maxHp.toLocaleString()} health</p>
           <ul className="plate-facts">
             <li style={{ color: weak.ink }}>
               <ElementSvg element={enemy.weakness} size={15} />

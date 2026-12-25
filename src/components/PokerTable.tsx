@@ -7,7 +7,6 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
-import { damageDealt } from '../game/traits';
 import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { ScoreEquation } from './ScoreEquation';
@@ -569,7 +568,13 @@ export function PokerTable({
               ) : preview && !casting ? (
                 <>
                   {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
-                  <span className="whisper-damage">{damageDealt(enemy, preview.finalDamage).toLocaleString()}</span>
+                  {!(showInspectedWhisper && inspected) && preview.patternLevel > 1 && <span className="eq-level">Level {preview.patternLevel}</span>}
+                  {/* Where the hand starts. What the cards and Curios add is for the player to judge. */}
+                  <span className="whisper-start">
+                    <span className="is-power">{preview.basePower.toLocaleString()}</span>
+                    <span className="eq-sign" aria-hidden="true">×</span>
+                    <span className="is-mult">{preview.baseMult.toLocaleString()}</span>
+                  </span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
                       <RichEffectText text={cardChanges(inspected, deckId, hasKiln).map((c) => c.rule).join(' ')} />
