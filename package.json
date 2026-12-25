@@ -11,6 +11,7 @@
     "audit:color": "node scripts/color-audit.mjs",
     "audit:style": "node scripts/style-audit.mjs",
     "balance": "node scripts/balance.mjs",
+    "perf": "node scripts/perf.mjs",
     "desktop": "npm run build && electron .",
     "dev:desktop": "electron . --dev"
   },
