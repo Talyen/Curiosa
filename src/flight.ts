@@ -24,7 +24,7 @@ export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
 
 /** Something leaves the table for a place that doesn't show it, so a copy makes the trip and sinks in. */
 export function sendTo(source: Element, target: Element | null, speedScale: number) {
-  const table = document.querySelector('main');
+  const table = source.closest('main');
   if (!table || !target || prefersReducedMotion()) return;
   const from = source.getBoundingClientRect();
   const to = target.getBoundingClientRect();

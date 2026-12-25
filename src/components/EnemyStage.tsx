@@ -32,6 +32,8 @@ interface EnemyStageProps {
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
   meets?: { weakness: boolean; resistance: boolean };
+  /** Out of sight, to prepare the effects. It arrives without a sound. */
+  rehearsing?: boolean;
   onInspect: () => void;
 }
 
@@ -51,6 +53,7 @@ export function EnemyStage({
   heal,
   bitterResistance = false,
   meets,
+  rehearsing = false,
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
@@ -67,7 +70,7 @@ export function EnemyStage({
         ],
         { duration: (elite ? 560 : 440) * speedScale }
       );
-      const landing = window.setTimeout(() => sfx.opponentArrive(elite), (elite ? 340 : 265) * speedScale);
+      const landing = window.setTimeout(() => !rehearsing && sfx.opponentArrive(elite), (elite ? 340 : 265) * speedScale);
       return () => {
         arrival?.cancel();
         window.clearTimeout(landing);
@@ -82,7 +85,7 @@ export function EnemyStage({
       ],
       { duration: 1000 * speedScale }
     );
-    const landing = window.setTimeout(() => sfx.bossArrive(), 800 * speedScale);
+    const landing = window.setTimeout(() => !rehearsing && sfx.bossArrive(), 800 * speedScale);
     return () => {
       arrival?.cancel();
       window.clearTimeout(landing);

@@ -1,0 +1,8 @@
+/* The rehearsal lies under the title's cloth. A browser skips drawing whatever an opaque layer hides,
+   so while it runs the cloth stops just short of opaque, by less than a screen can show. */
+.rehearsal { position: fixed; inset: 0; z-index: 0; pointer-events: none }
+.game-viewport:has(+ .rehearsal) { position: relative; z-index: 1 }
+.game-viewport:has(+ .rehearsal) .felt-cloth { opacity: 0.999 }
+.felt-table > .rehearsal-cards { position: absolute; inset: 14% 0 auto; z-index: 50 }
+.rehearsal dialog.guide-dialog { position: absolute; inset: 10% auto auto 25%; z-index: 60 }
+.rehearsal .curiosa-tooltip { top: 30%; left: 12% }

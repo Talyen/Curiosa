@@ -36,6 +36,7 @@ import { haptic, setVibration } from './haptics';
 import { prefersReducedMotion, setReducedMotionOverride } from './motion';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
+import { isRehearsing, rehearsalOver } from './rehearsal';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 
 const CabinetSheet = whileOpen(CabinetDialog);
@@ -53,6 +54,9 @@ const HURRY = 0.3;
 
 /** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
 const LEAVE_MS = 170;
+
+/** The longest the cleared table waits for its effects to be ready, on a first visit. */
+const REHEARSAL_WAIT_MS = 12000;
 
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
@@ -154,17 +158,26 @@ export function App() {
 
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
+  const [settingTable, setSettingTable] = useState(false);
   const leavingRef = useRef(0);
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
   const pendingRunRef = useRef<RunState | null>(null);
-  const leave = (next: () => void) => {
+  /** `toTable` when a run is next, which needs its effects ready. */
+  const leave = (next: () => void, toTable = false) => {
     if (leavingRef.current) return;
-    if (prefersReducedMotion()) return next();
+    const hold = toTable && isRehearsing();
+    if (prefersReducedMotion() && !hold) return next();
     setLeaving(true);
     leavingRef.current = window.setTimeout(() => {
-      leavingRef.current = 0;
-      setLeaving(false);
-      next();
+      const enter = () => {
+        leavingRef.current = 0;
+        setLeaving(false);
+        setSettingTable(false);
+        next();
+      };
+      if (!hold) return enter();
+      setSettingTable(true);
+      void rehearsalOver(REHEARSAL_WAIT_MS).then(enter);
     }, LEAVE_MS * speedScale);
   };
   useEffect(() => () => {
@@ -268,7 +281,7 @@ export function App() {
       haptic.press();
       pendingRunRef.current = null;
       setRun(dealt);
-    });
+    }, true);
   };
 
   const handleReplaySeed = () => {
@@ -900,12 +913,14 @@ export function App() {
           </>
         )}
 
+        {settingTable && <p className="table-wait" role="status">Setting the table</p>}
+
         {screen === 'title' && (
           <MainMenu
             profile={profile}
             activeRun={run}
             hasNewUnlocks={newUnlocks.length > 0}
-            onContinueRun={() => leave(() => setScreen('run'))}
+            onContinueRun={() => leave(() => setScreen('run'), true)}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
             onOpenCabinet={() => startTransition(() => setCabinetOpen(true))}

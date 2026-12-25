@@ -94,10 +94,12 @@ interface EndScreenProps {
   onEndless: () => void;
   onReplay: () => void;
   onNewRun: () => void;
+  /** Out of sight, to prepare the effects. Nothing is heard. */
+  rehearsing?: boolean;
 }
 
 /** How a run ended: what happened, how it was played, and what it added to the cabinet. */
-export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, onEndless, onReplay, onNewRun }: EndScreenProps) {
+export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, onEndless, onReplay, onNewRun, rehearsing = false }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const [allUnlocks, setAllUnlocks] = useState(false);
   // The first Omen speaks for Omens as a whole.
@@ -141,7 +143,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   }, []);
   const hearLanding = (event: AnimationEvent<HTMLElement>) => {
     const el = event.target as HTMLElement;
-    if (heard.current.has(el) || prefersReducedMotion()) return;
+    if (rehearsing || heard.current.has(el) || prefersReducedMotion()) return;
     if (event.animationName === 'trophyLand') {
       heard.current.add(el);
       const card = cardsDown.current++;
@@ -159,13 +161,13 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   const earned = run.unlocks.length > 0;
   const metGoal = met.length > 0;
   useEffect(() => {
-    if (!earned || !prefersReducedMotion()) return;
+    if (rehearsing || !earned || !prefersReducedMotion()) return;
     const timer = window.setTimeout(() => {
       sfx.unlock(0, metGoal);
       haptic.tap();
     }, UNLOCKS_AT.lost);
     return () => window.clearTimeout(timer);
-  }, [earned, metGoal]);
+  }, [earned, metGoal, rehearsing]);
   const act = (go: () => void) => () => {
     sfx.uiClick();
     go();

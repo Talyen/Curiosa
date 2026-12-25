@@ -75,6 +75,18 @@
 .felt-table.is-leaving { pointer-events: none }
 .felt-table.is-leaving :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { opacity: 0 }
 
+/* Role: label. A first visit can wait a few seconds here. Most waits are over before this shows. */
+.felt-table > .table-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  font: italic var(--weight-medium) var(--text-md)/1.2 var(--font-display);
+  color: var(--text-muted);
+  animation: screenAppear 300ms var(--ease-out) 700ms backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .screen-stage, .felt-arena, .shop-felt, .title-screen, .felt-table > :is(.deck-pile, .table-utility-cluster), .run-progress-pill { animation: none }
 }
