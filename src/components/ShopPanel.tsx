@@ -72,6 +72,8 @@ function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | nul
   const [initial] = useState(bounty?.from ?? gold);
   const shown = useRef(initial);
   const text = useRef<HTMLSpanElement>(null);
+  /** The bounty pours once, even if the purse is spent back down to what it held before. */
+  const poured = useRef(false);
   useEffect(() => {
     const from = shown.current;
     if (from === gold) return;
@@ -79,8 +81,11 @@ function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | nul
       if (value !== shown.current && text.current) text.current.textContent = String(value);
       shown.current = value;
     };
-    const paidOut = bounty && from === bounty.from;
-    const pour = paidOut ? window.setTimeout(() => sfx.payout(), 330) : 0;
+    const paidOut = bounty && !poured.current && from === bounty.from;
+    const pour = paidOut ? window.setTimeout(() => {
+      poured.current = true;
+      sfx.payout();
+    }, 330) : 0;
     swell(purse.current, gold > from ? 1.16 : 0.9, paidOut ? 350 : 0);
     if (prefersReducedMotion()) {
       show(gold);
