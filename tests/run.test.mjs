@@ -4,7 +4,7 @@ import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
-import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
+import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
   applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, moveCurio, openShop, orderMatters,
@@ -582,4 +582,12 @@ test('Gilded Purse shop standing reflects gold remaining after purchase, and End
   const move = win(act4);
   const profile = move.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
   assert.equal(profile.stats.bestAct, 4);
+});
+
+test('a seed copied by hand deals the same run with or without its hyphen', () => {
+  const seed = generateSeed(seeded());
+  for (const typed of [seed, seed.toLowerCase(), seed.replace('-', ''), ` ${seed.replace('-', ' ')} `]) assert.equal(enteredSeed(typed), seed);
+  assert.equal(enteredSeed('daily-20261225'), 'DAILY-20261225');
+  assert.equal(enteredSeed('my own seed'), 'MYOWNSEED');
+  assert.equal(enteredSeed('  '), '');
 });

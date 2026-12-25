@@ -4,7 +4,7 @@ import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
-import { generateSeed, normalizeSeed, seedAttunement } from '../game/rng';
+import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import type { Profile, Unlock } from '../game/progress';
@@ -40,7 +40,7 @@ export function RunSetup({
   const [confirmReplace, setConfirmReplace] = useState(false);
   // The seed is drawn once per visit to the table, so the player sees Lodestone's element before committing.
   const [drawnSeed] = useState(() => generateSeed());
-  const seed = normalizeSeed(seedInput) || drawnSeed;
+  const seed = enteredSeed(seedInput) || drawnSeed;
   const attunement = seedAttunement(seed);
   const attuned = ELEMENTS[attunement];
   const chosen = DECK_BY_ID[deck];

@@ -20,6 +20,13 @@ export function normalizeSeed(raw: string): string {
   return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
 }
 
+/** Reads a seed typed by hand. One written like ours may leave out the hyphen. */
+export function enteredSeed(raw: string): string {
+  const seed = normalizeSeed(raw);
+  const ours = seed.length === 8 && [...seed].every((c) => ALPHABET.includes(c));
+  return ours ? `${seed.slice(0, 4)}-${seed.slice(4)}` : seed;
+}
+
 /** Hashes a seed string to a non-zero 32-bit state. */
 export function seedToState(seed: string): number {
   let h = 2166136261 >>> 0;
