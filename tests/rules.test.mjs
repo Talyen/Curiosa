@@ -7,7 +7,7 @@ import {
   applyEvent, CURIO_CONDITIONS, DECK_CONDITIONS, newProfile, parseProfile, STARTING_CURIOS,
 } from '../src/game/progress.ts';
 import { fightRules, MAX_OMEN, runRules } from '../src/game/rules.ts';
-import { damageDealt, mendingHeal } from '../src/game/traits.ts';
+import { damageDealt, mendingHeal, TRAIT_LIST } from '../src/game/traits.ts';
 import { enemy } from './fixtures.mjs';
 
 test('every Curio and deck is either available from the start or has one condition', () => {
@@ -131,4 +131,11 @@ test('unlocks add options only, and Omens open one at a time', () => {
   assert.ok(applyEvent(p, { type: 'holdings', curios: 0, gold: 0, tomes: 0, changed: 8 }).profile.decks.includes('porcelain'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(p))), p);
   assert.deepEqual(parseProfile({ version: 9 }), newProfile());
+});
+
+test('every trait reads plainly for one enemy and for any', () => {
+  for (const trait of TRAIT_LIST) {
+    for (const rule of [trait.rule(), trait.rule(enemy())]) assert.match(rule, /^[A-Z][^{}]+\.$/);
+    assert.doesNotMatch(trait.rule(), /undefined|Fire|Frost|Nature|Arcane/);
+  }
 });

@@ -7,8 +7,8 @@ interface TraitDef {
   name: string;
   /** Tiers that can draw this trait. */
   tiers: EnemyTier[];
-  /** The rule in plain words, for this enemy. */
-  rule: (enemy: Enemy) => string;
+  /** The rule in plain words, for this enemy or, without one, for any that has it. */
+  rule: (enemy?: Enemy) => string;
 }
 
 export const TRAITS: Record<TraitId, TraitDef> = {
@@ -16,13 +16,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'warded',
     name: 'Warded',
     tiers: ['elite', 'boss'],
-    rule: (e) => `${ELEMENTS[e.resistance].name} cards add no power.`,
+    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards add no power.` : 'Cards of its resistance add no power.'),
   },
   mending: {
     id: 'mending',
     name: 'Absorbing',
     tiers: ['elite', 'boss'],
-    rule: (e) => `Heals 10% of its health when a ${ELEMENTS[e.resistance].name} card scores.`,
+    rule: (e) => `Heals 10% of its health when a ${e ? `${ELEMENTS[e.resistance].name} card` : 'card of its resistance'} scores.`,
   },
   crowding: {
     id: 'crowding',
@@ -40,7 +40,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'elusive',
     name: 'Elusive',
     tiers: ['elite', 'boss'],
-    rule: (e) => `Half your unchanged ${ELEMENTS[e.weakness].name} cards stay out of the deck this fight.`,
+    rule: (e) => `Half your unchanged ${e ? `${ELEMENTS[e.weakness].name} cards` : 'cards of its weakness'} stay out of the deck this fight.`,
   },
   'thick-hide': {
     id: 'thick-hide',

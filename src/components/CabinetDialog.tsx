@@ -52,19 +52,6 @@ const BESTIARY_LIST = [
   ...ENEMY_POOLS.boss.map((e) => ({ ...e, tier: 'boss' as const })),
 ];
 
-const GENERIC_TRAIT_RULES: Record<string, string> = {
-  warded: 'Cards of its resistance add no power.',
-  mending: 'Heals 10% of its health when a card of its resistance scores.',
-  crowding: 'Hand size −1.',
-  relentless: 'One fewer discard.',
-  elusive: 'Half your unchanged cards of its weakness stay out of the deck this fight.',
-  'thick-hide': 'Cards in a High Card or Pair add no power.',
-  armored: 'No single hit removes more than 40% of its health.',
-  fleeting: 'One fewer play.',
-  dull: 'Face cards (J, Q, K, A) add no power.',
-  austere: 'Every hand starts with −1 Mult (min 1).',
-};
-
 /** The shelf each kind of unlock is put on. */
 const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
   curio: 'curios', deck: 'decks', reagent: 'apothecary', omen: 'omens',
@@ -437,7 +424,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                           {t.name}{' '}
                           {t.tiers.length === 1 && <span className="cabinet-tier-pill">Bosses</span>}
                         </dt>
-                        <dd className="cabinet-item-note">{GENERIC_TRAIT_RULES[t.id]}</dd>
+                        <dd className="cabinet-item-note">{t.rule()}</dd>
                       </div>
                     ))}
                   </dl>
