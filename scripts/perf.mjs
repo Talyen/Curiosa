@@ -11,6 +11,8 @@
 //   npm run perf -- --dist=../old/dist   another build, to compare
 //   npm run perf -- --cold               as the game's first launch on this Mac
 //   npm run perf -- --home=/tmp/player   keep the caches there, so the next run is a return visit
+//   npm run perf -- --settle=0           press the first button the moment there is one
+//   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, which the loading screen missed
 //   npm run perf -- --trace=out.json     keep the trace, to open in Chrome's Performance panel
 //
 // "1% low" is the average speed over the slowest hundredth of frames, in whole refreshes. A frame is late when it took more than
@@ -216,6 +218,8 @@ const RECORDER = `(() => {
 })()`;
 
 const TRACE = ['cc,benchmark', 'blink.user_timing', 'disabled-by-default-devtools.timeline.frame'];
+/** Names each graphics program as it is built. A first launch stalls on every one of these. */
+if ('built' in args) TRACE.push('disabled-by-default-skia.shaders');
 const FULL_TRACE = [...TRACE, 'devtools.timeline', 'v8.execute', 'toplevel', 'gpu', 'viz', 'disabled-by-default-devtools.timeline', 'disabled-by-default-v8.cpu_profiler'];
 
 function summarize(frames) {
@@ -257,9 +261,9 @@ try {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
-  const load = async () => {
+  const load = async (page = '') => {
     const loaded = new Promise((r) => on('Page.loadEventFired', r));
-    await send('Page.navigate', { url });
+    await send('Page.navigate', { url: url + page });
     await loaded;
   };
 
@@ -267,7 +271,8 @@ try {
   let pointer = { x: WIDTH / 2, y: HEIGHT / 2 };
   const mouse = (type, more = {}) => send('Input.dispatchMouseEvent', { type, ...pointer, ...more });
   const find = async (selector, text = '') => {
-    for (let i = 0; i < 200; i++) {
+    // The first launch of a build has a loading screen, which a new browser can hold for a while.
+    for (let i = 0; i < 900; i++) {
       const at = await run(`(() => {
         const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => !el.disabled && el.textContent.includes(${JSON.stringify(text)}));
         if (!el) return null;
@@ -323,7 +328,8 @@ try {
     },
   };
 
-  await load();
+  // Saves need a page of the game's address, but the game itself would start loading.
+  await load('favicon.svg');
   const profile = JSON.stringify({ ...completeProfile(), stats: { ...completeProfile().stats, runs: 9 } });
   const everything = [];
   let dropped = 0;
@@ -339,8 +345,6 @@ try {
       await find('.menu-item');
       if (args.slow) await send('Emulation.setCPUThrottlingRate', { rate: Number(args.slow) });
       await wait(Number(args.settle ?? 1200));
-      // On a first visit the effects are rehearsed under the title. --settle leaves without waiting for that.
-      while (!args.settle && args.dist === undefined && !await run("Boolean(localStorage.getItem('curiosa.rehearsed'))")) await wait(100);
       const opened = Date.now() - opening;
 
       const events = [];
@@ -360,6 +364,16 @@ try {
       everything.push(...frames.slice(1).map((t, i) => t - frames[i]));
       dropped += drops.length;
       console.log(`${name.padEnd(10)} ${String(s.frames).padStart(7)} ${s.hz.toFixed(1).padStart(6)} ${s.low.toFixed(1).padStart(8)} ${`${s.worst.toFixed(1)}ms`.padStart(8)} ${String(s.late.length).padStart(6)} ${String(drops.length).padStart(8)}`);
+      if ('built' in args) {
+        const start = events.find((e) => e.name === 'scene-start').ts;
+        const presses = events.filter((e) => e.name.startsWith('press ')).sort((a, b) => a.ts - b.ts);
+        const built = events.filter((e) => e.name === 'createGraphicsPipeline' && e.ts > start);
+        console.log(`  built ${built.length} graphics programs`);
+        for (const e of built) {
+          const press = presses.filter((p) => p.ts < e.ts).at(-1);
+          console.log(`    ${press ? `${Math.round((e.ts - press.ts) / 1000)}ms after ${press.name}` : 'before any press'}: ${e.args.desc}`);
+        }
+      }
       if ('verbose' in args) {
         console.log(`  began ${opened}ms after the page loaded`);
         if (counted.length) console.log(`  hands took ${counted.splice(0).join(', ')}ms`);
