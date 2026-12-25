@@ -43,6 +43,12 @@ npm run audit:color
 
 The color audit checks the token pairs from `src/styles/tokens.css` for contrast and color-blind separation. Update its pairs in `scripts/color-audit.mjs` when you add a color token or use one on a new surface. `npm run audit:style` checks `src/` for banned punctuation and stock phrases, and runs as part of the tests and the build.
 
+```bash
+npm run layout
+```
+
+After a build, the layout check opens every screen in a hidden Chrome at 33 window sizes, from a small phone to an ultrawide monitor. It fails if the page scrolls, a control or a line of text is cut off, or one thing covers another. Add `-- --size=390x844,1440x900` or `-- --only=shop` to check less, and `-- --shots=review/layout` to keep a picture of every step. CI runs it on every push.
+
 `npm run perf` measures smoothness. After a build, it plays set scenes in a desktop window kept behind your other windows, and reports the slowest 1% of frames, late frames and dropped frames. Leave the machine otherwise idle while it runs. Add `-- --cold` to measure a first visit, with no compiled graphics to reuse, `-- --built` to list the graphics programs the loading screen missed, or `-- --uncapped` to run past the display's refresh rate.
 
 ## Where things are
@@ -56,7 +62,7 @@ The color audit checks the token pairs from `src/styles/tokens.css` for contrast
 - `src/assets/`: illustrations and sounds
 - `desktop/`: the Electron window and its icon
 - `tests/`: the rules, roster and style tests
-- `scripts/`: the balance report and the color and style audits
+- `scripts/`: the balance report, the layout and smoothness checks, and the color and style audits
 - `review/`: local playtest screenshots, ignored by git
 
 ## Design notes

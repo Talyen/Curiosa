@@ -25,6 +25,23 @@ jobs:
       - run: npm run audit:color
       - run: npm run build
 
+  layout:
+    name: Layout (${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run layout -- --part=${{ matrix.part }}/4
+
   balance:
     name: Balance Simulation
     runs-on: ubuntu-latest

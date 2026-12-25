@@ -6,14 +6,14 @@ Style with the tokens in `src/styles/tokens.css`, not literal values. Give new t
 
 For visible changes, play the affected interaction at normal size. Check what the player can tell before acting and what visibly changes afterward. Compare supplied sketches or screenshots directly, preserving unmarked details on targeted revisions. For motion, watch the transition through to the next playable state.
 
-Run `npm run build` after code changes. Run `npm run audit:color` after changing a color token and `npm test` after changing the enemy roster or its artwork, or the run, deck, reagent, Omen or unlock rules. Run rules belong in `src/game/run.ts`, which the app and the balance bot share; `App.tsx` only presents them. Run `npm run balance` after changing health, gold, traits, decks, Omens, Curios, card treatments or reagents, and keep unlocked decks from clearly outperforming the Vellum Deck. Review card treatments and reagent effects at `/?specimens` in development. Read [the deck shaping design](Docs/DeckShaping.md) before changing them. Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art.
+Run `npm run build` after code changes. Run `npm run audit:color` after changing a color token and `npm test` after changing the enemy roster or its artwork, or the run, deck, reagent, Omen or unlock rules. Run rules belong in `src/game/run.ts`, which the app and the balance bot share; `App.tsx` only presents them. Run `npm run layout` after a build when a change adds, moves or resizes anything on screen, and add new screens to `scripts/layout.mjs`. The game must never scroll. Run `npm run balance` after changing health, gold, traits, decks, Omens, Curios, card treatments or reagents, and keep unlocked decks from clearly outperforming the Vellum Deck. Review card treatments and reagent effects at `/?specimens` in development. Read [the deck shaping design](Docs/DeckShaping.md) before changing them. Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art.
 
 ## Shipping
 
 Commit, merge and push finished work yourself. The owner has approved this for every task here, so don't ask, and don't end by offering it.
 
 1. Work straight on `main`. Use a short-lived branch only for a separate worktree or an experiment, then fast-forward `main` to it and delete it.
-2. Before committing, run `npm test`, `npm run audit:color` and `npm run build`, plus the balance and play checks above that apply. Don't push if any fail.
+2. Before committing, run `npm test`, `npm run audit:color` and `npm run build`, plus the layout, balance and play checks above that apply. Don't push if any fail.
 3. Commit only the changes that belong to the task, one commit per idea, with a message that says what changed and why. Leave changes you didn't make alone and mention them.
 4. Fetch, rebase your unpushed commits if `origin/main` has moved, then push `main`. **A push publishes the game** to GitHub Pages through `.github/workflows/deploy.yml`.
 5. Check that the CI and deploy runs for your commit pass. If one fails because of your change, fix it or revert the commit, then push again.
