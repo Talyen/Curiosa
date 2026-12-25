@@ -18,7 +18,17 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 ## Visual style and Google Flow rules
 
 - **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
-- **Canonical Curio style (faceted surreal scenes):** Match the original Curios (`pyre-heart`, `frostbite-prism`, `overgrowth-idol`, `hourglass`, `lone-wolf`, `twin-fang`, `assayers-scale`, `glaziers-kiln`). Render objects and landscapes with crisp faceted geometric / crystalline low-poly painterly planes, sharp angular facets, and subtle prismatic rainbow rim highlights. Give every Curio its own surreal tarot-like world, distinct color palette, atmospheric lighting, and a small narrative detail (a distant ship, animal, bridge, cliff, river, or celestial motif). Never put Curios on a uniform flat dark slate-teal void with a stock halo template.
+- **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents), `Thinking level: Medium`.
+- **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`). Wrap every Curio’s surreal concept in this exact prefix and suffix:
+
+  **Prefix:**
+  > Bold fantasy illustration built from interlocking planes of cut gemstone color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, long sharp facets beside large quiet curves. Refracted light splits into a second hue at the edge like a prism. Keep highlights contained within the facets. Graphic hand-painted 2D. Dreamlike magical realism.
+
+  **Middle (unique scene):**
+  > `[Curio Name].` A monumental, ceremonial magical-realism scene where the object *is* a passage, bridge, or world unto itself, with strong simplified color masses, a tiny solitary figure/animal/boat for scale, and a bold central silhouette filling almost the entire frame.
+
+  **Suffix:**
+  > Portrait 3:4. An original illustrated tarot arcana. Full bleed, color right to every edge. Use fine antique gold lines for a single luminous disc and a pair of tiny four-point stars. A ceremonial composition with profound stillness and a sense of fate. Bold shapes legible in miniature. No words, letters, numerals, labels, blank margins, mockup or card title.
 
 ## Sounds
 
