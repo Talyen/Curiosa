@@ -17,9 +17,10 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
   | Elite | 300 | $7 | 3 |
   | Boss | 600 | $10 | 2 |
 
-  Health is multiplied by 1, 3 and 7.5 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. A run starts with $4, except on the Reliquary Deck.
+  Health is multiplied by 1, 3 and 7.5 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. Winning a fight also pays **$1 interest per $5 held** (up to $4). A run starts with $4, except on the Reliquary Deck.
 - **Bosses of acts 1 and 2 pay out** like other fights. The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
-- **The next opponent stays hidden** until the fight begins, as it does now. The player may know the next fight’s tier, because a boss is a known milestone, but not which enemy.
+- **Normal and elite opponents stay hidden** until the fight begins, while the current act’s **Boss is telegraphed** in the shop (name, affinities and traits) so the player can prepare across the act.
+- **Raise Stakes.** Before a normal fight, the player may optionally raise the stakes in the shop: the opponent gains 40% more health (and an extra trait once traits are unlocked), and winning pays +$5 gold and guarantees a Specimen in the next shop.
 
 ### Enemy traits
 
@@ -27,15 +28,15 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 
 | Trait | Rule | Tiers |
 | --- | --- | --- |
-| Warded | Cards of its resistance add no power. | Elite, boss |
+| Warded | Cards of its resistance add no power or treatment effects. | Elite, boss |
 | Absorbing | Heals 10% of its health when a card of its resistance scores. | Elite, boss |
 | Crowding | Hand size −1. | Elite, boss |
 | Relentless | One fewer discard. | Elite, boss |
 | Elusive | Half your unchanged cards of its weakness stay out of the deck this fight. | Elite, boss |
-| Thick Hide | Cards in a High Card or Pair add no power. | Elite, boss |
+| Thick Hide | Cards in a High Card or Pair add no power or treatment effects. | Elite, boss |
 | Armored | No single hit removes more than 40% of its health. | Boss |
 | Fleeting | One fewer play. | Boss |
-| Crownless | Face cards (J, Q, K, A) add no power. | Boss |
+| Crownless | Face cards (J, Q, K, A) add no power or treatment effects. | Boss |
 | Dampening | Every hand starts with −1 Mult (min 1). | Boss |
 
 Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name between plays, the card power badges during scoring, the health bar and a heal number for Absorbing.
@@ -86,7 +87,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 32 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 41 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -113,6 +114,15 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Harlequin Mask | Play 3 different hands in one fight. |
   | Gambler’s Sleeve | Finish a fight with 2 Aces still in your hand. |
   | Lingering Censer | Discard 4 cards of one element at once. |
+  | Scholar’s Quill | Study 3 Tomes in one run. |
+  | Cinder Urn | Burn or shatter 2 cards in one run. |
+  | Unbroken Seal | Play 5 hands in a row without a resisted card. |
+  | Mirror Frame | Trigger 4 Curios in a single play. |
+  | Four-Pointed Star | Play both a Flush and a Straight in one run. |
+  | Gilded Tray | Play 5 cards that make only a Pair. |
+  | Twin Prism | Play 2 Flushes in one fight. |
+  | Minting Die | Win a fight without discarding. |
+  | Gilded Egg | Sell a Curio in the shop. |
 
 - **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
 

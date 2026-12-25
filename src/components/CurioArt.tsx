@@ -35,6 +35,15 @@ const portraits: Partial<Record<string, string>> = {
   'harlequin-mask': new URL('../assets/curios/harlequin-mask.webp', import.meta.url).href,
   'gamblers-sleeve': new URL('../assets/curios/gamblers-sleeve.webp', import.meta.url).href,
   'lingering-censer': new URL('../assets/curios/lingering-censer.webp', import.meta.url).href,
+  'scholars-quill': new URL('../assets/curios/scholars-quill.webp', import.meta.url).href,
+  'cinder-urn': new URL('../assets/curios/cinder-urn.webp', import.meta.url).href,
+  'unbroken-seal': new URL('../assets/curios/unbroken-seal.webp', import.meta.url).href,
+  'mirror-frame': new URL('../assets/curios/mirror-frame.webp', import.meta.url).href,
+  'four-pointed-star': new URL('../assets/curios/four-pointed-star.webp', import.meta.url).href,
+  'gilded-tray': new URL('../assets/curios/gilded-tray.webp', import.meta.url).href,
+  'twin-prism': new URL('../assets/curios/twin-prism.webp', import.meta.url).href,
+  'minting-die': new URL('../assets/curios/minting-die.webp', import.meta.url).href,
+  'gilded-egg': new URL('../assets/curios/gilded-egg.webp', import.meta.url).href,
 };
 
 export function CurioArt({ relic }: { relic: Relic }) {

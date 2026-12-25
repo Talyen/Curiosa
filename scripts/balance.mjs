@@ -132,6 +132,8 @@ const NEEDS = {
   'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
   'chimera-crest': (deck) => deck.some((c) => c.treatment === 'chimera'),
   'velvet-cord': (deck) => deck.some((c) => c.treatment === 'talisman'),
+  'cinder-urn': (_deck, run) => (run.runStats.cardsLost ?? 0) >= 2,
+  'scholars-quill': (_deck, run) => run.runStats.tomes >= 1,
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,
 };
@@ -175,16 +177,21 @@ function buyCuriosCarefully(run) {
 
 function buyCurios(run) {
   if (CAREFUL) return buyCuriosCarefully(run);
-  const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template) ?? true))
+  const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template, run) ?? true))
     .sort((a, b) => RARITY[b.rarity] - RARITY[a.rarity] || b.cost - a.cost);
   for (const r of offers) run = buyCurio(run, r.id).run;
   return ORDERED ? orderCurios(run) : run;
 }
 
-/** Lays the Curios that add before the ones that multiply. */
+/** Lays the Curios that add before the ones that multiply, placing Mirror Frame before the strongest multiplier. */
 function orderCurios(run) {
   const multiplies = (r) => Number(r.description.includes('{r:×'));
-  const order = [...run.relics].sort((a, b) => multiplies(a) - multiplies(b));
+  const others = run.relics.filter((r) => r.id !== 'mirror-frame')
+    .sort((a, b) => multiplies(a) - multiplies(b));
+  const mirrors = run.relics.filter((r) => r.id === 'mirror-frame');
+  const order = mirrors.length && others.length
+    ? [...others.slice(0, -1), ...mirrors, others[others.length - 1]]
+    : [...others, ...mirrors];
   order.forEach((r, i) => { run = moveCurio(run, r.id, i).run; });
   return run;
 }

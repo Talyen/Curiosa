@@ -560,6 +560,13 @@ export function ShopPanel({
                 );
               })}
             </div>
+            {activeReagent.effect.kind === 'distil' && sampleTargets.length === 2 && (() => {
+              const fromCard = shopSample.find((c) => c.uid === sampleTargets[0]);
+              const toCard = shopSample.find((c) => c.uid === sampleTargets[1]);
+              return fromCard && toCard ? (
+                <span className="shop-detail-when">{cardName(fromCard)} becomes {cardName(toCard)}.</span>
+              ) : null;
+            })()}
             <div className="shop-actions">
               <button
                 type="button"
