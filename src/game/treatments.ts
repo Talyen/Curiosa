@@ -49,8 +49,8 @@ export const PINS: Record<Pin, PinDef> = {
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always in your opening hand.' },
 };
 
-/** Treated, pinned or infused: the player's work, which a coin flip shouldn't take. */
-export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused);
+/** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */
+export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused || card.bonusPower);
 
 /** What a card's treatment will do next, in plain words. */
 function treatmentRule(card: CardSpec, hasKiln = false): string {
@@ -73,6 +73,7 @@ export function cardChanges(card: CardSpec, deck?: DeckId, hasKiln = false): { n
   return [
     ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, hasKiln) }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
+    ...(card.bonusPower ? [{ name: 'Honed', rule: `{b:+${card.bonusPower} Dmg} when it scores.` }] : []),
     ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights.' }] : []),
   ];
 }

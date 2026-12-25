@@ -292,6 +292,31 @@
   box-shadow: 0 0 0 1px var(--gold-bright);
 }
 
+.charter-row { display: flex; gap: inherit }
+.charter.shop-offer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  width: calc(var(--goods) * 1.15);
+  height: var(--goods);
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
+  background: linear-gradient(155deg, var(--card-paper-face), var(--shop-paper));
+  color: var(--shop-ink);
+  text-align: center;
+}
+.charter-label {
+  font: italic var(--weight-medium) var(--text-xs)/1.1 var(--font-display);
+  color: var(--gold-dim);
+}
+.charter .offer-title {
+  font: var(--weight-semibold) var(--text-xs)/1.18 var(--font-display);
+  color: var(--shop-ink);
+}
+
 .shop-sample-picker {
   display: flex;
   flex-direction: column;

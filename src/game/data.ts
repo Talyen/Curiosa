@@ -590,32 +590,186 @@ export const RELIC_POOL: Relic[] = [
     description: 'Gains +$2 sell value after every fight you win.',
     evaluate: () => ({ triggered: false }),
   },
+  // Retrigger and per-card engines (evaluated in pokerEngine.ts so cards visually retrigger).
+  {
+    id: 'metronome',
+    name: 'Brass Metronome',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'repeat',
+    accent: '#d9a441',
+    description: 'Retriggers the first scoring card once.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'court-mirror',
+    name: 'Courtly Bell',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'bell',
+    accent: '#fbbf24',
+    description: 'Retriggers every scoring Face card (J, Q, K, A) once.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'silver-thimble',
+    name: 'Silver Thimble',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'ring',
+    accent: '#cbd5e1',
+    description: 'Retriggers every Talisman held in hand once.',
+    evaluate: () => ({ triggered: false }),
+  },
+  // Scaling xMult Curios
+  {
+    id: 'prism-shard',
+    name: 'Prism Shard',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'gem',
+    accent: '#9fe3f0',
+    description: 'Adds {r:×0.25 Mult} for each Crystal cracked or shattered this run.',
+    evaluate: (ctx) => {
+      const hits = ctx.crystalsTriggered ?? 0;
+      if (hits <= 0) return { triggered: false };
+      const x = Math.round((1 + hits * 0.25) * 100) / 100;
+      return { triggered: true, xMult: x, badge: `×${x}` };
+    },
+  },
+  {
+    id: 'alchemists-mortar',
+    name: "Alchemist's Mortar",
+    rarity: 'rare',
+    cost: 7,
+    icon: 'flask',
+    accent: '#4ade80',
+    description: 'Adds {r:×0.2 Mult} for each Reagent used this run.',
+    evaluate: (ctx) => {
+      const used = ctx.reagentsUsed ?? 0;
+      if (used <= 0) return { triggered: false };
+      const x = Math.round((1 + used * 0.2) * 100) / 100;
+      return { triggered: true, xMult: x, badge: `×${x}` };
+    },
+  },
+  {
+    id: 'wager-coin',
+    name: "Gambler's Mark",
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'award',
+    accent: '#f59e0b',
+    description: 'Adds {r:×0.4 Mult} for each Raised Stakes fight won this run.',
+    evaluate: (ctx) => {
+      const won = ctx.wagersWon ?? 0;
+      if (won <= 0) return { triggered: false };
+      const x = Math.round((1 + won * 0.4) * 100) / 100;
+      return { triggered: true, xMult: x, badge: `×${x}` };
+    },
+  },
+  // Elemental rule-benders
+  {
+    id: 'resonant-tuning-fork',
+    name: 'Resonant Fork',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'wand',
+    accent: '#38bdf8',
+    description: 'Weakness cards add +0.5× to the elemental multiplier instead of +0.25×.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'null-prism',
+    name: 'Null Prism',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'shield',
+    accent: '#94a3b8',
+    description: 'Resisted cards do not reduce the elemental multiplier.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'weathervane',
+    name: 'Brass Vane',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'compass',
+    accent: '#8fb8a8',
+    description: "Your first discard each fight shifts the opponent's resistance to another element.",
+    evaluate: () => ({ triggered: false }),
+  },
+  // In-combat deck-feeding engines
+  {
+    id: 'carving-knife',
+    name: 'Carving Knife',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'scissors',
+    accent: '#cbd5e1',
+    description: 'The first scoring card of each fight permanently gains {b:+4 Dmg}.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'wax-seal',
+    name: 'Wax Seal',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'stamp',
+    accent: '#fb7185',
+    description: 'On your first Play of a fight, playing a single card adds a copy of it to your deck.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'herbarium',
+    name: 'Field Press',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'bookmark',
+    accent: '#34d399',
+    description: 'Defeating an Elite or Boss puts a random Reagent in your satchel if there is room.',
+    evaluate: () => ({ triggered: false }),
+  },
 ];
 
 /** With `bitterResistance` (the fifth Omen) a resisted card subtracts twice as much. */
 export function computeElementalMultiplier(
   scoringElements: ElementType[],
   enemy: Enemy,
-  bitterResistance = false
+  bitterResistance = false,
+  options: { strongWeakness?: boolean; ignoreResistance?: boolean } = {}
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
   const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
   const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
-  const raw = 1 + weakHits * 0.25 - resistHits * (bitterResistance ? 0.5 : 0.25);
-  const mult = Math.max(bitterResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
+  const weakStep = options.strongWeakness ? 0.5 : 0.25;
+  const resistStep = options.ignoreResistance ? 0 : bitterResistance ? 0.5 : 0.25;
+  const raw = 1 + weakHits * weakStep - resistHits * resistStep;
+  const mult = Math.max(bitterResistance && !options.ignoreResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
   return { mult, hitWeakness: weakHits > 0, hitResistance: resistHits > 0 };
 }
 
-/** Offers come only from the Curios the player has unlocked. */
+const RARITY_WEIGHTS: Record<Relic['rarity'], number[]> = {
+  common: [65, 55, 45],
+  uncommon: [28, 33, 38],
+  rare: [7, 12, 17],
+};
+
+/** Offers come only from the Curios the player has unlocked, weighted by rarity and act. */
 export function pickRandomShopRelics(
   ownedIds: string[],
   count: number,
   unlockedIds: string[],
-  random = Math.random
+  random = Math.random,
+  act = 0
 ): Relic[] {
   const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id));
+  const tierIdx = Math.min(2, Math.max(0, act));
   const picked: Relic[] = [];
   while (picked.length < count && available.length) {
-    picked.push(...available.splice(Math.floor(random() * available.length), 1));
+    const total = available.reduce((sum, r) => sum + RARITY_WEIGHTS[r.rarity][tierIdx], 0);
+    let roll = random() * total;
+    let idx = available.findIndex((r) => (roll -= RARITY_WEIGHTS[r.rarity][tierIdx]) < 0);
+    if (idx < 0) idx = available.length - 1;
+    picked.push(...available.splice(idx, 1));
   }
   return picked;
 }

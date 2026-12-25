@@ -24,10 +24,10 @@ test('every deck card has a lasting uid, and each draw a fresh id', () => {
 });
 
 test('treatments score card by card', () => {
-  // A plain pair of 5s: 5 base + 2 + 2 power, ×2 Mult.
-  assert.deepEqual([score([card(5, 'fire'), card(5, 'nature')]).totalPower, score([card(5, 'fire'), card(5, 'nature')]).totalMult], [9, 2]);
+  // A plain pair of 5s: 5 base + 5 + 5 power, ×2 Mult.
+  assert.deepEqual([score([card(5, 'fire'), card(5, 'nature')]).totalPower, score([card(5, 'fire'), card(5, 'nature')]).totalMult], [15, 2]);
   const etched = score([card(5, 'fire', { treatment: 'etched' }), card(5, 'nature')]);
-  assert.equal(etched.totalPower, 9 + 25);
+  assert.equal(etched.totalPower, 15 + 25);
   const runed = score([card(5, 'fire', { treatment: 'runed' }), card(5, 'nature')]);
   assert.equal(runed.totalMult, 6);
   // Crystals score last, so either order is (2 + 4) × 2.
@@ -121,7 +121,7 @@ test('the Apothecary offers two different reagents', () => {
 test('a Fossil scores with any hand but never helps form one', () => {
   const fossil = card(5, 'fire', { treatment: 'fossil' });
   const pair = score([card(5, 'nature'), card(5, 'fire'), fossil]);
-  assert.deepEqual([pair.patternKey, pair.cardPower], ['pair', 2 + 2 + 50]);
+  assert.deepEqual([pair.patternKey, pair.cardPower], ['pair', 5 + 5 + 50]);
   const four = [2, 4, 6, 8].map((r) => card(r, 'fire'));
   assert.equal(score([...four, fossil]).patternKey, 'high_card');
   assert.deepEqual([score([fossil]).patternKey, score([fossil]).totalPower], ['high_card', 53]);
@@ -134,7 +134,7 @@ test('a Chimera completes flushes, strikes weaknesses and is never resisted', ()
   assert.equal(score([...four, chimera]).patternKey, 'flush');
   const alone = score([chimera]); // Its own element, Arcane, is resisted.
   assert.deepEqual([alone.elementalMult, alone.hitWeakness, alone.hitResistance], [1.25, true, false]);
-  assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 4);
+  assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 9);
   const lens = { relics: [curio('prismatic-lens')] };
   assert.equal(score([chimera], lens).totalMult, 1, 'it stands in for one element, not four');
   assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 6);
@@ -149,7 +149,7 @@ test('a Talisman multiplies from the hand, not from play', () => {
 
 test('an Echo Pin scores its card twice', () => {
   const runed = score([card(5, 'fire', { treatment: 'runed', pin: 'brass' })]);
-  assert.deepEqual([runed.totalPower, runed.totalMult, runed.cardSteps.length], [3 + 4, 9, 2]);
+  assert.deepEqual([runed.totalPower, runed.totalMult, runed.cardSteps.length], [3 + 10, 9, 2]);
   const crystal = card(5, 'fire', { treatment: 'crystal', pin: 'brass' });
   assert.deepEqual(score([crystal]).cardSteps.map((s) => s.crystal), ['crack', 'shatter']);
   assert.equal(score([{ ...crystal, cracked: true }]).cardSteps.length, 1, 'a shattered card has nothing left to score');
@@ -201,4 +201,13 @@ test('shattering the last card in the deck never empties it, and Nacre skips alr
   const infused = card(7, 'frost', { infused: true });
   assert.equal(applyReagent([infused], REAGENTS['rime-salts'], [infused.uid], 'nacre').changes.length, 0);
   assert.equal(applyReagent([infused], REAGENTS['ember-salts'], [infused.uid], 'nacre').changes.length, 1);
+});
+
+test('Whetstone adds +4 permanent Dmg alongside +1 rank, and inspection lists Honed', () => {
+  const ten = card(10, 'fire');
+  const { template } = applyReagent([ten], REAGENTS.whetstone, [ten.uid]);
+  assert.equal(template[0].rank, 11);
+  assert.equal(template[0].bonusPower, 4);
+  assert.equal(score([{ ...template[0], id: 'w1' }]).cardPower, 14);
+  assert.ok(cardChanges(template[0]).some((c) => c.name === 'Honed'));
 });

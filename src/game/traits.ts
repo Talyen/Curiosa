@@ -72,6 +72,24 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tiers: ['boss'],
     rule: () => 'Every hand starts with −1 Mult (min 1).',
   },
+  shifting: {
+    id: 'shifting',
+    name: 'Shifting',
+    tiers: ['elite', 'boss'],
+    rule: () => 'Swaps its weakness and resistance after every play.',
+  },
+  fickle: {
+    id: 'fickle',
+    name: 'Fickle',
+    tiers: ['boss'],
+    rule: () => 'Repeating a hand type played earlier this fight deals half damage.',
+  },
+  exacting: {
+    id: 'exacting',
+    name: 'Exacting',
+    tiers: ['elite', 'boss'],
+    rule: () => 'Plays with fewer than 5 cards deal half damage.',
+  },
 };
 
 export const TRAIT_LIST = Object.values(TRAITS);
@@ -81,7 +99,7 @@ export function hasTrait(enemy: Enemy, trait: TraitId) {
 }
 
 /** The Dmg a card adds for its rank alone. */
-export const rankPower = (rank: number) => (rank === 14 ? 6 : rank >= 10 ? 5 : Math.floor(rank / 2));
+export const rankPower = (rank: number) => (rank === 14 ? 11 : rank >= 10 ? 10 : rank);
 
 /** Whether a trait silences this card's own power and treatment effects. Fossils are immune. */
 export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind: HandKind): boolean {
@@ -95,9 +113,9 @@ export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind: HandKind)
 /** Power a scoring card adds against this enemy. */
 export function scoringCardPower(card: ArcanaCard, enemy: Enemy, kind: HandKind): number {
   // A Fossil's power is its treatment, so traits that take a card's own power leave it alone.
-  if (card.treatment === 'fossil') return FOSSIL_POWER;
+  if (card.treatment === 'fossil') return FOSSIL_POWER + (card.bonusPower ?? 0);
   if (isCardSuppressed(card, enemy, kind)) return 0;
-  return rankPower(card.rank);
+  return rankPower(card.rank) + (card.bonusPower ?? 0);
 }
 
 /** Health actually removed by a hit, after Armored. */

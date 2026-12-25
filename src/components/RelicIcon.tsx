@@ -1,11 +1,16 @@
 import {
   Amphora,
+  Award,
+  Bell,
   Bone,
+  Bookmark,
   Copy,
   Egg,
   Feather,
   Pin,
+  Repeat,
   Scale,
+  Scissors,
   Stamp,
   BookOpen,
   Search,
@@ -93,6 +98,16 @@ export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) 
       return <Copy size={size} />;
     case 'egg':
       return <Egg size={size} />;
+    case 'repeat':
+      return <Repeat size={size} />;
+    case 'bell':
+      return <Bell size={size} />;
+    case 'award':
+      return <Award size={size} />;
+    case 'scissors':
+      return <Scissors size={size} />;
+    case 'bookmark':
+      return <Bookmark size={size} />;
     default:
       return <Sparkles size={size} />;
   }

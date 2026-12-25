@@ -28,6 +28,8 @@ export interface CardSpec {
   cracked?: boolean;
   /** Its element was set by Salts, so the Nacre Deck leaves it alone. */
   infused?: boolean;
+  /** Permanent bonus Dmg added by Whetstone or Curios. */
+  bonusPower?: number;
 }
 
 /** One drawn copy of a deck card in a fight. `id` is unique to this draw. */
@@ -59,9 +61,29 @@ export type TraitId =
   | 'armored'
   | 'fleeting'
   | 'dull'
-  | 'austere';
+  | 'austere'
+  | 'shifting'
+  | 'fickle'
+  | 'exacting';
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron' | 'porcelain';
+
+export type CharterId =
+  | 'extra-hand'
+  | 'extra-satchel'
+  | 'extra-curio-offer'
+  | 'high-interest'
+  | 'free-reroll'
+  | 'extra-discard'
+  | 'pinned-specimens'
+  | 'deep-tomes';
+
+export type ChallengeId =
+  | 'glass-menagerie'
+  | 'gilded-cage'
+  | 'shifting-table'
+  | 'minimalist'
+  | 'all-in';
 
 export interface Enemy {
   id: string;
@@ -123,6 +145,12 @@ export interface ScoringContext {
   cardsLost?: number;
   /** Consecutive plays this run with no resisted scoring card (including this play if clean). */
   cleanStreak?: number;
+  /** Crystal cracks and shatters triggered so far this run. */
+  crystalsTriggered?: number;
+  /** Reagents applied so far this run. */
+  reagentsUsed?: number;
+  /** Raised Stakes fights won so far this run. */
+  wagersWon?: number;
 }
 
 export interface RelicEffectResult {

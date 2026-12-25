@@ -108,7 +108,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'aether-salts': salts('aether-salts', 'arcane', 'Aether Salts'),
   whetstone: {
     id: 'whetstone', name: 'Whetstone', cost: 3, targets: 2, verb: 'Sharpen',
-    rule: 'Raises up to 2 cards by one rank. An Ace can go no higher.',
+    rule: 'Raises up to 2 cards by one rank and adds {b:+4 Dmg}. An Ace can go no higher.',
     effect: { kind: 'whet' }, form: 'stone', color: '#8d9399', weight: 2,
   },
   brimstone: {
@@ -212,7 +212,7 @@ export function applyReagent(
     }
     const revised: CardSpec =
       e.kind === 'infuse' ? { ...card, element: e.element, infused: true }
-      : e.kind === 'whet' ? { ...card, rank: (card.rank + 1) as CardRank }
+      : e.kind === 'whet' ? { ...card, rank: (card.rank + 1) as CardRank, bonusPower: (card.bonusPower ?? 0) + 4 }
       : e.kind === 'pin' ? { ...card, pin: e.pin }
       : { ...card, treatment: e.treatment, cracked: undefined };
     next = next.map((c) => (c.uid === uid ? revised : c));
@@ -300,13 +300,18 @@ const SPECIMEN_CHANCE = 0.45;
 const SPECIMEN_PIN_CHANCE = 0.3;
 
 /** Sometimes a specimen, prepared only in ways the player has unlocked. Any rank is as likely as another. */
-export function stockSpecimen(unlocked: string[], random = Math.random, guaranteed = false): Specimen | null {
+export function stockSpecimen(
+  unlocked: string[],
+  random = Math.random,
+  guaranteed = false,
+  guaranteedPin = false
+): Specimen | null {
   if (!guaranteed && random() >= SPECIMEN_CHANCE) return null;
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
   const known = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
   const treatment = pick(known.flatMap((r) => (r.effect.kind === 'treat' ? [r.effect.treatment] : [])));
   const pins = known.flatMap((r) => (r.effect.kind === 'pin' ? [r.effect.pin] : []));
-  const pin = pins.length && random() < SPECIMEN_PIN_CHANCE ? pick(pins) : undefined;
+  const pin = pins.length && (guaranteedPin || random() < SPECIMEN_PIN_CHANCE) ? pick(pins) : undefined;
   const rare = treatment === 'fossil' || treatment === 'chimera' || treatment === 'talisman';
   return {
     id: `specimen-${random().toString(36).slice(2, 7)}`,

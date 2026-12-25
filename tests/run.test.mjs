@@ -7,8 +7,8 @@ import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCurio, openShop, orderMatters,
-  playCards, reagentSellValue, rerollShop, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, WAGER_GOLD_BONUS,
+  actBossOf, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCurio, openShop, orderMatters,
+  playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -701,4 +701,75 @@ test('shop reagents can be applied directly to the shop sample, and Raise Stakes
   const wonWager = openShop(win(fight).run, unlocked, seeded(5));
   assert.equal(wonWager.bounty.wagerBonus, WAGER_GOLD_BONUS);
   assert.ok(wonWager.run.specimen, 'winning a wagered fight guarantees a Specimen');
+
+  // Raise Stakes also works before an Elite fight (encounterIndex 0 -> next is Act I elite at index 1).
+  const beforeElite = openShop(win(begin({ traits: true })).run, unlocked, seeded()).run;
+  const eliteHp = beforeElite.encounters[1].maxHp;
+  const eliteWager = startFight(toggleWager(beforeElite).run, undefined, seeded(7));
+  assert.equal(eliteWager.wageredFight, true);
+  assert.equal(enemyOf(eliteWager).maxHp, Math.round((eliteHp * 1.35) / 10) * 10);
+  const wonElite = openShop(win(eliteWager).run, unlocked, seeded(8));
+  assert.equal(wonElite.bounty.wagerBonus, WAGER_ELITE_GOLD_BONUS);
+  assert.ok(wonElite.run.specimen, 'winning a wagered elite guarantees a Specimen');
+});
+
+test('Act Charters persist across rerolls, apply permanent rules, and Bosses open a Trophy Cache', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded(1)).run, gold: 30, shopCharter: 'free-reroll' };
+  const afterReroll = rerollShop(shop, unlocked, seeded(2)).run;
+  assert.equal(afterReroll.shopCharter, 'free-reroll', 'rerolls keep the Act Charter');
+
+  const bought = buyCharter(afterReroll, 'free-reroll').run;
+  assert.equal(bought.shopCharter, null);
+  assert.ok(bought.charters.includes('free-reroll'));
+  assert.equal(bought.freeRerollAvailable, true);
+  const freeRoll = rerollShop(bought, unlocked, seeded(3)).run;
+  assert.equal(freeRoll.gold, bought.gold, 'House Favor makes the first reroll free');
+  assert.equal(freeRoll.freeRerollAvailable, false);
+
+  // Defeating an Act I Boss opens a 3-reagent Apothecary and guarantees a Specimen.
+  const bossWin = win({ ...begin(), encounterIndex: 2 }).run;
+  const bossShop = openShop(bossWin, unlocked, seeded(4)).run;
+  assert.equal(bossShop.apothecary.length, 3);
+  assert.ok(bossShop.specimen);
+});
+
+test('combat-engine Curios, Shifting trait, and Curator Challenges work end to end', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+
+  // Carving Knife permanently hones the first scoring card; Wax Seal copies a single card on Play 1.
+  const knifeRun = { ...begin(), relics: [pick('carving-knife'), pick('wax-seal')], enemyHp: 9999 };
+  const playedCard = knifeRun.hand[0];
+  const afterPlay = playCards(knifeRun, [playedCard.id], seeded(9)).run;
+  assert.equal(afterPlay.template.find((c) => c.uid === playedCard.uid).bonusPower, 4);
+  assert.equal(afterPlay.template.length, 53, 'Wax Seal adds a copy to the deck');
+
+  // Brass Vane shifts resistance on first discard.
+  const vaneRun = { ...begin(), relics: [pick('weathervane')] };
+  const oldRes = enemyOf(vaneRun).resistance;
+  const afterDiscard = discardCards(vaneRun, [vaneRun.hand[0].id], seeded(11)).run;
+  assert.notEqual(enemyOf(afterDiscard).resistance, oldRes);
+  assert.equal(afterDiscard.vaneUsed, true);
+
+  // Field Press puts a reagent in satchel after defeating an Elite.
+  const pressRun = { ...begin(), encounterIndex: 1, relics: [pick('herbarium')], enemyHp: 1 };
+  const afterElite = playCards(pressRun, [pressRun.hand[0].id], seeded(12)).run;
+  assert.equal(afterElite.satchel.length, 1);
+
+  // Shifting swaps weakness and resistance after a non-lethal play.
+  const shiftRun = startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, challenge: 'shifting-table' }, seeded(13));
+  const eBefore = enemyOf(shiftRun);
+  const afterShift = playCards({ ...shiftRun, enemyHp: 9999 }, [shiftRun.hand[0].id], seeded(14)).run;
+  assert.equal(enemyOf(afterShift).weakness, eBefore.resistance);
+  assert.equal(enemyOf(afterShift).resistance, eBefore.weakness);
+
+  // Challenges apply their setup rules.
+  const glass = startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, challenge: 'glass-menagerie' }, seeded(15));
+  assert.equal(glass.template.filter((c) => c.treatment === 'crystal').length, 8);
+  assert.equal(rulesOf(glass).maxCurios, 3);
+  const mini = startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, challenge: 'minimalist' }, seeded(16));
+  assert.equal(mini.template.length, 28);
+  assert.equal(fightRulesOf(mini).plays, 3);
+  const allIn = startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, challenge: 'all-in' }, seeded(17));
+  assert.equal(allIn.wageredFight, true);
+  assert.ok(allIn.relics.some((r) => r.id === 'wager-coin'));
 });

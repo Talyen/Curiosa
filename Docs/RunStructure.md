@@ -13,14 +13,16 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
 
   | Tier | Act I health | Act I gold | Discards |
   | --- | ---: | ---: | ---: |
-  | Normal | 120 | $5 | 3 |
-  | Elite | 300 | $7 | 3 |
-  | Boss | 600 | $10 | 2 |
+  | Normal | 140 | $5 | 3 |
+  | Elite | 350 | $7 | 3 |
+  | Boss | 700 | $10 | 2 |
 
   Health is multiplied by 1, 3 and 7.5 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. Winning a fight also pays **$1 interest per $5 held** (up to $4). A run starts with $4, except on the Reliquary Deck.
-- **Bosses of acts 1 and 2 pay out** like other fights. The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
+- **Bosses of acts 1 and 2 pay out** like other fights, and their shop opens a trophy cache (3 reagents in the Apothecary and a guaranteed Specimen). The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
 - **Normal and elite opponents stay hidden** until the fight begins, while the current act’s **Boss is telegraphed** in the shop (name, affinities and traits) so the player can prepare across the act.
-- **Raise Stakes.** Before a normal fight, the player may optionally raise the stakes in the shop: the opponent gains 40% more health (and an extra trait once traits are unlocked), and winning pays +$5 gold and guarantees a Specimen in the next shop.
+- **Raise Stakes.** Before a normal or elite fight, the player may optionally raise the stakes in the shop: a normal gains 40% more health (and an extra trait once traits are unlocked) for +$5 gold and a guaranteed Specimen; an elite gains 35% more health (and an extra trait) for +$7 gold and a pinned Specimen.
+- **Act Charters.** Once the Apothecary or Tomes are open, each act offers one permanent Charter in the shop (such as +1 hand size, +1 satchel slot, +1 Curio offer, higher interest cap, or a free first reroll) that persists across rerolls until bought or the next act begins. Curio offers are weighted by rarity and shift slightly toward uncommon and rare Curios in later acts.
+- **Curator Challenges.** After a first win, New Run offers five curated challenge runs (Glass Menagerie, Gilded Cage, Shifting Table, Minimalist and All In) with distinct starting rules and clears tracked in the profile.
 
 ### Enemy traits
 
@@ -38,6 +40,11 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 | Fleeting | One fewer play. | Boss |
 | Crownless | Face cards (J, Q, K, A) add no power or treatment effects. | Boss |
 | Dampening | Every hand starts with −1 Mult (min 1). | Boss |
+| Shifting | Swaps its weakness and resistance after every play. | Elite, boss |
+| Fickle | Repeating a hand type played earlier this fight deals half damage. | Boss |
+| Exacting | Plays with fewer than 5 cards deal half damage. | Elite, boss |
+
+Each of the seven bosses carries a signature trait as its first trait when traits are active.
 
 Every trait shows on the table: an ember mark on the enemy card per trait, the trait names under the opponent’s name between plays, the card power badges during scoring, the health bar and a heal number for Absorbing.
 
@@ -87,7 +94,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 41 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 53 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -123,6 +130,18 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Twin Prism | Play 2 Flushes in one fight. |
   | Minting Die | Win a fight without discarding. |
   | Gilded Egg | Sell a Curio in the shop. |
+  | Brass Metronome | Score a card with an Echo Pin. |
+  | Courtly Bell | Score 4 Face cards in a single hand. |
+  | Silver Thimble | Trigger 2 Talismans held in hand at once. |
+  | Prism Shard | Crack or shatter 3 Crystal cards in one run. |
+  | Alchemist's Mortar | Use 4 Reagents in one run. |
+  | Gambler's Mark | Win a Raised Stakes fight. |
+  | Resonant Fork | Strike an enemy weakness with 4 cards in one play. |
+  | Null Prism | Win a fight against an enemy with the Warded trait. |
+  | Brass Vane | Win a fight against an enemy with the Shifting trait. |
+  | Carving Knife | Sharpen a card with a Whetstone. |
+  | Wax Seal | Split a card with Quicksilver. |
+  | Field Press | Fill every slot in your satchel. |
 
 - **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
 

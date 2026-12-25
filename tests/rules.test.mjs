@@ -57,8 +57,8 @@ test('scoring applies Iron, Warded and Thick Hide', () => {
   const base = { relics: [], patternLevels: {}, discardsLeft: 0, turnsLeft: 1, gold: 0 };
   const pair = [card(10, 'arcane', 'a'), card(10, 'fire', 'b')];
   const plain = evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy() });
-  assert.equal(plain.cardPower, 10);
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['warded'] }) }).cardPower, 5);
+  assert.equal(plain.cardPower, 20);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['warded'] }) }).cardPower, 10);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 0);
   const faces = [card(13, 'fire', 'k1'), card(13, 'frost', 'k2')];
   assert.equal(evaluatePokerScore({ ...base, selectedCards: faces, enemy: enemy({ traits: ['dull'] }) }).cardPower, 0);
@@ -67,7 +67,7 @@ test('scoring applies Iron, Warded and Thick Hide', () => {
   assert.deepEqual([runedKingScore.cardPower, runedKingScore.cardMult], [0, 1], 'Crownless suppresses treatments on face cards');
   const etchedResisted = { ...card(10, 'arcane', 'ea'), treatment: 'etched' };
   assert.equal(evaluatePokerScore({ ...base, selectedCards: [etchedResisted], enemy: enemy({ traits: ['warded'] }) }).cardPower, 0, 'Warded suppresses treatments on resisted cards');
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['dull'] }) }).cardPower, 10);
+  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['dull'] }) }).cardPower, 20);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: [card(5, 'fire', 'h')], enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy(), multScale: 1.5 }).baseMult, 3);
@@ -95,7 +95,7 @@ test('new Curios read the run and fight from the scoring context', () => {
   const arcaneFlush = [2, 4, 6, 8, 10].map((r, i) => card(r, 'arcane', `af${i}`));
   assert.equal(mult([pick('astral-astrolabe')], {}, arcaneFlush), 8.8);
   const power = evaluatePokerScore({ ...base, relics: [pick('winnowing-fan')], selectedCards: [card(5, 'fire')], cardsDiscarded: 3 }).totalPower;
-  assert.equal(power, 3 + 2 + 18);
+  assert.equal(power, 3 + 5 + 18);
   assert.equal(mult([pick('amber-matrix')], {}, [{ ...card(5, 'fire', 'f1'), treatment: 'fossil' }]), 7);
   assert.equal(mult([pick('chimera-crest')], {}, [{ ...card(5, 'fire', 'c1'), treatment: 'chimera' }]), 2);
   const cord = evaluatePokerScore({
@@ -104,8 +104,54 @@ test('new Curios read the run and fight from the scoring context', () => {
     selectedCards: [card(5, 'fire', 'a')],
     heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }],
   });
-  assert.equal(cord.totalPower, 3 + 2 + 15);
+  assert.equal(cord.totalPower, 3 + 5 + 15);
   assert.equal(cord.totalMult, 1.5 + 5);
+});
+
+test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral traits work', () => {
+  const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, rank, element, ...extra });
+  const base = { patternLevels: {}, discardsLeft: 0, turnsLeft: 4, gold: 0, playsTotal: 4, enemy: enemy() };
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+
+  // Brass Metronome retriggers first scoring card; Courtly Bell retriggers Face cards.
+  const metro = evaluatePokerScore({ ...base, relics: [pick('metronome')], selectedCards: [card(10, 'fire', { treatment: 'runed' })] });
+  assert.equal(metro.cardSteps.length, 2);
+  assert.equal(metro.totalMult, 1 + 4 + 4);
+
+  const bell = evaluatePokerScore({
+    ...base,
+    relics: [pick('court-mirror')],
+    selectedCards: [card(13, 'fire'), card(13, 'nature')],
+  });
+  assert.equal(bell.cardSteps.length, 4);
+
+  // Silver Thimble retriggers held Talismans.
+  const thimble = evaluatePokerScore({
+    ...base,
+    relics: [pick('silver-thimble')],
+    selectedCards: [card(5, 'fire')],
+    heldCards: [card(6, 'frost', { treatment: 'talisman' })],
+  });
+  assert.equal(thimble.heldSteps.length, 2);
+  assert.equal(thimble.totalMult, 2.25);
+
+  // Scaling xMult Curios.
+  assert.equal(evaluatePokerScore({ ...base, relics: [pick('prism-shard')], selectedCards: [card(5, 'fire')], crystalsTriggered: 4 }).totalMult, 2);
+  assert.equal(evaluatePokerScore({ ...base, relics: [pick('alchemists-mortar')], selectedCards: [card(5, 'fire')], reagentsUsed: 5 }).totalMult, 2);
+  assert.equal(evaluatePokerScore({ ...base, relics: [pick('wager-coin')], selectedCards: [card(5, 'fire')], wagersWon: 2 }).totalMult, 1.8);
+
+  // Resonant Fork & Null Prism bend elemental multiplier.
+  const fork = evaluatePokerScore({ ...base, relics: [pick('resonant-tuning-fork')], selectedCards: [card(5, 'frost'), card(5, 'frost', { id: 'f2' })] });
+  assert.equal(fork.elementalMult, 2);
+  const nullP = evaluatePokerScore({ ...base, relics: [pick('null-prism')], selectedCards: [card(5, 'arcane'), card(5, 'arcane', { id: 'a2' })] });
+  assert.equal(nullP.elementalMult, 1);
+
+  // Fickle and Exacting halve damage when triggered.
+  const normalPair = evaluatePokerScore({ ...base, relics: [], selectedCards: [card(8, 'fire'), card(8, 'nature')] });
+  const ficklePair = evaluatePokerScore({ ...base, relics: [], selectedCards: [card(8, 'fire'), card(8, 'nature')], enemy: enemy({ traits: ['fickle'] }), fightHands: ['pair'] });
+  assert.equal(ficklePair.finalDamage, Math.round(normalPair.finalDamage * 0.5));
+  const exactingPair = evaluatePokerScore({ ...base, relics: [], selectedCards: [card(8, 'fire'), card(8, 'nature')], enemy: enemy({ traits: ['exacting'] }) });
+  assert.equal(exactingPair.finalDamage, Math.round(normalPair.finalDamage * 0.5));
 });
 
 test('unlocks add options only, and Omens open one at a time', () => {

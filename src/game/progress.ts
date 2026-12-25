@@ -1,10 +1,11 @@
+import { CHALLENGE_BY_ID } from './challenges.ts';
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ENEMY_POOLS } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
-import type { DeckId, EnemyTier, HandKind } from './types.ts';
+import type { ChallengeId, DeckId, EnemyTier, HandKind, TraitId } from './types.ts';
 
 /**
  * Progress between runs. Unlocks only add options: nothing here may change a
@@ -54,6 +55,8 @@ export interface Profile {
     history?: RunRecord[];
     /** Local dates (YYYY-MM-DD) on which the Daily Deal was won. */
     dailyClears?: string[];
+    /** Curator Challenges won at least once. */
+    challengeClears?: ChallengeId[];
   };
 }
 
@@ -89,14 +92,25 @@ export type ProgressEvent =
       flushAndStraight?: boolean;
       /** Flushes played in this fight, this one included. */
       flushesThisFight?: number;
+      /** Scoring cards with an Echo Pin. */
+      echoScored?: number;
+      /** Scoring Face cards (J, Q, K, A). */
+      scoringFaces?: number;
+      /** Scoring cards striking the enemy's weakness. */
+      weakHits?: number;
     }
   | { type: 'discard'; count: number; discardedThisFight?: number; /** Every card shared one element. */ oneElement?: boolean }
   | { type: 'curio-sold' }
+  | { type: 'reagent-used'; reagent: ReagentId }
   | {
       type: 'fight-won';
       tier: EnemyTier;
       /** Defeated enemy's ID, recorded in the Cabinet Bestiary. */
       enemyId?: string;
+      /** Enemy's traits in this fight. */
+      enemyTraits?: TraitId[];
+      /** Whether this fight had Raised Stakes active. */
+      wagered?: boolean;
       /** 1-indexed act of the defeated enemy, so Endless progress updates bestAct immediately. */
       act?: number;
       /** Cards in the play that finished the fight. */
@@ -130,9 +144,15 @@ export type ProgressEvent =
       pinned?: number;
       /** Cards burned or shattered this run. */
       cardsLost?: number;
+      /** Crystal cracks and shatters this run. */
+      crystalsTriggered?: number;
+      /** Reagents used this run. */
+      reagentsUsed?: number;
+      /** Satchel is at full capacity. */
+      satchelFull?: boolean;
     }
-  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string }
-  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string };
+  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
+  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
@@ -323,6 +343,66 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Sell a Curio in the shop.',
     test: (e) => e.type === 'curio-sold',
   },
+  {
+    id: 'metronome',
+    condition: 'Score a card with an Echo Pin.',
+    test: (e) => e.type === 'play' && (e.echoScored ?? 0) >= 1,
+  },
+  {
+    id: 'court-mirror',
+    condition: 'Score 4 Face cards in a single hand.',
+    test: (e) => e.type === 'play' && (e.scoringFaces ?? 0) >= 4,
+  },
+  {
+    id: 'silver-thimble',
+    condition: 'Trigger 2 Talismans held in hand at once.',
+    test: (e) => e.type === 'play' && (e.heldTalismans ?? 0) >= 2,
+  },
+  {
+    id: 'prism-shard',
+    condition: 'Crack or shatter 3 Crystal cards in one run.',
+    test: (e) => e.type === 'holdings' && (e.crystalsTriggered ?? 0) >= 3,
+  },
+  {
+    id: 'alchemists-mortar',
+    condition: 'Use 4 Reagents in one run.',
+    test: (e) => e.type === 'holdings' && (e.reagentsUsed ?? 0) >= 4,
+  },
+  {
+    id: 'wager-coin',
+    condition: 'Win a Raised Stakes fight.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.wagered),
+  },
+  {
+    id: 'resonant-tuning-fork',
+    condition: 'Strike an enemy weakness with 4 cards in one play.',
+    test: (e) => e.type === 'play' && (e.weakHits ?? 0) >= 4,
+  },
+  {
+    id: 'null-prism',
+    condition: 'Win a fight against an enemy with the Warded trait.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('warded')),
+  },
+  {
+    id: 'weathervane',
+    condition: 'Win a fight against an enemy with the Shifting trait.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('shifting')),
+  },
+  {
+    id: 'carving-knife',
+    condition: 'Sharpen a card with a Whetstone.',
+    test: (e) => e.type === 'reagent-used' && e.reagent === 'whetstone',
+  },
+  {
+    id: 'wax-seal',
+    condition: 'Split a card with Quicksilver.',
+    test: (e) => e.type === 'reagent-used' && e.reagent === 'quicksilver',
+  },
+  {
+    id: 'herbarium',
+    condition: 'Fill every slot in your satchel.',
+    test: (e) => e.type === 'holdings' && Boolean(e.satchelFull),
+  },
 ];
 
 /** Each teaches the situation its reagent is for. */
@@ -451,6 +531,7 @@ export function unlockNote({ kind, id }: Unlock): string {
 /** Curios whose deed needs cards from the Apothecary. */
 const NEEDS_APOTHECARY = new Set([
   'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest', 'velvet-cord', 'cinder-urn',
+  'metronome', 'silver-thimble', 'prism-shard', 'alchemists-mortar', 'carving-knife', 'wax-seal', 'herbarium',
 ]);
 
 const curioUnlock = (id: string): Unlock => ({ kind: 'curio', id, name: RELIC_POOL.find((r) => r.id === id)?.name ?? id });
@@ -535,6 +616,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       ...(profile.stats.deckBestOmen ? { deckBestOmen: { ...profile.stats.deckBestOmen } } : {}),
       history: [...(profile.stats.history ?? [])],
       ...(profile.stats.dailyClears ? { dailyClears: [...profile.stats.dailyClears] } : {}),
+      ...(profile.stats.challengeClears ? { challengeClears: [...profile.stats.challengeClears] } : {}),
     },
   };
   const unlocked: Unlock[] = [];
@@ -595,6 +677,12 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       const clears = next.stats.dailyClears ?? [];
       if (!clears.includes(event.dailyDate)) {
         next.stats.dailyClears = [event.dailyDate, ...clears].slice(0, 30);
+      }
+    }
+    if (event.challenge) {
+      const clears = next.stats.challengeClears ?? [];
+      if (!clears.includes(event.challenge)) {
+        next.stats.challengeClears = [...clears, event.challenge];
       }
     }
     next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
@@ -713,6 +801,13 @@ export function parseProfile(raw: unknown): Profile {
           }
         : {}),
       ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: strings(p.stats.dailyClears).slice(0, 30) } : {}),
+      ...(Array.isArray(p.stats?.challengeClears)
+        ? {
+            challengeClears: Array.from(new Set(strings(p.stats.challengeClears))).filter(
+              (c): c is ChallengeId => c in CHALLENGE_BY_ID
+            ),
+          }
+        : {}),
     },
   };
 }

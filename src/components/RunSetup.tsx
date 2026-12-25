@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
+import { CHALLENGE_BY_ID, CHALLENGES } from '../game/challenges';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
@@ -9,7 +10,7 @@ import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import type { Profile, Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
-import type { DeckId } from '../game/types';
+import type { ChallengeId, DeckId } from '../game/types';
 import './menu.css';
 
 interface RunSetupProps {
@@ -20,7 +21,7 @@ interface RunSetupProps {
   initialOmen: number;
   hasActiveRun: boolean;
   onBack: () => void;
-  onBegin: (deck: DeckId, omen: number, seed: string) => void;
+  onBegin: (deck: DeckId, omen: number, seed: string, challenge?: ChallengeId) => void;
 }
 
 /** Before a run: choose a deck and, once unlocked, an Omen. */
@@ -35,6 +36,8 @@ export function RunSetup({
 }: RunSetupProps) {
   const [deck, setDeck] = useState<DeckId>(profile.decks.includes(initialDeck) ? initialDeck : 'vellum');
   const [omen, setOmen] = useState(initialOmen);
+  const [mode, setMode] = useState<'standard' | 'challenges'>('standard');
+  const [challenge, setChallenge] = useState<ChallengeId>(CHALLENGES[0].id);
   const [seedOpen, setSeedOpen] = useState(false);
   const [seedInput, setSeedInput] = useState('');
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -44,7 +47,9 @@ export function RunSetup({
   const attunement = seedAttunement(seed);
   const attuned = ELEMENTS[attunement];
   const chosen = DECK_BY_ID[deck];
-  const showOmens = profile.mechanics.includes('omens') && profile.omen > 0;
+  const chosenChallenge = CHALLENGE_BY_ID[challenge];
+  const showChallenges = profile.stats.wins > 0 || (profile.stats.bestAct ?? 0) >= 3;
+  const showOmens = mode === 'standard' && profile.mechanics.includes('omens') && profile.omen > 0;
   const unlockedDecks = DECKS.filter((d) => profile.decks.includes(d.id));
 
   useEffect(() => {
@@ -77,62 +82,133 @@ export function RunSetup({
       return;
     }
     setConfirmReplace(false);
-    onBegin(deck, omen, seed);
+    if (mode === 'challenges') {
+      onBegin(chosenChallenge.deck, 0, seed, challenge);
+    } else {
+      onBegin(deck, omen, seed);
+    }
   };
 
   return (
     <section className="setup-felt screen-stage" aria-labelledby="setup-title">
       <header className="setup-header">
         <h1 className="setup-title" id="setup-title">New Run</h1>
-      </header>
-
-      <div className="deck-rack" role="group" aria-label="Decks">
-        {unlockedDecks.map((d, i) => {
-          const wins = profile.stats.deckWins[d.id] ?? 0;
-          const bestOmen = profile.stats.deckBestOmen?.[d.id];
-          const hasClear = wins > 0 || bestOmen !== undefined;
-          const isNew = fresh.some((u) => u.kind === 'deck' && u.id === d.id);
-          return (
+        {showChallenges && (
+          <div className="setup-mode-switch" role="tablist" aria-label="Run mode">
             <button
-              key={d.id}
               type="button"
-              className="deck-choice"
-              style={{ '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
-              aria-pressed={deck === d.id}
-              aria-label={isNew ? `${d.name}, new` : d.name}
+              role="tab"
+              aria-selected={mode === 'standard'}
+              className="setup-mode-tab"
               onClick={() => {
-                sfx.cardSelect(true);
-                setDeck(d.id);
+                sfx.uiClick();
+                setMode('standard');
                 setConfirmReplace(false);
               }}
             >
-              <span
-                className={`deck-back is-${d.id}`}
-                aria-hidden="true"
-                data-element={d.id === 'lodestone' ? attunement : undefined}
-              >
-                {isNew && <span className="menu-item-fresh deck-fresh" />}
-                {hasClear && (
-                  <span className={`deck-seal ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}>
-                    {(bestOmen ?? 0) > 0 ? ROMAN[bestOmen!] : <Check size={10} strokeWidth={3} />}
-                  </span>
-                )}
-              </span>
-              <span className="deck-choice-name">{d.name.replace(' Deck', '')}</span>
+              Decks
             </button>
-          );
-        })}
-      </div>
-
-      <div className="setup-detail" role="status">
-        <p key={`rule-${deck}`} className="setup-detail-text">{chosen.rule}</p>
-        {deck === 'lodestone' && (
-          <p className="setup-attunement" style={{ color: attuned.color }}>
-            <ElementSvg element={attunement} size={14} />
-            <span>This run: {attuned.name}</span>
-          </p>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'challenges'}
+              className="setup-mode-tab"
+              onClick={() => {
+                sfx.uiClick();
+                setMode('challenges');
+                setConfirmReplace(false);
+              }}
+            >
+              Challenges
+            </button>
+          </div>
         )}
-      </div>
+      </header>
+
+      {mode === 'standard' ? (
+        <>
+          <div className="deck-rack" role="group" aria-label="Decks">
+            {unlockedDecks.map((d, i) => {
+              const wins = profile.stats.deckWins[d.id] ?? 0;
+              const bestOmen = profile.stats.deckBestOmen?.[d.id];
+              const hasClear = wins > 0 || bestOmen !== undefined;
+              const isNew = fresh.some((u) => u.kind === 'deck' && u.id === d.id);
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="deck-choice"
+                  style={{ '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
+                  aria-pressed={deck === d.id}
+                  aria-label={isNew ? `${d.name}, new` : d.name}
+                  onClick={() => {
+                    sfx.cardSelect(true);
+                    setDeck(d.id);
+                    setConfirmReplace(false);
+                  }}
+                >
+                  <span
+                    className={`deck-back is-${d.id}`}
+                    aria-hidden="true"
+                    data-element={d.id === 'lodestone' ? attunement : undefined}
+                  >
+                    {isNew && <span className="menu-item-fresh deck-fresh" />}
+                    {hasClear && (
+                      <span className={`deck-seal ${(bestOmen ?? 0) > 0 ? 'is-omen' : ''}`}>
+                        {(bestOmen ?? 0) > 0 ? ROMAN[bestOmen!] : <Check size={10} strokeWidth={3} />}
+                      </span>
+                    )}
+                  </span>
+                  <span className="deck-choice-name">{d.name.replace(' Deck', '')}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="setup-detail" role="status">
+            <p key={`rule-${deck}`} className="setup-detail-text">{chosen.rule}</p>
+            {deck === 'lodestone' && (
+              <p className="setup-attunement" style={{ color: attuned.color }}>
+                <ElementSvg element={attunement} size={14} />
+                <span>This run: {attuned.name}</span>
+              </p>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="challenge-rack" role="group" aria-label="Curator Challenges">
+            {CHALLENGES.map((c, i) => {
+              const cleared = profile.stats.challengeClears?.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="challenge-choice"
+                  style={{ '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
+                  aria-pressed={challenge === c.id}
+                  onClick={() => {
+                    sfx.cardSelect(true);
+                    setChallenge(c.id);
+                    setConfirmReplace(false);
+                  }}
+                >
+                  <span className="challenge-choice-name">{c.name}</span>
+                  {cleared && (
+                    <span className="deck-seal is-omen" aria-label="Cleared">
+                      <Check size={10} strokeWidth={3} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="setup-detail" role="status">
+            <p key={`challenge-${challenge}`} className="setup-detail-text">{chosenChallenge.rule}</p>
+          </div>
+        </>
+      )}
 
       {showOmens && (
         <div className="omen-picker">

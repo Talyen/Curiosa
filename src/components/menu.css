@@ -205,6 +205,62 @@
   justify-content: center;
 }
 
+.setup-mode-switch {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-hud);
+  background: var(--hud-inset);
+}
+.setup-mode-tab {
+  padding: 0.25rem 0.85rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.setup-mode-tab[aria-selected=true] {
+  background: rgb(var(--gold-rgb) / 0.2);
+  color: var(--ivory);
+}
+
+.challenge-rack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  width: min(100%, 34rem);
+}
+.challenge-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hud);
+  background: var(--hud-inset);
+  color: var(--text-light);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+.challenge-choice:hover { transform: translateY(-2px); border-color: rgb(var(--gold-rgb) / 0.45) }
+.challenge-choice[aria-pressed=true] {
+  transform: translateY(-3px);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 1px var(--gold-bright);
+  color: var(--ivory);
+}
+.challenge-choice .deck-seal { position: static }
+
 /* A phone on its side: the deck on the left, how hard and the way forward on the right, all in one view. */
 @media (min-width: 651px) and (max-height: 480px) {
   .setup-felt { gap: 0.35rem 2rem; padding-block: 0.5rem }

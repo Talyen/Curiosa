@@ -26,11 +26,11 @@ import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITI
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, type Bounty, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
+  actBossOf, applyFromSatchel, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
   fightRulesOf, type Move, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
   scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager,
 } from './game/run';
-import type { ArcanaCard, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
+import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
 import { topDialog } from './dialogs';
 import { haptic, setVibration } from './haptics';
@@ -219,19 +219,20 @@ export function App() {
   }, []);
 
   /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
-  const handleBegin = (deck: DeckId, omen: number, seed?: string, dailyDate?: string, traits?: boolean) => {
+  const handleBegin = (deck: DeckId, omen: number, seed?: string, dailyDate?: string, traits?: boolean, challenge?: ChallengeId) => {
     if (leavingRef.current) return;
     const { stats, curios, mechanics } = profileRef.current;
     keepProfile({ ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } });
-    if (!dailyDate) setLastChoice({ deck, omen });
+    if (!dailyDate && !challenge) setLastChoice({ deck, omen });
     const dealt = commit({
       run: startRun({
         deck,
-        omen,
+        omen: challenge ? 0 : omen,
         seed,
         dailyDate,
+        challenge,
         curios,
-        traits: dailyDate ? true : traits ?? mechanics.includes('traits'),
+        traits: dailyDate || challenge ? true : traits ?? mechanics.includes('traits'),
       }),
       events: [],
     });
@@ -250,7 +251,7 @@ export function App() {
 
   const handleReplaySeed = () => {
     if (!run) return;
-    handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits);
+    handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits, run.challenge);
   };
 
   const keepProfile = (next: Profile) => {
@@ -893,10 +894,10 @@ export function App() {
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             hasActiveRun={Boolean(run && run.phase !== 'defeat')}
             onBack={() => leave(() => setScreen('title'))}
-            onBegin={(...choice) => {
+            onBegin={(deck, omen, seed, challenge) => {
               // The rack has shown its new decks.
               setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
-              handleBegin(...choice);
+              handleBegin(deck, omen, seed, undefined, undefined, challenge);
             }}
           />
         )}
@@ -969,9 +970,11 @@ export function App() {
             shrineOffers={run.shrineOffers}
             apothecary={run.apothecary}
             specimen={run.specimen}
+            shopCharter={run.shopCharter ?? null}
             shopSample={run.shopSample ?? []}
             satchel={run.satchel}
             rerollCost={run.rerollCost}
+            freeRerollAvailable={Boolean(run.freeRerollAvailable)}
             pokerLevels={run.pokerLevels}
             handsPlayed={run.runStats.hands ?? {}}
             multScale={rules.multScale}
@@ -982,11 +985,13 @@ export function App() {
             nextTier={run.encounters[run.encounterIndex + 1]?.tier ?? 'normal'}
             actBoss={actBossOf(run)}
             wagerNext={Boolean(run.wagerNext)}
+            challenge={run.challenge}
             traitsActive={Boolean(run.traits)}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
+            onBuyCharter={(id) => shopMove(buyCharter(run, id), 'pay')}
             onUseShopReagent={(id, uids) => shopMove(applyShopReagent(run, id, uids), 'pay')}
             onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}

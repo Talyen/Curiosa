@@ -304,6 +304,9 @@ export function evaluatePokerScore(params: {
   tomesStudied?: number;
   cardsLost?: number;
   cleanStreak?: number;
+  crystalsTriggered?: number;
+  reagentsUsed?: number;
+  wagersWon?: number;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -328,7 +331,10 @@ export function evaluatePokerScore(params: {
   const inOrder = selectedCards
     .filter((c) => scoring.has(c.id))
     .sort((a, b) => Number(a.treatment === 'crystal') - Number(b.treatment === 'crystal'));
-  const cardSteps: CardStep[] = inOrder.flatMap((c) => {
+  const hasMetronome = owns('metronome');
+  const hasCourtBell = owns('court-mirror');
+  const hasThimble = owns('silver-thimble');
+  const cardSteps: CardStep[] = inOrder.flatMap((c, cardIdx) => {
     const suppressed = isCardSuppressed(c, enemy, kind);
     const step: CardStep = {
       id: c.id,
@@ -338,10 +344,16 @@ export function evaluatePokerScore(params: {
       gold: !suppressed && c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
       treatment: suppressed ? undefined : c.treatment,
     };
-    // An Echo Pin scores its card twice, which can crack a Crystal and then shatter it.
+    const isFace = c.treatment !== 'fossil' && c.rank >= 11;
+    const triggers =
+      1 +
+      (c.pin === 'brass' ? 1 : 0) +
+      (hasMetronome && cardIdx === 0 ? 1 : 0) +
+      (hasCourtBell && isFace ? 1 : 0);
+    // Retriggers can crack a Crystal and then shatter it.
     const steps: CardStep[] = [];
     let cracked = c.cracked;
-    for (let i = 0; i < (c.pin === 'brass' ? 2 : 1); i++) {
+    for (let i = 0; i < triggers; i++) {
       const crystal = suppressed || c.treatment !== 'crystal' ? undefined : !cracked ? 'crack' : owns('glaziers-kiln') ? undefined : 'shatter';
       steps.push({ ...step, crystal });
       cardMult = Math.round((cardMult + step.addMult) * step.xMult * 100) / 100;
@@ -354,15 +366,24 @@ export function evaluatePokerScore(params: {
 
   const heldSteps: CardStep[] = (params.heldCards ?? [])
     .filter((c) => c.treatment === 'talisman')
-    .map((c) => {
-      cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
-      return { id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true };
+    .flatMap((c) => {
+      const count = hasThimble ? 2 : 1;
+      const steps: CardStep[] = [];
+      for (let i = 0; i < count; i++) {
+        cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
+        steps.push({ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true });
+      }
+      return steps;
     });
 
   // A Chimera strikes whatever the enemy is weak to, and nothing it resists.
   const { elements: scoringElements, chimeras } = elementsOf(scoringCards);
-  const { mult: elementalMult, hitWeakness, hitResistance } =
-    computeElementalMultiplier([...scoringElements, ...Array(chimeras).fill(enemy.weakness)], enemy, params.bitterResistance);
+  const { mult: elementalMult, hitWeakness, hitResistance } = computeElementalMultiplier(
+    [...scoringElements, ...Array(chimeras).fill(enemy.weakness)],
+    enemy,
+    params.bitterResistance,
+    { strongWeakness: owns('resonant-tuning-fork'), ignoreResistance: owns('null-prism') }
+  );
 
   const ctx: ScoringContext = {
     patternKey: kind,
@@ -392,6 +413,9 @@ export function evaluatePokerScore(params: {
     tomesStudied: params.tomesStudied ?? 0,
     cardsLost: params.cardsLost ?? 0,
     cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
+    crystalsTriggered: params.crystalsTriggered ?? 0,
+    reagentsUsed: params.reagentsUsed ?? 0,
+    wagersWon: params.wagersWon ?? 0,
   };
 
   let totalPower = basePower + cardPower;
@@ -418,7 +442,9 @@ export function evaluatePokerScore(params: {
     });
   }
 
-  const finalDamage = Math.max(1, Math.round(totalPower * totalMult * elementalMult));
+  const ficklePenalty = hasTrait(enemy, 'fickle') && (params.fightHands ?? []).includes(kind) ? 0.5 : 1;
+  const exactingPenalty = hasTrait(enemy, 'exacting') && selectedCards.length < 5 ? 0.5 : 1;
+  const finalDamage = Math.max(1, Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty));
 
   return {
     patternKey: kind,

@@ -19,7 +19,7 @@ import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
+  applyFromSatchel, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -134,6 +134,10 @@ const NEEDS = {
   'velvet-cord': (deck) => deck.some((c) => c.treatment === 'talisman'),
   'cinder-urn': (_deck, run) => (run.runStats.cardsLost ?? 0) >= 2,
   'scholars-quill': (_deck, run) => run.runStats.tomes >= 1,
+  'prism-shard': (deck, run) => (run.runStats.crystalsTriggered ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
+  'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
+  'wager-coin': (_deck, run) => (run.runStats.wagersWon ?? 0) >= 1,
+  'silver-thimble': (deck) => deck.some((c) => c.treatment === 'talisman'),
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,
 };
@@ -198,7 +202,8 @@ function orderCurios(run) {
 
 function shop(run, unlocked, played) {
   run = buyCurios(openShop(run, unlocked).run);
-  if (run.relics.length < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
+  if (run.shopCharter && run.gold >= 9) run = buyCharter(run, run.shopCharter).run;
+  if (run.relics.length < rulesOf(run).maxCurios && (run.freeRerollAvailable || run.gold >= run.rerollCost + 6)) {
     run = buyCurios(rerollShop(run, unlocked).run);
   }
   const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);

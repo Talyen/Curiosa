@@ -67,7 +67,7 @@ Using reagents only during fights is deliberate: it puts the choice in front of 
 | Reagent | Effect | Targets | Price |
 | --- | --- | --- | ---: |
 | **Ember Salts**, **Rime Salts**, **Verdant Salts**, **Aether Salts** | Infuse with Fire, Frost, Nature or Arcane | Up to 3 | $3 |
-| **Whetstone** | Rank +1. An Ace can’t be raised. | Up to 2 | $3 |
+| **Whetstone** | Rank +1 and +4 permanent Dmg. An Ace can’t be raised. | Up to 2 | $3 |
 | **Brimstone** | Burn: remove from your deck for the rest of the run | Up to 2 | $3 |
 | **Quicksilver** | The card splits into two identical copies | 1 | $5 |
 | **Alembic** | The first card chosen becomes a copy of the second, with its treatment and pin | 2 | $4 |

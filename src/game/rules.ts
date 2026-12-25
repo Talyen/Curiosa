@@ -1,7 +1,7 @@
 import { MAX_RELICS } from './data.ts';
 import { SATCHEL_SIZE } from './reagents.ts';
 import { hasTrait } from './traits.ts';
-import type { DeckId, Enemy } from './types.ts';
+import type { ChallengeId, CharterId, DeckId, Enemy } from './types.ts';
 
 export interface OmenDef {
   level: number;
@@ -33,13 +33,20 @@ export interface FightRules {
   bitterResistance: boolean;
 }
 
-export function fightRules(enemy: Enemy, deck: DeckId, omen: number): FightRules {
-  const plays = 4 - (deck === 'iron' ? 1 : 0) - (hasTrait(enemy, 'fleeting') ? 1 : 0);
+export function fightRules(
+  enemy: Enemy,
+  deck: DeckId,
+  omen: number,
+  charters: CharterId[] = [],
+  challenge?: ChallengeId
+): FightRules {
+  const plays = 4 - (deck === 'iron' || challenge === 'minimalist' ? 1 : 0) - (hasTrait(enemy, 'fleeting') ? 1 : 0);
   const discards =
     (enemy.isBoss ? 2 : 3) -
     (enemy.isBoss && omenFalls(1, omen, enemy.act) ? 1 : 0) -
-    (hasTrait(enemy, 'relentless') ? 1 : 0);
-  const handSize = 8 - (hasTrait(enemy, 'crowding') ? 1 : 0);
+    (hasTrait(enemy, 'relentless') ? 1 : 0) +
+    (charters.includes('extra-discard') ? 1 : 0);
+  const handSize = 8 - (hasTrait(enemy, 'crowding') ? 1 : 0) + (charters.includes('extra-hand') ? 1 : 0);
   return { plays: Math.max(1, plays), discards: Math.max(0, discards), handSize, bitterResistance: omenFalls(5, omen, enemy.act) };
 }
 
@@ -55,21 +62,32 @@ export interface RunRules {
   satchelSize: number;
   reagentDiscount: number;
   guaranteedSpecimen: boolean;
+  pinnedSpecimens: boolean;
+  interestCap: number;
+  firstRerollFree: boolean;
   multScale: number;
 }
 
-export function runRules(deck: DeckId, omen: number): RunRules {
+export function runRules(
+  deck: DeckId,
+  omen: number,
+  charters: CharterId[] = [],
+  challenge?: ChallengeId
+): RunRules {
   return {
-    startingGold: deck === 'reliquary' ? 0 : 4,
-    maxCurios: MAX_RELICS - (deck === 'reliquary' ? 1 : 0),
-    curioOffers: deck === 'reliquary' ? 2 : 3,
+    startingGold: challenge === 'gilded-cage' ? 20 : deck === 'reliquary' ? 0 : 4,
+    maxCurios: challenge === 'glass-menagerie' ? 3 : MAX_RELICS - (deck === 'reliquary' ? 1 : 0),
+    curioOffers: (deck === 'reliquary' ? 2 : 3) + (charters.includes('extra-curio-offer') ? 1 : 0),
     priceBump: (deck === 'marginalia' || deck === 'porcelain' ? 1 : 0) + (omen >= 3 ? 1 : 0),
-    tomeCost: 4 - (deck === 'marginalia' ? 2 : 0) + (deck === 'porcelain' ? 1 : 0),
-    tomeOffers: deck === 'marginalia' ? 3 : 2,
+    tomeCost: Math.max(1, 4 - (deck === 'marginalia' ? 2 : 0) + (deck === 'porcelain' ? 1 : 0) - (charters.includes('deep-tomes') ? 1 : 0)),
+    tomeOffers: (deck === 'marginalia' ? 3 : 2) + (charters.includes('deep-tomes') ? 1 : 0),
     rerollCost: 2,
-    satchelSize: SATCHEL_SIZE + (deck === 'porcelain' ? 1 : 0),
+    satchelSize: SATCHEL_SIZE + (deck === 'porcelain' ? 1 : 0) + (charters.includes('extra-satchel') ? 1 : 0),
     reagentDiscount: deck === 'porcelain' ? 1 : 0,
     guaranteedSpecimen: deck === 'porcelain',
+    pinnedSpecimens: charters.includes('pinned-specimens'),
+    interestCap: charters.includes('high-interest') ? 6 : 4,
+    firstRerollFree: charters.includes('free-reroll'),
     multScale: deck === 'iron' ? 1.5 : 1,
   };
 }

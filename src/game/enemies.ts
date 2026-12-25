@@ -2,9 +2,16 @@ import { omenFalls } from './rules.ts';
 import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
 
-function opponent(id: string, name: string, weakness: ElementType, resistance: ElementType, file = id) {
+function opponent(
+  id: string,
+  name: string,
+  weakness: ElementType,
+  resistance: ElementType,
+  file = id,
+  signatureTrait?: TraitId
+) {
   const art = new URL(`../assets/enemies/${file}.webp`, import.meta.url).href;
-  return { id, name, weakness, resistance, art };
+  return { id, name, weakness, resistance, art, ...(signatureTrait ? { signatureTrait } : {}) };
 }
 
 export const ENEMY_POOLS = {
@@ -45,13 +52,13 @@ export const ENEMY_POOLS = {
     opponent('yeti', 'Yeti', 'fire', 'frost'),
   ],
   boss: [
-    opponent('blight-treant', 'The Blight Treant', 'fire', 'nature', 'the-blight-treant'),
-    opponent('blood-countess', 'The Blood Countess', 'nature', 'arcane', 'the-blood-countess'),
-    opponent('forge-golem', 'The Forge Golem', 'frost', 'fire', 'the-forge-golem'),
-    opponent('frostwarden', 'The Frostwarden', 'fire', 'frost', 'the-frostwarden'),
-    opponent('iron-bear', 'The Iron Bear', 'arcane', 'nature'),
-    opponent('seraph', 'The Seraph', 'arcane', 'fire', 'the-seraph'),
-    opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan'),
+    opponent('blight-treant', 'The Blight Treant', 'fire', 'nature', 'the-blight-treant', 'mending'),
+    opponent('blood-countess', 'The Blood Countess', 'nature', 'arcane', 'the-blood-countess', 'fickle'),
+    opponent('forge-golem', 'The Forge Golem', 'frost', 'fire', 'the-forge-golem', 'armored'),
+    opponent('frostwarden', 'The Frostwarden', 'fire', 'frost', 'the-frostwarden', 'austere'),
+    opponent('iron-bear', 'The Iron Bear', 'arcane', 'nature', 'iron-bear', 'exacting'),
+    opponent('seraph', 'The Seraph', 'arcane', 'fire', 'the-seraph', 'shifting'),
+    opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan', 'dull'),
   ],
 };
 
@@ -59,9 +66,9 @@ const tiers = ['normal', 'elite', 'boss'] as const;
 
 /** Act 1 values. Later acts multiply health and add gold. */
 export const TIER_TUNING = {
-  normal: { maxHp: 120, rewardGold: 5 },
-  elite: { maxHp: 300, rewardGold: 7 },
-  boss: { maxHp: 600, rewardGold: 10 },
+  normal: { maxHp: 140, rewardGold: 5 },
+  elite: { maxHp: 350, rewardGold: 7 },
+  boss: { maxHp: 700, rewardGold: 10 },
 };
 
 const ACT_HEALTH = [1, 3, 7.5];
@@ -88,6 +95,10 @@ export interface EncounterOptions {
   traits?: boolean;
   /** Difficulty level, 0–5. */
   omen?: number;
+  /** Shifting Table challenge: every opponent has the Shifting trait. */
+  forceShifting?: boolean;
+  /** Gilded Cage challenge: fights pay no base gold bounty. */
+  noBounty?: boolean;
 }
 
 function draw<T>(pool: T[], count: number, random: () => number): T[] {
@@ -110,9 +121,14 @@ function traitCount(tier: EnemyTier, act: number, omen: number) {
 }
 
 /** Armored and Fleeting never meet: two plays capped at 40% each would leave the Iron Deck no way to win. */
-function drawTraits(tier: EnemyTier, count: number, random: () => number): TraitId[] {
+function drawTraits(tier: EnemyTier, count: number, random: () => number, signature?: TraitId): TraitId[] {
   let pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
   const traits: TraitId[] = [];
+  if (signature && count > 0 && pool.includes(signature)) {
+    traits.push(signature);
+    const rival = signature === 'armored' ? 'fleeting' : signature === 'fleeting' ? 'armored' : null;
+    pool = pool.filter((t) => t !== signature && t !== rival);
+  }
   while (traits.length < count && pool.length) {
     const [trait] = draw(pool, 1, random);
     traits.push(trait);
@@ -133,14 +149,28 @@ function fightHealth(baseHp: number, tier: EnemyTier, act: number, options: Enco
 /** An opponent as it stands in its act, with its traits drawn. */
 function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTier, act: number, random: () => number, options: EncounterOptions): Enemy {
   const tuning = TIER_TUNING[tier];
+  const baseTraits = options.traits
+    ? drawTraits(
+        tier === 'normal' ? 'elite' : tier,
+        traitCount(tier, act, options.omen ?? 0),
+        random,
+        tier === 'boss' ? opponent.signatureTrait : undefined
+      )
+    : [];
+  const traits = options.forceShifting && !baseTraits.includes('shifting')
+    ? ['shifting' as TraitId, ...baseTraits]
+    : baseTraits;
   return {
-    ...opponent,
+    id: opponent.id,
+    name: opponent.name,
+    weakness: opponent.weakness,
+    resistance: opponent.resistance,
+    art: opponent.art,
     tier,
     act,
-    // Normal fights draw from the elites' traits.
-    traits: options.traits ? drawTraits(tier === 'normal' ? 'elite' : tier, traitCount(tier, act, options.omen ?? 0), random) : [],
+    traits,
     maxHp: fightHealth(tuning.maxHp, tier, act, options),
-    rewardGold: tuning.rewardGold + act,
+    rewardGold: options.noBounty ? 0 : tuning.rewardGold + act,
     isBoss: tier === 'boss',
   };
 }
