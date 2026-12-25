@@ -38,7 +38,7 @@
 }
 
 /* At the end of a run, what it added to the cabinet. */
-.end-unlocks { display: grid; justify-items: center; gap: 0.5rem; max-width: min(92vw, 460px) }
+.end-unlocks { display: grid; justify-items: start; gap: 0.6rem; min-width: 0 }
 /* Role: label */
 .end-unlocks-label {
   font-family: var(--font-display); font-style: italic; font-size: var(--text-sm);

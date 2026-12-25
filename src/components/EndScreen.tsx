@@ -174,8 +174,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
 
   return (
     <section className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title" onAnimationStart={hearLanding}>
-      <div className="end-scene">
-        <img className="end-art" src={won ? victoryArt : defeatArt} alt="" draggable={false} />
+      <img className="end-art" src={won ? victoryArt : defeatArt} alt="" draggable={false} />
+      <div className="end-main">
         {trophy && (
           <div className="end-hand" role="img" aria-label={`Winning hand: ${POKER_HAND_DEFS[trophy.kind].name}, ${trophy.damage.toLocaleString()} damage`}>
             {trophy.cards.map((card, i) => (
@@ -189,112 +189,116 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
             ))}
           </div>
         )}
-      </div>
-      <div className="end-heading">
-        <h1 className="end-title" id="end-title">
-          {won ? 'Victory' : run.endless ? `Fell in ${actName(enemy.act)}` : 'Defeated'}
-        </h1>
-        {trophy && (
-          <p className="end-winning-hand">
-            {POKER_HAND_DEFS[trophy.kind].name} <span>{trophy.damage.toLocaleString()}</span>
+        <div className="end-heading">
+          <h1 className="end-title" id="end-title">
+            {won ? 'Victory' : run.endless ? `Fell in ${actName(enemy.act)}` : 'Defeated'}
+          </h1>
+          {trophy && (
+            <p className="end-winning-hand">
+              {POKER_HAND_DEFS[trophy.kind].name} <span>{trophy.damage.toLocaleString()}</span>
+            </p>
+          )}
+          <p className="end-line">
+            {won
+              ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
+              : `Out of plays against ${enemy.name}`}
           </p>
+          {!won && (
+            <div className="end-foe-hp" role="img" aria-label={`${enemy.name} had ${healthLeft}% health left`}>
+              <span style={{ '--left': enemyHp / enemy.maxHp } as CSSProperties} />
+            </div>
+          )}
+        </div>
+
+        {!trophy && stats.length > 0 && (
+          <dl className="end-stats">
+            {stats.map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
         )}
-        <p className="end-line">
-          {won
-            ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
-            : `Out of plays against ${enemy.name}`}
-        </p>
-        {!won && (
-          <div className="end-foe-hp" role="img" aria-label={`${enemy.name} had ${healthLeft}% health left`}>
-            <span style={{ '--left': enemyHp / enemy.maxHp } as CSSProperties} />
+
+        {run.relics.length > 0 && (
+          <div className="end-build-curios" role="group" aria-label="Curios carried">
+            {run.relics.map((relic) => (
+              <Tooltip
+                key={relic.id}
+                triggerMode="inspect"
+                preferred="top"
+                content={<TooltipText title={relic.name} rule={relic.description} />}
+              >
+                <button type="button" className="end-build-curio" aria-label={relic.name}><CurioArt relic={relic} /></button>
+              </Tooltip>
+            ))}
           </div>
         )}
       </div>
 
-      {!trophy && stats.length > 0 && (
-        <dl className="end-stats">
-          {stats.map(([label, value]) => (
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-          ))}
-        </dl>
-      )}
+      <div className="end-earned">
+        {met.length > 0 && (
+          <div className="end-unlocks">
+            <span className="end-unlocks-label">Goal met</span>
+            {met.map((u, i) => <UnlockRow key={u.id} unlock={u} at={firstAt + i * UNLOCK_GAP} />)}
+          </div>
+        )}
 
-      {run.relics.length > 0 && (
-        <div className="end-build-curios" role="group" aria-label="Curios carried">
-          {run.relics.map((relic) => (
-            <Tooltip
-              key={relic.id}
-              triggerMode="inspect"
-              preferred="top"
-              content={<TooltipText title={relic.name} rule={relic.description} />}
-            >
-              <button type="button" className="end-build-curio" aria-label={relic.name}><CurioArt relic={relic} /></button>
-            </Tooltip>
-          ))}
-        </div>
-      )}
+        {unlocks.length > 0 && (
+          <div className="end-unlocks">
+            <span className="end-unlocks-label">Added to your cabinet</span>
+            <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map((u, i) => (
+              <UnlockRow
+                key={`${u.kind}-${u.id}`}
+                unlock={u}
+                later={allUnlocks && i >= UNLOCKS_SHOWN}
+                at={allUnlocks && i >= UNLOCKS_SHOWN ? (i - UNLOCKS_SHOWN) * 45 : firstAt + (met.length + i) * UNLOCK_GAP}
+              />
+            ))}</div>
+            {folded && (
+              <button type="button" className="text-link" onClick={() => {
+                sfx.cardDeal();
+                setAllUnlocks(true);
+              }}>
+                Show {unlocks.length - UNLOCKS_SHOWN} more
+              </button>
+            )}
+          </div>
+        )}
 
-      {met.length > 0 && (
-        <div className="end-unlocks">
-          <span className="end-unlocks-label">Goal met</span>
-          {met.map((u, i) => <UnlockRow key={u.id} unlock={u} at={firstAt + i * UNLOCK_GAP} />)}
-        </div>
-      )}
-
-      {unlocks.length > 0 && (
-        <div className="end-unlocks">
-          <span className="end-unlocks-label">Added to your cabinet</span>
-          <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map((u, i) => (
-            <UnlockRow
-              key={`${u.kind}-${u.id}`}
-              unlock={u}
-              later={allUnlocks && i >= UNLOCKS_SHOWN}
-              at={allUnlocks && i >= UNLOCKS_SHOWN ? (i - UNLOCKS_SHOWN) * 45 : firstAt + (met.length + i) * UNLOCK_GAP}
-            />
-          ))}</div>
-          {folded && (
-            <button type="button" className="text-link" onClick={() => {
-              sfx.cardDeal();
-              setAllUnlocks(true);
+        {goal && (
+          <div className="end-unlocks">
+            <span className="end-unlocks-label">Still to find</span>
+            <button type="button" className="end-unlock-row is-goal" aria-pressed={seeking} onClick={() => {
+              sfx.goods(!seeking);
+              onToggleGoal(goal.id);
             }}>
-              Show {unlocks.length - UNLOCKS_SHOWN} more
+              <span className="cabinet-curio-art is-silhouette end-unlock-art is-curio" aria-hidden="true">
+                <CurioArt relic={RELIC_POOL.find((r) => r.id === goal.id)!} />
+              </span>
+              <span className="end-unlock-words">
+                <span className="end-unlock-note">{unlockNote(goal)}</span>
+                <span className="end-goal-action"><span key={String(seeking)} className="end-swap">{seeking ? 'Your goal' : 'Try for this'}</span></span>
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="end-way">
+        <div className="end-actions">
+          {won && (
+            <button type="button" className="arcade-btn is-reroll" onClick={act(onEndless)}>
+              Play on to {actName(enemy.act + 1)}
             </button>
           )}
+          <button type="button" className="arcade-btn is-next" onClick={act(onNewRun)}>New Run</button>
         </div>
-      )}
-
-      {goal && (
-        <div className="end-unlocks">
-          <span className="end-unlocks-label">Still to find</span>
-          <button type="button" className="end-unlock-row is-goal" aria-pressed={seeking} onClick={() => {
-            sfx.goods(!seeking);
-            onToggleGoal(goal.id);
-          }}>
-            <span className="cabinet-curio-art is-silhouette end-unlock-art is-curio" aria-hidden="true">
-              <CurioArt relic={RELIC_POOL.find((r) => r.id === goal.id)!} />
-            </span>
-            <span className="end-unlock-words">
-              <span className="end-unlock-note">{unlockNote(goal)}</span>
-              <span className="end-goal-action"><span key={String(seeking)} className="end-swap">{seeking ? 'Your goal' : 'Try for this'}</span></span>
-            </span>
-          </button>
+        <div className="end-links">
+          {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
+          {(won || run.dailyDate) && (
+            <button type="button" className="text-link" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
+          )}
+          <button type="button" className="text-link" onClick={act(onMenu)}>Menu</button>
         </div>
-      )}
-
-      <div className="end-actions">
-        {won && (
-          <button type="button" className="arcade-btn is-reroll" onClick={act(onEndless)}>
-            Play on to {actName(enemy.act + 1)}
-          </button>
-        )}
-        <button type="button" className="arcade-btn is-next" onClick={act(onNewRun)}>New Run</button>
-      </div>
-      <div className="end-links">
-        {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
-        {(won || run.dailyDate) && (
-          <button type="button" className="text-link" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
-        )}
-        <button type="button" className="text-link" onClick={act(onMenu)}>Menu</button>
       </div>
     </section>
   );

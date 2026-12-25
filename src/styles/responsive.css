@@ -182,10 +182,6 @@
   80% { translate: 3px 0 }
 }
 
-@media (max-height: 720px) {
-  .end-overlay { gap: 0.6rem }
-}
-
 /* The opponent's name and affinities stand under it between plays. The score takes their place. */
 .enemy-intro {
   position: absolute; top: calc(100% + 14px); left: 50%;
