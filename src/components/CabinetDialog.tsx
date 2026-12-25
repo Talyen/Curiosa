@@ -157,7 +157,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                   <div className="cabinet-stat">
                     <dt className="cabinet-stat-label">Best Hand</dt>
                     <dd className="cabinet-stat-value">
-                      {profile.stats.bestHand.damage}
+                      {profile.stats.bestHand.damage.toLocaleString()}
                       <span className="cabinet-stat-sub">
                         {POKER_HAND_DEFS[profile.stats.bestHand.kind].name}
                       </span>
@@ -179,7 +179,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
               </dl>
               {(profile.stats.history?.length ?? 0) > 0 && (
                 <ul className="cabinet-history">
-                  {profile.stats.history!.slice(0, 12).map((entry, idx) => replacing === idx ? (
+                  {profile.stats.history!.map((entry, idx) => replacing === idx ? (
                     <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
                       <MenuConfirm
                         question="Replace your saved run?"
@@ -197,7 +197,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                       {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
                       {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
                       <span className="cabinet-history-meta">
-                        {entry.bestDamage > 0 ? `Best ${entry.bestDamage}` : ''}
+                        {entry.bestDamage > 0 ? `Best ${entry.bestDamage.toLocaleString()}` : ''}
                         {entry.seed && (
                           <button
                             type="button"
