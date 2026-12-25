@@ -404,6 +404,11 @@
   .shop-boss-facts, .shop-detail { font-size: var(--text-sm) }
   .shop-trade-item { flex-basis: 2.6rem }
   .shop-trade-item, .shop-trade-row { gap: 0.3rem }
+  /* The choices share one line, and a long one takes two within its button. */
+  .shop-actions { flex-wrap: nowrap; gap: 0.5rem }
+  .shop-actions .arcade-btn { flex: 1 1 auto; padding: 0.2rem 0.6rem; font-size: var(--text-sm); line-height: 1.15; white-space: normal }
+  .shop-actions:has(> :nth-child(3)) > .arcade-btn:first-child { flex-basis: auto }
+  .shop-actions > .arcade-btn.shop-put-back { flex: none; white-space: nowrap }
   .arcade-btn.shop-next { min-height: var(--touch-target); margin-bottom: 0.2rem; padding-block: 0 }
 }
 

@@ -129,7 +129,7 @@
 }
 /* Lower, clear of the run's progress in the corner. */
 @media (min-width: 651px) and (max-width: 960px) and (max-height: 560px) {
-  .battle-center > .curio-shelf { top: auto; bottom: 0; translate: none }
+  .battle-center > .curio-shelf { top: auto; bottom: -20px; translate: none }
 }
 @media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
   .battle-center > .curio-shelf { --curio-w: 36px }

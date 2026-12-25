@@ -10,7 +10,8 @@ dialog.pause-dialog { --dialog-width: 21.875rem }
    Options Sliders, Shortcuts & Version
    ========================================================= */
 .options-tab-body {
-  min-height: 230px;
+  flex: 1;
+  min-height: 0;
 }
 /* A switch slides under the finger instead of asking for a choice between two words. */
 .option-switch { width: 100%; min-height: var(--touch-target); border: none; background: none; text-align: left }

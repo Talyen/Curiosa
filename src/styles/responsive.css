@@ -10,16 +10,6 @@
 }
 
 @media (max-width: 960px) {
-  html,
-  body {
-    overflow: auto;
-  }
-  .game-viewport {
-    grid-template-columns: 1fr;
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
   .p-card {
     width: 84px;
     height: 122px;
@@ -69,8 +59,6 @@
   .spell-stage { margin-top: 22px }
 }
 @media (max-width:960px), (max-height:690px) {
-  html,body { overflow:auto; height:auto }
-  .game-viewport { height:auto; min-height:100dvh; overflow:visible }
   .felt-table { padding:12px var(--mobile-gutter) 22px }
   .battle-center { flex:auto; min-height:265px }
 }
@@ -87,14 +75,7 @@
 @media (max-width:650px) {
   .felt-table { padding-top: calc(12px + var(--options-size)) }
   .felt-table:has(.felt-arena) { padding-top: 12px }
-  .felt-table:has(.setup-felt) {
-    padding-top: 12px;
-    overflow-y: auto;
-  }
-  .game-viewport:has(.felt-arena) {
-    height: 100dvh;
-    overflow: hidden;
-  }
+  .felt-table:has(.setup-felt) { padding-top: 12px }
   .battle-center {
     flex: 1;
     justify-content: flex-start;

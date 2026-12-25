@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Launch } from './components/Launch';
 import { listenForInput } from './input';
+import { fitSmallScreens } from './viewport';
 import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/fraunces/opsz-italic.css';
 import '@fontsource-variable/work-sans';
@@ -17,6 +18,7 @@ document.addEventListener('pointerdown', () => {
 }, true);
 
 listenForInput();
+fitSmallScreens();
 
 // In development, /?specimens shows every card treatment and reagent effect for review.
 const Specimens = import.meta.env.DEV && new URLSearchParams(location.search).has('specimens')

@@ -90,7 +90,7 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   color: var(--ivory);
 }
 /* In a short window the thing picked up in the shop needs its corner. */
-@media (max-height: 800px) {
+@media (max-height: 860px) {
   .felt-table:has(> .shop-felt[data-held]) > .deck-pile { visibility: hidden }
 }
 @media (max-width: 1020px) {
