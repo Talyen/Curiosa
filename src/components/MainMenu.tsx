@@ -1,13 +1,13 @@
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { DECK_BY_ID } from '../game/decks';
 import { hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
-import { dailyDeal } from '../game/rng';
 import { actName, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
 import { CardFace } from './CardFace';
 import { MenuConfirm, MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
+import { useToday } from './useToday';
 import './menu.css';
 
 interface MainMenuProps {
@@ -39,7 +39,7 @@ export function MainMenu({
   onOpenOptions,
 }: MainMenuProps) {
   const [confirming, setConfirming] = useState<'new' | 'daily' | null>(null);
-  const today = useMemo(() => dailyDeal(), []);
+  const today = useToday();
   const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
 
   const resumable =
