@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { sfx } from '../audio';
 import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
@@ -63,6 +63,46 @@ interface ShopPanelProps {
   onNextEncounter: () => void;
 }
 
+/**
+ * Counts the purse up from what you walked in with, so the bounty lands as coins arriving. It writes to its own
+ * text, so the shop around it doesn't render again on every frame.
+ */
+function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | null; purse: RefObject<HTMLDivElement | null> }) {
+  const [initial] = useState(bounty?.from ?? gold);
+  const shown = useRef(initial);
+  const text = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const from = shown.current;
+    if (from === gold) return;
+    const show = (value: number) => {
+      if (value !== shown.current && text.current) text.current.textContent = String(value);
+      shown.current = value;
+    };
+    const paidOut = bounty && from === bounty.from;
+    const pour = paidOut ? window.setTimeout(() => sfx.payout(), 330) : 0;
+    swell(purse.current, gold > from ? 1.16 : 0.9, paidOut ? 350 : 0);
+    if (prefersReducedMotion()) {
+      show(gold);
+      return () => window.clearTimeout(pour);
+    }
+    const start = performance.now() + (paidOut ? 350 : 0);
+    const duration = 650;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      show(Math.round(from + (gold - from) * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(pour);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gold]);
+  return <span ref={text}>{initial}</span>;
+}
+
 export function ShopPanel({
   speedScale,
   gold,
@@ -94,8 +134,6 @@ export function ShopPanel({
   onNextEncounter,
 }: ShopPanelProps) {
   const slotsFull = relics.length >= maxCurios;
-  // Count the purse up from what you walked in with, so the bounty lands as coins arriving.
-  const [shownGold, setShownGold] = useState(bounty?.from ?? gold);
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
   const purse = useRef<HTMLDivElement>(null);
   // A shelf that has just opened speaks once, after the bounty has poured and the goods are dealt.
@@ -108,31 +146,6 @@ export function ShopPanel({
     }, 1050);
     return () => window.clearTimeout(telling);
   }, [newShelf]);
-  useEffect(() => {
-    const from = shownGold;
-    if (from === gold) return;
-    const paidOut = bounty && from === bounty.from;
-    const pour = paidOut ? window.setTimeout(() => sfx.payout(), 330) : 0;
-    swell(purse.current, gold > from ? 1.16 : 0.9, paidOut ? 350 : 0);
-    if (prefersReducedMotion()) {
-      setShownGold(gold);
-      return () => window.clearTimeout(pour);
-    }
-    const start = performance.now() + (paidOut ? 350 : 0);
-    const duration = 650;
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.max(0, Math.min(1, (now - start) / duration));
-      setShownGold(Math.round(from + (gold - from) * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(pour);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gold]);
   useEffect(() => {
     const t = window.setTimeout(() => setLedgerVisible(false), 3200);
     return () => window.clearTimeout(t);
@@ -288,7 +301,7 @@ export function ShopPanel({
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">Curio Shop</h1>
         <div ref={purse} className="shop-gold" aria-label={`Gold balance: $${gold}`}>
-          ${shownGold}
+          $<GoldCount gold={gold} bounty={bounty} purse={purse} />
         </div>
         {bounty && (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>

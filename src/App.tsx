@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu, Skull } from 'lucide-react';
 import { type AudioSettings, setAudioSettings, sfx } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
@@ -171,6 +171,9 @@ export function App() {
     window.clearTimeout(leavingRef.current);
     leavingRef.current = 0;
   }, []);
+
+  // A whole deck of cards takes more than one frame to build, so the table keeps moving meanwhile.
+  const openDeck = () => startTransition(() => setDeckOpen(true));
 
   const closeRunModals = () => {
     returnToPauseRef.current = false;
@@ -422,7 +425,7 @@ export function App() {
       }
       if ((event.key === 'v' || event.key === 'V') && inRun) {
         sfx.uiClick();
-        setDeckOpen(true);
+        openDeck();
         return;
       }
       if (event.key === 'Escape' && screen === 'run' && phase === 'shop') {
@@ -890,7 +893,7 @@ export function App() {
               of={phase === 'shop' ? null : deckSize}
               onOpen={() => {
                 sfx.uiClick();
-                setDeckOpen(true);
+                openDeck();
               }}
             />
           </>
@@ -904,7 +907,7 @@ export function App() {
             onContinueRun={() => leave(() => setScreen('run'))}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
-            onOpenCabinet={() => setCabinetOpen(true)}
+            onOpenCabinet={() => startTransition(() => setCabinetOpen(true))}
             onOpenHowToPlay={() => {
               setGuideTab('rules');
               setGuideOpen(true);
