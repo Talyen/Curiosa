@@ -4,17 +4,18 @@ import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_P
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, POKER_HAND_ORDER } from './pokerEngine.ts';
+import { pickPreparation, PREPARATIONS } from './preparations.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
   reviseFight, type Specimen, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
-import { actName, fightRules, ROMAN, runRules } from './rules.ts';
+import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
 import { damageDealt, hasTrait, mendingHeal, TRAIT_LIST } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
-  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, HandKind, Relic, ScoreBreakdown, ScoringContext,
+  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, HandKind, PreparationId, Relic, ScoreBreakdown, ScoringContext,
 } from './types.ts';
 
 /**
@@ -52,6 +53,12 @@ export interface RunStats {
   reagentsUsed?: number;
   /** Raised Stakes fights won this run. */
   wagersWon?: number;
+  /** Treatments absorbed by Siphon Vial this run. */
+  treatmentsAbsorbed?: number;
+  /** Total plays made this run (for Tally Stick). */
+  playsMade?: number;
+  /** Total discards made this run (for Tally Stick). */
+  discardsMade?: number;
 }
 
 export interface RunState {
@@ -71,6 +78,18 @@ export interface RunState {
   challenge?: ChallengeId;
   /** Permanent Act Charters bought during this run. */
   charters?: CharterId[];
+  /** Permanent extra Curio slots from Forbidden Preparations (e.g. Aether Vellum). */
+  extraCurioSlots?: number;
+  /** Permanent hand size modifier from Forbidden Preparations (e.g. Aether Vellum). */
+  handSizeMod?: number;
+  /** Permanent discard penalty from Forbidden Preparations (e.g. Philosopher's Salt). */
+  discardPenalty?: number;
+  /** Owned Curio IDs that are Bound (Omen VI) and cannot be sold. */
+  boundCurios?: string[];
+  /** Shop Curio IDs that are Bound in the current shop (Omen VI). */
+  shopBoundCurios?: string[];
+  /** Forbidden Preparation offered in a Boss Trophy Cache (persists across rerolls until used). */
+  shopPreparation?: PreparationId | null;
   /** The run's deck. Changes to its cards last until the run ends. */
   template: CardSpec[];
   encounters: Enemy[];
@@ -150,8 +169,14 @@ export const MAX_INTEREST = 4;
 export const WAGER_GOLD_BONUS = 5;
 export const WAGER_ELITE_GOLD_BONUS = 7;
 export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
-export const rulesOf = (run: RunState) => runRules(run.deck, run.omen, run.charters ?? [], run.challenge);
-export const fightRulesOf = (run: RunState) => fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge);
+export const rulesOf = (run: RunState) =>
+  runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
+export const fightRulesOf = (run: RunState) =>
+  fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
+    relics: run.relics,
+    handSizeMod: run.handSizeMod ?? 0,
+    discardPenalty: run.discardPenalty ?? 0,
+  });
 const defeated = (run: RunState, tier: Enemy['tier']) =>
   run.encounters.slice(0, run.encounterIndex).filter((e) => e.tier === tier).length;
 
@@ -285,7 +310,11 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     enemy = { ...enemy, maxHp: boostedHp, traits };
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
-  const limits = fightRules(enemy, run.deck, run.omen, run.charters ?? [], run.challenge);
+  const limits = fightRules(enemy, run.deck, run.omen, run.charters ?? [], run.challenge, {
+    relics: run.relics,
+    handSizeMod: run.handSizeMod ?? 0,
+    discardPenalty: run.discardPenalty ?? 0,
+  });
   const cards = buildFightDeck(run.template, run.deck, enemy, random);
   return save({
     ...run,
@@ -361,7 +390,8 @@ const sharedElement = (cards: CardSpec[]): ElementType | undefined => {
     ? elements[0]
     : undefined;
 };
-const pick = (run: RunState, ids: string[]) => run.hand.filter((c) => ids.includes(c.id));
+const pick = (run: RunState, ids: string[]) =>
+  Array.from(new Set(ids)).flatMap((id) => run.hand.filter((c) => c.id === id));
 const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;
 const holdings = (run: RunState): ProgressEvent => ({
   type: 'holdings',
@@ -374,12 +404,14 @@ const holdings = (run: RunState): ProgressEvent => ({
   crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
   reagentsUsed: run.runStats.reagentsUsed ?? 0,
   satchelFull: run.satchel.length >= rulesOf(run).satchelSize,
+  maxHandLevel: Math.max(1, ...Object.values(run.pokerLevels).map((v) => v ?? 1)),
 });
 
 /** Curios whose worth grows with the run or the fight, and not with the cards played. */
 const RUN_COUNTERS = [
   'hunters-ledger', 'gilded-coinpurse', 'collectors-loupe', 'curators-seal',
   'scholars-quill', 'cinder-urn', 'unbroken-seal', 'prism-shard', 'alchemists-mortar', 'wager-coin',
+  'siphon-vial', 'tally-stick',
 ];
 const FIGHT_COUNTERS = ['alchemist-flask', 'winnowing-fan'];
 
@@ -414,6 +446,9 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
       reagentsUsed: run.runStats.reagentsUsed ?? 0,
       wagersWon: run.runStats.wagersWon ?? 0,
+      treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
+      playsMade: run.runStats.playsMade ?? 0,
+      discardsMade: run.runStats.discardsMade ?? 0,
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
     if (result.xMult) return `Now {r:×${result.xMult} Mult}.`;
@@ -455,6 +490,9 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
     reagentsUsed: run.runStats.reagentsUsed ?? 0,
     wagersWon: run.runStats.wagersWon ?? 0,
+    treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
+    playsMade: run.runStats.playsMade ?? 0,
+    discardsMade: run.runStats.discardsMade ?? 0,
   });
 }
 
@@ -510,14 +548,30 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   let template = crystalResult.template;
   const changes: DeckChange[] = [...crystalResult.changes];
 
-  // Carving Knife: first scoring card of each fight permanently gains +4 Dmg.
-  if (isFirstPlay && owns('carving-knife') && scoring.length > 0) {
+  // Carving Knife: the first scoring card of each Play permanently gains +4 Dmg.
+  if (owns('carving-knife') && scoring.length > 0) {
     const targetUid = scoring[0].uid;
     const orig = template.find((c) => c.uid === targetUid);
     if (orig) {
       const honed = { ...orig, bonusPower: (orig.bonusPower ?? 0) + 4 };
       template = template.map((c) => (c.uid === targetUid ? honed : c));
       changes.push({ kind: 'revise', uid: targetUid, card: honed });
+    }
+  }
+  // Siphon Vial: strips treatments from scoring cards (not Fossils) and absorbs them for ×0.35 Mult each.
+  let absorbedNow = 0;
+  if (owns('siphon-vial') && scoring.length > 0) {
+    const seen = new Set<string>();
+    for (const sc of scoring) {
+      if (seen.has(sc.uid) || !sc.treatment || sc.treatment === 'fossil') continue;
+      seen.add(sc.uid);
+      const orig = template.find((c) => c.uid === sc.uid);
+      if (orig && orig.treatment && orig.treatment !== 'fossil') {
+        const stripped: CardSpec = { ...orig, treatment: undefined, cracked: undefined };
+        template = template.map((c) => (c.uid === sc.uid ? stripped : c));
+        changes.push({ kind: 'revise', uid: sc.uid, card: stripped });
+        absorbedNow++;
+      }
     }
   }
   // Wax Seal: on first play of a fight, playing a single card adds a copy to the deck.
@@ -537,19 +591,36 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? shifted : e));
   }
 
-  // Field Press: defeating an Elite or Boss puts a random Reagent in the satchel if there is room.
+  // Field Press: defeating any opponent puts a random Reagent in the satchel if there is room.
+  // Beggar's Bowl: winning with $4 or less (before payout) also puts a random Reagent in the satchel.
   let satchel = run.satchel;
-  if (isLethal && owns('herbarium') && (enemy.tier === 'elite' || enemy.tier === 'boss') && satchel.length < rulesOf(run).satchelSize) {
+  const maxSatchel = rulesOf(run).satchelSize;
+  if (isLethal && owns('herbarium') && satchel.length < maxSatchel) {
     const picked = STARTING_REAGENTS[Math.floor(random() * STARTING_REAGENTS.length)];
     satchel = [...satchel, picked];
   }
+  if (isLethal && owns('beggars-bowl') && run.gold + score.goldEarned <= 4 && satchel.length < maxSatchel) {
+    const picked = STARTING_REAGENTS[Math.floor(random() * STARTING_REAGENTS.length)];
+    satchel = [...satchel, picked];
+  }
+
+  // Scribe's Pin: if held in hand on your winning play, levels up that hand by 1 per pin.
+  const remainingHand = run.hand.filter((c) => !cards.includes(c));
+  const scribePins = isLethal ? remainingHand.filter((c) => c.pin === 'silver').length : 0;
+  const pokerLevels = scribePins > 0
+    ? { ...run.pokerLevels, [score.patternKey]: (run.pokerLevels[score.patternKey] ?? 1) + scribePins }
+    : run.pokerLevels;
+
+  const nextPlaysMade = (run.runStats.playsMade ?? 0) + 1;
+  const nextAbsorbed = (run.runStats.treatmentsAbsorbed ?? 0) + absorbedNow;
 
   let next = reviseCards(
     {
       ...run,
       encounters,
       satchel,
-      hand: run.hand.filter((c) => !cards.includes(c)),
+      pokerLevels,
+      hand: remainingHand,
       ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
     },
     template,
@@ -572,6 +643,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
       wagersWon: (run.runStats.wagersWon ?? 0) + (isLethal && run.wageredFight ? 1 : 0),
       cleanStreak: nextCleanStreak,
+      treatmentsAbsorbed: nextAbsorbed,
+      playsMade: nextPlaysMade,
     },
     fightWeakness: run.fightWeakness && score.hitWeakness,
     lastFightHand: score.patternKey,
@@ -612,8 +685,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     echoScored: scoring.filter((c) => c.pin === 'brass').length,
     scoringFaces: scoring.filter((c) => c.treatment !== 'fossil' && c.rank >= 11).length,
     weakHits: elements.filter((e) => e === enemy.weakness).length + chimeras,
+    treatedScored: scoring.filter((c) => Boolean(c.treatment)).length,
+    heldFaces: remainingHand.filter((c) => c.rank >= 11 && c.treatment !== 'fossil').length,
+    playsMade: nextPlaysMade,
   }];
-  if (score.goldEarned || shatteredCount > 0 || crystalHits > 0 || satchel !== run.satchel) events.push(holdings(next));
+  if (score.goldEarned || shatteredCount > 0 || crystalHits > 0 || satchel !== run.satchel || scribePins > 0) {
+    events.push(holdings(next));
+  }
   if (isLethal) {
     events.push({
       type: 'fight-won',
@@ -621,6 +699,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       enemyId: enemy.id,
       enemyTraits: enemy.traits,
       wagered: Boolean(run.wageredFight),
+      goldOnWin: next.gold,
       act: enemy.act + 1,
       lethalCards: cards.length,
       lethalAllResisted: elementsOf(cards).elements.filter((e) => e === enemy.resistance).length === cards.length,
@@ -689,6 +768,10 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     discarded: run.discarded + cards.length,
     lingering: sharedElement(cards),
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
+    runStats: {
+      ...run.runStats,
+      discardsMade: (run.runStats.discardsMade ?? 0) + 1,
+    },
   }, random));
   const events: ProgressEvent[] = [{
     type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
@@ -782,9 +865,29 @@ function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<type
   const pool: HandKind[] = (run.runStats.hands?.five_of_a_kind ?? 0) > 0
     ? ['five_of_a_kind', ...POKER_HAND_ORDER]
     : [...POKER_HAND_ORDER];
-  return shuffle(pool, random)
-    .slice(0, rules.tomeOffers)
-    .map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
+  let picks: HandKind[] = [];
+  if (run.charters?.includes('deep-tomes') && run.runStats.hands) {
+    let fav: HandKind | null = null;
+    let max = 0;
+    for (const k of pool) {
+      const count = run.runStats.hands[k] ?? 0;
+      if (count > max) {
+        max = count;
+        fav = k;
+      }
+    }
+    if (fav) picks.push(fav);
+  }
+  const rest = shuffle(pool.filter((k) => !picks.includes(k)), random);
+  picks = [...picks, ...rest].slice(0, rules.tomeOffers);
+  return picks.map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
+}
+
+function rollBoundCurios(shopRelics: (Relic | null)[], omen: number, shopAct: number, random: () => number): string[] {
+  if (!omenFalls(6, omen, shopAct)) return [];
+  return shopRelics
+    .filter((r): r is Relic => Boolean(r) && random() < 0.4)
+    .map((r) => r.id);
 }
 
 /** After a fight is won: pays the bounty and stocks the shop from what the player has unlocked. */
@@ -815,7 +918,7 @@ export function openShop(
     wagerBonus,
   };
   const totalPayout = bounty.reward + bounty.unusedPlays + interest + mintingBonus + wagerBonus;
-  const eggGrow = prepared.relics.some((r) => r.id === 'gilded-egg') ? 2 : 0;
+  const eggGrow = prepared.relics.some((r) => r.id === 'gilded-egg') ? 3 : 0;
   const cleared = { ...prepared, shopRelics: [] };
   const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
   const nextCharter = !chartersOpen
@@ -825,12 +928,14 @@ export function openShop(
       : pickActCharter(prepared.charters ?? [], random);
   const bossCache = beaten.isBoss;
   const eliteWager = Boolean(prepared.wageredFight && beaten.tier === 'elite');
+  const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
   const next: RunState = save({
     ...cleared,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: eggGrow ? { ...prepared.runStats, eggBonus: (prepared.runStats.eggBonus ?? 0) + eggGrow } : prepared.runStats,
-    shopRelics: stockCurios(cleared, unlocked, random, shopAct),
+    shopRelics: nextShopRelics,
+    shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, shopAct, random),
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, {
       guaranteedSpecimen: Boolean(prepared.wageredFight || bossCache),
@@ -839,6 +944,7 @@ export function openShop(
     }),
     shopCharter: nextCharter,
     charterAct: shopAct,
+    shopPreparation: bossCache && chartersOpen ? pickPreparation(random) : null,
     shopSample: drawShopSample(prepared.template, random),
     wagerNext: false,
     wageredFight: false,
@@ -865,11 +971,13 @@ export function continueEndless(
 export function buyCurio(run: RunState, id: string): Move {
   const relic = run.shopRelics.find((r) => r?.id === id);
   if (run.phase !== 'shop' || !relic || run.gold < relic.cost || run.relics.length >= rulesOf(run).maxCurios) return refused(run);
-  const next = {
+  const isBound = Boolean(run.shopBoundCurios?.includes(id));
+  const next: RunState = {
     ...run,
     gold: run.gold - relic.cost,
     relics: [...run.relics, relic],
     shopRelics: run.shopRelics.map((r) => (r === relic ? null : r)),
+    ...(isBound ? { boundCurios: [...(run.boundCurios ?? []), id] } : {}),
   };
   return { run: next, events: [holdings(next)] };
 }
@@ -879,7 +987,7 @@ export const sellValue = (relic: Relic, run?: Pick<RunState, 'runStats'>) =>
 
 export function sellCurio(run: RunState, id: string): Move {
   const relic = run.relics.find((r) => r.id === id);
-  if (!relic || run.phase !== 'shop') return refused(run);
+  if (!relic || run.phase !== 'shop' || run.boundCurios?.includes(id)) return refused(run);
   const next = {
     ...run,
     relics: run.relics.filter((r) => r !== relic),
@@ -913,6 +1021,76 @@ export function moveCurio(run: RunState, id: string, to: number): Move {
   relics.splice(Math.max(0, Math.min(relics.length, to)), 0, relic);
   if (relics.every((r, i) => r === run.relics[i])) return refused(run);
   return { run: { ...run, relics }, events: [] };
+}
+
+/** Reorders a card within the player's hand so card sequencing is under the player's control. */
+export function moveCard(run: RunState, id: string, to: number): Move {
+  const card = run.hand.find((c) => c.id === id);
+  if (!card || run.phase !== 'playing') return refused(run);
+  const hand = run.hand.filter((c) => c !== card);
+  hand.splice(Math.max(0, Math.min(hand.length, to)), 0, card);
+  if (hand.every((c, i) => c === run.hand[i])) return refused(run);
+  return { run: { ...run, hand }, events: [] };
+}
+
+/** Applies the Boss Trophy Cache's Forbidden Preparation. Free, with a steep structural cost. */
+export function usePreparation(run: RunState, id: PreparationId, explicitRandom?: () => number): Move {
+  const { random, save } = resolveRng(run, explicitRandom);
+  const def = PREPARATIONS[id];
+  if (run.phase !== 'shop' || !def || run.shopPreparation !== id || run.gold < def.cost) return refused(run);
+  const sample = run.shopSample ?? [];
+  let template = [...run.template];
+  let nextSample = [...sample];
+  let gold = run.gold - def.cost;
+  let extraCurioSlots = run.extraCurioSlots ?? 0;
+  let handSizeMod = run.handSizeMod ?? 0;
+  let discardPenalty = run.discardPenalty ?? 0;
+  let cardsLost = run.runStats.cardsLost ?? 0;
+
+  if (id === 'philosophers-salt') {
+    const el = ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
+    const targetUids = new Set(
+      sample.filter((c) => c.treatment !== 'fossil' && c.treatment !== 'chimera').map((c) => c.uid)
+    );
+    template = template.map((c) => (targetUids.has(c.uid) ? { ...c, element: el, infused: true } : c));
+    nextSample = sample.map((c) => (targetUids.has(c.uid) ? { ...c, element: el, infused: true } : c));
+    discardPenalty += 1;
+  } else if (id === 'aether-vellum') {
+    extraCurioSlots += 1;
+    handSizeMod -= 1;
+  } else if (id === 'crucible') {
+    const victims = shuffle(sample, random).slice(0, Math.min(3, Math.max(0, template.length - 1)));
+    const victimUids = new Set(victims.map((c) => c.uid));
+    template = template.filter((c) => !victimUids.has(c.uid));
+    cardsLost += victimUids.size;
+    gold += 12;
+    const kept = sample.filter((c) => !victimUids.has(c.uid));
+    const keptSet = new Set(kept.map((c) => c.uid));
+    const extras = shuffle(template.filter((c) => !keptSet.has(c.uid)), random).slice(0, Math.max(0, 5 - kept.length));
+    nextSample = [...kept, ...extras];
+  } else if (id === 'transmutation') {
+    const eligible = sample.filter((c) => c.treatment !== 'fossil');
+    if (eligible.length > 0) {
+      const targetRank = eligible[Math.floor(random() * eligible.length)].rank;
+      const targetUids = new Set(eligible.map((c) => c.uid));
+      template = template.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
+      nextSample = sample.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
+    }
+    gold = 0;
+  }
+
+  const next: RunState = save({
+    ...run,
+    gold,
+    template,
+    shopSample: nextSample,
+    shopPreparation: null,
+    extraCurioSlots,
+    handSizeMod,
+    discardPenalty,
+    runStats: { ...run.runStats, cardsLost },
+  });
+  return { run: next, events: [holdings(next)] };
 }
 
 export function studyTome(run: RunState, offerId: string): Move {
@@ -1031,11 +1209,13 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
   if (run.gold < cost || run.phase !== 'shop') return refused(run);
   const nextEnemy = run.encounters[run.encounterIndex + 1];
   const shopAct = nextEnemy?.act ?? enemyOf(run).act;
+  const nextShopRelics = stockCurios(run, unlocked, random, shopAct);
   return {
     run: save({
       ...run,
       gold: run.gold - cost,
-      shopRelics: stockCurios(run, unlocked, random, shopAct),
+      shopRelics: nextShopRelics,
+      shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, shopAct, random),
       shrineOffers: stockTomes(run, unlocked, rulesOf(run), random),
       ...stockShelf(unlocked, rulesOf(run), random),
       shopSample: drawShopSample(run.template, random),

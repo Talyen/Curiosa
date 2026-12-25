@@ -138,6 +138,7 @@ const NEEDS = {
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
   'wager-coin': (_deck, run) => (run.runStats.wagersWon ?? 0) >= 1,
   'silver-thimble': (deck) => deck.some((c) => c.treatment === 'talisman'),
+  'siphon-vial': (deck) => deck.filter((c) => c.treatment && c.treatment !== 'fossil').length >= 3,
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,
 };
@@ -167,7 +168,8 @@ function buyCuriosCarefully(run) {
     let best = null;
     for (const offer of run.shopRelics) {
       if (!offer) continue;
-      for (const out of full ? run.relics : [null]) {
+      const sellable = run.relics.filter((r) => !(run.boundCurios ?? []).includes(r.id));
+      for (const out of full ? sellable : [null]) {
         if (run.gold + (out ? sellValue(out) : 0) < offer.cost) continue;
         const gain = worth(run, [...run.relics.filter((r) => r !== out), offer], hands) - now;
         if (gain > (full ? 0.6 : 0.2) && gain > (best?.gain ?? 0)) best = { offer, out, gain };

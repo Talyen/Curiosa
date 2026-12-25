@@ -30,10 +30,10 @@ test('treatments score card by card', () => {
   assert.equal(etched.totalPower, 15 + 25);
   const runed = score([card(5, 'fire', { treatment: 'runed' }), card(5, 'nature')]);
   assert.equal(runed.totalMult, 6);
-  // Crystals score last, so either order is (2 + 4) × 2.
+  // Cards score left to right in hand order: Runed before Crystal is (2 + 4) × 2 = 12, Crystal before Runed is 2 × 2 + 4 = 8.
   const before = score([card(5, 'fire', { treatment: 'runed' }), card(5, 'nature', { treatment: 'crystal' })]);
   const after = score([card(5, 'fire', { treatment: 'crystal' }), card(5, 'nature', { treatment: 'runed' })]);
-  assert.deepEqual([before.totalMult, after.totalMult], [12, 12]);
+  assert.deepEqual([before.totalMult, after.totalMult], [12, 8]);
   assert.deepEqual(before.cardSteps.map((s) => s.crystal), [undefined, 'crack']);
   const gilded = score([card(5, 'fire', { treatment: 'gilded' }), card(5, 'nature', { treatment: 'gilded' }), card(2, 'frost', { treatment: 'gilded' })]);
   assert.equal(gilded.goldEarned, 2, 'only scoring cards pay');
@@ -137,7 +137,7 @@ test('a Chimera completes flushes, strikes weaknesses and is never resisted', ()
   assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 9);
   const lens = { relics: [curio('prismatic-lens')] };
   assert.equal(score([chimera], lens).totalMult, 1, 'it stands in for one element, not four');
-  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 6);
+  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 5.25);
 });
 
 test('a Talisman multiplies from the hand, not from play', () => {

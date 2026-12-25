@@ -1,7 +1,7 @@
 import { MAX_RELICS } from './data.ts';
 import { SATCHEL_SIZE } from './reagents.ts';
 import { hasTrait } from './traits.ts';
-import type { ChallengeId, CharterId, DeckId, Enemy } from './types.ts';
+import type { ChallengeId, CharterId, DeckId, Enemy, Relic } from './types.ts';
 
 export interface OmenDef {
   level: number;
@@ -16,6 +16,7 @@ export const OMENS: OmenDef[] = [
   { level: 3, name: 'Tarnished Coin', rule: 'Curios cost $1 more.' },
   { level: 4, name: 'Blood Moon', rule: 'From act II, elites and bosses have 25% more health.' },
   { level: 5, name: 'Bitter Tide', rule: 'From act II, a resisted card subtracts twice as much from the elemental multiplier.' },
+  { level: 6, name: 'Iron Binding', rule: 'From act II, some Curios in the shop are Bound and cannot be sold.' },
 ];
 
 export const MAX_OMEN = OMENS.length;
@@ -23,7 +24,7 @@ export const MAX_OMEN = OMENS.length;
 /** Whether an Omen that spares act I applies in this act (0-indexed). */
 export const omenFalls = (level: number, omen: number, act: number) => omen >= level && act >= 1;
 
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 
 export interface FightRules {
   plays: number;
@@ -33,21 +34,43 @@ export interface FightRules {
   bitterResistance: boolean;
 }
 
+export interface FightRuleModifiers {
+  relics?: Relic[];
+  handSizeMod?: number;
+  discardPenalty?: number;
+}
+
 export function fightRules(
   enemy: Enemy,
   deck: DeckId,
   omen: number,
   charters: CharterId[] = [],
-  challenge?: ChallengeId
+  challenge?: ChallengeId,
+  mods: FightRuleModifiers = {}
 ): FightRules {
-  const plays = 4 - (deck === 'iron' || challenge === 'minimalist' ? 1 : 0) - (hasTrait(enemy, 'fleeting') ? 1 : 0);
-  const discards =
+  const hasKey = Boolean(mods.relics?.some((r) => r.id === 'clockwork-key'));
+  const hasPlummet = Boolean(mods.relics?.some((r) => r.id === 'lead-plummet'));
+  const plays =
+    4 -
+    (deck === 'iron' || challenge === 'minimalist' ? 1 : 0) -
+    (hasTrait(enemy, 'fleeting') ? 1 : 0) +
+    (hasKey ? 2 : 0);
+  const rawDiscards =
     (enemy.isBoss ? 2 : 3) -
     (enemy.isBoss && omenFalls(1, omen, enemy.act) ? 1 : 0) -
     (hasTrait(enemy, 'relentless') ? 1 : 0) +
-    (charters.includes('extra-discard') ? 1 : 0);
-  const handSize = 8 - (hasTrait(enemy, 'crowding') ? 1 : 0) + (charters.includes('extra-hand') ? 1 : 0);
-  return { plays: Math.max(1, plays), discards: Math.max(0, discards), handSize, bitterResistance: omenFalls(5, omen, enemy.act) };
+    (charters.includes('extra-discard') ? 1 : 0) -
+    (mods.discardPenalty ?? 0);
+  const discards = hasKey ? 0 : Math.max(0, rawDiscards);
+  const handSize = Math.max(
+    3,
+    8 -
+      (hasTrait(enemy, 'crowding') ? 1 : 0) +
+      (charters.includes('extra-hand') ? 1 : 0) -
+      (hasPlummet ? 2 : 0) +
+      (mods.handSizeMod ?? 0)
+  );
+  return { plays: Math.max(1, plays), discards, handSize, bitterResistance: omenFalls(5, omen, enemy.act) };
 }
 
 export interface RunRules {
@@ -72,11 +95,12 @@ export function runRules(
   deck: DeckId,
   omen: number,
   charters: CharterId[] = [],
-  challenge?: ChallengeId
+  challenge?: ChallengeId,
+  extraCurioSlots = 0
 ): RunRules {
   return {
     startingGold: challenge === 'gilded-cage' ? 20 : deck === 'reliquary' ? 0 : 4,
-    maxCurios: challenge === 'glass-menagerie' ? 3 : MAX_RELICS - (deck === 'reliquary' ? 1 : 0),
+    maxCurios: (challenge === 'glass-menagerie' ? 3 : MAX_RELICS - (deck === 'reliquary' ? 1 : 0)) + extraCurioSlots,
     curioOffers: (deck === 'reliquary' ? 2 : 3) + (charters.includes('extra-curio-offer') ? 1 : 0),
     priceBump: (deck === 'marginalia' || deck === 'porcelain' ? 1 : 0) + (omen >= 3 ? 1 : 0),
     tomeCost: Math.max(1, 4 - (deck === 'marginalia' ? 2 : 0) + (deck === 'porcelain' ? 1 : 0) - (charters.includes('deep-tomes') ? 1 : 0)),

@@ -25,7 +25,8 @@ export type ReagentId =
   | 'warding-thread'
   | 'brass-pin'
   | 'copper-pin'
-  | 'iron-pin';
+  | 'iron-pin'
+  | 'silver-pin';
 
 export type ReagentEffect =
   | { kind: 'infuse'; element: ElementType }
@@ -136,6 +137,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'brass-pin': pin('brass-pin', 'brass', 5, '#dcae4a'),
   'copper-pin': pin('copper-pin', 'copper', 3, '#d0764a'),
   'iron-pin': pin('iron-pin', 'iron', 4, '#7d8790'),
+  'silver-pin': pin('silver-pin', 'silver', 5, '#a8b9d0'),
 };
 
 export const REAGENT_LIST = Object.values(REAGENTS);

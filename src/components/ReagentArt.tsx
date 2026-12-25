@@ -58,9 +58,12 @@ export function ReagentArt({ id }: { id: ReagentId }) {
           <path className="r-shaft" d="M24 24v28" />
           {id === 'iron-pin'
             ? <path className="r-fill" d="M15 6h18l7 12-7 12H15L8 18z" />
-            : <circle className="r-fill" cx="24" cy="18" r="14" />}
+            : id === 'silver-pin'
+              ? <path className="r-fill" d="M24 4l13 14-13 14-13-14z" />
+              : <circle className="r-fill" cx="24" cy="18" r="14" />}
           {id === 'brass-pin' && <circle className="r-facet" cx="24" cy="18" r="7.5" />}
           {id === 'copper-pin' && <path className="r-facet" d="M17 18h14" />}
+          {id === 'silver-pin' && <path className="r-facet" d="M24 11v14M18 18h12" />}
           <path className="r-shine" d="M17 13c2-3 4-4 7-4" />
         </>
       )}

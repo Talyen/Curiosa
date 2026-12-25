@@ -1,5 +1,6 @@
 import {
   Amphora,
+  Anvil,
   Award,
   Bell,
   Bone,
@@ -7,10 +8,14 @@ import {
   Copy,
   Egg,
   Feather,
+  Heart,
+  KeyRound,
+  PenTool,
   Pin,
   Repeat,
   Scale,
   Scissors,
+  Soup,
   Stamp,
   BookOpen,
   Search,
@@ -108,6 +113,16 @@ export function RelicIcon({ name, size = 18 }: { name: string; size?: number }) 
       return <Scissors size={size} />;
     case 'bookmark':
       return <Bookmark size={size} />;
+    case 'key':
+      return <KeyRound size={size} />;
+    case 'anvil':
+      return <Anvil size={size} />;
+    case 'pen':
+      return <PenTool size={size} />;
+    case 'cup':
+      return <Soup size={size} />;
+    case 'heart':
+      return <Heart size={size} />;
     default:
       return <Sparkles size={size} />;
   }

@@ -55,6 +55,7 @@ export interface CastingState {
 interface PokerTableProps {
   hand: ArcanaCard[];
   relics: Relic[];
+  boundCurios?: string[];
   selectedIds: string[];
   discardingIds: string[];
   turnsLeft: number;
@@ -71,6 +72,7 @@ interface PokerTableProps {
   speedScale: number;
   onClear: () => void;
   onToggleCard: (id: string) => void;
+  onMoveCard?: (id: string, to: number) => void;
   onMoveCurio: (id: string, to: number) => void;
   onPlayHand: (origins: Record<string, CardOriginRect>) => void;
   onDiscard: () => void;
@@ -110,6 +112,7 @@ function ActionCount({ remaining, isFinal = false }: { remaining: number; isFina
 export function PokerTable({
   hand,
   relics,
+  boundCurios = [],
   selectedIds,
   discardingIds,
   turnsLeft,
@@ -125,6 +128,7 @@ export function PokerTable({
   speedScale,
   onClear,
   onToggleCard: toggleCard,
+  onMoveCard,
   onMoveCurio,
   onPlayHand,
   onDiscard,
@@ -492,7 +496,7 @@ export function PokerTable({
 
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} flare={relicFlare} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 
@@ -581,6 +585,21 @@ export function PokerTable({
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
             <div className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
+              onKeyDown={(event) => {
+                if (!event.shiftKey || isAnimating || !onMoveCard) return;
+                const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+                if (!step) return;
+                const cardId = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
+                if (!cardId) return;
+                const idx = hand.findIndex((c) => c.id === cardId);
+                const to = idx + step;
+                if (idx < 0 || to < 0 || to >= hand.length) return;
+                event.preventDefault();
+                sfx.slip();
+                haptic.tap();
+                onMoveCard(cardId, to);
+                requestAnimationFrame(() => handNodeMap.current.get(cardId)?.focus());
+              }}
               onPointerDown={event => {
                 if (isAnimating || !event.isPrimary || event.button !== 0) return;
                 const start = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
@@ -596,6 +615,27 @@ export function PokerTable({
                 if (!drag || isAnimating || drag.pointer !== event.pointerId) return;
                 if (!event.buttons) {
                   sweep.current = null;
+                  return;
+                }
+                // Dragging an already-selected card reorders it in hand so players can sequence Crystal/Metronome effects.
+                if (!drag.selecting && onMoveCard && !reagent) {
+                  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-card]');
+                  const overId = target?.dataset.card;
+                  if (target && overId && overId !== drag.start && event.currentTarget.contains(target)) {
+                    const toIdx = hand.findIndex((c) => c.id === overId);
+                    if (toIdx >= 0) {
+                      if (!drag.visited.size) {
+                        dismissAllTooltips();
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                      }
+                      drag.visited.add(overId);
+                      sfx.slip();
+                      haptic.tap();
+                      onMoveCard(drag.start, toIdx);
+                    }
+                  }
+                  drag.x = event.clientX;
+                  drag.y = event.clientY;
                   return;
                 }
                 const applySweepToggle = (id: string) => {

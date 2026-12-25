@@ -29,7 +29,7 @@ What the card is. Reagents can change both.
 
 At most one per card. Applying a new treatment replaces the old one, and the old one visibly peels or flakes away first. The table says what would be replaced before the player applies it.
 
-Crystals always score after the other cards, so sorting the hand never changes the damage.
+Cards score left to right in the order they lie in your hand, so dragging a selected card (or pressing Shift+Arrow) lets you sequence Runed, Crystal, Brass Metronome, and Carving Knife effects.
 
 | Treatment | Rule | Theme | At rest | When it acts |
 | --- | --- | --- | --- | --- |
@@ -55,6 +55,7 @@ A specimen is pinned to its board. At most one pin per card, shown as a pin head
 | **Echo Pin** | Scores twice. A fresh Crystal cracks, then shatters. | Rings twice over, it counts twice. | The card pops, settles, then pops again while the pin glints |
 | **Toll Pin** | +$2 when you discard it. | A copper coin paid as a toll when you cast the card away. | A coin flips from the pin as the card leaves |
 | **Anchor Pin** | Always in your opening hand. | Anchored at the front of the cabinet. | Dealt first, sliding in ahead of the rest |
+| **Scribe’s Pin** | If held in hand on your winning play, levels up that hand by 1. | A silver bookmark recording the winning hand. | Kept in hand as the final blow lands |
 
 ## Getting changes: reagents
 
@@ -78,7 +79,7 @@ Using reagents only during fights is deliberate: it puts the choice in front of 
 | **Petrifying Draught** | Fossil | 1 | $4 |
 | **Chimera Blood** | Chimera | 1 | $6 |
 | **Warding Thread** | Talisman | 1 | $4 |
-| **Echo Pin**, **Toll Pin**, **Anchor Pin** | Mount the pin | 1 | $5, $3, $4 |
+| **Echo Pin**, **Toll Pin**, **Anchor Pin**, **Scribe’s Pin** | Mount the pin | 1 | $5, $3, $4, $5 |
 
 The Alembic goes by the order cards are chosen, because the hand sorts itself and left and right aren’t the player’s to set. The table names the result before it is applied: “4 of Nature becomes Runed Queen of Fire.”
 

@@ -57,9 +57,10 @@ export function CardPin({ card }: { card: CardSpec }) {
   return (
     <span className={`card-pin is-${card.pin}`} aria-hidden="true">
       <svg viewBox="0 0 24 24">
-        {card.pin === 'iron' ? <path className="pin-head" d="M6 3h12l4 9-4 9H6l-4-9z" /> : <circle className="pin-head" cx="12" cy="12" r="10" />}
+        {card.pin === 'iron' ? <path className="pin-head" d="M6 3h12l4 9-4 9H6l-4-9z" /> : card.pin === 'silver' ? <path className="pin-head" d="M12 2l9 10-9 10-9-10z" /> : <circle className="pin-head" cx="12" cy="12" r="10" />}
         {card.pin === 'brass' && <circle className="pin-mark" cx="12" cy="12" r="5.2" />}
         {card.pin === 'copper' && <path className="pin-mark" d="M7 12h10" />}
+        {card.pin === 'silver' && <path className="pin-mark" d="M12 7v10M8.5 12h7" />}
         <path className="pin-shine" d="M7 8.5c1.2-1.8 2.8-2.7 4.6-2.8" />
       </svg>
     </span>

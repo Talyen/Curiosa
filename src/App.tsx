@@ -27,8 +27,8 @@ import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
   actBossOf, applyFromSatchel, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
-  fightRulesOf, type Move, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
-  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager,
+  fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
+  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, usePreparation,
 } from './game/run';
 import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
@@ -103,6 +103,7 @@ export function App() {
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
+  const [customHandOrder, setCustomHandOrder] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [applying, setApplying] = useState<number | null>(null);
 
@@ -162,6 +163,7 @@ export function App() {
     setLeaving(false);
     setHurried(false);
     setSelectedIds([]);
+    setCustomHandOrder(false);
     setApplying(null);
     setCasting(null);
     setAnimScore(null);
@@ -355,8 +357,8 @@ export function App() {
   };
 
   const hand = useMemo(
-    () => reagentAct?.hand ?? (run ? sortHand(run.hand, sortMode) : []),
-    [reagentAct, run, sortMode]
+    () => reagentAct?.hand ?? (run ? (customHandOrder ? run.hand : sortHand(run.hand, sortMode)) : []),
+    [reagentAct, run, sortMode, customHandOrder]
   );
   const selectedCards = useMemo(() => hand.filter((c) => selectedIds.includes(c.id)), [hand, selectedIds]);
   const preview = useMemo(
@@ -430,10 +432,20 @@ export function App() {
   };
 
   const handleSort = (mode: 'rank' | 'element') => {
-    if (mode === sortMode) return;
+    if (mode === sortMode && !customHandOrder) return;
     sfx.sort();
     haptic.tap();
+    setCustomHandOrder(false);
     setSortMode(mode);
+  };
+
+  const handleMoveCard = (id: string, to: number) => {
+    if (!run || isBusy) return;
+    const base = customHandOrder ? run : { ...run, hand };
+    const move = moveCard(base, id, to);
+    if (move.run === base) return;
+    setCustomHandOrder(true);
+    showRun(commit(move));
   };
 
   const putReagentBack = () => {
@@ -454,7 +466,7 @@ export function App() {
 
   const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
     if (!run || isBusy || applying !== null) return;
-    const play = playCards({ ...run, hand }, selectedIds);
+    const play = playCards({ ...run, hand }, selectedCards.map((c) => c.id));
     if (!play) return;
     clearTimers();
     setRelicFlare(null);
@@ -904,6 +916,7 @@ export function App() {
           <PokerTable
             hand={hand}
             relics={run.relics}
+            boundCurios={run.boundCurios ?? []}
             selectedIds={selectedIds}
             discardingIds={discardingIds}
             // A play or a discard is spent the moment it is committed, not once its cards have cleared.
@@ -939,6 +952,7 @@ export function App() {
             speedScale={speedScale}
             onClear={handleClear}
             onToggleCard={handleToggleCard}
+            onMoveCard={handleMoveCard}
             onMoveCurio={handleMoveCurio}
             onPlayHand={handlePlayHand}
             onDiscard={handleDiscard}
@@ -969,6 +983,9 @@ export function App() {
             apothecary={run.apothecary}
             specimen={run.specimen}
             shopCharter={run.shopCharter ?? null}
+            shopPreparation={run.shopPreparation ?? null}
+            boundCurios={run.boundCurios ?? []}
+            shopBoundCurios={run.shopBoundCurios ?? []}
             shopSample={run.shopSample ?? []}
             satchel={run.satchel}
             rerollCost={run.rerollCost}
@@ -981,6 +998,7 @@ export function App() {
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
             nextTier={run.encounters[run.encounterIndex + 1]?.tier ?? 'normal'}
+            nextResistance={run.encounters[run.encounterIndex + 1]?.resistance}
             actBoss={actBossOf(run)}
             wagerNext={Boolean(run.wagerNext)}
             challenge={run.challenge}
@@ -990,6 +1008,7 @@ export function App() {
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
             onBuyCharter={(id) => shopMove(buyCharter(run, id), 'pay')}
+            onUsePreparation={(id) => shopMove(usePreparation(run, id), 'pay')}
             onUseShopReagent={(id, uids) => shopMove(applyShopReagent(run, id, uids), 'pay')}
             onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}

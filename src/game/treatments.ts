@@ -47,6 +47,7 @@ export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice.' },
   copper: { id: 'copper', name: 'Toll Pin', rule: `Earns $${COPPER_GOLD} when you discard it.` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always in your opening hand.' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: 'If held in hand on your winning play, levels up that hand by 1.' },
 };
 
 /** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */

@@ -162,6 +162,7 @@
 .card-pin.is-brass { --pin: #e2b54d; --pin-edge: #6d4b0c }
 .card-pin.is-copper { --pin: #d27c50; --pin-edge: #66301a }
 .card-pin.is-iron { --pin: #8c969f; --pin-edge: #30383f }
+.card-pin.is-silver { --pin: #b4c6de; --pin-edge: #384a63 }
 .pin-head { fill: var(--pin); stroke: var(--pin-edge); stroke-width: 2 }
 .pin-mark { fill: none; stroke: var(--pin-edge); stroke-width: 2.2 }
 .pin-shine { fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 2; stroke-linecap: round }

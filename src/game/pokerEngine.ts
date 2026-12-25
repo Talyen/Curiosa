@@ -307,6 +307,9 @@ export function evaluatePokerScore(params: {
   crystalsTriggered?: number;
   reagentsUsed?: number;
   wagersWon?: number;
+  treatmentsAbsorbed?: number;
+  playsMade?: number;
+  discardsMade?: number;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -325,12 +328,10 @@ export function evaluatePokerScore(params: {
   const { power: basePower, mult: rawBaseMult } = handAtLevel(kind, level, multScale);
   const baseMult = Math.max(1, rawBaseMult - (hasTrait(enemy, 'austere') ? 1 : 0));
 
-  // Cards score left to right, Crystals last, so sorting the hand never changes the damage.
+  // Cards score left to right in the player's hand order, so dragging cards controls sequencing.
   let cardMult = baseMult;
   const scoring = new Set(scoringCards.map((c) => c.id));
-  const inOrder = selectedCards
-    .filter((c) => scoring.has(c.id))
-    .sort((a, b) => Number(a.treatment === 'crystal') - Number(b.treatment === 'crystal'));
+  const inOrder = selectedCards.filter((c) => scoring.has(c.id));
   const hasMetronome = owns('metronome');
   const hasCourtBell = owns('court-mirror');
   const hasThimble = owns('silver-thimble');
@@ -382,7 +383,11 @@ export function evaluatePokerScore(params: {
     [...scoringElements, ...Array(chimeras).fill(enemy.weakness)],
     enemy,
     params.bitterResistance,
-    { strongWeakness: owns('resonant-tuning-fork'), ignoreResistance: owns('null-prism') }
+    {
+      strongWeakness: owns('resonant-tuning-fork'),
+      ignoreResistance: owns('null-prism'),
+      volatile: hasTrait(enemy, 'volatile'),
+    }
   );
 
   const ctx: ScoringContext = {
@@ -406,6 +411,7 @@ export function evaluatePokerScore(params: {
     scoringPins: scoringCards.filter((c) => c.pin).length,
     scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
     heldTalismans: heldSteps.length,
+    heldFaces: (params.heldCards ?? []).filter((c) => c.treatment !== 'fossil' && c.rank >= 11).length,
     previousHand: params.previousHand,
     fightHands: params.fightHands ?? [],
     keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),
@@ -416,6 +422,9 @@ export function evaluatePokerScore(params: {
     crystalsTriggered: params.crystalsTriggered ?? 0,
     reagentsUsed: params.reagentsUsed ?? 0,
     wagersWon: params.wagersWon ?? 0,
+    treatmentsAbsorbed: params.treatmentsAbsorbed ?? 0,
+    playsMade: params.playsMade ?? 0,
+    discardsMade: params.discardsMade ?? 0,
   };
 
   let totalPower = basePower + cardPower;
@@ -444,7 +453,15 @@ export function evaluatePokerScore(params: {
 
   const ficklePenalty = hasTrait(enemy, 'fickle') && (params.fightHands ?? []).includes(kind) ? 0.5 : 1;
   const exactingPenalty = hasTrait(enemy, 'exacting') && selectedCards.length < 5 ? 0.5 : 1;
-  const finalDamage = Math.max(1, Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty));
+  const crescendoMult = hasTrait(enemy, 'crescendo')
+    ? turnsLeft === (params.playsTotal ?? 4)
+      ? 0.5
+      : 1.25
+    : 1;
+  const finalDamage = Math.max(
+    1,
+    Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty * crescendoMult)
+  );
 
   return {
     patternKey: kind,

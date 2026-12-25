@@ -136,8 +136,8 @@ test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral tra
   assert.equal(thimble.totalMult, 2.25);
 
   // Scaling xMult Curios.
-  assert.equal(evaluatePokerScore({ ...base, relics: [pick('prism-shard')], selectedCards: [card(5, 'fire')], crystalsTriggered: 4 }).totalMult, 2);
-  assert.equal(evaluatePokerScore({ ...base, relics: [pick('alchemists-mortar')], selectedCards: [card(5, 'fire')], reagentsUsed: 5 }).totalMult, 2);
+  assert.equal(evaluatePokerScore({ ...base, relics: [pick('prism-shard')], selectedCards: [card(5, 'fire')], crystalsTriggered: 4 }).totalMult, 2.4);
+  assert.equal(evaluatePokerScore({ ...base, relics: [pick('alchemists-mortar')], selectedCards: [card(5, 'fire')], reagentsUsed: 5 }).totalMult, 2.5);
   assert.equal(evaluatePokerScore({ ...base, relics: [pick('wager-coin')], selectedCards: [card(5, 'fire')], wagersWon: 2 }).totalMult, 1.8);
 
   // Resonant Fork & Null Prism bend elemental multiplier.

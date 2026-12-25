@@ -98,6 +98,12 @@ export type ProgressEvent =
       scoringFaces?: number;
       /** Scoring cards striking the enemy's weakness. */
       weakHits?: number;
+      /** Scoring cards with a treatment. */
+      treatedScored?: number;
+      /** Face cards held in hand during this play. */
+      heldFaces?: number;
+      /** Plays made so far this run. */
+      playsMade?: number;
     }
   | { type: 'discard'; count: number; discardedThisFight?: number; /** Every card shared one element. */ oneElement?: boolean }
   | { type: 'curio-sold' }
@@ -111,6 +117,8 @@ export type ProgressEvent =
       enemyTraits?: TraitId[];
       /** Whether this fight had Raised Stakes active. */
       wagered?: boolean;
+      /** Gold held when the winning play landed (before payout). */
+      goldOnWin?: number;
       /** 1-indexed act of the defeated enemy, so Endless progress updates bestAct immediately. */
       act?: number;
       /** Cards in the play that finished the fight. */
@@ -150,6 +158,8 @@ export type ProgressEvent =
       reagentsUsed?: number;
       /** Satchel is at full capacity. */
       satchelFull?: boolean;
+      /** Highest hand level reached this run. */
+      maxHandLevel?: number;
     }
   | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
   | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
@@ -403,6 +413,36 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Fill every slot in your satchel.',
     test: (e) => e.type === 'holdings' && Boolean(e.satchelFull),
   },
+  {
+    id: 'siphon-vial',
+    condition: 'Score 3 treated cards in a single hand.',
+    test: (e) => e.type === 'play' && (e.treatedScored ?? 0) >= 3,
+  },
+  {
+    id: 'clockwork-key',
+    condition: 'Defeat a boss without discarding.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.discarded === 0,
+  },
+  {
+    id: 'lead-plummet',
+    condition: 'Win a fight against an enemy with the Crowding trait.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('crowding')),
+  },
+  {
+    id: 'tally-stick',
+    condition: 'Play 12 hands in one run.',
+    test: (e) => e.type === 'play' && (e.playsMade ?? 0) >= 12,
+  },
+  {
+    id: 'beggars-bowl',
+    condition: 'Win a fight with $4 or less.',
+    test: (e) => e.type === 'fight-won' && (e.goldOnWin ?? Infinity) <= 4,
+  },
+  {
+    id: 'mourning-locket',
+    condition: 'Play a hand with 3 Face cards still in your hand.',
+    test: (e) => e.type === 'play' && (e.heldFaces ?? 0) >= 3,
+  },
 ];
 
 /** Each teaches the situation its reagent is for. */
@@ -441,6 +481,11 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
     id: 'iron-pin',
     condition: 'Defeat an elite without discarding.',
     test: (e) => e.type === 'fight-won' && e.tier === 'elite' && e.discarded === 0,
+  },
+  {
+    id: 'silver-pin',
+    condition: 'Raise any hand to level 3 in one run.',
+    test: (e) => e.type === 'holdings' && (e.maxHandLevel ?? 1) >= 3,
   },
 ];
 

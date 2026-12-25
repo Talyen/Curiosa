@@ -15,7 +15,7 @@ export type CardRank = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 export type Treatment = 'gilded' | 'etched' | 'runed' | 'crystal' | 'fossil' | 'chimera' | 'talisman';
 
 /** How a card is mounted. A card has at most one. */
-export type Pin = 'brass' | 'copper' | 'iron';
+export type Pin = 'brass' | 'copper' | 'iron' | 'silver';
 
 /** A card of the run's deck. It keeps its uid, and any changes, until the run ends. */
 export interface CardSpec {
@@ -64,7 +64,9 @@ export type TraitId =
   | 'austere'
   | 'shifting'
   | 'fickle'
-  | 'exacting';
+  | 'exacting'
+  | 'volatile'
+  | 'crescendo';
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron' | 'porcelain';
 
@@ -77,6 +79,12 @@ export type CharterId =
   | 'extra-discard'
   | 'pinned-specimens'
   | 'deep-tomes';
+
+export type PreparationId =
+  | 'philosophers-salt'
+  | 'aether-vellum'
+  | 'crucible'
+  | 'transmutation';
 
 export type ChallengeId =
   | 'glass-menagerie'
@@ -131,6 +139,8 @@ export interface ScoringContext {
   scoringFossils: number;
   /** Talisman cards held in hand. */
   heldTalismans: number;
+  /** Face cards (J, Q, K, A, non-Fossil) held in hand. */
+  heldFaces?: number;
   /** The hand kind played on the previous play of this fight, if any. */
   previousHand?: HandKind;
   /** Every kind of hand already played this fight. */
@@ -151,6 +161,12 @@ export interface ScoringContext {
   reagentsUsed?: number;
   /** Raised Stakes fights won so far this run. */
   wagersWon?: number;
+  /** Treatments absorbed by Siphon Vial this run. */
+  treatmentsAbsorbed?: number;
+  /** Plays made so far this run (for Tally Stick). */
+  playsMade?: number;
+  /** Discards made so far this run (for Tally Stick). */
+  discardsMade?: number;
 }
 
 export interface RelicEffectResult {

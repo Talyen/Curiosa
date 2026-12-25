@@ -90,6 +90,21 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tiers: ['elite', 'boss'],
     rule: () => 'Plays with fewer than 5 cards deal half damage.',
   },
+  volatile: {
+    id: 'volatile',
+    name: 'Volatile',
+    tiers: ['elite', 'boss'],
+    rule: (e) =>
+      e
+        ? `${ELEMENTS[e.weakness].name} adds +0.5× to the multiplier, and ${ELEMENTS[e.resistance].name} subtracts 0.5×.`
+        : 'Weakness adds +0.5× and resistance subtracts 0.5×.',
+  },
+  crescendo: {
+    id: 'crescendo',
+    name: 'Crescendo',
+    tiers: ['elite', 'boss'],
+    rule: () => 'Your first Play deals half damage; later Plays deal ×1.25 damage.',
+  },
 };
 
 export const TRAIT_LIST = Object.values(TRAITS);

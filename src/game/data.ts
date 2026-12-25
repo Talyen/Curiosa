@@ -113,10 +113,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    description: '{b:+18 Dmg} & {r:×1.75 Mult} whenever an Ace scores.',
+    description: '{b:+18 Dmg} & {r:×1.5 Mult} whenever an Ace scores.',
     evaluate: (ctx) => {
       if (!ctx.scoringRanks.includes(14)) return { triggered: false };
-      return { triggered: true, addPower: 18, xMult: 1.75, badge: '×1.75' };
+      return { triggered: true, addPower: 18, xMult: 1.5, badge: '×1.5' };
     },
   },
   {
@@ -190,11 +190,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#e879f9',
-    description: '{r:×2 Mult} with 3 elements, or {r:×3 Mult} with all 4 elements.',
+    description: '{r:×1.75 Mult} with 3 elements, or {r:×2.5 Mult} with all 4 elements.',
     evaluate: (ctx) => {
       const unique = distinctElements(ctx.scoringElements, ctx.chimeras);
       if (unique < 3) return { triggered: false };
-      const x = unique >= 4 ? 3 : 2;
+      const x = unique >= 4 ? 2.5 : 1.75;
       return { triggered: true, xMult: x, badge: `×${x}` };
     },
   },
@@ -259,10 +259,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{r:×2 Mult} when 2+ scoring cards strike an enemy Weakness.',
+    description: '{r:×1.75 Mult} when 2+ scoring cards strike an enemy Weakness.',
     evaluate: (ctx) => {
       if (countElement(ctx, ctx.enemy.weakness) < 2) return { triggered: false };
-      return { triggered: true, xMult: 2, badge: '×2' };
+      return { triggered: true, xMult: 1.75, badge: '×1.75' };
     },
   },
   {
@@ -492,11 +492,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
-    description: 'Adds {r:×0.25 Mult} for each Tome studied this run.',
+    description: 'Adds {r:×0.35 Mult} for each Tome studied this run.',
     evaluate: (ctx) => {
       const tomes = ctx.tomesStudied ?? 0;
       if (tomes <= 0) return { triggered: false };
-      const x = Math.round((1 + tomes * 0.25) * 100) / 100;
+      const x = Math.round((1 + tomes * 0.35) * 100) / 100;
       return { triggered: true, xMult: x, badge: `×${x}` };
     },
   },
@@ -587,7 +587,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'egg',
     accent: '#eab308',
-    description: 'Gains +$2 sell value after every fight you win.',
+    description: 'Gains +$3 sell value after every fight you win.',
     evaluate: () => ({ triggered: false }),
   },
   // Retrigger and per-card engines (evaluated in pokerEngine.ts so cards visually retrigger).
@@ -629,11 +629,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
-    description: 'Adds {r:×0.25 Mult} for each Crystal cracked or shattered this run.',
+    description: 'Adds {r:×0.35 Mult} for each Crystal cracked or shattered this run.',
     evaluate: (ctx) => {
       const hits = ctx.crystalsTriggered ?? 0;
       if (hits <= 0) return { triggered: false };
-      const x = Math.round((1 + hits * 0.25) * 100) / 100;
+      const x = Math.round((1 + hits * 0.35) * 100) / 100;
       return { triggered: true, xMult: x, badge: `×${x}` };
     },
   },
@@ -644,11 +644,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#4ade80',
-    description: 'Adds {r:×0.2 Mult} for each Reagent used this run.',
+    description: 'Adds {r:×0.3 Mult} for each Reagent used this run.',
     evaluate: (ctx) => {
       const used = ctx.reagentsUsed ?? 0;
       if (used <= 0) return { triggered: false };
-      const x = Math.round((1 + used * 0.2) * 100) / 100;
+      const x = Math.round((1 + used * 0.3) * 100) / 100;
       return { triggered: true, xMult: x, badge: `×${x}` };
     },
   },
@@ -706,7 +706,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scissors',
     accent: '#cbd5e1',
-    description: 'The first scoring card of each fight permanently gains {b:+4 Dmg}.',
+    description: 'The first scoring card of each Play permanently gains {b:+4 Dmg}.',
     evaluate: () => ({ triggered: false }),
   },
   {
@@ -726,24 +726,99 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'bookmark',
     accent: '#34d399',
-    description: 'Defeating an Elite or Boss puts a random Reagent in your satchel if there is room.',
+    description: 'Defeating an opponent puts a random Reagent in your satchel if there is room.',
     evaluate: () => ({ triggered: false }),
+  },
+  // Trade-off, sacrifice, and held-in-hand Curios
+  {
+    id: 'siphon-vial',
+    name: 'Siphon Vial',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'flask',
+    accent: '#a855f7',
+    description: 'Strips treatments from scoring cards (not Fossils). Adds {r:×0.35 Mult} per treatment absorbed.',
+    evaluate: (ctx) => {
+      const absorbed = ctx.treatmentsAbsorbed ?? 0;
+      if (absorbed <= 0) return { triggered: false };
+      const x = Math.round((1 + absorbed * 0.35) * 100) / 100;
+      return { triggered: true, xMult: x, badge: `×${x}` };
+    },
+  },
+  {
+    id: 'clockwork-key',
+    name: 'Clockwork Key',
+    rarity: 'rare',
+    cost: 7,
+    icon: 'key',
+    accent: '#f59e0b',
+    description: 'Start every fight with +2 Plays, but 0 Discards.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'lead-plummet',
+    name: 'Lead Plummet',
+    rarity: 'uncommon',
+    cost: 6,
+    icon: 'anvil',
+    accent: '#94a3b8',
+    description: '{b:+65 Dmg} on every Play, but Hand size −2.',
+    evaluate: () => ({ triggered: true, addPower: 65, badge: '+65' }),
+  },
+  {
+    id: 'tally-stick',
+    name: 'Tally Stick',
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'pen',
+    accent: '#4ade80',
+    description: '{r:+2 Mult} per Play this run, {r:−1 Mult} per Discard (min 0).',
+    evaluate: (ctx) => {
+      const mult = Math.max(0, ((ctx.playsMade ?? 0) + 1) * 2 - (ctx.discardsMade ?? 0));
+      if (mult <= 0) return { triggered: false };
+      return { triggered: true, addMult: mult, badge: `+${mult}` };
+    },
+  },
+  {
+    id: 'beggars-bowl',
+    name: "Beggar's Bowl",
+    rarity: 'uncommon',
+    cost: 5,
+    icon: 'cup',
+    accent: '#d98c5f',
+    description: 'If you win a fight with $4 or less, gain a random Reagent if there is room.',
+    evaluate: () => ({ triggered: false }),
+  },
+  {
+    id: 'mourning-locket',
+    name: 'Mourning Locket',
+    rarity: 'common',
+    cost: 4,
+    icon: 'heart',
+    accent: '#fb7185',
+    description: '{b:+8 Dmg} & {r:+3 Mult} for each Face card (J, Q, K, A) held in hand.',
+    evaluate: (ctx) => {
+      const faces = ctx.heldFaces ?? 0;
+      if (faces <= 0) return { triggered: false };
+      return { triggered: true, addPower: faces * 8, addMult: faces * 3, badge: `+${faces * 3}` };
+    },
   },
 ];
 
-/** With `bitterResistance` (the fifth Omen) a resisted card subtracts twice as much. */
+/** With `bitterResistance` (the fifth Omen) or Volatile, a resisted card subtracts twice as much. */
 export function computeElementalMultiplier(
   scoringElements: ElementType[],
   enemy: Enemy,
   bitterResistance = false,
-  options: { strongWeakness?: boolean; ignoreResistance?: boolean } = {}
+  options: { strongWeakness?: boolean; ignoreResistance?: boolean; volatile?: boolean } = {}
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
   const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
   const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
-  const weakStep = options.strongWeakness ? 0.5 : 0.25;
-  const resistStep = options.ignoreResistance ? 0 : bitterResistance ? 0.5 : 0.25;
+  const weakStep = options.strongWeakness || options.volatile ? 0.5 : 0.25;
+  const harshResist = bitterResistance || Boolean(options.volatile);
+  const resistStep = options.ignoreResistance ? 0 : harshResist ? 0.5 : 0.25;
   const raw = 1 + weakHits * weakStep - resistHits * resistStep;
-  const mult = Math.max(bitterResistance && !options.ignoreResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
+  const mult = Math.max(harshResist && !options.ignoreResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
   return { mult, hitWeakness: weakHits > 0, hitResistance: resistHits > 0 };
 }
 

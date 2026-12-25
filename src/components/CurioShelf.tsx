@@ -21,6 +21,8 @@ interface CurioShelfProps {
   flare?: RelicFlare | null;
   /** Curios that would act on the cards now selected. */
   ready?: string[];
+  /** Owned Curios that are Bound (Omen VI) and cannot be sold. */
+  boundIds?: string[];
   /** Nothing can be moved while a hand scores. */
   locked?: boolean;
   /** In the shop, a Curio can be picked out to sell. */
@@ -40,7 +42,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], locked = false, selectedId = null, onSelect, standing, seats: places = 0, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], boundIds = [], locked = false, selectedId = null, onSelect, standing, seats: places = 0, onMove }: CurioShelfProps) {
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -175,6 +177,7 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
     >
       {shown.map((relic, i) => {
         const acting = flare?.relicId === relic.id ? flare : null;
+        const isBound = boundIds.includes(relic.id);
         return (
           <Tooltip
             key={relic.id}
@@ -186,7 +189,7 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
               <TooltipText
                 title={relic.name}
                 rarity={relic.rarity}
-                rule={[relic.description, standing?.(relic)].filter(Boolean).join(' ')}
+                rule={[relic.description, standing?.(relic), isBound ? 'Bound: cannot be sold.' : null].filter(Boolean).join(' ')}
               />
             }
           >
@@ -197,8 +200,8 @@ export function CurioShelf({ relics, flare = null, ready = [], locked = false, s
               }}
               type="button"
               data-curio={relic.id}
-              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''}`}
-              aria-label={`${relic.name}, ${relic.rarity}`}
+              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''}`}
+              aria-label={`${relic.name}, ${relic.rarity}${isBound ? ', Bound' : ''}`}
               aria-pressed={onSelect ? selectedId === relic.id : undefined}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
               onClick={(e) => {

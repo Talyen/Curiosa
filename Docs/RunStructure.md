@@ -18,9 +18,9 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
   | Boss | 700 | $10 | 2 |
 
   Health is multiplied by 1, 3 and 7.5 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and traitless first runs adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. Winning a fight also pays **$1 interest per $5 held** (up to $4). A run starts with $4, except on the Reliquary Deck.
-- **Bosses of acts 1 and 2 pay out** like other fights, and their shop opens a trophy cache (3 reagents in the Apothecary and a guaranteed Specimen). The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
+- **Bosses of acts 1 and 2 pay out** like other fights, and their shop opens a trophy cache (3 reagents in the Apothecary, a guaranteed Specimen, and a **Forbidden Preparation**: a free, high-risk, high-reward bargain such as Philosopher’s Salt, Aether Vellum, Crucible, or Transmutation). The third boss wins the run, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
 - **Normal and elite opponents stay hidden** until the fight begins, while the current act’s **Boss is telegraphed** in the shop (name, affinities and traits) so the player can prepare across the act.
-- **Raise Stakes.** Before a normal or elite fight, the player may optionally raise the stakes in the shop: a normal gains 40% more health (and an extra trait once traits are unlocked) for +$5 gold and a guaranteed Specimen; an elite gains 35% more health (and an extra trait) for +$7 gold and a pinned Specimen.
+- **Raise Stakes.** Before a normal or elite fight, the player may optionally raise the stakes in the shop (which telegraphs the upcoming opponent’s elemental resistance as a clue): a normal gains 40% more health (and an extra trait once traits are unlocked) for +$5 gold and a guaranteed Specimen; an elite gains 35% more health (and an extra trait) for +$7 gold and a pinned Specimen.
 - **Act Charters.** Once the Apothecary or Tomes are open, each act offers one permanent Charter in the shop (such as +1 hand size, +1 satchel slot, +1 Curio offer, higher interest cap, or a free first reroll) that persists across rerolls until bought or the next act begins. Curio offers are weighted by rarity and shift slightly toward uncommon and rare Curios in later acts.
 - **Curator Challenges.** After a first win, New Run offers five curated challenge runs (Glass Menagerie, Gilded Cage, Shifting Table, Minimalist and All In) with distinct starting rules and clears tracked in the profile.
 
@@ -43,6 +43,8 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 | Shifting | Swaps its weakness and resistance after every play. | Elite, boss |
 | Fickle | Repeating a hand type played earlier this fight deals half damage. | Boss |
 | Exacting | Plays with fewer than 5 cards deal half damage. | Elite, boss |
+| Volatile | Weakness adds +0.5× and resistance subtracts 0.5×. | Elite, boss |
+| Crescendo | Your first Play deals half damage; later Plays deal ×1.25 damage. | Elite, boss |
 
 Each of the seven bosses carries a signature trait as its first trait when traits are active.
 
@@ -85,6 +87,7 @@ Difficulty levels are called **Omens**. They stack: each adds one rule to all th
 3. **Tarnished Coin.** Curios cost $1 more.
 4. **Blood Moon.** From act II, elites and bosses have 25% more health.
 5. **Bitter Tide.** From act II, a resisted card subtracts 0.5 from the elemental multiplier instead of 0.25, with a floor of ×0.25.
+6. **Iron Binding.** From act II, some Curios in the shop are Bound and cannot be sold.
 
 Every Omen except Tarnished Coin spares act I, because a run has no build to answer with yet. Each level should lower the win rate by a similar step, and the added losses should come in acts II and III.
 
@@ -94,7 +97,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 53 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 10 of the 59 current Curios in shops. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -142,6 +145,12 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Carving Knife | Sharpen a card with a Whetstone. |
   | Wax Seal | Split a card with Quicksilver. |
   | Field Press | Fill every slot in your satchel. |
+  | Siphon Vial | Score 3 treated cards in a single hand. |
+  | Clockwork Key | Defeat a boss without discarding. |
+  | Lead Plummet | Win a fight against an enemy with the Crowding trait. |
+  | Tally Stick | Play 12 hands in one run. |
+  | Beggar’s Bowl | Win a fight with $4 or less. |
+  | Mourning Locket | Play a hand with 3 Face cards still in your hand. |
 
 - **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
 
@@ -154,6 +163,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Echo Pin | Play the same hand 3 times in a row. |
   | Toll Pin | Discard 12 cards in one fight. |
   | Anchor Pin | Defeat an elite without discarding. |
+  | Scribe’s Pin | Raise any hand to level 3 in one run. |
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
 - **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf and the deed that earned it. Don’t interrupt a fight for it. New items lead their shelf and keep a gold mark until the player closes the cabinet.

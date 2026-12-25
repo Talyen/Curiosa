@@ -55,7 +55,7 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
     id: 'deep-tomes',
     name: 'Illuminated Margin',
     cost: 7,
-    rule: 'Tomes cost $1 less, and shops offer 1 more Tome.',
+    rule: 'Tomes cost $1 less, shops offer 1 more Tome, and one always matches your most-played hand.',
   },
 };
 

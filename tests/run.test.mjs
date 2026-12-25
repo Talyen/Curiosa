@@ -7,8 +7,8 @@ import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCurio, openShop, orderMatters,
-  playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
+  actBossOf, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
+  playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, usePreparation, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -603,10 +603,10 @@ test('interest, Minting Die, and Gilded Egg reward economic play', () => {
   assert.equal(bounty.interest, 3);
   assert.equal(bounty.mintingBonus, 3);
   assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3 + 3);
-  assert.equal(sellValue(egg, shop), 4, 'Gilded Egg grows by +$2 after a win');
-  assert.equal(curioStanding(shop, egg), 'Now sells for $4.');
+  assert.equal(sellValue(egg, shop), 5, 'Gilded Egg grows by +$3 after a win');
+  assert.equal(curioStanding(shop, egg), 'Now sells for $5.');
   const sold = sellCurio(shop, egg.id);
-  assert.equal(sold.run.gold, shop.gold + 4);
+  assert.equal(sold.run.gold, shop.gold + 5);
   assert.ok(sold.events.some((e) => e.type === 'curio-sold'));
 });
 
@@ -649,7 +649,7 @@ test('scaling, positional, and rule-bending Curios work as specified', () => {
     relics: [urn, seal, quill],
     runStats: { ...base.runStats, tomes: 4, cardsLost: 3, cleanStreak: 4 },
   };
-  assert.equal(curioStanding(scaledRun, quill), 'Now {r:×2 Mult}.');
+  assert.equal(curioStanding(scaledRun, quill), 'Now {r:×2.4 Mult}.');
   assert.equal(curioStanding(scaledRun, urn), 'Now {r:+9 Mult}.');
   assert.equal(curioStanding(scaledRun, seal), 'Now {r:+8 Mult}.');
 });
@@ -772,4 +772,117 @@ test('combat-engine Curios, Shifting trait, and Curator Challenges work end to e
   const allIn = startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, challenge: 'all-in' }, seeded(17));
   assert.equal(allIn.wageredFight, true);
   assert.ok(allIn.relics.some((r) => r.id === 'wager-coin'));
+});
+
+test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, card ordering, puzzle traits, and Omen VI Bound Curios', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+
+  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+65 Dmg, hand size -2).
+  const keyRun = { ...begin(), relics: [pick('clockwork-key'), pick('lead-plummet')] };
+  assert.equal(fightRulesOf(keyRun).plays, 6);
+  assert.equal(fightRulesOf(keyRun).discards, 0);
+  assert.equal(fightRulesOf(keyRun).handSize, 6);
+  assert.ok(scoreCards(keyRun, [keyRun.hand[0]]).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 65));
+
+  // Siphon Vial strips non-Fossil treatments from scoring cards and scales x0.35 Mult each.
+  const base = begin();
+  const gildedCard = { ...base.hand[0], treatment: 'gilded' };
+  const siphonRun = {
+    ...base,
+    relics: [pick('siphon-vial')],
+    hand: [gildedCard, ...base.hand.slice(1)],
+    template: base.template.map((c) => (c.uid === gildedCard.uid ? { ...c, treatment: 'gilded' } : c)),
+    enemyHp: 9999,
+  };
+  const afterSiphon = playCards(siphonRun, [gildedCard.id], seeded(20)).run;
+  assert.equal(afterSiphon.runStats.treatmentsAbsorbed, 1);
+  assert.equal(afterSiphon.template.find((c) => c.uid === gildedCard.uid).treatment, undefined);
+  assert.equal(curioStanding(afterSiphon, pick('siphon-vial')), 'Now {r:×1.35 Mult}.');
+
+  // Tally Stick (+2 Mult per Play, -1 Mult per Discard) & Mourning Locket (+8 Dmg & +3 Mult per held Face).
+  const tallyRun = { ...base, relics: [pick('tally-stick')], runStats: { ...base.runStats, playsMade: 3, discardsMade: 2 } };
+  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
+  const faceHeld = [
+    { id: 'f1', uid: 'uf1', rank: 13, element: 'fire' },
+    { id: 'f2', uid: 'uf2', rank: 14, element: 'frost' },
+    { id: 'p1', uid: 'up1', rank: 5, element: 'nature' },
+  ];
+  const locketRun = { ...base, hand: faceHeld, relics: [pick('mourning-locket')] };
+  const locketTrig = scoreCards(locketRun, [faceHeld[2]]).relicTriggers[0];
+  assert.deepEqual([locketTrig.addPower, locketTrig.addMult], [16, 6]);
+
+  // Beggar's Bowl grants a reagent when winning with $4 or less.
+  const bowlRun = { ...base, gold: 3, relics: [pick('beggars-bowl')], enemyHp: 1 };
+  const afterBowl = playCards(bowlRun, [bowlRun.hand[0].id], seeded(21)).run;
+  assert.equal(afterBowl.satchel.length, 1);
+
+  // Scribe's Pin levels up the winning hand when held in hand on lethal play.
+  const scribeHand = [
+    { ...base.hand[0], pin: undefined },
+    { ...base.hand[1], pin: 'silver' },
+    ...base.hand.slice(2),
+  ];
+  const scribeRun = { ...base, hand: scribeHand, enemyHp: 1 };
+  const afterScribe = playCards(scribeRun, [scribeHand[0].id], seeded(22)).run;
+  assert.equal(afterScribe.pokerLevels.high_card, 2);
+
+  // Illuminated Margin guarantees the most-played hand appears as a Tome in the shop.
+  const favored = {
+    ...win(base).run,
+    charters: ['deep-tomes'],
+    runStats: { ...base.runStats, hands: { full_house: 5, pair: 1 } },
+  };
+  const favoredShop = openShop(favored, unlocked, seeded(23)).run;
+  assert.ok(favoredShop.shrineOffers.some((o) => o.patternKey === 'full_house'));
+
+  // Boss Trophy Cache offers a Forbidden Preparation, and usePreparation applies its bargain.
+  const bossWon = win({ ...base, encounterIndex: 2 }).run;
+  const bossShop = openShop(bossWon, unlocked, seeded(24)).run;
+  assert.ok(bossShop.shopPreparation);
+  const vellumShop = { ...bossShop, shopPreparation: 'aether-vellum' };
+  const afterVellum = usePreparation(vellumShop, 'aether-vellum', seeded(25)).run;
+  assert.equal(afterVellum.shopPreparation, null);
+  assert.equal(rulesOf(afterVellum).maxCurios, rulesOf(bossShop).maxCurios + 1);
+  assert.equal(afterVellum.handSizeMod, -1);
+
+  const crucibleShop = { ...bossShop, shopPreparation: 'crucible', gold: 5 };
+  const afterCrucible = usePreparation(crucibleShop, 'crucible', seeded(26)).run;
+  assert.equal(afterCrucible.gold, 17);
+  assert.equal(afterCrucible.template.length, crucibleShop.template.length - 3);
+
+  // Manual card ordering via moveCard reorders run.hand cleanly.
+  const firstId = base.hand[0].id;
+  const moved = moveCard(base, firstId, 3).run;
+  assert.equal(moved.hand[3].id, firstId);
+
+  // Volatile & Crescendo puzzle traits affect scoring.
+  const e0 = enemyOf(base);
+  const volEnemy = { ...e0, traits: ['volatile'] };
+  const weakCard = { id: 'vw', uid: 'uvw', rank: 8, element: volEnemy.weakness };
+  const volScore = scoreCards({ ...base, encounters: base.encounters.map((e, i) => (i === 0 ? volEnemy : e)) }, [weakCard]);
+  assert.equal(volScore.elementalMult, 1.5);
+
+  const crescEnemy = { ...e0, traits: ['crescendo'] };
+  const crescRun = { ...base, encounters: base.encounters.map((e, i) => (i === 0 ? crescEnemy : e)) };
+  const firstPlayDmg = scoreCards({ ...crescRun, turnsLeft: 4 }, [weakCard]).finalDamage;
+  const secondPlayDmg = scoreCards({ ...crescRun, turnsLeft: 3 }, [weakCard]).finalDamage;
+  assert.ok(secondPlayDmg > firstPlayDmg * 2, 'Crescendo halves Play 1 and boosts later plays');
+
+  // Omen VI (Iron Binding) marks some Act II+ shop Curios as Bound and prevents selling them.
+  const omen6 = startRun({ deck: 'vellum', omen: 6, curios: STARTING_CURIOS, traits: true }, seeded(30));
+  const act2Won = win({ ...omen6, encounterIndex: 3, gold: 50 }).run;
+  let boundShop = null;
+  for (let s = 1; s <= 20; s++) {
+    const candidate = openShop(act2Won, unlocked, seeded(s)).run;
+    if (candidate.shopBoundCurios?.length) {
+      boundShop = candidate;
+      break;
+    }
+  }
+  assert.ok(boundShop, 'Omen VI produces Bound Curios in Act II+ shops');
+  const boundId = boundShop.shopBoundCurios[0];
+  const bought = buyCurio(boundShop, boundId).run;
+  assert.ok(bought.boundCurios?.includes(boundId));
+  const refuseSell = sellCurio(bought, boundId);
+  assert.equal(refuseSell.run, bought, 'Bound Curios cannot be sold');
 });
