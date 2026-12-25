@@ -1,95 +1,96 @@
-/* Before a run: the deck table. Decks lie on the felt; the chosen one lifts. */
+/* Before a run: what will be played lies large on the left, what it does beside it, and the rack that chooses it
+   runs along the bottom with the way forward at its end. */
 .setup-felt {
+  --rack: clamp(3.75rem, min(5.2vw, 11.5dvh), 6rem);
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.4rem;
-  width: 100%;
-  padding: 1.5rem var(--mobile-gutter);
-  container-type: inline-size;
-}
-
-@media (max-width: 650px) {
-  .setup-felt {
-    justify-content: safe center;
-    gap: 0.9rem;
-    padding: 0.75rem var(--mobile-gutter) calc(var(--touch-target) + 1rem);
-  }
-}
-
-.setup-header {
-  margin-bottom: 0.6rem;
   display: grid;
-  justify-items: center;
-  gap: 0.3rem;
+  grid-template:
+    'top top' auto
+    'stack about' minmax(0, 1fr)
+    'rack rack' auto / auto minmax(0, 1fr);
+  gap: clamp(0.8rem, 2.6dvh, 1.6rem) clamp(1.5rem, 5.5vw, 5.5rem);
+  width: min(100%, 90rem);
+  min-height: 0;
+  margin: 0 auto;
+  padding: clamp(0rem, 1.6dvh, 1.25rem) clamp(0rem, 2.6vw, 2.5rem) clamp(0rem, 1.6dvh, 1rem);
 }
-
-/* Role: moment */
+.setup-header { grid-area: top; display: flex; align-items: center; gap: 0.9rem }
+/* Role: name */
 .setup-title {
-  margin: 0;
-  font: var(--weight-moment) var(--moment-size)/1 var(--font-display);
+  margin: 0 auto 0 0;
+  font: var(--weight-semibold) clamp(var(--text-lg), 2.6vw, 2.125rem)/1.1 var(--font-display);
   letter-spacing: var(--tracking-display);
   color: var(--ivory);
-  text-shadow: 0 2px 6px var(--hud-inset);
 }
+.arcade-btn.setup-back { min-height: var(--touch-target); padding-block: 0.4rem }
 
-.deck-rack {
-  --rack-gap: clamp(0.45rem, 1.8cqi, 1rem);
-  display: flex;
-  justify-content: center;
-  gap: var(--rack-gap);
-  width: min(100%, max(46.25rem, min(60rem, 108dvh)));
+.setup-stack {
+  --card-radius: var(--radius-lg);
+  grid-area: stack;
+  position: relative;
+  align-self: center;
+  height: min(100%, 54dvh, 31vw);
+  aspect-ratio: 3 / 4;
+  animation: stackDeal 260ms var(--ease-out);
 }
-/* Seven decks fill the rack. Fewer sit in its middle. */
-.deck-choice { flex: none; width: calc((100% - 6 * var(--rack-gap)) / 7) }
+@keyframes stackDeal { from { opacity: 0; transform: translateY(16px) rotate(-1.5deg) } }
+.setup-stack .deck-back { position: absolute; inset: 0; translate: calc((2 - var(--layer)) * -6px) calc((2 - var(--layer)) * 6px) }
+.setup-stack .deck-back:first-child { box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 0.14), 0 22px 34px rgb(var(--felt-deep-rgb) / 0.65) }
+.setup-emblem { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--card-radius); box-shadow: var(--shop-shadow) }
 
-@container (max-width: 560px) {
-  .deck-rack {
-    flex-wrap: wrap;
-    column-gap: 0.55rem;
-    row-gap: 1.3rem;
-    width: min(100%, 380px);
-  }
-  .deck-choice { width: calc((100% - 1.65rem) / 4) }
-  .deck-choice[aria-pressed=true] { transform: translateY(-7px) }
+/* As tall as the deck beside it whatever it says, so a longer list of Omens never moves the name. */
+.setup-about { grid-area: about; align-self: center; display: grid; align-content: start; gap: clamp(0.9rem, 2.8dvh, 1.6rem); height: min(100%, 54dvh, 31vw) }
+/* Role: moment */
+.setup-name {
+  margin: 0;
+  font: var(--weight-moment) clamp(2rem, 4.2vw, 3.75rem)/1.05 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ivory);
+  text-wrap: balance;
 }
+.setup-detail { display: grid; justify-items: start; gap: 0.5rem }
+/* Role: text */
+.setup-detail-text { margin: 0; max-width: 36rem; font-size: var(--text-md); font-weight: var(--weight-regular); line-height: 1.45; color: var(--text-light); text-wrap: balance }
+/* Role: label */
+.setup-record, .omen-note, .setup-shelf-name { margin: 0; font: italic var(--weight-medium) var(--text-sm)/1.3 var(--font-display); letter-spacing: 0; color: var(--text-muted) }
 
+.setup-rack { grid-area: rack; display: flex; gap: clamp(0.8rem, 1.7vw, 1.5rem); padding-right: 11.5rem }
+.setup-shelf { display: grid; gap: 0.65rem }
+.setup-shelf + .setup-shelf { padding-left: clamp(0.8rem, 1.7vw, 1.5rem); border-left: 1px solid rgb(var(--parchment-rgb) / 0.2) }
+.deck-rack { --card-radius: var(--radius-md); display: flex; gap: clamp(0.45rem, 0.85vw, 0.8rem) }
 .deck-choice {
-  display: grid;
-  grid-template-columns: 100%; /* a long name never widens its deck */
-  justify-items: center;
-  gap: 0.45rem;
+  flex: none;
+  width: var(--rack);
   padding: 0;
   border: none;
   background: none;
-  transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out);
+  transition: transform 170ms var(--ease-out);
   animation: shelfDeal calc(240ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay) * var(--game-speed, 1)) backwards;
 }
 .deck-choice:hover { transform: translateY(-4px) }
-.deck-choice[aria-pressed=true] { transform: translateY(-10px) }
-.deck-choice[aria-pressed=true] .deck-back {
-  outline: 2px solid var(--select);
-  outline-offset: 3px;
+.deck-choice[aria-pressed=true] { transform: translateY(-5px) }
+.deck-choice[aria-pressed=true] > :is(.deck-back, .setup-emblem) { outline: 2px solid var(--select); outline-offset: 3px }
+
+.setup-footer { grid-area: rack; place-self: end; position: relative; z-index: 2 }
+.arcade-btn.setup-go { width: 10rem; min-height: calc(var(--rack) * 4 / 3); font-size: var(--text-md) }
+.setup-confirm {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.8rem);
+  display: grid;
+  gap: 0.7rem;
+  width: max-content;
+  min-width: 100%;
+  padding: 0.9rem 1rem 1.1rem;
+  border-radius: var(--radius-lg);
+  background: var(--hud-bg);
+  box-shadow: var(--shop-shadow), inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.2);
+  animation: detailRise 200ms var(--ease-out);
 }
-.deck-rack:has([aria-pressed=true]) .deck-choice[aria-pressed=false] {
-  filter: brightness(0.74) saturate(0.75);
-}
+/* Role: text */
+.setup-replace { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--text-light) }
 
 .deck-fresh { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px }
-/* Role: name */
-.deck-choice-name {
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-name);
-  color: var(--text-light);
-}
-@container (max-width: 320px) {
-  .deck-choice-name { font-size: var(--text-xs) }
-}
-
 /* The deck rack and Cabinet share the same painted backs. */
 .deck-back {
   position: relative;
@@ -137,25 +138,6 @@
   border: 1px dashed rgb(var(--parchment-rgb) / 0.2);
 }
 
-.setup-detail {
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  width: min(100%, 34rem);
-  min-height: 2.9rem;
-  text-align: center;
-}
-
-/* Role: text */
-.setup-detail-text, .omen-rule, .setup-replace {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--weight-regular);
-  line-height: 1.45;
-  color: var(--text-muted);
-  text-wrap: balance;
-}
-
 /* Role: label. Lodestone's element for this run, in its own color. */
 .setup-attunement {
   margin: 0;
@@ -169,13 +151,9 @@
 }
 .setup-attunement > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 
-.omen-picker {
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-  width: min(100%, 28.75rem);
-  text-align: center;
-}
+.omen-picker { display: grid; gap: 0.75rem; max-width: 44rem; min-height: 0; padding-top: clamp(0.9rem, 2.4dvh, 1.35rem); border-top: 1px solid rgb(var(--parchment-rgb) / 0.2) }
+/* Role: name */
+.omen-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 1.2rem; margin: 0; font: var(--weight-semibold) var(--text-md)/1.3 var(--font-display); color: var(--ivory) }
 .omen-art {
   width: 3.75rem;
   aspect-ratio: 3 / 4;
@@ -184,103 +162,95 @@
   box-shadow: var(--shop-shadow);
 }
 /* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
-.omen-row { display: flex; gap: 0.6rem }
+.omen-row { display: flex; gap: 0.65rem }
 .omen-choice { padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform 170ms var(--ease-out) }
-.omen-choice .omen-art { display: block; width: clamp(2.6rem, min(9.5dvh, 15vw), 4.25rem); opacity: 0.6; transition: opacity 170ms var(--ease-out) }
+.omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; transition: opacity 170ms var(--ease-out) }
 .omen-choice:hover .omen-art { opacity: 0.85 }
-.omen-choice[aria-pressed=true] { transform: translateY(-5px) }
+.omen-choice[aria-pressed=true] { transform: translateY(-3px) }
 .omen-choice[aria-pressed=true] .omen-art { opacity: 1; box-shadow: 0 0 0 1.5px var(--ember), var(--shop-shadow) }
-.omen-rule { min-height: 2.9em }
-.omen-name {
-  margin-right: 0.35rem;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: var(--weight-medium);
-  color: var(--ember-text);
+/* Every rule in force, since an Omen brings the ones before it. Role: text */
+.omen-rules { display: grid; align-content: start; gap: 0.3rem; margin: 0; font-size: var(--text-base); line-height: 1.4; color: var(--text-muted) }
+.omen-rule { display: grid; grid-template-columns: 10rem 1fr; gap: 0 0.75rem; align-items: baseline; animation: detailRise 200ms var(--ease-out) }
+.omen-rule dd { margin: 0 }
+/* Role: name */
+.omen-name { font-family: var(--font-display); font-weight: var(--weight-semibold); color: var(--ember-text) }
+
+/* A shorter window: the rules in force need the room more than the space around them. */
+@media (min-width: 651px) and (max-height: 760px) {
+  .omen-rules { font-size: var(--text-sm) }
+  .setup-stack, .setup-about { height: min(100%, 50dvh, 28vw) }
+}
+@media (min-width: 651px) and (max-width: 960px) and (min-height: 561px) {
+  .setup-rack { flex-direction: column }
+  .setup-shelf + .setup-shelf { padding-left: 0; border-left: none }
+  .setup-stack, .setup-about { align-self: start }
+  .omen-rule { grid-template-columns: 1fr }
+}
+/* A phone on its side. */
+@media (min-width: 651px) and (max-height: 560px) {
+  .setup-felt { --rack: clamp(2.4rem, 5.2vw, 2.9rem); flex: none; height: calc(100dvh - 24px); gap: 0.4rem 1.5rem; padding: 0 }
+  .setup-stack { height: min(100%, 24vw); margin-left: 12px }
+  .setup-about { align-self: stretch; gap: 0.5rem; height: auto; min-height: 0 }
+  .setup-about:has(.omen-picker) { grid-template-rows: auto minmax(0, 1fr) }
+  .omen-picker { grid-template-rows: auto auto minmax(0, 1fr) }
+  .omen-rules { overflow-y: auto; scrollbar-width: none }
+  .arcade-btn.setup-back { min-height: 2.4rem }
+  .setup-name { font-size: var(--text-xl) }
+  .setup-detail { gap: 0.2rem }
+  .setup-detail-text { font-size: var(--text-sm) }
+  .omen-picker { gap: 0.45rem; padding-top: 0.5rem }
+  .omen-rule { grid-template-columns: 8rem 1fr }
+  .omen-choice .omen-art { width: 2.5rem }
+  .setup-shelf { gap: 0.4rem }
+  .setup-rack { padding-right: 8rem; overflow-x: auto; scrollbar-width: none; padding-block: 0.4rem 0.3rem; margin-block: -0.4rem -0.3rem; padding-left: 5px; margin-left: -5px }
+  .arcade-btn.setup-go { width: 7rem }
 }
 
-.setup-footer {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-}
-
-.setup-mode-switch {
-  display: inline-flex;
-  gap: 0.35rem;
-  margin-top: 0.45rem;
-  padding: 0.2rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-hud);
-  background: var(--hud-inset);
-}
-.setup-mode-tab {
-  padding: 0.25rem 0.85rem;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
-}
-.setup-mode-tab[aria-selected=true] {
-  background: rgb(var(--gold-rgb) / 0.2);
-  color: var(--ivory);
-}
-
-.challenge-rack {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.65rem;
-  width: min(100%, 34rem);
-}
-.challenge-choice {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.65rem 1rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-hud);
-  background: var(--hud-inset);
-  color: var(--text-light);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out);
-}
-.challenge-choice:hover { transform: translateY(-2px); border-color: rgb(var(--gold-rgb) / 0.45) }
-.challenge-choice[aria-pressed=true] {
-  transform: translateY(-3px);
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 0 1px var(--gold-bright);
-  color: var(--ivory);
-}
-.challenge-choice .deck-seal { position: static }
-
-/* A phone on its side: the deck on the left, how hard and the way forward on the right, all in one view. */
-@media (min-width: 651px) and (max-height: 480px) {
-  .setup-felt { gap: 0.35rem 2rem; padding-block: 0.5rem }
-  .setup-title { font-size: var(--text-xl) }
-  .setup-felt:has(.omen-picker) {
-    display: grid;
-    grid-template: auto auto auto / 1fr 1fr;
-    place-content: safe center stretch;
-    justify-items: center;
+/* On a phone: the same order from top to bottom. The rack slides sideways, and Begin stays along the foot. */
+@media (max-width: 650px) {
+  .setup-felt {
+    --rack: 3.9rem;
+    grid-template:
+      'top top' auto
+      'stack about' auto
+      'omens omens' minmax(0, 1fr)
+      'rack rack' auto
+      'go go' auto / 6.5rem minmax(0, 1fr);
+    gap: 0.85rem 1rem;
+    flex: none;
+    height: calc(100dvh - 34px);
+    padding: 0;
   }
-  /* The decks and Omens say what this is, and need the height. */
-  .setup-felt:has(.omen-picker) > .setup-header { position: absolute; clip-path: inset(50%) }
-  .setup-felt:has(.omen-picker) > .setup-detail { grid-area: 2 / 1 / span 2 }
-  .setup-felt:has(.omen-picker) > .deck-rack { flex-wrap: wrap; gap: 0.9rem 0.55rem; width: 17.5rem; padding-top: 0.6rem }
-  .setup-felt:has(.omen-picker) .deck-choice { width: calc((100% - 1.65rem) / 4) }
-  .setup-felt > .omen-picker { grid-area: 1 / 2; align-self: center }
-  .setup-felt:has(.omen-picker) > .setup-seed { grid-area: 2 / 2 }
-  .setup-felt:has(.omen-picker) > .setup-footer { grid-area: 3 / 2 }
+  .setup-title { white-space: nowrap }
+  .setup-header .setup-seed-input { width: 5.25rem }
+  .setup-header { gap: 0.6rem }
+  .arcade-btn.setup-back { padding-inline: 1rem }
+  .setup-stack { align-self: start; width: 100%; height: auto; margin: 0.4rem 0 0 0.35rem }
+  .setup-stack .deck-back { translate: calc((2 - var(--layer)) * -3px) calc((2 - var(--layer)) * 3px) }
+  .setup-stack { --card-radius: var(--radius-md) }
+  .setup-about { display: contents }
+  .setup-detail { grid-area: about; align-content: center; min-height: 9.6rem; gap: 0.35rem }
+  .setup-name { font-size: 1.75rem }
+  .setup-detail-text { font-size: var(--text-base) }
+  .omen-picker { grid-area: omens; grid-template-rows: auto auto minmax(0, 1fr); padding-top: 0.75rem }
   .omen-row { gap: 0.5rem }
-  .omen-choice .omen-art { width: 3rem }
+  .omen-choice .omen-art { width: min(3.3rem, 13vw) }
+  .omen-rules { overflow-y: auto; gap: 0.45rem; font-size: var(--text-sm) }
+  .omen-rule { grid-template-columns: 1fr }
+  .setup-rack { overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--mobile-gutter) * -1); padding: 0.1rem var(--mobile-gutter) 0.6rem }
+  .setup-shelf { flex: none }
+  .setup-rack .deck-choice:hover { transform: none }
+  .setup-rack .deck-choice[aria-pressed=true] { transform: translateY(-3px) }
+  .setup-footer { grid-area: go; width: 100% }
+  .arcade-btn.setup-go { width: 100%; min-height: 3.25rem; padding-block: 0 }
+}
+@media (max-width: 650px) and (max-height: 700px) {
+  .setup-felt { --rack: 3.3rem; gap: 0.6rem 0.9rem; grid-template-columns: 5.4rem minmax(0, 1fr) }
+  .setup-detail { min-height: 8rem }
+  .setup-name { font-size: var(--text-lg) }
+  .setup-detail-text { font-size: var(--text-sm) }
+  .omen-picker { gap: 0.5rem; padding-top: 0.55rem }
+  .omen-choice .omen-art { width: 2.75rem }
 }
 
 /* The cabinet: shelves of everything found so far. */
@@ -462,7 +432,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 /* The next one still lies face down. */
 .omen-art.is-unseen { background: rgb(var(--felt-deep-rgb) / 0.7); box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.2) }
 
-/* Quiet seed entry above the setup actions */
+/* Quiet seed entry beside the way back */
 .setup-seed {
   display: flex;
   align-items: center;
@@ -480,7 +450,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   background: none;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   cursor: pointer;
 }
@@ -933,8 +903,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 @keyframes goalMark { from { transform: translateY(100%) } }
 .cabinet-reference[open] > .cabinet-glossary { animation: detailRise 220ms var(--ease-out) }
 
-.setup-detail > *, .omen-rule-text, .setup-replace, .setup-seed-bar { animation: detailRise 200ms var(--ease-out) }
-.omen-rule-text { display: block }
+.setup-detail > *, .setup-seed-bar { animation: detailRise 200ms var(--ease-out) }
 @keyframes detailRise { from { opacity: 0; transform: translateY(5px) } }
 /* An Omen is a card, so choosing it turns it over. */
 .omen-choice[aria-pressed=true] .omen-art { animation: omenTurn 280ms var(--ease-out) }
@@ -942,6 +911,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 
 @media (prefers-reduced-motion: reduce) {
   .menu-item-fresh, .cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back), .guide-body[role=tabpanel] > *,
-  .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule-text,
-  .setup-replace, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
+  .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule,
+  .setup-stack, .setup-confirm, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
 }

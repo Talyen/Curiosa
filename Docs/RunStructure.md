@@ -74,7 +74,7 @@ A deck is the starting card set plus **one rule** that shapes the whole run. Eac
 | Iron Deck | Riveted black iron | 3 plays per fight instead of 4. Every hand starts with half again as much Mult, rounded up. | Defeat a boss with 2 plays to spare |
 | Porcelain Deck | Glazed white porcelain with cobalt apothecary scrollwork | Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more. | Have 8 treated or pinned cards in your deck |
 
-The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. The deck rack shows Lodestone’s veins in the color of the current run’s element. The rack holds unlocked decks only. Locked ones keep their silhouettes in the cabinet.
+The rule must be legible on the deck selection screen in one or two sentences. Gold marks value only, so a deck back must not use gold to suggest rarity. New Run shows the chosen deck large, with its rule and its record beside it, and lists every Omen rule in force. The rack beneath holds the decks and then the challenges, each challenge under the Curio that says most about it. Choosing one never moves anything else. The rack shows Lodestone’s veins in the color of the current run’s element. The rack holds unlocked decks only. Locked ones keep their silhouettes in the cabinet.
 
 The Iron Deck’s bonus goes into the starting Mult rather than the final damage, so the player sees it in the equation before the hand scores.
 
