@@ -13,14 +13,27 @@ const shopUrls = [
   ...Object.values(import.meta.glob<string>('./assets/endings/*.webp', { eager: true, query: '?url', import: 'default' })),
 ];
 
-const seen = new Set<string>();
+/** Pictures for the rehearsal's swatches. */
+export const swatchArt = (i: number) => cardUrls[i];
+
+const images = new Map<string, HTMLImageElement>();
 
 export function preloadImage(url: string) {
-  if (!url || seen.has(url) || typeof Image === 'undefined') return;
-  seen.add(url);
+  if (!url || images.has(url) || typeof Image === 'undefined') return;
   const img = new Image();
+  images.set(url, img);
   img.decoding = 'async';
   img.src = url;
+}
+
+/** Fetches everything a run can show, for the loading screen. It gives up waiting after `limit`, and the rest follows. */
+export function loadGameAssets(limit: number): Promise<void> {
+  const loads = [...cardUrls, ...shopUrls].map((url) => {
+    preloadImage(url);
+    const img = images.get(url);
+    return !img || img.complete ? null : new Promise<void>((r) => { img.onload = img.onerror = () => r(); });
+  });
+  return Promise.race([Promise.all(loads).then(() => {}), new Promise<void>((r) => window.setTimeout(r, limit))]);
 }
 
 let warmed = false;

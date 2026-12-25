@@ -75,18 +75,6 @@
 .felt-table.is-leaving { pointer-events: none }
 .felt-table.is-leaving :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { opacity: 0 }
 
-/* Role: label. A first visit can wait a few seconds here. Most waits are over before this shows. */
-.felt-table > .table-wait {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  margin: 0;
-  font: italic var(--weight-medium) var(--text-md)/1.2 var(--font-display);
-  color: var(--text-muted);
-  animation: screenAppear 300ms var(--ease-out) 700ms backwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .screen-stage, .felt-arena, .shop-felt, .title-screen, .felt-table > :is(.deck-pile, .table-utility-cluster), .run-progress-pill { animation: none }
 }
@@ -205,9 +193,11 @@
 .hp-trail {
   position: absolute;
   inset: 0;
-  background: var(--health-trail);
+  /* Not a plain color, which the screen would draw by itself, in a way nothing else needs. */
+  background: linear-gradient(var(--health-trail), var(--health-trail));
   transform-origin: 0 50%;
   transition: transform calc(360ms * var(--game-speed, 1)) var(--ease-out) calc(210ms * var(--game-speed, 1));
+  will-change: transform; /* It would otherwise be drawn back into the portrait each time it stops. */
 }
 
 .monster-embedded-hp .hud-hp-fill {
@@ -215,6 +205,7 @@
   transform-origin: 0 50%;
   transition: transform calc(180ms * var(--game-speed, 1)) var(--ease-out);
   border-radius: 0;
+  will-change: transform;
 }
 
 /* =========================================================

@@ -1,4 +1,40 @@
-/* The rehearsal lies under the title's cloth. A browser skips drawing whatever an opaque layer hides,
+/* =========================================================
+   The loading screen
+   ========================================================= */
+.launch-screen {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  transition: opacity 170ms ease-in;
+}
+.launch-screen.is-over { opacity: 0 }
+.launch-screen .title-wordmark { margin: 0 }
+.launch-line {
+  width: min(16rem, 50vw);
+  height: 2px;
+  margin-top: 1rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--parchment-rgb) / 0.16);
+}
+.launch-line > span {
+  display: block;
+  height: 100%;
+  background: var(--ivory);
+  transform-origin: 0 50%;
+  transition: transform 260ms var(--ease-out);
+}
+/* Role: label. */
+.launch-note {
+  margin: 0;
+  font: italic var(--weight-medium) var(--text-md)/1.2 var(--font-display);
+  color: var(--text-muted);
+}
+
+/* The rehearsal lies under the loading screen's cloth. A browser skips drawing whatever an opaque layer hides,
    so while it runs the cloth stops just short of opaque, by less than a screen can show. */
 .rehearsal { position: fixed; inset: 0; z-index: 0; pointer-events: none }
 .game-viewport:has(+ .rehearsal) { position: relative; z-index: 1 }
@@ -6,3 +42,27 @@
 .felt-table > .rehearsal-cards { position: absolute; inset: 14% 0 auto; z-index: 50 }
 .rehearsal dialog.guide-dialog { position: absolute; inset: 10% auto auto 25%; z-index: 60 }
 .rehearsal .curiosa-tooltip { top: 30%; left: 12% }
+
+/* A chosen card is under the pointer, so it is pressed and then stays a little larger. */
+.rehearsal .card-fan .p-card.is-selected { scale: 1.02; animation: rehearsalPress 160ms var(--ease-out) }
+@keyframes rehearsalPress { from { scale: 1.06 } 40% { scale: 0.96 } }
+
+/* Every swatch is a layer of its own, so each is drawn in its own setting. See Swatches.tsx. */
+.swatches { position: absolute; inset: 0; z-index: 70; display: flex; flex-wrap: wrap; align-content: start; color: var(--ivory) }
+.swatches > span { position: relative; width: 30px; height: 30px; overflow: hidden }
+.swatches:not(.is-shared) > span { will-change: transform }
+.swatches > .is-wide { width: 260px; height: 80px }
+.swatches.is-shared { padding: 0 40px; will-change: transform }
+.swatches :is(i, b, em, img, svg) { position: absolute; inset: 0; display: block; width: auto; height: auto; font-style: normal }
+.swatches :is(img, svg) { width: 100%; height: 100%; object-fit: cover }
+.swatches b { background: var(--ember); border-radius: var(--radius-sm) }
+.swatches .is-turned { rotate: 4deg; scale: 0.93 }
+.swatches .is-scaled { translate: 0.4px 0.3px; scale: 0.93 }
+.swatches u { position: absolute; inset: 13px; background: rgb(var(--white-rgb) / var(--touch, 0)) }
+.swatches > .swatch-shrinking { inset: auto 0 0 auto; width: 40px; height: 53px; scale: calc(1 + 11 * var(--touch, 0) * 5); transform-origin: 100% 100% }
+.swatch-strips { position: absolute; inset: 0 0 0 40px; display: flex }
+.swatch-strips > span { position: relative; width: 40px; overflow: hidden }
+.swatches:not(.is-shared) > .swatch-strips > span { will-change: transform }
+.swatch-strips u { inset: 0 13px }
+.swatches .swatch-strips .is-turned { rotate: 0.6deg }
+@media (max-width: 820px) { .swatches > span { margin-bottom: -15px } }

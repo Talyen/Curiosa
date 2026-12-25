@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { Rehearsal } from './components/Rehearsal';
+import { Launch } from './components/Launch';
 import { listenForInput } from './input';
 import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/fraunces/opsz-italic.css';
@@ -31,6 +31,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {Specimens ? <Suspense><Specimens /></Suspense> : <><App /><Rehearsal /></>}
+    {Specimens ? <Suspense><Specimens /></Suspense> : <Launch><App /></Launch>}
   </StrictMode>
 );

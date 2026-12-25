@@ -1,25 +1,24 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Skull } from 'lucide-react';
 import { arriveFrom, sendTo } from '../flight';
 import { RELIC_POOL } from '../game/data';
 import { completeProfile, newProfile } from '../game/progress';
 import { enemyOf, openShop, playCards, rulesOf, scoreCards, startFight, startRun } from '../game/run';
 import type { ArcanaCard, Pin, Treatment } from '../game/types';
-import { endRehearsal, isRehearsing, isWanted, onRehearsalChange, sceneOver } from '../rehearsal';
 import { CardFace } from './CardFace';
 import { DeckPile } from './DeckPile';
 import { EndScreen } from './EndScreen';
 import { EnemyStage } from './EnemyStage';
-import { type CardFx, elementVars, PlayingCard } from './PlayingCard';
+import { cardName, type CardFx, elementVars, PlayingCard } from './PlayingCard';
 import { type CastingState, PokerTable } from './PokerTable';
+import { RichEffectText } from './RichEffectText';
 import { ShopPanel } from './ShopPanel';
+import { SWATCH_PAGES, swatchTime, Swatches } from './Swatches';
 import './rehearsal.css';
 
 /** A quick run through, since only the drawing matters. */
 const SPEED = 0.4;
-const SCENE_MS = 240;
-/** The title is dealt before this begins, so its cards land smoothly. */
-const CURTAIN_UP = 1300;
+const SCENE_MS = 200;
 /** A scene that held up the picture has missed some of its own frames, so it plays again, up to this often. */
 const TAKES = 4;
 
@@ -29,21 +28,22 @@ const TREATMENTS: Treatment[] = ['gilded', 'etched', 'runed', 'crystal', 'fossil
 const PIN_HEADS: (Pin | undefined)[] = ['brass', undefined, 'copper', 'iron'];
 const EFFECTS: CardFx['kind'][] = ['infuse', 'whet', 'burn', 'copy', 'treat', 'pin', 'distil', 'source'];
 
-/** Passes over the whole show. Each moves the pins along, and one without a hitch is the last. */
-const PASSES = 3;
+const CALM_LIMIT_MS = 6000;
+/** A machine too slow to ever draw on time stops repeating itself after this long. */
+const PATIENCE_MS = 30000;
 
 /** One boss fight against a shelf of Curios, and the shop after it. */
-function stage(pass: number) {
+function stage() {
   const profile = completeProfile();
   const dealt = startRun({ deck: 'vellum', omen: 0, curios: [], traits: true, seed: 'CURIOSA' });
   const fight = startFight({ ...dealt, relics: RELIC_POOL.slice(0, 3), satchel: ['ember-salts'] }, 2);
   const run = { ...fight, enemyHp: 1 };
-  const changed = { ...run, hand: fight.hand.map((card, i) => ({ ...card, rank: i % 2 ? 12 as const : card.rank, treatment: TREATMENTS[i], pin: PIN_HEADS[(i + pass) % PIN_HEADS.length] })) };
+  const changed = { ...run, hand: fight.hand.map((card, i) => ({ ...card, rank: i % 2 ? 12 as const : card.rank, treatment: TREATMENTS[i], pin: PIN_HEADS[i % PIN_HEADS.length] })) };
   const shop = openShop({ ...playCards(run, [run.hand[0].id])!.run, phase: 'playing' }, profile).run;
   const ids = run.hand.slice(0, 5).map((c) => c.id);
   const play = playCards(run, ids)!;
   return {
-    run, changed, ids, play, changedPlay: playCards(changed, ids)!, preview: scoreCards(run, play.cards), shop,
+    run, changed, library: run.template.map((card, i) => ({ ...card, id: card.uid, treatment: TREATMENTS[i % 9], pin: PIN_HEADS[i % 5] })), ids, play, changedPlay: playCards(changed, ids)!, shop,
     emptied: {
       ...shop, shrineOffers: shop.shrineOffers.map((o) => ({ ...o, purchased: true })), apothecary: shop.apothecary.map((o) => ({ ...o, purchased: true })),
       specimen: shop.specimen && { ...shop.specimen, purchased: true },
@@ -55,52 +55,63 @@ function stage(pass: number) {
   };
 }
 
-type Scene = 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'pick' | 'buy' | 'open' | 'close' | 'end' | 'apply';
+type Scene = 'swatches' | 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'pick' | 'buy' | 'open' | 'close' | 'end' | 'apply' | 'choose';
 interface Beat { scene: Scene; /** Played with treated cards. */ treated?: boolean; /** Which card is scoring. */ card?: number }
 
 // A plain fight comes first, since that is what a new player meets first.
 const HAND: Scene[] = ['deal', 'flip', 'score', 'element', 'strike', 'sweep', 'reveal', 'gather'];
 const BEATS: Beat[] = [
+  ...Array.from({ length: SWATCH_PAGES }, (_, card): Beat => ({ scene: 'swatches', card })),
   ...HAND.map((scene) => ({ scene })),
   { scene: 'shop' }, { scene: 'pick' }, { scene: 'buy' }, { scene: 'open' }, { scene: 'close' }, { scene: 'end' }, { scene: 'end', card: 1 },
-  ...HAND.flatMap((scene): Beat[] => (scene === 'score' ? Array.from({ length: 8 }, (_, card) => ({ scene, treated: true, card })) : [{ scene, treated: true }])),
+  // Cards are picked one by one, twice over, since each pick patches the table around it.
+  ...[1, 2, 3, 0, 5, 0, -1, -2, -3, -5].map((card): Beat => ({ scene: 'choose', treated: true, card })),
+  ...(['flip', 'gather', 'deal', 'flip'] as Scene[]).map((scene): Beat => ({ scene, treated: true })),
+  ...Array.from({ length: 8 }, (_, card): Beat => ({ scene: 'score', treated: true, card })),
+  { scene: 'strike', treated: true }, { scene: 'reveal', treated: true },
   ...[0, 1, 2].map((card): Beat => ({ scene: 'apply', treated: true, card })),
 ];
 
+/** Long enough for what the scene sets off to finish, since things settle into place with a last redraw. */
+const lengthOf = ({ scene, treated, card = 0 }: Beat) => (
+  scene === 'swatches' ? swatchTime(card) : ['apply', 'end', 'open', 'choose'].includes(scene) || (treated && (scene === 'score' || scene === 'strike')) ? SCENE_MS * 2 : SCENE_MS
+);
+
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
-/** Lets a scene play, and says whether every frame of it was drawn on time. */
-async function watch(length: number) {
+/** How much of the loading line a beat fills. The swatches do most of the building, so they take the longest. */
+const shareOf = (beat: Beat) => (beat.scene === 'swatches' ? 3 : 1);
+const ALL_SHARES = BEATS.reduce((sum, beat) => sum + shareOf(beat), 0);
+
+/**
+ * Lets a scene play, and says whether every frame of it was drawn on time. `calm` waits for the length to pass
+ * without a hitch, for a scene that keeps moving. Time in a hidden tab hardly counts.
+ */
+async function watch(length: number, calm = false) {
   const start = await frame();
   let last = start;
   let smooth = true;
-  while (last - start < length) {
+  let took = 0;
+  let since = start;
+  while (last - (calm ? since : start) < length && took < CALM_LIMIT_MS) {
     const now = await frame();
-    if (now - last > 60) smooth = false;
+    if (now - last > 60) {
+      smooth = false;
+      since = now;
+    }
+    took += Math.min(now - last, 2000);
     last = now;
   }
-  return smooth;
+  return { smooth, took };
 }
 
 /**
  * The first time an effect is drawn, the graphics driver has to build a program for it, which can hold
- * the picture for a tenth of a second or more. This plays each effect once, unseen, while the title is up,
+ * the picture for a tenth of a second or more. This plays each effect once, unseen beneath the loading screen,
  * so that never happens in the middle of a hand. It uses the real table and shop, so it can't fall behind.
  */
-export function Rehearsal() {
-  const running = useSyncExternalStore(onRehearsalChange, isRehearsing);
-  const wanted = useSyncExternalStore(onRehearsalChange, isWanted);
-  const [begun, setBegun] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setBegun(true), CURTAIN_UP);
-    return () => window.clearTimeout(t);
-  }, []);
-  return running && (begun || wanted) ? <Performance /> : null;
-}
-
-function Performance() {
-  const [pass, setPass] = useState(0);
-  const { run, changed, ids, play, changedPlay, preview, shop: opened, emptied, won } = useMemo(() => stage(pass), [pass]);
+export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgress: (done: number) => void; onDone: () => void }) {
+  const { run, changed, library, ids, play, changedPlay, shop: opened, emptied, won } = useMemo(stage, []);
   const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>({ ...BEATS[0], take: 0 });
   const root = useRef<HTMLDivElement>(null);
 
@@ -108,26 +119,23 @@ function Performance() {
     let stopped = false;
     void (async () => {
       await document.fonts.ready;
-      for (let pass = 0; pass < PASSES; pass++) {
-        let clean = true;
-        setPass(pass);
-        for (const beat of BEATS) {
-          for (let take = 0; take < TAKES; take++) {
-            setShown({ ...beat, take });
-            const smooth = await watch(beat.scene === 'apply' || beat.scene === 'end' ? SCENE_MS * 2 : SCENE_MS);
-            if (stopped) return;
-            sceneOver(smooth);
-            if (!isRehearsing()) return;
-            if (smooth) break;
-            clean = false;
-          }
+      let spent = 0;
+      let done = 0;
+      for (const beat of BEATS) {
+        for (let take = 0; take < TAKES; take++) {
+          setShown({ ...beat, take });
+          const { smooth, took } = await watch(lengthOf(beat), beat.scene === 'swatches');
+          if (stopped) return;
+          spent += took;
+          if (smooth || beat.scene === 'swatches' || spent > PATIENCE_MS) break;
         }
-        if (clean) break;
+        done += shareOf(beat);
+        onProgress(done / ALL_SHARES);
       }
-      endRehearsal(true);
+      onDone();
     })();
     return () => { stopped = true; };
-  }, []);
+  }, [onProgress, onDone]);
 
   useEffect(() => {
     // Something is picked up, which dims the rest, and then bought.
@@ -149,9 +157,13 @@ function Performance() {
   const acting = (card: ArcanaCard) => ({ ...step, id: card.id, addMult: 1, gold: 1, held: card.treatment === 'talisman' });
   // Every treated card scores in turn, the first five from the middle and the rest from the hand.
   const onStage = ['flip', 'score', 'element', 'strike', 'sweep'].includes(scene);
+  const origins = Object.fromEntries(ids.map((id, i) => [id, { left: 200 + 90 * i, top: window.innerHeight * 0.72, rot: 3 * i - 9 }]));
+  // The preview comes and goes as cards are chosen.
+  const chosen = scene !== 'choose' ? cards : scoring < 0 ? hand.slice(scoring) : hand.slice(0, scoring);
+  const preview = useMemo(() => (chosen.length ? scoreCards(treated ? changed : run, chosen) : null), [scene, scoring, treated, changed, run]); // eslint-disable-line react-hooks/exhaustive-deps
   const hit = scene === 'strike' || scene === 'sweep';
   const casting: CastingState | null = !onStage ? null : {
-    playedCards: cards, origins: {}, scoringIds: ids, held: hand.slice(5),
+    playedCards: cards, origins, scoringIds: ids, held: hand.slice(5),
     broken: treated && scene === 'score' && scoring >= 3 ? { [hand[3].id]: 'crack' } : treated && hit ? { [hand[3].id]: 'shatter' } : {},
     active: scene === 'score' ? acting(hand[scoring]) : null,
     phase: scene === 'strike' || scene === 'sweep' ? scene : scene === 'flip' ? 'enter' : scene === 'score' ? 'scoring' : 'elemental',
@@ -160,6 +172,7 @@ function Performance() {
 
   return (
     <div ref={root} className="game-viewport rehearsal" style={{ '--game-speed': SPEED } as React.CSSProperties} aria-hidden="true" inert>
+      {scene === 'swatches' && <Swatches key={scoring} page={scoring} />}
       <main className={`felt-table is-proportional ${scene === 'close' ? 'is-leaving' : ''}`}>
         <div className="felt-cloth">
           <div className="felt-layer" />
@@ -188,14 +201,15 @@ function Performance() {
         ) : (
           <PokerTable
             rehearsing
-            key={`${pass}-${treated}-${scene === 'deal' ? take : 0}`}
-            hand={hand} relics={run.relics} selectedIds={scene === 'deal' ? ids : []}
+            key={`${treated}-${scene === 'deal' ? take : 0}`}
+            hand={hand} relics={run.relics} selectedIds={scene === 'deal' ? ids : scene === 'choose' ? chosen.map((c) => c.id) : []}
             discardingIds={scene === 'gather' ? ids : []} turnsLeft={2} discardsLeft={2} enemy={enemy}
             enemyBanner={
               <EnemyStage
-                enemy={enemy} currentHp={hit ? 0 : enemy.maxHp} casting={onStage} impactDamage={hit ? score.finalDamage : null}
-                damageFlashKey={hit ? 1 : 0} screenShake rehearsing speedScale={SPEED} hitScale={SPEED} vanquished={hit} introKey={0}
+                enemy={enemy} currentHp={hit ? (treated ? enemy.maxHp * 0.613 : 0) : enemy.maxHp} casting={onStage} impactDamage={hit ? score.finalDamage : null}
+                damageFlashKey={hit ? 1 : 0} screenShake rehearsing speedScale={SPEED} hitScale={SPEED} vanquished={hit && !treated} introKey={0}
                 menace={0.5} heal={scene === 'gather' ? { amount: 1, key: 1 } : null} onInspect={nothing}
+                meets={scene === 'choose' ? { weakness: scoring === 2 || scoring === 5, resistance: scoring > 2 } : undefined}
               />
             }
             relicFlare={scene === 'score' ? { relicId: run.relics[0].id, badge: '+1', kind: 'mult', key: 1 } : null}
@@ -227,15 +241,21 @@ function Performance() {
             })}
           </div>
         )}
+        {scene === 'choose' && scoring !== 0 && (
+          <div className="curiosa-tooltip is-rich" key={`about-${scoring}`} style={{ inset: `auto auto 30% ${Math.abs(scoring) * 11}%` }}>
+            <div className="curiosa-tooltip-head"><strong className="curiosa-tooltip-title">{cardName(chosen[0])}</strong></div>
+            <p><RichEffectText text={RELIC_POOL[Math.abs(scoring)].description} /></p>
+          </div>
+        )}
         {(scene === 'open' || scene === 'close') && <>
           <dialog open className="guide-dialog deck-cards-dialog is-felt" key={take}>
-            <div className="guide-dialog-inner"><div className="guide-body"><div className="deck-row"><span /><div className="deck-row-cards">
-              {changed.hand.map((card, i) => (
+            <div className="guide-dialog-inner"><div className="guide-body">{[0, 1, 2, 3].map((row) => <div className="deck-row" key={row}><span /><div className="deck-row-cards">
+              {library.slice(row * 13, row * 13 + 13).map((card, i) => (
                 <span key={card.id} className={`deck-row-seat ${i % 2 ? 'is-spent' : ''}`}>
                   <span className="p-card is-deck-preview" style={{ ...elementVars(card), '--i': i } as React.CSSProperties}><CardFace card={card} preview /></span>
                 </span>
               ))}
-            </div></div></div></div>
+            </div></div>)}</div></div>
           </dialog>
           <dialog open className="guide-dialog" key={`paper-${take}`}><div className="guide-header"><span className="guide-title">{enemy.name}</span></div></dialog>
           <div className="curiosa-tooltip is-rich" key={`tip-${take}`}><p>{enemy.name}</p></div>
