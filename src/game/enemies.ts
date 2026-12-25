@@ -130,28 +130,25 @@ function fightHealth(baseHp: number, tier: EnemyTier, act: number, options: Enco
   return Math.round((baseHp * actHealthMultiplier(act, tier) * omenScale * traitlessScale) / 10) * 10;
 }
 
+/** An opponent as it stands in its act, with its traits drawn. */
+function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTier, act: number, random: () => number, options: EncounterOptions): Enemy {
+  const tuning = TIER_TUNING[tier];
+  return {
+    ...opponent,
+    tier,
+    act,
+    // Normal fights draw from the elites' traits.
+    traits: options.traits ? drawTraits(tier === 'normal' ? 'elite' : tier, traitCount(tier, act, options.omen ?? 0), random) : [],
+    maxHp: fightHealth(tuning.maxHp, tier, act, options),
+    rewardGold: tuning.rewardGold + act,
+    isBoss: tier === 'boss',
+  };
+}
+
 /** Nine fights: normal, elite and boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
-  const omen = options.omen ?? 0;
   const drawn = Object.fromEntries(tiers.map((tier) => [tier, draw(ENEMY_POOLS[tier], ACTS, random)]));
-  const lineup: Enemy[] = [];
-  for (let act = 0; act < ACTS; act++) {
-    for (const tier of tiers) {
-      const opponent = drawn[tier][act];
-      const base = TIER_TUNING[tier];
-      const traits: TraitId[] = options.traits ? drawTraits(tier === 'normal' ? 'elite' : tier, traitCount(tier, act, omen), random) : [];
-      lineup.push({
-        ...opponent,
-        tier,
-        act,
-        traits,
-        maxHp: fightHealth(base.maxHp, tier, act, options),
-        rewardGold: base.rewardGold + act,
-        isBoss: tier === 'boss',
-      });
-    }
-  }
-  return lineup;
+  return Array.from({ length: ACTS }, (_, act) => tiers.map((tier) => stage(drawn[tier][act], tier, act, random, options))).flat();
 }
 
 /** Three escalated fights for an Endless act (Act IV and beyond), avoiding recent repeats when possible. */
@@ -161,26 +158,11 @@ export function createEndlessAct(
   random = Math.random,
   options: EncounterOptions = {}
 ): Enemy[] {
-  const omen = options.omen ?? 0;
-  const lineup: Enemy[] = [];
-  for (const tier of tiers) {
+  return tiers.map((tier) => {
     const fresh = ENEMY_POOLS[tier].filter((e) => !seenIds.has(e.id));
-    const pool = fresh.length ? fresh : ENEMY_POOLS[tier];
-    const opponent = draw(pool, 1, random)[0];
-    const base = TIER_TUNING[tier];
-    const poolTier: EnemyTier = tier === 'normal' ? 'elite' : tier;
-    const traits: TraitId[] = options.traits ? drawTraits(poolTier, traitCount(tier, act, omen), random) : [];
-    lineup.push({
-      ...opponent,
-      tier,
-      act,
-      traits,
-      maxHp: fightHealth(base.maxHp, tier, act, options),
-      rewardGold: base.rewardGold + act,
-      isBoss: tier === 'boss',
-    });
-  }
-  return lineup;
+    const [opponent] = draw(fresh.length ? fresh : ENEMY_POOLS[tier], 1, random);
+    return stage(opponent, tier, act, random, options);
+  });
 }
 
 /** Restores an enemy's artwork after loading a saved run. */
