@@ -15,6 +15,11 @@ The private Curiosa folder in My Drive holds the original artwork. The game ship
 
 For a new card or Curio, download the 2K upscale from Flow and keep that file in Drive. Generate the 480 × 640 game copy with `cwebp -q 88 -m 6 -resize 480 0 master.jpg -o name.webp`. Check that the card’s corner or the Curio label reads clearly at phone size before shipping.
 
+## Visual style and Google Flow rules
+
+- **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
+- **Canonical Curio style (faceted surreal scenes):** Match the original Curios (`pyre-heart`, `frostbite-prism`, `overgrowth-idol`, `hourglass`, `lone-wolf`, `twin-fang`, `assayers-scale`, `glaziers-kiln`). Render objects and landscapes with crisp faceted geometric / crystalline low-poly painterly planes, sharp angular facets, and subtle prismatic rainbow rim highlights. Give every Curio its own surreal tarot-like world, distinct color palette, atmospheric lighting, and a small narrative detail (a distant ship, animal, bridge, cliff, river, or celestial motif). Never put Curios on a uniform flat dark slate-teal void with a stock halo template.
+
 ## Sounds
 
 The masters are in My Drive under Shared Assets, Audio, Source Library. Cut one clean take to the length the moment needs, a second and a half at most. Keep it mono at 44.1 kHz and 96 kbps, peak it near 0 dB, and save it in `src/assets/sfx/`. Set how loud it plays in `src/audio.ts`, never in the file. The coins are from EffectsWorks Coinage, `goods` and `book-shut` from 3maze Books and Magazines, `glass` from Eiravaein Works, `thud` from Gamemaster Audio Punch Sound Pack, `boom` from Federico Soler Fernandez Effective Trailer and `topple` from Red Libraries Bodyfall.
