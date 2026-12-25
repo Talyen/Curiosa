@@ -230,9 +230,11 @@ export function PokerTable({
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcutRef.current = (event: KeyboardEvent) => {
+    // A click leaves focus on what it pressed. Enter only presses that again for someone moving by keyboard.
+    const pressesFocused = (selector: string) =>
+      document.documentElement.dataset.keyboard !== undefined && Boolean((event.target as HTMLElement | null)?.closest(selector));
     if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ') && !topDialog()) {
-      const target = event.target as HTMLElement | null;
-      if (target && target.closest('button:not(:disabled), a[href]')) return;
+      if (pressesFocused('button:not(:disabled), a[href]')) return;
       event.preventDefault();
       onHurry();
       return;
@@ -266,11 +268,7 @@ export function PokerTable({
       if (!reagent && selectedIds.length > 0 && discardsLeft > 0) onDiscard();
       return;
     }
-    // A click leaves focus on the card it chose. Enter only presses that card again for someone moving by keyboard.
-    if (
-      event.key === 'Enter' &&
-      (!target?.closest('button, a') || (!document.documentElement.dataset.keyboard && Boolean(target.closest('.card-fan'))))
-    ) {
+    if (event.key === 'Enter' && !pressesFocused('button, a')) {
       if (selectedIds.length === 0) return;
       event.preventDefault();
       if (reagent) {

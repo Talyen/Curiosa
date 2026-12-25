@@ -177,6 +177,8 @@ export function Tooltip({
   const didLongPress = useRef(false);
   const suppressClick = useRef(false);
   const lastPointerType = useRef<string>('mouse');
+  /** Opened by resting the pointer on it, and not by asking for it. */
+  const byHover = useRef(false);
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
 
@@ -216,6 +218,7 @@ export function Tooltip({
     if (disabled) return;
     window.clearTimeout(closeTimer.current);
     window.clearTimeout(openTimer.current);
+    byHover.current = true;
     const isWarm = activeId !== null || performance.now() - lastClosedAt < WARM_WINDOW_MS;
     const delay = isWarm ? 0 : variant === 'compact' ? COMPACT_OPEN_DELAY : RICH_OPEN_DELAY;
     if (delay === 0) {
@@ -279,8 +282,11 @@ export function Tooltip({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
+      // A tooltip that only happened to be under the pointer doesn't use up the key.
+      if (!byHover.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       closeNow();
     };
 
@@ -361,6 +367,7 @@ export function Tooltip({
           haptic.tap();
           suppressClick.current = true;
           onLongPressStart?.();
+          byHover.current = false;
           openNow(true);
         }, LONG_PRESS_MS);
       }
@@ -411,11 +418,17 @@ export function Tooltip({
         return;
       }
       childProps.onClick?.(e);
-      if (triggerMode !== 'inspect' || disabled) return;
+      if (disabled) return;
+      if (triggerMode !== 'inspect') {
+        // The press has its own answer, which the tooltip would lie across.
+        closeNow();
+        return;
+      }
       // A mouse has already opened it by hovering, so its press only sounds.
       const toggles = lastPointerType.current === 'touch' || e.detail === 0;
       sfx.goods(!(toggles && open));
       if (toggles) {
+        byHover.current = false;
         if (open) closeNow();
         else openNow(false);
       }
@@ -427,6 +440,7 @@ export function Tooltip({
         (document.documentElement.dataset.keyboard !== undefined || e.currentTarget.matches(':focus-visible'))
       ) {
         lastPointerType.current = 'mouse';
+        byHover.current = false;
         openNow(false);
       }
     },
