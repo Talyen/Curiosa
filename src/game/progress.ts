@@ -448,6 +448,22 @@ export function completeProfile(): Profile {
   };
 }
 
+const HISTORY_KEPT = 10;
+
+/** A finished run as the ledger keeps it. */
+function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' }>): RunRecord {
+  return {
+    deck: event.deck,
+    omen: event.omen,
+    won: event.type === 'run-won',
+    act: event.act ?? 3,
+    bestDamage: event.bestDamage ?? 0,
+    ...(event.traits === undefined ? {} : { traits: event.traits }),
+    ...(event.seed ? { seed: event.seed } : {}),
+    ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
+  };
+}
+
 /** Records an event and returns the updated profile with anything it unlocked. */
 export function applyEvent(profile: Profile, event: ProgressEvent): { profile: Profile; unlocked: Unlock[] } {
   const next: Profile = {
@@ -525,19 +541,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
         next.stats.dailyClears = [event.dailyDate, ...clears].slice(0, 30);
       }
     }
-    next.stats.history = [
-      {
-        deck: event.deck,
-        omen: event.omen,
-        won: true,
-        act: event.act ?? 3,
-        bestDamage: event.bestDamage ?? 0,
-        ...(event.traits === undefined ? {} : { traits: event.traits }),
-        ...(event.seed ? { seed: event.seed } : {}),
-        ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
-      },
-      ...(next.stats.history ?? []),
-    ].slice(0, 10);
+    next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
     if (next.mechanics.includes('omens') && event.omen >= next.omen && next.omen < MAX_OMEN) {
       // Omens open one at a time, even when a Daily Deal rolls a higher Omen.
       next.omen = Math.min(MAX_OMEN, next.omen + 1);
@@ -558,19 +562,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       }
     } else {
       next.stats.streak = 0;
-      next.stats.history = [
-        {
-          deck: event.deck,
-          omen: event.omen,
-          won: false,
-          act: event.act,
-          bestDamage: event.bestDamage,
-          ...(event.traits === undefined ? {} : { traits: event.traits }),
-          ...(event.seed ? { seed: event.seed } : {}),
-          ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
-        },
-        ...(next.stats.history ?? []),
-      ].slice(0, 10);
+      next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
     }
   }
   return { profile: next, unlocked };
@@ -651,7 +643,7 @@ export function parseProfile(raw: unknown): Profile {
                   typeof r.bestDamage === 'number' &&
                   Number.isFinite(r.bestDamage)
               )
-              .slice(0, 10)
+              .slice(0, HISTORY_KEPT)
               .map((r) => ({
                 deck: r.deck,
                 omen: Math.max(0, Math.min(MAX_OMEN, Math.floor(r.omen))),

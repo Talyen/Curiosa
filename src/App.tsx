@@ -176,6 +176,12 @@ export function App() {
     setEarned(0);
   };
 
+  /** The screen has caught up with a committed run. */
+  const showRun = (settled: RunState) => {
+    pendingRunRef.current = null;
+    setRun(settled);
+  };
+
   const isBusy = Boolean(leaving || casting || reagentAct || discardingIds.length);
 
   /** Records a move's progress and saves the run it led to. Refreshing can't take it back. */
@@ -206,7 +212,7 @@ export function App() {
       } else {
         const shop = openShop(run, profileRef.current);
         setBounty(shop.bounty);
-        setRun(commit(shop));
+        showRun(commit(shop));
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,8 +244,7 @@ export function App() {
       setScreen('run');
       sfx.cardDeal();
       haptic.press();
-      pendingRunRef.current = null;
-      setRun(dealt);
+      showRun(dealt);
     });
   };
 
@@ -301,8 +306,7 @@ export function App() {
     leave(() => {
       settleTable();
       setBounty(next.bounty);
-      pendingRunRef.current = null;
-      setRun(opened);
+      showRun(opened);
     });
   };
 
@@ -440,17 +444,11 @@ export function App() {
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
     const limit = applying === null ? 5 : REAGENTS[run.satchel[applying]].targets;
-    setSelectedIds((prev) => {
-      if (prev.includes(id)) {
-        sfx.cardSelect(false);
-        haptic.tap();
-        return prev.filter((x) => x !== id);
-      }
-      if (prev.length >= limit) return prev;
-      sfx.cardSelect(true);
-      haptic.tap();
-      return [...prev, id];
-    });
+    sfx.cardSelect(!selectedIds.includes(id));
+    haptic.tap();
+    // A sweep can toggle several cards before the next render, so each builds on the last.
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < limit ? [...prev, id] : prev);
   };
 
   const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
@@ -616,8 +614,7 @@ export function App() {
       if (settled.phase === 'victory') sfx.victory();
       else if (settled.phase === 'defeat') sfx.defeat();
       else if (!isLethal) sfx.cardBookendUnfold(speedScale);
-      pendingRunRef.current = null;
-      setRun(settled);
+      showRun(settled);
       setBounty(payout);
       const opened = settled.unlocks.slice(run.unlocks.length)
         .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
@@ -659,8 +656,7 @@ export function App() {
     after(370, () => {
       setDiscardingIds([]);
       setEarned(0);
-      pendingRunRef.current = null;
-      setRun(settled);
+      showRun(settled);
     });
   };
 
@@ -696,8 +692,7 @@ export function App() {
     setSelectedIds([]);
     after(FX_MS, () => {
       setReagentAct(null);
-      pendingRunRef.current = null;
-      setRun(settled);
+      showRun(settled);
     });
   };
 
@@ -706,7 +701,7 @@ export function App() {
     const move = moveCurio(run, id, to);
     if (move.run === run) return;
     setMovedCurio(true);
-    setRun(commit(move));
+    showRun(commit(move));
   };
 
   const handleNextFight = () => {
@@ -717,8 +712,7 @@ export function App() {
       setIntroKey((k) => k + 1);
       sfx.cardDeal();
       haptic.press();
-      pendingRunRef.current = null;
-      setRun(next);
+      showRun(next);
     });
   };
 
@@ -730,8 +724,7 @@ export function App() {
     else if (soundEffect === 'page') sfx.pageTurn();
     else if (soundEffect === 'deal') sfx.cardDeal();
     const next = commit(move);
-    pendingRunRef.current = null;
-    setRun(next);
+    showRun(next);
   };
 
   const scoreDisplay: LiveScoreDisplay | null =

@@ -172,19 +172,25 @@ export function PokerTable({
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
-  const distilLockedUid = reagent?.effect.kind === 'distil' && chosen.length === 1 ? chosen[0].uid : null;
   /** Enough cards are chosen, and an Alembic has two different ones. */
   const reagentReady = Boolean(
     reagent &&
     chosen.length >= (reagent.needs ?? 1) &&
     !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid)
   );
-  const isCardIneligible = (card: ArcanaCard) =>
-    Boolean(
-      reagent &&
-      (!canApply(reagent, card, deckId) ||
-        (distilLockedUid !== null && card.uid === distilLockedUid && !selectedIds.includes(card.id)))
-    );
+  /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
+  const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
+    if (!reagent) return false;
+    if (!canApply(reagent, card, deckId)) return true;
+    return reagent.effect.kind === 'distil' && picked.length === 1 && picked[0] !== card.id &&
+      hand.find((c) => c.id === picked[0])?.uid === card.uid;
+  };
+  const limit = reagent?.targets ?? 5;
+  /** One more card can join those already picked. */
+  const canPick = (id: string, picked = selectedIds) => {
+    const card = hand.find((c) => c.id === id);
+    return picked.length < limit && !(card && isCardIneligible(card, picked));
+  };
   const refuseCard = (id: string) => {
     sfx.refuse();
     haptic.refuse();
@@ -196,9 +202,7 @@ export function PokerTable({
   // A hand holds five cards at most, and a reagent its own number. Shake one too many, or a
   // card the reagent can't change, instead of ignoring it.
   const onToggleCard = (id: string) => {
-    const card = hand.find((c) => c.id === id);
-    const ineligible = card ? isCardIneligible(card) : false;
-    if (!selectedIds.includes(id) && (ineligible || selectedIds.length >= (reagent?.targets ?? 5))) {
+    if (!selectedIds.includes(id) && !canPick(id)) {
       refuseCard(id);
       return;
     }
@@ -594,22 +598,13 @@ export function PokerTable({
                   sweep.current = null;
                   return;
                 }
-                const limit = reagent?.targets ?? 5;
                 const applySweepToggle = (id: string) => {
-                  const card = hand.find((c) => c.id === id);
-                  const isSel = drag.selected.has(id);
-                  if (!isSel) {
-                    const lockedUid = reagent?.effect.kind === 'distil' && drag.selected.size === 1
-                      ? hand.find((c) => drag.selected.has(c.id))?.uid ?? null
-                      : null;
-                    const ineligible = card && reagent && (!canApply(reagent, card, deckId) || (lockedUid !== null && card.uid === lockedUid));
-                    if (ineligible || drag.selected.size >= limit) {
+                  if (!drag.selected.delete(id)) {
+                    if (!canPick(id, [...drag.selected])) {
                       refuseCard(id);
                       return;
                     }
                     drag.selected.add(id);
-                  } else {
-                    drag.selected.delete(id);
                   }
                   toggleCard(id);
                 };

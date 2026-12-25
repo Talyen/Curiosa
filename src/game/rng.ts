@@ -1,3 +1,6 @@
+import { ELEMENT_LIST } from './data.ts';
+import type { DeckId, ElementType } from './types.ts';
+
 /**
  * Deterministic PRNG for seeded runs (Mulberry32 + FNV-1a string hash).
  * Keeps seeds short, readable, and case-insensitive.
@@ -46,14 +49,11 @@ function nextRandom(state: number): [number, number] {
   return [value, next];
 }
 
-import type { DeckId, ElementType } from './types.ts';
-
 const DAILY_DECKS: DeckId[] = ['vellum', 'lodestone', 'reliquary', 'marginalia', 'nacre', 'iron', 'porcelain'];
-const ELEMENTS: ElementType[] = ['fire', 'frost', 'nature', 'arcane'];
 
 /** The Lodestone Deck's element belongs to the seed, so a replayed or shared seed deals the same deck. */
 export function seedAttunement(seed: string): ElementType {
-  return ELEMENTS[Math.floor(createRng(seedToState(`${normalizeSeed(seed)}-LODESTONE`)).next() * ELEMENTS.length)];
+  return ELEMENT_LIST[Math.floor(createRng(seedToState(`${normalizeSeed(seed)}-LODESTONE`)).next() * ELEMENT_LIST.length)];
 }
 
 export interface DailyDeal {
