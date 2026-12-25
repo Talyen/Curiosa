@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { sfx } from '../audio';
+import { topDialog } from '../dialogs';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { generateSeed, normalizeSeed, seedAttunement } from '../game/rng';
@@ -49,7 +50,7 @@ export function RunSetup({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (document.querySelector('dialog[open]')) return;
+      if (topDialog()) return;
       if (confirmReplace) {
         event.preventDefault();
         sfx.uiClick();

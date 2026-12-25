@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { sfx } from '../audio';
+import { topDialog } from '../dialogs';
 import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { prefersReducedMotion } from '../motion';
 import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
@@ -217,7 +218,7 @@ export function ShopPanel({
   useEffect(() => {
     if (!selected) return;
     const dismiss = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || topDialog()) return;
       // Spent here, so it doesn't pause the run as well.
       e.preventDefault();
       sfx.goods(false);

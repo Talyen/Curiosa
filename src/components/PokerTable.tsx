@@ -1,4 +1,5 @@
 import { sfx } from '../audio';
+import { topDialog } from '../dialogs';
 import { swell } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
@@ -87,6 +88,8 @@ interface PokerTableProps {
   onHurry: () => void;
   /** A line for a first run, while nothing is selected. */
   hint: string | null;
+  /** Out of sight, to prepare the effects. It leaves the keyboard alone. */
+  rehearsing?: boolean;
 }
 
 function ActionCount({ remaining, isFinal = false }: { remaining: number; isFinal?: boolean }) {
@@ -135,6 +138,7 @@ export function PokerTable({
   onOpenPause,
   onHurry,
   hint,
+  rehearsing = false,
 }: PokerTableProps) {
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window === 'undefined' || window.matchMedia('(min-width: 651px)').matches
@@ -219,7 +223,7 @@ export function PokerTable({
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcutRef.current = (event: KeyboardEvent) => {
-    if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ') && !document.querySelector('dialog[open]')) {
+    if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ') && !topDialog()) {
       const target = event.target as HTMLElement | null;
       if (target && target.closest('button:not(:disabled), a[href]')) return;
       event.preventDefault();
@@ -227,7 +231,7 @@ export function PokerTable({
       return;
     }
     if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
-        document.querySelector('dialog[open]')) return;
+        topDialog()) return;
     const target = event.target as HTMLElement | null;
     if (target && target.matches('input, textarea, select')) return;
     if (event.key === 'Escape') {
@@ -274,10 +278,11 @@ export function PokerTable({
     }
   };
   useEffect(() => {
+    if (rehearsing) return;
     const listener = (event: KeyboardEvent) => shortcutRef.current(event);
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
-  }, []);
+  }, [rehearsing]);
   // Keep last hand name during fade-out so text never blinks blank before fading
   const lastHandNameRef = useRef<string>('');
   if (preview && !casting) {

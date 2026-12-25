@@ -1,4 +1,5 @@
 import { sfx } from './audio';
+import { topDialog } from './dialogs';
 import { haptic } from './haptics';
 
 /**
@@ -8,8 +9,6 @@ import { haptic } from './haptics';
 type Direction = 'up' | 'down' | 'left' | 'right';
 
 const FOCUSABLE = 'button:not(:disabled), summary, input:not(:disabled), textarea, select, a[href]';
-
-const topDialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? null;
 
 function targets(): HTMLElement[] {
   const root: ParentNode = topDialog() ?? document.querySelector('main') ?? document;
@@ -86,7 +85,7 @@ const BUTTONS: Record<number, () => void> = {
   0: () => {
     const el = document.activeElement as HTMLElement | null;
     if (el && targets().includes(el)) el.click();
-    else if (!topDialog() && document.querySelector('.felt-arena.is-casting')) press('Enter');
+    else if (!topDialog() && document.querySelector('main')?.querySelector('.felt-arena.is-casting')) press('Enter');
     else focusFirst();
   },
   1: () => {

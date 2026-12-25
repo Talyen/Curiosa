@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { sfx } from '../audio';
+import { topDialog } from '../dialogs';
 
 interface MenuItemProps {
   children: ReactNode;
@@ -46,7 +47,7 @@ export function MenuConfirm({ question, confirm, cancel = 'Cancel', danger = fal
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+      const dialog = topDialog();
       if (dialog && !dialog.contains(box.current)) return;
       event.preventDefault();
       sfx.uiClick();

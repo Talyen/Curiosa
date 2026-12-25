@@ -187,6 +187,7 @@ function Performance() {
             onToggleGoal={nothing} onMenu={nothing} onEndless={nothing} onReplay={nothing} onNewRun={nothing} />
         ) : (
           <PokerTable
+            rehearsing
             key={`${pass}-${treated}-${scene === 'deal' ? take : 0}`}
             hand={hand} relics={run.relics} selectedIds={scene === 'deal' ? ids : []}
             discardingIds={scene === 'gather' ? ids : []} turnsLeft={2} discardsLeft={2} enemy={enemy}

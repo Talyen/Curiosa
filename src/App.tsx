@@ -32,6 +32,7 @@ import {
 } from './game/run';
 import type { ArcanaCard, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
+import { topDialog } from './dialogs';
 import { haptic, setVibration } from './haptics';
 import { prefersReducedMotion, setReducedMotionOverride } from './motion';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
@@ -429,7 +430,7 @@ export function App() {
         handleToggleMute();
         return;
       }
-      if (document.querySelector('dialog[open]')) return;
+      if (topDialog()) return;
 
       if (event.key === 'h' || event.key === 'H') {
         sfx.uiClick();
