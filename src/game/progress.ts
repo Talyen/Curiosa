@@ -94,7 +94,7 @@ export type ProgressEvent =
       flushesThisFight?: number;
       /** Scoring cards with an Echo Pin. */
       echoScored?: number;
-      /** Scoring Face cards (J, Q, K, A). */
+      /** Scoring Face cards (J, Q, K). */
       scoringFaces?: number;
       /** Scoring cards striking the enemy's weakness. */
       weakHits?: number;
@@ -360,8 +360,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'court-mirror',
-    condition: 'Score 4 Face cards in a single hand.',
-    test: (e) => e.type === 'play' && (e.scoringFaces ?? 0) >= 4,
+    condition: 'Score 3 Face cards in a single hand.',
+    test: (e) => e.type === 'play' && (e.scoringFaces ?? 0) >= 3,
   },
   {
     id: 'silver-thimble',

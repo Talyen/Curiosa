@@ -1,6 +1,6 @@
 import { computeElementalMultiplier } from './data.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X } from './treatments.ts';
-import { hasTrait, isCardSuppressed, scoringCardPower } from './traits.ts';
+import { hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
   CardRank,
@@ -166,7 +166,7 @@ const ASSAYED_GOLD = 2;
 interface HandOptions {
   /** Four-Pointed Star: Flushes and Straights need only 4 cards. */
   shortHands?: boolean;
-  /** Twin Prism: Fire/Frost and Nature/Arcane share a suit for Flushes. */
+  /** Twin Prism: Fire/Frost and Nature/Arcane count as one element for Flushes. */
   pairedSuits?: boolean;
   /** Gilded Tray: every played card scores. */
   allScore?: boolean;
@@ -345,7 +345,7 @@ export function evaluatePokerScore(params: {
       gold: !suppressed && c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
       treatment: suppressed ? undefined : c.treatment,
     };
-    const isFace = c.treatment !== 'fossil' && c.rank >= 11;
+    const isFace = isFaceCard(c);
     const triggers =
       1 +
       (c.pin === 'brass' ? 1 : 0) +
@@ -411,7 +411,7 @@ export function evaluatePokerScore(params: {
     scoringPins: scoringCards.filter((c) => c.pin).length,
     scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
     heldTalismans: heldSteps.length,
-    heldFaces: (params.heldCards ?? []).filter((c) => c.treatment !== 'fossil' && c.rank >= 11).length,
+    heldFaces: (params.heldCards ?? []).filter(isFaceCard).length,
     previousHand: params.previousHand,
     fightHands: params.fightHands ?? [],
     keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),

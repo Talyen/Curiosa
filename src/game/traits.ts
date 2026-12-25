@@ -1,6 +1,6 @@
 import { ELEMENTS } from './data.ts';
 import { FOSSIL_POWER } from './treatments.ts';
-import type { ArcanaCard, Enemy, EnemyTier, HandKind, TraitId } from './types.ts';
+import type { ArcanaCard, CardSpec, Enemy, EnemyTier, HandKind, TraitId } from './types.ts';
 
 interface TraitDef {
   id: TraitId;
@@ -16,7 +16,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'warded',
     name: 'Warded',
     tiers: ['elite', 'boss'],
-    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards add no power or treatment effects.` : 'Cards of its resistance add no power or treatment effects.'),
+    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards add no Power or treatment effects.` : 'Cards of its resistance add no Power or treatment effects.'),
   },
   mending: {
     id: 'mending',
@@ -46,7 +46,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'thick-hide',
     name: 'Thick Hide',
     tiers: ['elite', 'boss'],
-    rule: () => 'Cards in a High Card or Pair add no power or treatment effects.',
+    rule: () => 'Cards in a High Card or Pair add no Power or treatment effects.',
   },
   armored: {
     id: 'armored',
@@ -64,7 +64,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'dull',
     name: 'Crownless',
     tiers: ['boss'],
-    rule: () => 'Face cards (J, Q, K, A) add no power or treatment effects.',
+    rule: () => 'Face cards (J, Q, K) add no Power or treatment effects.',
   },
   austere: {
     id: 'austere',
@@ -113,15 +113,18 @@ export function hasTrait(enemy: Enemy, trait: TraitId) {
   return enemy.traits.includes(trait);
 }
 
-/** The Dmg a card adds for its rank alone. */
+/** The Power a card adds for its rank alone. */
 export const rankPower = (rank: number) => (rank === 14 ? 11 : rank >= 10 ? 10 : rank);
+
+/** J, Q and K, as at any card table. A Fossil has no rank. */
+export const isFaceCard = (card: Pick<CardSpec, 'rank' | 'treatment'>) => card.treatment !== 'fossil' && card.rank >= 11 && card.rank <= 13;
 
 /** Whether a trait silences this card's own power and treatment effects. Fossils are immune. */
 export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind: HandKind): boolean {
   if (card.treatment === 'fossil') return false;
   if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return true;
   if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return true;
-  if (hasTrait(enemy, 'dull') && card.rank >= 11) return true;
+  if (hasTrait(enemy, 'dull') && isFaceCard(card)) return true;
   return false;
 }
 

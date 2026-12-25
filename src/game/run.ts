@@ -12,7 +12,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
-import { damageDealt, hasTrait, mendingHeal, TRAIT_LIST } from './traits.ts';
+import { damageDealt, hasTrait, isFaceCard, mendingHeal, TRAIT_LIST } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
   ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, HandKind, PreparationId, Relic, ScoreBreakdown, ScoringContext,
@@ -452,7 +452,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
     if (result.xMult) return `Now {r:×${result.xMult} Mult}.`;
-    return result.addPower ? `Now {b:+${result.addPower} Dmg}.` : `Now {r:+${result.addMult} Mult}.`;
+    return result.addPower ? `Now {b:+${result.addPower} Power}.` : `Now {r:+${result.addMult} Mult}.`;
   }
   if (!fighting) return null;
   if (relic.id === 'mimics-tooth' && run.lastFightHand) return `Last played: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
@@ -548,7 +548,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   let template = crystalResult.template;
   const changes: DeckChange[] = [...crystalResult.changes];
 
-  // Carving Knife: the first scoring card of each Play permanently gains +4 Dmg.
+  // Carving Knife: the first scoring card of each Play permanently gains +4 Power.
   if (owns('carving-knife') && scoring.length > 0) {
     const targetUid = scoring[0].uid;
     const orig = template.find((c) => c.uid === targetUid);
@@ -683,10 +683,10 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     flushAndStraight: playedFlush && playedStraight,
     flushesThisFight: nextFlushes,
     echoScored: scoring.filter((c) => c.pin === 'brass').length,
-    scoringFaces: scoring.filter((c) => c.treatment !== 'fossil' && c.rank >= 11).length,
+    scoringFaces: scoring.filter(isFaceCard).length,
     weakHits: elements.filter((e) => e === enemy.weakness).length + chimeras,
     treatedScored: scoring.filter((c) => Boolean(c.treatment)).length,
-    heldFaces: remainingHand.filter((c) => c.rank >= 11 && c.treatment !== 'fossil').length,
+    heldFaces: remainingHand.filter(isFaceCard).length,
     playsMade: nextPlaysMade,
   }];
   if (score.goldEarned || shatteredCount > 0 || crystalHits > 0 || satchel !== run.satchel || scribePins > 0) {
@@ -710,7 +710,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       allWeakness: next.fightWeakness,
       lethalKind: score.patternKey,
       discarded: run.discarded,
-      heldFaces: next.hand.filter((c) => c.rank >= 11 && c.treatment !== 'fossil').length,
+      heldFaces: next.hand.filter(isFaceCard).length,
       heldAces: next.hand.filter((c) => c.rank === 14 && c.treatment !== 'fossil').length,
     });
     if (isFinal) {

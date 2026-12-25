@@ -28,7 +28,7 @@ export interface CardSpec {
   cracked?: boolean;
   /** Its element was set by Salts, so the Nacre Deck leaves it alone. */
   infused?: boolean;
-  /** Permanent bonus Dmg added by Whetstone or Curios. */
+  /** Permanent bonus Power added by Whetstone or Curios. */
   bonusPower?: number;
 }
 
@@ -139,7 +139,7 @@ export interface ScoringContext {
   scoringFossils: number;
   /** Talisman cards held in hand. */
   heldTalismans: number;
-  /** Face cards (J, Q, K, A, non-Fossil) held in hand. */
+  /** Face cards (J, Q, K, non-Fossil) held in hand. */
   heldFaces?: number;
   /** The hand kind played on the previous play of this fight, if any. */
   previousHand?: HandKind;

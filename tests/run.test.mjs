@@ -599,7 +599,7 @@ test('Gilded Purse shop standing reflects gold remaining after purchase, and End
   const purse = RELIC_POOL.find((r) => r.id === 'gilded-coinpurse');
   const shop = { ...begin(), phase: 'shop', relics: [], gold: purse.cost };
   assert.equal(curioStanding(shop, purse), 'Adds nothing now.');
-  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Now {b:+10 Dmg}.');
+  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Now {b:+10 Power}.');
 
   const act4 = { ...begin(), endless: true };
   act4.encounters[act4.encounterIndex] = { ...act4.encounters[act4.encounterIndex], act: 3 };
@@ -799,7 +799,7 @@ test('combat-engine Curios, Shifting trait, and Curator Challenges work end to e
 test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, card ordering, puzzle traits, and Omen VI Bound Curios', () => {
   const pick = (id) => RELIC_POOL.find((r) => r.id === id);
 
-  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+65 Dmg, hand size -2).
+  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+65 Power, hand size -2).
   const keyRun = { ...begin(), relics: [pick('clockwork-key'), pick('lead-plummet')] };
   assert.equal(fightRulesOf(keyRun).plays, 6);
   assert.equal(fightRulesOf(keyRun).discards, 0);
@@ -821,16 +821,17 @@ test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, car
   assert.equal(afterSiphon.template.find((c) => c.uid === gildedCard.uid).treatment, undefined);
   assert.equal(curioStanding(afterSiphon, pick('siphon-vial')), 'Now {r:×1.35 Mult}.');
 
-  // Tally Stick (+2 Mult per Play, -1 Mult per Discard) & Mourning Locket (+8 Dmg & +3 Mult per held Face).
+  // Tally Stick (+2 Mult per Play, -1 Mult per Discard) & Mourning Locket (+8 Power & +3 Mult per held Face).
   const tallyRun = { ...base, relics: [pick('tally-stick')], runStats: { ...base.runStats, playsMade: 3, discardsMade: 2 } };
   assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
   const faceHeld = [
     { id: 'f1', uid: 'uf1', rank: 13, element: 'fire' },
-    { id: 'f2', uid: 'uf2', rank: 14, element: 'frost' },
+    { id: 'f2', uid: 'uf2', rank: 12, element: 'frost' },
+    { id: 'a1', uid: 'ua1', rank: 14, element: 'frost' }, // An Ace is no Face card.
     { id: 'p1', uid: 'up1', rank: 5, element: 'nature' },
   ];
   const locketRun = { ...base, hand: faceHeld, relics: [pick('mourning-locket')] };
-  const locketTrig = scoreCards(locketRun, [faceHeld[2]]).relicTriggers[0];
+  const locketTrig = scoreCards(locketRun, [faceHeld[3]]).relicTriggers[0];
   assert.deepEqual([locketTrig.addPower, locketTrig.addMult], [16, 6]);
 
   // Beggar's Bowl grants a reagent when winning with $4 or less.

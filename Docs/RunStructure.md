@@ -30,15 +30,15 @@ Health alone makes nine fights feel the same. Every elite and boss gets one **tr
 
 | Trait | Rule | Tiers |
 | --- | --- | --- |
-| Warded | Cards of its resistance add no power or treatment effects. | Elite, boss |
+| Warded | Cards of its resistance add no Power or treatment effects. | Elite, boss |
 | Absorbing | Heals 10% of its health when a card of its resistance scores. | Elite, boss |
 | Crowding | Hand size −1. | Elite, boss |
 | Relentless | One fewer discard. | Elite, boss |
 | Elusive | Half your unchanged cards of its weakness stay out of the deck this fight. | Elite, boss |
-| Thick Hide | Cards in a High Card or Pair add no power or treatment effects. | Elite, boss |
+| Thick Hide | Cards in a High Card or Pair add no Power or treatment effects. | Elite, boss |
 | Armored | No single hit removes more than 40% of its health. | Boss |
 | Fleeting | One fewer play. | Boss |
-| Crownless | Face cards (J, Q, K, A) add no power or treatment effects. | Boss |
+| Crownless | Face cards (J, Q, K) add no Power or treatment effects. | Boss |
 | Dampening | Every hand starts with −1 Mult (min 1). | Boss |
 | Shifting | Swaps its weakness and resistance after every play. | Elite, boss |
 | Fickle | Repeating a hand type played earlier this fight deals half damage. | Boss |
@@ -134,7 +134,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Minting Die | Win a fight without discarding. |
   | Gilded Egg | Sell a Curio in the shop. |
   | Brass Metronome | Score a card with an Echo Pin. |
-  | Courtly Bell | Score 4 Face cards in a single hand. |
+  | Courtly Bell | Score 3 Face cards in a single hand. |
   | Silver Thimble | Trigger 2 Talismans held in hand at once. |
   | Prism Shard | Crack or shatter 3 Crystal cards in one run. |
   | Alchemist's Mortar | Use 4 Reagents in one run. |

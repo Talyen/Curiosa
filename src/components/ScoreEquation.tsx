@@ -44,7 +44,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
       </span>
       <div className="eq-math">
-        <div ref={power} className="eq-num is-power"><RollingNumber value={score.power} duration={roll} />{score.named && <span className="eq-name">Dmg</span>}</div>
+        <div ref={power} className="eq-num is-power"><RollingNumber value={score.power} duration={roll} />{score.named && <span className="eq-name">Power</span>}</div>
         <span className="eq-sign" aria-hidden="true">×</span>
         <div ref={mult} className="eq-num is-mult"><RollingNumber value={score.mult} duration={roll} />{score.named && <span className="eq-name">Mult</span>}</div>
         {score.elementalMult !== 1 && showElement && (

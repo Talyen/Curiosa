@@ -266,7 +266,7 @@ export function ShopPanel({
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
     const [from, to] = [handAtLevel(kind, level, multScale), handAtLevel(kind, level + 1, multScale)];
-    return `{b:+${to.power - from.power} Dmg} and {r:+${to.mult - from.mult} Mult} for ${POKER_HAND_DEFS[kind].name} this run.`;
+    return `{b:+${to.power - from.power} Power} and {r:+${to.mult - from.mult} Mult} for ${POKER_HAND_DEFS[kind].name} this run.`;
   };
   /** Studying is a bet on a hand, so it says how the run has treated that hand so far. */
   const studied = (kind: HandKind) => {

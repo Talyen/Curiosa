@@ -23,7 +23,7 @@ export const COPPER_GOLD = 2;
 
 export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   gilded: { id: 'gilded', name: 'Gilded', rule: `Earns $${GILDED_GOLD} when it scores.` },
-  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Dmg} when it scores.` },
+  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Power} when it scores.` },
   runed: { id: 'runed', name: 'Runed', rule: `{r:+${RUNED_MULT} Mult} when it scores.` },
   crystal: {
     id: 'crystal',
@@ -33,7 +33,7 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   fossil: {
     id: 'fossil',
     name: 'Fossil',
-    rule: `No rank or element. Scores with any hand, for {b:+${FOSSIL_POWER} Dmg}.`,
+    rule: `No rank or element. Scores with any hand, for {b:+${FOSSIL_POWER} Power}.`,
   },
   chimera: {
     id: 'chimera',
@@ -74,7 +74,7 @@ export function cardChanges(card: CardSpec, deck?: DeckId, hasKiln = false): { n
   return [
     ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, hasKiln) }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
-    ...(card.bonusPower ? [{ name: 'Honed', rule: `{b:+${card.bonusPower} Dmg} when it scores.` }] : []),
+    ...(card.bonusPower ? [{ name: 'Honed', rule: `{b:+${card.bonusPower} Power} when it scores.` }] : []),
     ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights.' }] : []),
   ];
 }

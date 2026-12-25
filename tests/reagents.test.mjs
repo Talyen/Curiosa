@@ -203,7 +203,7 @@ test('shattering the last card in the deck never empties it, and Nacre skips alr
   assert.equal(applyReagent([infused], REAGENTS['ember-salts'], [infused.uid], 'nacre').changes.length, 1);
 });
 
-test('Whetstone adds +4 permanent Dmg alongside +1 rank, and inspection lists Honed', () => {
+test('Whetstone adds +4 permanent Power alongside +1 rank, and inspection lists Honed', () => {
   const ten = card(10, 'fire');
   const { template } = applyReagent([ten], REAGENTS.whetstone, [ten.uid]);
   assert.equal(template[0].rank, 11);

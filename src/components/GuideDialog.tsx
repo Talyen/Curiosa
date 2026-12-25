@@ -75,7 +75,7 @@ export function GuideDialog({
                 <div className="guide-row guide-head" aria-hidden="true">
                   <span>Hand</span>
                   <span>Example</span>
-                  <span className="guide-head-score">Base Dmg × Mult</span>
+                  <span className="guide-head-score">Base Power × Mult</span>
                 </div>
                 {GUIDE_HAND_ORDER.map((key) => {
                   const def = POKER_HAND_DEFS[key];

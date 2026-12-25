@@ -55,7 +55,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
-    description: '{b:+8 Dmg} & {r:+2 Mult} per scoring Fire card if no Frost scores.',
+    description: '{b:+8 Power} & {r:+2 Mult} per scoring Fire card if no Frost scores.',
     evaluate: (ctx) => {
       if (ctx.scoringElements.includes('frost')) return { triggered: false };
       const count = countElement(ctx, 'fire');
@@ -83,7 +83,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'leaf',
     accent: '#34d399',
-    description: '{b:+6 Dmg} & {r:+2 Mult} per Nature card when 4+ cards score.',
+    description: '{b:+6 Power} & {r:+2 Mult} per Nature card when 4+ cards score.',
     evaluate: (ctx) => {
       if (ctx.scoringCount < 4) return { triggered: false };
       const count = countElement(ctx, 'nature');
@@ -113,7 +113,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    description: '{b:+18 Dmg} & {r:×1.5 Mult} whenever an Ace scores.',
+    description: '{b:+18 Power} & {r:×1.5 Mult} whenever an Ace scores.',
     evaluate: (ctx) => {
       if (!ctx.scoringRanks.includes(14)) return { triggered: false };
       return { triggered: true, addPower: 18, xMult: 1.5, badge: '×1.5' };
@@ -126,11 +126,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#fbbf24',
-    description: '{r:+3 Mult} per Face card (J, Q, K, A). {r:×2 Mult} if 2+ cards score and all are Face.',
+    description: '{r:+3 Mult} per Face card (J, Q, K). {r:×2 Mult} if 2+ cards score and all are Face.',
     evaluate: (ctx) => {
-      const count = ctx.scoringRanks.filter((v) => v >= 11).length;
+      const count = ctx.scoringRanks.filter((v) => v >= 11 && v <= 13).length;
       if (count === 0) return { triggered: false };
-      // A lone Ace is no court. Without this, one card could set off every multiplier at once.
+      // A lone King is no court. Without this, one card could set off every multiplier at once.
       const allFace = count > 1 && count === ctx.scoringCount;
       return {
         triggered: true,
@@ -147,7 +147,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
-    description: '{b:+16 Dmg} & {r:+5 Mult} when playing Pair or Two Pair.',
+    description: '{b:+16 Power} & {r:+5 Mult} when playing Pair or Two Pair.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'pair' && ctx.patternKey !== 'two_pair') return { triggered: false };
       return { triggered: true, addPower: 16, addMult: 5, badge: '+5' };
@@ -245,7 +245,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'coins',
     accent: '#facc15',
-    description: '{b:+2 Dmg} for every $1 Gold you currently hold.',
+    description: '{b:+2 Power} for every $1 Gold you currently hold.',
     evaluate: (ctx) => {
       if (ctx.gold <= 0) return { triggered: false };
       const dmg = ctx.gold * 2;
@@ -272,7 +272,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: '{b:+20 Dmg} & {r:×2.5 Mult} when playing a single card.',
+    description: '{b:+20 Power} & {r:×2.5 Mult} when playing a single card.',
     evaluate: (ctx) => {
       if (ctx.cardsPlayed !== 1) return { triggered: false };
       return { triggered: true, addPower: 20, xMult: 2.5, badge: '×2.5' };
@@ -313,7 +313,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'wind',
     accent: '#a3e635',
-    description: '{b:+6 Dmg} for each card discarded this fight.',
+    description: '{b:+6 Power} for each card discarded this fight.',
     evaluate: (ctx) => {
       if (ctx.cardsDiscarded === 0) return { triggered: false };
       const dmg = ctx.cardsDiscarded * 6;
@@ -441,7 +441,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{b:+15 Dmg} & {r:+5 Mult} for each Talisman held in hand.',
+    description: '{b:+15 Power} & {r:+5 Mult} for each Talisman held in hand.',
     evaluate: (ctx) => {
       if (ctx.heldTalismans === 0) return { triggered: false };
       const mult = ctx.heldTalismans * 5;
@@ -468,7 +468,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
-    description: '{b:+24 Dmg} when you keep a card higher than any you play.',
+    description: '{b:+24 Power} when you keep a card higher than any you play.',
     evaluate: (ctx) => (ctx.keptHigher ? { triggered: true, addPower: 24, badge: '+24' } : { triggered: false }),
   },
   {
@@ -567,7 +567,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'gem',
     accent: '#c084fc',
-    description: 'Fire and Frost share a suit for Flushes. Nature and Arcane do too.',
+    description: 'Fire and Frost count as one element for Flushes. Nature and Arcane do too.',
     evaluate: () => ({ triggered: false }),
   },
   {
@@ -608,7 +608,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bell',
     accent: '#fbbf24',
-    description: 'Retriggers every scoring Face card (J, Q, K, A) once.',
+    description: 'Retriggers every scoring Face card (J, Q, K) once.',
     evaluate: () => ({ triggered: false }),
   },
   {
@@ -706,7 +706,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scissors',
     accent: '#cbd5e1',
-    description: 'The first scoring card of each Play permanently gains {b:+4 Dmg}.',
+    description: 'The first scoring card of each Play permanently gains {b:+4 Power}.',
     evaluate: () => ({ triggered: false }),
   },
   {
@@ -762,7 +762,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: '{b:+65 Dmg} on every Play, but Hand size −2.',
+    description: '{b:+65 Power} on every Play, but Hand size −2.',
     evaluate: () => ({ triggered: true, addPower: 65, badge: '+65' }),
   },
   {
@@ -796,7 +796,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'heart',
     accent: '#fb7185',
-    description: '{b:+8 Dmg} & {r:+3 Mult} for each Face card (J, Q, K, A) held in hand.',
+    description: '{b:+8 Power} & {r:+3 Mult} for each Face card (J, Q, K) held in hand.',
     evaluate: (ctx) => {
       const faces = ctx.heldFaces ?? 0;
       if (faces <= 0) return { triggered: false };
