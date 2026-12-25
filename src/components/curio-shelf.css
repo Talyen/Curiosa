@@ -82,7 +82,7 @@
 }
 .curio-seat-badge:is(.is-mult, .is-xmult) { background: var(--red-action) }
 
-/* In a fight: beside the opponent, wherever its card ends. */
+/* In a short window the opponent's name takes the right, so the Curios keep to the left, wherever its card ends. */
 .battle-center > .curio-shelf {
   position: absolute;
   right: calc(50% + var(--portrait) / 2 + 1.75rem);
@@ -101,6 +101,24 @@
 /* Three in a column still clear the top edge of a short window. */
 @media (min-width: 961px) and (max-height: 680px) {
   .curio-shelf { --curio-w: 3.25rem }
+}
+
+@media (min-width: 961px) and (min-height: 561px) and (max-height: 760px) {
+  .battle-center > .curio-shelf[data-many] { grid-template-columns: repeat(3, var(--curio-w)) }
+}
+/* With room to spare they lie on both sides of it, one row read from left to right as they trigger. */
+@media (min-width: 961px) and (min-height: 761px) {
+  .battle-center > .curio-shelf, .battle-center > .curio-shelf[data-many] {
+    --reach: calc(var(--portrait) / 2 + 1.75rem);
+    --curio-w: min(6.25rem, (50vw - 3rem - var(--reach) - (var(--half) - 1) * var(--curio-gap)) / var(--half));
+    left: 50%;
+    right: auto;
+    translate: -50% -50%;
+    grid-template-columns: repeat(var(--half), var(--curio-w)) calc((var(--reach) - var(--curio-gap)) * 2) repeat(var(--half), var(--curio-w));
+    pointer-events: none;
+  }
+  .battle-center > .curio-shelf .curio-seat { pointer-events: auto }
+  .battle-center > .curio-shelf .is-across { grid-column-start: calc(var(--half) + 2) }
 }
 
 /* A phone on its side. */

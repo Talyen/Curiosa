@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
 import { haptic } from '../haptics';
 import type { Relic } from '../game/types';
@@ -34,6 +34,14 @@ interface CurioShelfProps {
   seats?: number;
   onMove: (id: string, to: number) => void;
 }
+
+/** Where a fight has room on both sides of the opponent. The same query lays them out in curio-shelf.css. */
+const FLANKS = '(min-width: 961px) and (min-height: 761px)';
+const watchFlanks = (changed: () => void) => {
+  const query = window.matchMedia(FLANKS);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
 
 /** How far a press travels before it is a drag and not a tap. */
 const DRAG_START = 6;
@@ -162,6 +170,9 @@ export function CurioShelf({ relics, flare = null, ready = [], boundIds = [], lo
     if (locked && drag.current) drop(false);
   }, [locked]);
 
+  const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !onSelect;
+  /** How many lie before the opponent. The rest follow on its other side. */
+  const half = Math.ceil(relics.length / 2);
   const free = Math.max(0, places - relics.length);
   if (!relics.length && !free) return null;
   return (
@@ -170,6 +181,7 @@ export function CurioShelf({ relics, flare = null, ready = [], boundIds = [], lo
       role="group"
       aria-label="Your Curios, in the order they trigger"
       data-many={relics.length + free > 3 || undefined}
+      style={{ '--half': half } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => drop(true, e.pointerId)}
@@ -182,8 +194,8 @@ export function CurioShelf({ relics, flare = null, ready = [], boundIds = [], lo
           <Tooltip
             key={relic.id}
             triggerMode={onSelect ? 'hover' : 'inspect'}
-            preferred={onSelect ? 'top' : 'left'}
-            beside={onSelect ? undefined : '.curio-shelf'}
+            preferred={onSelect ? 'top' : flanking ? 'bottom' : 'left'}
+            beside={onSelect || flanking ? undefined : '.curio-shelf'}
             disabled={locked || draggingId !== null || selectedId === relic.id}
             content={
               <TooltipText
@@ -200,7 +212,7 @@ export function CurioShelf({ relics, flare = null, ready = [], boundIds = [], lo
               }}
               type="button"
               data-curio={relic.id}
-              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''}`}
+              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${i === half ? 'is-across' : ''}`}
               aria-label={`${relic.name}, ${relic.rarity}${isBound ? ', Bound' : ''}`}
               aria-pressed={onSelect ? selectedId === relic.id : undefined}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
