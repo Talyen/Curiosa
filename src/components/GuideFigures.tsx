@@ -39,13 +39,15 @@ export function HandFigure({ kind, label }: { kind: HandKind; label: string }) {
   );
 }
 
-/** A Pair worked through, from its cards to the hit. */
+/** A Pair worked through, from its base Dmg and cards to the hit. */
 export function ScoringFigure() {
   const { basePower, baseMult } = POKER_HAND_DEFS.pair;
   const each = rankPower(7);
   const dmg = basePower + each * 2;
   return (
-    <div className="scoring-figure" role="img" aria-label={`A Pair of sevens starts at ${basePower} Dmg. Each seven adds ${each}. ${dmg} Dmg times ${baseMult} Mult hits for ${dmg * baseMult}.`}>
+    <div className="scoring-figure" role="img" aria-label={`A Pair starts at ${basePower} Dmg. Each seven adds ${each}, totaling ${dmg} Dmg times ${baseMult} Mult for ${dmg * baseMult}.`}>
+      <span className="scoring-figure-term val-power">{basePower}<small>Pair</small></span>
+      <span className="scoring-figure-sign">+</span>
       <span className="scoring-figure-cards">
         {(['fire', 'frost'] as const).map((el) => (
           <span key={el} className="scoring-figure-card">
@@ -54,6 +56,7 @@ export function ScoringFigure() {
           </span>
         ))}
       </span>
+      <span className="scoring-figure-sign">=</span>
       <span className="scoring-figure-term val-power">{dmg}<small>Dmg</small></span>
       <span className="scoring-figure-sign">×</span>
       <span className="scoring-figure-term val-mult">{baseMult}<small>Mult</small></span>
@@ -66,7 +69,7 @@ export function ScoringFigure() {
 /** What each rank adds. */
 export function RankFigure() {
   const rows: [string, string][] = [
-    ['2 to 9', 'Half its rank'],
+    ['2 to 9', `+${rankPower(2)} to +${rankPower(9)}`],
     ['10 J Q K', `+${rankPower(10)}`],
     ['A', `+${rankPower(14)}`],
   ];

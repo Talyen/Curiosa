@@ -72,6 +72,11 @@ export function GuideDialog({
           {tab === 'hands' ? (
             <>
               <div>
+                <div className="guide-row guide-head" aria-hidden="true">
+                  <span>Hand</span>
+                  <span>Example</span>
+                  <span className="guide-head-score">Base Dmg × Mult</span>
+                </div>
                 {GUIDE_HAND_ORDER.map((key) => {
                   const def = POKER_HAND_DEFS[key];
                   const lvl = pokerLevels[key] ?? 1;
@@ -101,8 +106,7 @@ export function GuideDialog({
                 <h2 className="rules-title">Scoring a hand</h2>
                 <ScoringFigure />
                 <p className="rules-copy">
-                  Play up to five cards. The hand sets <strong className="val-power">Dmg</strong> and{' '}
-                  <strong className="val-mult">Mult</strong>, its cards add Dmg, then your Curios act in order.
+                  Up to 5 cards per play. Curios trigger left to right.
                 </p>
                 <RankFigure />
               </section>
@@ -114,16 +118,17 @@ export function GuideDialog({
                   ))}
                 </ul>
                 <dl className="rank-figure">
-                  <div><dt>Weakness</dt><dd>+25% a card</dd></div>
-                  <div><dt>Resistance</dt><dd>−{bitterResistance ? '50%' : '25%'} a card</dd></div>
+                  <div><dt>Weakness</dt><dd>+25% per card</dd></div>
+                  <div><dt>Resistance</dt><dd>−{bitterResistance ? '50%' : '25%'} per card</dd></div>
                 </dl>
               </section>
               <section className="rules-block">
                 <h2 className="rules-title">The run</h2>
                 <RunFigure />
-                <p className="rules-copy">
-                  Win each fight before your plays run out. Every play you keep pays $1.
-                </p>
+                <dl className="rank-figure">
+                  <div><dt>Unused play</dt><dd>+$1</dd></div>
+                  <div><dt>Interest</dt><dd>+$1 per $5 (max $4)</dd></div>
+                </dl>
               </section>
             </div>
           )}

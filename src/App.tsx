@@ -749,13 +749,11 @@ export function App() {
   // The order Curios lie in can triple a hand, so the table says so once it matters, until they move one.
   const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
   const firstRunHint = !run || !fight || !beginner ? null
-    : run.turnsLeft === 1 ? 'Your last play must win the fight'
     : run.encounterIndex > 0 ? null
-    : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Choose up to five cards'
-    : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
+    : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Pick up to 5 cards'
     : null;
   const hint = firstRunHint
-    ?? (run && !movedCurio && orderMatters(run.relics) ? 'Curios act in order. Drag one to move it.' : null);
+    ?? (run && !movedCurio && orderMatters(run.relics) ? 'Drag Curios to reorder' : null);
 
   const menace = run?.phase === 'playing' && fight && fight.plays > 1
     ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))

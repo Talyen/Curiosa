@@ -231,7 +231,7 @@ export function RunSetup({
           </div>
           <p className="omen-rule" aria-live="polite">
             <span key={omen} className="omen-rule-text">
-              {omen === 0 ? 'Turn over an Omen for a harder run' : (
+              {omen === 0 ? 'Select an Omen' : (
                 <><span className="omen-name">{OMENS[omen - 1].name}</span> {OMENS[omen - 1].rule}</>
               )}
             </span>

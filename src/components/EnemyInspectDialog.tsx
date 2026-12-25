@@ -59,12 +59,12 @@ export function EnemyInspectDialog({
             <li style={{ color: weak.ink }}>
               <ElementSvg element={enemy.weakness} size={15} />
               <span>Weak to {weak.name}</span>
-              <span className="plate-rate">+25% for each card</span>
+              <span className="plate-rate">+25% per card</span>
             </li>
             <li style={{ color: resist.ink }}>
               <ElementSvg element={enemy.resistance} size={15} />
               <span>Resists {resist.name}</span>
-              <span className="plate-rate">−{rate} for each card</span>
+              <span className="plate-rate">−{rate} per card</span>
             </li>
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>

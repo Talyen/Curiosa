@@ -16,7 +16,7 @@
 .mini-card.is-idle { opacity: 0.38; box-shadow: 0 0 0 1px rgb(var(--paper-ink-rgb) / 0.3) }
 .hand-figure { display: inline-flex; gap: 0.25rem }
 
-.scoring-figure { display: flex; align-items: flex-end; justify-content: center; gap: 0.9rem; padding: 0.3rem 0 }
+.scoring-figure { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 0.65rem; padding: 0.3rem 0 }
 .scoring-figure-cards { display: flex; gap: 0.35rem }
 .scoring-figure-card { display: grid; justify-items: center; gap: 0.25rem }
 .scoring-figure .mini-card { width: 2.5rem }
@@ -37,6 +37,14 @@
 .element-figure { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0.2rem 0; list-style: none }
 /* Role: name */
 .element-figure li { display: grid; justify-items: center; gap: 0.35rem; font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display) }
+
+.guide-head {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-hud);
+  font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display);
+  color: var(--text-muted);
+}
+.guide-head-score { text-align: right }
 
 @media (max-width: 650px) {
   .guide-dialog .guide-row { gap: 0.6rem }

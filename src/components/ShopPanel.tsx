@@ -28,9 +28,9 @@ const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 
-/** The shop sells reagents, but only a hand of cards can use one. */
-const REAGENT_WHEN = 'Use it on your hand during a fight.';
-const NO_ROOM = 'Pick up one of yours to sell it and make room.';
+/** Carried reagents are used during fights. */
+const REAGENT_WHEN = 'Use in a fight.';
+const NO_ROOM = 'Sell one to make room.';
 
 interface ShopPanelProps {
   speedScale: number;
@@ -571,7 +571,7 @@ export function ShopPanel({
               ? `${REAGENTS[carried].name}. ${REAGENTS[carried].rule} ${REAGENT_WHEN}`
               : owned ? `${owned.name}, ${owned.rarity}. ${effectOf(owned)}`
               : relic ? `${relic.name}, ${relic.rarity}. ${effectOf(relic)}${slotsFull ? ` ${NO_ROOM}` : ''}`
-              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule} ${fullOf ? NO_ROOM : REAGENT_WHEN}`
+              : jar ? `${REAGENTS[jar.reagent].name}. ${REAGENTS[jar.reagent].rule}${fullOf ? ` ${NO_ROOM}` : ''}`
               : prepared ? `${specimenName} joins your deck. ${specimenRule}`
               : charterDef ? `Charter: ${charterDef.name}. ${charterDef.rule}`
               : hand ? `Tome of ${hand.name}: ${teaches(hand.key)} ${studied(hand.key)}`
@@ -661,10 +661,10 @@ export function ShopPanel({
               {relic && <span className="shop-detail-rule"><RichEffectText text={effectOf(relic)} /></span>}
               {relic && slotsFull && <span className="shop-detail-when">{NO_ROOM}</span>}
               {jar && <span className="shop-detail-rule"><RichEffectText text={REAGENTS[jar.reagent].rule} /></span>}
-              {jar && <span className="shop-detail-when">{fullOf ? NO_ROOM : REAGENT_WHEN}</span>}
+              {jar && fullOf && <span className="shop-detail-when">{NO_ROOM}</span>}
               {prepared && <span className="shop-detail-rule"><RichEffectText text={`Joins your deck. ${specimenRule}`} /></span>}
               {charterDef && <span className="shop-detail-rule"><RichEffectText text={charterDef.rule} /></span>}
-              {charterDef && <span className="shop-detail-when">One per Act. Lasts the rest of the run.</span>}
+              {charterDef && <span className="shop-detail-when">Lasts the rest of the run.</span>}
               {hand && <span className="shop-detail-rule"><RichEffectText text={teaches(hand.key)} /></span>}
               {hand && <span className="shop-detail-when">{studied(hand.key)}</span>}
             </div>
@@ -693,7 +693,7 @@ export function ShopPanel({
         ) : (
           <>
           {newShelf ? <p className={`shop-detail-when shop-new-shelf ${shelfTold ? 'is-told' : ''}`}>{newShelf}</p> : firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
-            <p className="shop-detail-when">Curios work in every fight. Pick one up to see how.</p>
+            <p className="shop-detail-when">Select a Curio to inspect.</p>
           )}
           <div className="shop-actions">
             <button type="button" className="arcade-btn is-reroll"
