@@ -59,7 +59,7 @@ A specimen is pinned to its board. At most one pin per card, shown as a pin head
 
 ## Getting changes: reagents
 
-**Reagents** are single-use preparations bought in the shop and carried in a **satchel** with two slots. During a fight, tap a reagent, select its targets in your hand, and confirm. It costs no play and no discard. The card changes on the spot, in your hand, with its animation. The change is permanent for the run. In the shop, a reagent you carry sells for half its price, which makes room for another.
+**Reagents** are single-use preparations bought in the shop and carried in a **satchel** with two slots. During a fight, tap a reagent, select its targets in your hand, and confirm. It costs no play and no discard. The card changes on the spot, in your hand, with its animation. The change is permanent for the run. In the shop, a reagent you carry sells for half its price, which makes room for another. With a full satchel, a new one can be bought by trading one in.
 
 Cards the reagent can’t change step back while it is in hand. Burning doesn’t draw a replacement until the next play or discard. A split card’s copy goes into the draw pile.
 
@@ -87,7 +87,7 @@ Burned cards visibly char, curl and crumble into embers. Copies from Quicksilver
 
 ### In the shop
 
-A third shelf, the **Apothecary**, sits under the Tomes. It holds two reagents and, a little under half the time, one **specimen**: a single prepared card for sale, such as a Runed 9 of Frost, that joins your deck when bought. Specimens use only treatments and pins the player has unlocked. Rerolls restock it along with the Curios and Tomes.
+A second shelf, the **Apothecary**, sits under the Curios, beside the Tomes. It holds two reagents and, a little under half the time, one **specimen**: a single prepared card for sale, such as a Runed 9 of Frost, that joins your deck when bought. Specimens use only treatments and pins the player has unlocked. Rerolls restock it along with the Curios and Tomes.
 
 The deck view (the deck pile, or V) shows every card with its treatment at rest. Inspect a treated card to read what it does. Between fights it shows the whole deck. That is where the player checks what their collection has become.
 

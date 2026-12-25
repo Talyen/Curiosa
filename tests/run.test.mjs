@@ -8,7 +8,7 @@ import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/gam
 import { actName } from '../src/game/rules.ts';
 import {
   actBossOf, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
-  playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, usePreparation, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
+  playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -519,6 +519,28 @@ test('a carried reagent sells for half its price, and only in the shop', () => {
   assert.equal(sold.gold, shop.gold + reagentSellValue('rune-ink'));
   assert.equal(sellReagent(shop, 2).run, shop);
   for (const r of Object.values(REAGENTS)) assert.ok(reagentSellValue(r.id) < r.cost, `${r.id} never sells for a profit`);
+});
+
+test('a full shelf can trade one in, which is the sale and the purchase in one', () => {
+  const curio = (id) => RELIC_POOL.find((r) => r.id === id);
+  const [give, want] = [curio('lone-wolf'), curio('mimics-tooth')];
+  const full = [give, ...RELIC_POOL.filter((r) => r !== give && r !== want).slice(0, 4)];
+  const shop = { ...begin(), phase: 'shop', relics: full, shopRelics: [want], gold: want.cost - sellValue(give) };
+  assert.equal(buyCurio({ ...shop, gold: 50 }, want.id).run.relics.length, 5, 'there is no room for a sixth');
+  const traded = tradeCurio(shop, give.id, want.id);
+  assert.equal(traded.run.gold, 0, 'the sale helps to pay');
+  assert.deepEqual(traded.run.relics.map((r) => r.id), [...full.slice(1), want].map((r) => r.id));
+  assert.equal(traded.run.shopRelics[0], null);
+  assert.ok(traded.events.some((e) => e.type === 'curio-sold'));
+  const poor = { ...shop, gold: shop.gold - 1 };
+  assert.equal(tradeCurio(poor, give.id, want.id).run, poor, 'nothing is given up for a purchase that fails');
+  const bound = { ...shop, boundCurios: [give.id] };
+  assert.equal(tradeCurio(bound, give.id, want.id).run, bound);
+
+  const packed = { ...begin(), phase: 'shop', gold: 20, satchel: ['rune-ink', 'molten-glass'], apothecary: [{ id: 'jar', reagent: 'whetstone', cost: 3, purchased: false }] };
+  const swapped = tradeReagent(packed, 0, 'jar').run;
+  assert.deepEqual(swapped.satchel, ['molten-glass', 'whetstone']);
+  assert.equal(swapped.gold, 20 + reagentSellValue('rune-ink') - 3);
 });
 
 test('a Curio that keeps count states what it then scores', () => {

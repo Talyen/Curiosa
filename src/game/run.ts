@@ -1007,6 +1007,22 @@ export function sellReagent(run: RunState, slot: number): Move {
   return { run: next, events: [holdings(next)] };
 }
 
+/** Two moves made as one. If either is refused, neither happens. */
+function together(run: RunState, first: Move, then: (run: RunState) => Move): Move {
+  if (first.run === run) return refused(run);
+  const second = then(first.run);
+  if (second.run === first.run) return refused(run);
+  return { run: second.run, events: [...first.events, ...second.events] };
+}
+
+/** Gives up a Curio for one on sale and pays the difference, so a full shelf is no dead end. */
+export const tradeCurio = (run: RunState, giveId: string, id: string): Move =>
+  together(run, sellCurio(run, giveId), (sold) => buyCurio(sold, id));
+
+/** Gives up a carried reagent for one on sale. */
+export const tradeReagent = (run: RunState, slot: number, offerId: string): Move =>
+  together(run, sellReagent(run, slot), (sold) => buyReagent(sold, offerId));
+
 /** Whether a Curio that multiplies acts before one that adds, so another order could hit harder. */
 export function orderMatters(relics: Relic[]): boolean {
   const first = relics.findIndex((r) => r.description.includes('{r:×'));

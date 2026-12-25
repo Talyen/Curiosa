@@ -89,6 +89,10 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   line-height: 1;
   color: var(--ivory);
 }
+/* In a short window the thing picked up in the shop needs its corner. */
+@media (max-height: 800px) {
+  .felt-table:has(> .shop-felt[data-held]) > .deck-pile { visibility: hidden }
+}
 @media (max-width: 1020px) {
   .felt-table > .deck-pile { --pile: 30px; right: 1.5rem; bottom: 22px }
   .deck-pile { grid-auto-flow: column; align-items: center; min-height: var(--touch-target) }
@@ -98,6 +102,8 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   .felt-table > .deck-pile { --pile: 32px; right: var(--mobile-gutter); bottom: 20px }
   .deck-pile { gap: 0.5rem }
   .deck-pile-count { font-size: var(--text-base) }
-  /* In the shop its count goes beneath it, to leave room for what is carried. */
-  .felt-table:has(> .shop-felt) > .deck-pile { grid-auto-flow: row; justify-items: center; gap: 0.35rem; bottom: 12px }
+  /* In the shop it stands over its count, at the end of what is carried and above the way forward. */
+  .felt-table:has(> .shop-felt) > .deck-pile { grid-auto-flow: row; justify-items: center; gap: 0.2rem; bottom: calc(22px + 3.6rem) }
+  /* What is picked up rises over it. */
+  .felt-table:has(> .shop-felt[data-held]) > .deck-pile { visibility: hidden }
 }

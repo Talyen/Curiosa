@@ -188,14 +188,14 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
         <DeckPile key={`pile-${scene === 'deal' ? take : ''}`} deckId={run.deck} count={42} of={52} onOpen={nothing} />
         {scene === 'shop' || scene === 'pick' || scene === 'buy' ? (
           <ShopPanel
-            speedScale={SPEED} deck={shop.deck} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
+            purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
             shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} shopCharter={shop.shopCharter ?? 'extra-hand'}
             shopPreparation={null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}
             rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
             maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" actBoss={null} wagerNext={false} traitsActive={false} bounty={null}
             onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onUsePreparation={nothing} onUseShopReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
-            onToggleWager={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
+            onToggleWager={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onTradeCurio={nothing} onTradeReagent={nothing} onNextEncounter={nothing}
           />
         ) : scene === 'end' ? (
           <EndScreen key={`${scoring}-${take}`} rehearsing run={scoring ? { ...won, unlocks: [] } : won} profile={newcomer} enemy={enemy} enemyHp={0}

@@ -28,7 +28,7 @@ import { actName, ROMAN } from './game/rules';
 import {
   actBossOf, applyFromSatchel, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
   fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
-  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, usePreparation,
+  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation,
 } from './game/run';
 import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
@@ -67,6 +67,8 @@ export function App() {
   const [deckOpen, setDeckOpen] = useState(false);
   const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
   const [cabinetOpen, setCabinetOpen] = useState(false);
+  /** Where the shop shows the purse: beside the act, as in a fight. */
+  const [purseSeat, setPurseSeat] = useState<HTMLElement | null>(null);
   /** A shelf the shop has just gained. It says what it sells, that once. */
   const [newShelf, setNewShelf] = useState<string | null>(null);
   const returnToPauseRef = useRef(false);
@@ -805,7 +807,7 @@ export function App() {
               type="button"
               className="run-progress-pill"
               onClick={() => setRunInfoOpen(true)}
-              aria-label={`Run overview: ${actName(enemy.act)}, ${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`}
+              aria-label={`Run overview: ${actName(enemy.act)}, ${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${phase === 'shop' ? `, $${run.gold}` : ''}`}
             >
               <span className="run-progress-act">{actName(enemy.act)}</span>
               <span className="run-progress-pips" aria-hidden="true">
@@ -824,6 +826,7 @@ export function App() {
                   );
                 })}
               </span>
+              {phase === 'shop' && <span ref={setPurseSeat} className="run-progress-gold" aria-hidden="true" />}
               {phase === 'playing' && (
                 <span ref={goldRef} className="run-progress-gold" aria-label={`Gold: $${purse}`}>
                   ${purse}
@@ -972,6 +975,7 @@ export function App() {
 
         {screen === 'run' && run?.phase === 'shop' && rules && (
           <ShopPanel
+            purseSeat={purseSeat}
             speedScale={speedScale}
             deck={run.deck}
             firstRun={!hasFinishedRun(profile)}
@@ -1015,6 +1019,8 @@ export function App() {
             onToggleWager={() => shopMove(toggleWager(run), 'deal')}
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id), 'sold')}
+            onTradeCurio={(give, id) => shopMove(tradeCurio(run, give, id), 'pay')}
+            onTradeReagent={(slot, id) => shopMove(tradeReagent(run, slot, id), 'pay')}
             onSellReagent={(slot) => shopMove(sellReagent(run, slot), 'sold')}
             onNextEncounter={handleNextFight}
           />

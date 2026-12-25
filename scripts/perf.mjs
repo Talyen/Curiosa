@@ -126,9 +126,9 @@ const SCENES = {
       await press('.shop-detail .arcade-btn:not(:disabled)');
       await idle(700);
     }
-    await press('.shop-footer button', 'Reroll');
+    await press('.shop-reroll');
     await idle(1100);
-    await press('.is-next');
+    await press('.shop-next');
     await idle(1900);
   },
   async victory({ press, choose, idle, scored }) {

@@ -36,16 +36,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 }
 .satchel-slot:disabled:not(.is-active) { opacity: 0.6 }
 
-/* What you own stays along the bottom edge, in a fight and in the shop: Curios and satchel, then the deck. */
-.shop-carried { position: absolute; left: -0.5rem; bottom: 6px; z-index: 26; display: flex; align-items: center; gap: 1rem }
-/* Beside a full shelf the satchel would reach the buttons, so it lies above the Curios. */
-@media (min-width: 651px) and (max-width: 1200px) and (min-height: 561px) {
-  .shop-carried { flex-direction: column-reverse; align-items: flex-start; gap: 0.5rem }
-}
-/* The row gives way before it reaches the deck, which stands over its count here. */
 @media (max-width: 650px) {
-  .shop-carried { gap: 0.5rem; left: 0; right: 2.75rem; bottom: calc(var(--touch-target) * -1) }
-  .shop-carried > * { min-width: 0 }
   .shop-carried .satchel { gap: 0.25rem }
   .shop-carried .satchel-slot { flex: 0 1 var(--touch-target); min-width: 0 }
 }
@@ -66,7 +57,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 /* Cards a reagent can't change step back while it is in hand. */
 .card-fan.is-applying .p-card.is-ineligible { filter: brightness(0.6) saturate(0.6) }
 
-/* The Apothecary's jars, and sometimes a card prepared for sale, beside the Tomes. */
+/* The Apothecary's jars, and sometimes a card prepared for sale. */
 .reagent-offer { width: var(--goods); aspect-ratio: 1; border-radius: var(--radius-md) }
 .reagent-offer.shop-offer { background: linear-gradient(#3a2a20, #261a14); color: var(--ivory) }
 .reagent-offer img.reagent-art { border-radius: inherit }
