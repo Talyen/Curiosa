@@ -503,8 +503,8 @@ export const DECK_CONDITIONS: Condition[] = [
   },
   {
     id: 'nacre',
-    condition: 'Win a fight in which every play struck its weakness.',
-    test: (e) => e.type === 'fight-won' && e.allWeakness,
+    condition: 'Defeat a boss with every play striking its weakness.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.allWeakness,
   },
   {
     id: 'iron',

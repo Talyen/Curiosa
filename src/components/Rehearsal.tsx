@@ -193,7 +193,7 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
             shopPreparation={null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}
             rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
-            maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" actBoss={null} wagerNext={false} traitsActive={false} bounty={null}
+            maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" actBoss={null} wagerNext={false} stakesOpen traitsActive={false} bounty={null}
             onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onUsePreparation={nothing} onUseShopReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
             onToggleWager={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onTradeCurio={nothing} onTradeReagent={nothing} onNextEncounter={nothing}
           />

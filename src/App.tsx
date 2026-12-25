@@ -763,8 +763,10 @@ export function App() {
   // The order Curios lie in can triple a hand, so the table says so once it matters, until they move one.
   const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
   const firstRunHint = !run || !fight || !beginner ? null
+    : run.turnsLeft === 1 ? 'Your last play must win the fight'
     : run.encounterIndex > 0 ? null
     : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Pick up to 5 cards'
+    : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
     : null;
   const hint = firstRunHint
     ?? (run && !movedCurio && orderMatters(run.relics) ? 'Drag Curios to reorder' : null);
@@ -1005,6 +1007,7 @@ export function App() {
             nextResistance={run.encounters[run.encounterIndex + 1]?.resistance}
             actBoss={actBossOf(run)}
             wagerNext={Boolean(run.wagerNext)}
+            stakesOpen={profile.mechanics.includes('apothecary') || run.challenge === 'all-in'}
             challenge={run.challenge}
             traitsActive={Boolean(run.traits)}
             bounty={bounty}

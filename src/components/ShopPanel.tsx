@@ -80,6 +80,8 @@ interface ShopPanelProps {
   actBoss: Enemy | null;
   /** Whether the upcoming fight has Raised Stakes toggled. */
   wagerNext: boolean;
+  /** The bet pays in cards from the Apothecary, so it waits until that has opened. */
+  stakesOpen: boolean;
   /** Active Curator Challenge, if any. */
   challenge?: ChallengeId;
   traitsActive: boolean;
@@ -180,6 +182,7 @@ export function ShopPanel({
   nextResistance,
   actBoss,
   wagerNext,
+  stakesOpen,
   challenge,
   traitsActive,
   bounty,
@@ -407,7 +410,7 @@ export function ShopPanel({
     </button>
   );
 
-  const canRaise = nextTier === 'normal' || nextTier === 'elite';
+  const canRaise = stakesOpen && (nextTier === 'normal' || nextTier === 'elite');
   const allIn = challenge === 'all-in';
   const raised = wagerNext || allIn;
   const stakesRule = `${nextResistance ? `The next opponent resists ${ELEMENTS[nextResistance].name}. ` : ''}${
