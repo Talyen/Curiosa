@@ -17,7 +17,6 @@
     gap: 0.9rem;
     padding: 0.75rem var(--mobile-gutter) calc(var(--touch-target) + 1rem);
   }
-  .setup-detail { min-height: 3.6rem }
 }
 
 .setup-header {
@@ -142,22 +141,13 @@
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  width: min(100%, 28.75rem);
-  min-height: 4.6rem;
+  width: min(100%, 34rem);
+  min-height: 2.9rem;
   text-align: center;
 }
 
-/* Role: name */
-.setup-detail-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-name);
-}
-
 /* Role: text */
-.setup-detail-text, .omen-rule {
+.setup-detail-text, .omen-rule, .setup-replace {
   margin: 0;
   font-size: var(--text-base);
   font-weight: var(--weight-regular);
@@ -213,6 +203,28 @@
   display: flex;
   gap: 0.75rem;
   justify-content: center;
+}
+
+/* A phone on its side: the deck on the left, how hard and the way forward on the right, all in one view. */
+@media (min-width: 651px) and (max-height: 480px) {
+  .setup-felt { gap: 0.35rem 2rem; padding-block: 0.5rem }
+  .setup-title { font-size: var(--text-xl) }
+  .setup-felt:has(.omen-picker) {
+    display: grid;
+    grid-template: auto auto auto / 1fr 1fr;
+    place-content: safe center stretch;
+    justify-items: center;
+  }
+  /* The decks and Omens say what this is, and need the height. */
+  .setup-felt:has(.omen-picker) > .setup-header { position: absolute; clip-path: inset(50%) }
+  .setup-felt:has(.omen-picker) > .setup-detail { grid-area: 2 / 1 / span 2 }
+  .setup-felt:has(.omen-picker) > .deck-rack { flex-wrap: wrap; gap: 0.9rem 0.55rem; width: 17.5rem; padding-top: 0.6rem }
+  .setup-felt:has(.omen-picker) .deck-choice { width: calc((100% - 1.65rem) / 4) }
+  .setup-felt > .omen-picker { grid-area: 1 / 2; align-self: center }
+  .setup-felt:has(.omen-picker) > .setup-seed { grid-area: 2 / 2 }
+  .setup-felt:has(.omen-picker) > .setup-footer { grid-area: 3 / 2 }
+  .omen-row { gap: 0.5rem }
+  .omen-choice .omen-art { width: 3rem }
 }
 
 /* The cabinet: shelves of everything found so far. */
@@ -397,13 +409,13 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 }
 .cabinet-omen.is-locked .cabinet-omen-numeral { color: var(--text-muted) }
 
-/* Quiet seed entry below the setup actions */
+/* Quiet seed entry above the setup actions */
 .setup-seed {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  min-height: 2rem;
+  min-height: var(--touch-target);
 }
 .setup-seed-toggle {
   display: inline-flex;
@@ -563,10 +575,6 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
   color: var(--cta-ink);
 }
 
-
-.setup-confirm-box {
-  width: min(100%, 400px);
-}
 
 /* =========================================================
    Shared Dialog Tabs & Compendium Controls
@@ -876,7 +884,7 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 @keyframes goalMark { from { transform: translateY(100%) } }
 .cabinet-reference[open] > .cabinet-glossary { animation: detailRise 220ms var(--ease-out) }
 
-.setup-detail > *, .omen-rule-text, .setup-confirm-box, .setup-seed-bar { animation: detailRise 200ms var(--ease-out) }
+.setup-detail > *, .omen-rule-text, .setup-replace, .setup-seed-bar { animation: detailRise 200ms var(--ease-out) }
 .omen-rule-text { display: block }
 @keyframes detailRise { from { opacity: 0; transform: translateY(5px) } }
 /* An Omen is a card, so choosing it turns it over. */
@@ -886,5 +894,5 @@ dialog.cabinet-dialog { --dialog-width: 47.5rem; --dialog-height: 47.5rem }
 @media (prefers-reduced-motion: reduce) {
   .menu-item-fresh, .cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back), .guide-body[role=tabpanel] > *,
   .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule-text,
-  .setup-confirm-box, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
+  .setup-replace, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
 }

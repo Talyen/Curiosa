@@ -4,14 +4,6 @@
 dialog.pause-dialog { --dialog-width: 21.875rem }
 .pause-dialog .menu-list { --menu-size: var(--text-lg); padding: 0.1rem 1.4rem 1.3rem }
 
-.confirm-end-box.is-neutral {
-  background: var(--hud-inset);
-  border-color: rgb(var(--gold-rgb) / 0.35);
-}
-.confirm-yes-btn.is-gold {
-  background: var(--cta);
-  color: var(--cta-ink);
-}
 
 /* =========================================================
    Options Sliders, Shortcuts & Version

@@ -125,7 +125,6 @@ export function RunSetup({
       </div>
 
       <div className="setup-detail" role="status">
-        <h2 key={`name-${deck}`} className="setup-detail-name">{chosen.name}</h2>
         <p key={`rule-${deck}`} className="setup-detail-text">{chosen.rule}</p>
         {deck === 'lodestone' && (
           <p className="setup-attunement" style={{ color: attuned.color }}>
@@ -164,52 +163,11 @@ export function RunSetup({
         </div>
       )}
 
-      {confirmReplace ? (
-        <div className="confirm-end-box is-neutral setup-confirm-box">
-          <span className="confirm-end-text">
-            This replaces the run you have in progress.
-          </span>
-          <div className="confirm-end-actions">
-            <button type="button" className="confirm-yes-btn is-gold" onClick={handleBeginClick}>
-              Begin New Run
-            </button>
-            <button
-              type="button"
-              className="confirm-cancel-btn"
-              autoFocus
-              onClick={() => {
-                sfx.uiClick();
-                setConfirmReplace(false);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <footer className="setup-footer">
-          <button
-            type="button"
-            className="arcade-btn is-reroll"
-            onClick={() => {
-              sfx.uiClick();
-              onBack();
-            }}
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            className="arcade-btn is-next"
-            onClick={handleBeginClick}
-          >
-            Begin
-          </button>
-        </footer>
-      )}
-
+      {/* A question about the saved run takes this line, so nothing on the table moves. */}
       <div className="setup-seed">
-        {!seedOpen ? (
+        {confirmReplace ? (
+          <p className="setup-replace" id="setup-replace" role="alert">Replace your saved run?</p>
+        ) : !seedOpen ? (
           <button
             type="button"
             className="setup-seed-toggle"
@@ -221,7 +179,13 @@ export function RunSetup({
             Enter seed
           </button>
         ) : (
-          <div className="setup-seed-bar">
+          <form
+            className="setup-seed-bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleBeginClick();
+            }}
+          >
             <label className="sr-only" htmlFor="run-seed-input">Run seed</label>
             <input
               id="run-seed-input"
@@ -247,9 +211,50 @@ export function RunSetup({
             >
               <X size={14} />
             </button>
-          </div>
+          </form>
         )}
       </div>
+
+      {/* Cancel falls under the pointer that pressed Begin, so pressing twice can't lose a run. */}
+      {confirmReplace ? (
+        <footer key="confirm" className="setup-footer">
+          <button type="button" className="arcade-btn is-next" aria-describedby="setup-replace" onClick={handleBeginClick}>
+            Replace
+          </button>
+          <button
+            type="button"
+            className="arcade-btn is-reroll"
+            aria-describedby="setup-replace"
+            autoFocus
+            onClick={() => {
+              sfx.uiClick();
+              setConfirmReplace(false);
+            }}
+          >
+            Cancel
+          </button>
+        </footer>
+      ) : (
+        <footer key="begin" className="setup-footer">
+          <button
+            type="button"
+            className="arcade-btn is-reroll"
+            onClick={() => {
+              sfx.uiClick();
+              onBack();
+            }}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            className="arcade-btn is-next"
+            onClick={handleBeginClick}
+          >
+            Begin
+          </button>
+        </footer>
+      )}
     </section>
   );
 }
