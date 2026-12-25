@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu, Skull } from 'lucide-react';
-import { type AudioSettings, setAudioSettings, sfx } from './audio';
+import { type AudioSettings, setAudioSettings, sfx, warmAudio } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
 import type { RelicFlare } from './components/CurioShelf';
 import { DeckDialog } from './components/DeckDialog';
@@ -385,6 +385,7 @@ export function App() {
   );
 
   useEffect(() => {
+    warmAudio();
     warmGameAssets();
   }, []);
 

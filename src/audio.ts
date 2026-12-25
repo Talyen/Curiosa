@@ -85,6 +85,7 @@ function syncGains() {
   ambienceGain.gain.cancelScheduledValues(now);
   ambienceGain.gain.setTargetAtTime(targetAmbience, now, 0.25);
 
+  if (!touched) return;
   if (targetMaster > 0 && ctx.state === 'suspended' && !document.hidden) {
     ctx.resume().catch(() => {});
   }
@@ -94,7 +95,17 @@ function syncGains() {
   }
 }
 
-function ensureGraph(): AudioContext | null {
+/** Whether anything has asked for a sound yet. Until then the engine waits in silence. */
+let touched = false;
+
+/** Starting the audio engine takes long enough to drop frames, so do it before the first press needs it. */
+export function warmAudio() {
+  if (ctx || !createGraph()) return;
+  ctx!.suspend().catch(() => {});
+  warmBuffers(ctx!);
+}
+
+function createGraph(): AudioContext | null {
   if (muted || masterLevel <= 0 || typeof window === 'undefined') return null;
   if (!ctx) {
     const AudioCtx =
@@ -125,12 +136,19 @@ function ensureGraph(): AudioContext | null {
       // Go quiet while the game is out of sight.
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) ctx?.suspend().catch(() => {});
-        else if (!muted && masterLevel > 0) ctx?.resume().catch(() => {});
+        else if (touched && !muted && masterLevel > 0) ctx?.resume().catch(() => {});
       });
     } catch {
       return null;
     }
   }
+  return ctx;
+}
+
+function ensureGraph(): AudioContext | null {
+  const ctx = createGraph();
+  if (!ctx) return null;
+  touched = true;
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
@@ -235,7 +253,7 @@ function loadBuffer(key: SfxKey, audioCtx: AudioContext): Promise<AudioBuffer | 
   return promise;
 }
 
-/** Preloads the core table sounds after the first user interaction. */
+/** Preloads the core table sounds. */
 let preloaded = false;
 function warmBuffers(audioCtx: AudioContext) {
   if (preloaded) return;
