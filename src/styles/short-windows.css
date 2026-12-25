@@ -67,6 +67,20 @@
   .felt-table.is-proportional .dock-buttons .arcade-btn { gap: 0.2rem }
   .dock-buttons .action-count-badge { min-width: 1.1rem; padding: 0 }
 }
+/* The opponent's rules name its traits, so on an upright phone the names make way for them. The smallest
+   have room only for the names, and a phone on its side already shows those beside the portrait. */
+@media (max-width: 650px) {
+  .felt-table:has(.arrival-notes) .enemy-intro-traits { display: none }
+  .arrival-notes { width: min(92vw, 22rem) }
+}
+@media (max-width: 650px) and (max-height: 760px) {
+  .arrival-notes { display: block }
+  .arrival-notes > span { font-size: 0 }
+  .arrival-notes > span + span { margin-left: 0.7rem }
+}
+@media (min-width: 651px) and (max-height: 560px) {
+  .arrival-notes { display: none }
+}
 /* Where the opponent's traits stand above the hand's name, it sits halfway to the lifted cards. */
 @media (min-width: 821px) and (min-height: 761px) {
   .whisper-stage-slot .hand-name-whisper { translate: 0 0.75rem }

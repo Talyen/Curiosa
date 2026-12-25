@@ -22,7 +22,7 @@ export interface LiveScoreDisplay {
   power: number;
   mult: number;
   elementalMult: number;
-  /** Names the two numbers for a new player: Dmg and Mult are what Curios and Tomes go on to raise. */
+  /** Names the two numbers for a new player: Power and Mult are what Curios and Tomes go on to raise. */
   named?: boolean;
   /** The weakness and resistance this hand meets, which explain `elementalMult`. */
   affinities: ElementType[];
@@ -90,6 +90,8 @@ interface PokerTableProps {
   onHurry: () => void;
   /** A line for a first run, while nothing is selected. */
   hint: string | null;
+  /** The opponent's traits, said in full until the player first acts against it. */
+  arrivalNotes?: { name: string; rule: string }[];
   /** Out of sight, to prepare the effects. It leaves the keyboard alone. */
   rehearsing?: boolean;
 }
@@ -142,6 +144,7 @@ export function PokerTable({
   onOpenPause,
   onHurry,
   hint,
+  arrivalNotes = [],
   rehearsing = false,
 }: PokerTableProps) {
   const [isDesktop, setIsDesktop] = useState(
@@ -487,7 +490,7 @@ export function PokerTable({
               disabled={isAnimating}
               onClick={toggleSort}
             >
-              {nextSort === 'element' ? <Shapes key="suit" size={19} /> : <ArrowDown10 key="rank" size={20} />}
+              {nextSort === 'element' ? <Shapes key="element" size={19} /> : <ArrowDown10 key="rank" size={20} />}
             </button>
           </Tooltip>
         </div>
@@ -556,8 +559,8 @@ export function PokerTable({
             <div
               ref={whisperRef}
               className={`hand-name-whisper ${
-                !casting && (reagent || hint || preview) ? 'is-visible' : ''
-              } ${hint && !preview && !reagent ? 'is-hint' : ''}`}
+                !casting && (reagent || hint || arrivalNotes.length || preview) ? 'is-visible' : ''
+              } ${(hint || arrivalNotes.length) && !preview && !reagent ? 'is-hint' : ''}`}
               role={reagent ? 'status' : undefined}
             >
               {reagent ? (
@@ -581,6 +584,10 @@ export function PokerTable({
                     </span>
                   )}
                 </>
+              ) : arrivalNotes.length ? (
+                <span className="arrival-notes">
+                  {arrivalNotes.map((note) => <span key={note.name}><strong>{note.name}</strong> {note.rule}</span>)}
+                </span>
               ) : hint ?? (lastHandNameRef.current || '\u00A0')}
             </div>
           )}

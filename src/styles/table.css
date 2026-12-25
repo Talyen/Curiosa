@@ -310,6 +310,17 @@
   text-align: center;
 }
 
+/* Role: text. The opponent's rules, where its first hand will be named. */
+.arrival-notes {
+  display: grid;
+  gap: 0.15rem;
+  font: var(--weight-regular) var(--text-sm)/1.35 var(--font-body);
+  letter-spacing: 0;
+  color: var(--text-light);
+  text-wrap: balance;
+}
+.arrival-notes strong { margin-right: 0.3rem; font: italic var(--weight-medium) var(--text-base)/1 var(--font-display); color: var(--ember-text) }
+
 /* Role: number. In the colors the count uses for the same two numbers. */
 .whisper-start {
   display: inline-flex;

@@ -30,6 +30,7 @@ import {
   fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
   scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation,
 } from './game/run';
+import { TRAITS } from './game/traits';
 import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
 import { swell } from './flight';
 import { topDialog } from './dialogs';
@@ -771,6 +772,12 @@ export function App() {
   const hint = firstRunHint
     ?? (run && !movedCurio && orderMatters(run.relics) ? 'Drag Curios to reorder' : null);
 
+  // A trait is a rule for this fight, so it is said once in full as the opponent arrives. After the first
+  // move only its name stays, which opens the rule again. Three or more would fill the table.
+  const arrivalNotes = run?.phase === 'playing' && fight && enemy && enemy.traits.length <= 2
+    && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards
+    ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) })) : [];
+
   const menace = run?.phase === 'playing' && fight && fight.plays > 1
     ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
     : 0;
@@ -972,6 +979,7 @@ export function App() {
             onOpenPause={() => setPauseOpen(true)}
             onHurry={() => casting && hurry()}
             hint={hint}
+            arrivalNotes={arrivalNotes}
           />
         )}
 
