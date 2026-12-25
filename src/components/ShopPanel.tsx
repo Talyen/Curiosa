@@ -183,7 +183,7 @@ export function ShopPanel({
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
   const specimenCard = specimen && { ...specimen.card, uid: '' };
   const specimenName = specimenCard ? cardName(specimenCard) : '';
-  const specimenRule = specimenCard ? cardChanges(specimenCard).map((c) => c.rule).join(' ') : '';
+  const specimenRule = specimenCard ? cardChanges(specimenCard, undefined, relics.some((r) => r.id === 'glaziers-kiln')).map((c) => c.rule).join(' ') : '';
   const effectOf = (item: Relic) => [item.description, standing(item)].filter(Boolean).join(' ');
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
