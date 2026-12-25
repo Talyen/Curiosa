@@ -437,7 +437,8 @@ export function Tooltip({
       childProps.onFocus?.(e);
       if (
         !disabled &&
-        (document.documentElement.dataset.keyboard !== undefined || e.currentTarget.matches(':focus-visible'))
+        // Only for someone moving by keyboard. A closing dialog hands focus back, and that is not a question.
+        document.documentElement.dataset.keyboard !== undefined
       ) {
         lastPointerType.current = 'mouse';
         byHover.current = false;
