@@ -1127,3 +1127,19 @@ test('the Collector gives nothing the shop is selling, and asks for nothing that
   assert.equal(EVENTS.collector.able(light), false);
   assert.equal(answerEvent(light, 0, rares).run, light);
 });
+
+test('a finish shines on a Mirror Frame with nothing to copy, and its badge says all it adds', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+  const triggers = (...relics) => scoreCards({ ...begin(), relics }, [begin().hand[0]]).relicTriggers.map((t) => [t.badge, t.addPower, t.addMult]);
+  assert.deepEqual(triggers(withFinish(pick('mirror-frame'), 'lustrous')), [['+20', 20, undefined]]);
+  assert.deepEqual(triggers(pick('mirror-frame')), []);
+  assert.deepEqual(triggers(withFinish(pick('lead-plummet'), 'lustrous')), [['+50', 50, undefined]]);
+  assert.deepEqual(triggers(withFinish(pick('lead-plummet'), 'radiant')), [['+4', 30, 4]]);
+});
+
+test('a silenced Curio changes no cards', () => {
+  const run = { ...begin(), relics: [RELIC_POOL.find((r) => r.id === 'carving-knife')] };
+  const honed = (r) => playCards(r, first(r), seeded()).run.template.filter((c) => c.bonusPower).length;
+  assert.equal(honed(run), 1);
+  assert.equal(honed({ ...run, hushed: 'carving-knife' }), 0);
+});

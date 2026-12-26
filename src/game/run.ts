@@ -638,7 +638,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const playedFlush = Boolean((nextHands.flush ?? 0) + (nextHands.straight_flush ?? 0) > 0);
   const playedStraight = Boolean((nextHands.straight ?? 0) + (nextHands.straight_flush ?? 0) > 0);
   const isFirstPlay = run.turnsLeft === fightRulesOf(run).plays;
-  const owns = (id: string) => run.relics.some((r) => r.id === id);
+  const owns = (id: string) => id !== run.hushed && run.relics.some((r) => r.id === id);
 
   // Crystals crack or shatter for good, including copies waiting in the draw pile.
   const crystalResult = crystalChanges(

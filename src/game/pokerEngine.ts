@@ -11,6 +11,7 @@ import type {
   Enemy,
   HandKind,
   Relic,
+  RelicEffectResult,
   RelicTriggerLog,
   ScoreBreakdown,
   ScoringContext,
@@ -441,16 +442,19 @@ export function evaluatePokerScore(params: {
   for (let i = 0; i < relics.length; i++) {
     const relic = relics[i];
     const target = relic.id === 'mirror-frame' ? relics[i + 1] : relic;
-    if (!target || relic.id === params.hushed || target.id === params.hushed || (relic.id === 'mirror-frame' && target.id === 'mirror-frame')) continue;
-    const acted = target.evaluate(ctx);
-    // A finish is the Curio's own, so a mirror shows what the next one does and not how it shines.
+    if (relic.id === params.hushed) continue;
+    const idle = !target || target.id === params.hushed || (relic.id === 'mirror-frame' && target.id === 'mirror-frame');
+    const acted: RelicEffectResult = idle ? { triggered: false } : target.evaluate(ctx);
+    // A finish is the Curio's own, so a mirror shines even with nothing to copy, and never as the next one does.
     const { addPower = 0, addMult = 0 } = relic.finish ? FINISHES[relic.finish] : {};
     if (!acted.triggered && !addPower && !addMult) continue;
-    const res = {
+    const power = (acted.addPower ?? 0) + addPower || undefined;
+    const mult = (acted.addMult ?? 0) + addMult || undefined;
+    const res: RelicEffectResult = {
       ...acted,
-      addPower: (acted.addPower ?? 0) + addPower || undefined,
-      addMult: (acted.addMult ?? 0) + addMult || undefined,
-      badge: acted.triggered && !(addMult && acted.addMult && !acted.xMult) ? acted.badge : `+${addMult ? addMult + (acted.addMult ?? 0) : addPower}`,
+      addPower: power,
+      addMult: mult,
+      badge: acted.xMult ? acted.badge : `+${mult ?? power}`,
     };
     if (res.addPower) totalPower += res.addPower;
     if (res.addMult) totalMult = Math.round((totalMult + res.addMult) * 100) / 100;
