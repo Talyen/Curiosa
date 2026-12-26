@@ -68,6 +68,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Music streams in pieces, which the cache can't hold.
+  if (request.headers.has('range')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

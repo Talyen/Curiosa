@@ -19,7 +19,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shake: true,
   vibration: true,
   reducedMotion: false,
-  audio: { muted: false, master: 75, sfx: 100, ambience: 75 },
+  audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
   movedCurio: false,
 };
 
@@ -32,9 +32,9 @@ export function loadPreferences(): Preferences {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     let audio = defaults.audio;
     if (saved?.audio && typeof saved.audio === 'object') {
-      const level = (key: 'master' | 'sfx' | 'ambience') =>
+      const level = (key: 'master' | 'sfx' | 'ambience' | 'music') =>
         typeof saved.audio[key] === 'number' && Number.isFinite(saved.audio[key]) ? saved.audio[key] : defaults.audio[key];
-      audio = { muted: Boolean(saved.audio.muted), master: level('master'), sfx: level('sfx'), ambience: level('ambience') };
+      audio = { muted: Boolean(saved.audio.muted), master: level('master'), sfx: level('sfx'), ambience: level('ambience'), music: level('music') };
     } else if (saved?.volume || saved?.sound === false || saved?.ambience === false) {
       const muted = saved.volume === 'off' || saved.sound === false;
       audio = {

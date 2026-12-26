@@ -33,3 +33,15 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 ## Sounds
 
 The masters are in My Drive under Shared Assets, Audio, Source Library. Cut one clean take to the length the moment needs, a second and a half at most. Keep it mono at 44.1 kHz and 96 kbps, peak it near 0 dB, and save it in `src/assets/sfx/`. Set how loud it plays in `src/audio.ts`, never in the file. The coins are from EffectsWorks Coinage, `goods` and `book-shut` from 3maze Books and Magazines, `glass` from Eiravaein Works, `thud` from Gamemaster Audio Punch Sound Pack, `boom` from Federico Soler Fernandez Effective Trailer and `topple` from Red Libraries Bodyfall.
+
+## Music
+
+Tracks come from Suno. Save each as an MP3 (stereo, 128 to 160 kbps) in `src/assets/music/`, and the next build plays it:
+
+| File | Where it plays |
+| --- | --- |
+| `title.mp3` | The title and the end of a run |
+| `act-1.mp3`, `act-2.mp3`, `act-3.mp3` | Fights in that act, and its shops, muffled as if from the next room |
+| `boss.mp3` | Every boss |
+
+Any of them can be missing: the game plays the nearest it has, and the table's ambience alone if there are none. A track is laid over its own beginning for three seconds as it ends, so it needs no loop point, but its last seconds should be as steady as its first. Two to four minutes is plenty. The last play of a fight opens the sound up by itself. The Music slider appears in Options once there is a track. Set how loud the music sits in `src/music.ts`, never in the file.

@@ -38,6 +38,7 @@ import { swell } from './flight';
 import { topDialog } from './dialogs';
 import { haptic, setVibration } from './haptics';
 import { prefersReducedMotion, setReducedMotionOverride } from './motion';
+import { type MusicPlace, setMusicScene } from './music';
 import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
 import { HURRY, useTimeline } from './useTimeline';
@@ -397,6 +398,11 @@ export function App() {
   const rules = run ? rulesOf(run) : null;
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
+
+  const act = Math.min(3, (enemy?.act ?? 0) + 1);
+  const music: MusicPlace = !inRun || !enemy ? 'title' : phase === 'playing' && enemy.isBoss ? 'boss' : act === 1 ? 'act-1' : act === 2 ? 'act-2' : 'act-3';
+  const mood = phase === 'shop' ? 'shop' : phase === 'playing' && run?.turnsLeft === 1 ? 'last-play' : 'fight';
+  useEffect(() => setMusicScene({ place: music, act, mood }), [music, act, mood]);
   const affinitiesOf = (score: ScoreBreakdown): ElementType[] => enemy
     ? [...(score.hitWeakness ? [enemy.weakness] : []), ...(score.hitResistance ? [enemy.resistance] : [])]
     : [];

@@ -7,6 +7,8 @@
  * without spoiling outcomes before commitment.
  */
 
+import { connectMusic, duckMusic, hasMusic, setMusicVolume } from './music';
+
 const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
   eager: true,
   query: '?url',
@@ -45,6 +47,8 @@ export interface AudioSettings {
   sfx: number;
   /** 0–100 */
   ambience: number;
+  /** 0–100 */
+  music: number;
 }
 
 const urlFor = (key: SfxKey): string | undefined => sfxUrls[`./assets/sfx/${key}.mp3`];
@@ -68,6 +72,7 @@ export function setAudioSettings(next: AudioSettings) {
   masterLevel = Math.max(0, Math.min(1, next.master / 100));
   sfxLevel = Math.max(0, Math.min(1, next.sfx / 100));
   ambienceLevel = Math.max(0, Math.min(1, next.ambience / 100));
+  setMusicVolume(muted || masterLevel <= 0 ? 0 : Math.max(0, Math.min(1, next.music / 100)));
   syncGains();
 }
 
@@ -152,6 +157,7 @@ function ensureGraph(): AudioContext | null {
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
+  if (masterGain) connectMusic(ctx, masterGain);
   if (ambienceLevel > 0 && !ambienceRunning) {
     startAmbience(ctx);
   }
@@ -193,7 +199,8 @@ function startAmbience(audioCtx: AudioContext) {
 
   // 2. Subtle breathing open-fifth harmonic bed (D3 + A3)
   const freqs = [146.83, 220.0];
-  freqs.forEach((f, idx) => {
+  // With music to listen to, only the room itself is heard.
+  if (!hasMusic) freqs.forEach((f, idx) => {
     const osc = audioCtx.createOscillator();
     osc.type = 'sine';
     osc.frequency.value = f;
@@ -222,6 +229,7 @@ function startAmbience(audioCtx: AudioContext) {
 
 /** Briefly ducks the ambient bed on dramatic hits or endings so SFX land cleanly. */
 function duckAmbience(seconds = 0.6) {
+  duckMusic(seconds);
   if (!ctx || !ambienceGain || muted || masterLevel <= 0 || ambienceLevel <= 0) return;
   const now = ctx.currentTime;
   const base = ambienceLevel * 0.28;

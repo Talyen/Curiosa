@@ -1,3 +1,4 @@
+import { hasMusic } from '../music';
 import { canVibrate } from '../haptics';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
@@ -197,9 +198,9 @@ export function OptionsDialog({
     noticeTimersRef.current.defaults = window.setTimeout(() => setDefaultsNotice(false), 1800);
   };
 
-  const handleSliderChange = (key: 'master' | 'sfx' | 'ambience', value: number) => {
+  const handleSliderChange = (key: 'master' | 'sfx' | 'ambience' | 'music', value: number) => {
     onAudioChange({ ...audio, [key]: value });
-    if (key !== 'ambience') {
+    if (key !== 'ambience' && key !== 'music') {
       window.clearTimeout(previewTimerRef.current);
       previewTimerRef.current = window.setTimeout(() => sfx.sfxPreview(), 90);
     }
@@ -322,6 +323,7 @@ export function OptionsDialog({
                   ['master', 'Master Volume'],
                   ['sfx', 'Sound Effects'],
                   ['ambience', 'Table Ambience'],
+                  ...(hasMusic ? [['music', 'Music'] as const] : []),
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className={`option-slider-row ${audio.muted ? 'is-muted' : ''}`}>
