@@ -15,6 +15,17 @@ import {
   useState,
 } from 'react';
 
+/** Where the mouse last came to rest. An element is entered before the move that reached it is counted here. */
+const pointerAt = { x: -1, y: -1 };
+if (typeof document !== 'undefined') {
+  const note = (e: PointerEvent) => {
+    pointerAt.x = e.clientX;
+    pointerAt.y = e.clientY;
+  };
+  document.addEventListener('pointermove', note, { passive: true, capture: true });
+  document.addEventListener('pointerdown', note, { passive: true, capture: true });
+}
+
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 type TooltipVariant = 'rich' | 'compact';
 /**
@@ -175,6 +186,7 @@ export function Tooltip({
   const longPressTimer = useRef<number>(0);
   const pressOrigin = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didLongPress = useRef(false);
+  const stillPointer = useRef(false);
   const suppressClick = useRef(false);
   const lastPointerType = useRef<string>('mouse');
   /** Opened by resting the pointer on it, and not by asking for it. */
@@ -347,11 +359,14 @@ export function Tooltip({
       childProps.onPointerEnter?.(e);
       if (e.pointerType === 'touch') return;
       lastPointerType.current = e.pointerType;
-      scheduleOpen();
+      // Something laid beneath a pointer that never moved hasn't been asked about, so it waits for the pointer to move.
+      stillPointer.current = e.clientX === pointerAt.x && e.clientY === pointerAt.y;
+      if (!stillPointer.current) scheduleOpen();
     },
     onPointerLeave: (e) => {
       childProps.onPointerLeave?.(e);
       if (e.pointerType === 'touch') return;
+      stillPointer.current = false;
       scheduleClose();
     },
     onPointerDown: (e) => {
@@ -374,6 +389,10 @@ export function Tooltip({
     },
     onPointerMove: (e) => {
       childProps.onPointerMove?.(e);
+      if (stillPointer.current && (e.movementX || e.movementY)) {
+        stillPointer.current = false;
+        scheduleOpen();
+      }
       const origin = pressOrigin.current;
       if (origin && e.pointerId === origin.pointerId) {
         if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > MOVE_CANCEL_PX) {
