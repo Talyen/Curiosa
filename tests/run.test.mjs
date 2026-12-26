@@ -1143,3 +1143,11 @@ test('a silenced Curio changes no cards', () => {
   assert.equal(honed(run), 1);
   assert.equal(honed({ ...run, hushed: 'carving-knife' }), 0);
 });
+
+test('the ledger keeps which challenge a run was, so a replay deals the same one', () => {
+  const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9, traits: true, seed: 'CAGE-1', challenge: 'gilded-cage' };
+  const { profile } = applyEvent(newProfile(), lost);
+  assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].challenge, 'gilded-cage');
+  profile.stats.history[0].challenge = 'unknown';
+  assert.equal(parseProfile(profile).stats.history[0].challenge, undefined);
+});

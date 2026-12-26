@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { sfx } from '../audio';
+import { CHALLENGE_BY_ID } from '../game/challenges';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { ENEMY_POOLS } from '../game/enemies';
@@ -19,7 +20,7 @@ import { REAGENT_LIST } from '../game/reagents';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
-import type { DeckId, Relic } from '../game/types';
+import type { ChallengeId, DeckId, Relic } from '../game/types';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
@@ -42,7 +43,7 @@ interface CabinetDialogProps {
   onToggleGoal: (id: string) => void;
   /** A run is in progress, which a replay would replace. */
   hasSavedRun: boolean;
-  onReplayRun: (deck: DeckId, omen: number, seed: string, dailyDate?: string, traits?: boolean) => void;
+  onReplayRun: (deck: DeckId, omen: number, seed: string, dailyDate?: string, traits?: boolean, challenge?: ChallengeId) => void;
 }
 
 const BESTIARY_LIST = [
@@ -90,7 +91,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const dialogProps = useModalDialog(dialogRef, open, onClose, () => setReplacing(null));
   const replay = (entry: RunRecord) => {
     onClose();
-    onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate, entry.traits);
+    onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate, entry.traits, entry.challenge);
   };
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
@@ -273,7 +274,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                       <span className={`cabinet-history-result ${entry.won ? 'is-win' : 'is-loss'}`}>
                         {entry.won ? (entry.act > 3 ? actName(entry.act - 1) : 'Won') : actName(Math.max(0, entry.act - 1))}
                       </span>
-                      <span className="cabinet-item-name">{DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
+                      <span className="cabinet-item-name">{entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
                       {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
                       {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
                       <span className="cabinet-history-meta">
@@ -287,7 +288,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                               if (hasSavedRun) setReplacing(idx);
                               else replay(entry);
                             }}
-                            aria-label={`Replay this ${DECK_BY_ID[entry.deck].name} run`}
+                            aria-label={`Replay this ${entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name} run`}
                             title="Replay this run"
                           >
                             <RotateCcw size={13} />

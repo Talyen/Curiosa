@@ -28,6 +28,8 @@ export interface RunRecord {
   traits?: boolean;
   seed?: string;
   dailyDate?: string;
+  /** The Curator Challenge it was, whose rules a replay needs. */
+  challenge?: ChallengeId;
 }
 
 /** How a day's Daily Deal went on this device, over every try at it. */
@@ -688,6 +690,7 @@ function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' 
     ...(event.traits === undefined ? {} : { traits: event.traits }),
     ...(event.seed ? { seed: event.seed } : {}),
     ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
+    ...(event.challenge ? { challenge: event.challenge } : {}),
   };
 }
 
@@ -904,6 +907,7 @@ export function parseProfile(raw: unknown): Profile {
                 ...(typeof r.traits === 'boolean' ? { traits: r.traits } : {}),
                 ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
                 ...(typeof r.dailyDate === 'string' ? { dailyDate: r.dailyDate } : {}),
+                ...(typeof r.challenge === 'string' && r.challenge in CHALLENGE_BY_ID ? { challenge: r.challenge } : {}),
               })),
           }
         : {}),
