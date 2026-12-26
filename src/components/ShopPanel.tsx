@@ -24,6 +24,7 @@ import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 import { Tooltip } from './Tooltip';
+import { CharterArt, CrateArt } from './ShopArt';
 import { TooltipText } from './TooltipText';
 import './shop.css';
 
@@ -453,8 +454,8 @@ export function ShopPanel({
     : relic ? { name: relic.name, rarity: relic.rarity, rule: effectOf(relic), notes: [relicBound && 'Bound: cannot be sold once bought.'], art: <CurioArt relic={relic} /> }
     : jar ? { name: REAGENTS[jar.reagent].name, rule: REAGENTS[jar.reagent].rule, notes: [], art: <span className="held-square"><ReagentArt id={jar.reagent} /></span> }
     : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
-    : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: null }
-    : box ? { name: 'Sealed Crate', rule: 'Holds three Curios. Open it and take one.', notes: ['Curios from a crate are more often rare or finished.'], art: null }
+    : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
+    : box ? { name: 'Sealed Crate', rule: 'Holds three Curios. Open it and take one.', notes: ['Curios from a crate are more often rare or finished.'], art: <CrateArt /> }
     : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCovers[`../assets/tomes/${hand.key}.webp`]} alt="" /> }
     : selected === 'stakes' && canRaise ? { name: 'Raise the Stakes', rule: stakesRule, notes: [], art: null }
     : selected === 'rivals' && opponents ? { name: 'Choose Your Opponent', rule: '', notes: [], art: null }
@@ -652,6 +653,7 @@ export function ShopPanel({
                 data-short={gold < shopCharterDef.cost || undefined}
                 onClick={(event) => inspect(`charter-${shopCharterDef.id}`, event.currentTarget)}
               >
+                <CharterArt id={shopCharterDef.id} />
                 <span className="offer-title">{breakable(shopCharterDef.name)}</span>
                 <span className="offer-price">${shopCharterDef.cost}</span>
               </button>
@@ -662,7 +664,7 @@ export function ShopPanel({
           )}
           {crate && !unpacked && (
             <div className="goods-group" role="group" aria-labelledby="goods-crate">
-              <h2 className="goods-label" id="goods-crate">Unopened</h2>
+              <h2 className="goods-label" id="goods-crate">Crate</h2>
               <div className="goods-shelf">
                 <button type="button" className="shop-offer crate"
                   style={dealt(shopRelics.length + shrineOffers.length + apothecary.length + (shopCharterDef ? 1 : 0))}
@@ -671,7 +673,7 @@ export function ShopPanel({
                   data-short={gold < crate.cost || undefined}
                   onClick={(event) => inspect('crate', event.currentTarget)}
                 >
-                  <span className="offer-title">Crate</span>
+                  <CrateArt />
                   <span className="offer-price">{crate.cost ? `$${crate.cost}` : 'Free'}</span>
                 </button>
               </div>
@@ -770,7 +772,7 @@ export function ShopPanel({
         </div>
         {held && (
           <div className="shop-detail" key={activeJar ? `sample-${activeJar.id}` : selected}>
-            {held.art && !activeJar && <div className={`shop-held-art ${tome ? 'is-book' : ''}`} aria-hidden="true">{held.art}</div>}
+            {held.art && !activeJar && <div className={`shop-held-art ${tome ? 'is-book' : charterDef ? 'is-deed' : box ? 'is-crate' : ''}`} aria-hidden="true">{held.art}</div>}
             <h2 className="shop-detail-name">{held.name} {held.rarity && <span className={`rarity-pill rarity-${held.rarity}`}>{held.rarity}</span>}</h2>
             {held.rule && <p className="shop-detail-rule"><RichEffectText text={held.rule} /></p>}
             {selected === 'rivals' && choice}

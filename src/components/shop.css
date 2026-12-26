@@ -196,19 +196,20 @@
   background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.92) 55%);
 }
 
-/* A paper for the whole run. A forbidden one is edged in red. */
+/* A deed for the whole run, with its name written under what it grants. */
 .charter.shop-offer {
   display: grid;
-  place-content: center;
+  align-content: end;
+  justify-content: center;
   width: calc(var(--goods) * 1.32);
   height: var(--goods);
-  padding: 0.35rem;
-  border-top: 5px solid var(--shop-edge);
+  padding: 0.35rem 0.5rem 0.7rem;
   border-radius: var(--radius-sm);
-  background: linear-gradient(155deg, var(--card-paper-face), var(--shop-paper));
+  background: none;
   color: var(--shop-ink);
 }
-.charter.is-forbidden { border-top-color: var(--red-action) }
+.charter-art, .crate-art { display: block; width: 100%; height: 100%; border-radius: inherit }
+.shop-offer > :is(.charter-art, .crate-art) { position: absolute; inset: 0; z-index: -1; pointer-events: none }
 
 /* Role: label */
 .offer-bound {
@@ -387,6 +388,8 @@
 }
 .shop-held-art:has(.held-square) { aspect-ratio: 1; width: min(11rem, 20dvh) }
 .shop-held-art.is-book { width: min(100%, 34dvh); aspect-ratio: 16 / 9 }
+.shop-held-art.is-deed { width: min(16rem, 30dvh); aspect-ratio: 132 / 100 }
+.shop-held-art.is-crate { width: min(11rem, 20dvh); aspect-ratio: 1 }
 .held-square, .held-book { display: block; width: 100%; height: 100%; object-fit: cover }
 .felt-table .shop-held-art .p-card.specimen-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; border-radius: inherit; pointer-events: none }
 /* Role: name */
@@ -475,7 +478,7 @@
   .tome .offer-price { top: calc(100% + 0.45rem) }
   .tome .offer-title { padding: 0.8rem 0.15rem 0.2rem }
   .offer-title { font-size: 0.6875rem }
-  .charter.shop-offer { padding: 0.1rem; border-top-width: 3px }
+  .charter.shop-offer { padding: 0.1rem 0.2rem 0.3rem }
   .shop-side { padding-top: 3rem }
   .shop-boss-when { margin-bottom: 0 }
   .shop-boss-name, .shop-detail-name { font-size: var(--text-lg) }
@@ -540,7 +543,7 @@
   .tome, .charter.shop-offer { width: calc(var(--goods) * 1.16) }
   .tome .offer-title { padding: 0.9rem 0.15rem 0.3rem }
   .offer-title { font-size: var(--text-xs) }
-  .charter.shop-offer { padding: 0.15rem }
+  .charter.shop-offer { padding: 0.15rem 0.3rem 0.4rem }
   .shop-note { font-size: var(--text-sm) }
 
   .shop-carried { gap: 0.5rem; margin-right: 3.1rem }
@@ -589,20 +592,10 @@
 
 /* The seal is broken before anyone sees what is inside, so the crate says nothing but its price. */
 .crate.shop-offer {
-  display: grid;
-  place-content: center;
   width: var(--goods);
   height: var(--goods);
-  border: 3px solid var(--shop-edge);
   border-radius: var(--radius-sm);
-  background:
-    linear-gradient(var(--shop-edge), var(--shop-edge)) 50% 0 / 0.35rem 100% no-repeat,
-    repeating-linear-gradient(0deg, var(--shop-wine) 0 1rem, color-mix(in srgb, var(--shop-wine), var(--hud-inset) 55%) 1rem calc(1rem + 2px));
-  color: var(--ivory);
-  text-shadow: 0 1px 3px var(--hud-inset);
 }
-/* Its name is on the wax. */
-.crate .offer-title { padding: 0.3rem 0.4rem; border-radius: var(--radius-pill); background: var(--shop-wine); box-shadow: 0 1px 4px var(--hud-inset) }
 /* What came out of it lies where the shop's own Curios were. */
 .curio-row[data-crate] .shop-offer { animation-name: crateOut }
 @keyframes crateOut { from { opacity: 0; translate: 0 34px; scale: 0.7 } }
