@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { pickActCharter } from '../src/game/charters.ts';
 import { EVENT_LIST, EVENTS } from '../src/game/events.ts';
 import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
+import { evaluatePokerScore, GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, dailyOn, dailyStreak, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
@@ -1150,4 +1151,67 @@ test('the ledger keeps which challenge a run was, so a replay deals the same one
   assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].challenge, 'gilded-cage');
   profile.stats.history[0].challenge = 'unknown';
   assert.equal(parseProfile(profile).stats.history[0].challenge, undefined);
+});
+
+test('Four-Pointed Star with Chimeras finds a Straight Flush regardless of card order', () => {
+  const enemy = enemyOf(begin());
+  const star = RELIC_POOL.find((r) => r.id === 'four-pointed-star');
+  const cards = [
+    { id: 'a', uid: 'a', element: 'frost', rank: 10 },
+    { id: 'b', uid: 'b', element: 'fire', rank: 6, treatment: 'chimera' },
+    { id: 'c', uid: 'c', element: 'nature', rank: 7, treatment: 'chimera' },
+    { id: 'd', uid: 'd', element: 'arcane', rank: 8, treatment: 'chimera' },
+    { id: 'e', uid: 'e', element: 'fire', rank: 5 },
+  ];
+  const score = evaluatePokerScore({
+    selectedCards: cards, relics: [star], patternLevels: {}, enemy, discardsLeft: 3, turnsLeft: 4, gold: 4,
+  });
+  assert.equal(score.patternKey, 'straight_flush');
+  assert.equal(score.scoringIds.length, 4);
+});
+
+test('Velvet Cord counts held Talisman cards rather than Silver Thimble retriggers', () => {
+  const enemy = enemyOf(begin());
+  const cord = RELIC_POOL.find((r) => r.id === 'velvet-cord');
+  const thimble = RELIC_POOL.find((r) => r.id === 'silver-thimble');
+  const played = [{ id: 'p', uid: 'p', element: 'fire', rank: 9 }];
+  const held = [{ id: 'h', uid: 'h', element: 'frost', rank: 4, treatment: 'talisman' }];
+  const withThimble = evaluatePokerScore({
+    selectedCards: played, heldCards: held, relics: [thimble, cord], patternLevels: {}, enemy, discardsLeft: 3, turnsLeft: 4, gold: 4,
+  });
+  assert.equal(withThimble.heldSteps.length, 2, 'Silver Thimble retriggers the held Talisman');
+  const cordTrigger = withThimble.relicTriggers.find((t) => t.relicId === 'velvet-cord');
+  assert.deepEqual([cordTrigger.addPower, cordTrigger.addMult], [15, 5]);
+});
+
+test('pickActCharter skips Tome and Pin charters until their systems are unlocked', () => {
+  const apothecaryOnly = { mechanics: ['apothecary'], reagents: STARTING_REAGENTS };
+  const rng1 = seeded(1);
+  const drawn = new Set();
+  for (let i = 0; i < 200; i++) drawn.add(pickActCharter([], rng1, apothecaryOnly));
+  assert.equal(drawn.has('deep-tomes'), false);
+  assert.equal(drawn.has('pinned-specimens'), false);
+
+  const full = { mechanics: ['apothecary', 'tomes'], reagents: [...STARTING_REAGENTS, 'brass-pin'] };
+  const rng2 = seeded(1);
+  const drawnFull = new Set();
+  for (let i = 0; i < 200; i++) drawnFull.add(pickActCharter([], rng2, full));
+  assert.equal(drawnFull.has('deep-tomes'), true);
+  assert.equal(drawnFull.has('pinned-specimens'), true);
+});
+
+test('nextGoal skips Curios whose mechanics are not yet unlocked, and reaching Act III opens run choices', () => {
+  const fresh = newProfile();
+  const forbidden = new Set(['siphon-vial', 'wager-coin', 'scholars-quill', 'null-prism', 'weathervane', 'lead-plummet']);
+  for (let runs = 0; runs < 80; runs++) {
+    const goal = nextGoal({ ...fresh, stats: { ...fresh.stats, runs } });
+    assert.ok(!forbidden.has(goal.id), `${goal.id} should not be suggested on a fresh profile`);
+  }
+  const reachedAct3 = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
+  assert.equal(hasRunChoices(reachedAct3), true, 'reaching Act III opens Challenges in New Run');
+});
+
+test('formatRunSummary names the active Curator Challenge', () => {
+  const challengeRun = begin({ challenge: 'minimalist', seed: 'MIN-1' });
+  assert.match(formatRunSummary(challengeRun), /^Curiosa\nMinimalist:/);
 });

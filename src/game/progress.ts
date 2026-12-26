@@ -569,9 +569,14 @@ export function hasFinishedRun({ stats }: Profile) {
   return stats.wins > 0 || Boolean(stats.bestAct || stats.history?.length || stats.dailyClears?.length);
 }
 
-/** There is a deck or an Omen to choose before a run. Until then, New Run deals straight away. */
+/** Challenges open once the player has won a run or reached Act III. */
+export function hasChallenges(profile: Profile) {
+  return profile.stats.wins > 0 || (profile.stats.bestAct ?? 0) >= 3;
+}
+
+/** There is a deck, challenge or Omen to choose before a run. Until then, New Run deals straight away. */
 export function hasRunChoices(profile: Profile) {
-  return profile.decks.length > 1 || profile.omen > 0;
+  return profile.decks.length > 1 || profile.omen > 0 || hasChallenges(profile);
 }
 
 export function omenCondition(level: number) {
@@ -588,11 +593,14 @@ export function unlockNote({ kind, id }: Unlock): string {
   return conditions.find((c) => c.id === id)?.condition ?? '';
 }
 
-/** Curios whose deed needs cards from the Apothecary. */
+/** Curios whose deed needs cards or systems opened by the Apothecary. */
 const NEEDS_APOTHECARY = new Set([
   'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest', 'velvet-cord', 'cinder-urn',
   'metronome', 'silver-thimble', 'prism-shard', 'alchemists-mortar', 'carving-knife', 'wax-seal', 'herbarium',
+  'siphon-vial', 'wager-coin',
 ]);
+const NEEDS_TOMES = new Set(['scholars-quill']);
+const NEEDS_TRAITS = new Set(['null-prism', 'weathervane', 'lead-plummet']);
 
 const curioUnlock = (id: string): Unlock => ({ kind: 'curio', id, name: RELIC_POOL.find((r) => r.id === id)?.name ?? id });
 
@@ -613,7 +621,10 @@ export function toggleGoal(profile: Profile, id: string): Profile {
 export function nextGoal(profile: Profile): Unlock | null {
   if (profile.goal) return chosenGoal(profile);
   const open = CURIO_CONDITIONS.filter((c) =>
-    !profile.curios.includes(c.id) && (profile.mechanics.includes('apothecary') || !NEEDS_APOTHECARY.has(c.id)));
+    !profile.curios.includes(c.id) &&
+    (profile.mechanics.includes('apothecary') || !NEEDS_APOTHECARY.has(c.id)) &&
+    (profile.mechanics.includes('tomes') || !NEEDS_TOMES.has(c.id)) &&
+    (profile.mechanics.includes('traits') || !NEEDS_TRAITS.has(c.id)));
   if (!open.length) return null;
   return curioUnlock(open[profile.stats.runs % open.length].id);
 }

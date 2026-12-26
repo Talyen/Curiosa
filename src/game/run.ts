@@ -795,7 +795,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     shattered: shatteredCount > 0,
     fossils: scoring.filter((c) => c.treatment === 'fossil').length,
     chimeras,
-    heldTalismans: score.heldSteps.length,
+    heldTalismans: new Set(score.heldSteps.map((s) => s.id)).size,
     damage: dealt,
     deck: run.deck,
     cleanStreak: nextCleanStreak,
@@ -1170,7 +1170,7 @@ export function openShop(
     ? null
     : prepared.charterAct === shopAct && prepared.shopCharter !== undefined
       ? prepared.shopCharter
-      : pickActCharter(prepared.charters ?? [], random);
+      : pickActCharter(prepared.charters ?? [], random, unlocked);
   const bossCache = beaten.isBoss;
   const event = !chartersOpen || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
     ? null
@@ -1535,7 +1535,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
 export function formatRunSummary(run: RunState): string {
   const enemy = enemyOf(run);
   const header = run.dailyDate ? `Curiosa - Daily Deal ${run.dailyDate}` : 'Curiosa';
-  const deckName = DECK_BY_ID[run.deck].name;
+  const deckName = run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name;
   const omenPart = run.omen > 0 ? ` (Omen ${ROMAN[run.omen]})` : '';
   const actLabel = enemy ? actName(enemy.act) : 'Act I';
   const outcome =

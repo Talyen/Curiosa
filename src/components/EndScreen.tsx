@@ -7,6 +7,7 @@ import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { RELIC_POOL } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
+import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
 import { dailyOn, dailyStreak, nextGoal, type Profile, type Unlock, unlockNote } from '../game/progress';
 import { REAGENTS, type ReagentId } from '../game/reagents';
@@ -205,7 +206,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
           )}
           <p className="end-line">
             {won
-              ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${days > 1 ? `. ${days} days running` : ''}`
+              ? `${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${days > 1 ? `. ${days} days running` : ''}`
               : `Out of plays against ${enemy.name}`}
           </p>
           {!won && (

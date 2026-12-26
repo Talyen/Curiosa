@@ -180,8 +180,8 @@ function flushBucket(element: ElementType, paired: boolean): string {
   return element === 'fire' || element === 'frost' ? 'thermal' : 'aether';
 }
 
-function findFlushCards(cards: ArcanaCard[], minLen: number, paired: boolean): ArcanaCard[] | null {
-  if (cards.length < minLen) return null;
+function findFlushGroups(cards: ArcanaCard[], minLen: number, paired: boolean): ArcanaCard[][] {
+  if (cards.length < minLen) return [];
   const chimeras = cards.filter((c) => c.treatment === 'chimera');
   const buckets = new Map<string, ArcanaCard[]>();
   for (const c of cards) {
@@ -191,15 +191,14 @@ function findFlushCards(cards: ArcanaCard[], minLen: number, paired: boolean): A
     list.push(c);
     buckets.set(key, list);
   }
-  if (buckets.size === 0) return cards;
-  let best: ArcanaCard[] | null = null;
+  if (buckets.size === 0) return [cards];
+  const groups: ArcanaCard[][] = [];
   for (const list of buckets.values()) {
     if (list.length + chimeras.length >= minLen) {
-      const group = [...list, ...chimeras];
-      if (!best || group.length > best.length) best = group;
+      groups.push([...list, ...chimeras]);
     }
   }
-  return best;
+  return groups.sort((a, b) => b.length - a.length);
 }
 
 function findStraightCards(cards: ArcanaCard[], minLen: number): ArcanaCard[] | null {
@@ -257,9 +256,16 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   );
 
   const minLen = opts.shortHands ? 4 : 5;
-  const flushCards = findFlushCards(cards, minLen, Boolean(opts.pairedSuits));
+  const flushGroups = findFlushGroups(cards, minLen, Boolean(opts.pairedSuits));
+  const flushCards = flushGroups[0] ?? null;
   const straightCards = findStraightCards(cards, minLen);
-  const straightFlushCards = flushCards ? findStraightCards(flushCards, minLen) : null;
+  let straightFlushCards: ArcanaCard[] | null = null;
+  for (const group of flushGroups) {
+    const hit = findStraightCards(group, minLen);
+    if (hit && (!straightFlushCards || hit.length > straightFlushCards.length)) {
+      straightFlushCards = hit;
+    }
+  }
 
   if (groups[0].length >= 5) return { kind: 'five_of_a_kind', scoringCards: groups[0] };
   if (straightFlushCards) return { kind: 'straight_flush', scoringCards: straightFlushCards };
@@ -372,9 +378,8 @@ export function evaluatePokerScore(params: {
   });
   const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
 
-  const heldSteps: CardStep[] = (params.heldCards ?? [])
-    .filter((c) => c.treatment === 'talisman')
-    .flatMap((c) => {
+  const heldTalismanCards = (params.heldCards ?? []).filter((c) => c.treatment === 'talisman');
+  const heldSteps: CardStep[] = heldTalismanCards.flatMap((c) => {
       const count = hasThimble ? 2 : 1;
       const steps: CardStep[] = [];
       for (let i = 0; i < count; i++) {
@@ -418,7 +423,7 @@ export function evaluatePokerScore(params: {
     changedCards: params.changedCards ?? 0,
     scoringPins: scoringCards.filter((c) => c.pin).length,
     scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
-    heldTalismans: heldSteps.length,
+    heldTalismans: heldTalismanCards.length,
     heldFaces: (params.heldCards ?? []).filter(isFaceCard).length,
     previousHand: params.previousHand,
     fightHands: params.fightHands ?? [],

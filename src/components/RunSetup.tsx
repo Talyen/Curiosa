@@ -9,7 +9,7 @@ import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
-import type { Profile, Unlock } from '../game/progress';
+import { hasChallenges, type Profile, type Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import type { ChallengeId, DeckId } from '../game/types';
 import './menu.css';
@@ -60,7 +60,7 @@ export function RunSetup({
   const attunement = seedAttunement(seed);
   const attuned = ELEMENTS[attunement];
   const chosen = challenge ? CHALLENGE_BY_ID[challenge] : DECK_BY_ID[deck];
-  const showChallenges = profile.stats.wins > 0 || (profile.stats.bestAct ?? 0) >= 3;
+  const showChallenges = hasChallenges(profile);
   const showOmens = !challenge && profile.mechanics.includes('omens') && profile.omen > 0;
   const unlockedDecks = DECKS.filter((d) => profile.decks.includes(d.id));
 

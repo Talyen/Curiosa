@@ -1,3 +1,4 @@
+import { REAGENTS } from './reagents.ts';
 import type { CharterId } from './types.ts';
 
 export interface CharterDef {
@@ -61,8 +62,18 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
 
 export const CHARTER_LIST = Object.values(CHARTERS);
 
-export function pickActCharter(owned: CharterId[], random = Math.random): CharterId | null {
-  const pool = CHARTER_LIST.filter((c) => !owned.includes(c.id));
+export function pickActCharter(
+  owned: CharterId[],
+  random = Math.random,
+  unlocked?: { mechanics: string[]; reagents: string[] }
+): CharterId | null {
+  const hasTomes = !unlocked || unlocked.mechanics.includes('tomes');
+  const hasPins = !unlocked || unlocked.reagents.some((id) => REAGENTS[id as keyof typeof REAGENTS]?.effect.kind === 'pin');
+  const pool = CHARTER_LIST.filter((c) =>
+    !owned.includes(c.id) &&
+    (c.id !== 'deep-tomes' || hasTomes) &&
+    (c.id !== 'pinned-specimens' || hasPins)
+  );
   if (!pool.length) return null;
   return pool[Math.floor(random() * pool.length)].id;
 }

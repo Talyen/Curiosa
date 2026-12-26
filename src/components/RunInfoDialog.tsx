@@ -2,9 +2,10 @@ import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
-import type { CharterId, DeckId, Enemy, HandKind } from '../game/types';
+import type { ChallengeId, CharterId, DeckId, Enemy, HandKind } from '../game/types';
 import { RELIC_POOL } from '../game/data';
 import { CHARTERS } from '../game/charters';
 import { EVENTS } from '../game/events';
@@ -21,6 +22,7 @@ interface RunInfoDialogProps {
   open: boolean;
   onClose: () => void;
   deck: DeckId;
+  challenge?: ChallengeId;
   omen: number;
   encounters: Enemy[];
   encounterIndex: number;
@@ -41,6 +43,7 @@ export function RunInfoDialog({
   open,
   onClose,
   deck,
+  challenge,
   omen,
   encounters,
   encounterIndex,
@@ -76,6 +79,7 @@ export function RunInfoDialog({
   );
 
   const deckInfo = DECK_BY_ID[deck];
+  const challengeInfo = challenge ? CHALLENGE_BY_ID[challenge] : null;
   const goalRelic = goal && RELIC_POOL.find((r) => r.id === goal.id);
   const activeOmens = OMENS.filter((o) => o.level <= omen);
 
@@ -141,8 +145,8 @@ export function RunInfoDialog({
 
           <Fact
             art={<span className={`deck-back is-${deck} is-small`} aria-hidden="true" />}
-            name={deckInfo.name}
-            note={deckInfo.rule}
+            name={challengeInfo ? challengeInfo.name : deckInfo.name}
+            note={challengeInfo ? challengeInfo.rule : deckInfo.rule}
           />
 
           {charters.map((id) => (
