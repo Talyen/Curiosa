@@ -206,6 +206,8 @@ export const stakesGold = (enemy: Enemy) => (!enemy.raised ? 0 : enemy.tier === 
 export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) =>
   runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
+/** Whether resisted cards will cost twice as much against the opponents a shop looks ahead to. */
+export const bitterAhead = (run: RunState) => omenFalls(5, run.omen, run.encounters[run.encounterIndex + 1]?.act ?? 0);
 export const fightRulesOf = (run: RunState) =>
   fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
     relics: run.relics,

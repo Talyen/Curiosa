@@ -138,9 +138,9 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
       about: TIER_NAMES[e.tier], rule: '',
       facts: (
         <p className="shop-boss-facts">
-          {([['Weak', e.weakness, '+25%'], ['Resist', e.resistance, '-25%']] as const).map(([word, element, rate]) => (
-            <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }} aria-label={`${word} ${ELEMENTS[element].name}, ${rate}`}>
-              <ElementSvg element={element} size={14} /> <span>{rate}</span>
+          {([['Weak to', e.weakness], ['Resists', e.resistance]] as const).map(([word, element]) => (
+            <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }}>
+              <ElementSvg element={element} size={14} /> <span>{word} {ELEMENTS[element].name}</span>
             </span>
           ))}
         </p>

@@ -11,7 +11,7 @@ import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
 import { actName } from '../game/rules';
-import { TRAITS } from '../game/traits';
+import { affinityRates, TRAITS } from '../game/traits';
 import type { CardSpec, CharterId, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
@@ -84,6 +84,8 @@ interface ShopPanelProps {
   rivalChosen: boolean;
   /** The upcoming Boss of the next fight's act, telegraphed for preparation. */
   actBoss: Enemy | null;
+  /** The fifth Omen doubles what a resisted card costs in the fights ahead. */
+  bitterResistance?: boolean;
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
@@ -187,6 +189,7 @@ export function ShopPanel({
   opponents,
   rivalChosen,
   actBoss,
+  bitterResistance = false,
   bounty,
   firstRun,
   newShelf,
@@ -288,7 +291,7 @@ export function ShopPanel({
     : crateKind === 'tome'
       ? '3 Tomes. Pick 1.'
       : '3 Curios. Pick 1.';
-  const crateNote = undefined;
+  const crateNote = crateKind === 'curio' && 'More often rare or finished.';
   const ownedBound = Boolean(owned && boundCurios.includes(owned.id));
   const relicBound = Boolean(relic && shopBoundCurios.includes(relic.id));
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
@@ -304,7 +307,7 @@ export function ShopPanel({
   /** Studying is a bet on a hand, so it says how the run has treated that hand so far. */
   const studied = (kind: HandKind) => {
     const times = handsPlayed[kind] ?? 0;
-    return `Lv.${(pokerLevels[kind] ?? 1) + 1}${times ? `, played ${times}x` : ''}`;
+    return `To level ${(pokerLevels[kind] ?? 1) + 1}. ${times ? `Played ${times === 1 ? 'once' : `${times} times`}.` : 'Not played yet.'}`;
   };
   const offer = relic ?? tome ?? jar ?? prepared ?? charterDef ?? box;
   const fullOf = relic && slotsFull && relic.finish !== 'weightless' ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
@@ -474,19 +477,19 @@ export function ShopPanel({
 
   /** The thing in hand: what it is, what it does, and anything else worth knowing before paying. */
   const held: { name: string; rarity?: Relic['rarity']; rule: string; notes: (string | false | undefined)[]; art: ReactNode } | null =
-    carried ? { name: REAGENTS[carried].name, rule: REAGENTS[carried].rule, notes: [], art: <span className="held-square"><ReagentArt id={carried} /></span> }
-    : owned ? { name: owned.name, rarity: owned.rarity, rule: effectOf(owned), notes: [ownedBound && 'Bound'], art: <CurioArt relic={owned} /> }
-    : relic ? { name: relic.name, rarity: relic.rarity, rule: effectOf(relic), notes: [relicBound && 'Bound'], art: <CurioArt relic={relic} /> }
+    carried ? { name: REAGENTS[carried].name, rule: REAGENTS[carried].rule, notes: ['Use in a fight.'], art: <span className="held-square"><ReagentArt id={carried} /></span> }
+    : owned ? { name: owned.name, rarity: owned.rarity, rule: effectOf(owned), notes: [ownedBound && 'Bound: cannot be sold.'], art: <CurioArt relic={owned} /> }
+    : relic ? { name: relic.name, rarity: relic.rarity, rule: effectOf(relic), notes: [relicBound && 'Bound: cannot be sold once bought.'], art: <CurioArt relic={relic} /> }
     : jar ? { name: REAGENTS[jar.reagent].name, rule: REAGENTS[jar.reagent].rule, notes: [], art: <span className="held-square"><ReagentArt id={jar.reagent} /></span> }
-    : prepared ? { name: specimenName, rule: specimenRule || 'Adds to deck.', notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
-    : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: [], art: <CharterArt id={charterDef.id} /> }
+    : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
+    : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
     : box ? { name: crateLabel, rule: crateRule, notes: [crateNote], art: <CrateArt kind={crateKind} /> }
     : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" /> }
     : selected === 'rivals' && opponents ? { name: 'Next Fight', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (
     <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} skipFor={skipFor}
-      skipDisabled={crateOpen} pinsUnlocked={pinsUnlocked}
+      skipDisabled={crateOpen} pinsUnlocked={pinsUnlocked} bitterResistance={bitterResistance}
       onChoose={(i) => onChooseRival(i === 1)} onSkip={() => {
         clearSelection();
         onSkip();
@@ -501,6 +504,7 @@ export function ShopPanel({
     : `${tome ? 'Study' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
 
   const nextEnemy = opponents ? opponents[rivalChosen ? 1 : 0] : actBoss;
+  const bossRates = actBoss && affinityRates(actBoss, bitterResistance);
   const showBossReminder = Boolean(actBoss && nextEnemy && actBoss.id !== nextEnemy.id);
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
@@ -528,7 +532,7 @@ export function ShopPanel({
         ) : bounty && (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
             <span>+${bounty.reward} bounty</span>
-            {bounty.unusedPlays > 0 && <span>+${bounty.unusedPlays} plays</span>}
+            {bounty.unusedPlays > 0 && <span>+${bounty.unusedPlays} unused plays</span>}
             {bounty.interest > 0 && <span>+${bounty.interest} interest</span>}
             {bounty.mintingBonus > 0 && <span>+${bounty.mintingBonus} Minting Die</span>}
             {bounty.wagerBonus > 0 && <span>+${bounty.wagerBonus} Stakes</span>}
@@ -742,7 +746,7 @@ export function ShopPanel({
           )}
           {crate && !crateOpen && (
             <div className="goods-group" role="group" aria-labelledby="goods-crate">
-              <h2 className="goods-label" id="goods-crate">{crateKind === 'apothecary' ? 'Apothecary' : crateKind === 'tome' ? 'Tome' : 'Crate'}</h2>
+              <h2 className="goods-label" id="goods-crate">Crate</h2>
               <div className="goods-shelf">
                 <Tooltip
                   triggerMode="hover"
@@ -768,7 +772,7 @@ export function ShopPanel({
         </div>}
         {newShelf ? <p className={`shop-note shop-new-shelf ${shelfTold ? 'is-told' : ''}`}>{newShelf}</p>
           : firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
-            <p className="shop-note">Select a Curio to inspect.</p>
+            <p className="shop-note">Curios work in every fight. Pick one up to see how.</p>
           )}
       </div>
 
@@ -797,7 +801,7 @@ export function ShopPanel({
       {/* One place for whatever matters now: what lies ahead, or the thing in hand. It never moves the goods. */}
       <aside className="shop-side">
         <div className="shop-ahead" data-choice={opponents ? true : undefined} inert={held !== null}>
-          {choice && <div className="shop-rivals"><p className="shop-boss-when">Next Fight</p>{choice}</div>}
+          {choice && <div className="shop-rivals"><p className="shop-boss-when">Choose your next fight</p>{choice}</div>}
           {actBoss && (
             <Tooltip
               triggerMode="inspect"
@@ -815,11 +819,11 @@ export function ShopPanel({
                 <img className="shop-boss-art" src={actBoss.art} alt="" draggable={false} />
                 <span className="shop-boss-name">{actBoss.name}</span>
                 <span className="shop-boss-facts">
-                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}`}>
-                    <ElementSvg element={actBoss.weakness} size={14} /> <span>+25%</span>
+                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}, ${bossRates!.weak}`}>
+                    <ElementSvg element={actBoss.weakness} size={14} /> <span>Weak {bossRates!.weak}</span>
                   </span>
-                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }} aria-label={`Resists ${ELEMENTS[actBoss.resistance].name}`}>
-                    <ElementSvg element={actBoss.resistance} size={14} /> <span>-25%</span>
+                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }} aria-label={`Resists ${ELEMENTS[actBoss.resistance].name}, ${bossRates!.resist}`}>
+                    <ElementSvg element={actBoss.resistance} size={14} /> <span>Resists {bossRates!.resist}</span>
                   </span>
                 </span>
                 {actBoss.traits.length > 0 && (
@@ -858,7 +862,7 @@ export function ShopPanel({
             {selected !== 'rivals' && nextEnemy && (
               <div className="shop-detail-ahead" aria-label="Upcoming affinities">
                 <span className="shop-detail-foe">
-                  <span className="shop-detail-foe-label">{nextIsBoss ? 'Boss' : 'Next'}</span>
+                  <span className="shop-detail-foe-label">{opponents ? 'Next' : 'Boss'}</span>
                   <span className="shop-boss-affinity" style={{ color: ELEMENTS[nextEnemy.weakness].color }} title={`Weak to ${ELEMENTS[nextEnemy.weakness].name}`}>
                     <ElementSvg element={nextEnemy.weakness} size={13} />
                     <span>Weak</span>

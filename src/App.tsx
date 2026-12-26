@@ -39,6 +39,7 @@ import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
   actBossOf,
+  bitterAhead,
   answerEvent,
   applyShopReagent,
   type Bounty,
@@ -718,7 +719,7 @@ export function App() {
   ) {
     arrivalNotes.push({
       name: 'Stages',
-      rule: 'No hand reaches past a notch. Break one to stop what it does next.',
+      rule: 'No hand reaches past a notch. Break one to stop its next move and gain a Discard.',
     });
   }
 
@@ -979,6 +980,7 @@ export function App() {
             opponents={run.rival ? [run.encounters[run.encounterIndex + 1], run.rival] : null}
             rivalChosen={Boolean(run.rivalChosen)}
             actBoss={actBossOf(run)}
+            bitterResistance={bitterAhead(run)}
             bounty={bounty}
             pinsUnlocked={profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
             onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}

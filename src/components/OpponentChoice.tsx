@@ -13,13 +13,15 @@ const prizes = (enemy: Enemy, pinsUnlocked: boolean) => {
 };
 
 /** The two opponents that could be fought next. The one chosen says what its traits do. */
-export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsUnlocked, onChoose, onSkip }: {
+export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsUnlocked, bitterResistance = false, onChoose, onSkip }: {
   opponents: [Enemy, Enemy];
   chosen: number;
   /** What passing both by would bring. */
   skipFor: string | null;
   skipDisabled?: boolean;
   pinsUnlocked?: boolean;
+  /** The fifth Omen, which doubles what a resisted card costs. */
+  bitterResistance?: boolean;
   onChoose: (index: number) => void;
   onSkip: () => void;
 }) {
@@ -47,9 +49,9 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
               {enemy.raised && <span className="rival-raised">Raised Stakes</span>}
             </span>
             <span className="rival-name">{enemy.name}</span>
-            {([['Weak', enemy.weakness, affinityRates(enemy).weak], ['Resist', enemy.resistance, affinityRates(enemy).resist]] as const).map(([word, element, rate]) => (
+            {([['Weak', enemy.weakness, affinityRates(enemy, bitterResistance).weak], ['Resists', enemy.resistance, affinityRates(enemy, bitterResistance).resist]] as const).map(([word, element, rate]) => (
               <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }} aria-label={`${word} ${ELEMENTS[element].name}, ${rate}`}>
-                <ElementSvg element={element} size={14} /> <span>{rate}</span>
+                <ElementSvg element={element} size={14} /> <span>{word} {rate}</span>
               </span>
             ))}
             <span className="rival-pay">
@@ -71,7 +73,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
       )}
       {skipFor && (
         <div className="rival-skip">
-          <p>Skip for {skipFor}</p>
+          <p>Skip this fight and its shop for {skipFor}</p>
           <button type="button" className="arcade-btn is-reroll" disabled={skipDisabled} onClick={onSkip}>Skip</button>
         </div>
       )}

@@ -324,13 +324,13 @@ export function EnemyStage({
                    threat === 'brace' ? <Shield size={13} /> :
                    threat === 'mend' ? <Heart size={13} /> :
                    <VolumeX size={13} />}
-                  <span>{THREATS[threat].tell}</span>
+                  <span>Next: {THREATS[threat].tell}</span>
                 </span>
               )}
               {braced && (
                 <span className="monster-braced monster-intent-chip">
                   <Shield size={13} />
-                  <span>×0.75</span>
+                  <span>Braced: this hand ×0.75</span>
                 </span>
               )}
             </span>
@@ -358,7 +358,7 @@ export function EnemyStage({
             aria-label={`Weak to ${weak.name}, ${rates.weak}`}
           >
             <ElementSvg element={enemy.weakness} size={17} />
-            <span>{rates.weak}</span>
+            <span>Weak {rates.weak}</span>
           </span>
           <span
             key={enemy.resistance}
@@ -368,7 +368,7 @@ export function EnemyStage({
             aria-label={`Resists ${resist.name}, ${rates.resist}`}
           >
             <ElementSvg element={enemy.resistance} size={17} />
-            <span>{rates.resist}</span>
+            <span>Resists {rates.resist}</span>
           </span>
           {enemy.traits.length > 0 && (
             <span className="enemy-intro-traits">
