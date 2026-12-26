@@ -267,7 +267,7 @@ export function PokerTable({
       }
       return;
     }
-    if (/^[1-8]$/.test(event.key)) {
+    if (/^[1-9]$/.test(event.key)) {
       const card = hand[Number(event.key) - 1];
       if (card) {
         if (target?.closest('button') && !target.closest('.card-fan')) target.blur();

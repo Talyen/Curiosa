@@ -72,7 +72,7 @@ const CONTROLLER: { keys: string; label: string }[] = [
 
 const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 'Arrows', label: 'Move around the table' },
-  { keys: '1-8', label: 'Select or deselect cards in hand' },
+  { keys: '1-9', label: 'Select or deselect cards in hand' },
   { keys: 'Enter', label: 'Play the hand, or speed up scoring' },
   { keys: 'D', label: 'Discard selected cards' },
   { keys: 'S', label: 'Sort by rank or element' },
