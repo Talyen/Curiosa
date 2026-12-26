@@ -2,8 +2,9 @@ import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
+import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
 import { TRAITS } from '../game/traits';
-import { Enemy } from '../game/types';
+import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { RollingNumber } from './RollingNumber';
 import { Tooltip } from './Tooltip';
@@ -17,8 +18,8 @@ interface EnemyStageProps {
   currentHp: number;
   casting: boolean;
   impactDamage: number | null;
-  /** Armored capped the hit below its full damage. */
-  impactArmored?: boolean;
+  /** What stopped the hit short: Armored, or the end of a stage. */
+  impactTag?: 'Armored' | 'Broken' | null;
   damageFlashKey: number;
   screenShake: boolean;
   speedScale: number;
@@ -28,8 +29,11 @@ interface EnemyStageProps {
   introKey: number;
   /** Plays spent, from 0 to 1 at the last one. */
   menace: number;
-  /** Health an Absorbing enemy just restored. */
-  heal: { amount: number; key: number } | null;
+  /** What it did after the hand: health it restored, a threat it carried out, or both. */
+  answer: { healed: number; deed: ThreatId | null; key: number } | null;
+  /** What it will do after the next play, and whether it is braced against that play. */
+  threat?: ThreatId | null;
+  braced?: boolean;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
@@ -44,7 +48,7 @@ export function EnemyStage({
   currentHp,
   casting,
   impactDamage,
-  impactArmored = false,
+  impactTag = null,
   damageFlashKey,
   screenShake,
   speedScale,
@@ -52,7 +56,9 @@ export function EnemyStage({
   vanquished,
   introKey,
   menace,
-  heal,
+  answer,
+  threat = null,
+  braced = false,
   bitterResistance = false,
   meets,
   rehearsing = false,
@@ -174,6 +180,11 @@ export function EnemyStage({
         [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${enemy.isBoss ? 1.5 : 1.3})`, opacity: 0 }],
         { duration: (enemy.isBoss ? 760 : 520) * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
+    } else if (impactTag === 'Broken') {
+      ringRef.current?.animate(
+        [{ transform: 'scale(1)', opacity: 0.8 }, { transform: 'scale(1.18)', opacity: 0 }],
+        { duration: 460 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
     }
     if (!stageRef.current) return;
     // Only a heavy hit or the last one is felt through the whole table.
@@ -233,17 +244,18 @@ export function EnemyStage({
       {impactDamage !== null && (
         <div
           ref={burstRef}
-          className={`enemy-impact ${impactArmored ? 'is-armored' : ''}`}
+          className={`enemy-impact ${impactTag ? 'is-stopped' : ''}`}
           style={{ '--hit': hitWeight } as React.CSSProperties}
           aria-live="polite"
         >
           <span>{impactDamage.toLocaleString()}</span>
-          {impactArmored && <span className="enemy-impact-tag">Armored</span>}
+          {impactTag && <span className="enemy-impact-tag">{impactTag}</span>}
         </div>
       )}
-      {heal && (
-        <div key={`heal-${heal.key}`} className="enemy-impact-float is-heal" aria-live="polite">
-          +{heal.amount.toLocaleString()}
+      {answer && (
+        <div key={`answer-${answer.key}`} className="enemy-impact-float is-heal" aria-live="polite">
+          {answer.healed > 0 && <span>+{answer.healed.toLocaleString()}</span>}
+          {answer.deed && answer.deed !== 'mend' && <span className="enemy-deed">{THREATS[answer.deed].done}</span>}
         </div>
       )}
 
@@ -267,7 +279,7 @@ export function EnemyStage({
                 <span>Resists {resist.name}, {bitterResistance ? '−50%' : '−25%'}</span>
               </span>
             </div>
-            {enemy.traits.length > 0 && (
+            {(enemy.traits.length > 0 || threat || stagesOf(enemy) > 1) && (
               <ul className="curiosa-tooltip-traits">
                 {enemy.traits.map((t) => (
                   <li key={t} className="curiosa-tooltip-trait">
@@ -275,6 +287,8 @@ export function EnemyStage({
                     <span>{TRAITS[t].rule(enemy)}</span>
                   </li>
                 ))}
+                {stagesOf(enemy) > 1 && <li className="curiosa-tooltip-trait"><strong>Stages</strong><span>{stagesRule(enemy)}</span></li>}
+                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{THREATS[threat].rule}</span></li>}
               </ul>
             )}
           </TooltipText>
@@ -285,7 +299,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}`}
+          aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. Next, it ${THREATS[threat].tell}` : ''}`}
         >
           <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
             <img className="monster-full-art" src={enemy.art} alt="" />
@@ -298,10 +312,20 @@ export function EnemyStage({
             </span>
           )}
 
+          {(threat || braced) && !casting && (
+            <span key={threat ?? 'braced'} className="monster-threat" aria-hidden="true">
+              {threat && <span>Next: {THREATS[threat].tell}</span>}
+              {braced && <span className="monster-braced">Braced against this hand</span>}
+            </span>
+          )}
+
           {/* Embedded full-width HP bar flush on bottom of the frame */}
-          <div className="monster-embedded-hp" aria-hidden="true">
+          <div className={`monster-embedded-hp ${stagesOf(enemy) === 2 ? 'is-halved' : ''}`} aria-hidden="true">
             <div className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
             <div className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
+            {stageMarks(enemy).map((mark) => (
+              <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
+            ))}
             <span className="monster-hp-count"><RollingNumber value={Math.max(0, Math.ceil(currentHp))} duration={Math.round(180 * hitScale)} /></span>
           </div>
         </button>
@@ -314,7 +338,7 @@ export function EnemyStage({
             <ElementSvg element={enemy.weakness} size={18} />
             <span>Weak to {weak.name}</span>
           </span>
-          <span className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`} style={{ color: resist.color }}>
+          <span key={enemy.resistance} className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`} style={{ color: resist.color }}>
             <ElementSvg element={enemy.resistance} size={18} />
             <span>Resists {resist.name}</span>
           </span>

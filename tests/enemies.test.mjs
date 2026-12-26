@@ -31,7 +31,7 @@ test('a run is three acts of normal, elite and boss with no repeats', () => {
       assert.equal(enemy.tier, tier);
       assert.equal(enemy.isBoss, tier === 'boss');
       assert.ok(ENEMY_POOLS[tier].some(o => o.id === enemy.id));
-      const traitless = act === 2 ? 1.15 : 1;
+      const traitless = act === 2 && tier !== 'boss' ? 1.15 : 1;
       assert.equal(enemy.maxHp, Math.round((TIER_TUNING[tier].maxHp * actHealthMultiplier(act, tier) * traitless) / 10) * 10);
       assert.equal(enemy.rewardGold, TIER_TUNING[tier].rewardGold + act);
       assert.deepEqual(enemy.traits, []);

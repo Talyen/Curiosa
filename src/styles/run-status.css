@@ -25,8 +25,44 @@
   color: var(--ember-text);
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgb(var(--ember-rgb) / 0.6);
 }
+/* Role: action. What it did, over the opponent that did it. */
+.enemy-deed { font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-body); letter-spacing: 0; white-space: nowrap }
+
+/* Role: action. What it will do next, along the top of its card as its health runs along the bottom. */
+.monster-threat {
+  position: absolute; inset: 0 0 auto; z-index: 2;
+  display: grid; gap: 0.1rem;
+  padding: 0.5rem 0.75rem 1.4rem;
+  background: linear-gradient(rgb(var(--felt-deep-rgb) / 0.88) 40%, transparent);
+  font: var(--weight-semibold) var(--text-base)/1.25 var(--font-body);
+  text-align: left; text-wrap: balance;
+  color: var(--ember-text);
+  pointer-events: none;
+  animation: threatArrive calc(420ms * var(--game-speed, 1)) var(--ease-out);
+}
+.monster-braced { color: var(--text-light); font-weight: var(--weight-medium) }
+@keyframes threatArrive { from { opacity: 0; transform: translateY(-8px) } }
+.is-vanquished .monster-threat { opacity: 0 }
+
+/* Where one stage of its health ends and the next begins. */
+.hp-notch { position: absolute; inset-block: 0; width: 3px; margin-left: -1.5px; background: var(--felt-edge); box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.5) }
+/* The number moves off the notch in the middle. */
+.is-halved .monster-hp-count { justify-items: start; padding-left: 0.75rem }
+.hp-notch.is-broken { opacity: 0.35 }
+
+/* The card it has its eye on, and the Curio it has silenced. */
+.card-fan .p-card.is-marked { outline: 3px solid var(--ember); outline-offset: 1px; filter: drop-shadow(0 0 10px rgb(var(--ember-rgb) / 0.75)) }
+.curio-seat.is-hushed .curio-seat-face { filter: grayscale(1) brightness(0.55) }
+.curio-seat.is-hushed .curio-seat-face::after { box-shadow: inset 0 0 0 2px var(--ember) }
+@media (max-width: 650px) {
+  .monster-threat { padding: 0.35rem 0.5rem 1rem; font-size: var(--text-sm) }
+}
+@media (max-height: 560px) {
+  .monster-threat { padding: 0.25rem 0.45rem 0.7rem; font-size: var(--text-sm) }
+}
+
 /* Armored: cap notice rides under the reduced damage number. */
-.enemy-impact.is-armored { color: var(--ember-text) }
+.enemy-impact.is-stopped { color: var(--ember-text) }
 .enemy-impact-tag {
   font-family: var(--font-display);
   font-style: italic;

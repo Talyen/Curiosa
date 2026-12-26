@@ -61,6 +61,9 @@ interface PokerTableProps {
   discardsLeft: number;
   enemy: Enemy;
   enemyBanner: ReactNode;
+  /** The card the opponent will take, and the Curio it has silenced. */
+  markedId?: string;
+  hushedId?: string;
   relicFlare: RelicFlare | null;
   /** Where a Curio that keeps count stands now. */
   curioStanding: (relic: Relic) => string | null;
@@ -120,6 +123,8 @@ export function PokerTable({
   discardsLeft,
   enemy,
   enemyBanner,
+  markedId,
+  hushedId,
   relicFlare,
   curioStanding,
   scoreDisplay,
@@ -498,7 +503,7 @@ export function PokerTable({
 
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 
@@ -722,6 +727,7 @@ export function PokerTable({
                   isSelected,
                   isDiscarding,
                   isRefused: refusedId === card.id,
+                  isMarked: markedId === card.id && !casting,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id],
                   disabled: isAnimating,

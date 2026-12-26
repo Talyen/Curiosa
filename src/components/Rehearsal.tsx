@@ -210,7 +210,7 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
               <EnemyStage
                 enemy={enemy} currentHp={hit ? (treated ? enemy.maxHp * 0.613 : 0) : enemy.maxHp} casting={onStage} impactDamage={hit ? score.finalDamage : null}
                 damageFlashKey={hit ? 1 : 0} screenShake rehearsing speedScale={SPEED} hitScale={SPEED} vanquished={hit && !treated} introKey={0}
-                menace={0.5} heal={scene === 'gather' ? { amount: 1, key: 1 } : null} onInspect={nothing}
+                menace={0.5} answer={scene === 'gather' ? { healed: 1, deed: 'steal', key: 1 } : null} threat="steal" braced onInspect={nothing}
                 meets={scene === 'choose' ? { weakness: scoring === 2 || scoring === 5, resistance: scoring > 2 } : undefined}
               />
             }

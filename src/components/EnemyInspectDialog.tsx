@@ -2,8 +2,9 @@ import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
+import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
 import { TRAITS } from '../game/traits';
-import { Enemy } from '../game/types';
+import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { useModalDialog } from './useModalDialog';
 
@@ -14,6 +15,7 @@ interface EnemyInspectDialogProps {
   currentHp: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
+  threat?: ThreatId | null;
 }
 
 export function EnemyInspectDialog({
@@ -22,6 +24,7 @@ export function EnemyInspectDialog({
   enemy,
   currentHp,
   bitterResistance = false,
+  threat = null,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
@@ -50,6 +53,7 @@ export function EnemyInspectDialog({
           <img className="plate-art" src={enemy.art} alt="" />
           <div className="plate-hp" aria-hidden="true">
             <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / enemy.maxHp)})` }} />
+            {stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
           </div>
           <div className="plate-caption">
             <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
@@ -70,6 +74,8 @@ export function EnemyInspectDialog({
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
             ))}
+            {stagesOf(enemy) > 1 && <li className="is-trait"><strong>Stages</strong>{stagesRule(enemy)}</li>}
+            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{THREATS[threat].rule}</li>}
           </ul>
         </div>
       </div>

@@ -4,6 +4,8 @@
 //   npm run balance -- --runs=400        more runs per row (slower, steadier)
 //   npm run balance -- --decks=iron --omens=0,3
 //   npm run balance -- --tension         how close each of the nine fights came
+//   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
+//   npm run balance -- --mix             the hands played, and the Curios carried to a win
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
 //
@@ -26,6 +28,8 @@ import { TRAITS } from '../src/game/traits.ts';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const RUNS = Number(args.runs ?? 150);
+/** Skip the new player's run, or play only that. */
+const ONLY = args.only;
 const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DECKS.map((d) => d.id);
 const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
 
@@ -241,16 +245,16 @@ function playRun({ deck, omen, start }) {
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
-    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights };
+    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
     if (run.phase === 'victory') {
-      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights };
+      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
       const cont = continueEndless(run, profile);
-      if (!cont) return { cleared: run.encounters.length, traitLog, fights };
+      if (!cont) return { cleared: run.encounters.length, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
       run = startFight(meetOpponent(shopEndless(cont.run, profile, played)));
       continue;
     }
     if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
-      return { cleared: run.encounterIndex + 1, traitLog, fights };
+      return { cleared: run.encounterIndex + 1, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
     }
     run = startFight(meetOpponent(shop(run, profile, played)));
   }
@@ -272,10 +276,16 @@ function report(label, setup) {
   const ends = new Array(10).fill(0);
   const traits = {};
   let closeness = 0;
+  const mix = { hands: {}, curios: {}, wins: 0 };
   const tension = SLOTS.map(() => ({ faced: 0, lost: 0, last: 0, first: 0, best: [] }));
   for (let i = 0; i < RUNS; i++) {
     const r = playRun(setup);
     ends[r.cleared]++;
+    for (const [kind, n] of Object.entries(r.played)) mix.hands[kind] = (mix.hands[kind] ?? 0) + n;
+    if (r.cleared >= 9) {
+      mix.wins++;
+      for (const id of r.curios) mix.curios[id] = (mix.curios[id] ?? 0) + 1;
+    }
     r.fights.slice(0, 9).forEach((f, slot) => {
       const t = tension[slot];
       t.faced++;
@@ -296,6 +306,13 @@ function report(label, setup) {
   const losses = RUNS - ends[9];
   const close = losses ? `${Math.round((closeness / losses) * 100)}%` : '–';
   console.log(`${label.padEnd(26)} win ${pct(ends[9])}   losing fights ended ${close.padStart(4)} done   lost at: ${deaths}`);
+  if ('mix' in args) {
+    const total = Object.values(mix.hands).reduce((a, b) => a + b, 0);
+    const top = (counts, of, n) => Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, n)
+      .map(([id, c]) => `${id} ${Math.round((c / of) * 100)}%`).join(', ');
+    console.log(`    ${(total / RUNS).toFixed(1)} plays a run: ${top(mix.hands, total, 10)}`);
+    if (mix.wins) console.log(`    carried to a win: ${top(mix.curios, mix.wins, 14)}`);
+  }
   if ('tension' in args) {
     for (const [i, t] of tension.entries()) {
       if (!t.faced) continue;
@@ -309,11 +326,13 @@ function report(label, setup) {
 }
 
 console.log(`Curiosa balance: ${RUNS} bot runs per row\n`);
-console.log('First run (Vellum, nothing unlocked yet)');
-report('  Vellum', { deck: 'vellum', omen: 0, start: newProfile });
+if (ONLY !== 'unlocked') {
+  console.log('First run (Vellum, nothing unlocked yet)');
+  report('  Vellum', { deck: 'vellum', omen: 0, start: newProfile });
+}
 
 const allTraits = {};
-for (const omen of OMEN_LEVELS) {
+for (const omen of ONLY === 'first' ? [] : OMEN_LEVELS) {
   console.log(`\nEverything unlocked, ${omen ? `Omen ${ROMAN[omen]}` : 'no Omen'}`);
   for (const deck of DECK_IDS) {
     const traits = report(`  ${deck}`, { deck, omen, start: completeProfile });

@@ -93,6 +93,9 @@ export type ChallengeId =
   | 'minimalist'
   | 'all-in';
 
+/** What an elite or boss says it will do after the next play. */
+export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush';
+
 export interface Enemy {
   id: string;
   name: string;
@@ -102,6 +105,8 @@ export interface Enemy {
   traits: TraitId[];
   isBoss: boolean;
   maxHp: number;
+  /** Stages its health falls in. A hand ends where a stage does, whatever it has left. */
+  stages?: number;
   weakness: ElementType;
   resistance: ElementType;
   rewardGold: number;

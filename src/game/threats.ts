@@ -1,0 +1,50 @@
+import type { Enemy, ThreatId } from './types.ts';
+
+/**
+ * How elites and bosses fight back. Their health falls one stage at a time, and between a player's hands they do
+ * what they said they would. A hand that breaks a stage stops them.
+ */
+
+interface ThreatDef {
+  id: ThreatId;
+  /** Follows "Next:", in the words of what will happen. */
+  tell: string;
+  /** Said over it as it is done. */
+  done: string;
+  /** What a player can do about it, for whoever looks closer. */
+  rule: string;
+  /** Only bosses do this. */
+  boss?: boolean;
+}
+
+export const THREATS: Record<ThreatId, ThreatDef> = {
+  snatch: { id: 'snatch', done: 'Took a card', tell: 'takes the marked card', rule: 'If you still hold it after your next play, it is discarded and your hand is one short.' },
+  steal: { id: 'steal', done: 'Stole $2', tell: 'steals $2', rule: 'It takes the gold after your next play.' },
+  sap: { id: 'sap', done: 'Took a discard', tell: 'takes a discard', rule: 'After your next play you have one fewer discard, unless you have none left.' },
+  brace: { id: 'brace', done: 'Braced', tell: 'braces against the hand after', rule: 'The play after next deals 25% less.' },
+  mend: { id: 'mend', done: 'Healed', tell: 'heals 10%', rule: 'It heals after your next play, though never past a broken stage.', boss: true },
+  hush: { id: 'hush', done: 'Silenced', tell: 'silences your first Curio', rule: 'Whichever Curio lies first does nothing in the play after next. You can move another there.', boss: true },
+};
+
+export const THREAT_LIST = Object.values(THREATS);
+export const STEAL_GOLD = 2;
+export const MEND_SHARE = 0.1;
+/** What a braced opponent takes of a hand. */
+export const BRACED = 0.75;
+
+export const stagesOf = (enemy: Enemy) => Math.max(1, enemy.stages ?? 1);
+/** Health left as each stage but the last ends, from the highest. */
+export const stageMarks = (enemy: Enemy) =>
+  Array.from({ length: stagesOf(enemy) - 1 }, (_, i) => Math.round((enemy.maxHp * (stagesOf(enemy) - 1 - i)) / stagesOf(enemy)));
+/** Where the stage it stands in ends, and no single hand can take it lower. */
+export const stageFloor = (enemy: Enemy, hp: number) => stageMarks(enemy).find((mark) => hp > mark) ?? 0;
+/** The most it can heal back to. */
+export const stageTop = (enemy: Enemy, hp: number) => stageMarks(enemy).filter((mark) => mark >= hp).at(-1) ?? enemy.maxHp;
+
+/** An elite's or boss's stages. A last play must always have a last stage to land on, whatever the deck allows. */
+export const fitStages = (enemy: Enemy, plays: number): Enemy =>
+  stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
+
+/** What an opponent's stages mean, in one line. */
+export const stagesRule = (enemy: Enemy) =>
+  `Its health breaks in ${stagesOf(enemy)} stages. No hand reaches past one, and breaking one stops what it was about to do and changes what it resists.`;

@@ -65,6 +65,8 @@ interface PlayingCardProps {
   isDimmed?: boolean;
   isDiscarding?: boolean;
   isRefused?: boolean;
+  /** The opponent will take this card if it is still held after the next play. */
+  isMarked?: boolean;
   isHiddenSlot?: boolean;
   /** The reagent in hand can't change this card. */
   isIneligible?: boolean;
@@ -96,6 +98,7 @@ export function PlayingCard({
   isDimmed = false,
   isDiscarding = false,
   isRefused = false,
+  isMarked = false,
   isHiddenSlot = false,
   isIneligible = false,
   fanAngle = 0,
@@ -131,6 +134,7 @@ export function PlayingCard({
     isDimmed && 'is-dimmed',
     isDiscarding && 'is-discarding',
     isRefused && 'is-refused',
+    isMarked && 'is-marked',
     isHiddenSlot && 'is-hidden-slot',
     isIneligible && 'is-ineligible',
     card.rank >= 11 && card.treatment !== 'fossil' && 'is-face',
@@ -156,7 +160,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={[cardName(card), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={[cardName(card), ...(isMarked ? ['marked'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (

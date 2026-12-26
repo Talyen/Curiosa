@@ -1,3 +1,4 @@
+import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X } from './treatments.ts';
 import { hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
@@ -311,13 +312,17 @@ export function evaluatePokerScore(params: {
   playsMade?: number;
   discardsMade?: number;
   runHands?: Partial<Record<HandKind, number>>;
+  /** The opponent braced itself against this hand. */
+  braced?: boolean;
+  /** A Curio the opponent silenced for this hand. */
+  hushed?: string;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
   const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
-  const owns = (id: string) => relics.some((r) => r.id === id);
+  const owns = (id: string) => relics.some((r) => r.id === id && id !== params.hushed);
   const { kind, scoringCards } = detectPokerHand(selectedCards, {
     shortHands: owns('four-pointed-star'),
     pairedSuits: owns('twin-prism'),
@@ -436,7 +441,7 @@ export function evaluatePokerScore(params: {
   for (let i = 0; i < relics.length; i++) {
     const relic = relics[i];
     const target = relic.id === 'mirror-frame' ? relics[i + 1] : relic;
-    if (!target || (relic.id === 'mirror-frame' && target.id === 'mirror-frame')) continue;
+    if (!target || relic.id === params.hushed || target.id === params.hushed || (relic.id === 'mirror-frame' && target.id === 'mirror-frame')) continue;
     const res = target.evaluate(ctx);
     if (!res.triggered) continue;
     if (res.addPower) totalPower += res.addPower;
@@ -462,7 +467,7 @@ export function evaluatePokerScore(params: {
     : 1;
   const finalDamage = Math.max(
     1,
-    Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty * crescendoMult)
+    Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty * crescendoMult * (params.braced ? BRACED : 1))
   );
 
   return {

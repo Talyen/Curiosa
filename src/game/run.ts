@@ -12,10 +12,11 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
+import { fitStages, MEND_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal, TRAIT_LIST } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
-  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, HandKind, PreparationId, Relic, ScoreBreakdown, ScoringContext,
+  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, HandKind, PreparationId, Relic, ScoreBreakdown, ScoringContext, ThreatId,
 } from './types.ts';
 
 /**
@@ -131,6 +132,12 @@ export interface RunState {
   wageredFight?: boolean;
   /** Whether Brass Vane has shifted resistance in this fight. */
   vaneUsed?: boolean;
+  /** What the opponent will do after the next play that breaks no stage, and the card it has its eye on. */
+  threat?: ThreatId | null;
+  marked?: string;
+  /** What it did last. It lasts for one play. */
+  braced?: boolean;
+  hushed?: string;
 
   /* The shop */
   shopRelics: (Relic | null)[];
@@ -322,8 +329,13 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,
   });
+  const staged = fitStages(enemy, limits.plays);
+  if (staged !== enemy) {
+    enemy = staged;
+    encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
+  }
   const cards = buildFightDeck(run.template, run.deck, enemy, random);
-  return save({
+  return save(announce({
     ...run,
     encounters,
     phase: 'playing',
@@ -346,10 +358,58 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     rivalChosen: false,
     wageredFight: wagered,
     vaneUsed: false,
-  });
+    threat: null,
+    marked: undefined,
+    braced: false,
+    hushed: undefined,
+  }, random));
 }
 
 /* ---- Fighting ---- */
+
+/** Rolls for the opponent apart from the deal, so a seed still deals the cards it always has. */
+function opponentRandom(run: RunState, what: string, fallback: () => number) {
+  if (!run.seed) return fallback;
+  const rng = createRng(seedToState(`${run.seed}-${what}-${run.encounterIndex}-${run.turnsLeft}`));
+  return () => rng.next();
+}
+
+/** The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one. */
+function announce(run: RunState, fallback: () => number): RunState {
+  const enemy = enemyOf(run);
+  const quiet = { ...run, threat: null, marked: undefined };
+  // A first run meets this at its bosses. Elites join in along with their traits.
+  if (enemy.tier === 'normal' || (!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
+  const able = THREAT_LIST.filter((t) =>
+    (!t.boss || enemy.isBoss) && t.id !== run.threat &&
+    (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || run.relics.length > 1));
+  const threat = able[Math.floor(opponentRandom(run, 'THREAT', fallback)() * able.length)].id;
+  if (threat !== 'snatch') return { ...quiet, threat };
+  const highest = run.hand.filter((c) => c.treatment !== 'fossil').sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
+  return { ...quiet, threat, marked: highest.id };
+}
+
+/** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
+function carryOut(run: RunState): RunState {
+  switch (run.threat) {
+    case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
+    case 'sap': return run.discardsLeft > 0 ? { ...run, discardsLeft: run.discardsLeft - 1 } : run;
+    case 'brace': return { ...run, braced: true };
+    case 'hush': return run.relics.length ? { ...run, hushed: run.relics[0].id } : run;
+    case 'mend': {
+      const enemy = enemyOf(run);
+      const enemyHp = Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * MEND_SHARE));
+      return enemyHp > run.enemyHp ? { ...run, enemyHp } : run;
+    }
+    case 'snatch': {
+      const taken = run.hand.find((c) => c.id === run.marked);
+      return taken
+        ? { ...run, hand: run.hand.filter((c) => c !== taken), discardPile: [...(run.discardPile ?? []), taken] }
+        : run;
+    }
+    default: return run;
+  }
+}
 
 /** Fills the hand, reshuffling played/discarded cards from this fight under the pile if it runs short. */
 function refill(run: RunState, random: () => number): RunState {
@@ -511,14 +571,23 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     playsMade: run.runStats.playsMade ?? 0,
     discardsMade: run.runStats.discardsMade ?? 0,
     runHands: run.runStats.hands,
+    braced: run.braced,
+    hushed: run.hushed,
   });
 }
 
 export interface Play extends Move {
   cards: ArcanaCard[];
   score: ScoreBreakdown;
+  /** What the hand hit for. A stage can end before all of it lands. */
   dealt: number;
+  /** Health it left. */
+  hpAfter: number;
   healed: number;
+  /** It ended a stage, which stops what the opponent was about to do. */
+  broke: boolean;
+  /** What the opponent did once the hand had landed. */
+  acted: ThreatId | null;
   isLethal: boolean;
 }
 
@@ -539,8 +608,11 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const { elements, chimeras } = elementsOf(scoring);
 
   const dealt = damageDealt(enemy, score.finalDamage);
-  const isLethal = dealt >= run.enemyHp;
-  const healed = isLethal ? 0 : Math.min(enemy.maxHp - (run.enemyHp - dealt), mendingHeal(enemy, elements));
+  const floor = stageFloor(enemy, run.enemyHp);
+  const hpAfter = Math.max(floor, run.enemyHp - dealt);
+  const isLethal = hpAfter === 0;
+  const broke = !isLethal && hpAfter === floor;
+  const healed = isLethal || broke ? 0 : Math.min(stageTop(enemy, hpAfter) - hpAfter, mendingHeal(enemy, elements));
   const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
   const turnsLeft = run.turnsLeft - 1;
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
@@ -608,6 +680,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const shifted = { ...enemy, weakness: enemy.resistance, resistance: enemy.weakness };
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? shifted : e));
   }
+  // Breaking a stage changes what it resists, so the hand that broke it may not break the next.
+  if (broke) {
+    const now = encounters[run.encounterIndex];
+    const others = ELEMENT_LIST.filter((el) => el !== now.weakness && el !== now.resistance);
+    const resistance = others[Math.floor(opponentRandom(run, 'BREAK', random)() * others.length)];
+    encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance } : e));
+  }
 
   // Field Press: defeating any opponent puts a random Reagent in the satchel if there is room.
   // Beggar's Bowl: winning with $4 or less (before payout) also puts a random Reagent in the satchel.
@@ -647,7 +726,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   );
   next = {
     ...next,
-    enemyHp: isLethal ? 0 : run.enemyHp - dealt + healed,
+    enemyHp: hpAfter + healed,
     turnsLeft,
     gold: run.gold + score.goldEarned,
     runStats: {
@@ -678,7 +757,18 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       cards: cards.map(({ id: _id, ...card }) => card),
     };
   }
-  if (!isLethal && turnsLeft > 0) next = refill(next, random);
+  let acted: ThreatId | null = null;
+  let mended = 0;
+  if (!isLethal) next = { ...next, braced: false, hushed: undefined };
+  if (!isLethal && turnsLeft > 0) {
+    next = refill(next, random);
+    const after = broke ? next : carryOut(next);
+    if (after !== next) acted = run.threat ?? null;
+    mended = after.enemyHp - next.enemyHp;
+    next = announce(after, random);
+  } else {
+    next = { ...next, threat: null, marked: undefined };
+  }
   next = save(next);
 
   const events: ProgressEvent[] = [{
@@ -759,7 +849,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       ...(run.challenge ? { challenge: run.challenge } : {}),
     });
   }
-  return { run: next, events, cards, score, dealt, healed, isLethal };
+  return { run: next, events, cards, score, dealt, hpAfter, healed: healed + mended, broke, acted, isLethal };
 }
 
 export function discardCards(run: RunState, ids: string[], explicitRandom?: () => number): Move {

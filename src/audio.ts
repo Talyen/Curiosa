@@ -457,11 +457,11 @@ export const sfx = {
     }
   },
 
-  enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean }) {
+  enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean; broke?: boolean }) {
     // Weight is the share of the opponent's full health. The ear hears small hits best told apart.
     const heft = opts.lethal ? 1 : Math.sqrt(Math.min(1, opts.weight));
     duckAmbience(opts.lethal ? 1.6 : 0.3 + heft * 0.5);
-    if (opts.armored || opts.resisted) {
+    if (opts.armored || (opts.resisted && !opts.broke)) {
       if (!playSample('block', { gain: 0.3 + heft * 0.16, rate: 1.06 - heft * 0.16, maxDuration: 0.45 })) {
         synthTone(160, 0.18, 'square', 0.12, 90);
       }
@@ -475,6 +475,16 @@ export const sfx = {
     // A heavy hit has a body under the crack.
     if (heft > 0.45) playSample('thud', { gain: (heft - 0.35) * 0.55, rate: 1.1 - heft * 0.2 });
     if (opts.lethal) playSample('boom', { gain: 0.4 });
+    // A stage gives way: something cracks, a step short of the end.
+    if (opts.broke) {
+      playSample('freeze', { gain: 0.3, rate: 0.8, maxDuration: 0.5 });
+      playSample('boom', { gain: 0.2, rate: 1.3 });
+    }
+  },
+
+  /** The opponent does what it said it would. */
+  enemyDeed() {
+    if (!playSample('thud', { gain: 0.3, rate: 0.86 })) synthTone(130, 0.2, 'triangle', 0.12, 70);
   },
 
   /** A beaten opponent hits the table. A boss is heavier. */

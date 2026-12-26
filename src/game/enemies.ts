@@ -68,10 +68,10 @@ const tiers = ['normal', 'elite', 'boss'] as const;
 export const TIER_TUNING = {
   normal: { maxHp: 140, rewardGold: 5 },
   elite: { maxHp: 350, rewardGold: 7 },
-  boss: { maxHp: 700, rewardGold: 10 },
+  boss: { maxHp: 600, rewardGold: 10 },
 };
 
-const ACT_HEALTH = [1, 3, 7.5];
+const ACT_HEALTH = [1, 3, 7];
 const ACTS = ACT_HEALTH.length;
 
 /** Normals and elites tighten in acts II–III so non-boss fights stay meaningful once a build comes online. */
@@ -142,8 +142,17 @@ function fightHealth(baseHp: number, tier: EnemyTier, act: number, options: Enco
   const omen = options.omen ?? 0;
   const omenScale = tier !== 'normal' && omenFalls(4, omen, act) ? 1.25 : 1;
   // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
-  const traitlessScale = !options.traits && act === 2 ? 1.15 : 1;
+  const traitlessScale = !options.traits && act === 2 && tier !== 'boss' ? 1.15 : 1;
   return Math.round((baseHp * actHealthMultiplier(act, tier) * omenScale * traitlessScale) / 10) * 10;
+}
+
+/** Elites and bosses take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */
+function stageCount(tier: EnemyTier, act: number, traits: TraitId[], traitsOpen = false) {
+  if (tier === 'normal' || traits.includes('armored')) return 1;
+  // A first run learns stages at its bosses, two at a time.
+  if (!traitsOpen) return tier === 'boss' ? 2 : 1;
+  if (tier === 'elite') return act >= 1 ? 2 : 1;
+  return act >= 1 ? 3 : 2;
 }
 
 /** An opponent as it stands in its act, with its traits drawn. */
@@ -160,6 +169,7 @@ function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTie
   const traits = options.forceShifting && !baseTraits.includes('shifting')
     ? ['shifting' as TraitId, ...baseTraits]
     : baseTraits;
+  const stages = stageCount(tier, act, traits, options.traits);
   return {
     id: opponent.id,
     name: opponent.name,
@@ -170,6 +180,7 @@ function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTie
     act,
     traits,
     maxHp: fightHealth(tuning.maxHp, tier, act, options),
+    ...(stages > 1 ? { stages } : {}),
     rewardGold: options.noBounty ? 0 : tuning.rewardGold + act,
     isBoss: tier === 'boss',
   };

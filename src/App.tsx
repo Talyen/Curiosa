@@ -30,8 +30,9 @@ import {
   fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
   scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation,
 } from './game/run';
+import { stagesOf } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown } from './game/types';
+import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown, ThreatId } from './game/types';
 import { swell } from './flight';
 import { topDialog } from './dialogs';
 import { haptic, setVibration } from './haptics';
@@ -120,10 +121,10 @@ export function App() {
   /** Enemy health while a hit lands, before the run catches up. */
   const [shownHp, setShownHp] = useState<number | null>(null);
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
-  const [impactArmored, setImpactArmored] = useState(false);
+  const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | null>(null);
   const [damageFlashKey, setDamageFlashKey] = useState(0);
   const [vanquished, setVanquished] = useState(false);
-  const [heal, setHeal] = useState<{ amount: number; key: number } | null>(null);
+  const [answer, setAnswer] = useState<{ healed: number; deed: ThreatId | null; key: number } | null>(null);
   const [introKey, setIntroKey] = useState(0);
   const [bounty, setBounty] = useState<Bounty | null>(null);
 
@@ -175,9 +176,9 @@ export function App() {
     setReagentAct(null);
     setShownHp(null);
     setImpactDamage(null);
-    setImpactArmored(false);
+    setImpactTag(null);
     setVanquished(false);
-    setHeal(null);
+    setAnswer(null);
     setEarned(0);
   };
 
@@ -474,9 +475,10 @@ export function App() {
     clearTimers();
     setRelicFlare(null);
     setImpactDamage(null);
-    setImpactArmored(false);
-    setHeal(null);
-    const { cards, score, dealt, healed, isLethal } = play;
+    setImpactTag(null);
+    setAnswer(null);
+    const { cards, score, dealt, hpAfter, healed, broke, acted, isLethal } = play;
+    const stopped = broke ? 'Broken' : dealt < score.finalDamage ? 'Armored' : null;
     let settled = commit(play);
     let payout: Bounty | null = null;
     if (isLethal && settled.phase === 'playing') {
@@ -586,7 +588,7 @@ export function App() {
       changeCasting(() => ({ phase: 'strike', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
       setImpactDamage(dealt);
-      setImpactArmored(dealt < score.finalDamage);
+      setImpactTag(stopped);
     });
     delay += STRIKE_FLIGHT_MS;
     after(delay, () => {
@@ -594,11 +596,12 @@ export function App() {
       sfx.enemyHit({
         weight: dealt / enemyOf(run).maxHp,
         lethal: isLethal,
-        armored: dealt < score.finalDamage,
+        armored: stopped === 'Armored',
+        broke,
         weakness: score.elementalMult > 1,
         resisted: score.elementalMult < 1,
       });
-      setShownHp(Math.max(0, run.enemyHp - dealt));
+      setShownHp(hpAfter);
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
@@ -607,15 +610,16 @@ export function App() {
       const { isBoss } = enemyOf(run);
       after(delay + (isBoss ? 520 + 1050 * 0.8 : 360 + 520 * 0.8), () => sfx.topple(isBoss));
     }
-    const healing = healed > 0 ? { amount: healed, key: run.turnsLeft } : null;
+    const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
     // A beaten boss closes an act, so the table holds on it before the shop opens.
     const hold = isLethal && enemyOf(run).isBoss ? 700 : 0;
     after(delay + 480 + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
-      if (healing) {
-        sfx.enemyHeal();
-        setShownHp(run.enemyHp - dealt + healed);
-        setHeal(healing);
+      if (reply) {
+        if (healed > 0) sfx.enemyHeal();
+        else sfx.enemyDeed();
+        setShownHp(hpAfter + healed);
+        setAnswer(reply);
       }
     });
     // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
@@ -623,7 +627,7 @@ export function App() {
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
       const impactLeft = isLethal ? null : dealt;
-      const armoredLeft = !isLethal && dealt < score.finalDamage;
+      const tagLeft = isLethal ? null : stopped;
       settleTable();
       if (settled.phase !== 'playing') closeRunModals();
       if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
@@ -636,13 +640,13 @@ export function App() {
         .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
       setNewShelf(MECHANIC_CONDITIONS.find((c) => c.id === opened?.id)?.about ?? null);
       setImpactDamage(impactLeft);
-      setImpactArmored(armoredLeft);
-      setHeal(healing);
+      setImpactTag(tagLeft);
+      setAnswer(reply);
       after(40, () => {
         setImpactDamage(null);
-        setImpactArmored(false);
+        setImpactTag(null);
       });
-      after(520, () => setHeal(null));
+      after(520, () => setAnswer(null));
     });
   };
 
@@ -653,8 +657,8 @@ export function App() {
     clearTimers();
     setRelicFlare(null);
     setImpactDamage(null);
-    setImpactArmored(false);
-    setHeal(null);
+    setImpactTag(null);
+    setAnswer(null);
     const settled = commit(move);
     sfx.cardDeal();
     haptic.press();
@@ -777,6 +781,11 @@ export function App() {
   const arrivalNotes = run?.phase === 'playing' && fight && enemy && enemy.traits.length <= 2
     && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards
     ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) })) : [];
+  // Until a player has won a run, stages are said the same way. After that the notches in its health say enough.
+  if (enemy && fight && run?.phase === 'playing' && !profile.stats.wins && stagesOf(enemy) > 1 && enemy.traits.length < 2
+    && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards) {
+    arrivalNotes.push({ name: 'Stages', rule: 'No hand reaches past a notch. Break one to stop what it does next.' });
+  }
 
   const menace = run?.phase === 'playing' && fight && fight.plays > 1
     ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
@@ -941,7 +950,7 @@ export function App() {
                 currentHp={enemyHp}
                 casting={Boolean(casting)}
                 impactDamage={impactDamage}
-                impactArmored={impactArmored}
+                impactTag={impactTag}
                 damageFlashKey={damageFlashKey}
                 screenShake={screenShake}
                 speedScale={speedScale}
@@ -949,12 +958,16 @@ export function App() {
                 vanquished={vanquished}
                 introKey={introKey}
                 menace={menace}
-                heal={heal}
+                answer={answer}
+                threat={run.threat}
+                braced={run.braced}
                 bitterResistance={fight?.bitterResistance ?? false}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
                 onInspect={() => setEnemyInspectOpen(true)}
               />
             }
+            markedId={run.marked}
+            hushedId={run.hushed}
             relicFlare={relicFlare}
             curioStanding={standing}
             scoreDisplay={scoreDisplay}
@@ -1150,6 +1163,7 @@ export function App() {
         enemy={enemy}
         currentHp={enemyHp}
         bitterResistance={fight?.bitterResistance ?? false}
+        threat={run?.threat}
       />}
 
       <CabinetSheet
