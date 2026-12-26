@@ -544,6 +544,7 @@ export function ShopPanel({
                   onClick={event => inspect(item.id, event.currentTarget)}>
                   <CurioArt relic={item} />
                   {isBound && <span className="offer-bound">Bound</span>}
+                  <span className="offer-title">{item.name}</span>
                   <span className="offer-price">{unpacked ? 'Take one' : `$${item.cost}`}</span>
                 </button>
               </Tooltip>

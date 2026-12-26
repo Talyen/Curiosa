@@ -102,13 +102,13 @@
   --gold-bright: #ffcf5a;
   --gold-pale: #ffe08a;
 
-  --blue-chip: #2b82f6;
-  --blue-chip-dark: #1a58b8;
-  --red-mult: #e64545;
-  --red-mult-rgb: 230 69 69;
+  --blue-chip: #5468f0;
+  --blue-chip-dark: #3c49b8;
+  --red-mult: #dc3a70;
+  --red-mult-rgb: 220 58 112;
   /* Text tints: chip and mult as small text on dark surfaces (APCA Lc 60+) */
-  --chip-text: #7ebbff;
-  --mult-text: #ffa090;
+  --chip-text: #a9b8ff;
+  --mult-text: #ff94b0;
 
   /* --- Color meanings ---
      Gold   the theme accent: the one primary action per screen (Play,
@@ -116,7 +116,7 @@
             the damage payoff). Everything else stays off gold.
      Dark   secondary actions (Discard, Sell, Reroll).
      Ivory  selection and active toggles.
-     Blue / red  chips and mult only. Buttons never borrow them.
+     Indigo / rose  chips and mult only. Buttons never borrow them, and they stay clear of Frost's cyan and Fire's orange.
      Ember  the final play, and hostile modifiers. */
   --cta-top: #f6c85a;
   --cta: #e4ad38;
@@ -134,8 +134,8 @@
   --paper-ink-rgb: 43 30 23;
   --paper-muted: #665142;
   --paper-gold: #7a4e00;
-  --paper-chip: #1a4f9c;
-  --paper-mult: #a32626;
+  --paper-chip: #3d3f9e;
+  --paper-mult: #a01f55;
   --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
   --shop-title: clamp(var(--text-xl), 5vw, var(--text-display));
   --pip-offset: 16px;

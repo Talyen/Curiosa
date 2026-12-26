@@ -66,11 +66,11 @@
 .enemy-impact-tag {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-name);
-  -webkit-text-stroke-width: 4px;
-  color: var(--ember-text);
+  -webkit-text-stroke-width: 5px;
+  color: var(--ivory);
 }
 
 /* At the end of a run, what it added to the cabinet. */

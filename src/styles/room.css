@@ -1,6 +1,6 @@
 /* The room: a cloth for each act, a boss's own light, and the dark that closes in as plays run out. */
 /* The damage and Mult tints sit a little lighter off the green. */
-:root:is([data-room="2"], [data-room="3"], [data-room="4"]) { --chip-text: #9acaff; --mult-text: #ffb3a5 }
+:root:is([data-room="2"], [data-room="3"], [data-room="4"]) { --chip-text: #bcc6ff; --mult-text: #ffb5cf }
 :root[data-room="2"] {
   --felt-edge: #0d1729; --felt-deep-rgb: 9 14 26;
   --hud-bg: #0d1322; --hud-panel: #151e33; --hud-inset: #090d18;

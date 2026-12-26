@@ -142,6 +142,18 @@
   text-align: center;
 }
 
+/* A Curio's name stands along the foot of its picture, as a Tome's does. */
+.curio .offer-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.7rem 0.4rem 0.6rem;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+  background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.9) 60%);
+  color: var(--ivory);
+  font-size: clamp(var(--text-xs), 2.1cqi, var(--text-md));
+  text-shadow: 0 1px 3px var(--hud-inset);
+}
+
 /* Sold: bare table where it lay. */
 .vacant { visibility: hidden }
 .shelf-empty {
@@ -454,6 +466,7 @@
   .shop-felt { --side: clamp(15.5rem, 34vw, 20rem); --shop-gap: 0.5rem; row-gap: 0.4rem; padding: 0 }
   .shop-display { --price-room: 1.45rem; --curio: min(17.5cqi, 23dvh); --goods: min(11cqi, 12.5dvh); row-gap: calc(var(--price-room) + 0.35rem) }
   .shop-heading { position: absolute; clip-path: inset(50%) }
+  .curio .offer-title { padding: 0.9rem 0.15rem 0.3rem }
   .shop-bounty { margin-left: 11.5rem }
   .goods-row { flex-wrap: nowrap; gap: 0.9rem }
   .goods-shelf { gap: 0.4rem }

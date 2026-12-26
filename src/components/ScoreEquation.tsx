@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { ELEMENTS } from '../game/data';
 import { prefersReducedMotion } from '../motion';
 import { ElementSvg } from './FantasyArt';
@@ -37,6 +37,9 @@ export function ScoreEquation({ casting, score, speedScale }: {
   const total = casting.burstDamage ??
     Math.max(1, Math.round(score.power * score.mult * (showElement ? score.elementalMult : 1)));
 
+  /** A bigger hit stands taller: once at tens, up to half again as tall at ten thousands. */
+  const reach = Math.max(0, Math.min(1, (Math.log10(total) - 1.5) / 2.5));
+
   return (
     <div className={`spell-equation phase-${casting.phase} ${leaving ? 'is-leaving' : ''}`}>
       <span className="eq-hand">
@@ -57,7 +60,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
         )}
       </div>
       {/* The enemy's hit takes off from here, so the total is gone from the felt as it leaves. */}
-      <span className="eq-total" data-score-total><RollingNumber value={total} duration={roll} /></span>
+      <span className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2) } as CSSProperties}><RollingNumber value={total} duration={roll} /></span>
     </div>
   );
 }

@@ -32,7 +32,7 @@
 .eq-sigil { display: inline-block; vertical-align: -0.12em; margin-right: 0.2rem }
 .eq-sigil svg { display: block }
 @keyframes eqElement { 0% { opacity: 0; transform: translateY(-10px) scale(1.5) } 60% { opacity: 1 } }
-.eq-total { font-size: 2.75rem; letter-spacing: var(--tracking-display); color: var(--gold) }
+.eq-total { font-size: calc(2.5rem * (1 + 0.6 * var(--reach, 0))); line-height: 1; transition: font-size 200ms var(--ease-out); letter-spacing: var(--tracking-display); color: var(--gold) }
 
 /* The total leaves for the opponent, and the working clears behind it. */
 .spell-equation.is-leaving .eq-total { visibility: hidden }

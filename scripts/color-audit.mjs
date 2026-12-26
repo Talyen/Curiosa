@@ -88,24 +88,24 @@ const PAIRS = [
   ['Gold button, act II felt', '--cta', FELT[2], 'ui'],
   ['Final play, act II felt', '--ember', FELT[2], 'ui'],
   ['Ember text, act II felt', '--ember-text', FELT[2], 'text'],
-  ['Chip text, act II felt', '#9acaff', FELT[2], 'text'],
-  ['Mult text, act II felt', '#ffb3a5', FELT[2], 'text'],
+  ['Chip text, act II felt', '#bcc6ff', FELT[2], 'text'],
+  ['Mult text, act II felt', '#ffb5cf', FELT[2], 'text'],
   ['Text on act III felt', '--text-light', FELT[3], 'body'],
   ['Muted on act III felt', '--text-muted', FELT[3], 'text'],
   ['Gold on act III felt', '--gold', FELT[3], 'text'],
   ['Gold button, act III felt', '--cta', FELT[3], 'ui'],
   ['Final play, act III felt', '--ember', FELT[3], 'ui'],
   ['Ember text, act III felt', '--ember-text', FELT[3], 'text'],
-  ['Chip text, act III felt', '#9acaff', FELT[3], 'text'],
-  ['Mult text, act III felt', '#ffb3a5', FELT[3], 'text'],
+  ['Chip text, act III felt', '#bcc6ff', FELT[3], 'text'],
+  ['Mult text, act III felt', '#ffb5cf', FELT[3], 'text'],
   ['Text on slate felt', '--text-light', FELT[4], 'body'],
   ['Muted on slate felt', '--text-muted', FELT[4], 'text'],
   ['Gold on slate felt', '--gold', FELT[4], 'text'],
   ['Gold button, slate felt', '--cta', FELT[4], 'ui'],
   ['Final play, slate felt', '--ember', FELT[4], 'ui'],
   ['Ember text, slate felt', '--ember-text', FELT[4], 'text'],
-  ['Chip text, slate felt', '#9acaff', FELT[4], 'text'],
-  ['Mult text, slate felt', '#ffb3a5', FELT[4], 'text'],
+  ['Chip text, slate felt', '#bcc6ff', FELT[4], 'text'],
+  ['Mult text, slate felt', '#ffb5cf', FELT[4], 'text'],
 ];
 const NEED = { body: [4.5, 75], text: [4.5, 60], large: [3, 45], ui: [3, 30] };
 
@@ -127,6 +127,10 @@ const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) * 100;
 // [a, colorA, b, colorB, has a second cue besides color]
 const DISTINCT = [
   ['chip blue', '--blue-chip', 'mult red', '--red-mult', false],
+  // Said in the same sentences as the elements, with nothing but color between them.
+  ['chip text', '--chip-text', 'mult text', '--mult-text', false],
+  ['chip text', '--chip-text', 'frost', ELEMENTS.frost.color, true],
+  ['mult text', '--mult-text', 'fire', ELEMENTS.fire.color, true],
   ['ember', '--ember', 'gold', '--gold', false],
   ['fire', ELEMENTS.fire.color, 'nature', ELEMENTS.nature.color, true],
   ['frost', ELEMENTS.frost.color, 'arcane', ELEMENTS.arcane.color, true],
