@@ -113,6 +113,12 @@ export function hasTrait(enemy: Enemy, trait: TraitId) {
   return enemy.traits.includes(trait);
 }
 
+/** What each card of its weakness adds and of its resistance takes, as an opponent's details say it. */
+export function affinityRates(enemy: Enemy, bitterResistance = false) {
+  const volatile = hasTrait(enemy, 'volatile');
+  return { weak: volatile ? '+50%' : '+25%', resist: volatile || bitterResistance ? '−50%' : '−25%' };
+}
+
 /** The Power a card adds for its rank alone. */
 export const rankPower = (rank: number) => (rank === 14 ? 11 : rank >= 10 ? 10 : rank);
 

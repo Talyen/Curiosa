@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
-import { TRAITS } from '../game/traits';
+import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { RollingNumber } from './RollingNumber';
@@ -232,6 +232,7 @@ export function EnemyStage({
   const hpPct = Math.max(0, Math.min(100, (currentHp / enemy.maxHp) * 100));
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
+  const rates = affinityRates(enemy, bitterResistance);
 
   return (
     <section
@@ -272,11 +273,11 @@ export function EnemyStage({
                 style={{ color: weak.color, borderColor: weak.border }}
               >
                 <ElementSvg element={enemy.weakness} size={12} />
-                <span>Weak to {weak.name}, +25%</span>
+                <span>Weak to {weak.name}, {rates.weak}</span>
               </span>
               <span className="enemy-intro-chip is-resist" style={{ color: resist.color }}>
                 <ElementSvg element={enemy.resistance} size={12} />
-                <span>Resists {resist.name}, {bitterResistance ? '−50%' : '−25%'}</span>
+                <span>Resists {resist.name}, {rates.resist}</span>
               </span>
             </div>
             {(enemy.traits.length > 0 || threat || stagesOf(enemy) > 1) && (

@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
 import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
-import { TRAITS } from '../game/traits';
+import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { useModalDialog } from './useModalDialog';
@@ -33,7 +33,7 @@ export function EnemyInspectDialog({
   const resist = ELEMENTS[enemy.resistance];
   const health = Math.max(0, Math.ceil(currentHp));
 
-  const rate = bitterResistance ? '50%' : '25%';
+  const rates = affinityRates(enemy, bitterResistance);
 
   return (
     <dialog
@@ -64,12 +64,12 @@ export function EnemyInspectDialog({
             <li style={{ color: weak.ink }}>
               <ElementSvg element={enemy.weakness} size={15} />
               <span>Weak to {weak.name}</span>
-              <span className="plate-rate">+25% per card</span>
+              <span className="plate-rate">{rates.weak} per card</span>
             </li>
             <li style={{ color: resist.ink }}>
               <ElementSvg element={enemy.resistance} size={15} />
               <span>Resists {resist.name}</span>
-              <span className="plate-rate">−{rate} per card</span>
+              <span className="plate-rate">{rates.resist} per card</span>
             </li>
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
