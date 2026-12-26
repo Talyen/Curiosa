@@ -89,6 +89,8 @@ interface ShopPanelProps {
   firstRun: boolean;
   /** What a shelf that has just opened sells. */
   newShelf: string | null;
+  /** Whether any pin reagent is unlocked, so Raised Stakes Elites actually stock pinned Specimens. */
+  pinsUnlocked?: boolean;
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
@@ -188,6 +190,7 @@ export function ShopPanel({
   bounty,
   firstRun,
   newShelf,
+  pinsUnlocked,
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
@@ -296,13 +299,16 @@ export function ShopPanel({
     setGiving(null);
     setLedgerVisible(false);
   };
-  const putDown = () => {
-    if (!selected && !usingJarId) return;
-    sfx.goods(false);
+  const clearSelection = () => {
     setSelected(null);
     setUsingJarId(null);
     setSampleTargets([]);
     setGiving(null);
+  };
+  const putDown = () => {
+    if (!selected && !usingJarId) return;
+    sfx.goods(false);
+    clearSelection();
   };
 
   const activeJar = usingJarId ? apothecary.find((o) => o.id === usingJarId && !o.purchased) : undefined;
@@ -437,8 +443,9 @@ export function ShopPanel({
     : null;
   const choice = opponents && (
     <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} skipFor={skipFor}
+      skipDisabled={Boolean(unpacked)} pinsUnlocked={pinsUnlocked}
       onChoose={(i) => onChooseRival(i === 1)} onSkip={() => {
-        setSelected(null);
+        clearSelection();
         onSkip();
       }} />
   );
@@ -485,10 +492,16 @@ export function ShopPanel({
         )}
       </header>
       {unpacked ? (
-        <button type="button" className="arcade-btn is-reroll shop-reroll" onClick={onLeaveCrate}>Leave Them</button>
+        <button type="button" className="arcade-btn is-reroll shop-reroll" onClick={() => {
+          clearSelection();
+          onLeaveCrate();
+        }}>Leave Them</button>
       ) : (
         <button type="button" className="arcade-btn is-reroll shop-reroll"
-          disabled={!freeRerollAvailable && gold < rerollCost} onClick={onRerollShop}>
+          disabled={!freeRerollAvailable && gold < rerollCost} onClick={() => {
+            clearSelection();
+            onRerollShop();
+          }}>
           {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
         </button>
       )}

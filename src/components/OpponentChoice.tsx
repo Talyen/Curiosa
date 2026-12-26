@@ -7,17 +7,19 @@ import { ElementSvg } from './FantasyArt';
 
 const pay = (enemy: Enemy) => enemy.rewardGold + stakesGold(enemy);
 /** What beating it brings besides gold. */
-const prizes = (enemy: Enemy) => {
-  const won = [enemy.raised && (enemy.tier === 'elite' ? 'a pinned Specimen' : 'a Specimen'), enemy.freeReroll && 'a free reroll'].filter(Boolean).join(' and ');
+const prizes = (enemy: Enemy, pinsUnlocked: boolean) => {
+  const won = [enemy.raised && (enemy.tier === 'elite' && pinsUnlocked ? 'a pinned Specimen' : 'a Specimen'), enemy.freeReroll && 'a free reroll'].filter(Boolean).join(' and ');
   return won && (pay(enemy) > 0 ? ` and ${won}` : `Pays ${won}`);
 };
 
 /** The two opponents that could be fought next. The one chosen says what its traits do. */
-export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }: {
+export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsUnlocked, onChoose, onSkip }: {
   opponents: [Enemy, Enemy];
   chosen: number;
   /** What passing both by would bring. */
   skipFor: string | null;
+  skipDisabled?: boolean;
+  pinsUnlocked?: boolean;
   onChoose: (index: number) => void;
   onSkip: () => void;
 }) {
@@ -52,7 +54,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }:
             ))}
             <span className="rival-pay">
               {pay(enemy) > 0 && <span className="rival-gold">${pay(enemy)}</span>}
-              {prizes(enemy)}
+              {prizes(enemy, Boolean(pinsUnlocked))}
             </span>
           </button>
         ))}
@@ -70,7 +72,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }:
       {skipFor && (
         <div className="rival-skip">
           <p>Or miss this fight and its shop, for {skipFor}</p>
-          <button type="button" className="arcade-btn is-reroll" onClick={onSkip}>Skip</button>
+          <button type="button" className="arcade-btn is-reroll" disabled={skipDisabled} onClick={onSkip}>Skip</button>
         </div>
       )}
     </div>
