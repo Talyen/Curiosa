@@ -9,7 +9,7 @@ import type { ChallengeId, CharterId, DeckId, Enemy, HandKind } from '../game/ty
 import { RELIC_POOL } from '../game/data';
 import { CHARTERS } from '../game/charters';
 import { EVENTS } from '../game/events';
-import { POKER_HAND_DEFS } from '../game/pokerEngine';
+import { raisedNames } from '../game/pokerEngine';
 import { type Unlock, unlockNote } from '../game/progress';
 import { DialogHeader, Fact } from './DialogParts';
 import { CurioArt } from './CurioArt';
@@ -33,6 +33,7 @@ interface RunInfoDialogProps {
   handSizeMod: number;
   discardPenalty: number;
   pokerLevels: Partial<Record<HandKind, number>>;
+  handsPlayed: Partial<Record<HandKind, number>>;
   seed?: string;
   dailyDate?: string;
   /** The Curio the player is trying for, or the one this run has already earned. */
@@ -53,6 +54,7 @@ export function RunInfoDialog({
   handSizeMod,
   discardPenalty,
   pokerLevels,
+  handsPlayed,
   seed,
   dailyDate,
   goal,
@@ -161,7 +163,7 @@ export function RunInfoDialog({
           {raisedHands.length > 0 && (
             <ul className="run-hands" aria-label="Hand levels">
               {raisedHands.map(([kind, level]) => (
-                <li key={kind}><span>{POKER_HAND_DEFS[kind].name}</span> <span className="run-hand-level">Level {level}</span></li>
+                <li key={kind}><span>{raisedNames(kind, handsPlayed).join(' and ')}</span> <span className="run-hand-level">Level {level}</span></li>
               ))}
             </ul>
           )}

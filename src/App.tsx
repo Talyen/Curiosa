@@ -1054,6 +1054,7 @@ export function App() {
           handSizeMod={run.handSizeMod ?? 0}
           discardPenalty={run.discardPenalty ?? 0}
           pokerLevels={run.pokerLevels}
+          handsPlayed={run.runStats.hands ?? {}}
           seed={run.seed}
           dailyDate={run.dailyDate}
           goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}

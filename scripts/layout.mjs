@@ -69,6 +69,8 @@ const curios = [...RELIC_POOL].sort((a, b) => b.description.length - a.descripti
 const lasting = { charters: ['extra-hand', 'deep-tomes', 'high-interest'], extraCurioSlots: 1, handSizeMod: -1, discardPenalty: 1, pokerLevels: { flush: 6, full_house: 3, pair: 2, straight: 2, three_of_a_kind: 4 } };
 function fight(index, more = {}) {
   const run = startRun({ deck: 'vellum', omen: 6, curios: everything.curios, traits: true, seed: 'LAYOUT' });
+  // A secret hand is named wherever the hand it shares a level with is.
+  run.runStats.hands = { full_house: 2, flush_house: 1 };
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
 }
 const named = ({ id, cost, finish }) => ({ id, cost, finish });
@@ -84,7 +86,8 @@ const saved = (run) => JSON.stringify({
 });
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 5, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
-const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, event: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 6, items: null } });
+const TOMES = ['full_house', 'pair'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 6, items: null } });
 const shop = () => stocked(4);
 const meeting = (id) => () => ({ ...stocked(5), event: id, gold: 88 });
 function ended(phase) {

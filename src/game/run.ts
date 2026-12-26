@@ -3,9 +3,9 @@ import { CHARTERS, pickActCharter } from './charters.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct, createRival, raiseStakes, RIVAL_GOLD } from './enemies.ts';
-import { CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, rareCurios } from './events.ts';
+import { CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, rareCurios } from './events.ts';
 import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
-import { evaluatePokerScore, POKER_HAND_DEFS, POKER_HAND_ORDER } from './pokerEngine.ts';
+import { evaluatePokerScore, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
@@ -742,7 +742,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const remainingHand = run.hand.filter((c) => !cards.includes(c));
   const scribePins = isLethal ? remainingHand.filter((c) => c.pin === 'silver').length : 0;
   const pokerLevels = scribePins > 0
-    ? { ...run.pokerLevels, [score.patternKey]: (run.pokerLevels[score.patternKey] ?? 1) + scribePins }
+    ? raiseHand(run, score.patternKey, scribePins)
     : run.pokerLevels;
 
   const nextPlaysMade = (run.runStats.playsMade ?? 0) + 1;
@@ -1092,18 +1092,21 @@ export function chooseRival(run: RunState, chosen: boolean): Move {
   return { run: { ...run, rivalChosen: chosen }, events: [] };
 }
 
+/** Raises a hand, along with any that shares its level. */
+const raiseHand = (run: RunState, kind: HandKind, by = 1): RunState['pokerLevels'] =>
+  ({ ...run.pokerLevels, [levelHand(kind)]: levelOf(run.pokerLevels, kind) + by });
+
 function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
   if (!unlocked.mechanics.includes('tomes')) return [];
-  const secretPool: HandKind[] = (['flush_five', 'flush_house', 'five_of_a_kind'] as HandKind[]).filter(
-    (k) => (run.runStats.hands?.[k] ?? 0) > 0
-  );
-  const pool: HandKind[] = [...secretPool, ...POKER_HAND_ORDER];
+  const plays = playsByLevel(run.runStats.hands);
+  // Five of a Kind takes a shaped deck, so its Tome waits until it has been played.
+  const pool: HandKind[] = [...(plays.five_of_a_kind ? ['five_of_a_kind' as const] : []), ...POKER_HAND_ORDER];
   let picks: HandKind[] = [];
-  if (run.charters?.includes('deep-tomes') && run.runStats.hands) {
+  if (run.charters?.includes('deep-tomes')) {
     let fav: HandKind | null = null;
     let max = 0;
     for (const k of pool) {
-      const count = run.runStats.hands[k] ?? 0;
+      const count = plays[k] ?? 0;
       if (count > max) {
         max = count;
         fav = k;
@@ -1149,7 +1152,7 @@ export function skipOffer(run: RunState): string | null {
   switch (run.skipReward) {
     case 'crate': return 'a sealed crate, free.';
     case 'finish': return 'a finish on one of your Curios.';
-    case 'lesson': return `${SKIP_LEVELS} levels in ${POKER_HAND_DEFS[favoredHand(run)].name}.`;
+    case 'lesson': return `${SKIP_LEVELS} levels in ${raisedNames(favoredHand(run), run.runStats.hands).join(' and ')}.`;
     case 'reagents': return 'a satchel full of reagents.';
     default: return null;
   }
@@ -1168,8 +1171,8 @@ export function skipFight(run: RunState, unlocked: ShopUnlocks, fallback: () => 
   if (reward === 'crate') next.crate = { cost: 0, items: null };
   if (reward === 'lesson') {
     const hand = favoredHand(run);
-    next.pokerLevels = { ...run.pokerLevels, [hand]: (run.pokerLevels[hand] ?? 1) + SKIP_LEVELS };
-    outcome = `${POKER_HAND_DEFS[hand].name} is now level ${next.pokerLevels[hand]}.`;
+    next.pokerLevels = raiseHand(run, hand, SKIP_LEVELS);
+    outcome = `${favoredHandWith(run, 'is', 'are')} now level ${next.pokerLevels[hand]}.`;
   }
   if (reward === 'finish') {
     const plain = run.relics.filter((r) => !r.finish);
@@ -1381,8 +1384,8 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   const chosen = id && EVENTS[id].choices(run)[choice];
   if (run.phase !== 'shop' || !id || !chosen || chosen.closed) return { ...refused(run), outcome: '' };
   const hand = favoredHand(run);
-  const pokerLevels = { ...run.pokerLevels };
-  const raise = (by: number) => { pokerLevels[hand] = (pokerLevels[hand] ?? 1) + by; };
+  let pokerLevels = run.pokerLevels;
+  const raise = (by: number) => { pokerLevels = raiseHand(run, hand, by); };
   let outcome = '';
   let { relics, encounters, rival } = run;
   const fullSample = run.shopSample ?? [];
@@ -1448,11 +1451,11 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   } else if (id === 'duelist') {
     raise(2);
     ({ encounters, rival } = warnNext(run));
-    outcome = `${POKER_HAND_DEFS[hand].name} is now level ${pokerLevels[hand]}. Word goes ahead of you.`;
+    outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}. Word goes ahead of you.`;
   } else if (id === 'library') {
     raise(choice === 0 ? 1 : -1);
     gold += choice === 0 ? -LESSON_COST : NOTES_GOLD;
-    outcome = `${POKER_HAND_DEFS[hand].name} is now level ${pokerLevels[hand]}.`;
+    outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}.`;
   }
 
   const next: RunState = save({
@@ -1482,7 +1485,7 @@ export function studyTome(run: RunState, offerId: string): Move {
     const next: RunState = {
       ...run,
       crate: null,
-      pokerLevels: { ...run.pokerLevels, [patternKey]: (run.pokerLevels[patternKey] ?? 1) + 1 },
+      pokerLevels: raiseHand(run, patternKey),
       runStats: { ...run.runStats, tomes: run.runStats.tomes + 1 },
     };
     return { run: next, events: [holdings(next)] };
@@ -1493,7 +1496,7 @@ export function studyTome(run: RunState, offerId: string): Move {
     ...run,
     gold: run.gold - offer.cost,
     shrineOffers: run.shrineOffers.map((o) => (o === offer ? { ...o, purchased: true } : o)),
-    pokerLevels: { ...run.pokerLevels, [offer.patternKey]: (run.pokerLevels[offer.patternKey] ?? 1) + 1 },
+    pokerLevels: raiseHand(run, offer.patternKey),
     runStats: { ...run.runStats, tomes: run.runStats.tomes + 1 },
   };
   return { run: next, events: [holdings(next)] };

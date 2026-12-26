@@ -7,7 +7,7 @@ import { prefersReducedMotion } from '../motion';
 import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
-import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
+import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
 import { actName } from '../game/rules';
@@ -31,9 +31,7 @@ import './shop.css';
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
-const tomeCoverOf = (kind: HandKind) =>
-  tomeCovers[`../assets/tomes/${kind}.webp`] ??
-  tomeCovers[`../assets/tomes/${kind === 'flush_five' ? 'five_of_a_kind' : 'full_house'}.webp`];
+const tomeCoverOf = (kind: HandKind) => tomeCovers[`../assets/tomes/${kind}.webp`];
 
 /** A long word may break at its joint, so it stays on a small paper. */
 const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\u00AD');
@@ -309,6 +307,7 @@ export function ShopPanel({
     const times = handsPlayed[kind] ?? 0;
     return `To level ${(pokerLevels[kind] ?? 1) + 1}. ${times ? `Played ${times === 1 ? 'once' : `${times} times`}.` : 'Not played yet.'}`;
   };
+  const alsoRaised = tome && raisedNames(tome.patternKey, handsPlayed)[1];
   const offer = relic ?? tome ?? jar ?? prepared ?? charterDef ?? box;
   const fullOf = relic && slotsFull && relic.finish !== 'weightless' ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
 
@@ -484,7 +483,7 @@ export function ShopPanel({
     : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
     : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
     : box ? { name: crateLabel, rule: crateRule, notes: [crateNote], art: <CrateArt kind={crateKind} /> }
-    : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" /> }
+    : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key), alsoRaised && `${alsoRaised} rises with it.`], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" /> }
     : selected === 'rivals' && opponents ? { name: 'Next Fight', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (

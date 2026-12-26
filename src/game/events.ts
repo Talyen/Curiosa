@@ -1,5 +1,5 @@
 import { RELIC_POOL } from './data.ts';
-import { POKER_HAND_DEFS } from './pokerEngine.ts';
+import { levelOf, playsByLevel, raisedNames } from './pokerEngine.ts';
 import type { RunState } from './run.ts';
 import type { EventId, HandKind } from './types.ts';
 
@@ -28,17 +28,19 @@ export const LESSON_COST = 5;
 export const NOTES_GOLD = 9;
 export const CRUCIBLE_GOLD = 12;
 
-/** The hand this run has leaned on most, or a Pair before it has played any. */
+/** The hand this run has leaned on most, a secret one counting as the hand it shares a level with, or a Pair before it has played any. */
 export function favoredHand(run: RunState): HandKind {
-  const played = Object.entries(run.runStats.hands ?? {}) as [HandKind, number][];
+  const played = Object.entries(playsByLevel(run.runStats.hands)) as [HandKind, number][];
   return played.sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'pair';
 }
 /** The first Curio that could be given up. One that takes no slot would leave no room for what replaces it. */
 export const givenCurio = (run: RunState) =>
   run.relics.find((r) => r.rarity !== 'rare' && r.finish !== 'weightless' && !run.boundCurios?.includes(r.id));
 
-const nameOf = (run: RunState) => POKER_HAND_DEFS[favoredHand(run)].name;
-const levels = (run: RunState, by: number) => `${nameOf(run)} gains ${by === 1 ? 'a level' : `${by} levels`}.`;
+const namesOf = (run: RunState) => raisedNames(favoredHand(run), run.runStats.hands);
+/** The favored hand, with any secret one that rises with it, and the verb that agrees. */
+export const favoredHandWith = (run: RunState, one: string, many: string) => `${namesOf(run).join(' and ')} ${namesOf(run).length > 1 ? many : one}`;
+const levels = (run: RunState, by: number) => `${favoredHandWith(run, 'gains', 'gain')} ${by === 1 ? 'a level' : `${by} levels`}.`;
 
 /** Short meetings on the way to the shop. Each asks for something real in return, and any can be passed by. */
 export const EVENTS: Record<EventId, EventDef> = {
@@ -85,7 +87,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     scene: 'One lamp is lit. The librarian buys notes as gladly as they lend books.',
     choices: (run) => [
       { label: 'Study', rule: `{g:-$${LESSON_COST}}. ${levels(run, 1)}`, closed: run.gold < LESSON_COST },
-      { label: 'Sell Notes', rule: `{g:+$${NOTES_GOLD}}. ${nameOf(run)} loses a level.`, closed: (run.pokerLevels[favoredHand(run)] ?? 1) < 2 },
+      { label: 'Sell Notes', rule: `{g:+$${NOTES_GOLD}}. ${favoredHandWith(run, 'loses', 'lose')} a level.`, closed: levelOf(run.pokerLevels, favoredHand(run)) < 2 },
     ],
   },
 };

@@ -5,7 +5,7 @@ import { pickActCharter } from '../src/game/charters.ts';
 import { EVENT_LIST, EVENTS } from '../src/game/events.ts';
 import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { evaluatePokerScore, GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
+import { evaluatePokerScore, GUIDE_HAND_ORDER, handAtLevel, sharedLevels } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, dailyOn, dailyStreak, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, openChallenges, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
@@ -1273,4 +1273,27 @@ test('a first win opens five challenges, and the rest wait for the Omens', () =>
   assert.equal(openChallenges(won).length, 5);
   assert.equal(openChallenges({ ...won, stats: { ...won.stats, challengeClears: ['high-roller'] } }).length, 6);
   assert.equal(openChallenges(completeProfile()).length, 10);
+});
+
+test('a secret hand shares its ordinary hand level, and is never the worse one', () => {
+  for (let level = 1; level <= 12; level++) {
+    for (const [secret, plain] of [['flush_house', 'full_house'], ['flush_five', 'five_of_a_kind']]) {
+      const [a, b] = [handAtLevel(secret, level), handAtLevel(plain, level)];
+      assert.ok(a.power > b.power && a.mult > b.mult, `${secret} at level ${level}`);
+    }
+  }
+  const make = (rank, element, i) => ({ uid: `c${i}`, id: `c${i}`, rank, element });
+  const flushHouse = [12, 12, 12, 8, 8].map((rank, i) => make(rank, 'arcane', i));
+  const run = { ...begin(), pokerLevels: { full_house: 5 } };
+  assert.equal(scoreCards(run, flushHouse).basePower, handAtLevel('flush_house', 5).power);
+});
+
+test('whatever raises a secret hand raises the level it shares', () => {
+  const won = win(begin()).run;
+  const shop = { ...openShop(won, unlocked, seeded(3)).run, event: 'duelist', runStats: { ...won.runStats, hands: { full_house: 1, flush_house: 2, pair: 2 } } };
+  assert.match(EVENTS.duelist.choices(shop)[0].rule, /^Full House and Flush House gain 2 levels/);
+  const { run, outcome } = answerEvent(shop, 0, unlocked, seeded(4));
+  assert.deepEqual([run.pokerLevels.full_house, run.pokerLevels.flush_house], [3, undefined]);
+  assert.match(outcome, /^Full House and Flush House are now level 3/);
+  assert.deepEqual(sharedLevels({ full_house: 2, flush_house: 4, five_of_a_kind: 3, flush_five: 1, pair: 2 }), { full_house: 4, five_of_a_kind: 3, pair: 2 });
 });

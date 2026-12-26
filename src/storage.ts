@@ -4,6 +4,7 @@ import { enemyArt } from './game/enemies';
 import { completeProfile, parseProfile, Profile } from './game/progress';
 import { EVENTS } from './game/events';
 import { FINISHES } from './game/finishes';
+import { levelHand, sharedLevels } from './game/pokerEngine';
 import { REAGENTS } from './game/reagents';
 import type { RunState } from './game/run';
 import type { Enemy, EventId, FinishId, Relic } from './game/types';
@@ -102,6 +103,9 @@ export function loadRun(): RunState | null {
       satchel: (run.satchel ?? []).filter((id) => id in REAGENTS),
       apothecary: (run.apothecary ?? []).filter((o) => o && o.reagent in REAGENTS),
       specimen: run.specimen ?? null,
+      // Secret hands once had levels and Tomes of their own.
+      pokerLevels: sharedLevels(run.pokerLevels),
+      shrineOffers: run.shrineOffers.map((o) => ({ ...o, patternKey: levelHand(o.patternKey) })),
       discarded: run.discarded ?? 0,
       encounters,
       rival: run.rival && rivalArt ? { ...run.rival, art: rivalArt } : null,

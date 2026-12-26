@@ -23,6 +23,7 @@ import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { slotsUsed } from '../src/game/finishes.ts';
+import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
   answerEvent, applyFromSatchel, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
@@ -286,7 +287,7 @@ function shop(run, unlocked, played) {
   if (slotsUsed(run.relics) < rulesOf(run).maxCurios && (run.freeRerollAvailable || run.gold >= run.rerollCost + 6)) {
     run = buyCurios(rerollShop(run, unlocked).run);
   }
-  const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
+  const favorites = Object.entries(playsByLevel(played)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
   for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
   if (!APOTHECARY) return run;
   for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
@@ -331,7 +332,7 @@ function shopEndless(run, unlocked, played) {
   if (slotsUsed(run.relics) < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
     run = buyCurios(rerollShop(run, unlocked).run);
   }
-  const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
+  const favorites = Object.entries(playsByLevel(played)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
   for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
   if (!APOTHECARY) return run;
   for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;

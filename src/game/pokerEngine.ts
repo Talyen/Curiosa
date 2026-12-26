@@ -137,8 +137,34 @@ export const POKER_HAND_ORDER: HandKind[] = [
   'high_card',
 ];
 
-/** Secret hands unlocked for Tomes and the Guide once played in a run. */
+/** Secret hands, which join the Guide once played in a run. */
 export const SECRET_HAND_ORDER: HandKind[] = ['flush_five', 'flush_house'];
+
+type HandCounts = Partial<Record<HandKind, number>>;
+
+/** The hand whose level this one uses. A secret hand is an ordinary one in a single element, so what was studied carries over. */
+export const levelHand = (kind: HandKind): HandKind =>
+  kind === 'flush_five' ? 'five_of_a_kind' : kind === 'flush_house' ? 'full_house' : kind;
+
+export const levelOf = (levels: HandCounts, kind: HandKind) => levels[levelHand(kind)] ?? 1;
+
+/** Plays counted by the hand whose level they used. */
+export function playsByLevel(hands: HandCounts = {}): HandCounts {
+  const counts: HandCounts = {};
+  for (const [kind, n] of Object.entries(hands) as [HandKind, number][]) counts[levelHand(kind)] = (counts[levelHand(kind)] ?? 0) + n;
+  return counts;
+}
+
+/** Levels from a run saved while secret hands had their own. The higher of the two is kept. */
+export function sharedLevels(levels: HandCounts): HandCounts {
+  const shared: HandCounts = {};
+  for (const [kind, level] of Object.entries(levels) as [HandKind, number][]) shared[levelHand(kind)] = Math.max(shared[levelHand(kind)] ?? 1, level);
+  return shared;
+}
+
+/** The hands a level raises, by name. A secret one is named only once it has been played. */
+export const raisedNames = (kind: HandKind, hands: HandCounts = {}): string[] =>
+  [kind, ...SECRET_HAND_ORDER.filter((k) => k !== kind && levelHand(k) === kind && (hands[k] ?? 0) > 0)].map((k) => POKER_HAND_DEFS[k].name);
 
 /** All standard playable hands in ranking order, including Five of a Kind (made via deck shaping). */
 export const GUIDE_HAND_ORDER: HandKind[] = ['five_of_a_kind', ...POKER_HAND_ORDER];
@@ -360,7 +386,7 @@ export function evaluatePokerScore(params: {
     allScore: owns('gilded-tray'),
   });
   const def = POKER_HAND_DEFS[kind];
-  const level = patternLevels[kind] ?? 1;
+  const level = levelOf(patternLevels, kind);
 
   const { power: basePower, mult: rawBaseMult } = handAtLevel(kind, level, multScale);
   const baseMult = Math.max(1, rawBaseMult - (hasTrait(enemy, 'austere') ? 1 : 0));
