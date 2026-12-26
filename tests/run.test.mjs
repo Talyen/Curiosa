@@ -4,7 +4,7 @@ import { EVENT_LIST, EVENTS } from '../src/game/events.ts';
 import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
-import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
+import { applyEvent, chosenGoal, completeProfile, dailyOn, dailyStreak, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
@@ -594,6 +594,26 @@ test('the next normal or elite is a choice of two, and the seed deals the same e
   assert.equal(after.rival, null, 'a boss waits for everyone');
   const cage = openShop(win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'CAGE', challenge: 'gilded-cage' })).run, unlocked).run;
   assert.equal(cage.rival.rewardGold, 0);
+});
+
+test('the Daily Deal keeps the best of each day, and counts days cleared in a row', () => {
+  let profile = newProfile();
+  const end = (type, dailyDate, more = {}) => {
+    ({ profile } = applyEvent(profile, { type, deck: 'vellum', omen: 0, act: 1, bestDamage: 10, dailyDate, ...more }));
+  };
+  end('run-lost', '2026-12-30', { act: 2, bestDamage: 400 });
+  end('run-lost', '2026-12-30', { bestDamage: 900 });
+  assert.deepEqual(dailyOn(profile, '2026-12-30'), { date: '2026-12-30', tries: 2, won: false, act: 2, bestDamage: 900 });
+  assert.equal(dailyStreak(profile, '2026-12-30'), 0);
+  end('run-won', '2026-12-30', { act: 3 });
+  end('run-won', '2026-12-31', { act: 3 });
+  assert.equal(dailyStreak(profile, '2027-01-01'), 2, 'today is still open');
+  end('run-won', '2027-01-01', { act: 3 });
+  end('run-lost', '2027-01-01', { act: 5, endless: true });
+  assert.equal(dailyStreak(profile, '2027-01-01'), 3);
+  assert.equal(dailyOn(profile, '2027-01-01').tries, 1);
+  assert.equal(dailyStreak(profile, '2027-01-03'), 0);
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))).stats.dailies, profile.stats.dailies);
 });
 
 test('a Curio keeps the highest Omen it has been carried to a win at', () => {

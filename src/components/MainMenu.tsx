@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from 'react';
 import { DECK_BY_ID } from '../game/decks';
-import { hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
+import { dailyOn, dailyStreak, hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
 import { actName, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
@@ -41,6 +41,12 @@ export function MainMenu({
   const [confirming, setConfirming] = useState<'new' | 'daily' | null>(null);
   const today = useToday();
   const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
+  const tried = dailyOn(profile, today.dateKey);
+  const streak = dailyStreak(profile, today.dateKey);
+  const dailyNote = dailyCleared
+    ? streak > 1 ? `Cleared ${streak} days running` : 'Cleared today'
+    : tried ? `Your best today, ${actName(tried.act - 1)}`
+    : `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`;
 
   const resumable =
     activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop' || activeRun.phase === 'victory')
@@ -100,9 +106,7 @@ export function MainMenu({
           ) : (
             <MenuItem
               onSelect={() => (resumable ? setConfirming('daily') : startDaily())}
-              note={dailyCleared
-                ? 'Cleared today'
-                : `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`}
+              note={dailyNote}
             >
               Daily Deal
             </MenuItem>

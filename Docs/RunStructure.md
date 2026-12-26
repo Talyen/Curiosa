@@ -65,7 +65,7 @@ A trait lives on the enemy. It is visible on inspection and stated in plain word
 
 - **Endless.** After a win, the player can carry the same build into act IV and beyond. Each act multiplies health by a further 2.2, and in runs with traits, normal enemies have one and elites and bosses two. From act V, bosses have three. The win is already recorded, so losing here costs nothing.
 - **Seeds.** Every run has a seed. The same seed, deck and choices repeat its opponents and deals. The seed also sets Lodestone’s element, and a replay keeps whether the first run had enemy traits. Players can enter one before a run, replay a run’s seed, and share it with a summary that gives nothing else away.
-- **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. It always uses enemy traits, and it can hand a player a deck they haven’t unlocked. It joins the menu once a run has been finished, won or lost.
+- **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. It always uses enemy traits, and it can hand a player a deck they haven’t unlocked. It joins the menu once a run has been finished, won or lost. The profile keeps each day’s tries, furthest act and best hit, so the menu and the end of a run can measure a try against the ones before it, and it counts days cleared in a row. There is no shared leaderboard, since the game has no server.
 
 ## Decks
 

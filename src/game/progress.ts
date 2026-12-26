@@ -30,6 +30,15 @@ export interface RunRecord {
   dailyDate?: string;
 }
 
+/** How a day's Daily Deal went on this device, over every try at it. */
+export interface DailyRecord {
+  date: string;
+  tries: number;
+  won: boolean;
+  act: number;
+  bestDamage: number;
+}
+
 export interface Profile {
   version: 1;
   curios: string[];
@@ -57,6 +66,8 @@ export interface Profile {
     history?: RunRecord[];
     /** Local dates (YYYY-MM-DD) on which the Daily Deal was won. */
     dailyClears?: string[];
+    /** The last days the Daily Deal was played, newest first. */
+    dailies?: DailyRecord[];
     /** Curator Challenges won at least once. */
     challengeClears?: ChallengeId[];
   };
@@ -633,6 +644,38 @@ export function completeProfile(): Profile {
 }
 
 const HISTORY_KEPT = 10;
+const DAILIES_KEPT = 30;
+
+export const dailyOn = (profile: Profile, date: string) => profile.stats.dailies?.find((d) => d.date === date);
+
+/** Days in a row the Daily Deal has been cleared, up to today. Today still counts as open until it is over. */
+export function dailyStreak(profile: Profile, today: string): number {
+  const cleared = new Set(profile.stats.dailyClears);
+  const [y, m, d] = today.split('-').map(Number);
+  const key = (back: number) => {
+    const day = new Date(y, m - 1, d - back, 12);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  };
+  let back = cleared.has(today) ? 0 : 1;
+  const from = back;
+  while (cleared.has(key(back))) back++;
+  return back - from;
+}
+
+/** A finished try at the Daily Deal, kept beside the day's best. Playing on after a win is the same try. */
+function recordDaily(kept: DailyRecord[] = [], event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' }>): DailyRecord[] {
+  const date = event.dailyDate!;
+  const before = kept.find((d) => d.date === date);
+  const goesOn = event.type === 'run-lost' && event.endless && before;
+  const now: DailyRecord = {
+    date,
+    tries: (before?.tries ?? 0) + (goesOn ? 0 : 1),
+    won: Boolean(before?.won) || event.type === 'run-won',
+    act: Math.max(before?.act ?? 0, event.act ?? 3),
+    bestDamage: Math.max(before?.bestDamage ?? 0, event.bestDamage ?? 0),
+  };
+  return [now, ...kept.filter((d) => d !== before)].slice(0, DAILIES_KEPT);
+}
 
 /** A finished run as the ledger keeps it. */
 function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' }>): RunRecord {
@@ -708,6 +751,9 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     if (!next.stats.bestHand || event.damage > next.stats.bestHand.damage) {
       next.stats.bestHand = { damage: event.damage, kind: event.kind, deck: event.deck };
     }
+  }
+  if ((event.type === 'run-won' || event.type === 'run-lost') && event.dailyDate) {
+    next.stats.dailies = recordDaily(next.stats.dailies, event);
   }
   if (event.type === 'run-won') {
     next.stats.wins += 1;
@@ -862,6 +908,14 @@ export function parseProfile(raw: unknown): Profile {
           }
         : {}),
       ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: strings(p.stats.dailyClears).slice(0, 30) } : {}),
+      ...(Array.isArray(p.stats?.dailies)
+        ? {
+            dailies: p.stats.dailies
+              .filter((d) => d && typeof d.date === 'string' && [d.tries, d.act, d.bestDamage].every(Number.isFinite))
+              .slice(0, DAILIES_KEPT)
+              .map((d) => ({ date: d.date, tries: d.tries, won: Boolean(d.won), act: d.act, bestDamage: d.bestDamage })),
+          }
+        : {}),
       ...(Array.isArray(p.stats?.challengeClears)
         ? {
             challengeClears: Array.from(new Set(strings(p.stats.challengeClears))).filter(

@@ -8,7 +8,7 @@ import { prefersReducedMotion } from '../motion';
 import { RELIC_POOL } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { DECK_BY_ID } from '../game/decks';
-import { nextGoal, type Profile, type Unlock, unlockNote } from '../game/progress';
+import { dailyOn, dailyStreak, nextGoal, type Profile, type Unlock, unlockNote } from '../game/progress';
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { actName, OMENS, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
@@ -112,6 +112,9 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
   const healthLeft = Math.min(enemyHp < enemy.maxHp ? 99 : 100, Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100)));
+  // A Daily Deal is the same all day, so another try is measured against the ones before it.
+  const daily = run.dailyDate ? dailyOn(profile, run.dailyDate) : undefined;
+  const days = won && run.dailyDate ? dailyStreak(profile, run.dailyDate) : 0;
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
   const favorite = [...played].sort((a, b) => b[1] - a[1])[0];
   const stats: [string, string][] = [
@@ -119,6 +122,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
     // A loss with discards in hand is worth seeing: they were the way out.
     ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]] : []),
     ...(favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),
+    ...(daily && daily.tries > 1 ? [[`Best of ${daily.tries} tries`, daily.won ? 'Cleared' : `${actName(daily.act - 1)}, ${daily.bestDamage.toLocaleString()}`] as [string, string]] : []),
   ];
   const firstAt = won ? UNLOCKS_AT.won : UNLOCKS_AT.lost;
   // Each thing is heard as it lands. The sound follows the element's own animation, so a slow first frame can't part them.
@@ -201,7 +205,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
           )}
           <p className="end-line">
             {won
-              ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
+              ? `${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${days > 1 ? `. ${days} days running` : ''}`
               : `Out of plays against ${enemy.name}`}
           </p>
           {!won && (
