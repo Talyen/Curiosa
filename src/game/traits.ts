@@ -16,61 +16,61 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'warded',
     name: 'Warded',
     tiers: ['elite', 'boss'],
-    rule: (e) => (e ? `Muted: ${ELEMENTS[e.resistance].name} cards.` : 'Muted: resisted cards.'),
+    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards add no Power or treatment effects.` : 'Resisted cards add no Power or treatment effects.'),
   },
   mending: {
     id: 'mending',
     name: 'Absorbing',
     tiers: ['elite', 'boss'],
-    rule: (e) => `Heals 10% when ${e ? ELEMENTS[e.resistance].name : 'resisted'} scores.`,
+    rule: (e) => `Heals 10% when a${e ? `${e.resistance === 'arcane' ? 'n' : ''} ${ELEMENTS[e.resistance].name}` : ' resisted'} card scores.`,
   },
   crowding: {
     id: 'crowding',
     name: 'Crowding',
     tiers: ['elite', 'boss'],
-    rule: () => 'Hand size -1.',
+    rule: () => 'Hand size −1.',
   },
   relentless: {
     id: 'relentless',
     name: 'Relentless',
     tiers: ['elite', 'boss'],
-    rule: () => 'Discards -1.',
+    rule: () => 'Discards −1.',
   },
   elusive: {
     id: 'elusive',
     name: 'Elusive',
     tiers: ['elite', 'boss'],
-    rule: (e) => `Half of unchanged ${e ? `${ELEMENTS[e.weakness].name} cards` : 'weakness cards'} removed.`,
+    rule: (e) => `Half your unchanged ${e ? `${ELEMENTS[e.weakness].name} cards` : 'cards of its weakness'} sit out this fight.`,
   },
   'thick-hide': {
     id: 'thick-hide',
     name: 'Thick Hide',
     tiers: ['elite', 'boss'],
-    rule: () => 'Muted: High Card and Pair.',
+    rule: () => 'High Card and Pair cards add no Power or treatment effects.',
   },
   armored: {
     id: 'armored',
     name: 'Armored',
     tiers: ['boss'],
-    rule: () => 'Max 40% HP per Play.',
+    rule: () => 'No hit takes over 40% health.',
   },
   fleeting: {
     id: 'fleeting',
     name: 'Fleeting',
     tiers: ['boss'],
-    rule: () => 'Plays -1.',
+    rule: () => 'Plays −1.',
   },
   dull: {
     id: 'dull',
     name: 'Crownless',
     tiers: ['boss'],
-    rule: () => 'Muted: Face cards (J, Q, K).',
+    rule: () => 'Face cards (J, Q, K) add no Power or treatment effects.',
   },
   austere: {
     id: 'austere',
     name: 'Dampening',
     tiers: ['boss'],
-    rule: () => 'Base Mult -1 (min 1).',
+    rule: () => 'Every hand starts with −1 Mult (min 1).',
   },
   shifting: {
     id: 'shifting',
@@ -82,13 +82,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'fickle',
     name: 'Fickle',
     tiers: ['boss'],
-    rule: () => 'Repeated hand types deal half damage.',
+    rule: () => 'A hand type already played this fight deals half damage.',
   },
   exacting: {
     id: 'exacting',
     name: 'Exacting',
     tiers: ['elite', 'boss'],
-    rule: () => 'Under 5 cards deals half damage.',
+    rule: () => 'Plays under 5 cards deal half damage.',
   },
   volatile: {
     id: 'volatile',
@@ -96,8 +96,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tiers: ['elite', 'boss'],
     rule: (e) =>
       e
-        ? `${ELEMENTS[e.weakness].name} +0.5×, ${ELEMENTS[e.resistance].name} -0.5×.`
-        : 'Weakness +0.5×, resistance -0.5×.',
+        ? `Each ${ELEMENTS[e.weakness].name} card adds +0.5× and each ${ELEMENTS[e.resistance].name} card takes 0.5×.`
+        : 'Each weakness card adds +0.5× and each resisted card takes 0.5×.',
   },
   crescendo: {
     id: 'crescendo',

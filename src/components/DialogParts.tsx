@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { sfx } from '../audio';
+import { RichEffectText } from './RichEffectText';
 
 /** A dialog's title and the way out of it. */
 export function DialogHeader({ id, closeLabel, children }: { id: string; closeLabel: string; children: ReactNode }) {
@@ -23,7 +24,7 @@ export function Fact({ art, name, note }: { art: ReactNode; name: ReactNode; not
       {art}
       <span className="fact-copy">
         <span className="cabinet-item-name">{name}</span>
-        <span className="cabinet-item-note">{note}</span>
+        <span className="cabinet-item-note">{typeof note === 'string' ? <RichEffectText text={note} /> : note}</span>
       </span>
     </div>
   );

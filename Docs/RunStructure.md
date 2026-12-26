@@ -29,7 +29,7 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
 - **Finishes.** About one Curio in twelve on the shelf has a finish: Lustrous (+20 Power on every play), Radiant (+4 Mult on every play) or, rarest, Weightless, which takes no slot. It adds $2 or $3 to the price.
 - **Sealed crates.** Once Charters are for sale, every shop sells a crate for $6. It holds three Curios, leaning to what is rarer and more often finished, and the player takes one. It is the second chance at a build’s missing piece in each of the run’s eight shops.
 - **Act Charters.** Once the Apothecary or Tomes are open, each act offers one permanent Charter in the shop (such as +1 hand size, +1 satchel slot, +1 Curio offer, higher interest cap, or a free first reroll) that persists across rerolls until bought or the next act begins. Curio offers are weighted by rarity and shift slightly toward uncommon and rare Curios in later acts.
-- **Curator Challenges.** After a first win, New Run offers five curated challenge runs (Glass Menagerie, Gilded Cage, Shifting Table, Minimalist and All In) with distinct starting rules and clears tracked in the profile.
+- **Curator Challenges.** After a first win, or on reaching act III, New Run offers five curated challenge runs (Glass Menagerie, Gilded Cage, Shifting Table, Minimalist and All In) with distinct starting rules and clears tracked in the profile. Five more (Alchemist’s Gambit, Steady Hand, Royal Court, Hall of Mirrors and High Roller) join them once Omens are open.
 
 ### Enemy traits
 

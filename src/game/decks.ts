@@ -19,7 +19,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'lodestone',
     name: 'Lodestone Deck',
-    rule: '18 cards share one random element.',
+    rule: '18 of 52 cards share one random element. Flushes come easily, but enemies that resist it are dangerous.',
   },
   {
     id: 'reliquary',
@@ -34,7 +34,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'nacre',
     name: 'Nacre Deck',
-    rule: 'Uninfused elements redraw each fight.',
+    rule: 'Every card’s element is redrawn each fight, unless Salts have fixed it.',
   },
   {
     id: 'iron',

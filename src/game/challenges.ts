@@ -19,13 +19,13 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'gilded-cage',
     name: 'Gilded Cage',
     deck: 'vellum',
-    rule: 'Start: $20, Gilded Purse. $0 base bounty.',
+    rule: 'Start: $20, Gilded Purse. Fights pay no base bounty.',
   },
   {
     id: 'shifting-table',
     name: 'Shifting Table',
     deck: 'nacre',
-    rule: 'Nacre deck. Every foe is Shifting.',
+    rule: 'Elements redraw each fight. Every opponent swaps weakness and resistance after each Play.',
   },
   {
     id: 'minimalist',
@@ -37,7 +37,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: "All fights Raised Stakes. Start: Gambler's Mark.",
+    rule: "Every Normal and Elite fight has Raised Stakes. Start: Gambler's Mark.",
   },
   {
     id: 'alchemists-gambit',

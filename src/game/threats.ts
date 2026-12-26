@@ -18,12 +18,12 @@ interface ThreatDef {
 }
 
 export const THREATS: Record<ThreatId, ThreatDef> = {
-  snatch: { id: 'snatch', done: 'Card taken', tell: 'Snatch card', rule: 'Discards the marked card if still in hand.' },
-  steal: { id: 'steal', done: '-$2', tell: '-$2', rule: 'Steals $2 after your next Play.' },
-  sap: { id: 'sap', done: '-1 Discard', tell: '-1 Discard', rule: 'Removes 1 Discard after your next Play.' },
-  brace: { id: 'brace', done: 'Braced', tell: 'Brace ×0.75', rule: 'Next Play after this deals ×0.75.' },
-  mend: { id: 'mend', done: 'Healed', tell: '+10% HP', rule: 'Heals 10% HP (capped by broken stage).', boss: true },
-  hush: { id: 'hush', done: 'Silenced', tell: 'Silence Curio', rule: 'First Curio is silenced on the Play after next.', boss: true },
+  snatch: { id: 'snatch', done: 'Card taken', tell: 'takes the marked card', rule: 'Discards the marked card if you still hold it after your next Play.' },
+  steal: { id: 'steal', done: 'Stole $2', tell: 'steals $2', rule: 'Steals $2 after your next Play.' },
+  sap: { id: 'sap', done: 'Took a Discard', tell: 'takes a Discard', rule: 'Takes 1 Discard after your next Play, if you have one left.' },
+  brace: { id: 'brace', done: 'Braced', tell: 'braces', rule: 'The Play after next deals ×0.75.' },
+  mend: { id: 'mend', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% after your next Play, never past a broken stage.', boss: true },
+  hush: { id: 'hush', done: 'Silenced', tell: 'silences your first Curio', rule: 'Your first Curio does nothing on the Play after next. You can move another there.', boss: true },
 };
 
 export const THREAT_LIST = Object.values(THREATS);
@@ -47,4 +47,4 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
 
 /** What an opponent's stages mean, in one line. */
 export const stagesRule = (enemy: Enemy) =>
-  `${stagesOf(enemy)} stages. Breaking one stops threats, shifts resistance, and grants +1 Discard.`;
+  `${stagesOf(enemy)} stages. No hand reaches past one. Breaking one stops its next move, changes what it resists and gives you +1 Discard.`;

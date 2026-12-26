@@ -69,7 +69,7 @@ const salts = (id: ReagentId, element: ElementType, name: string): ReagentDef =>
   cost: 3,
   targets: 3,
   verb: 'Infuse',
-  rule: `Infuse up to 3 cards: {e:${element}}.`,
+  rule: `Turns up to 3 cards to {e:${element}} ${ELEMENTS[element].name}.`,
   effect: { kind: 'infuse', element },
   form: 'vial',
   color: ELEMENTS[element].color,
@@ -109,17 +109,17 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'aether-salts': salts('aether-salts', 'arcane', 'Aether Salts'),
   whetstone: {
     id: 'whetstone', name: 'Whetstone', cost: 3, targets: 2, verb: 'Sharpen',
-    rule: 'Up to 2 cards: Rank +1, {b:+4 Power}.',
+    rule: 'Up to 2 cards: Rank +1 (Ace is highest), {b:+4 Power}.',
     effect: { kind: 'whet' }, form: 'stone', color: '#8d9399', weight: 2,
   },
   brimstone: {
     id: 'brimstone', name: 'Brimstone', cost: 3, targets: 2, verb: 'Burn',
-    rule: '{k:Burn} up to 2 cards permanently.',
+    rule: 'Removes up to 2 cards from your deck for the rest of the run.',
     effect: { kind: 'burn' }, form: 'stone', color: '#d9a426', weight: 2,
   },
   quicksilver: {
     id: 'quicksilver', name: 'Quicksilver', cost: 5, targets: 1, verb: 'Split',
-    rule: '{k:Copy} 1 card into your deck.',
+    rule: 'Adds a {k:Copy} of 1 card to your deck.',
     effect: { kind: 'copy' }, form: 'vial', color: '#c9d2da', weight: 1.5,
   },
   'gold-leaf': treat('gold-leaf', 'Gold Leaf', 'gilded', 2, 3, '#e8b931', 'leaf'),
@@ -131,7 +131,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'warding-thread': treat('warding-thread', 'Warding Thread', 'talisman', 1, 4, '#c63a4a', 'spool', 1),
   alembic: {
     id: 'alembic', name: 'Alembic', cost: 4, targets: 2, needs: 2, verb: 'Distill',
-    rule: 'Card 1 becomes a {k:Copy} of Card 2.',
+    rule: 'Choose 2 cards. The first becomes a {k:Copy} of the second.',
     effect: { kind: 'distil' }, form: 'alembic', color: '#e59a5c', weight: 1.5,
   },
   'brass-pin': pin('brass-pin', 'brass', 5, '#dcae4a'),

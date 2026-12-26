@@ -52,3 +52,16 @@ Normal fights in acts II and III were one decision long. The bot agreed: it won 
 - **Good builds still outgrow act III.** The second run reached 7,068 on an act III normal with about 1,600 health. A bot that shops with care wins 78% with no Omen, against 40% for one that doesn’t. Its worst habit was playing one Ace at a time, since Lone Wolf, Royal Decree and Archmage’s Signet all fired on a single card. Royal Decree now needs two Face cards for its ×2. For the careful bot, single cards fell from 53% to 39% of best act III hits, and hits worth over 2.5 times the opponent’s health from 17% to 12%. The plain bot’s win rate didn’t move. Bane Signet, Prismatic Lens and Archmage’s Signet are behind most of what remains.
 - **Act II elites** still fall in one hit about a third of the time.
 - **Power and Mult** are now named beneath the count during a first run, and the first two hands linger on it. No newcomer has confirmed that this is enough.
+
+## December 26, 2026: a first run after the shorthand pass, played by Claude
+
+| What happened | Change |
+| --- | --- |
+| A sigil and “+25%” under the opponent didn’t say whom it helped. | Weak and Resists are back beside the rate |
+| The shop always quoted 25%, even for Volatile bosses and under Bitter Tide. | It quotes what the fight will use |
+| Winning the first fight counted as finishing a run, so the first shop’s help vanished and the Daily Deal opened early. | Only a run played to its end counts |
+| “Next” over a picked-out Curio showed the boss’s elements. | It says Boss unless there are opponents to choose between |
+| Rules cut to shorthand had lost conditions and how long they last. “Muted” was never explained. | Those are said again |
+| Ten challenges arrived with the first win. | Five, then five more with the Omens |
+
+A newcomer still hasn’t confirmed any of this.

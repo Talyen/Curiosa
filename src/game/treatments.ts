@@ -28,26 +28,26 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `{x:×${CRYSTAL_X} Mult}. Cracks, then shatters.`,
+    rule: `{x:×${CRYSTAL_X} Mult} when scored. Cracks the first time, shatters the second.`,
   },
   fossil: {
     id: 'fossil',
     name: 'Fossil',
-    rule: `No rank or element. Always scores for {b:+${FOSSIL_POWER} Power}.`,
+    rule: `No rank or element. Scores with any hand for {b:+${FOSSIL_POWER} Power}.`,
   },
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as all elements. Never resisted.',
+    rule: 'Counts as every element. Completes any {k:Flush}, strikes any weakness and is never resisted.',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `{x:×${TALISMAN_X} Mult} held in hand.` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `{x:×${TALISMAN_X} Mult} while held in hand.` },
 };
 
 export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice.' },
   copper: { id: 'copper', name: 'Toll Pin', rule: `{g:+$${COPPER_GOLD}} on discard.` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Starts in opening hand.' },
-  silver: { id: 'silver', name: "Scribe's Pin", rule: 'Held on win: +1 hand level.' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: 'Held in hand on your winning Play: +1 level for that hand.' },
 };
 
 /** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */
@@ -58,7 +58,7 @@ function treatmentRule(card: CardSpec, hasKiln = false): string {
   if (card.treatment === 'crystal' && hasKiln) {
     return `{x:×${CRYSTAL_X} Mult}. Glazier's Kiln keeps it from shattering.`;
   }
-  if (card.treatment === 'crystal' && card.cracked) return `{x:×${CRYSTAL_X} Mult}, then shatters.`;
+  if (card.treatment === 'crystal' && card.cracked) return `{x:×${CRYSTAL_X} Mult} the next time it scores, then shatters.`;
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }
 

@@ -44,48 +44,48 @@ const levels = (run: RunState, by: number) => `${nameOf(run)} gains ${by === 1 ?
 export const EVENTS: Record<EventId, EventDef> = {
   'philosophers-salt': {
     id: 'philosophers-salt', name: 'The Salt Merchant', boss: true, cards: true,
-    scene: 'Five cards on the scales.',
-    choices: () => [{ label: 'Salt the Cards', rule: '5 cards share 1 random element. -1 {k:Discard}.' }],
+    scene: 'Five of your cards lie on the scales. “All of one element,” says the merchant, “but it takes a steady hand from you.”',
+    choices: () => [{ label: 'Salt the Cards', rule: 'All 5 become 1 random element. -1 {k:Discard} in every fight.' }],
   },
   'aether-vellum': {
     id: 'aether-vellum', name: 'The Pale Tailor', boss: true,
-    scene: 'Another pocket, narrower sleeves.',
-    choices: () => [{ label: 'Have It Sewn', rule: '+1 {k:Curio} slot. -1 Hand size.' }],
+    scene: 'The tailor will sew another pocket into your coat. The cloth has to come from your sleeves.',
+    choices: () => [{ label: 'Have It Sewn', rule: '+1 {k:Curio} slot. -1 Hand size in every fight.' }],
   },
   crucible: {
     id: 'crucible', name: 'The Furnace', boss: true, cards: true,
-    scene: 'Coin for what burns.',
-    choices: () => [{ label: 'Feed the Fire', rule: `{g:+$${CRUCIBLE_GOLD}}. {k:Burn} 3 random cards.` }],
+    scene: 'The keeper pays for what burns well, and won’t say which cards those are.',
+    choices: () => [{ label: 'Feed the Fire', rule: `{g:+$${CRUCIBLE_GOLD}}. {k:Burn} 3 of these cards at random.` }],
   },
   transmutation: {
     id: 'transmutation', name: 'The Alchemist', boss: true, cards: true,
-    scene: 'Five cards into one rank.',
-    choices: (run) => [{ label: 'Light the Flask', rule: `All 5 match 1 rank. Lose all gold${run.gold > 0 ? ` ({g:$${run.gold}})` : ''}.` }],
+    scene: 'Five cards go into the flask and come out alike. Gold is what makes it boil.',
+    choices: (run) => [{ label: 'Light the Flask', rule: `All 5 take the rank of one of them. Lose all gold${run.gold > 0 ? ` ({g:$${run.gold}})` : ''}.` }],
   },
   'dice-table': {
     id: 'dice-table', name: 'The Dice Table',
-    scene: 'Even odds on half your purse.',
+    scene: 'Two dice and an empty chair. The stranger has been waiting for someone with coin.',
     able: (run) => run.gold >= 8,
-    choices: (run) => [{ label: 'Roll', rule: `50% win or lose {g:$${Math.floor(run.gold / 2)}}.` }],
+    choices: (run) => [{ label: 'Roll', rule: `Even odds to win or lose {g:$${Math.floor(run.gold / 2)}}.` }],
   },
   collector: {
     id: 'collector', name: 'The Old Collector',
-    scene: 'A trade for something rare.',
+    scene: 'The collector looks past your best things and points at one.',
     able: (run) => Boolean(givenCurio(run)),
     choices: (run) => [{ label: 'Trade Curio', rule: `Trade {k:${givenCurio(run)?.name ?? 'Curio'}} for a random rare {k:Curio}.`, closed: !givenCurio(run) }],
   },
   duelist: {
     id: 'duelist', name: 'The Duelist',
-    scene: 'A lesson for a harder fight.',
+    scene: 'The duelist will teach you a hand, then warn whoever you meet next.',
     able: (run) => Boolean(run.encounters[run.encounterIndex + 1] && !run.encounters[run.encounterIndex + 1].isBoss),
-    choices: (run) => [{ label: 'Learn the Hand', rule: `${levels(run, 2)} Next foe +${Math.round((DUEL_HEALTH - 1) * 100)}% HP.` }],
+    choices: (run) => [{ label: 'Learn the Hand', rule: `${levels(run, 2)} Your next opponent has +${Math.round((DUEL_HEALTH - 1) * 100)}% HP.` }],
   },
   library: {
     id: 'library', name: 'The Night Library',
-    scene: 'Study or sell your notes.',
+    scene: 'One lamp is lit. The librarian buys notes as gladly as they lend books.',
     choices: (run) => [
       { label: 'Study', rule: `{g:-$${LESSON_COST}}. ${levels(run, 1)}`, closed: run.gold < LESSON_COST },
-      { label: 'Sell Notes', rule: `{g:+$${NOTES_GOLD}}. ${nameOf(run)} -1 level.`, closed: (run.pokerLevels[favoredHand(run)] ?? 1) < 2 },
+      { label: 'Sell Notes', rule: `{g:+$${NOTES_GOLD}}. ${nameOf(run)} loses a level.`, closed: (run.pokerLevels[favoredHand(run)] ?? 1) < 2 },
     ],
   },
 };

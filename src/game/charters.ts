@@ -32,13 +32,13 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
     id: 'high-interest',
     name: 'Gilded Vault',
     cost: 7,
-    rule: 'Interest cap {g:$6}.',
+    rule: 'Interest cap rises to {g:$6} ({g:$1} per {g:$5} held).',
   },
   'free-reroll': {
     id: 'free-reroll',
     name: 'House Favor',
     cost: 6,
-    rule: 'First Reroll free.',
+    rule: 'First Reroll in each shop is free.',
   },
   'extra-discard': {
     id: 'extra-discard',
@@ -56,7 +56,7 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
     id: 'deep-tomes',
     name: 'Illuminated Margin',
     cost: 7,
-    rule: 'Tomes {g:-$1}, +1 Tome (1 matches top hand).',
+    rule: 'Tomes {g:-$1}, +1 Shop Tome. One always matches your most-played hand.',
   },
 };
 

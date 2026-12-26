@@ -26,7 +26,7 @@ The last row is a design choice. Moving a spoiler into a tooltip still gives the
 - **Use timing as part of the layout.** A brief effect can borrow the center of the table, teach one relationship and disappear. Give the player time to follow the sequence. Keep the settled state quiet.
 - **Give each fact one home.** Keep a price next to its purchase and a remaining use on its action. Hide an empty inventory control when there is nothing to inspect or manage.
 - **Make ordinary actions easy to undo.** Let players change a selection freely before committing. Preserve it through sorting and inspection. Keep nearby targets still when something disappears.
-- **Use words where precision matters.** Costs, irreversible choices and unusual rules deserve plain language. A symbol that requires guessing can be more distracting than a short verb. Diegetic presentation serves comprehension.
+- **Use words where precision matters.** Costs, irreversible choices and unusual rules deserve plain language. Shorthand such as “+4 Mult per Pair” is welcome where nothing is lost. Keep the word that says who it helps (Weak, Resists), how long it lasts, and any case it leaves out. A symbol that requires guessing can be more distracting than a short verb. Diegetic presentation serves comprehension.
 - **Protect access to intended information.** Support touch, keyboard and assistive technology. A hover-only explanation cannot carry an essential rule. Use shape or motion alongside color and preserve meaning with reduced motion. A shortcut can be optional. A required action must be discoverable.
 
 ## What Curiosa looks like
