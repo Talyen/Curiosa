@@ -104,7 +104,7 @@ export type ChallengeId =
   | 'minimalist'
   | 'all-in';
 
-/** What an elite or boss says it will do after the next play. */
+/** What an opponent says it will do after the next play. */
 export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush';
 
 export interface Enemy {
@@ -123,6 +123,8 @@ export interface Enemy {
   rewardGold: number;
   /** Beating it makes the first reroll of the next shop free. */
   freeReroll?: boolean;
+  /** The stakes are raised: more health and a trait, for more gold and a Specimen. */
+  raised?: boolean;
   art: string;
 }
 

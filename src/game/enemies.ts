@@ -209,6 +209,22 @@ export function createEndlessAct(
 /** What a choice of opponent adds to one bounty. The other opens the next shop with a free reroll. */
 export const RIVAL_GOLD = 2;
 
+/** How much more health raised stakes give an opponent. */
+export const raisedHealth = (enemy: Enemy) => (enemy.tier === 'elite' ? 1.35 : 1.4);
+
+/** The same opponent with the stakes raised: more health, and one more trait once a run has them. */
+export function raiseStakes(enemy: Enemy, traitsOpen: boolean, random: () => number): Enemy {
+  if (enemy.isBoss || enemy.raised) return enemy;
+  const pool = traitsOpen ? TRAIT_LIST.filter((t) => t.tiers.includes('elite') && !enemy.traits.includes(t.id)) : [];
+  const extra = pool[Math.floor(random() * pool.length)]?.id;
+  return {
+    ...enemy,
+    raised: true,
+    maxHp: Math.round((enemy.maxHp * raisedHealth(enemy)) / 10) * 10,
+    traits: extra ? [...enemy.traits, extra] : enemy.traits,
+  };
+}
+
 /** A second opponent for the same fight, weak to another element, so the choice is about the hand and not the odds. */
 export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.random, options: EncounterOptions = {}): Enemy {
   const others = ENEMY_POOLS[enemy.tier].filter((e) => e.id !== enemy.id && e.weakness !== enemy.weakness);

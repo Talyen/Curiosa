@@ -7,6 +7,7 @@
 //   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
 //   npm run balance -- --mix             the hands played, and the Curios carried to a win
 //   npm run balance -- --skip           the bot misses every normal fight it can, for what that brings
+//   npm run balance -- --raise          the bot always fights the opponent with the stakes raised
 //   npm run balance -- --events=off     the bot passes everyone it meets
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
@@ -40,6 +41,7 @@ const APOTHECARY = args.reagents !== 'off';
 const CAREFUL = 'careful' in args;
 const ORDERED = CAREFUL || 'ordered' in args;
 const SKIPS = 'skip' in args;
+const RAISES = 'raise' in args;
 const MEETS = args.events !== 'off';
 const ENDLESS_CAP = Number(args.endless ?? 0);
 
@@ -241,12 +243,12 @@ function orderCurios(run) {
   return run;
 }
 
-/** Takes the opponent its deck suits better, or the richer one when there is nothing between them. */
+/** Takes the plain opponent, or with --raise the one with the stakes raised. With --raise=suits, only where the deck suits it better. */
 function meetOpponent(run) {
   if (!run.rival) return run;
   const count = (el) => run.template.filter((c) => c.element === el && c.treatment !== 'fossil').length;
-  const suits = (e) => (count(e.weakness) - count(e.resistance)) * 10 + e.rewardGold;
-  return chooseRival(run, suits(run.rival) > suits(run.encounters[run.encounterIndex + 1])).run;
+  const suits = (e) => count(e.weakness) - count(e.resistance);
+  return chooseRival(run, RAISES && (args.raise !== 'suits' || suits(run.rival) > suits(run.encounters[run.encounterIndex + 1]))).run;
 }
 
 /** Opens a crate it has room for, and takes what it would have bought. */

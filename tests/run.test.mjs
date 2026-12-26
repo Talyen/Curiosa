@@ -10,7 +10,7 @@ import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/gam
 import { actName } from '../src/game/rules.ts';
 import {
   actBossOf, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
-  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
+  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -573,11 +573,13 @@ test('the next normal or elite is a choice of two, and the seed deals the same e
   assert.deepEqual(plain.rival, shop.rival, 'the pair belongs to the seed');
   const next = shop.encounters[1];
   assert.equal(shop.rival.tier, 'elite');
-  assert.equal(shop.rival.maxHp, next.maxHp);
+  assert.ok(shop.rival.raised && !next.raised, 'the second has the stakes raised');
+  assert.equal(shop.rival.maxHp, Math.round((next.maxHp * 1.35) / 10) * 10);
+  assert.equal(shop.rival.traits.length, next.traits.length + 1);
   assert.notEqual(shop.rival.weakness, next.weakness);
   assert.ok(!shop.encounters.some((e) => e.id === shop.rival.id));
-  assert.equal(Math.abs(shop.rival.rewardGold - next.rewardGold), 2);
-  assert.equal(Boolean(shop.rival.freeReroll), !next.freeReroll);
+  assert.equal(shop.rival.rewardGold, next.rewardGold);
+  assert.ok(next.freeReroll && !shop.rival.freeReroll);
   assert.equal(chooseRival(shop, false).run, shop);
   const chosen = chooseRival(shop, true).run;
   assert.equal(enemyOf(startFight(shop)).id, next.id);
@@ -587,7 +589,8 @@ test('the next normal or elite is a choice of two, and the seed deals the same e
   assert.equal(met.rival, null);
   assert.equal(chooseRival(met, true).run, met, 'only in the shop');
   const after = openShop(win(met).run, unlocked).run;
-  assert.equal(after.freeRerollAvailable, Boolean(shop.rival.freeReroll));
+  assert.equal(after.freeRerollAvailable, false);
+  assert.ok(openShop(win(startFight(shop)).run, unlocked).run.freeRerollAvailable);
   assert.equal(after.rival, null, 'a boss waits for everyone');
   const cage = openShop(win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'CAGE', challenge: 'gilded-cage' })).run, unlocked).run;
   assert.equal(cage.rival.rewardGold, 0);
@@ -768,7 +771,7 @@ test('High Card Tome is available, Five of a Kind Tome unlocks after playing it,
   assert.ok(sawSecret, 'Five of a Kind Tome joins the shop pool once played');
 });
 
-test('shop reagents can be applied directly to the shop sample, and Raise Stakes boosts normal fights', () => {
+test('shop reagents can be applied directly to the shop sample, and a raised opponent pays for its health', () => {
   const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20 };
   assert.equal(shop.shopSample.length, 5);
   const burnOffer = { id: 'burn-1', reagent: 'brimstone', cost: 3, purchased: false };
@@ -779,28 +782,32 @@ test('shop reagents can be applied directly to the shop sample, and Raise Stakes
   assert.equal(applied.apothecary[0].purchased, true);
   assert.equal(applied.gold, 17);
 
-  // Raise Stakes is only allowed before a normal fight (encounterIndex 2 -> next is Act II normal at index 3).
+  // encounterIndex 2, so next is the act II normal at index 3.
   const beforeAct2Normal = { ...openShop(win({ ...begin({ traits: true }), encounterIndex: 2 }).run, unlocked, seeded()).run };
   const normalHp = beforeAct2Normal.encounters[3].maxHp;
-  const wagered = toggleWager(beforeAct2Normal).run;
-  assert.equal(wagered.wagerNext, true);
-  const fight = startFight(wagered, undefined, seeded(4));
+  const fight = startFight(chooseRival(beforeAct2Normal, true).run, undefined, seeded(4));
   assert.equal(fight.wageredFight, true);
   assert.equal(enemyOf(fight).maxHp, Math.round((normalHp * 1.4) / 10) * 10);
   assert.equal(enemyOf(fight).traits.length, 1);
   const wonWager = openShop(win(fight).run, unlocked, seeded(5));
   assert.equal(wonWager.bounty.wagerBonus, WAGER_GOLD_BONUS);
-  assert.ok(wonWager.run.specimen, 'winning a wagered fight guarantees a Specimen');
+  assert.ok(wonWager.run.specimen, 'winning a raised fight guarantees a Specimen');
+  assert.ok(wonWager.run.crate, 'and a crate is for sale beside it');
+  // A bet made in a save from before the pair held one still stands, and is never made twice.
+  const older = startFight({ ...beforeAct2Normal, wagerNext: true }, undefined, seeded(4));
+  assert.ok(older.wageredFight && !older.wagerNext);
+  assert.equal(enemyOf(older).maxHp, enemyOf(fight).maxHp);
+  assert.equal(enemyOf(startFight({ ...chooseRival(beforeAct2Normal, true).run, wagerNext: true }, undefined, seeded(4))).maxHp, enemyOf(fight).maxHp);
 
-  // Raise Stakes also works before an Elite fight (encounterIndex 0 -> next is Act I elite at index 1).
+  // encounterIndex 0, so next is the act I elite at index 1.
   const beforeElite = openShop(win(begin({ traits: true })).run, unlocked, seeded()).run;
   const eliteHp = beforeElite.encounters[1].maxHp;
-  const eliteWager = startFight(toggleWager(beforeElite).run, undefined, seeded(7));
+  const eliteWager = startFight(chooseRival(beforeElite, true).run, undefined, seeded(7));
   assert.equal(eliteWager.wageredFight, true);
   assert.equal(enemyOf(eliteWager).maxHp, Math.round((eliteHp * 1.35) / 10) * 10);
   const wonElite = openShop(win(eliteWager).run, unlocked, seeded(8));
   assert.equal(wonElite.bounty.wagerBonus, WAGER_ELITE_GOLD_BONUS);
-  assert.ok(wonElite.run.specimen, 'winning a wagered elite guarantees a Specimen');
+  assert.ok(wonElite.run.specimen, 'winning a raised elite guarantees a Specimen');
 });
 
 test('Act Charters persist across rerolls, apply permanent rules, and Bosses open a Trophy Cache', () => {

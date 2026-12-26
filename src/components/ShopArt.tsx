@@ -77,7 +77,7 @@ export function CharterArt({ id }: { id: CharterId }) {
         <rect x="7.500" y="7.500" width="117" height="85" strokeWidth="0.600" />
         <path d="M4.500 16q11.500 0 11.500-11.500M116 4.500q0 11.500 11.500 11.500M4.500 84q11.500 0 11.500 11.500" strokeWidth="1" />
       </g>
-      <g transform="translate(66 27) scale(0.950)" color="#5a3a1c" fill="#f8edd0" stroke="currentColor" strokeWidth="1.500" strokeLinejoin="round" strokeLinecap="round">
+      <g className="charter-emblem" transform="translate(66 27) scale(0.950)" color="#5a3a1c" fill="#f8edd0" stroke="currentColor" strokeWidth="1.500" strokeLinejoin="round" strokeLinecap="round">
         {EMBLEMS[id]}
       </g>
       <path d="M108 84l-6 16h7l3-6 4 6h7l-7-16z" fill="#7c1b26" />

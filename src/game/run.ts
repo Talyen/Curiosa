@@ -2,7 +2,7 @@ import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
-import { createEncounters, createEndlessAct, createRival, RIVAL_GOLD } from './enemies.ts';
+import { createEncounters, createEndlessAct, createRival, raiseStakes, RIVAL_GOLD } from './enemies.ts';
 import { CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, rareCurios } from './events.ts';
 import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, POKER_HAND_ORDER } from './pokerEngine.ts';
@@ -14,7 +14,7 @@ import {
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
 import { fitStages, MEND_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
-import { damageDealt, hasTrait, isFaceCard, mendingHeal, TRAIT_LIST } from './traits.ts';
+import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
   ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ScoreBreakdown, ScoringContext, SkipReward, ThreatId,
@@ -157,7 +157,7 @@ export interface RunState {
   charterAct?: number;
   /** Seeded 5-card sample of the deck, for applying a reagent directly in the shop. */
   shopSample?: CardSpec[];
-  /** Raise the stakes on the upcoming fight for extra gold and a guaranteed specimen. */
+  /** Kept for older saves, where a bet was made apart from the choice of opponent. */
   wagerNext?: boolean;
   /** Another opponent that could be fought next in place of the one in the lineup, and whether it has been chosen. */
   rival?: Enemy | null;
@@ -187,8 +187,10 @@ export function actBossOf(run: RunState): Enemy | null {
   return run.encounters.find((e) => e.act === next.act && e.isBoss) ?? null;
 }
 export const MAX_INTEREST = 4;
-export const WAGER_GOLD_BONUS = 5;
-export const WAGER_ELITE_GOLD_BONUS = 7;
+export const WAGER_GOLD_BONUS = 3;
+export const WAGER_ELITE_GOLD_BONUS = 4;
+/** What beating an opponent pays on top of its bounty for having the stakes raised. */
+export const stakesGold = (enemy: Enemy) => (!enemy.raised ? 0 : enemy.tier === 'elite' ? WAGER_ELITE_GOLD_BONUS : WAGER_GOLD_BONUS);
 export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) =>
   runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
@@ -319,20 +321,9 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     enemy = run.rival;
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
-  const wagerEligible = enemy.tier === 'normal' || enemy.tier === 'elite';
-  const wagered = Boolean(wagerEligible && (run.wagerNext || run.challenge === 'all-in'));
-  if (wagered) {
-    const hpMult = enemy.tier === 'elite' ? 1.35 : 1.4;
-    const boostedHp = Math.round((enemy.maxHp * hpMult) / 10) * 10;
-    let traits = enemy.traits;
-    if (run.traits) {
-      const candidates = TRAIT_LIST.filter((t) => t.tiers.includes('elite') && !traits.includes(t.id));
-      if (candidates.length) {
-        const extra = candidates[Math.floor(random() * candidates.length)].id;
-        traits = [...traits, extra];
-      }
-    }
-    enemy = { ...enemy, maxHp: boostedHp, traits };
+  // An older save may hold a bet made before the raised opponent was one of the pair.
+  if (run.wagerNext || run.challenge === 'all-in') {
+    enemy = raiseStakes(enemy, Boolean(run.traits), random);
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
   const limits = fightRules(enemy, run.deck, run.omen, run.charters ?? [], run.challenge, {
@@ -370,7 +361,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     skipReward: null,
     crate: null,
     event: null,
-    wageredFight: wagered,
+    wageredFight: Boolean(enemy.raised),
     vaneUsed: false,
     threat: null,
     marked: undefined,
@@ -1018,8 +1009,8 @@ const lineupOf = (run: RunState) => ({
 });
 
 /**
- * A choice of two for the next normal or elite fight. One pays more gold and the other a free reroll, except where
- * fights pay nothing. A seed draws them apart from everything else, so its deals and shops stay as they were.
+ * A choice of two for the next normal or elite fight. The second has the stakes raised, and beating the first makes a
+ * reroll free. A seed draws them apart from everything else, so its deals and shops stay as they were.
  */
 function offerRival(run: RunState, fallback: () => number): Pick<RunState, 'encounters' | 'rival' | 'rivalChosen'> {
   const at = run.encounterIndex + 1;
@@ -1028,11 +1019,16 @@ function offerRival(run: RunState, fallback: () => number): Pick<RunState, 'enco
   const rng = run.seed ? createRng(seedToState(`${run.seed}-RIVAL-${at}`)) : null;
   const random = rng ? () => rng.next() : fallback;
   const rival = createRival(next, new Set(run.encounters.map((e) => e.id)), random, lineupOf(run));
-  if (run.challenge === 'gilded-cage') return { encounters: run.encounters, rival, rivalChosen: false };
-  const richer = (e: Enemy): Enemy => ({ ...e, rewardGold: e.rewardGold + RIVAL_GOLD });
-  const freer = (e: Enemy): Enemy => ({ ...e, freeReroll: true });
-  const [first, second] = random() < 0.5 ? [richer, freer] : [freer, richer];
-  return { encounters: run.encounters.map((e, i) => (i === at ? first(e) : e)), rival: second(rival), rivalChosen: false };
+  const raise = (e: Enemy) => raiseStakes(e, Boolean(run.traits), random);
+  // All In raises both, so the second pays a little more instead.
+  const allIn = run.challenge === 'all-in';
+  const first = { ...(allIn ? raise(next) : next), ...(run.challenge === 'gilded-cage' ? {} : { freeReroll: true }) };
+  const second = raise(rival);
+  return {
+    encounters: run.encounters.map((e, i) => (i === at ? first : e)),
+    rival: allIn ? { ...second, rewardGold: second.rewardGold + RIVAL_GOLD } : second,
+    rivalChosen: false,
+  };
 }
 
 /** Chooses between the two opponents on offer. */
@@ -1139,9 +1135,7 @@ export function openShop(
   const shopAct = nextEnemy?.act ?? beaten.act;
   const interest = interestFor(prepared.gold, rules.interestCap);
   const mintingBonus = prepared.relics.some((r) => r.id === 'minting-die') ? prepared.discardsLeft : 0;
-  const wagerBonus = prepared.wageredFight
-    ? (beaten.tier === 'elite' ? WAGER_ELITE_GOLD_BONUS : WAGER_GOLD_BONUS)
-    : 0;
+  const wagerBonus = prepared.wageredFight ? stakesGold({ ...beaten, raised: true }) : 0;
   const bounty: Bounty = {
     from: prepared.gold,
     reward: beaten.rewardGold,
@@ -1491,20 +1485,6 @@ export function applyShopReagent(run: RunState, offerId: string, uids: string[],
     },
   });
   return { run: next, events: [{ type: 'reagent-used', reagent: reagent.id }, holdings(next)] };
-}
-
-/** Toggles Raised Stakes for the upcoming Normal or Elite fight. */
-export function toggleWager(run: RunState): Move {
-  const nextEnemy = run.encounters[run.encounterIndex + 1];
-  if (
-    run.phase !== 'shop' ||
-    !nextEnemy ||
-    (nextEnemy.tier !== 'normal' && nextEnemy.tier !== 'elite') ||
-    run.challenge === 'all-in'
-  ) {
-    return refused(run);
-  }
-  return { run: { ...run, wagerNext: !run.wagerNext }, events: [] };
 }
 
 /** Restocks every shelf except the Act Charter. Costs $1 more each time (or $0 with House Favor). */

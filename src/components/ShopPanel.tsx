@@ -9,10 +9,10 @@ import { ELEMENTS } from '../game/data';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, type Crate, reagentSellValue, type TomeOffer, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS } from '../game/run';
+import { type Bounty, type Crate, reagentSellValue, type TomeOffer } from '../game/run';
 import { actName } from '../game/rules';
 import { TRAITS } from '../game/traits';
-import type { CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
+import type { CardSpec, CharterId, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
@@ -79,20 +79,11 @@ interface ShopPanelProps {
   maxSatchel: number;
   /** The tier of the next fight is known; only normal/elite opponents stay hidden. */
   nextTier: EnemyTier;
-  /** Elemental resistance clue for the upcoming normal/elite fight, for Raised Stakes. */
-  nextResistance?: ElementType;
   /** The two opponents the next fight could be against, and which is chosen. A boss is never a choice. */
   opponents: [Enemy, Enemy] | null;
   rivalChosen: boolean;
   /** The upcoming Boss of the next fight's act, telegraphed for preparation. */
   actBoss: Enemy | null;
-  /** Whether the upcoming fight has Raised Stakes toggled. */
-  wagerNext: boolean;
-  /** The bet pays in cards from the Apothecary, so it waits until that has opened. */
-  stakesOpen: boolean;
-  /** Active Curator Challenge, if any. */
-  challenge?: ChallengeId;
-  traitsActive: boolean;
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
@@ -108,7 +99,6 @@ interface ShopPanelProps {
   onUseShopReagent: (offerId: string, uids: string[]) => void;
   onBuySpecimen: () => void;
   onRerollShop: () => void;
-  onToggleWager: () => void;
   onChooseRival: (chosen: boolean) => void;
   onMoveCurio: (id: string, to: number) => void;
   onSellCurio: (id: string) => void;
@@ -192,14 +182,9 @@ export function ShopPanel({
   maxCurios,
   maxSatchel,
   nextTier,
-  nextResistance,
   opponents,
   rivalChosen,
   actBoss,
-  wagerNext,
-  stakesOpen,
-  challenge,
-  traitsActive,
   bounty,
   firstRun,
   newShelf,
@@ -213,7 +198,6 @@ export function ShopPanel({
   onUseShopReagent,
   onBuySpecimen,
   onRerollShop,
-  onToggleWager,
   onChooseRival,
   onMoveCurio,
   onSellCurio,
@@ -439,14 +423,6 @@ export function ShopPanel({
     </button>
   );
 
-  const canRaise = stakesOpen && (nextTier === 'normal' || nextTier === 'elite');
-  const allIn = challenge === 'all-in';
-  const raised = wagerNext || allIn;
-  const stakesRule = `Your next opponent${nextResistance ? ` resists ${ELEMENTS[nextResistance].name}. It` : ''} gains ${nextTier === 'elite' ? 35 : 40}% more health${
-    traitsActive ? ' and an extra trait' : ''}. Win for ${nextTier === 'elite'
-    ? `+$${WAGER_ELITE_GOLD_BONUS} and a pinned Specimen.`
-    : `+$${WAGER_GOLD_BONUS} and a Specimen.`}`;
-
   /** The thing in hand: what it is, what it does, and anything else worth knowing before paying. */
   const held: { name: string; rarity?: Relic['rarity']; rule: string; notes: (string | false | undefined)[]; art: ReactNode } | null =
     carried ? { name: REAGENTS[carried].name, rule: REAGENTS[carried].rule, notes: [REAGENT_WHEN], art: <span className="held-square"><ReagentArt id={carried} /></span> }
@@ -457,7 +433,6 @@ export function ShopPanel({
     : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
     : box ? { name: 'Sealed Crate', rule: 'Holds three Curios. Open it and take one.', notes: ['Curios from a crate are more often rare or finished.'], art: <CrateArt /> }
     : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCovers[`../assets/tomes/${hand.key}.webp`]} alt="" /> }
-    : selected === 'stakes' && canRaise ? { name: 'Raise the Stakes', rule: stakesRule, notes: [], art: null }
     : selected === 'rivals' && opponents ? { name: 'Choose Your Opponent', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (
@@ -634,7 +609,7 @@ export function ShopPanel({
           )}
           {shopCharterDef && (
             <div className="goods-group" role="group" aria-labelledby="goods-run">
-              <h2 className="goods-label" id="goods-run">For the whole run</h2>
+              <h2 className="goods-label" id="goods-run">Charter</h2>
               <div className="goods-shelf">
           {shopCharterDef && (
             <Tooltip
@@ -742,21 +717,18 @@ export function ShopPanel({
               </button>
             </Tooltip>
           )}
-          {canRaise && (
-            <>
-              <button type="button" className="shop-stakes" role="switch" aria-checked={raised} disabled={allIn} onClick={onToggleWager}>
-                <span className="shop-stakes-name">Raise the Stakes</span>
-                <span className="shop-stakes-switch" aria-hidden="true" />
-                <span className="shop-stakes-rule">{stakesRule}</span>
-              </button>
-              {/* Where the terms have no room beside the goods, this opens them first. */}
-              <button type="button" className="arcade-btn is-reroll shop-stakes-open" data-raised={raised || undefined}
-                onClick={(event) => inspect('stakes', event.currentTarget)}>
-                {raised ? 'Stakes Raised' : 'Raise Stakes'}
-              </button>
-            </>
+          {/* Where the pair has no room beside the goods, it is shown small and the way forward opens it first. */}
+          {opponents && (
+            <button type="button" className="shop-peek" disabled={Boolean(unpacked)} onClick={(event) => inspect('rivals', event.currentTarget)}
+              aria-label={`Choose your next fight: ${opponents.map((e) => `${e.name}, weak to ${ELEMENTS[e.weakness].name}${e.raised ? ', Raised Stakes' : ''}`).join(', or ')}`}>
+              {opponents.map((enemy, i) => (
+                <span key={enemy.id} className="shop-peek-one" data-chosen={(rivalChosen ? 1 : 0) === i || undefined} data-raised={enemy.raised || undefined} aria-hidden="true">
+                  <img src={enemy.art} alt="" draggable={false} />
+                  <span style={{ color: ELEMENTS[enemy.weakness].color }}><ElementSvg element={enemy.weakness} size={13} /></span>
+                </span>
+              ))}
+            </button>
           )}
-          {/* Where the pair has no room beside the goods, the way forward opens it first. */}
           {opponents && (
             <button type="button" className="arcade-btn is-next shop-next shop-next-open" disabled={Boolean(unpacked)} onClick={(event) => inspect('rivals', event.currentTarget)}>
               Next Fight
@@ -843,13 +815,8 @@ export function ShopPanel({
                 }}>{ownedBound ? 'Bound' : `Sell $${sellPrice(owned)}`}</button>
               ) : selected === 'rivals' ? (
                 <button className="arcade-btn is-next" type="button" onClick={onNextEncounter}>Fight</button>
-              ) : offer ? (
-                <button className="arcade-btn is-next" type="button" disabled={!canBuy} onClick={purchase}>{buyLabel}</button>
               ) : (
-                <button className={`arcade-btn ${raised ? 'shop-action-btn' : 'is-next'}`} type="button" disabled={allIn} onClick={() => {
-                  onToggleWager();
-                  setSelected(null);
-                }}>{allIn ? 'Always Raised' : raised ? 'Lower the Stakes' : 'Raise the Stakes'}</button>
+                <button className="arcade-btn is-next" type="button" disabled={!canBuy} onClick={purchase}>{buyLabel}</button>
               )}
               {jar && !activeJar && shopSample.length > 0 && (
                 <button type="button" className="arcade-btn shop-action-btn" disabled={gold < jar.cost} onClick={() => {

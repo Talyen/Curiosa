@@ -1,7 +1,16 @@
 import { ELEMENTS } from '../game/data';
+import { raisedHealth } from '../game/enemies';
+import { stakesGold } from '../game/run';
 import { TRAITS } from '../game/traits';
 import type { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+
+const pay = (enemy: Enemy) => enemy.rewardGold + stakesGold(enemy);
+/** What beating it brings besides gold. */
+const prizes = (enemy: Enemy) => {
+  const won = [enemy.raised && (enemy.tier === 'elite' ? 'a pinned Specimen' : 'a Specimen'), enemy.freeReroll && 'a free reroll'].filter(Boolean).join(' and ');
+  return won && (pay(enemy) > 0 ? ` and ${won}` : `Pays ${won}`);
+};
 
 /** The two opponents that could be fought next. The one chosen says what its traits do. */
 export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }: {
@@ -31,7 +40,10 @@ export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }:
               (event.currentTarget.parentElement?.children[1 - i] as HTMLElement | undefined)?.focus();
             }}
           >
-            <img className="rival-art" src={enemy.art} alt="" draggable={false} />
+            <span className="rival-frame">
+              <img className="rival-art" src={enemy.art} alt="" draggable={false} />
+              {enemy.raised && <span className="rival-raised">Raised Stakes</span>}
+            </span>
             <span className="rival-name">{enemy.name}</span>
             {([['Weak to', enemy.weakness], ['Resists', enemy.resistance]] as const).map(([word, element]) => (
               <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }}>
@@ -39,16 +51,19 @@ export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }:
               </span>
             ))}
             <span className="rival-pay">
-              {enemy.rewardGold > 0 && <span className="rival-gold">${enemy.rewardGold}</span>}
-              {enemy.freeReroll && ' and a free reroll'}
+              {pay(enemy) > 0 && <span className="rival-gold">${pay(enemy)}</span>}
+              {prizes(enemy)}
             </span>
           </button>
         ))}
       </div>
-      {opponents.some((enemy) => enemy.traits.length > 0) && (
+      {opponents.some((enemy) => enemy.traits.length > 0 || enemy.raised) && (
         <div className="rival-rules">
-          {opponents[chosen].traits.map((t) => (
-            <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(opponents[chosen])}</p>
+          {opponents.map((enemy, i) => (
+            <div key={enemy.id} data-shown={chosen === i || undefined}>
+              {enemy.raised && <p className="rival-tougher">{Math.round((raisedHealth(enemy) - 1) * 100)}% more health.</p>}
+              {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
+            </div>
           ))}
         </div>
       )}

@@ -256,6 +256,15 @@
 .shop-boss-affinity > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 .shop-boss-traits { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: 0.25rem; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--ember-text) }
 
+/* The pair at a glance, where there is no room to lay it out. */
+.shop-peek { display: none; gap: 0.35rem; padding: 0; border: none; background: none }
+.shop-peek-one { position: relative; height: 3rem; aspect-ratio: 1; border-radius: var(--radius-sm); transition: filter 170ms var(--ease-out) }
+.shop-peek-one img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
+.shop-peek-one > span { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 1.2rem; aspect-ratio: 1; border-radius: 50%; background: var(--hud-inset) }
+.shop-peek-one[data-raised] { box-shadow: 0 0 0 1.5px var(--ember) }
+.shop-peek-one[data-chosen] { box-shadow: 0 0 0 2px var(--select) }
+.shop-peek-one:not([data-chosen]) img { filter: brightness(0.7) }
+
 /* Two opponents for the next fight, side by side. The one chosen keeps the light. */
 .rivals-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem }
 .rival {
@@ -272,11 +281,14 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
+.rival-frame { position: relative; width: 100%; margin-bottom: 0.45rem }
+/* Role: label */
+.rival-raised { position: absolute; left: 0.4rem; bottom: 0.4rem; padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-inset); color: var(--ember-text); font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display) }
 .rival-art {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  margin-bottom: 0.45rem;
   border-radius: var(--card-radius);
   box-shadow: var(--shop-shadow);
   transition: filter 170ms var(--ease-out), box-shadow 170ms var(--ease-out);
@@ -290,25 +302,37 @@
 .rival-gold { font: var(--weight-bold) var(--text-md)/1.2 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
 .rival-pay { margin-top: 0.15rem; color: var(--text-light) }
 /* Its lines are kept, so choosing the other never moves what lies beneath. */
-.rival-rules { display: grid; align-content: start; min-height: calc(2 * 1.4em); margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
+.rival-rules { display: grid; margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
+.rival-rules > div { grid-area: 1 / 1 }
+.rival-rules > div:not([data-shown]) { visibility: hidden }
 .rival-rules p { margin: 0 }
 .rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1 var(--font-display); color: var(--ember-text) }
 .shop-next.shop-next-open { display: none }
 /* The boss makes room for them, and keeps to one line. */
-@media (min-width: 651px) and (min-height: 801px) {
+@media (min-width: 651px) and (min-height: 701px) {
   .shop-ahead[data-choice] .shop-boss { grid-template-columns: auto 1fr; column-gap: 0.9rem; padding-top: var(--shop-gap); border-top: 1px solid rgb(var(--parchment-rgb) / 0.2) }
   .shop-ahead[data-choice] .shop-boss-when { grid-column: 1 / -1 }
   .shop-ahead[data-choice] .shop-boss-art { grid-row: 2 / span 3; width: 6.4rem; border-radius: var(--radius-sm) }
   .shop-ahead[data-choice] .shop-boss-name { margin: 0; font-size: var(--text-md) }
   .shop-ahead[data-choice] :is(.shop-boss-facts, .shop-boss-traits) { margin-top: 0.15rem; font-size: var(--text-sm) }
 }
-@media (max-width: 650px), (max-height: 800px) {
+@media (min-width: 651px) and (max-height: 800px) {
+  .rival-art { aspect-ratio: 16 / 9 }
+  .shop-ahead { --shop-gap: 0.7rem }
+  .shop-ahead[data-choice] .shop-boss-facts { gap: 0.1rem 0.7rem; margin-right: 5rem }
+  .shop-ahead[data-choice] .shop-boss-art { width: 5rem }
+  .shop-ahead[data-choice] .shop-boss-when { margin-bottom: 0.35rem }
+}
+@media (max-width: 650px), (max-height: 700px) {
+  .shop-peek { display: flex }
   .shop-rivals, .shop-ahead[data-choice] > .shop-next:not(.shop-next-open) { display: none }
   .shop-ahead[data-choice] > .shop-next.shop-next-open { display: block }
   .shop-detail .rivals { margin-top: 0.8rem }
 }
 @media (max-height: 560px) {
   .rival-art { display: none }
+  .rival-frame { margin: 0 }
+  .rival-raised { position: static; padding: 0; background: none }
 }
 /* The shortest phones on their side: the traits by name, and the pair needs no heading. */
 @media (min-width: 651px) and (max-height: 400px), (max-height: 340px) {
@@ -318,53 +342,10 @@
   .rival { gap: 0.05rem; line-height: 1.25 }
   .rival-name { font-size: var(--text-base) }
   .rival-gold { font-size: var(--text-base) }
-  .rival-rules { display: flex; gap: 0.8rem; min-height: 1.4em; margin-top: 0.25rem }
+  .rival-rules { margin-top: 0.25rem }
+  .rival-rules > div { display: flex; gap: 0.8rem }
   .rival-rules p { font-size: 0 }
 }
-
-/* The terms of the bet are read before it is made, so they are part of the switch. */
-.shop-stakes {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 1rem;
-  width: 100%;
-  padding: var(--shop-gap) 0 0;
-  border: none;
-  border-top: 1px solid rgb(var(--parchment-rgb) / 0.2);
-  background: none;
-  color: var(--text-light);
-  text-align: left;
-}
-/* Role: name */
-.shop-stakes-name { font: var(--weight-semibold) var(--text-md)/1.3 var(--font-display) }
-/* Role: text */
-.shop-stakes-rule { grid-column: 1; font-size: var(--text-sm); line-height: 1.45; color: var(--text-muted) }
-.shop-stakes-switch {
-  grid-area: 1 / 2 / span 2;
-  position: relative;
-  width: 2.9rem;
-  height: 1.6rem;
-  margin-top: 0.1rem;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-pill);
-  transition: background-color 150ms var(--ease-out);
-}
-.shop-stakes-switch::after {
-  content: '';
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--text-muted);
-  transition: translate 170ms var(--ease-out), background-color 150ms var(--ease-out);
-}
-.shop-stakes:hover .shop-stakes-switch { background: rgb(var(--parchment-rgb) / 0.14) }
-/* Raising them makes the fight harder, so it burns with the ember of hostile rules. */
-.shop-stakes[aria-checked=true] .shop-stakes-switch { border-color: var(--ember); background: rgb(var(--ember-rgb) / 0.28) }
-.shop-stakes[aria-checked=true] .shop-stakes-switch::after { translate: 1.3rem 0; background: var(--ember-text) }
-.shop-stakes[aria-checked=true] .shop-stakes-name { color: var(--ember-text) }
-.arcade-btn.shop-stakes-open { display: none }
-.arcade-btn.shop-stakes-open[data-raised] { border-color: var(--ember); color: var(--ember-text) }
 
 /* The way forward ends the panel, beside the deck in its corner. */
 .arcade-btn.shop-next { min-height: 3.25rem; margin: auto 6rem 1.1rem 0 }
@@ -478,7 +459,9 @@
   .tome .offer-price { top: calc(100% + 0.45rem) }
   .tome .offer-title { padding: 0.8rem 0.15rem 0.2rem }
   .offer-title { font-size: 0.6875rem }
-  .charter.shop-offer { padding: 0.1rem 0.2rem 0.3rem }
+  .charter.shop-offer { width: calc(var(--goods) * 1.65); padding: 0.1rem 0.2rem 0.3rem }
+  /* No room for the engraving as well as the name. */
+  .charter.shop-offer .charter-emblem { display: none }
   .shop-side { padding-top: 3rem }
   .shop-boss-when { margin-bottom: 0 }
   .shop-boss-name, .shop-detail-name { font-size: var(--text-lg) }
@@ -513,17 +496,17 @@
       'head head head' auto
       'goods goods goods' 1fr
       'carried carried carried' auto
-      'reroll stakes next' auto / auto auto 1fr;
+      'reroll peek next' auto / auto auto 1fr;
     column-gap: 0.5rem;
     row-gap: 0.6rem;
     padding: 0;
   }
-  .shop-felt:not(:has(.shop-stakes-open)) { grid-template-areas: 'boss boss boss' 'head head head' 'goods goods goods' 'carried carried carried' 'reroll next next' }
+  .shop-felt:not(:has(.shop-peek)) { grid-template-areas: 'boss boss boss' 'head head head' 'goods goods goods' 'carried carried carried' 'reroll next next' }
   .shop-felt:not(:has(.shop-boss)) { grid-template-rows: 0 auto 1fr auto auto }
   .shop-heading { font-size: var(--text-lg) }
   .shop-header { position: relative; min-height: 1.5rem }
   .shop-side, .shop-ahead { display: contents }
-  .shop-side::before, .shop-stakes, .shop-boss-when { display: none }
+  .shop-side::before, .shop-boss-when { display: none }
 
   .shop-boss { grid-area: boss; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 0.75rem }
   .shop-boss-art { grid-row: 1 / span 2; width: 3.6rem; border-radius: var(--radius-sm) }
@@ -540,18 +523,20 @@
   .goods-label { margin-bottom: 0.4rem }
   .offer-price { top: calc(100% + 0.35rem); font-size: var(--text-base) }
   .tome .offer-price { top: calc(100% + 0.5rem) }
-  .tome, .charter.shop-offer { width: calc(var(--goods) * 1.16) }
+  .tome { width: calc(var(--goods) * 1.16) }
+  .charter.shop-offer { width: calc(var(--goods) * 1.4) }
   .tome .offer-title { padding: 0.9rem 0.15rem 0.3rem }
   .offer-title { font-size: var(--text-xs) }
-  .charter.shop-offer { padding: 0.15rem 0.3rem 0.4rem }
+  .charter.shop-offer { padding: 0.15rem 0.2rem 0.4rem }
+  .charter .offer-title { font-size: 0.6875rem }
   .shop-note { font-size: var(--text-sm) }
 
   .shop-carried { gap: 0.5rem; margin-right: 3.1rem }
   .shop-carried > * { min-width: 0 }
 
-  .shop-felt .arcade-btn:is(.shop-reroll, .shop-stakes-open, .shop-next) { display: block; min-height: 3rem; margin: 0; padding: 0 0.85rem; white-space: nowrap }
-  .shop-felt .arcade-btn:is(.shop-reroll, .shop-stakes-open) { font-size: var(--text-sm) }
-  .arcade-btn.shop-stakes-open { grid-area: stakes }
+  .shop-felt .arcade-btn:is(.shop-reroll, .shop-next) { display: block; min-height: 3rem; margin: 0; padding: 0 0.85rem; white-space: nowrap }
+  .shop-felt .arcade-btn.shop-reroll { font-size: var(--text-sm) }
+  .shop-peek { grid-area: peek }
   .arcade-btn.shop-next { grid-area: next }
 
   .shop-felt[data-held] .shop-ahead > * { opacity: 1; visibility: visible }
