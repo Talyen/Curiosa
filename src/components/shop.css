@@ -317,9 +317,10 @@
   .shop-ahead[data-choice] :is(.shop-boss-facts, .shop-boss-traits) { margin-top: 0.15rem; font-size: var(--text-sm) }
 }
 @media (min-width: 651px) and (max-height: 800px) {
-  .rival-art { aspect-ratio: 16 / 9 }
+  .rival-art { aspect-ratio: 16 / 9; object-position: 50% 20% }
   .shop-ahead { --shop-gap: 0.7rem }
-  .shop-ahead[data-choice] .shop-boss-facts { gap: 0.1rem 0.7rem; margin-right: 5rem }
+  .shop-ahead[data-choice] .shop-boss-facts { gap: 0.1rem 0.7rem; margin-right: 3.5rem }
+  .shop-boss-affinity { white-space: nowrap }
   .shop-ahead[data-choice] .shop-boss-art { width: 5rem }
   .shop-ahead[data-choice] .shop-boss-when { margin-bottom: 0.35rem }
 }
