@@ -211,7 +211,6 @@ export function RunSetup({
           <div className="omen-picker">
             <h3 className="omen-heading">
               {omen > 0 ? `Omen ${ROMAN[omen]}` : 'Omens'}
-              <span className="omen-note">Optional. Each adds to the ones before it.</span>
             </h3>
             <div className="omen-row" role="group" aria-label="Omens">
               {OMENS.filter((o) => o.level <= profile.omen).map((o) => (

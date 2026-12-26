@@ -43,6 +43,10 @@ test('a hand stops at the end of a stage, calls off the threat and changes the r
   assert.ok(play.broke && !play.isLethal && play.acted === null);
   assert.equal(play.run.enemyHp, 500);
   assert.equal(play.run.gold, 9);
+  assert.equal(play.run.discardsLeft, 3, 'breaking a stage grants +1 discard');
+  const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
+  const keyed = playCards(boss({ enemyHp: 501, discardsLeft: 0, relics: [key] }), one(run));
+  assert.equal(keyed.run.discardsLeft, 0, 'Clockwork Key keeps discards at 0 on stage break');
   const after = enemyOf(play.run);
   assert.equal(after.weakness, before.weakness);
   assert.ok(![before.weakness, before.resistance].includes(after.resistance));

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
+import { Ban } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
@@ -67,6 +68,8 @@ interface PlayingCardProps {
   isRefused?: boolean;
   /** The opponent will take this card if it is still held after the next play. */
   isMarked?: boolean;
+  /** Suppressed by an enemy trait (Warded, Crownless, Thick Hide). */
+  isMuted?: boolean;
   isHiddenSlot?: boolean;
   /** The reagent in hand can't change this card. */
   isIneligible?: boolean;
@@ -99,6 +102,7 @@ export function PlayingCard({
   isDiscarding = false,
   isRefused = false,
   isMarked = false,
+  isMuted = false,
   isHiddenSlot = false,
   isIneligible = false,
   fanAngle = 0,
@@ -135,6 +139,7 @@ export function PlayingCard({
     isDiscarding && 'is-discarding',
     isRefused && 'is-refused',
     isMarked && 'is-marked',
+    isMuted && 'is-muted',
     isHiddenSlot && 'is-hidden-slot',
     isIneligible && 'is-ineligible',
     card.rank >= 11 && card.treatment !== 'fossil' && 'is-face',
@@ -160,12 +165,17 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={[cardName(card), ...(isMarked ? ['marked'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={[cardName(card), ...(isMarked ? ['marked'] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
         <span className="card-pop-badges">
           {badges.map((b) => <span key={`${b.kind}-${b.text}`} className={`card-pop-badge is-${b.kind}`}>{b.text}</span>)}
+        </span>
+      )}
+      {isMuted && !isPopping && (
+        <span className="card-muted-stamp" aria-hidden="true">
+          <Ban size={22} strokeWidth={2.5} />
         </span>
       )}
       {(isPopping && step?.gold) || (isDiscarding && card.pin === 'copper') ? <span className="gild-coin" aria-hidden="true">$</span> : null}

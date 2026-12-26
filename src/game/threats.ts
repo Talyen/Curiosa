@@ -18,12 +18,12 @@ interface ThreatDef {
 }
 
 export const THREATS: Record<ThreatId, ThreatDef> = {
-  snatch: { id: 'snatch', done: 'Took a card', tell: 'takes the marked card', rule: 'If you still hold it after your next play, it is discarded and your hand is one short.' },
-  steal: { id: 'steal', done: 'Stole $2', tell: 'steals $2', rule: 'It takes the gold after your next play.' },
-  sap: { id: 'sap', done: 'Took a discard', tell: 'takes a discard', rule: 'After your next play you have one fewer discard, unless you have none left.' },
-  brace: { id: 'brace', done: 'Braced', tell: 'braces against the hand after', rule: 'The play after next deals 25% less.' },
-  mend: { id: 'mend', done: 'Healed', tell: 'heals 10%', rule: 'It heals after your next play, though never past a broken stage.', boss: true },
-  hush: { id: 'hush', done: 'Silenced', tell: 'silences your first Curio', rule: 'Whichever Curio lies first does nothing in the play after next. You can move another there.', boss: true },
+  snatch: { id: 'snatch', done: 'Card taken', tell: 'Snatch card', rule: 'Discards the marked card if still in hand.' },
+  steal: { id: 'steal', done: '-$2', tell: '-$2', rule: 'Steals $2 after your next Play.' },
+  sap: { id: 'sap', done: '-1 Discard', tell: '-1 Discard', rule: 'Removes 1 Discard after your next Play.' },
+  brace: { id: 'brace', done: 'Braced', tell: 'Brace ×0.75', rule: 'Next Play after this deals ×0.75.' },
+  mend: { id: 'mend', done: 'Healed', tell: '+10% HP', rule: 'Heals 10% HP (capped by broken stage).', boss: true },
+  hush: { id: 'hush', done: 'Silenced', tell: 'Silence Curio', rule: 'First Curio is silenced on the Play after next.', boss: true },
 };
 
 export const THREAT_LIST = Object.values(THREATS);
@@ -47,4 +47,4 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
 
 /** What an opponent's stages mean, in one line. */
 export const stagesRule = (enemy: Enemy) =>
-  `Its health breaks in ${stagesOf(enemy)} stages. No hand reaches past one, and breaking one stops what it was about to do and changes what it resists.`;
+  `${stagesOf(enemy)} stages. Breaking one stops threats, shifts resistance, and grants +1 Discard.`;

@@ -14,37 +14,37 @@ export const DECKS: DeckDef[] = [
   {
     id: 'vellum',
     name: 'Vellum Deck',
-    rule: 'The standard 52 cards.',
+    rule: 'Standard 52 cards.',
   },
   {
     id: 'lodestone',
     name: 'Lodestone Deck',
-    rule: '18 of its 52 cards are one element, drawn at random for each run. Flushes come easily, but an enemy that resists it is dangerous.',
+    rule: '18 cards share one random element.',
   },
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
-    rule: 'Starts with a random common Curio and no gold. Holds 4 Curios instead of 5, and the shop offers one fewer.',
+    rule: 'Start with 1 common Curio, $0. 4 Curio slots, -1 Shop Curio.',
   },
   {
     id: 'marginalia',
     name: 'Marginalia Deck',
-    rule: 'Tomes cost $2 less, and every shop offers a third. Curios cost $1 more.',
+    rule: 'Tomes -$2, +1 Shop Tome. Curios +$1.',
   },
   {
     id: 'nacre',
     name: 'Nacre Deck',
-    rule: 'Every card’s element is redrawn at the start of each fight, unless Salts have fixed it.',
+    rule: 'Uninfused elements redraw each fight.',
   },
   {
     id: 'iron',
     name: 'Iron Deck',
-    rule: '3 plays per fight instead of 4. Every hand starts with half again as much Mult.',
+    rule: '3 Plays per fight. Base Mult ×1.5.',
   },
   {
     id: 'porcelain',
     name: 'Porcelain Deck',
-    rule: 'Holds 3 reagents instead of 2, reagents cost $1 less, and every shop offers a specimen. Curios and Tomes cost $1 more.',
+    rule: '3 Satchel slots, Reagents -$1, +1 Specimen. Curios and Tomes +$1.',
   },
 ];
 

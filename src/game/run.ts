@@ -763,6 +763,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     ...next,
     enemyHp: hpAfter + healed,
     turnsLeft,
+    // Breaking a stage rewards momentum with +1 Discard (unless Clockwork Key locks discards to 0).
+    discardsLeft: broke && !owns('clockwork-key') ? next.discardsLeft + 1 : next.discardsLeft,
     gold: run.gold + score.goldEarned,
     runStats: {
       ...run.runStats,
@@ -1342,7 +1344,7 @@ export const tradeReagent = (run: RunState, slot: number, offerId: string): Move
 
 /** Whether a Curio that multiplies acts before one that adds, so another order could hit harder. */
 export function orderMatters(relics: Relic[]): boolean {
-  const first = relics.findIndex((r) => r.description.includes('{r:×'));
+  const first = relics.findIndex((r) => r.description.includes('{x:×') || r.description.includes('{r:×'));
   return first >= 0 && relics.slice(first + 1).some((r) => r.description.includes('{r:+'));
 }
 

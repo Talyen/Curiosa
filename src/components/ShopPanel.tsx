@@ -38,9 +38,6 @@ const tomeCoverOf = (kind: HandKind) =>
 /** A long word may break at its joint, so it stays on a small paper. */
 const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\u00AD');
 
-/** Carried reagents are used during fights. */
-const REAGENT_WHEN = 'Use in a fight.';
-
 interface ShopPanelProps {
   /** Where the purse is shown beside the act, as it is in a fight. */
   purseSeat: HTMLElement | null;
@@ -287,11 +284,11 @@ export function ShopPanel({
   const crateKind = crate?.kind ?? 'curio';
   const crateLabel = crateKind === 'apothecary' ? 'Apothecary Crate' : crateKind === 'tome' ? 'Tome Crate' : 'Sealed Crate';
   const crateRule = crateKind === 'apothecary'
-    ? 'Holds three Reagents. Open it and pack or use one.'
+    ? '3 Reagents. Pick 1.'
     : crateKind === 'tome'
-      ? 'Holds three Tomes. Open it and study one.'
-      : 'Holds three Curios. Open it and take one.';
-  const crateNote = crateKind === 'curio' ? 'Curios from a crate are more often rare or finished.' : undefined;
+      ? '3 Tomes. Pick 1.'
+      : '3 Curios. Pick 1.';
+  const crateNote = undefined;
   const ownedBound = Boolean(owned && boundCurios.includes(owned.id));
   const relicBound = Boolean(relic && shopBoundCurios.includes(relic.id));
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
@@ -302,12 +299,12 @@ export function ShopPanel({
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
     const [from, to] = [handAtLevel(kind, level, multScale), handAtLevel(kind, level + 1, multScale)];
-    return `{b:+${to.power - from.power} Power} and {r:+${to.mult - from.mult} Mult} for ${POKER_HAND_DEFS[kind].name} this run.`;
+    return `{b:+${to.power - from.power} Power} {r:+${to.mult - from.mult} Mult} (${POKER_HAND_DEFS[kind].name}).`;
   };
   /** Studying is a bet on a hand, so it says how the run has treated that hand so far. */
   const studied = (kind: HandKind) => {
     const times = handsPlayed[kind] ?? 0;
-    return `Takes it to level ${(pokerLevels[kind] ?? 1) + 1}. ${times ? `Played ${times === 1 ? 'once' : `${times} times`} so far.` : 'Not played yet.'}`;
+    return `Lv.${(pokerLevels[kind] ?? 1) + 1}${times ? `, played ${times}x` : ''}`;
   };
   const offer = relic ?? tome ?? jar ?? prepared ?? charterDef ?? box;
   const fullOf = relic && slotsFull && relic.finish !== 'weightless' ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
@@ -477,15 +474,15 @@ export function ShopPanel({
 
   /** The thing in hand: what it is, what it does, and anything else worth knowing before paying. */
   const held: { name: string; rarity?: Relic['rarity']; rule: string; notes: (string | false | undefined)[]; art: ReactNode } | null =
-    carried ? { name: REAGENTS[carried].name, rule: REAGENTS[carried].rule, notes: [REAGENT_WHEN], art: <span className="held-square"><ReagentArt id={carried} /></span> }
-    : owned ? { name: owned.name, rarity: owned.rarity, rule: effectOf(owned), notes: [ownedBound && 'Bound: cannot be sold.'], art: <CurioArt relic={owned} /> }
-    : relic ? { name: relic.name, rarity: relic.rarity, rule: effectOf(relic), notes: [relicBound && 'Bound: cannot be sold once bought.'], art: <CurioArt relic={relic} /> }
+    carried ? { name: REAGENTS[carried].name, rule: REAGENTS[carried].rule, notes: [], art: <span className="held-square"><ReagentArt id={carried} /></span> }
+    : owned ? { name: owned.name, rarity: owned.rarity, rule: effectOf(owned), notes: [ownedBound && 'Bound'], art: <CurioArt relic={owned} /> }
+    : relic ? { name: relic.name, rarity: relic.rarity, rule: effectOf(relic), notes: [relicBound && 'Bound'], art: <CurioArt relic={relic} /> }
     : jar ? { name: REAGENTS[jar.reagent].name, rule: REAGENTS[jar.reagent].rule, notes: [], art: <span className="held-square"><ReagentArt id={jar.reagent} /></span> }
-    : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
-    : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
+    : prepared ? { name: specimenName, rule: specimenRule || 'Adds to deck.', notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
+    : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: [], art: <CharterArt id={charterDef.id} /> }
     : box ? { name: crateLabel, rule: crateRule, notes: [crateNote], art: <CrateArt kind={crateKind} /> }
     : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" /> }
-    : selected === 'rivals' && opponents ? { name: 'Choose Your Opponent', rule: '', notes: [], art: null }
+    : selected === 'rivals' && opponents ? { name: 'Next Fight', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (
     <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} skipFor={skipFor}
@@ -531,14 +528,10 @@ export function ShopPanel({
         ) : bounty && (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
             <span>+${bounty.reward} bounty</span>
-            {bounty.unusedPlays > 0 && (
-              <span>
-                +${bounty.unusedPlays} for {bounty.unusedPlays === 1 ? 'an unused play' : `${bounty.unusedPlays} unused plays`}
-              </span>
-            )}
+            {bounty.unusedPlays > 0 && <span>+${bounty.unusedPlays} plays</span>}
             {bounty.interest > 0 && <span>+${bounty.interest} interest</span>}
             {bounty.mintingBonus > 0 && <span>+${bounty.mintingBonus} Minting Die</span>}
-            {bounty.wagerBonus > 0 && <span>+${bounty.wagerBonus} Raised Stakes</span>}
+            {bounty.wagerBonus > 0 && <span>+${bounty.wagerBonus} Stakes</span>}
           </div>
         )}
       </header>
@@ -804,7 +797,7 @@ export function ShopPanel({
       {/* One place for whatever matters now: what lies ahead, or the thing in hand. It never moves the goods. */}
       <aside className="shop-side">
         <div className="shop-ahead" data-choice={opponents ? true : undefined} inert={held !== null}>
-          {choice && <div className="shop-rivals"><p className="shop-boss-when">Choose your next fight</p>{choice}</div>}
+          {choice && <div className="shop-rivals"><p className="shop-boss-when">Next Fight</p>{choice}</div>}
           {actBoss && (
             <Tooltip
               triggerMode="inspect"
@@ -818,15 +811,15 @@ export function ShopPanel({
               }
             >
               <button type="button" className="shop-boss">
-                <span className="shop-boss-when">{nextIsBoss ? 'Your next fight' : `At the end of ${actName(actBoss.act)}`}</span>
+                <span className="shop-boss-when">{nextIsBoss ? 'Next Boss' : `${actName(actBoss.act)} Boss`}</span>
                 <img className="shop-boss-art" src={actBoss.art} alt="" draggable={false} />
                 <span className="shop-boss-name">{actBoss.name}</span>
                 <span className="shop-boss-facts">
-                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }}>
-                    <ElementSvg element={actBoss.weakness} size={14} /> <span>Weak to {ELEMENTS[actBoss.weakness].name}</span>
+                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}`}>
+                    <ElementSvg element={actBoss.weakness} size={14} /> <span>+25%</span>
                   </span>
-                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }}>
-                    <ElementSvg element={actBoss.resistance} size={14} /> <span>Resists {ELEMENTS[actBoss.resistance].name}</span>
+                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }} aria-label={`Resists ${ELEMENTS[actBoss.resistance].name}`}>
+                    <ElementSvg element={actBoss.resistance} size={14} /> <span>-25%</span>
                   </span>
                 </span>
                 {actBoss.traits.length > 0 && (
@@ -968,7 +961,7 @@ export function ShopPanel({
                   setUsingJarId(jar.id);
                   setSampleTargets([]);
                 }}>
-                  {jar.cost ? `Use on ${shopSample.length} $${jar.cost}` : `Use on ${shopSample.length}`}
+                  {jar.cost ? `Use $${jar.cost}` : 'Use'}
                 </button>
               )}
               {putDownButton}

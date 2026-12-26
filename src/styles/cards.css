@@ -117,6 +117,28 @@
   filter: brightness(0.74) saturate(0.8);
 }
 
+.p-card.is-muted .p-card-inner {
+  filter: saturate(0.35) brightness(0.82);
+}
+
+.card-muted-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--felt-deep-rgb) / 0.78);
+  border: 1.5px solid var(--red-action);
+  color: var(--mult-text);
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
 .card-illustration {
   position: absolute;
   inset: 0;

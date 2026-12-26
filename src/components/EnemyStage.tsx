@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Coins, Hand, Heart, Scissors, Shield, VolumeX } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
@@ -315,8 +316,23 @@ export function EnemyStage({
 
           {(threat || braced) && !casting && (
             <span key={threat ?? 'braced'} className="monster-threat" aria-hidden="true">
-              {threat && <span>Next: {THREATS[threat].tell}</span>}
-              {braced && <span className="monster-braced">Braced against this hand</span>}
+              {threat && (
+                <span className="monster-intent-chip">
+                  {threat === 'snatch' ? <Hand size={13} /> :
+                   threat === 'steal' ? <Coins size={13} /> :
+                   threat === 'sap' ? <Scissors size={13} /> :
+                   threat === 'brace' ? <Shield size={13} /> :
+                   threat === 'mend' ? <Heart size={13} /> :
+                   <VolumeX size={13} />}
+                  <span>{THREATS[threat].tell}</span>
+                </span>
+              )}
+              {braced && (
+                <span className="monster-braced monster-intent-chip">
+                  <Shield size={13} />
+                  <span>×0.75</span>
+                </span>
+              )}
             </span>
           )}
 
@@ -335,13 +351,24 @@ export function EnemyStage({
       <div className={`enemy-intro ${casting ? '' : 'is-visible'}`} aria-hidden={casting}>
         <div className="enemy-intro-name">{enemy.name}</div>
         <div className="enemy-intro-affinities">
-          <span className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`} style={{ color: weak.color }}>
-            <ElementSvg element={enemy.weakness} size={18} />
-            <span>Weak to {weak.name}</span>
+          <span
+            className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`}
+            style={{ color: weak.color }}
+            title={`Weak to ${weak.name} (${rates.weak})`}
+            aria-label={`Weak to ${weak.name}, ${rates.weak}`}
+          >
+            <ElementSvg element={enemy.weakness} size={17} />
+            <span>{rates.weak}</span>
           </span>
-          <span key={enemy.resistance} className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`} style={{ color: resist.color }}>
-            <ElementSvg element={enemy.resistance} size={18} />
-            <span>Resists {resist.name}</span>
+          <span
+            key={enemy.resistance}
+            className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`}
+            style={{ color: resist.color }}
+            title={`Resists ${resist.name} (${rates.resist})`}
+            aria-label={`Resists ${resist.name}, ${rates.resist}`}
+          >
+            <ElementSvg element={enemy.resistance} size={17} />
+            <span>{rates.resist}</span>
           </span>
           {enemy.traits.length > 0 && (
             <span className="enemy-intro-traits">

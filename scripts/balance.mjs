@@ -232,7 +232,7 @@ function buyCurios(run) {
 
 /** Lays the Curios that add before the ones that multiply, placing Mirror Frame before the strongest multiplier. */
 function orderCurios(run) {
-  const multiplies = (r) => Number(r.description.includes('{r:×'));
+  const multiplies = (r) => Number(r.description.includes('{x:×') || r.description.includes('{r:×'));
   const others = run.relics.filter((r) => r.id !== 'mirror-frame')
     .sort((a, b) => multiplies(a) - multiplies(b));
   const mirrors = run.relics.filter((r) => r.id === 'mirror-frame');

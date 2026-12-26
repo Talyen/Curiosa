@@ -11,12 +11,12 @@ export interface OmenDef {
 
 /** Difficulty levels. Each adds its rule to all those below it. Most spare act I, where a run has no build to answer with. */
 export const OMENS: OmenDef[] = [
-  { level: 1, name: 'Guttering Candle', rule: 'From act II, bosses allow one fewer discard.' },
-  { level: 2, name: 'Doubled Shadow', rule: 'From act II, elites and bosses gain a second trait.' },
-  { level: 3, name: 'Tarnished Coin', rule: 'Curios cost $1 more.' },
-  { level: 4, name: 'Blood Moon', rule: 'From act II, elites and bosses have 25% more health.' },
-  { level: 5, name: 'Bitter Tide', rule: 'From act II, a resisted card subtracts twice as much from the elemental multiplier.' },
-  { level: 6, name: 'Iron Binding', rule: 'From act II, some Curios in the shop are Bound and cannot be sold.' },
+  { level: 1, name: 'Guttering Candle', rule: 'Act II+: Boss Discards -1.' },
+  { level: 2, name: 'Doubled Shadow', rule: 'Act II+: Elites and Bosses +1 Trait.' },
+  { level: 3, name: 'Tarnished Coin', rule: 'Curios +$1.' },
+  { level: 4, name: 'Blood Moon', rule: 'Act II+: Elites and Bosses +25% HP.' },
+  { level: 5, name: 'Bitter Tide', rule: 'Act II+: Resisted cards -0.5×.' },
+  { level: 6, name: 'Iron Binding', rule: 'Act II+: Some Shop Curios are Bound.' },
 ];
 
 export const MAX_OMEN = OMENS.length;

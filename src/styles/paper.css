@@ -169,6 +169,8 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 .options-dialog .guide-dialog-inner { height: min(86dvh, 27rem) }
 @media (pointer: coarse), (max-width: 650px) { .options-dialog .guide-dialog-inner { height: min(86dvh, 33rem) } }
 .guide-dialog:not(.is-felt) .rarity-uncommon { color: var(--paper-chip) }
+.guide-dialog:not(.is-felt) .tt-xmult { color: var(--card-paper-face) }
+.guide-dialog:not(.is-felt) .tt-el { color: var(--el-ink) }
 
 /* A name and what it does, side by side. */
 .guide-dialog .cabinet-glossary-row, .guide-dialog .shortcut-row {

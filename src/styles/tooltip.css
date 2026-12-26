@@ -1,4 +1,4 @@
-/* Color-coded bold damage tokens inside tooltips */
+/* Color-coded visual tokens inside rules and tooltips */
 .tt-blue {
   color: var(--chip-text);
   font-weight: var(--weight-semibold);
@@ -7,6 +7,37 @@
 .tt-red {
   color: var(--mult-text);
   font-weight: var(--weight-semibold);
+}
+
+.tt-xmult {
+  display: inline-block;
+  padding: 0 0.34em;
+  border-radius: var(--radius-sm);
+  background: var(--red-action);
+  color: var(--text-light);
+  font-family: var(--font-num);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.35;
+}
+
+.tt-gold {
+  color: var(--gold);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tt-kw {
+  color: var(--text-light);
+  font-weight: var(--weight-semibold);
+}
+
+.tt-el {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.18em;
+  color: var(--el-color);
+  margin-inline: 0.05em;
 }
 
 .sr-only {
@@ -21,7 +52,7 @@
   border: 0;
 }
 
-.tt-blue, .tt-red { white-space: nowrap }
+.tt-blue, .tt-red, .tt-xmult, .tt-gold, .tt-kw { white-space: nowrap }
 
 /* Unified Modality-Aware Tooltips (Rich Inspector & Compact Micro-Tooltip) */
 .curiosa-tooltip {

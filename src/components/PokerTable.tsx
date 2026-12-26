@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
+import { hasTrait, isCardSuppressed, isFaceCard } from '../game/traits';
 import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
@@ -719,6 +720,11 @@ export function PokerTable({
                 const fanLift = Math.abs(offset) * Math.abs(offset) * 1.1;
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
+                const isMuted = !casting && !reagent && (
+                  (hasTrait(enemy, 'warded') && card.treatment !== 'fossil' && card.treatment !== 'chimera' && card.element === enemy.resistance) ||
+                  (hasTrait(enemy, 'dull') && isFaceCard(card)) ||
+                  (isSelected && Boolean(preview) && isCardSuppressed(card, enemy, preview!.patternKey))
+                );
                 const playedIdx = casting ? casting.playedCards.findIndex((pc) => pc.id === card.id) : -1;
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;
@@ -740,6 +746,7 @@ export function PokerTable({
                   isDiscarding,
                   isRefused: refusedId === card.id,
                   isMarked: markedId === card.id && !casting,
+                  isMuted,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id],
                   disabled: isAnimating,

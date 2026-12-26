@@ -1,15 +1,15 @@
 import { ELEMENTS } from '../game/data';
 import { raisedHealth } from '../game/enemies';
 import { stakesGold } from '../game/run';
-import { TRAITS } from '../game/traits';
+import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 
 const pay = (enemy: Enemy) => enemy.rewardGold + stakesGold(enemy);
 /** What beating it brings besides gold. */
 const prizes = (enemy: Enemy, pinsUnlocked: boolean) => {
-  const won = [enemy.raised && (enemy.tier === 'elite' && pinsUnlocked ? 'a pinned Specimen' : 'a Specimen'), enemy.freeReroll && 'a free reroll'].filter(Boolean).join(' and ');
-  return won && (pay(enemy) > 0 ? ` and ${won}` : `Pays ${won}`);
+  const won = [enemy.raised && (enemy.tier === 'elite' && pinsUnlocked ? 'Pinned Specimen' : 'Specimen'), enemy.freeReroll && 'Free Reroll'].filter(Boolean).join(', ');
+  return won && (pay(enemy) > 0 ? `+ ${won}` : won);
 };
 
 /** The two opponents that could be fought next. The one chosen says what its traits do. */
@@ -47,9 +47,9 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
               {enemy.raised && <span className="rival-raised">Raised Stakes</span>}
             </span>
             <span className="rival-name">{enemy.name}</span>
-            {([['Weak to', enemy.weakness], ['Resists', enemy.resistance]] as const).map(([word, element]) => (
-              <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }}>
-                <ElementSvg element={element} size={14} /> <span>{word} {ELEMENTS[element].name}</span>
+            {([['Weak', enemy.weakness, affinityRates(enemy).weak], ['Resist', enemy.resistance, affinityRates(enemy).resist]] as const).map(([word, element, rate]) => (
+              <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }} aria-label={`${word} ${ELEMENTS[element].name}, ${rate}`}>
+                <ElementSvg element={element} size={14} /> <span>{rate}</span>
               </span>
             ))}
             <span className="rival-pay">
@@ -63,7 +63,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
         <div className="rival-rules">
           {opponents.map((enemy, i) => (
             <div key={enemy.id} data-shown={chosen === i || undefined}>
-              {enemy.raised && <p className="rival-tougher">{Math.round((raisedHealth(enemy) - 1) * 100)}% more health.</p>}
+              {enemy.raised && <p className="rival-tougher">+{Math.round((raisedHealth(enemy) - 1) * 100)}% HP</p>}
               {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
             </div>
           ))}
@@ -71,7 +71,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
       )}
       {skipFor && (
         <div className="rival-skip">
-          <p>Or miss this fight and its shop, for {skipFor}</p>
+          <p>Skip for {skipFor}</p>
           <button type="button" className="arcade-btn is-reroll" disabled={skipDisabled} onClick={onSkip}>Skip</button>
         </div>
       )}
