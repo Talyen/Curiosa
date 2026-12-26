@@ -21,6 +21,13 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 
 - **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
 - **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents), `Thinking level: Medium`.
+- **Describe the scene the way the first prompts did.** The December 16 and 17 pictures (`fire-6`, `nature-6`, `lone-wolf`, `elemental-chalice`, `pyre-heart`) are the standard. The prefix below already asks for facets, so what goes wrong is the scene added to it:
+  - Never ask for facets, gems, crystal, prisms or iridescence in the scene unless the subject is made of them. Say what fur, cloth, skin, wood and metal are like instead: matte, smooth, worn, one dark mass.
+  - Name two or three colors and where each one goes, such as a scarlet fox on a pale buttercream sky.
+  - Ask for room: an uncluttered silhouette, a plain sky, a spacious upper half. Name one or two things besides the subject, not five.
+  - Give it one strange idea, such as a campfire inside the wolf or a wave standing up in the cup.
+  - Set the finished picture beside the standard at thumbnail size before keeping it. If it looks busier, change the scene and paint it again.
+- **Still to repaint this way:** `alchemists-mortar`, `gamblers-mark`, `gilded-tray`, `lead-plummet`, `mourning-locket`, `null-prism`, `prism-shard`, `resonant-fork`, `silver-thimble`, `siphon-vial`, `tally-stick`, `twin-prism`, `unbroken-seal` and `wax-seal`. Their December 25 pictures are busier than the rest. Take each name off this list once it’s done.
 - **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`). Wrap every Curio’s surreal concept in this exact prefix and suffix:
 
   **Prefix:**
