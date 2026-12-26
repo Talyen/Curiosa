@@ -6,7 +6,12 @@ export const HURRY = 0.3;
 /** A sequence of things to show on the table. It can be cleared, or hurried along without skipping any. */
 export function useTimeline(speedScale: number) {
   const timers = useRef<{ id: number; due: number; act: () => void }[]>([]);
-  const [hurried, setHurried] = useState(false);
+  const [hurried, setHurriedState] = useState(false);
+  const hurriedRef = useRef(false);
+  const setHurried = (value: boolean) => {
+    hurriedRef.current = value;
+    setHurriedState(value);
+  };
 
   const schedule = (delay: number, act: () => void) => {
     const timer = { id: 0, due: performance.now() + delay, act };
@@ -24,7 +29,7 @@ export function useTimeline(speedScale: number) {
   };
   /** Plays out the rest of the sequence quickly. Nothing is skipped, so the result still reads. */
   const hurry = () => {
-    if (hurried) return;
+    if (hurriedRef.current) return;
     setHurried(true);
     const now = performance.now();
     const waiting = timers.current;

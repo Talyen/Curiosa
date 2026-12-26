@@ -608,10 +608,10 @@ export function PokerTable({
                 if (!step) return;
                 const cardId = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
                 if (!cardId) return;
+                event.preventDefault();
                 const idx = hand.findIndex((c) => c.id === cardId);
                 const to = idx + step;
                 if (idx < 0 || to < 0 || to >= hand.length) return;
-                event.preventDefault();
                 sfx.slip();
                 haptic.tap();
                 onMoveCard(cardId, to);
@@ -635,21 +635,33 @@ export function PokerTable({
                   return;
                 }
                 // Dragging an already-selected card reorders it in hand so players can sequence Crystal/Metronome effects.
+                // Measure against un-animated layout seats so the 360ms FLIP slide never bounces the swap back.
                 if (!drag.selecting && onMoveCard && !reagent) {
-                  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-card]');
-                  const overId = target?.dataset.card;
-                  if (target && overId && overId !== drag.start && event.currentTarget.contains(target)) {
-                    const toIdx = hand.findIndex((c) => c.id === overId);
-                    if (toIdx >= 0) {
-                      if (!drag.visited.size) {
-                        dismissAllTooltips();
-                        event.currentTarget.setPointerCapture(event.pointerId);
-                      }
-                      drag.visited.add(overId);
-                      sfx.slip();
-                      haptic.tap();
-                      onMoveCard(drag.start, toIdx);
+                  let nearestIdx = -1;
+                  let best = Infinity;
+                  for (let i = 0; i < hand.length; i++) {
+                    const node = handNodeMap.current.get(hand[i].id);
+                    const seat = node?.closest<HTMLElement>('.card-flip-slot') ?? node;
+                    if (!seat) continue;
+                    const host = (seat.offsetParent as HTMLElement | null)?.getBoundingClientRect()
+                      ?? event.currentTarget.getBoundingClientRect();
+                    const center = host.left + seat.offsetLeft + seat.offsetWidth / 2;
+                    const distance = Math.abs(center - event.clientX);
+                    if (distance < best) {
+                      best = distance;
+                      nearestIdx = i;
                     }
+                  }
+                  const overId = nearestIdx >= 0 ? hand[nearestIdx].id : undefined;
+                  if (overId && overId !== drag.start) {
+                    if (!drag.visited.size) {
+                      dismissAllTooltips();
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                    }
+                    drag.visited.add(overId);
+                    sfx.slip();
+                    haptic.tap();
+                    onMoveCard(drag.start, nearestIdx);
                   }
                   drag.x = event.clientX;
                   drag.y = event.clientY;
