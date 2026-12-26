@@ -6,12 +6,13 @@ import { EVENT_LIST, EVENTS } from '../src/game/events.ts';
 import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { evaluatePokerScore, GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
-import { applyEvent, chosenGoal, completeProfile, dailyOn, dailyStreak, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
+import { applyEvent, chosenGoal, completeProfile, dailyOn, dailyStreak, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, openChallenges, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
 import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
+import { affinityRates } from '../src/game/traits.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  actBossOf, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
+  actBossOf, bitterAhead, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
   answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, skipOffer, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
@@ -366,6 +367,11 @@ test('the title screen adds choices only once there are some', () => {
   assert.deepEqual([hasFinishedRun(fresh), hasRunChoices(fresh)], [false, false]);
   const begun = { ...fresh, stats: { ...fresh.stats, runs: 1 } };
   assert.equal(hasFinishedRun(begun), false, 'starting a run is not finishing one');
+
+  const ahead = applyEvent(begun, { type: 'fight-won', act: 1, tier: 'normal', enemyId: 'zealot', enemyTraits: [] }).profile;
+  assert.equal(ahead.stats.bestAct, 1);
+  assert.equal(hasFinishedRun(ahead), false, 'winning a fight is not finishing a run');
+  assert.equal(hasFinishedRun(completeProfile()), true);
 
   const lost = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 40 }).profile;
   assert.deepEqual([hasFinishedRun(lost), hasRunChoices(lost)], [true, false]);
@@ -1247,4 +1253,24 @@ test('nextGoal skips Curios whose mechanics are not yet unlocked, and reaching A
 test('formatRunSummary names the active Curator Challenge', () => {
   const challengeRun = begin({ challenge: 'minimalist', seed: 'MIN-1' });
   assert.match(formatRunSummary(challengeRun), /^Curiosa\nMinimalist:/);
+});
+
+test('the shop quotes the resistance the next fight will use', () => {
+  const run = begin({ omen: 5, traits: true });
+  for (let i = 0; i + 1 < run.encounters.length; i++) {
+    const shop = { ...run, encounterIndex: i };
+    const next = fightRulesOf({ ...run, encounterIndex: i + 1 });
+    assert.equal(bitterAhead(shop), next.bitterResistance, `after fight ${i + 1}`);
+  }
+  const boss = { ...run.encounters[2], traits: [] };
+  assert.equal(affinityRates(boss, true).resist, '−50%');
+  assert.deepEqual(affinityRates({ ...boss, traits: ['volatile'] }), { weak: '+50%', resist: '−50%' });
+});
+
+test('a first win opens five challenges, and the rest wait for the Omens', () => {
+  const fresh = newProfile();
+  const won = { ...fresh, stats: { ...fresh.stats, wins: 1 } };
+  assert.equal(openChallenges(won).length, 5);
+  assert.equal(openChallenges({ ...won, stats: { ...won.stats, challengeClears: ['high-roller'] } }).length, 6);
+  assert.equal(openChallenges(completeProfile()).length, 10);
 });

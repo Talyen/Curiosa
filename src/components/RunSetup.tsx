@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
-import { CHALLENGE_BY_ID, CHALLENGES } from '../game/challenges';
+import { CHALLENGE_BY_ID } from '../game/challenges';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
-import { hasChallenges, type Profile, type Unlock } from '../game/progress';
+import { hasChallenges, openChallenges, type Profile, type Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import type { ChallengeId, DeckId } from '../game/types';
 import './menu.css';
@@ -211,6 +211,7 @@ export function RunSetup({
           <div className="omen-picker">
             <h3 className="omen-heading">
               {omen > 0 ? `Omen ${ROMAN[omen]}` : 'Omens'}
+              <span className="omen-note">Optional. Each adds to the ones before it.</span>
             </h3>
             <div className="omen-row" role="group" aria-label="Omens">
               {OMENS.filter((o) => o.level <= profile.omen).map((o) => (
@@ -286,7 +287,7 @@ export function RunSetup({
           <div className="setup-shelf" role="group" aria-labelledby="setup-challenges">
             <h2 className="setup-shelf-name" id="setup-challenges">Challenges</h2>
             <div className="deck-rack">
-              {CHALLENGES.map((c, i) => (
+              {openChallenges(profile).map((c, i) => (
                 <button
                   key={c.id}
                   type="button"

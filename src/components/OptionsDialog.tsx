@@ -4,7 +4,7 @@ import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
-import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
+import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import type { AnimSpeed, Preferences } from '../preferences';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { useModalDialog } from './useModalDialog';
@@ -362,11 +362,14 @@ export function OptionsDialog({
 
           {activeTab === 'data' && (
             <>
-              <Switch
-                label="Unlock All (Sandbox)"
-                on={unlockAll}
-                onChange={(on) => onPreferencesChange({ unlockAll: on })}
-              />
+              {/* It would spoil everything there is to find, so it waits for a finished run. */}
+              {(unlockAll || hasFinishedRun(profile)) && (
+                <Switch
+                  label="Unlock All (Sandbox)"
+                  on={unlockAll}
+                  onChange={(on) => onPreferencesChange({ unlockAll: on })}
+                />
+              )}
               <p className="option-about-copy">
                 {unlockAll
                   ? 'Every deck, Curio, Reagent, and Omen is open. Saved progress is kept safe and paused while on.'

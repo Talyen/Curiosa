@@ -1,4 +1,4 @@
-import { CHALLENGE_BY_ID } from './challenges.ts';
+import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ENEMY_POOLS } from './enemies.ts';
@@ -480,7 +480,7 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
   {
     id: 'alembic',
     condition: 'Play a Full House.',
-    test: (e) => e.type === 'play' && e.kind === 'full_house',
+    test: (e) => e.type === 'play' && (e.kind === 'full_house' || e.kind === 'flush_house'),
   },
   {
     id: 'brass-pin',
@@ -564,14 +564,19 @@ export const MECHANIC_CONDITIONS: MechanicCondition[] = [
   { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Omens are now open in New Run.', test: (e, before) => e.type === 'run-won' && e.traits !== false && before.mechanics.includes('traits') },
 ];
 
-/** A run has been played to its end, won or lost. Older profiles kept fewer records, so any of them counts. */
-export function hasFinishedRun({ stats }: Profile) {
-  return stats.wins > 0 || Boolean(stats.bestAct || stats.history?.length || stats.dailyClears?.length);
+/** A run has been played to its end, won or lost. The furthest act says nothing, since it is noted after every fight. */
+export function hasFinishedRun({ stats, mechanics }: Profile) {
+  return stats.wins > 0 || mechanics.includes('omens') || Boolean(stats.history?.length || stats.dailyClears?.length);
 }
 
 /** Challenges open once the player has won a run or reached Act III. */
 export function hasChallenges(profile: Profile) {
   return profile.stats.wins > 0 || (profile.stats.bestAct ?? 0) >= 3;
+}
+
+/** A first win brings five, and the rest wait for the Omens, so the shelf never fills all at once. One already won stays. */
+export function openChallenges(profile: Profile) {
+  return CHALLENGES.filter((c, i) => i < 5 || profile.mechanics.includes('omens') || profile.stats.challengeClears?.includes(c.id));
 }
 
 /** There is a deck, challenge or Omen to choose before a run. Until then, New Run deals straight away. */
