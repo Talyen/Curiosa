@@ -27,6 +27,22 @@ interface PokerHandDef {
 }
 
 export const POKER_HAND_DEFS: Record<HandKind, PokerHandDef> = {
+  flush_five: {
+    key: 'flush_five',
+    name: 'Flush Five',
+    basePower: 110,
+    baseMult: 18,
+    levelPower: 32,
+    levelMult: 5,
+  },
+  flush_house: {
+    key: 'flush_house',
+    name: 'Flush House',
+    basePower: 95,
+    baseMult: 16,
+    levelPower: 28,
+    levelMult: 4,
+  },
   five_of_a_kind: {
     key: 'five_of_a_kind',
     name: 'Five of a Kind',
@@ -121,7 +137,10 @@ export const POKER_HAND_ORDER: HandKind[] = [
   'high_card',
 ];
 
-/** All playable hands in ranking order, including Five of a Kind (made via deck shaping). */
+/** Secret hands unlocked for Tomes and the Guide once played in a run. */
+export const SECRET_HAND_ORDER: HandKind[] = ['flush_five', 'flush_house'];
+
+/** All standard playable hands in ranking order, including Five of a Kind (made via deck shaping). */
 export const GUIDE_HAND_ORDER: HandKind[] = ['five_of_a_kind', ...POKER_HAND_ORDER];
 
 export function getRankShort(rank: CardRank): string {
@@ -267,11 +286,16 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
     }
   }
 
-  if (groups[0].length >= 5) return { kind: 'five_of_a_kind', scoringCards: groups[0] };
+  if (groups[0].length >= 5) {
+    const isFlush = flushGroups.some((g) => groups[0].every((c) => g.includes(c)));
+    return { kind: isFlush ? 'flush_five' : 'five_of_a_kind', scoringCards: groups[0] };
+  }
   if (straightFlushCards) return { kind: 'straight_flush', scoringCards: straightFlushCards };
   if (groups[0].length === 4) return { kind: 'four_of_a_kind', scoringCards: groups[0] };
   if (groups[0].length === 3 && groups[1]?.length === 2) {
-    return { kind: 'full_house', scoringCards: [...groups[0], ...groups[1]] };
+    const house = [...groups[0], ...groups[1]];
+    const isFlush = flushGroups.some((g) => house.every((c) => g.includes(c)));
+    return { kind: isFlush ? 'flush_house' : 'full_house', scoringCards: house };
   }
   if (flushCards) return { kind: 'flush', scoringCards: flushCards };
   if (straightCards) return { kind: 'straight', scoringCards: straightCards };

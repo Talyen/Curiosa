@@ -13,6 +13,67 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   letter-spacing: 0;
   color: var(--text-muted);
 }
+
+/* Rank histogram and composition summary at the top of the deck view. */
+.deck-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.2rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.14);
+}
+.deck-ranks {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 0.25rem;
+  flex: 1 1 20rem;
+}
+.deck-rank-cell {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem 0.1rem;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--parchment-rgb) / 0.06);
+}
+.deck-rank-cell.is-empty { opacity: 0.35 }
+.deck-rank-label {
+  font: var(--weight-semibold) var(--text-xs)/1 var(--font-display);
+  color: var(--text-muted);
+}
+.deck-rank-num {
+  font: var(--weight-bold) var(--text-sm)/1 var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text-light);
+}
+.deck-composition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.deck-composition strong {
+  font-family: var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--weight-bold);
+  color: var(--text-light);
+}
+
+/* Hover quick-peek tooltip on the DeckPile. */
+.deck-peek-tip { display: grid; gap: 0.35rem; min-width: 11rem }
+.deck-peek-head { font: var(--weight-semibold) var(--text-xs)/1.2 var(--font-display); color: var(--ivory) }
+.deck-peek-suits { display: flex; justify-content: space-between; gap: 0.65rem }
+.deck-peek-suit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--weight-bold) var(--text-sm)/1 var(--font-num);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.deck-peek-meta { display: flex; gap: 0.7rem; font-size: var(--text-xs); color: var(--text-muted) }
 .deck-row {
   --seat: clamp(50px, 11vw, 5.5rem);
   display: grid;
@@ -89,8 +150,8 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   line-height: 1;
   color: var(--ivory);
 }
-/* In a short window the thing picked up in the shop needs its corner. */
-@media (max-height: 860px) {
+/* While something is picked up in the shop, the detail panel owns the right side. */
+@media (max-height: 1120px) {
   .felt-table:has(> .shop-felt[data-held]) > .deck-pile { visibility: hidden }
 }
 @media (max-width: 1020px) {

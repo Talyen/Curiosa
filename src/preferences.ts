@@ -2,7 +2,7 @@ import type { AudioSettings } from './audio';
 
 const KEY = 'curiosa.preferences';
 
-export type AnimSpeed = 'normal' | 'fast' | 'fastest';
+export type AnimSpeed = 'normal' | 'fast' | 'fastest' | 'turbo';
 
 export interface Preferences {
   speed: AnimSpeed;
@@ -14,6 +14,10 @@ export interface Preferences {
   audio: AudioSettings;
   /** The player has put a Curio in a new place, so the table needn't say they can. */
   movedCurio: boolean;
+  /** The player has reordered a card in hand, so the table needn't say they can. */
+  movedCard: boolean;
+  /** Sandbox mode: play with every deck, Curio, reagent, and Omen open without changing saved progress. */
+  unlockAll: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -25,6 +29,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   highContrast: false,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
   movedCurio: false,
+  movedCard: false,
+  unlockAll: false,
 };
 
 /** Volume was once a named level, with separate switches for sound and ambience. */
@@ -49,7 +55,7 @@ export function loadPreferences(): Preferences {
       };
     }
     return {
-      speed: saved?.speed === 'fast' || saved?.speed === 'fastest' ? saved.speed : defaults.speed,
+      speed: saved?.speed === 'fast' || saved?.speed === 'fastest' || saved?.speed === 'turbo' ? saved.speed : defaults.speed,
       shake: saved?.shake !== false,
       vibration: saved?.vibration !== false,
       reducedMotion: Boolean(saved?.reducedMotion),
@@ -57,6 +63,8 @@ export function loadPreferences(): Preferences {
       highContrast: Boolean(saved?.highContrast),
       audio,
       movedCurio: Boolean(saved?.movedCurio),
+      movedCard: Boolean(saved?.movedCard),
+      unlockAll: Boolean(saved?.unlockAll),
     };
   } catch {
     return defaults;

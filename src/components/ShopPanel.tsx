@@ -9,7 +9,7 @@ import { ELEMENTS } from '../game/data';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, type Crate, reagentSellValue, type TomeOffer } from '../game/run';
+import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
 import { actName } from '../game/rules';
 import { TRAITS } from '../game/traits';
 import type { CardSpec, CharterId, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
@@ -31,6 +31,9 @@ import './shop.css';
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
+const tomeCoverOf = (kind: HandKind) =>
+  tomeCovers[`../assets/tomes/${kind}.webp`] ??
+  tomeCovers[`../assets/tomes/${kind === 'flush_five' ? 'five_of_a_kind' : 'full_house'}.webp`];
 
 /** A long word may break at its joint, so it stays on a small paper. */
 const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\u00AD');
@@ -211,7 +214,10 @@ export function ShopPanel({
 }: ShopPanelProps) {
   const nextIsBoss = nextTier === 'boss';
   /** An open crate takes the place of the shop's own Curios until one is taken or all are left. */
+  const crateOpen = isCrateOpen(crate);
   const unpacked = crate?.items ?? null;
+  const unpackedReagents = crate?.reagents ?? null;
+  const unpackedTomes = crate?.tomes ?? null;
   const shopRelics: (Relic | null)[] = unpacked ?? onShelf;
   const slotsFull = slotsUsed(relics) >= maxCurios;
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
@@ -260,16 +266,32 @@ export function ShopPanel({
   };
   const selectedButton = useRef<HTMLButtonElement | null>(null);
   const relic = shopRelics.find(item => item?.id === selected);
-  const tome = shrineOffers.find(item => item.id === selected && !item.purchased);
+  const crateTomeIdx = unpackedTomes && selected?.startsWith('crate-tome-') ? Number(selected.slice(11)) : -1;
+  const crateTomeKey = crateTomeIdx >= 0 ? unpackedTomes?.[crateTomeIdx] : undefined;
+  const tome: TomeOffer | undefined = crateTomeKey
+    ? { id: selected!, patternKey: crateTomeKey, cost: 0, purchased: false }
+    : shrineOffers.find(item => item.id === selected && !item.purchased);
   const hand = tome && POKER_HAND_DEFS[tome.patternKey];
-  const jar = apothecary.find(item => item.id === selected && !item.purchased);
+  const crateReagentIdx = unpackedReagents && selected?.startsWith('crate-reagent-') ? Number(selected.slice(14)) : -1;
+  const crateReagentId = crateReagentIdx >= 0 ? unpackedReagents?.[crateReagentIdx] : undefined;
+  const jar: ApothecaryOffer | undefined = crateReagentId
+    ? { id: selected!, reagent: crateReagentId, cost: 0, purchased: false }
+    : apothecary.find(item => item.id === selected && !item.purchased);
   // A carried reagent can be looked at here, but it needs a hand of cards to be used.
   const carried = selected?.startsWith('satchel-') ? satchel[Number(selected.slice(8))] : undefined;
   const owned = selected?.startsWith('owned-') ? relics.find((r) => r.id === selected.slice(6)) : undefined;
   const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
   const charterDef = shopCharter && selected === `charter-${shopCharter}` ? CHARTERS[shopCharter] : undefined;
   const shopCharterDef = shopCharter ? CHARTERS[shopCharter] : null;
-  const box = crate && !unpacked && selected === 'crate' ? crate : undefined;
+  const box = crate && !crateOpen && selected === 'crate' ? crate : undefined;
+  const crateKind = crate?.kind ?? 'curio';
+  const crateLabel = crateKind === 'apothecary' ? 'Apothecary Crate' : crateKind === 'tome' ? 'Tome Crate' : 'Sealed Crate';
+  const crateRule = crateKind === 'apothecary'
+    ? 'Holds three Reagents. Open it and pack or use one.'
+    : crateKind === 'tome'
+      ? 'Holds three Tomes. Open it and study one.'
+      : 'Holds three Curios. Open it and take one.';
+  const crateNote = crateKind === 'curio' ? 'Curios from a crate are more often rare or finished.' : undefined;
   const ownedBound = Boolean(owned && boundCurios.includes(owned.id));
   const relicBound = Boolean(relic && shopBoundCurios.includes(relic.id));
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
@@ -311,7 +333,13 @@ export function ShopPanel({
     clearSelection();
   };
 
-  const activeJar = usingJarId ? apothecary.find((o) => o.id === usingJarId && !o.purchased) : undefined;
+  const activeJar: ApothecaryOffer | undefined = !usingJarId ? undefined
+    : unpackedReagents && usingJarId.startsWith('crate-reagent-')
+      ? (() => {
+          const r = unpackedReagents[Number(usingJarId.slice(14))];
+          return r ? { id: usingJarId, reagent: r, cost: 0, purchased: false } : undefined;
+        })()
+      : apothecary.find((o) => o.id === usingJarId && !o.purchased);
   const activeReagent = activeJar ? REAGENTS[activeJar.reagent] : undefined;
   const toggleSampleCard = (uid: string) => {
     if (!activeReagent) return;
@@ -348,19 +376,6 @@ export function ShopPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relics, satchel, gold]);
 
-  useEffect(() => {
-    if (!selected) return;
-    const dismiss = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || topDialog()) return;
-      // Spent here, so it doesn't pause the run as well.
-      e.preventDefault();
-      putDown();
-      selectedButton.current?.focus({ preventScroll: true });
-    };
-    window.addEventListener('keydown', dismiss);
-    return () => window.removeEventListener('keydown', dismiss);
-  }, [selected]);
-
   /** With no room for it, buying something means giving something up. What that brings goes toward the price. */
   // One that takes no slot leaves none behind.
   const tradeable = relics.filter((r) => r.finish !== 'weightless');
@@ -368,8 +383,39 @@ export function ShopPanel({
     ? satchel.map((id, i) => ({ key: `${i}-${id}`, name: REAGENTS[id].name, value: reagentSellValue(id), bound: false, art: <ReagentArt id={id} /> }))
     : tradeable.map((r) => ({ key: r.id, name: r.name, value: sellPrice(r), bound: boundCurios.includes(r.id), art: <CurioArt relic={r} /> }));
   const given = trade && giving !== null ? trade[giving] : undefined;
-  const due = offer ? (unpacked && relic ? 0 : offer.cost) - (given?.value ?? 0) : 0;
+  const due = offer ? (crateOpen && (relic || jar || tome) ? 0 : offer.cost) - (given?.value ?? 0) : 0;
   const canBuy = Boolean(offer && (!trade || given) && gold >= due);
+
+  const purchaseRef = useRef<() => void>(() => {});
+  purchaseRef.current = () => {
+    if (activeJar && canConfirmSample) {
+      confirmSampleReagent();
+      return;
+    }
+    if (canBuy) purchase();
+  };
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || topDialog()) return;
+      if (e.key === 'Escape') {
+        // Spent here, so it doesn't pause the run as well.
+        e.preventDefault();
+        putDown();
+        selectedButton.current?.focus({ preventScroll: true });
+      } else if (e.key === 'Enter' && !e.repeat) {
+        const focused = e.target as HTMLElement | null;
+        if (focused?.closest('.shop-detail button, .shop-reroll, .shop-next')) return;
+        if (canBuy || (activeJar && canConfirmSample)) {
+          e.preventDefault();
+          purchaseRef.current();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, canBuy, activeJar, canConfirmSample]);
 
   const purchase = () => {
     if (!canBuy) return;
@@ -437,13 +483,13 @@ export function ShopPanel({
     : jar ? { name: REAGENTS[jar.reagent].name, rule: REAGENTS[jar.reagent].rule, notes: [], art: <span className="held-square"><ReagentArt id={jar.reagent} /></span> }
     : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
     : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
-    : box ? { name: 'Sealed Crate', rule: 'Holds three Curios. Open it and take one.', notes: ['Curios from a crate are more often rare or finished.'], art: <CrateArt /> }
-    : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCovers[`../assets/tomes/${hand.key}.webp`]} alt="" /> }
+    : box ? { name: crateLabel, rule: crateRule, notes: [crateNote], art: <CrateArt kind={crateKind} /> }
+    : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" /> }
     : selected === 'rivals' && opponents ? { name: 'Choose Your Opponent', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (
     <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} skipFor={skipFor}
-      skipDisabled={Boolean(unpacked)} pinsUnlocked={pinsUnlocked}
+      skipDisabled={crateOpen} pinsUnlocked={pinsUnlocked}
       onChoose={(i) => onChooseRival(i === 1)} onSkip={() => {
         clearSelection();
         onSkip();
@@ -453,7 +499,12 @@ export function ShopPanel({
     : trade && !given ? 'Choose One to Trade'
     : gold < due ? `Need $${due - gold} more`
     : trade ? (due > 0 ? `Trade and Pay $${due}` : due < 0 ? `Trade and Get $${-due}` : 'Trade')
-    : unpacked && relic ? 'Take' : `${tome ? 'Study' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
+    : crateOpen && (relic || jar) ? 'Take'
+    : crateOpen && tome ? 'Study'
+    : `${tome ? 'Study' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
+
+  const nextEnemy = opponents ? opponents[rivalChosen ? 1 : 0] : actBoss;
+  const showBossReminder = Boolean(actBoss && nextEnemy && actBoss.id !== nextEnemy.id);
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
@@ -491,7 +542,7 @@ export function ShopPanel({
           </div>
         )}
       </header>
-      {unpacked ? (
+      {crateOpen ? (
         <button type="button" className="arcade-btn is-reroll shop-reroll" onClick={() => {
           clearSelection();
           onLeaveCrate();
@@ -507,8 +558,53 @@ export function ShopPanel({
       )}
 
       <div className="shop-display">
-        <div className="curio-row" data-crate={unpacked ? true : undefined} role="group" aria-label={unpacked ? 'From the crate, take one' : 'Curios for sale'}>
-          {shopRelics.map((item, i) => {
+        <div className="curio-row" data-crate={crateOpen ? true : undefined} role="group" aria-label={crateOpen ? 'From the crate, take one' : 'Curios for sale'}>
+          {unpackedReagents ? unpackedReagents.map((reagentId, i) => {
+            const id = `crate-reagent-${i}`;
+            const info = REAGENTS[reagentId];
+            return (
+              <Tooltip
+                key={id}
+                triggerMode="hover"
+                preferred="top"
+                disabled={selected === id}
+                content={<TooltipText title={info.name} rule={info.rule} />}
+              >
+                <button type="button" className="shop-offer curio crate-choice-card"
+                  style={dealt(i)}
+                  aria-label={`Inspect ${info.name}, take one`}
+                  aria-pressed={selected === id}
+                  onClick={event => inspect(id, event.currentTarget)}>
+                  <ReagentArt id={reagentId} />
+                  <span className="offer-title">{info.name}</span>
+                  <span className="offer-price">Take one</span>
+                </button>
+              </Tooltip>
+            );
+          }) : unpackedTomes ? unpackedTomes.map((patternKey, i) => {
+            const id = `crate-tome-${i}`;
+            const def = POKER_HAND_DEFS[patternKey];
+            const cover = tomeCoverOf(patternKey);
+            return (
+              <Tooltip
+                key={id}
+                triggerMode="hover"
+                preferred="top"
+                disabled={selected === id}
+                content={<TooltipText title={`Tome of ${def.name}`} rule={teaches(patternKey)} />}
+              >
+                <button type="button" className="shop-offer curio crate-choice-card"
+                  style={dealt(i)}
+                  aria-label={`Inspect Tome of ${def.name}, study one`}
+                  aria-pressed={selected === id}
+                  onClick={event => inspect(id, event.currentTarget)}>
+                  {cover && <img className="tome-cover" src={cover} alt="" decoding="sync" draggable={false} />}
+                  <span className="offer-title">{def.name}</span>
+                  <span className="offer-price">Study one</span>
+                </button>
+              </Tooltip>
+            );
+          }) : shopRelics.map((item, i) => {
             if (!item) return <div key={i} className="curio vacant" aria-hidden="true" />;
             const isBound = shopBoundCurios.includes(item.id);
             return (
@@ -530,7 +626,8 @@ export function ShopPanel({
                   aria-label={`Inspect ${item.name}${item.finish ? `, ${FINISHES[item.finish].name}` : ''}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
                   aria-pressed={selected === item.id}
                   data-short={(!unpacked && gold < item.cost) || undefined}
-                  onClick={event => inspect(item.id, event.currentTarget)}>
+                  onClick={event => inspect(item.id, event.currentTarget)}
+                  onDoubleClick={() => { if (selected === item.id && canBuy && !trade) purchase(); }}>
                   <CurioArt relic={item} />
                   {isBound && <span className="offer-bound">Bound</span>}
                   <span className="offer-title">{item.name}</span>
@@ -539,7 +636,7 @@ export function ShopPanel({
               </Tooltip>
             );
           })}
-          {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
+          {!unpackedReagents && !unpackedTomes && shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
         {(shrineOffers.length > 0 || apothecary.length > 0 || specimen || shopCharterDef || crate) && <div className="goods-row">
           {(apothecary.length > 0 || specimen) && (
@@ -596,7 +693,7 @@ export function ShopPanel({
           {shrineOffers.map((item, i) => {
             const def = POKER_HAND_DEFS[item.patternKey];
             const name = def.name;
-            const cover = tomeCovers[`../assets/tomes/${item.patternKey}.webp`];
+            const cover = tomeCoverOf(item.patternKey);
             return (
               <Tooltip
                 key={`${rerollCost}-${item.id}`}
@@ -650,20 +747,28 @@ export function ShopPanel({
               </div>
             </div>
           )}
-          {crate && !unpacked && (
+          {crate && !crateOpen && (
             <div className="goods-group" role="group" aria-labelledby="goods-crate">
-              <h2 className="goods-label" id="goods-crate">Crate</h2>
+              <h2 className="goods-label" id="goods-crate">{crateKind === 'apothecary' ? 'Apothecary' : crateKind === 'tome' ? 'Tome' : 'Crate'}</h2>
               <div className="goods-shelf">
-                <button type="button" className="shop-offer crate"
-                  style={dealt(shopRelics.length + shrineOffers.length + apothecary.length + (shopCharterDef ? 1 : 0))}
-                  aria-label={`Inspect Sealed Crate, ${crate.cost ? `$${crate.cost}` : 'free'}`}
-                  aria-pressed={selected === 'crate'}
-                  data-short={gold < crate.cost || undefined}
-                  onClick={(event) => inspect('crate', event.currentTarget)}
+                <Tooltip
+                  triggerMode="hover"
+                  preferred="top"
+                  disabled={selected === 'crate'}
+                  content={<TooltipText title={crateLabel} rule={crateRule} />}
                 >
-                  <CrateArt />
-                  <span className="offer-price">{crate.cost ? `$${crate.cost}` : 'Free'}</span>
-                </button>
+                  <button type="button" className="shop-offer crate"
+                    style={dealt(shopRelics.length + shrineOffers.length + apothecary.length + (shopCharterDef ? 1 : 0))}
+                    aria-label={`Inspect ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
+                    aria-pressed={selected === 'crate'}
+                    data-short={gold < crate.cost || undefined}
+                    onClick={(event) => inspect('crate', event.currentTarget)}
+                    onDoubleClick={() => { if (selected === 'crate' && canBuy) purchase(); }}
+                  >
+                    <CrateArt kind={crateKind} />
+                    <span className="offer-price">{crate.cost ? `$${crate.cost}` : 'Free'}</span>
+                  </button>
+                </Tooltip>
               </div>
             </div>
           )}
@@ -732,7 +837,7 @@ export function ShopPanel({
           )}
           {/* Where the pair has no room beside the goods, it is shown small and the way forward opens it first. */}
           {opponents && (
-            <button type="button" className="shop-peek" disabled={Boolean(unpacked)} onClick={(event) => inspect('rivals', event.currentTarget)}
+            <button type="button" className="shop-peek" disabled={crateOpen} onClick={(event) => inspect('rivals', event.currentTarget)}
               aria-label={`Choose your next fight: ${opponents.map((e) => `${e.name}, weak to ${ELEMENTS[e.weakness].name}${e.raised ? ', Raised Stakes' : ''}`).join(', or ')}`}>
               {opponents.map((enemy, i) => (
                 <span key={enemy.id} className="shop-peek-one" data-chosen={(rivalChosen ? 1 : 0) === i || undefined} data-raised={enemy.raised || undefined} aria-hidden="true">
@@ -743,11 +848,11 @@ export function ShopPanel({
             </button>
           )}
           {opponents && (
-            <button type="button" className="arcade-btn is-next shop-next shop-next-open" disabled={Boolean(unpacked)} onClick={(event) => inspect('rivals', event.currentTarget)}>
+            <button type="button" className="arcade-btn is-next shop-next shop-next-open" disabled={crateOpen} onClick={(event) => inspect('rivals', event.currentTarget)}>
               Next Fight
             </button>
           )}
-          <button type="button" className="arcade-btn is-next shop-next" disabled={Boolean(unpacked)} onClick={onNextEncounter}>
+          <button type="button" className="arcade-btn is-next shop-next" disabled={crateOpen} onClick={onNextEncounter}>
             {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
           </button>
         </div>
@@ -757,6 +862,32 @@ export function ShopPanel({
         </div>
         {held && (
           <div className="shop-detail" key={activeJar ? `sample-${activeJar.id}` : selected}>
+            {selected !== 'rivals' && nextEnemy && (
+              <div className="shop-detail-ahead" aria-label="Upcoming affinities">
+                <span className="shop-detail-foe">
+                  <span className="shop-detail-foe-label">{nextIsBoss ? 'Boss' : 'Next'}</span>
+                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[nextEnemy.weakness].color }} title={`Weak to ${ELEMENTS[nextEnemy.weakness].name}`}>
+                    <ElementSvg element={nextEnemy.weakness} size={13} />
+                    <span>Weak</span>
+                  </span>
+                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[nextEnemy.resistance].color }} title={`Resists ${ELEMENTS[nextEnemy.resistance].name}`}>
+                    <ElementSvg element={nextEnemy.resistance} size={13} />
+                    <span>Resists</span>
+                  </span>
+                </span>
+                {showBossReminder && actBoss && (
+                  <span className="shop-detail-foe">
+                    <span className="shop-detail-foe-label">Boss</span>
+                    <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} title={`Boss weak to ${ELEMENTS[actBoss.weakness].name}`}>
+                      <ElementSvg element={actBoss.weakness} size={13} />
+                    </span>
+                    <span className="shop-boss-affinity is-resist-mark" style={{ color: ELEMENTS[actBoss.resistance].color }} title={`Boss resists ${ELEMENTS[actBoss.resistance].name}`}>
+                      <ElementSvg element={actBoss.resistance} size={13} />
+                    </span>
+                  </span>
+                )}
+              </div>
+            )}
             {held.art && !activeJar && <div className={`shop-held-art ${tome ? 'is-book' : charterDef ? 'is-deed' : box ? 'is-crate' : ''}`} aria-hidden="true">{held.art}</div>}
             <h2 className="shop-detail-name">{held.name} {held.rarity && <span className={`rarity-pill rarity-${held.rarity}`}>{held.rarity}</span>}</h2>
             {held.rule && <p className="shop-detail-rule"><RichEffectText text={held.rule} /></p>}
@@ -815,7 +946,7 @@ export function ShopPanel({
             <div className="shop-actions">
               {activeJar && activeReagent ? (
                 <button type="button" className="arcade-btn is-next" disabled={!canConfirmSample} onClick={confirmSampleReagent}>
-                  {activeReagent.verb} ${activeJar.cost}
+                  {activeReagent.verb}{activeJar.cost ? ` $${activeJar.cost}` : ''}
                 </button>
               ) : carried ? (
                 <button className="shop-action-btn arcade-btn" type="button" onClick={() => {
@@ -837,7 +968,7 @@ export function ShopPanel({
                   setUsingJarId(jar.id);
                   setSampleTargets([]);
                 }}>
-                  Use Here ${jar.cost}
+                  {jar.cost ? `Use on ${shopSample.length} $${jar.cost}` : `Use on ${shopSample.length}`}
                 </button>
               )}
               {putDownButton}

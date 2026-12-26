@@ -61,12 +61,14 @@ const CONTROLLER: { keys: string; label: string }[] = [
 const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 'Arrows', label: 'Move around the table' },
   { keys: '1-9', label: 'Select or deselect cards in hand' },
+  { keys: 'Shift + Arrows', label: 'Reorder a card in hand' },
   { keys: 'Enter', label: 'Play the hand, or speed up scoring' },
   { keys: 'D', label: 'Discard selected cards' },
   { keys: 'S', label: 'Sort by rank or element' },
   { keys: 'V', label: 'Look through the deck' },
   { keys: 'H', label: 'How to play' },
   { keys: 'M', label: 'Mute or unmute' },
+  { keys: 'Hold R', label: 'Restart the current run' },
   { keys: 'Esc', label: 'Clear the selection, go back or pause' },
   { keys: 'Right click', label: 'Clear the selection' },
 ];
@@ -81,7 +83,7 @@ export function OptionsDialog({
   onImportProfile,
   onResetProfile,
 }: OptionsDialogProps) {
-  const { speed: animSpeed, shake: screenShake, vibration, reducedMotion, largeText, highContrast, audio } = preferences;
+  const { speed: animSpeed, shake: screenShake, vibration, reducedMotion, largeText, highContrast, unlockAll, audio } = preferences;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previewTimerRef = useRef<number>(0);
   const noticeTimersRef = useRef<{ copy?: number; backup?: number; defaults?: number }>({});
@@ -224,6 +226,7 @@ export function OptionsDialog({
                       ['normal', '1×'],
                       ['fast', '2×'],
                       ['fastest', '3×'],
+                      ['turbo', '4×'],
                     ] as [AnimSpeed, string][]
                   ).map(([spd, label]) => (
                     <button
@@ -359,7 +362,16 @@ export function OptionsDialog({
 
           {activeTab === 'data' && (
             <>
-              <p className="option-about-copy">Runs and unlocks are saved in this browser. A backup moves them to another.</p>
+              <Switch
+                label="Unlock All (Sandbox)"
+                on={unlockAll}
+                onChange={(on) => onPreferencesChange({ unlockAll: on })}
+              />
+              <p className="option-about-copy">
+                {unlockAll
+                  ? 'Every deck, Curio, Reagent, and Omen is open. Saved progress is kept safe and paused while on.'
+                  : 'Runs and unlocks are saved in this browser. A backup moves them to another.'}
+              </p>
               <div className="option-row">
                 <span className="option-label">Backup</span>
                 <div className="option-actions">

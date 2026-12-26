@@ -358,7 +358,7 @@ function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) 
 
 /* ---- Semantic game events ---- */
 
-const PENTATONIC_RATIOS = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52];
+const PENTATONIC_RATIOS = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52, 2.997, 3.364, 4, 4.49];
 
 let sheetTimer = 0;
 let sheetOpenedAt = -Infinity;
@@ -458,10 +458,33 @@ export const sfx = {
     }
   },
 
-  curioFlare(index: number) {
+  curioFlare(index: number, isXMult = false) {
     const ratio = PENTATONIC_RATIOS[Math.min(index + 1, PENTATONIC_RATIOS.length - 1)];
-    if (!playSample('chime', { gain: 0.3, rate: 0.92 * ratio, maxDuration: 0.4 })) {
+    if (!playSample('chime', { gain: isXMult ? 0.36 : 0.3, rate: Math.min(2.4, 0.92 * ratio), maxDuration: 0.42 })) {
       synthTone(520 * ratio, 0.2, 'sine', 0.12, 660 * ratio);
+    }
+    if (isXMult) {
+      // A multiplier leaps: add a warm fifth and low body beneath the chime.
+      synthTone(145, 0.16, 'triangle', 0.16, 86);
+      synthTone(330 * Math.min(2.2, ratio), 0.22, 'triangle', 0.08, 495 * Math.min(2.2, ratio));
+    }
+  },
+
+  elementalBoost(mult: number) {
+    if (mult > 1) {
+      if (!playSample('buff', { gain: 0.28, rate: 1.05 + Math.min(0.4, (mult - 1) * 0.25), maxDuration: 0.35 })) {
+        synthTone(440, 0.18, 'sine', 0.1, 660);
+      }
+    } else if (mult < 1) {
+      synthTone(190, 0.16, 'triangle', 0.13, 125);
+    }
+  },
+
+  scoreTotal(reach: number) {
+    const pitch = 220 + reach * 110;
+    synthTone(pitch, 0.14, 'triangle', 0.09 + reach * 0.07, pitch * 1.25);
+    if (reach >= 0.45) {
+      synthTone(110, 0.18, 'sine', 0.12 * reach, 72);
     }
   },
 

@@ -120,6 +120,9 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   const favorite = [...played].sort((a, b) => b[1] - a[1])[0];
   const stats: [string, string][] = [
     ...(run.runStats.bestDamage ? [['Best hit', run.runStats.bestDamage.toLocaleString()] as [string, string]] : []),
+    ...(run.runStats.totalDamage ? [['Total damage', run.runStats.totalDamage.toLocaleString()] as [string, string]] : []),
+    ...(run.runStats.playsMade ? [['Hands played', run.runStats.playsMade.toLocaleString()] as [string, string]] : []),
+    ...(run.runStats.goldEarned ? [['Gold earned', `$${run.runStats.goldEarned.toLocaleString()}`] as [string, string]] : []),
     // A loss with discards in hand is worth seeing: they were the way out.
     ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]] : []),
     ...(favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),

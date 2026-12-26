@@ -9,6 +9,8 @@ type Example = [rank: CardRank, element: ElementType, idle?: boolean];
 
 /** One hand of each kind. Cards that would not score are marked idle. */
 const EXAMPLES: Record<HandKind, Example[]> = {
+  flush_five: [[14, 'fire'], [14, 'fire'], [14, 'fire'], [14, 'fire'], [14, 'fire']],
+  flush_house: [[12, 'arcane'], [12, 'arcane'], [12, 'arcane'], [8, 'arcane'], [8, 'arcane']],
   five_of_a_kind: [[14, 'fire'], [14, 'frost'], [14, 'nature'], [14, 'arcane'], [14, 'fire']],
   straight_flush: [[9, 'frost'], [8, 'frost'], [7, 'frost'], [6, 'frost'], [5, 'frost']],
   four_of_a_kind: [[13, 'fire'], [13, 'frost'], [13, 'nature'], [13, 'arcane'], [4, 'fire', true]],

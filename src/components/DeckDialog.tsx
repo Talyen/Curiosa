@@ -1,8 +1,9 @@
 import { type CSSProperties, useMemo, useRef } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
+import { getRankShort } from '../game/pokerEngine';
 import { sortHand } from '../game/run';
 import { cardChanges } from '../game/treatments';
-import type { CardSpec, DeckId, ElementType } from '../game/types';
+import type { CardRank, CardSpec, DeckId, ElementType } from '../game/types';
 import { DialogHeader } from './DialogParts';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
@@ -32,13 +33,15 @@ interface Row {
   cards: (DeckCard & { spent: boolean })[];
 }
 
+const RANKS_DESC: CardRank[] = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+
 /** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
 export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKiln = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
 
-  const rows = useMemo(() => {
-    if (!open) return [];
+  const { rows, rankCounts, faceCount, treatedCount, pinnedCount } = useMemo(() => {
+    if (!open) return { rows: [] as Row[], rankCounts: new Map<CardRank, number>(), faceCount: 0, treatedCount: 0, pinnedCount: 0 };
     const waiting = new Set(drawPile?.map((c) => c.uid));
     const inPlay = new Map(drawn?.map((c) => [c.uid, c]));
     const cards = drawPile
@@ -47,6 +50,19 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
           ...deck.filter((c) => !waiting.has(c.uid)).map((c) => ({ ...(inPlay.get(c.uid) ?? c), spent: true })),
         ]
       : deck.map((c) => ({ ...c, spent: false }));
+    const active = cards.filter((c) => !c.spent);
+    const counts = new Map<CardRank, number>();
+    let faces = 0;
+    let treated = 0;
+    let pinned = 0;
+    for (const c of active) {
+      if (c.treatment !== 'fossil') {
+        counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
+        if (c.rank >= 11 && c.rank <= 13) faces += 1;
+      }
+      if (c.treatment) treated += 1;
+      if (c.pin) pinned += 1;
+    }
     // Chimeras are every element and Fossils are none, so they share a row of their own.
     const mixed = (c: CardSpec) => c.treatment === 'chimera' || c.treatment === 'fossil';
     const all: Row[] = [
@@ -55,7 +71,13 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
       })),
       { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(cards.filter(mixed), 'rank') },
     ];
-    return all.filter((row) => row.cards.length > 0);
+    return {
+      rows: all.filter((row) => row.cards.length > 0),
+      rankCounts: counts,
+      faceCount: faces,
+      treatedCount: treated,
+      pinnedCount: pinned,
+    };
   }, [open, deck, drawPile, drawn]);
 
   return (
@@ -69,6 +91,24 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
         </DialogHeader>
 
         <div className="guide-body">
+          <div className="deck-summary" aria-label="Remaining card counts">
+            <div className="deck-ranks" role="list" aria-label="Counts by rank">
+              {RANKS_DESC.map((rank) => {
+                const n = rankCounts.get(rank) ?? 0;
+                return (
+                  <span key={rank} role="listitem" className={`deck-rank-cell ${n === 0 ? 'is-empty' : ''}`}>
+                    <span className="deck-rank-label">{getRankShort(rank)}</span>
+                    <span className="deck-rank-num">{n}</span>
+                  </span>
+                );
+              })}
+            </div>
+            <div className="deck-composition">
+              <span><strong>{faceCount}</strong> Face</span>
+              {treatedCount > 0 && <span><strong>{treatedCount}</strong> Treated</span>}
+              {pinnedCount > 0 && <span><strong>{pinnedCount}</strong> Pinned</span>}
+            </div>
+          </div>
           {rows.map((row) => {
             const left = row.cards.filter((c) => !c.spent).length;
             return (

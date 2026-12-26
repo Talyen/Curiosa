@@ -87,12 +87,19 @@ export function CharterArt({ id }: { id: CharterId }) {
   );
 }
 
-/** A nailed box, roped both ways, with wax where the ropes cross. Nothing on it says what is inside. */
-export function CrateArt() {
+const SEAL_COLORS = {
+  curio: ['#e2605a', '#a52a33', '#5f121d', '#6d1722', '#f0a08e'],
+  apothecary: ['#4ade80', '#16804a', '#0c3f26', '#104e30', '#a7f3d0'],
+  tome: ['#818cf8', '#4338ca', '#241e6b', '#2e2680', '#c7d2fe'],
+} as const;
+
+/** A nailed box, roped both ways, with wax where the ropes cross. Seal color names what kind of goods lie inside. */
+export function CrateArt({ kind = 'curio' }: { kind?: 'curio' | 'apothecary' | 'tome' }) {
   const wood = useId();
   const frame = useId();
   const seal = useId();
   const shade = useId();
+  const [s0, s1, s2, ring, star] = SEAL_COLORS[kind];
   return (
     <svg className="crate-art" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
@@ -103,7 +110,7 @@ export function CrateArt() {
           <stop offset="0" stopColor="#d9a566" /><stop offset="0.5" stopColor="#a46c3b" /><stop offset="1" stopColor="#643a20" />
         </linearGradient>
         <radialGradient id={seal} cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#e2605a" /><stop offset="0.5" stopColor="#a52a33" /><stop offset="1" stopColor="#5f121d" />
+          <stop offset="0" stopColor={s0} /><stop offset="0.5" stopColor={s1} /><stop offset="1" stopColor={s2} />
         </radialGradient>
         <radialGradient id={shade} cx="0.35" cy="0.25" r="0.95">
           <stop offset="0.35" stopColor="#1d0d08" stopOpacity="0" /><stop offset="1" stopColor="#1d0d08" stopOpacity="0.6" />
@@ -130,8 +137,8 @@ export function CrateArt() {
       </g>
       <rect width="100" height="100" fill={`url(#${shade})`} />
       <path d="M50 33c7-2 10 2 13 5s6 7 4 13-3 9-8 12-10 4-16 1-10-6-10-13 1-12 6-15 6-2 11-3z" fill={`url(#${seal})`} />
-      <circle cx="50" cy="50" r="11.500" fill="none" stroke="#6d1722" strokeWidth="1.300" />
-      <path d="M50 40l2.600 7.400 7.400 2.600-7.400 2.600-2.600 7.400-2.600-7.400-7.400-2.600 7.400-2.600z" fill="#f0a08e" opacity="0.85" />
+      <circle cx="50" cy="50" r="11.500" fill="none" stroke={ring} strokeWidth="1.300" />
+      <path d="M50 40l2.600 7.400 7.400 2.600-7.400 2.600-2.600 7.400-2.600-7.400-7.400-2.600 7.400-2.600z" fill={star} opacity="0.85" />
     </svg>
   );
 }

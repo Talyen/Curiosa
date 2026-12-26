@@ -213,7 +213,8 @@ export function useCombatPresentation({
         showScore(shown);
         if (step.gold) setEarned((sum) => sum + step.gold);
       });
-      delay += 310;
+      // Long retrigger chains accelerate slightly so runaway engines feel snappy and electric.
+      delay += Math.max(185, 310 - Math.max(0, idx - 3) * 24);
     }
 
     let flareIndex = 0;
@@ -224,27 +225,32 @@ export function useCombatPresentation({
       if (!relic) continue;
       const shown = { power, mult };
       const idx = flareIndex++;
+      const comboStep = stepIndex + idx;
+      const isXMult = Boolean(trigger.xMult);
       after(delay, () => {
-        sfx.curioFlare(idx);
+        sfx.curioFlare(comboStep, isXMult);
         changeCasting(() => ({ active: null }));
         setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
       });
-      // A multiplier is the leap in the count, so it gets longer to read.
-      delay += trigger.xMult ? 540 : 370;
+      // A multiplier is the leap in the count, so it gets longer to read; additive chains tighten.
+      delay += isXMult ? 510 : Math.max(265, 370 - Math.max(0, idx - 2) * 26);
     }
 
     if (score.elementalMult !== 1) {
       after(delay, () => {
+        sfx.elementalBoost(score.elementalMult);
         setRelicFlare(null);
         changeCasting(() => ({ phase: 'elemental', active: null }));
       });
-      delay += 460;
+      delay += 440;
     }
 
     delay += linger;
+    const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, score.finalDamage)) - 1.5) / 2.5));
     // What the count comes to is said once it has closed, and not before.
     after(delay, () => {
+      sfx.scoreTotal(reach);
       setRelicFlare(null);
       changeCasting(() => ({ phase: 'total', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);

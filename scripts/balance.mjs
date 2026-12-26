@@ -253,12 +253,25 @@ function meetOpponent(run) {
 
 /** Opens a crate it has room for, and takes what it would have bought. */
 function openBox(run, unlocked) {
-  if (!run.crate || slotsUsed(run.relics) >= rulesOf(run).maxCurios) return run;
+  if (!run.crate) return run;
+  const kind = run.crate.kind ?? 'curio';
+  if (kind === 'curio' && slotsUsed(run.relics) >= rulesOf(run).maxCurios) return run;
+  if (kind === 'apothecary' && run.satchel.length >= rulesOf(run).satchelSize) return run;
   const open = openCrate(run, unlocked).run;
-  if (!open.crate?.items) return run;
-  const best = [...open.crate.items].sort((a, b) => Number(Boolean(b.finish)) - Number(Boolean(a.finish)) || RARITY[b.rarity] - RARITY[a.rarity])[0];
-  const taken = buyCurio(open, best.id).run;
-  return taken === open ? leaveCrate(open).run : taken;
+  if (open.crate?.items) {
+    const best = [...open.crate.items].sort((a, b) => Number(Boolean(b.finish)) - Number(Boolean(a.finish)) || RARITY[b.rarity] - RARITY[a.rarity])[0];
+    const taken = buyCurio(open, best.id).run;
+    return taken === open ? leaveCrate(open).run : taken;
+  }
+  if (open.crate?.reagents?.length) {
+    const taken = buyReagent(open, 'crate-reagent-0').run;
+    return taken === open ? leaveCrate(open).run : taken;
+  }
+  if (open.crate?.tomes?.length) {
+    const taken = studyTome(open, 'crate-tome-0').run;
+    return taken === open ? leaveCrate(open).run : taken;
+  }
+  return run;
 }
 
 const missFight = (run, unlocked) => (SKIPS && run.skipReward ? openBox(skipFight(run, unlocked).run, unlocked) : run);

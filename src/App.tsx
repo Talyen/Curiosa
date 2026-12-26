@@ -27,6 +27,7 @@ import { DECK_BY_ID } from './game/decks';
 import {
   applyEvent,
   chosenGoal,
+  completeProfile,
   hasFinishedRun,
   hasRunChoices,
   parseProfile,
@@ -125,8 +126,11 @@ export function App() {
   const goldRef = useRef<HTMLSpanElement>(null);
 
   // Progress between runs, and the run on screen.
-  const [profile, setProfile] = useState(loadProfile);
+  const [savedProfile, setProfile] = useState(loadProfile);
+  const sandboxProfile = useMemo(() => (preferences.unlockAll ? completeProfile() : null), [preferences.unlockAll]);
+  const profile = sandboxProfile ?? savedProfile;
   const profileRef = useRef(profile);
+  profileRef.current = profile;
   const [run, setRun] = useState<RunState | null>(() => loadRun());
   /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
   const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
@@ -143,8 +147,10 @@ export function App() {
   const [applying, setApplying] = useState<number | null>(null);
   const [introKey, setIntroKey] = useState(0);
   const [bounty, setBounty] = useState<Bounty | null>(null);
+  const [holdingRestart, setHoldingRestart] = useState(false);
 
-  const speedScale = preferences.speed === 'fastest' ? 0.33 : preferences.speed === 'fast' ? 0.5 : 1.0;
+  const speedScale =
+    preferences.speed === 'turbo' ? 0.22 : preferences.speed === 'fastest' ? 0.33 : preferences.speed === 'fast' ? 0.5 : 1.0;
 
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
@@ -195,6 +201,11 @@ export function App() {
 
   /** Records a move's progress and saves the run it led to. Refreshing can't take it back. */
   const commit = ({ run: next, events }: Move): RunState => {
+    if (preferences.unlockAll) {
+      pendingRunRef.current = next;
+      saveRun(next);
+      return next;
+    }
     const unlocks = events.flatMap((event) => {
       const result = applyEvent(profileRef.current, event);
       profileRef.current = result.profile;
@@ -267,6 +278,7 @@ export function App() {
   }, []);
 
   const keepProfile = (next: Profile) => {
+    if (preferences.unlockAll) return;
     profileRef.current = next;
     setProfile(next);
     saveProfile(next);
@@ -333,7 +345,7 @@ export function App() {
     pendingRunRef.current = null;
     setRun(null);
     setNewUnlocks([]);
-    updatePreferences({ movedCurio: false });
+    updatePreferences({ movedCurio: false, movedCard: false, unlockAll: false });
     setLastChoice({ deck: 'vellum', omen: 0 });
     setBounty(null);
     setMet(null);
@@ -440,6 +452,53 @@ export function App() {
   const enemyHp = combat.shownHp ?? run?.enemyHp ?? 0;
   const standing = (relic: Relic) => (run ? curioStanding(run, relic) : null);
 
+  // Hold R for 700ms during an active run to quick-restart the same setup/deck.
+  const quickRestartRef = useRef<() => void>(() => {});
+  quickRestartRef.current = () => {
+    if (!run || !inRun || leavingRef.current) return;
+    if (run.dailyDate) handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits, run.challenge);
+    else handleBegin(run.deck, run.omen, undefined, undefined, run.traits, run.challenge);
+  };
+  useEffect(() => {
+    if (!inRun) {
+      setHoldingRestart(false);
+      return;
+    }
+    let timer = 0;
+    const cancel = () => {
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+      setHoldingRestart(false);
+    };
+    const onDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || topDialog()) return;
+      if (event.key !== 'r' && event.key !== 'R') return;
+      const target = event.target as HTMLElement | null;
+      if (target && target.matches('input, textarea, select')) return;
+      if (timer) return;
+      setHoldingRestart(true);
+      timer = window.setTimeout(() => {
+        timer = 0;
+        setHoldingRestart(false);
+        quickRestartRef.current();
+      }, 700);
+    };
+    const onUp = (event: KeyboardEvent) => {
+      if (event.key === 'r' || event.key === 'R') cancel();
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', cancel);
+    return () => {
+      cancel();
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', cancel);
+    };
+  }, [inRun]);
+
   // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -497,6 +556,7 @@ export function App() {
     const move = moveCard(base, id, to);
     if (move.run === base) return;
     setCustomHandOrder(true);
+    updatePreferences({ movedCard: true });
     showRun(commit(move));
   };
 
@@ -620,9 +680,19 @@ export function App() {
             : run.discardsLeft === fight.discards
               ? 'Discard to trade cards for new ones'
               : null;
+  const cardOrderMatters = Boolean(
+    run &&
+    !preferences.movedCard &&
+    (run.relics.some((r) => r.id === 'metronome' || r.id === 'carving-knife') ||
+      (hand.some((c) => c.treatment === 'runed') && hand.some((c) => c.treatment === 'crystal')))
+  );
   const hint =
     firstRunHint ??
-    (run && !preferences.movedCurio && orderMatters(run.relics) ? 'Drag Curios to reorder' : null);
+    (run && !preferences.movedCurio && orderMatters(run.relics)
+      ? 'Drag Curios to reorder'
+      : cardOrderMatters
+        ? 'Drag a chosen card to reorder how cards score'
+        : null);
 
   // A trait is a rule for this fight, so it is said once in full as the opponent arrives. After the first
   // move only its name stays, which opens the rule again. Three or more would fill the table.
@@ -717,6 +787,12 @@ export function App() {
           </Tooltip>
         )}
 
+        {holdingRestart && (
+          <div className="hold-restart-pill" role="status" aria-live="polite">
+            <span className="hold-restart-bar" aria-hidden="true" />
+            <span>Holding R to restart</span>
+          </div>
+        )}
         {inRun && run && (
           <>
             <div className="table-utility-cluster" role="toolbar" aria-label="Table tools">
@@ -754,6 +830,7 @@ export function App() {
               element={lodestoneElement}
               count={deckCount}
               of={phase === 'shop' ? null : deckSize}
+              cards={phase === 'shop' ? run.template : run.drawPile}
               onOpen={() => {
                 sfx.uiClick();
                 openDeck();

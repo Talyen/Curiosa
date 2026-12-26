@@ -193,6 +193,32 @@
   color: var(--ivory);
 }
 
+/* Hold R quick-restart indicator */
+.hold-restart-pill {
+  position: absolute;
+  top: 1.15rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 45;
+  overflow: hidden;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--hud-bg);
+  border: 1px solid rgb(var(--parchment-rgb) / 0.25);
+  color: var(--ivory);
+  font: var(--weight-medium) var(--text-sm)/1.2 var(--font-body);
+  pointer-events: none;
+}
+.hold-restart-bar {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--gold-rgb) / 0.28);
+  transform-origin: left;
+  animation: holdRestartFill 700ms linear forwards;
+}
+.hold-restart-pill > span:last-child { position: relative }
+@keyframes holdRestartFill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+
 @media (max-width: 650px) {
   .run-progress-pill {
     top: 6px;

@@ -45,7 +45,7 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics'
   rival?: Omit<Enemy, 'art'> | null;
   relics: PricedId[];
   shopRelics: (PricedId | null)[];
-  crate?: { cost: number; items: PricedId[] | null } | null;
+  crate?: { kind?: 'curio' | 'apothecary' | 'tome'; cost: number; items: PricedId[] | null; reagents?: string[] | null; tomes?: string[] | null } | null;
   /** Before there were events, a boss left its bargain in the shop. */
   shopPreparation?: EventId | null;
 }
@@ -107,7 +107,15 @@ export function loadRun(): RunState | null {
       rival: run.rival && rivalArt ? { ...run.rival, art: rivalArt } : null,
       relics: run.relics.map(priced).filter(isRelic),
       event: event && event in EVENTS ? event : null,
-      crate: run.crate ? { cost: run.crate.cost, items: run.crate.items?.map(priced).filter(isRelic) ?? null } : null,
+      crate: run.crate
+        ? {
+            ...(run.crate.kind ? { kind: run.crate.kind } : {}),
+            cost: run.crate.cost,
+            items: run.crate.items?.map(priced).filter(isRelic) ?? null,
+            ...(run.crate.reagents ? { reagents: run.crate.reagents.filter((id) => id in REAGENTS) as (keyof typeof REAGENTS)[] } : {}),
+            ...(run.crate.tomes ? { tomes: run.crate.tomes as RunState['encounters'] extends never ? never : NonNullable<NonNullable<RunState['crate']>['tomes']> } : {}),
+          }
+        : null,
       shopRelics: run.shopRelics.map(priced),
     };
   } catch {
@@ -125,7 +133,15 @@ export function saveRun(run: RunState) {
     encounters: run.encounters.map(withoutArt),
     rival: run.rival ? withoutArt(run.rival) : null,
     relics: run.relics.map(named),
-    crate: run.crate ? { cost: run.crate.cost, items: run.crate.items?.map(named) ?? null } : null,
+    crate: run.crate
+      ? {
+          ...(run.crate.kind ? { kind: run.crate.kind } : {}),
+          cost: run.crate.cost,
+          items: run.crate.items?.map(named) ?? null,
+          ...(run.crate.reagents ? { reagents: run.crate.reagents } : {}),
+          ...(run.crate.tomes ? { tomes: run.crate.tomes } : {}),
+        }
+      : null,
     shopRelics: run.shopRelics.map((r) => r && named(r)),
   };
   try {

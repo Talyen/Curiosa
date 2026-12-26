@@ -47,7 +47,9 @@ export type HandKind =
   | 'full_house'
   | 'four_of_a_kind'
   | 'straight_flush'
-  | 'five_of_a_kind';
+  | 'five_of_a_kind'
+  | 'flush_house'
+  | 'flush_five';
 
 export type EnemyTier = 'normal' | 'elite' | 'boss';
 
@@ -102,7 +104,12 @@ export type ChallengeId =
   | 'gilded-cage'
   | 'shifting-table'
   | 'minimalist'
-  | 'all-in';
+  | 'all-in'
+  | 'alchemists-gambit'
+  | 'steady-hand'
+  | 'royal-court'
+  | 'hall-of-mirrors'
+  | 'high-roller';
 
 /** What an opponent says it will do after the next play. */
 export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush';

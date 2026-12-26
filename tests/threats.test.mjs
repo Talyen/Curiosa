@@ -29,7 +29,7 @@ test('stages divide health, and always leave a play for the last', () => {
         const fight = startFight(run, at);
         assert.ok((enemyOf(fight).stages ?? 1) < fightRulesOf(fight).plays);
         assert.ok(!(enemyOf(fight).traits.includes('armored') && enemyOf(fight).stages > 1), 'Armored is limit enough');
-        assert.equal(Boolean(fight.threat), enemyOf(fight).tier !== 'normal' || enemyOf(fight).act > 0);
+        assert.equal(Boolean(fight.threat), enemyOf(fight).tier !== 'normal' || enemyOf(fight).act >= 2);
         assert.ok(enemyOf(fight).isBoss || !THREATS[fight.threat]?.boss, 'only a boss mends or hushes');
       });
     }
@@ -69,10 +69,11 @@ test('each threat is carried out after a hand that breaks nothing', () => {
   assert.equal(scoreCards(hushed, [hushed.hand[0]]).relicTriggers.length, 0);
 });
 
-test('a normal opponent threatens from act II, and only once', () => {
-  const run = startFight(begin(), 3);
+test('a normal opponent threatens from act III, and only once', () => {
+  assert.equal(startFight(begin(), 3).threat, null, 'act II normals stay clean');
+  const run = startFight(begin(), 6);
   assert.ok(run.threat);
-  assert.equal(startFight(begin({ traits: false }), 3).threat, null, 'a first run is left alone');
+  assert.equal(startFight(begin({ traits: false }), 6).threat, null, 'a first run is left alone');
   const next = playCards({ ...run, enemyHp: 1e6, encounters: run.encounters.map((e) => ({ ...e, traits: [], maxHp: 1e6 })) }, one(run));
   assert.equal(next.run.phase, 'playing');
   assert.equal(next.run.threat, null);

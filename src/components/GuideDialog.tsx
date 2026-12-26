@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { GUIDE_HAND_ORDER, handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
+import { GUIDE_HAND_ORDER, handAtLevel, POKER_HAND_DEFS, SECRET_HAND_ORDER } from '../game/pokerEngine';
 import { HandKind } from '../game/types';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
@@ -27,6 +27,8 @@ interface GuideDialogProps {
 }
 
 const HAND_HINTS: Record<HandKind, string> = {
+  flush_five: 'Five of the same rank and element',
+  flush_house: 'Three of a rank and a pair, same element',
   five_of_a_kind: 'Five cards of the same rank',
   straight_flush: 'Five in sequence, same element',
   four_of_a_kind: 'Four cards of the same rank',
@@ -77,7 +79,10 @@ export function GuideDialog({
                   <span>Example</span>
                   <span className="guide-head-score">Base Power × Mult</span>
                 </div>
-                {GUIDE_HAND_ORDER.map((key) => {
+                {[
+                  ...SECRET_HAND_ORDER.filter((k) => (handsPlayed[k] ?? 0) > 0 || (pokerLevels[k] ?? 1) > 1),
+                  ...GUIDE_HAND_ORDER,
+                ].map((key) => {
                   const def = POKER_HAND_DEFS[key];
                   const lvl = pokerLevels[key] ?? 1;
                   const { power: pwr, mult } = handAtLevel(key, lvl, multScale);

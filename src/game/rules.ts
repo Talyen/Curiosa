@@ -99,10 +99,22 @@ export function runRules(
   extraCurioSlots = 0
 ): RunRules {
   return {
-    startingGold: challenge === 'gilded-cage' ? 20 : deck === 'reliquary' ? 0 : 4,
-    maxCurios: (challenge === 'glass-menagerie' ? 3 : MAX_RELICS - (deck === 'reliquary' ? 1 : 0)) + extraCurioSlots,
-    curioOffers: (deck === 'reliquary' ? 2 : 3) + (charters.includes('extra-curio-offer') ? 1 : 0),
-    priceBump: (deck === 'marginalia' || deck === 'porcelain' ? 1 : 0) + (omen >= 3 ? 1 : 0),
+    startingGold:
+      challenge === 'gilded-cage' ? 20
+      : challenge === 'high-roller' ? 15
+      : challenge === 'alchemists-gambit' ? 8
+      : deck === 'reliquary' ? 0 : 4,
+    maxCurios:
+      (challenge === 'glass-menagerie' || challenge === 'alchemists-gambit'
+        ? 3
+        : MAX_RELICS - (deck === 'reliquary' ? 1 : 0)) + extraCurioSlots,
+    curioOffers:
+      (deck === 'reliquary' || challenge === 'high-roller' ? 2 : 3) +
+      (charters.includes('extra-curio-offer') ? 1 : 0),
+    priceBump:
+      (deck === 'marginalia' || deck === 'porcelain' ? 1 : 0) +
+      (challenge === 'hall-of-mirrors' ? 2 : 0) +
+      (omen >= 3 ? 1 : 0),
     tomeCost: Math.max(1, 4 - (deck === 'marginalia' ? 2 : 0) + (deck === 'porcelain' ? 1 : 0) - (charters.includes('deep-tomes') ? 1 : 0)),
     tomeOffers: (deck === 'marginalia' ? 3 : 2) + (charters.includes('deep-tomes') ? 1 : 0),
     rerollCost: 2,
@@ -110,7 +122,9 @@ export function runRules(
     reagentDiscount: deck === 'porcelain' ? 1 : 0,
     guaranteedSpecimen: deck === 'porcelain',
     pinnedSpecimens: charters.includes('pinned-specimens'),
-    interestCap: charters.includes('high-interest') ? 6 : 4,
+    interestCap:
+      challenge === 'high-roller' ? 8
+      : charters.includes('high-interest') ? 6 : 4,
     firstRerollFree: charters.includes('free-reroll'),
     multScale: deck === 'iron' ? 1.5 : 1,
   };

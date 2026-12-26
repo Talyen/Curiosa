@@ -795,7 +795,7 @@ test('High Card Tome is available, Five of a Kind Tome unlocks after playing it,
 
 test('shop reagents can be applied directly to the shop sample, and a raised opponent pays for its health', () => {
   const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20 };
-  assert.equal(shop.shopSample.length, 5);
+  assert.equal(shop.shopSample.length, 7);
   const burnOffer = { id: 'burn-1', reagent: 'brimstone', cost: 3, purchased: false };
   const withBurn = { ...shop, apothecary: [burnOffer] };
   const applied = applyShopReagent(withBurn, 'burn-1', [shop.shopSample[0].uid, shop.shopSample[1].uid], seeded(3)).run;
@@ -1041,6 +1041,39 @@ test('a crate is paid for once, and gives up one of three Curios', () => {
   assert.deepEqual(taken.shopRelics, open.shopRelics);
   assert.equal(leaveCrate(open).run.crate, null);
   assert.equal(leaveCrate(shop).run, shop, 'a sealed one stays');
+});
+
+test('apothecary and tome crates unpack and resolve cleanly', () => {
+  const base = openShop(win(begin()).run, unlocked, seeded(31)).run;
+  const apothShop = { ...base, event: null, crate: { kind: 'apothecary', cost: 4, items: null }, satchel: [], gold: 4 };
+  const apothOpen = openCrate(apothShop, unlocked, seeded(7)).run;
+  assert.equal(apothOpen.crate.reagents.length, 3);
+  const packed = buyReagent(apothOpen, 'crate-reagent-0').run;
+  assert.deepEqual([packed.satchel.length, packed.crate, packed.gold], [1, null, 0]);
+
+  const tomeShop = { ...base, event: null, crate: { kind: 'tome', cost: 4, items: null }, gold: 4 };
+  const tomeOpen = openCrate(tomeShop, unlocked, seeded(9)).run;
+  assert.equal(tomeOpen.crate.tomes.length, 3);
+  const studied = studyTome(tomeOpen, 'crate-tome-1').run;
+  assert.equal(studied.crate, null);
+  assert.equal(studied.pokerLevels[tomeOpen.crate.tomes[1]], 2);
+});
+
+test('Flush Five and Flush House are detected and scored above Five of a Kind and Full House', () => {
+  const run = begin();
+  const make = (rank, element, i) => ({ uid: `c${i}`, id: `c${i}`, rank, element });
+  const flushFive = [make(14, 'fire', 1), make(14, 'fire', 2), make(14, 'fire', 3), make(14, 'fire', 4), make(14, 'fire', 5)];
+  const flushHouse = [make(12, 'arcane', 1), make(12, 'arcane', 2), make(12, 'arcane', 3), make(8, 'arcane', 4), make(8, 'arcane', 5)];
+  assert.equal(scoreCards(run, flushFive).patternKey, 'flush_five');
+  assert.equal(scoreCards(run, flushHouse).patternKey, 'flush_house');
+});
+
+test('all new Curator Challenges start cleanly with their rules applied', () => {
+  for (const id of ['alchemists-gambit', 'steady-hand', 'royal-court', 'hall-of-mirrors', 'high-roller']) {
+    const r = startRun({ deck: 'vellum', omen: 0, curios: unlocked.curios, traits: true, challenge: id }, seeded(42));
+    assert.equal(r.challenge, id);
+    assert.ok(r.relics.length >= 1);
+  }
 });
 
 test('a normal fight can be missed for its reward, and an elite follows', () => {

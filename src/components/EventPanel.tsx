@@ -35,7 +35,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
         <p className="event-scene" role="status">{outcome ?? event.scene}</p>
         {event.cards && (
           <div className="event-cards" role="group" aria-label="The cards laid out">
-            {(before.shopSample ?? []).map((card, i) => {
+            {(before.shopSample ?? []).slice(0, 5).map((card, i) => {
               const now = run.template.find((c) => c.uid === card.uid);
               return (
                 <span key={card.uid} className={`event-card ${now ? '' : 'is-gone'}`} style={{ '--i': i } as CSSProperties}

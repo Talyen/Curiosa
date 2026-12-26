@@ -21,6 +21,11 @@ const EMBLEMS: Record<ChallengeId, string> = {
   'shifting-table': 'weathervane',
   minimalist: 'carving-knife',
   'all-in': 'wager-coin',
+  'alchemists-gambit': 'alchemists-mortar',
+  'steady-hand': 'clockwork-key',
+  'royal-court': 'court-mirror',
+  'hall-of-mirrors': 'mirror-frame',
+  'high-roller': 'minting-die',
 };
 const emblemOf = (id: ChallengeId) => RELIC_POOL.find((r) => r.id === EMBLEMS[id])!;
 
