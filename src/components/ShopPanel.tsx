@@ -470,7 +470,7 @@ export function ShopPanel({
     : trade && !given ? 'Choose One to Trade'
     : gold < due ? `Need $${due - gold} more`
     : trade ? (due > 0 ? `Trade and Pay $${due}` : due < 0 ? `Trade and Get $${-due}` : 'Trade')
-    : unpacked && relic ? 'Take' : `${tome ? 'Study' : charterDef ? 'Claim' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
+    : unpacked && relic ? 'Take' : `${tome ? 'Study' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });

@@ -241,7 +241,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'hourglass',
     accent: '#f97316',
-    description: '{r:×3.5 Mult} on your final Play of an encounter.',
+    description: '{r:×3.5 Mult} on your final Play of a fight.',
     evaluate: (ctx) => {
       if (ctx.turnsLeft !== 1) return { triggered: false };
       return { triggered: true, xMult: 3.5, badge: '×3.5' };
@@ -336,7 +336,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
-    description: '{r:+6 Mult} on your first Play of an encounter.',
+    description: '{r:+6 Mult} on your first Play of a fight.',
     evaluate: (ctx) => {
       if (ctx.turnsLeft !== ctx.playsTotal) return { triggered: false };
       return { triggered: true, addMult: 6, badge: '+6' };
@@ -501,7 +501,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
-    description: 'Adds {r:×0.5 Mult} for each level Tomes have added to the hand you play.',
+    description: '{r:×1 Mult}, and {r:×0.5} more for each level gained by the hand you play.',
     evaluate: (ctx) => {
       const raised = ctx.patternLevel - 1;
       return raised > 0 ? grown(1, 0.5, raised) : { triggered: false };
@@ -636,7 +636,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
-    description: 'Adds {r:×0.35 Mult} for each Crystal cracked or shattered this run.',
+    description: '{r:×1 Mult}, and {r:×0.35} more for each Crystal cracked or shattered this run.',
     evaluate: (ctx) => {
       const hits = ctx.crystalsTriggered ?? 0;
       if (hits <= 0) return { triggered: false };
@@ -651,7 +651,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#4ade80',
-    description: 'Adds {r:×0.3 Mult} for each Reagent used this run.',
+    description: '{r:×1 Mult}, and {r:×0.3} more for each Reagent used this run.',
     evaluate: (ctx) => {
       const used = ctx.reagentsUsed ?? 0;
       if (used <= 0) return { triggered: false };
@@ -666,7 +666,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
-    description: 'Adds {r:×0.4 Mult} for each Raised Stakes fight won this run.',
+    description: '{r:×1 Mult}, and {r:×0.4} more for each Raised Stakes fight won this run.',
     evaluate: (ctx) => {
       const won = ctx.wagersWon ?? 0;
       if (won <= 0) return { triggered: false };
@@ -744,7 +744,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#a855f7',
-    description: 'Strips treatments from scoring cards (not Fossils). Adds {r:×0.35 Mult} per treatment absorbed.',
+    description: 'Strips treatments from scoring cards (not Fossils). {r:×1 Mult}, and {r:×0.35} more for each one stripped.',
     evaluate: (ctx) => {
       const absorbed = ctx.treatmentsAbsorbed ?? 0;
       if (absorbed <= 0) return { triggered: false };
