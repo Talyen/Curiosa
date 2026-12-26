@@ -1172,6 +1172,11 @@ export function App() {
           encounters={run.encounters}
           encounterIndex={run.encounterIndex}
           phase={run.phase}
+          charters={run.charters ?? []}
+          extraCurioSlots={run.extraCurioSlots ?? 0}
+          handSizeMod={run.handSizeMod ?? 0}
+          discardPenalty={run.discardPenalty ?? 0}
+          pokerLevels={run.pokerLevels}
           seed={run.seed}
           dailyDate={run.dailyDate}
           goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}

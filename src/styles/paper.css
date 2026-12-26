@@ -152,6 +152,12 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 /* Role: label */
 .run-act-label { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
 .fact .deck-back.is-small { width: 3.75rem }
+.run-charter-art { width: 3.75rem; aspect-ratio: 132 / 100; border-radius: var(--radius-sm); overflow: hidden }
+/* Role: name */
+.run-hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.3rem 1.6rem; margin: 0; padding: 0.7rem 0 0; border-top: 1px solid var(--border-hud); list-style: none; font: var(--weight-semibold) var(--text-base)/1.3 var(--font-display) }
+.run-hands li { display: flex; justify-content: space-between; gap: 0.6rem }
+/* Role: label */
+.run-hand-level { font: italic var(--weight-medium) var(--text-sm)/1.5 var(--font-display); color: var(--text-muted) }
 .run-seed { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-hud); padding-top: 0.6rem }
 .run-seed .option-seed-btn { margin-right: -0.75rem }
 

@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
-import type { DeckId, Enemy } from '../game/types';
+import type { CharterId, DeckId, Enemy, HandKind } from '../game/types';
 import { RELIC_POOL } from '../game/data';
+import { CHARTERS } from '../game/charters';
+import { EVENTS } from '../game/events';
+import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type Unlock, unlockNote } from '../game/progress';
 import { DialogHeader, Fact } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
+import { CharterArt } from './ShopArt';
 import { useModalDialog } from './useModalDialog';
 
 interface RunInfoDialogProps {
@@ -20,6 +24,12 @@ interface RunInfoDialogProps {
   encounters: Enemy[];
   encounterIndex: number;
   phase: 'playing' | 'shop' | 'victory' | 'defeat';
+  charters: CharterId[];
+  /** What bargains struck along the way still cost, and what they gave. */
+  extraCurioSlots: number;
+  handSizeMod: number;
+  discardPenalty: number;
+  pokerLevels: Partial<Record<HandKind, number>>;
   seed?: string;
   dailyDate?: string;
   /** The Curio the player is trying for, or the one this run has already earned. */
@@ -34,6 +44,11 @@ export function RunInfoDialog({
   encounters,
   encounterIndex,
   phase,
+  charters,
+  extraCurioSlots,
+  handSizeMod,
+  discardPenalty,
+  pokerLevels,
   seed,
   dailyDate,
   goal,
@@ -62,6 +77,13 @@ export function RunInfoDialog({
   const deckInfo = DECK_BY_ID[deck];
   const goalRelic = goal && RELIC_POOL.find((r) => r.id === goal.id);
   const activeOmens = OMENS.filter((o) => o.level <= omen);
+
+  const bargains = [
+    extraCurioSlots > 0 && { id: 'aether-vellum' as const, rule: `Carry ${extraCurioSlots} more Curio${extraCurioSlots === 1 ? '' : 's'}. Hand size −${-handSizeMod}.` },
+    discardPenalty > 0 && { id: 'philosophers-salt' as const, rule: `${discardPenalty} fewer Discard${discardPenalty === 1 ? '' : 's'} in every fight.` },
+  ].filter((b) => b !== false);
+  const raisedHands = (Object.entries(pokerLevels) as [HandKind, number][])
+    .filter(([, level]) => level > 1).sort((a, b) => b[1] - a[1]);
 
   // Group encounters by act (3 fights per act).
   const acts: { act: number; fights: { index: number; tier: Enemy['tier'] }[] }[] = [];
@@ -121,6 +143,26 @@ export function RunInfoDialog({
             name={deckInfo.name}
             note={deckInfo.rule}
           />
+
+          {charters.map((id) => (
+            <Fact key={id} art={<span className="run-charter-art"><CharterArt id={id} /></span>} name={CHARTERS[id].name} note={CHARTERS[id].rule} />
+          ))}
+
+          {bargains.map(({ id, rule }) => {
+            const portrait = RELIC_POOL.find((r) => r.id === EVENTS[id].portrait);
+            return (
+              <Fact key={id} art={<span className="cabinet-curio-art run-goal-art" aria-hidden="true">{portrait && <CurioArt relic={portrait} />}</span>}
+                name={EVENTS[id].name} note={rule} />
+            );
+          })}
+
+          {raisedHands.length > 0 && (
+            <ul className="run-hands" aria-label="Hand levels">
+              {raisedHands.map(([kind, level]) => (
+                <li key={kind}><span>{POKER_HAND_DEFS[kind].name}</span> <span className="run-hand-level">Level {level}</span></li>
+              ))}
+            </ul>
+          )}
 
           {activeOmens.map((o) => (
             <Fact key={o.level} art={<OmenArt omen={o} />} name={o.name} note={o.rule} />

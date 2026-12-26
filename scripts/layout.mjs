@@ -64,6 +64,8 @@ const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 't
 const curios = [...RELIC_POOL].sort((a, b) => b.description.length - a.description.length).slice(0, 6)
   .map((r, i) => (i ? r : { ...r, finish: 'weightless' }));
 
+/** Everything a run can gather that lasts. */
+const lasting = { charters: ['extra-hand', 'deep-tomes', 'high-interest'], extraCurioSlots: 1, handSizeMod: -1, discardPenalty: 1, pokerLevels: { flush: 6, full_house: 3, pair: 2, straight: 2, three_of_a_kind: 4 } };
 function fight(index, more = {}) {
   const run = startRun({ deck: 'vellum', omen: 6, curios: everything.curios, traits: true, seed: 'LAYOUT' });
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
@@ -131,7 +133,7 @@ const SCENES = {
     await choose(5);
     await look('first hand chosen');
   } },
-  fight: { profile: veteran, run: () => fight(7), async play({ look, press, choose, close, settle }) {
+  fight: { profile: veteran, run: () => fight(7, lasting), async play({ look, press, choose, close, settle }) {
     await press('.menu-item', 'Continue');
     await settle('.card-fan .p-card');
     await look('fight');
