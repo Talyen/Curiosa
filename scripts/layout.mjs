@@ -81,8 +81,9 @@ const saved = (run) => JSON.stringify({
   shopRelics: run.shopRelics.map((r) => r && named(r)),
   crate: run.crate && { ...run.crate, items: run.crate.items?.map(named) ?? null },
 });
+const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 5, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
-const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, event: null, specimen: null, crate: { cost: 6, items: null } });
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, event: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 6, items: null } });
 const shop = () => stocked(4);
 const meeting = (id) => () => ({ ...stocked(5), event: id, gold: 88 });
 function ended(phase) {
@@ -169,7 +170,6 @@ const SCENES = {
     await press('.shop-carried .curio-seat');
     await look('shop, a Curio to sell', '.shop-detail');
     await press.maybe('.shop-put-back');
-    if (await press.maybe('.shop-stakes-open')) await look('shop, raising the stakes');
   } },
   choice: { profile: veteran, run: () => ({ ...stocked(5), skipReward: 'lesson' }), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');

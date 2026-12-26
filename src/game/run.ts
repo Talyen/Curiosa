@@ -973,7 +973,6 @@ const finished = (offers: Relic[], chance: number, random: () => number) =>
   offers.map((r) => (random() < chance ? withFinish(r, pickFinish(random)) : r));
 
 const CRATE_COST = 6;
-const CRATE_CHANCE = 0.35;
 /** After a normal or elite fight. A boss always brings someone. */
 const EVENT_CHANCE = 0.4;
 
@@ -1069,8 +1068,7 @@ function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<type
 function offerSkip(run: RunState, unlocked: ShopUnlocks, fallback: () => number): SkipReward | null {
   const next = run.encounters[run.encounterIndex + 1];
   if (!next || next.tier !== 'normal') return null;
-  const able: SkipReward[] = ['lesson'];
-  if (!run.crate) able.push('crate');
+  const able: SkipReward[] = ['lesson', 'crate'];
   if (run.relics.some((r) => !r.finish)) able.push('finish');
   if (unlocked.mechanics.includes('apothecary') && run.satchel.length < rulesOf(run).satchelSize) able.push('reagents');
   return able[Math.floor(sideRandom(run, 'SKIP', fallback)() * able.length)];
@@ -1194,7 +1192,7 @@ export function openShop(
       ? offerRival(prepared, random) : { rival: null, rivalChosen: false }),
   });
   // One or the other, so the shelf stays short.
-  next.crate = chartersOpen && !next.specimen && sideRandom(next, 'CRATED', random)() < CRATE_CHANCE ? { cost: CRATE_COST, items: null } : null;
+  next.crate = chartersOpen ? { cost: CRATE_COST, items: null } : null;
   next.skipReward = next.rival ? offerSkip(next, unlocked, random) : null;
   return { run: next, events: [holdings(next)], bounty };
 }
@@ -1526,7 +1524,6 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, shopAct, random),
       shrineOffers: stockTomes(run, unlocked, rulesOf(run), random),
       ...stockShelf(unlocked, rulesOf(run), random),
-      ...(run.crate ? { specimen: null } : {}),
       shopSample: drawShopSample(run.template, random),
       freeRerollAvailable: false,
       rerollCost: isFree ? run.rerollCost : run.rerollCost + 1,
