@@ -125,6 +125,8 @@ export interface Enemy {
   freeReroll?: boolean;
   /** The stakes are raised: more health and a trait, for more gold and a Specimen. */
   raised?: boolean;
+  /** The Duelist sent word ahead, so it has more health. */
+  wary?: boolean;
   art: string;
 }
 

@@ -11,7 +11,7 @@ import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/gam
 import { actName } from '../src/game/rules.ts';
 import {
   actBossOf, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
-  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
+  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, skipOffer, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -1085,4 +1085,29 @@ test('every event has a portrait of its own', () => {
   for (const { id } of EVENT_LIST) {
     assert.ok(existsSync(new URL(`../src/assets/events/${id}.webp`, import.meta.url)), `${id} has no portrait`);
   }
+});
+
+test('a missed fight offers only what the run still has a place for', () => {
+  const shop = openShop(win(startFight(openShop(win(startFight(openShop(win(begin({ seed: 'SKIP-GONE' })).run, unlocked).run)).run, unlocked).run)).run, unlocked).run;
+  const at = { ...shop, event: null, crate: null };
+  const cases = [
+    { skipReward: 'finish', relics: [] },
+    { skipReward: 'finish', relics: [withFinish(RELIC_POOL[0], 'lustrous')] },
+    { skipReward: 'reagents', satchel: STARTING_REAGENTS.slice(0, rulesOf(shop).satchelSize) },
+  ];
+  for (const change of cases) {
+    const run = { ...at, ...change };
+    assert.equal(skipOffer(run), null);
+    assert.equal(skipFight(run, unlocked).run, run);
+  }
+  assert.ok(skipOffer({ ...at, skipReward: 'finish', relics: [RELIC_POOL[0]] }));
+});
+
+test('the Duelist warns whoever is fought next, even after a fight is missed', () => {
+  const shop = openShop(win(startFight(openShop(win(startFight(openShop(win(begin({ seed: 'SKIP-DUEL' })).run, unlocked).run)).run, unlocked).run)).run, unlocked).run;
+  const at = { ...shop, crate: null, skipReward: 'lesson' };
+  const plain = skipFight({ ...at, event: null }, unlocked).run;
+  const warned = skipFight(answerEvent({ ...at, event: 'duelist' }, 0, unlocked).run, unlocked).run;
+  const health = (run) => [run.encounters[run.encounterIndex + 1], run.rival].map((e) => e.maxHp);
+  assert.deepEqual(health(warned), health(plain).map((hp) => Math.round((hp * 1.4) / 10) * 10));
 });

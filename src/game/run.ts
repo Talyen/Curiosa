@@ -1060,20 +1060,36 @@ function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<type
   return picks.map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
 }
 
+/** Whether the run still has something for this reward to go to. Trading in the shop can use up the last of it. */
+const hasPlaceFor = (run: RunState, reward: SkipReward) =>
+  reward === 'finish' ? run.relics.some((r) => !r.finish)
+  : reward === 'reagents' ? run.satchel.length < rulesOf(run).satchelSize
+  : true;
+
 /** What a normal fight can be passed by for. An elite or a boss can't be. */
 function offerSkip(run: RunState, unlocked: ShopUnlocks, fallback: () => number): SkipReward | null {
   const next = run.encounters[run.encounterIndex + 1];
   if (!next || next.tier !== 'normal') return null;
   const able: SkipReward[] = ['lesson', 'crate'];
-  if (run.relics.some((r) => !r.finish)) able.push('finish');
-  if (unlocked.mechanics.includes('apothecary') && run.satchel.length < rulesOf(run).satchelSize) able.push('reagents');
+  if (hasPlaceFor(run, 'finish')) able.push('finish');
+  if (unlocked.mechanics.includes('apothecary') && hasPlaceFor(run, 'reagents')) able.push('reagents');
   return able[Math.floor(sideRandom(run, 'SKIP', fallback)() * able.length)];
+}
+
+/** The Duelist has sent word ahead, so both who could be fought next are ready. */
+function warnNext(run: RunState): Pick<RunState, 'encounters' | 'rival'> {
+  const wary = (e: Enemy): Enemy => ({ ...e, wary: true, maxHp: Math.round((e.maxHp * DUEL_HEALTH) / 10) * 10 });
+  return {
+    encounters: run.encounters.map((e, i) => (i === run.encounterIndex + 1 ? wary(e) : e)),
+    rival: run.rival && wary(run.rival),
+  };
 }
 
 const SKIP_LEVELS = 2;
 
-/** What missing the next fight would bring, in words. */
+/** What missing the next fight would bring, in words. Nothing while the run has no place for it. */
 export function skipOffer(run: RunState): string | null {
+  if (run.skipReward && !hasPlaceFor(run, run.skipReward)) return null;
   switch (run.skipReward) {
     case 'crate': return 'a sealed crate, free.';
     case 'finish': return 'a finish on one of your Curios.';
@@ -1086,10 +1102,12 @@ export function skipOffer(run: RunState): string | null {
 /** Passes by the next fight and the shop after it. The goods here stay as they are, and the elite comes next. */
 export function skipFight(run: RunState, unlocked: ShopUnlocks, fallback: () => number = Math.random): Move & { outcome: string } {
   const reward = run.skipReward;
-  if (run.phase !== 'shop' || !reward || run.event || run.crate?.items) return { ...refused(run), outcome: '' };
+  if (run.phase !== 'shop' || !reward || run.event || run.crate?.items || !hasPlaceFor(run, reward)) return { ...refused(run), outcome: '' };
   const random = sideRandom(run, 'SKIPPED', fallback);
   const ahead: RunState = { ...run, encounterIndex: run.encounterIndex + 1, wagerNext: false, skipReward: null };
   const next: RunState = { ...ahead, ...offerRival(ahead, random) };
+  // The Duelist's warning reaches whoever is fought next, and not only the one passed by.
+  if (enemyOf(ahead).wary) Object.assign(next, warnNext(next));
   let outcome = 'The crate is yours to open.';
   if (reward === 'crate') next.crate = { cost: 0, items: null };
   if (reward === 'lesson') {
@@ -1365,9 +1383,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     outcome = found ? `${given.name} is gone. ${found.name} is yours.` : `The collector has nothing rare left, and pays $${CRUCIBLE_GOLD}.`;
   } else if (id === 'duelist') {
     raise(2);
-    const wary = (e: Enemy): Enemy => ({ ...e, maxHp: Math.round((e.maxHp * DUEL_HEALTH) / 10) * 10 });
-    encounters = encounters.map((e, i) => (i === run.encounterIndex + 1 ? wary(e) : e));
-    rival = rival && wary(rival);
+    ({ encounters, rival } = warnNext(run));
     outcome = `${POKER_HAND_DEFS[hand].name} is now level ${pokerLevels[hand]}. Word goes ahead of you.`;
   } else if (id === 'library') {
     raise(choice === 0 ? 1 : -1);
