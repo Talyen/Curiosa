@@ -1,5 +1,6 @@
 /* The hand's score, set straight on the felt. */
 .spell-equation {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -32,13 +33,26 @@
 .eq-sigil { display: inline-block; vertical-align: -0.12em; margin-right: 0.2rem }
 .eq-sigil svg { display: block }
 @keyframes eqElement { 0% { opacity: 0; transform: translateY(-10px) scale(1.5) } 60% { opacity: 1 } }
-.eq-total { font-size: calc(2.5rem * (1 + 0.6 * var(--reach, 0))); line-height: 1; transition: font-size 200ms var(--ease-out); letter-spacing: var(--tracking-display); color: var(--gold) }
+/* The two numbers close on each other and what they come to stands in their place. */
+.eq-total {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: calc(2.5rem * (1 + 0.6 * var(--reach, 0)));
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  color: var(--gold);
+  animation: eqTotal calc(200ms * var(--game-speed, 1)) var(--ease-bounce);
+}
+@keyframes eqTotal { from { opacity: 0; transform: scale(0.6) } }
 
 /* The total leaves for the opponent, and the working clears behind it. */
 .spell-equation.is-leaving .eq-total { visibility: hidden }
-.spell-equation.is-leaving :is(.eq-hand, .eq-math) {
+.spell-equation.is-summed :is(.eq-hand, .eq-math) {
   opacity: 0;
-  transition: opacity calc(260ms * var(--game-speed, 1)) var(--ease-out);
+  transform: scale(0.8);
+  transition: opacity calc(130ms * var(--game-speed, 1)) var(--ease-out), transform calc(130ms * var(--game-speed, 1)) var(--ease-out);
 }
 
 /* The hit. Its size follows how much of the opponent it takes. */
@@ -73,5 +87,5 @@
   .felt-table .p-card.is-popping, .felt-table .p-card.is-strikes { transform: translateY(4px) scale(1.08); transform-origin: top }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spell-equation, .eq-element { animation: none }
+  .spell-equation, .eq-element, .eq-total { animation: none }
 }

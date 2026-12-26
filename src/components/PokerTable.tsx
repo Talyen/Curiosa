@@ -47,7 +47,7 @@ export interface CastingState {
   active: CardStep | null;
   /** Crystals that have scored, and how that left them. */
   broken: Record<string, CardStep['crystal']>;
-  phase: 'enter' | 'scoring' | 'elemental' | 'strike' | 'sweep';
+  phase: 'enter' | 'scoring' | 'elemental' | 'total' | 'strike' | 'sweep';
   burstDamage: number | null;
 }
 

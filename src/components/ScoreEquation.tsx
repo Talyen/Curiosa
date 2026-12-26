@@ -29,19 +29,20 @@ export function ScoreEquation({ casting, score, speedScale }: {
   speedScale: number;
 }) {
   const leaving = casting.phase === 'strike' || casting.phase === 'sweep';
-  const showElement = leaving || casting.phase === 'elemental';
+  const summed = leaving || casting.phase === 'total';
+  const showElement = summed || casting.phase === 'elemental';
   const roll = Math.round(240 * speedScale);
   const swell = Math.round(220 * speedScale);
   const power = useSwell(score.power, swell);
   const mult = useSwell(score.mult, swell);
-  const total = casting.burstDamage ??
-    Math.max(1, Math.round(score.power * score.mult * (showElement ? score.elementalMult : 1)));
+  // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
+  const total = casting.burstDamage ?? 0;
 
   /** A bigger hit stands taller: once at tens, up to half again as tall at ten thousands. */
-  const reach = Math.max(0, Math.min(1, (Math.log10(total) - 1.5) / 2.5));
+  const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, total)) - 1.5) / 2.5));
 
   return (
-    <div className={`spell-equation phase-${casting.phase} ${leaving ? 'is-leaving' : ''}`}>
+    <div className={`spell-equation phase-${casting.phase} ${summed ? 'is-summed' : ''} ${leaving ? 'is-leaving' : ''}`}>
       <span className="eq-hand">
         {score.handName}
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
@@ -60,7 +61,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
         )}
       </div>
       {/* The enemy's hit takes off from here, so the total is gone from the felt as it leaves. */}
-      <span className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2) } as CSSProperties}><RollingNumber value={total} duration={roll} /></span>
+      {summed && <span className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2) } as CSSProperties}>{total.toLocaleString()}</span>}
     </div>
   );
 }

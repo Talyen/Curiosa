@@ -170,8 +170,8 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
     playedCards: cards, origins, scoringIds: ids, held: hand.slice(5),
     broken: treated && scene === 'score' && scoring >= 3 ? { [hand[3].id]: 'crack' } : treated && hit ? { [hand[3].id]: 'shatter' } : {},
     active: scene === 'score' ? acting(hand[scoring]) : null,
-    phase: scene === 'strike' || scene === 'sweep' ? scene : scene === 'flip' ? 'enter' : scene === 'score' ? 'scoring' : 'elemental',
-    burstDamage: hit ? score.finalDamage : null,
+    phase: scene === 'strike' || scene === 'sweep' ? scene : scene === 'flip' ? 'enter' : scene === 'score' ? 'scoring' : scene === 'element' ? 'total' : 'elemental',
+    burstDamage: hit || scene === 'element' ? score.finalDamage : null,
   };
 
   return (

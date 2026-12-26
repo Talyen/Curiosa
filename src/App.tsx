@@ -600,11 +600,16 @@ export function App() {
     }
 
     delay += linger;
-    // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
+    // What the count comes to is said once it has closed, and not before.
     after(delay, () => {
       setRelicFlare(null);
-      changeCasting(() => ({ phase: 'strike', active: null, burstDamage: score.finalDamage }));
+      changeCasting(() => ({ phase: 'total', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
+    });
+    delay += 340;
+    // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
+    after(delay, () => {
+      changeCasting(() => ({ phase: 'strike' }));
       setImpactDamage(dealt);
       setImpactTag(stopped);
     });
