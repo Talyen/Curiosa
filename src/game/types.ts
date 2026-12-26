@@ -105,6 +105,8 @@ export interface Enemy {
   weakness: ElementType;
   resistance: ElementType;
   rewardGold: number;
+  /** Beating it makes the first reroll of the next shop free. */
+  freeReroll?: boolean;
   art: string;
 }
 

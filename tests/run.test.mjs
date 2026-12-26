@@ -7,7 +7,7 @@ import { applyReagent, REAGENTS, STARTING_REAGENTS } from '../src/game/reagents.
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
+  actBossOf, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
   playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
@@ -560,6 +560,35 @@ test('a Curio that keeps count states what it then scores', () => {
   const ledger = RELIC_POOL.find((r) => r.id === 'hunters-ledger');
   assert.equal(curioStanding({ ...base, encounterIndex: 0 }, ledger), 'Adds nothing now.');
   assert.equal(curioStanding({ ...base, phase: 'shop', encounterIndex: 5 }, ledger), curioStanding(base, ledger), 'the fight just won counts in its shop');
+});
+
+test('the next normal or elite is a choice of two, and the seed deals the same either way', () => {
+  const won = win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'RIVALS' }));
+  assert.equal(openShop(won.run, { ...unlocked, mechanics: [] }).run.rival, null, 'a first shop offers no choice yet');
+  const { run: shop } = openShop(won.run, unlocked);
+  const plain = openShop(won.run, { ...unlocked, mechanics: ['apothecary'] }).run;
+  assert.equal(shop.rngState === undefined, false);
+  assert.deepEqual(plain.rival, shop.rival, 'the pair belongs to the seed');
+  const next = shop.encounters[1];
+  assert.equal(shop.rival.tier, 'elite');
+  assert.equal(shop.rival.maxHp, next.maxHp);
+  assert.notEqual(shop.rival.weakness, next.weakness);
+  assert.ok(!shop.encounters.some((e) => e.id === shop.rival.id));
+  assert.equal(Math.abs(shop.rival.rewardGold - next.rewardGold), 2);
+  assert.equal(Boolean(shop.rival.freeReroll), !next.freeReroll);
+  assert.equal(chooseRival(shop, false).run, shop);
+  const chosen = chooseRival(shop, true).run;
+  assert.equal(enemyOf(startFight(shop)).id, next.id);
+  const met = startFight(chosen);
+  assert.equal(enemyOf(met).id, shop.rival.id);
+  assert.deepEqual(met.hand.map((c) => c.uid).length, startFight(shop).hand.length);
+  assert.equal(met.rival, null);
+  assert.equal(chooseRival(met, true).run, met, 'only in the shop');
+  const after = openShop(win(met).run, unlocked).run;
+  assert.equal(after.freeRerollAvailable, Boolean(shop.rival.freeReroll));
+  assert.equal(after.rival, null, 'a boss waits for everyone');
+  const cage = openShop(win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'CAGE', challenge: 'gilded-cage' })).run, unlocked).run;
+  assert.equal(cage.rival.rewardGold, 0);
 });
 
 test('growing Curios start small and build with the run', () => {

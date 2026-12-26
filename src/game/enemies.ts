@@ -195,6 +195,19 @@ export function createEndlessAct(
   });
 }
 
+/** What a choice of opponent adds to one bounty. The other opens the next shop with a free reroll. */
+export const RIVAL_GOLD = 2;
+
+/** A second opponent for the same fight, weak to another element, so the choice is about the hand and not the odds. */
+export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.random, options: EncounterOptions = {}): Enemy {
+  const others = ENEMY_POOLS[enemy.tier].filter((e) => e.id !== enemy.id && e.weakness !== enemy.weakness);
+  const fresh = others.filter((e) => !seenIds.has(e.id));
+  const pool = fresh.length ? fresh : others;
+  const apart = pool.filter((e) => e.resistance !== enemy.resistance);
+  const [opponent] = draw(apart.length ? apart : pool, 1, random);
+  return stage(opponent, enemy.tier, enemy.act, random, options);
+}
+
 /** Restores an enemy's artwork after loading a saved run. */
 export function enemyArt(id: string) {
   return Object.values(ENEMY_POOLS).flat().find((e) => e.id === id)?.art ?? '';

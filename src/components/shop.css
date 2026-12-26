@@ -243,6 +243,61 @@
 .shop-boss-affinity > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 .shop-boss-traits { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: 0.25rem; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--ember-text) }
 
+/* Two opponents for the next fight, side by side. The one chosen keeps the light. */
+.rivals-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem }
+.rival {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-light);
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.rival-art {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 0.45rem;
+  border-radius: var(--card-radius);
+  box-shadow: var(--shop-shadow);
+  transition: filter 170ms var(--ease-out), box-shadow 170ms var(--ease-out);
+}
+.rival[aria-checked=true] .rival-art { box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select), var(--shop-shadow) }
+.rival[aria-checked=false] .rival-art { filter: brightness(0.62) saturate(0.7) }
+.rival[aria-checked=false]:hover .rival-art { filter: brightness(0.85) saturate(0.9) }
+/* Role: name */
+.rival-name { font: var(--weight-semibold) var(--text-md)/1.2 var(--font-display); color: var(--ivory) }
+.rival[aria-checked=false] .rival-name { color: var(--text-muted) }
+.rival-gold { font: var(--weight-bold) var(--text-md)/1.2 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
+.rival-pay { margin-top: 0.15rem; color: var(--text-light) }
+/* Its lines are kept, so choosing the other never moves what lies beneath. */
+.rival-rules { display: grid; align-content: start; min-height: calc(2 * 1.4em); margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
+.rival-rules p { margin: 0 }
+.rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1 var(--font-display); color: var(--ember-text) }
+.shop-next.shop-next-open { display: none }
+/* The boss makes room for them, and keeps to one line. */
+@media (min-width: 651px) and (min-height: 761px) {
+  .shop-ahead[data-choice] .shop-boss { grid-template-columns: auto 1fr; column-gap: 0.9rem; padding-top: var(--shop-gap); border-top: 1px solid rgb(var(--parchment-rgb) / 0.2) }
+  .shop-ahead[data-choice] .shop-boss-when { grid-column: 1 / -1 }
+  .shop-ahead[data-choice] .shop-boss-art { grid-row: 2 / span 3; width: 6.4rem; border-radius: var(--radius-sm) }
+  .shop-ahead[data-choice] .shop-boss-name { margin: 0; font-size: var(--text-md) }
+  .shop-ahead[data-choice] :is(.shop-boss-facts, .shop-boss-traits) { margin-top: 0.15rem; font-size: var(--text-sm) }
+}
+@media (max-width: 650px), (max-height: 760px) {
+  .shop-rivals, .shop-ahead[data-choice] > .shop-next:not(.shop-next-open) { display: none }
+  .shop-ahead[data-choice] > .shop-next.shop-next-open { display: block }
+  .shop-detail .rivals { margin-top: 0.8rem }
+}
+@media (max-height: 560px) {
+  .rival-art { display: none }
+}
+
 /* The terms of the bet are read before it is made, so they are part of the switch. */
 .shop-stakes {
   display: grid;

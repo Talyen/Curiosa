@@ -19,6 +19,7 @@ import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
+import { OpponentChoice } from './OpponentChoice';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { RichEffectText, stripEffectMarkup } from './RichEffectText';
@@ -76,6 +77,9 @@ interface ShopPanelProps {
   nextTier: EnemyTier;
   /** Elemental resistance clue for the upcoming normal/elite fight, for Raised Stakes. */
   nextResistance?: ElementType;
+  /** The two opponents the next fight could be against, and which is chosen. A boss is never a choice. */
+  opponents: [Enemy, Enemy] | null;
+  rivalChosen: boolean;
   /** The upcoming Boss of the next fight's act, telegraphed for preparation. */
   actBoss: Enemy | null;
   /** Whether the upcoming fight has Raised Stakes toggled. */
@@ -99,6 +103,7 @@ interface ShopPanelProps {
   onBuySpecimen: () => void;
   onRerollShop: () => void;
   onToggleWager: () => void;
+  onChooseRival: (chosen: boolean) => void;
   onMoveCurio: (id: string, to: number) => void;
   onSellCurio: (id: string) => void;
   onSellReagent: (slot: number) => void;
@@ -180,6 +185,8 @@ export function ShopPanel({
   maxSatchel,
   nextTier,
   nextResistance,
+  opponents,
+  rivalChosen,
   actBoss,
   wagerNext,
   stakesOpen,
@@ -197,6 +204,7 @@ export function ShopPanel({
   onBuySpecimen,
   onRerollShop,
   onToggleWager,
+  onChooseRival,
   onMoveCurio,
   onSellCurio,
   onSellReagent,
@@ -406,17 +414,17 @@ export function ShopPanel({
       putDown();
       selectedButton.current?.focus();
     }}>
-      Put Back
+      {selected === 'rivals' ? 'Back' : 'Put Back'}
     </button>
   );
 
   const canRaise = stakesOpen && (nextTier === 'normal' || nextTier === 'elite');
   const allIn = challenge === 'all-in';
   const raised = wagerNext || allIn;
-  const stakesRule = `${nextResistance ? `The next opponent resists ${ELEMENTS[nextResistance].name}. ` : ''}${
-    nextTier === 'elite'
-      ? `It gains 35% more health${traitsActive ? ' and an extra trait' : ''}. Win for +$${WAGER_ELITE_GOLD_BONUS} and a pinned Specimen.`
-      : `It gains 40% more health${traitsActive ? ' and an extra trait' : ''}. Win for +$${WAGER_GOLD_BONUS} and a Specimen.`}`;
+  const stakesRule = `Your next opponent${nextResistance ? ` resists ${ELEMENTS[nextResistance].name}. It` : ''} gains ${nextTier === 'elite' ? 35 : 40}% more health${
+    traitsActive ? ' and an extra trait' : ''}. Win for ${nextTier === 'elite'
+    ? `+$${WAGER_ELITE_GOLD_BONUS} and a pinned Specimen.`
+    : `+$${WAGER_GOLD_BONUS} and a Specimen.`}`;
 
   /** The thing in hand: what it is, what it does, and anything else worth knowing before paying. */
   const held: { name: string; rarity?: Relic['rarity']; rule: string; notes: (string | false | undefined)[]; art: ReactNode } | null =
@@ -429,7 +437,11 @@ export function ShopPanel({
     : prepDef ? { name: prepDef.name, rule: prepDef.rule, notes: ['A bargain from the boss. It takes effect at once.'], art: null }
     : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCovers[`../assets/tomes/${hand.key}.webp`]} alt="" /> }
     : selected === 'stakes' && canRaise ? { name: 'Raise the Stakes', rule: stakesRule, notes: [], art: null }
+    : selected === 'rivals' && opponents ? { name: 'Choose Your Opponent', rule: '', notes: [], art: null }
     : null;
+  const choice = opponents && (
+    <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} onChoose={(i) => onChooseRival(i === 1)} />
+  );
   const buyLabel = !offer ? ''
     : trade && !given ? 'Choose One to Trade'
     : gold < due ? `Need $${due - gold} more`
@@ -669,7 +681,8 @@ export function ShopPanel({
 
       {/* One place for whatever matters now: what lies ahead, or the thing in hand. It never moves the goods. */}
       <aside className="shop-side">
-        <div className="shop-ahead" inert={held !== null}>
+        <div className="shop-ahead" data-choice={opponents ? true : undefined} inert={held !== null}>
+          {choice && <div className="shop-rivals"><p className="shop-boss-when">Choose your next fight</p>{choice}</div>}
           {actBoss && (
             <Tooltip
               triggerMode="inspect"
@@ -714,19 +727,26 @@ export function ShopPanel({
               </button>
             </>
           )}
+          {/* Where the pair has no room beside the goods, the way forward opens it first. */}
+          {opponents && (
+            <button type="button" className="arcade-btn is-next shop-next shop-next-open" onClick={(event) => inspect('rivals', event.currentTarget)}>
+              Next Fight
+            </button>
+          )}
           <button type="button" className="arcade-btn is-next shop-next" onClick={onNextEncounter}>
             {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
           </button>
         </div>
 
         <div className="sr-only" role="status" aria-live="polite">
-          {held && stripEffectMarkup([held.name, held.rarity, held.rule, ...held.notes, fullOf && `${fullOf} full. Trade one in.`].filter(Boolean).join('. '))}
+          {held && stripEffectMarkup([held.name, held.rarity, held.rule || null, ...held.notes, fullOf && `${fullOf} full. Trade one in.`].filter(Boolean).join('. '))}
         </div>
         {held && (
           <div className="shop-detail" key={activeJar ? `sample-${activeJar.id}` : selected}>
             {held.art && !activeJar && <div className={`shop-held-art ${tome ? 'is-book' : ''}`} aria-hidden="true">{held.art}</div>}
             <h2 className="shop-detail-name">{held.name} {held.rarity && <span className={`rarity-pill rarity-${held.rarity}`}>{held.rarity}</span>}</h2>
-            <p className="shop-detail-rule"><RichEffectText text={held.rule} /></p>
+            {held.rule && <p className="shop-detail-rule"><RichEffectText text={held.rule} /></p>}
+            {selected === 'rivals' && choice}
             {held.notes.filter(Boolean).map((note) => <p key={String(note)} className="shop-detail-when">{note}</p>)}
             {activeJar && activeReagent ? (
               <>
@@ -792,6 +812,8 @@ export function ShopPanel({
                 <button className="shop-action-btn arcade-btn" type="button" disabled={ownedBound} onClick={() => {
                   sell(shop.current?.querySelector(`[data-curio="${owned.id}"] .curio-seat-face`), () => onSellCurio(owned.id));
                 }}>{ownedBound ? 'Bound' : `Sell $${sellPrice(owned)}`}</button>
+              ) : selected === 'rivals' ? (
+                <button className="arcade-btn is-next" type="button" onClick={onNextEncounter}>Fight</button>
               ) : offer ? (
                 <button className="arcade-btn is-next" type="button" disabled={!canBuy} onClick={purchase}>{buyLabel}</button>
               ) : (

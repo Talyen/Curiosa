@@ -22,7 +22,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'mending',
     name: 'Absorbing',
     tiers: ['elite', 'boss'],
-    rule: (e) => `Heals 10% of its health when a ${e ? `${ELEMENTS[e.resistance].name} card` : 'card of its resistance'} scores.`,
+    rule: (e) => `Heals 10% of its health when ${e ? `${e.resistance === 'arcane' ? 'an' : 'a'} ${ELEMENTS[e.resistance].name} card` : 'a card of its resistance'} scores.`,
   },
   crowding: {
     id: 'crowding',

@@ -2,7 +2,7 @@ import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
-import { createEncounters, createEndlessAct } from './enemies.ts';
+import { createEncounters, createEndlessAct, createRival, RIVAL_GOLD } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, POKER_HAND_ORDER } from './pokerEngine.ts';
 import { pickPreparation, PREPARATIONS } from './preparations.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
@@ -145,6 +145,9 @@ export interface RunState {
   shopSample?: CardSpec[];
   /** Raise the stakes on the upcoming fight for extra gold and a guaranteed specimen. */
   wagerNext?: boolean;
+  /** Another opponent that could be fought next in place of the one in the lineup, and whether it has been chosen. */
+  rival?: Enemy | null;
+  rivalChosen?: boolean;
   /** True when House Favor Charter grants one free reroll in this shop. */
   freeRerollAvailable?: boolean;
   rerollCost: number;
@@ -294,6 +297,10 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
   let enemy = encounters[encounterIndex];
+  if (run.rival && run.rivalChosen && encounterIndex === run.encounterIndex + 1) {
+    enemy = run.rival;
+    encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
+  }
   const wagerEligible = enemy.tier === 'normal' || enemy.tier === 'elite';
   const wagered = Boolean(wagerEligible && (run.wagerNext || run.challenge === 'all-in'));
   if (wagered) {
@@ -335,6 +342,8 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     flushesThisFight: 0,
     lingering: undefined,
     wagerNext: false,
+    rival: null,
+    rivalChosen: false,
     wageredFight: wagered,
     vaneUsed: false,
   });
@@ -860,13 +869,39 @@ export interface Bounty {
 function appendEndlessAct(run: RunState, random: () => number): RunState {
   const lastAct = run.encounters[run.encounters.length - 1]?.act ?? 2;
   const seenIds = new Set(run.encounters.slice(-9).map((e) => e.id));
-  const extra = createEndlessAct(lastAct + 1, seenIds, random, {
-    traits: run.traits ?? true,
-    omen: run.omen,
-    forceShifting: run.challenge === 'shifting-table',
-    noBounty: run.challenge === 'gilded-cage',
-  });
+  const extra = createEndlessAct(lastAct + 1, seenIds, random, { ...lineupOf(run), traits: run.traits ?? true });
   return { ...run, endless: true, encounters: [...run.encounters, ...extra] };
+}
+
+const lineupOf = (run: RunState) => ({
+  traits: run.traits,
+  omen: run.omen,
+  forceShifting: run.challenge === 'shifting-table',
+  noBounty: run.challenge === 'gilded-cage',
+});
+
+/**
+ * A choice of two for the next normal or elite fight. One pays more gold and the other a free reroll, except where
+ * fights pay nothing. A seed draws them apart from everything else, so its deals and shops stay as they were.
+ */
+function offerRival(run: RunState, fallback: () => number): Pick<RunState, 'encounters' | 'rival' | 'rivalChosen'> {
+  const at = run.encounterIndex + 1;
+  const next = run.encounters[at];
+  if (!next || next.isBoss) return { encounters: run.encounters, rival: null, rivalChosen: false };
+  const rng = run.seed ? createRng(seedToState(`${run.seed}-RIVAL-${at}`)) : null;
+  const random = rng ? () => rng.next() : fallback;
+  const rival = createRival(next, new Set(run.encounters.map((e) => e.id)), random, lineupOf(run));
+  if (run.challenge === 'gilded-cage') return { encounters: run.encounters, rival, rivalChosen: false };
+  const richer = (e: Enemy): Enemy => ({ ...e, rewardGold: e.rewardGold + RIVAL_GOLD });
+  const freer = (e: Enemy): Enemy => ({ ...e, freeReroll: true });
+  const [first, second] = random() < 0.5 ? [richer, freer] : [freer, richer];
+  return { encounters: run.encounters.map((e, i) => (i === at ? first(e) : e)), rival: second(rival), rivalChosen: false };
+}
+
+/** Chooses between the two opponents on offer. */
+export function chooseRival(run: RunState, chosen: boolean): Move {
+  if (run.phase !== 'shop' || !run.rival || Boolean(run.rivalChosen) === chosen) return refused(run);
+  return { run: { ...run, rivalChosen: chosen }, events: [] };
 }
 
 function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
@@ -957,8 +992,11 @@ export function openShop(
     shopSample: drawShopSample(prepared.template, random),
     wagerNext: false,
     wageredFight: false,
-    freeRerollAvailable: rules.firstRerollFree,
+    freeRerollAvailable: rules.firstRerollFree || Boolean(beaten.freeReroll),
     rerollCost: rules.rerollCost,
+    // A choice of opponent waits, as the Apothecary does, until an elite has been beaten.
+    ...(unlocked.mechanics.includes('apothecary') || prepared.dailyDate
+      ? offerRival(prepared, random) : { rival: null, rivalChosen: false }),
   });
   return { run: next, events: [holdings(next)], bounty };
 }

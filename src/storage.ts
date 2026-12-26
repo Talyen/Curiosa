@@ -36,12 +36,15 @@ interface PricedId {
 }
 
 /** A run as stored: art and Curio effects are looked up again when it loads. */
-interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics'> {
+interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics' | 'rival'> {
   version: 1;
   encounters: Omit<Enemy, 'art'>[];
+  rival?: Omit<Enemy, 'art'> | null;
   relics: PricedId[];
   shopRelics: (PricedId | null)[];
 }
+
+const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 
 function priced(item: PricedId | null): Relic | null {
   const relic = item && RELIC_POOL.find((r) => r.id === item.id);
@@ -81,6 +84,7 @@ export function loadRun(): RunState | null {
     if (!run.template.every((c) => c && typeof c === 'object' && typeof c.uid === 'string' && c.uid)) return null;
     const encounters = run.encounters.map((e) => ({ ...e, art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
+    const rivalArt = run.rival ? enemyArt(run.rival.id) : '';
     const { version: _version, ...state } = run;
     return {
       ...state,
@@ -90,6 +94,7 @@ export function loadRun(): RunState | null {
       specimen: run.specimen ?? null,
       discarded: run.discarded ?? 0,
       encounters,
+      rival: run.rival && rivalArt ? { ...run.rival, art: rivalArt } : null,
       relics: run.relics.map(priced).filter((r): r is Relic => Boolean(r)),
       shopRelics: run.shopRelics.map(priced),
     };
@@ -105,7 +110,8 @@ export function saveRun(run: RunState) {
   const saved: SavedRun = {
     ...run,
     version: 1,
-    encounters: run.encounters.map(({ art: _art, ...rest }) => rest),
+    encounters: run.encounters.map(withoutArt),
+    rival: run.rival ? withoutArt(run.rival) : null,
     relics: run.relics.map(({ id, cost }) => ({ id, cost })),
     shopRelics: run.shopRelics.map((r) => (r ? { id: r.id, cost: r.cost } : null)),
   };

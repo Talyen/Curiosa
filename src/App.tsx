@@ -26,7 +26,7 @@ import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITI
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
+  actBossOf, applyFromSatchel, chooseRival, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
   fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
   scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation,
 } from './game/run';
@@ -1012,7 +1012,9 @@ export function App() {
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
             nextTier={run.encounters[run.encounterIndex + 1]?.tier ?? 'normal'}
-            nextResistance={run.encounters[run.encounterIndex + 1]?.resistance}
+            nextResistance={run.rival ? undefined : run.encounters[run.encounterIndex + 1]?.resistance}
+            opponents={run.rival ? [run.encounters[run.encounterIndex + 1], run.rival] : null}
+            rivalChosen={Boolean(run.rivalChosen)}
             actBoss={actBossOf(run)}
             wagerNext={Boolean(run.wagerNext)}
             stakesOpen={profile.mechanics.includes('apothecary') || run.challenge === 'all-in'}
@@ -1027,6 +1029,7 @@ export function App() {
             onUseShopReagent={(id, uids) => shopMove(applyShopReagent(run, id, uids), 'pay')}
             onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
+            onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), 'deal')}
             onToggleWager={() => shopMove(toggleWager(run), 'deal')}
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id), 'sold')}

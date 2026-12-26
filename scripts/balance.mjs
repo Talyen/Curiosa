@@ -19,7 +19,7 @@ import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
+  applyFromSatchel, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -202,6 +202,14 @@ function orderCurios(run) {
   return run;
 }
 
+/** Takes the opponent its deck suits better, or the richer one when there is nothing between them. */
+function meetOpponent(run) {
+  if (!run.rival) return run;
+  const count = (el) => run.template.filter((c) => c.element === el && c.treatment !== 'fossil').length;
+  const suits = (e) => (count(e.weakness) - count(e.resistance)) * 10 + e.rewardGold;
+  return chooseRival(run, suits(run.rival) > suits(run.encounters[run.encounterIndex + 1])).run;
+}
+
 function shop(run, unlocked, played) {
   run = buyCurios(openShop(run, unlocked).run);
   if (run.shopCharter && run.gold >= 9) run = buyCharter(run, run.shopCharter).run;
@@ -238,13 +246,13 @@ function playRun({ deck, omen, start }) {
       if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights };
       const cont = continueEndless(run, profile);
       if (!cont) return { cleared: run.encounters.length, traitLog, fights };
-      run = startFight(shopEndless(cont.run, profile, played));
+      run = startFight(meetOpponent(shopEndless(cont.run, profile, played)));
       continue;
     }
     if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
       return { cleared: run.encounterIndex + 1, traitLog, fights };
     }
-    run = startFight(shop(run, profile, played));
+    run = startFight(meetOpponent(shop(run, profile, played)));
   }
 }
 

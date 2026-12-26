@@ -72,6 +72,7 @@ const saved = (run) => JSON.stringify({
   ...run,
   version: 1,
   encounters: run.encounters.map(({ art: _, ...rest }) => rest),
+  rival: run.rival && (({ art: _, ...rest }) => rest)(run.rival),
   relics: run.relics.map(({ id, cost }) => ({ id, cost })),
   shopRelics: run.shopRelics.map((r) => r && { id: r.id, cost: r.cost }),
 });
@@ -161,6 +162,14 @@ const SCENES = {
     await look('shop, a Curio to sell', '.shop-detail');
     await press.maybe('.shop-put-back');
     if (await press.maybe('.shop-stakes-open')) await look('shop, raising the stakes');
+  } },
+  choice: { profile: veteran, run: () => openShop(fight(6, { enemyHp: 0 }), everything).run, async play({ look, press, settle }) {
+    await press('.menu-item', 'Continue');
+    await settle('.shop-offer');
+    await look('shop, two opponents');
+    await press.maybe('.shop-next-open');
+    await press('.rival[aria-checked=false]');
+    await look('shop, the other opponent');
   } },
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
