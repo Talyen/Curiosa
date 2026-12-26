@@ -5,6 +5,7 @@
 //   npm run layout -- --size=390x844,1440x900   only these sizes
 //   npm run layout -- --only=shop,end           only these scenes
 //   npm run layout -- --part=1/4                a quarter of the sizes, to share the work between machines
+//   npm run layout -- --large                  with Larger Text and High Contrast on
 //   npm run layout -- --shots=/tmp/shots        keep a picture of every step, to look at
 //
 // Set CHROME to the browser's path if it isn't found.
@@ -479,6 +480,7 @@ async function visit(browse, size, scenes) {
       await send('Page.navigate', { url: `${url}favicon.svg` });
       await until('svg');
       await run(`localStorage.setItem('curiosa.rehearsed', ${JSON.stringify(seen)});
+        localStorage.setItem('curiosa.preferences', ${JSON.stringify(JSON.stringify('large' in args ? { largeText: true, highContrast: true } : {}))});
         localStorage.setItem('curiosa.profile', ${JSON.stringify(JSON.stringify(profile))});
         ${held ? `localStorage.setItem('curiosa.run', ${JSON.stringify(held)})` : "localStorage.removeItem('curiosa.run')"}`);
       await open();

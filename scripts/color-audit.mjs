@@ -7,10 +7,12 @@
 import { readFileSync } from 'node:fs';
 import { ELEMENTS } from '../src/game/data.ts';
 
-const TOKENS = Object.fromEntries(
-  readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8').matchAll(/^\s*(--[\w-]+):\s*(#[0-9a-f]{6});/gm)
+/** With --high-contrast, the colors that option puts in place of the usual ones. */
+const SHEETS = ['tokens.css', ...(process.argv.includes('--high-contrast') ? ['sight.css'] : [])];
+const TOKENS = Object.fromEntries(SHEETS.flatMap((sheet) =>
+  [...readFileSync(new URL(`../src/styles/${sheet}`, import.meta.url), 'utf8').matchAll(/^\s*(--[\w-]+):\s*(#[0-9a-f]{6});/gm)]
     .map(([, name, value]) => [name, value]),
-);
+));
 /** A token's value, or the literal color given. */
 const color = (c) => {
   const value = c.startsWith('--') ? TOKENS[c] : c;

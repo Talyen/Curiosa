@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu, Skull } from 'lucide-react';
 import { type AudioSettings, setAudioSettings, sfx, warmAudio } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
@@ -85,6 +85,8 @@ export function App() {
   const [screenShake, setScreenShake] = useState(preferences.shake);
   const [vibrates, setVibrates] = useState(preferences.vibration);
   const [reducedMotion, setReducedMotion] = useState(preferences.reducedMotion);
+  const [largeText, setLargeText] = useState(preferences.largeText);
+  const [highContrast, setHighContrast] = useState(preferences.highContrast);
   const [audio, setAudio] = useState<AudioSettings>(preferences.audio);
   const goldRef = useRef<HTMLSpanElement>(null);
   const [movedCurio, setMovedCurio] = useState(preferences.movedCurio);
@@ -93,8 +95,12 @@ export function App() {
     setAudioSettings(audio);
     setReducedMotionOverride(reducedMotion);
     setVibration(vibrates);
-    savePreferences({ speed: animSpeed, shake: screenShake, vibration: vibrates, reducedMotion, audio, movedCurio });
-  }, [animSpeed, screenShake, vibrates, reducedMotion, audio, movedCurio]);
+    savePreferences({ speed: animSpeed, shake: screenShake, vibration: vibrates, reducedMotion, largeText, highContrast, audio, movedCurio });
+  }, [animSpeed, screenShake, vibrates, reducedMotion, largeText, highContrast, audio, movedCurio]);
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-large-text', largeText);
+    document.documentElement.toggleAttribute('data-high-contrast', highContrast);
+  }, [largeText, highContrast]);
 
   // Progress between runs, and the run on screen.
   const [profile, setProfile] = useState(loadProfile);
@@ -304,6 +310,8 @@ export function App() {
     setScreenShake(DEFAULT_PREFERENCES.shake);
     setVibrates(DEFAULT_PREFERENCES.vibration);
     setReducedMotion(DEFAULT_PREFERENCES.reducedMotion);
+    setLargeText(DEFAULT_PREFERENCES.largeText);
+    setHighContrast(DEFAULT_PREFERENCES.highContrast);
     setAudio(DEFAULT_PREFERENCES.audio);
   };
 
@@ -1198,6 +1206,10 @@ export function App() {
         }}
         reducedMotion={reducedMotion}
         onReducedMotionChange={setReducedMotion}
+        largeText={largeText}
+        onLargeTextChange={setLargeText}
+        highContrast={highContrast}
+        onHighContrastChange={setHighContrast}
         audio={audio}
         onAudioChange={setAudio}
         onRestoreDefaults={handleRestoreDefaults}

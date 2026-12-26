@@ -1,6 +1,7 @@
 /* Shared styles. The order matters: later files adjust earlier ones, so keep it when adding to the list.
    Styles that belong to one component sit beside it in components/. */
 @import './styles/tokens.css';
+@import './styles/sight.css';
 @import './styles/base.css';
 @import './styles/table.css';
 @import './styles/cards.css';

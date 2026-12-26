@@ -48,6 +48,10 @@ interface OptionsDialogProps {
   onVibrationChange: (enabled: boolean) => void;
   reducedMotion: boolean;
   onReducedMotionChange: (enabled: boolean) => void;
+  largeText: boolean;
+  onLargeTextChange: (enabled: boolean) => void;
+  highContrast: boolean;
+  onHighContrastChange: (enabled: boolean) => void;
   audio: AudioSettings;
   onAudioChange: (next: AudioSettings) => void;
   onRestoreDefaults: () => void;
@@ -90,6 +94,10 @@ export function OptionsDialog({
   onVibrationChange,
   reducedMotion,
   onReducedMotionChange,
+  largeText,
+  onLargeTextChange,
+  highContrast,
+  onHighContrastChange,
   audio,
   onAudioChange,
   onRestoreDefaults,
@@ -287,6 +295,9 @@ export function OptionsDialog({
                   </button>
                 </div>
               </div>
+
+              <Switch label="Larger Text" on={largeText} onChange={onLargeTextChange} />
+              <Switch label="High Contrast" on={highContrast} onChange={onHighContrastChange} />
 
               {canFullscreen && (
                 <Switch label="Fullscreen" on={isFullscreen} onChange={toggleFullscreen} />

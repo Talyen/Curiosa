@@ -9,6 +9,8 @@ export interface Preferences {
   shake: boolean;
   vibration: boolean;
   reducedMotion: boolean;
+  largeText: boolean;
+  highContrast: boolean;
   audio: AudioSettings;
   /** The player has put a Curio in a new place, so the table needn't say they can. */
   movedCurio: boolean;
@@ -19,6 +21,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shake: true,
   vibration: true,
   reducedMotion: false,
+  largeText: false,
+  highContrast: false,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
   movedCurio: false,
 };
@@ -49,6 +53,8 @@ export function loadPreferences(): Preferences {
       shake: saved?.shake !== false,
       vibration: saved?.vibration !== false,
       reducedMotion: Boolean(saved?.reducedMotion),
+      largeText: Boolean(saved?.largeText),
+      highContrast: Boolean(saved?.highContrast),
       audio,
       movedCurio: Boolean(saved?.movedCurio),
     };

@@ -1,0 +1,26 @@
+/* Options: Larger Text. The sizes that are read grow; names and numbers are large already. */
+:root[data-large-text] {
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+}
+/* A phone on its side has room for a little more, and no further. */
+@media (max-height: 560px) {
+  :root[data-large-text] { --text-xs: 0.8125rem; --text-sm: 0.84375rem; --text-base: 0.9375rem }
+}
+@media (max-height: 400px) {
+  :root[data-large-text] { --text-xs: 0.8125rem; --text-sm: 0.8125rem }
+}
+/* Options: High Contrast. Quiet text and the edges of controls come forward. Power and Mult keep their colors,
+   which are as light as they can be and still be told apart. */
+:root[data-high-contrast] {
+  --text-light: #fffdf7;
+  --text-muted: #e6ebe6;
+  --border-control: rgb(var(--parchment-rgb) / 0.95);
+  --border-hud: rgb(var(--parchment-rgb) / 0.5);
+  --paper: #fbf5e6;
+  --paper-ink: #140c08;
+  --paper-muted: #3d2c21;
+  --paper-gold: #5c3a00;
+  --ember-text: #ffcfad;
+}
