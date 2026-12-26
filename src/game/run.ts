@@ -392,8 +392,9 @@ function sideRandom(run: RunState, what: string, fallback: () => number) {
 function announce(run: RunState, fallback: () => number): RunState {
   const enemy = enemyOf(run);
   const quiet = { ...run, threat: null, marked: undefined };
-  // A first run meets this at its bosses. Elites join in along with their traits.
-  if (enemy.tier === 'normal' || (!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
+  // A first run meets this at its bosses. The rest join in along with traits, and a normal only from act II, and only once.
+  if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
+  if (enemy.tier === 'normal' && (enemy.act < 1 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
   const able = THREAT_LIST.filter((t) =>
     (!t.boss || enemy.isBoss) && t.id !== run.threat &&
     (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || run.relics.length > 1));

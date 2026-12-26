@@ -3,7 +3,7 @@ import test from 'node:test';
 import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
-import { fitStages, stageFloor, stageMarks, stageTop, THREAT_LIST } from '../src/game/threats.ts';
+import { fitStages, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
@@ -29,7 +29,8 @@ test('stages divide health, and always leave a play for the last', () => {
         const fight = startFight(run, at);
         assert.ok((enemyOf(fight).stages ?? 1) < fightRulesOf(fight).plays);
         assert.ok(!(enemyOf(fight).traits.includes('armored') && enemyOf(fight).stages > 1), 'Armored is limit enough');
-        assert.equal(Boolean(fight.threat), enemyOf(fight).tier !== 'normal');
+        assert.equal(Boolean(fight.threat), enemyOf(fight).tier !== 'normal' || enemyOf(fight).act > 0);
+        assert.ok(enemyOf(fight).isBoss || !THREATS[fight.threat]?.boss, 'only a boss mends or hushes');
       });
     }
   }
@@ -66,6 +67,15 @@ test('each threat is carried out after a hand that breaks nothing', () => {
   const hushed = after('hush', { relics: [purse] }).run;
   assert.equal(hushed.hushed, purse.id);
   assert.equal(scoreCards(hushed, [hushed.hand[0]]).relicTriggers.length, 0);
+});
+
+test('a normal opponent threatens from act II, and only once', () => {
+  const run = startFight(begin(), 3);
+  assert.ok(run.threat);
+  assert.equal(startFight(begin({ traits: false }), 3).threat, null, 'a first run is left alone');
+  const next = playCards({ ...run, enemyHp: 1e6, encounters: run.encounters.map((e) => ({ ...e, traits: [], maxHp: 1e6 })) }, one(run));
+  assert.equal(next.run.phase, 'playing');
+  assert.equal(next.run.threat, null);
 });
 
 test('a marked card is taken only if it is still held', () => {
