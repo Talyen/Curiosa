@@ -18,7 +18,7 @@
   font-family: var(--font-num);
   font-weight: var(--weight-bold);
   font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1.35;
+  line-height: 1.15;
 }
 
 .tt-gold {

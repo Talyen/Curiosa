@@ -45,7 +45,7 @@
 /* A narrow one: a long name takes two lines and stays clear of the table tools. */
 @media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
   .enemy-intro { left: calc(100% + 1rem) }
-  .enemy-intro-name { max-width: 7rem; white-space: normal; line-height: 1.1 }
+  .enemy-intro-name { max-width: 9.5rem; white-space: normal; line-height: 1.1 }
 }
 /* An upright phone: traits take a second line under the name, so the portrait gives up the room. */
 @media (max-width: 650px) {
