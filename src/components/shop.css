@@ -114,8 +114,9 @@
   color: var(--shop-ink);
   background: linear-gradient(140deg, var(--card-paper-face), var(--shop-paper));
 }
+/* It rises less than half the height of the smallest goods, so a press on one still arriving lands on it. */
 @keyframes shelfDeal {
-  from { opacity: 0; translate: 0 26px; rotate: -3deg; scale: 0.94 }
+  from { opacity: 0; translate: 0 15px; rotate: -3deg; scale: 0.94 }
 }
 
 /* Role: number. Muted when the purse can't reach it. */

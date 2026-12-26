@@ -336,7 +336,10 @@ export function ShopPanel({
     swept.current = null;
   });
 
+  // The browser counts a press on the last screen and one here as a double press, which must not buy anything.
+  const pressed = useRef({ id: '', twice: false });
   const inspect = (id: string, button: HTMLButtonElement) => {
+    pressed.current = { id, twice: pressed.current.id === id };
     selectedButton.current = button;
     if (selected === id) layBack();
     else pickedFrom.current = button.getBoundingClientRect();
@@ -656,7 +659,7 @@ export function ShopPanel({
                   aria-pressed={selected === item.id}
                   data-short={(!unpacked && gold < item.cost) || undefined}
                   onClick={event => inspect(item.id, event.currentTarget)}
-                  onDoubleClick={() => { if (selected === item.id && canBuy && !trade) purchase(); }}>
+                  onDoubleClick={() => { if (pressed.current.twice && selected === item.id && canBuy && !trade) purchase(); }}>
                   <CurioArt relic={item} />
                   {isBound && <span className="offer-bound">Bound</span>}
                   <span className="offer-title">{item.name}</span>
@@ -792,7 +795,7 @@ export function ShopPanel({
                     aria-pressed={selected === 'crate'}
                     data-short={gold < crate.cost || undefined}
                     onClick={(event) => inspect('crate', event.currentTarget)}
-                    onDoubleClick={() => { if (selected === 'crate' && canBuy) purchase(); }}
+                    onDoubleClick={() => { if (pressed.current.twice && selected === 'crate' && canBuy) purchase(); }}
                   >
                     <CrateArt kind={crateKind} />
                     <span className="offer-price">{crate.cost ? `$${crate.cost}` : 'Free'}</span>
