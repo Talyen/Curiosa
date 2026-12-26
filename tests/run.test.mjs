@@ -1111,3 +1111,19 @@ test('the Duelist warns whoever is fought next, even after a fight is missed', (
   const health = (run) => [run.encounters[run.encounterIndex + 1], run.rival].map((e) => e.maxHp);
   assert.deepEqual(health(warned), health(plain).map((hp) => Math.round((hp * 1.4) / 10) * 10));
 });
+
+test('the Collector gives nothing the shop is selling, and asks for nothing that takes no slot', () => {
+  const shop = openShop(win(begin({ seed: 'COLLECT-1' })).run, unlocked).run;
+  const [first, second] = RELIC_POOL.filter((r) => r.rarity === 'rare');
+  const common = RELIC_POOL.find((r) => r.id === 'gilded-egg');
+  const rares = { ...unlocked, curios: [first.id, second.id] };
+  const at = { ...shop, event: 'collector', relics: [common], shopRelics: [first, null], runStats: { ...shop.runStats, eggBonus: 9 } };
+  for (let seed = 1; seed < 8; seed++) {
+    const { run } = answerEvent(at, 0, rares, seeded(seed));
+    assert.deepEqual(run.relics.map((r) => r.id), [second.id]);
+    assert.equal(run.runStats.eggBonus, 0);
+  }
+  const light = { ...at, relics: [withFinish(common, 'weightless')] };
+  assert.equal(EVENTS.collector.able(light), false);
+  assert.equal(answerEvent(light, 0, rares).run, light);
+});

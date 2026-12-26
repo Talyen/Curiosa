@@ -1333,6 +1333,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   let handSizeMod = run.handSizeMod ?? 0;
   let discardPenalty = run.discardPenalty ?? 0;
   let cardsLost = run.runStats.cardsLost ?? 0;
+  let eggBonus = run.runStats.eggBonus;
 
   if (id === 'philosophers-salt') {
     const el = ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
@@ -1377,6 +1378,8 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     const given = givenCurio(run)!;
     const rares = rareCurios(run, unlocked.curios);
     const found = rares[Math.floor(random() * rares.length)];
+    // What the Egg had gained goes with it, as when it is sold.
+    if (given.id === 'gilded-egg') eggBonus = 0;
     // With no rare one left to give, the Collector pays well instead.
     if (!found) gold += CRUCIBLE_GOLD;
     relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
@@ -1404,7 +1407,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     extraCurioSlots,
     handSizeMod,
     discardPenalty,
-    runStats: { ...run.runStats, cardsLost },
+    runStats: { ...run.runStats, cardsLost, eggBonus },
   });
   return { run: next, events: [holdings(next)], outcome };
 }

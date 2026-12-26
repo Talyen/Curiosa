@@ -33,8 +33,9 @@ export function favoredHand(run: RunState): HandKind {
   const played = Object.entries(run.runStats.hands ?? {}) as [HandKind, number][];
   return played.sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'pair';
 }
-/** The first Curio that could be given up. */
-export const givenCurio = (run: RunState) => run.relics.find((r) => r.rarity !== 'rare' && !run.boundCurios?.includes(r.id));
+/** The first Curio that could be given up. One that takes no slot would leave no room for what replaces it. */
+export const givenCurio = (run: RunState) =>
+  run.relics.find((r) => r.rarity !== 'rare' && r.finish !== 'weightless' && !run.boundCurios?.includes(r.id));
 
 const nameOf = (run: RunState) => POKER_HAND_DEFS[favoredHand(run)].name;
 const levels = (run: RunState, by: number) => `${nameOf(run)} gains ${by === 1 ? 'a level' : `${by} levels`}.`;
@@ -71,7 +72,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'collector', name: 'The Old Collector',
     scene: 'The collector looks past your best things and points at one.',
     able: (run) => Boolean(givenCurio(run)),
-    choices: (run) => [{ label: 'Hand It Over', rule: `Give up ${givenCurio(run)?.name} for a random rare Curio.` }],
+    choices: (run) => [{ label: 'Hand It Over', rule: `Give up ${givenCurio(run)?.name ?? 'a Curio'} for a random rare Curio.`, closed: !givenCurio(run) }],
   },
   duelist: {
     id: 'duelist', name: 'The Duelist',
@@ -99,6 +100,6 @@ export function pickEvent(run: RunState, boss: boolean, random: () => number): E
   return pool[Math.floor(random() * pool.length)]?.id ?? null;
 }
 
-/** Rare Curios the run doesn't hold. The Collector can pay with any the player has found. */
+/** Rare Curios the run doesn't hold and the shop isn't selling. The Collector can pay with any the player has found. */
 export const rareCurios = (run: RunState, unlocked: string[]) =>
-  RELIC_POOL.filter((r) => r.rarity === 'rare' && unlocked.includes(r.id) && !run.relics.some((o) => o.id === r.id));
+  RELIC_POOL.filter((r) => r.rarity === 'rare' && unlocked.includes(r.id) && ![...run.relics, ...run.shopRelics].some((o) => o?.id === r.id));
