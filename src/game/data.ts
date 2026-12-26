@@ -1,4 +1,4 @@
-import type { ElementMeta, ElementType, Enemy, Relic, ScoringContext } from './types.ts';
+import type { ElementMeta, ElementType, Enemy, Relic, RelicEffectResult, ScoringContext } from './types.ts';
 
 export const ELEMENTS: Record<ElementType, ElementMeta> = {
   fire: {
@@ -46,6 +46,12 @@ const countElement = (ctx: ScoringContext, element: ElementType) =>
 /** How many different elements these cards can make, each Chimera standing in for one. */
 export const distinctElements = (elements: ElementType[], chimeras: number) =>
   Math.min(ELEMENT_LIST.length, new Set(elements).size + chimeras);
+
+/** A multiplier that starts small and builds with what the run has done, so an early find still has to be earned. */
+function grown(start: number, step: number, times: number): RelicEffectResult {
+  const x = Math.round((start + step * times) * 100) / 100;
+  return { triggered: true, xMult: x, badge: `×${x}` };
+}
 
 export const RELIC_POOL: Relic[] = [
   {
@@ -160,12 +166,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#60a5fa',
-    description: '{r:×2.5 Mult} on any Straight or Straight Flush.',
+    description: '{r:×1.5 Mult} on any Straight or Straight Flush, and {r:×0.2} more for each one already played this run.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'straight' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return { triggered: true, xMult: 2.5, badge: '×2.5' };
+      return grown(1.5, 0.2, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
@@ -175,12 +181,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'goblet',
     accent: '#a78bfa',
-    description: '{r:×2.5 Mult} on any Flush or Straight Flush.',
+    description: '{r:×1.5 Mult} on any Flush or Straight Flush, and {r:×0.1} more for each one already played this run.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'flush' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return { triggered: true, xMult: 2.5, badge: '×2.5' };
+      return grown(1.5, 0.1, (ctx.runHands?.flush ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
@@ -219,10 +225,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'swords',
     accent: '#fb923c',
-    description: '{r:×2.5 Mult} when you have 0 Discards remaining.',
+    description: '{r:×1.5 Mult} when you have 0 Discards remaining, and {r:×0.05} more for each Discard made this run.',
     evaluate: (ctx) => {
       if (ctx.discardsLeft !== 0) return { triggered: false };
-      return { triggered: true, xMult: 2.5, badge: '×2.5' };
+      return grown(1.5, 0.05, ctx.discardsMade ?? 0);
     },
   },
   {
@@ -762,8 +768,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: '{b:+65 Power} on every Play, but Hand size −2.',
-    evaluate: () => ({ triggered: true, addPower: 65, badge: '+65' }),
+    description: '{b:+45 Power} on every Play, but Hand size −2.',
+    evaluate: () => ({ triggered: true, addPower: 45, badge: '+45' }),
   },
   {
     id: 'tally-stick',
@@ -772,9 +778,9 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: '{r:+2 Mult} per Play this run, {r:−1 Mult} per Discard (min 0).',
+    description: '{r:+1 Mult} per Play this run, {r:−1 Mult} per Discard (min 0).',
     evaluate: (ctx) => {
-      const mult = Math.max(0, ((ctx.playsMade ?? 0) + 1) * 2 - (ctx.discardsMade ?? 0));
+      const mult = Math.max(0, (ctx.playsMade ?? 0) + 1 - (ctx.discardsMade ?? 0));
       if (mult <= 0) return { triggered: false };
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },

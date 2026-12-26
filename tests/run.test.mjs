@@ -562,6 +562,20 @@ test('a Curio that keeps count states what it then scores', () => {
   assert.equal(curioStanding({ ...base, phase: 'shop', encounterIndex: 5 }, ledger), curioStanding(base, ledger), 'the fight just won counts in its shop');
 });
 
+test('growing Curios start small and build with the run', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+  const flush = [2, 5, 7, 9, 12].map((rank, i) => ({ id: `g${i}`, uid: `g${i}`, rank, element: 'arcane' }));
+  const base = { ...begin(), hand: flush, relics: [pick('elemental-chalice')] };
+  const later = { ...base, runStats: { ...base.runStats, hands: { flush: 9, straight_flush: 1, straight: 4 } } };
+  assert.equal(scoreCards(base, flush).relicTriggers[0].xMult, 1.5);
+  assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 2.5);
+  assert.equal(curioStanding(later, pick('elemental-chalice')), 'Now {r:×2.5 Mult}.');
+  assert.equal(curioStanding(later, pick('runic-compass')), 'Now {r:×2.5 Mult}.');
+  const spent = { ...base, discardsLeft: 0, runStats: { ...base.runStats, discardsMade: 10 }, relics: [pick('empty-quiver')] };
+  assert.equal(scoreCards(spent, flush).relicTriggers[0].xMult, 2);
+  assert.equal(scoreCards({ ...spent, discardsLeft: 1 }, flush).relicTriggers.length, 0);
+});
+
 test('a reroll with few Curios unlocked never leaves a gap or a repeat', () => {
   const few = { ...unlocked, curios: STARTING_CURIOS.slice(0, 4) };
   let run = { ...openShop(win(begin()).run, few, seeded(2)).run, gold: 200 };
@@ -799,12 +813,12 @@ test('combat-engine Curios, Shifting trait, and Curator Challenges work end to e
 test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, card ordering, puzzle traits, and Omen VI Bound Curios', () => {
   const pick = (id) => RELIC_POOL.find((r) => r.id === id);
 
-  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+65 Power, hand size -2).
+  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+45 Power, hand size -2).
   const keyRun = { ...begin(), relics: [pick('clockwork-key'), pick('lead-plummet')] };
   assert.equal(fightRulesOf(keyRun).plays, 6);
   assert.equal(fightRulesOf(keyRun).discards, 0);
   assert.equal(fightRulesOf(keyRun).handSize, 6);
-  assert.ok(scoreCards(keyRun, [keyRun.hand[0]]).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 65));
+  assert.ok(scoreCards(keyRun, [keyRun.hand[0]]).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 45));
 
   // Siphon Vial strips non-Fossil treatments from scoring cards and scales x0.35 Mult each.
   const base = begin();
@@ -821,9 +835,9 @@ test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, car
   assert.equal(afterSiphon.template.find((c) => c.uid === gildedCard.uid).treatment, undefined);
   assert.equal(curioStanding(afterSiphon, pick('siphon-vial')), 'Now {r:×1.35 Mult}.');
 
-  // Tally Stick (+2 Mult per Play, -1 Mult per Discard) & Mourning Locket (+8 Power & +3 Mult per held Face).
+  // Tally Stick (+1 Mult per Play, -1 Mult per Discard) & Mourning Locket (+8 Power & +3 Mult per held Face).
   const tallyRun = { ...base, relics: [pick('tally-stick')], runStats: { ...base.runStats, playsMade: 3, discardsMade: 2 } };
-  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
+  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 2);
   const faceHeld = [
     { id: 'f1', uid: 'uf1', rank: 13, element: 'fire' },
     { id: 'f2', uid: 'uf2', rank: 12, element: 'frost' },

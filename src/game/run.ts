@@ -411,8 +411,14 @@ const holdings = (run: RunState): ProgressEvent => ({
 const RUN_COUNTERS = [
   'hunters-ledger', 'gilded-coinpurse', 'collectors-loupe', 'curators-seal',
   'scholars-quill', 'cinder-urn', 'unbroken-seal', 'prism-shard', 'alchemists-mortar', 'wager-coin',
-  'siphon-vial', 'tally-stick',
+  'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass', 'empty-quiver',
 ];
+/** What a growing Curio waits for, so it can say what it would score then. */
+const WHEN_IT_ACTS: Record<string, Partial<ScoringContext>> = {
+  'elemental-chalice': { patternKey: 'flush' },
+  'runic-compass': { patternKey: 'straight' },
+  'empty-quiver': { discardsLeft: 0 },
+};
 const FIGHT_COUNTERS = ['alchemist-flask', 'winnowing-fan'];
 
 /**
@@ -449,6 +455,8 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
       playsMade: run.runStats.playsMade ?? 0,
       discardsMade: run.runStats.discardsMade ?? 0,
+      runHands: run.runStats.hands,
+      ...(WHEN_IT_ACTS[relic.id] ?? {}),
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
     if (result.xMult) return `Now {r:×${result.xMult} Mult}.`;
@@ -493,6 +501,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     playsMade: run.runStats.playsMade ?? 0,
     discardsMade: run.runStats.discardsMade ?? 0,
+    runHands: run.runStats.hands,
   });
 }
 

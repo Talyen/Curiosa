@@ -310,6 +310,7 @@ export function evaluatePokerScore(params: {
   treatmentsAbsorbed?: number;
   playsMade?: number;
   discardsMade?: number;
+  runHands?: Partial<Record<HandKind, number>>;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -425,6 +426,7 @@ export function evaluatePokerScore(params: {
     treatmentsAbsorbed: params.treatmentsAbsorbed ?? 0,
     playsMade: params.playsMade ?? 0,
     discardsMade: params.discardsMade ?? 0,
+    runHands: params.runHands,
   };
 
   let totalPower = basePower + cardPower;

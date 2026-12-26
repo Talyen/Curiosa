@@ -167,6 +167,8 @@ export interface ScoringContext {
   playsMade?: number;
   /** Discards made so far this run (for Tally Stick). */
   discardsMade?: number;
+  /** How often each kind of hand was played this run, before this play. */
+  runHands?: Partial<Record<HandKind, number>>;
 }
 
 export interface RelicEffectResult {

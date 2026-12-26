@@ -219,6 +219,8 @@ Curio choices matter more than anything else in a run. The careful bot wins abou
 
 On December 24, 2026 three Curios joined that change which hand is right: Harlequin Mask, Gambler’s Sleeve and Lingering Censer. The Vellum Deck’s win rate with no Omen didn’t move (1,000 runs each: 41% before, 42% after), and the careful bot stayed at 75%. Given one Curio at the start, the plain bot wins 49% with the Sleeve and 40% with the Mask, against 79% with Twin Fang and 35% with Mimic’s Tooth. It never plans a discard, so it passes over the Censer and can’t judge it. Watch people for that one.
 
+On December 25, 2026 the easiest multipliers became ones that grow. Brimming Chalice, Wayfarer Compass and Lightened Pack start at ×1.5 instead of ×2.5 and build with the Flushes, Straights and discards of the run, and each says where it stands. Tally Stick fell from +2 to +1 Mult per play, and Lead Plummet from +65 to +45 Power, because they led to the most one-hit wins while asking little of the hand. The careful bot’s share of act II and III fights won in one hit fell from 56% to 51%, so skilled builds still outgrow those acts; Tally Stick’s own share fell from 77% to 58%. Win rates for the plain bot didn’t move beyond noise (800 runs each: a first run 36% before and 34% after, everything unlocked 52% and 51%).
+
 Reports from before `run.ts` can’t be compared with these. The old bot kept its own copy of the rules, which had drifted: rerolls could offer the Curios just shown, and first runs never got Tomes.
 
 ## Next
