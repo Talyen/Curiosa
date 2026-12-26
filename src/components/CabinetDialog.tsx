@@ -70,6 +70,8 @@ interface Piece {
   facts?: ReactNode;
   found: boolean;
   fresh?: boolean;
+  /** The highest Omen it has won with, or 0 for a win without one. */
+  won?: number;
   /** A Curio the player can choose to try for. */
   seekable?: boolean;
 }
@@ -104,9 +106,11 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const shelves: Record<Exclude<CabinetTab, 'ledger'>, Piece[]> = {
     curios: freshFirst(RELIC_POOL.map((r) => {
       const found = profile.curios.includes(r.id);
+      const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
       return {
         id: r.id, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found, fresh: isFresh('curio', r.id),
-        rule: found ? r.description : curioCondition(r.id), seekable: !found && canChoose,
+        rule: found ? r.description : curioCondition(r.id), seekable: !found && canChoose, won,
+        about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
       };
     })),
     decks: freshFirst(DECKS.map((d) => {
@@ -303,7 +307,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                     type="button"
                     className="cabinet-curio"
                     aria-pressed={shown?.id === p.id}
-                    aria-label={p.found ? `${p.name}${p.fresh ? ', new' : ''}` : `Not yet found. ${p.rule}`}
+                    aria-label={p.found ? `${p.name}${p.fresh ? ', new' : ''}${p.won === undefined ? '' : `, ${p.about}`}` : `Not yet found. ${p.rule}`}
                     onClick={(e) => {
                       sfx.goods(true);
                       setPicked(p.id);
@@ -316,6 +320,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                       {p.art}
                       {tab === 'curios' && !p.found && profile.goal === p.id && <span className="cabinet-goal-mark">Your goal</span>}
                     </span>
+                    {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`} aria-hidden="true">{p.won > 0 ? ROMAN[p.won] : ''}</span>}
                     {p.fresh && <FreshMark />}
                   </button>
                 </li>

@@ -386,6 +386,25 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet-curio { position: relative; display: block; width: 100%; padding: 0; border: none; background: none }
 .cabinet-curio .cabinet-fresh { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; margin: 0; box-shadow: 0 0 0 2px rgb(var(--felt-deep-rgb) / 0.85) }
 
+/* Role: number. A seal for a Curio that has been carried to a win, with the highest Omen it won against. */
+.cabinet-seal {
+  position: absolute;
+  bottom: -0.45rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+  translate: -50% 0;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px rgb(var(--felt-deep-rgb) / 0.85), inset 0 0 0 1.5px rgb(var(--felt-deep-rgb) / 0.3);
+  color: var(--cta-ink);
+  font: var(--weight-bold) var(--text-sm)/1 var(--font-num);
+}
+.cabinet-seal.is-plain { min-width: 0.9rem; height: 0.9rem; padding: 0; bottom: -0.3rem }
+
 .cabinet-curio-art {
   position: relative;
   display: grid;

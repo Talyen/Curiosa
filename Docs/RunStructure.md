@@ -169,6 +169,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
 - **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf and the deed that earned it. Don’t interrupt a fight for it. New items lead their shelf and keep a gold mark until the player closes the cabinet.
 - **A run that brings nothing back suggests one goal**: a silhouette and its condition, changing from run to run, and never one that needs a shelf the player hasn’t opened.
+- **A Curio remembers its best win.** Carrying one to the end of a won run puts a gold seal on it in the cabinet, with the highest Omen it has won against. It is a record to fill in and changes nothing in play. Wins from before December 25, 2026 aren’t counted, since they weren’t kept.
 - **The player can choose a goal.** Once a run has been finished, picking out a Curio’s silhouette in the cabinet and pressing Try for This, or pressing the suggestion after a run, makes it the one they’re trying for. There is one at a time and it’s never required. It stays from run to run until it’s found or put back. During a run it’s written under This Run in the pause menu and nowhere on the table, and it never says which hand would earn it. When a run earns it, it leads the summary.
 
 ### Mechanic unlocks

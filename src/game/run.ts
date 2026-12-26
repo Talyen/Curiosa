@@ -736,6 +736,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
         type: 'run-won',
         deck: run.deck,
         omen: run.omen,
+        curios: run.relics.map((r) => r.id),
         act: enemy.act + 1,
         bestDamage,
         traits: run.traits,

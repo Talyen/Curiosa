@@ -591,6 +591,20 @@ test('the next normal or elite is a choice of two, and the seed deals the same e
   assert.equal(cage.rival.rewardGold, 0);
 });
 
+test('a Curio keeps the highest Omen it has been carried to a win at', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+  const carried = { ...begin(), omen: 2, encounterIndex: 8, relics: [pick('ember-signet'), pick('metronome')] };
+  const event = win(carried).events.at(-1);
+  assert.deepEqual(event.curios, ['ember-signet', 'metronome']);
+  let { profile } = applyEvent(newProfile(), event);
+  ({ profile } = applyEvent(profile, { ...event, omen: 0, curios: ['ember-signet', 'sundial'] }));
+  assert.deepEqual(profile.stats.curioBestOmen, { 'ember-signet': 2, metronome: 2, sundial: 0 });
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
+  const odd = { ...profile, stats: { ...profile.stats, curioBestOmen: { 'ember-signet': 99, nonsense: 3, sundial: 'x' } } };
+  assert.deepEqual(parseProfile(odd).stats.curioBestOmen, { 'ember-signet': 6 });
+  assert.equal(newProfile().stats.curioBestOmen, undefined);
+});
+
 test('growing Curios start small and build with the run', () => {
   const pick = (id) => RELIC_POOL.find((r) => r.id === id);
   const flush = [2, 5, 7, 9, 12].map((rank, i) => ({ id: `g${i}`, uid: `g${i}`, rank, element: 'arcane' }));

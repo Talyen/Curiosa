@@ -48,6 +48,8 @@ export interface Profile {
     deckWins: Partial<Record<DeckId, number>>;
     /** Highest Omen level cleared per deck (0 = No Omen, 1–5 = Omen I–V). */
     deckBestOmen?: Partial<Record<DeckId, number>>;
+    /** Highest Omen each Curio has been carried to a win at (0 = No Omen). A record only: it changes nothing in play. */
+    curioBestOmen?: Record<string, number>;
     bestHand?: { damage: number; kind: HandKind; deck: DeckId };
     bestAct?: number;
     streak?: number;
@@ -161,7 +163,7 @@ export type ProgressEvent =
       /** Highest hand level reached this run. */
       maxHandLevel?: number;
     }
-  | { type: 'run-won'; deck: DeckId; omen: number; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
+  | { type: 'run-won'; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
   | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
 
 export interface Unlock {
@@ -715,6 +717,11 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       ...next.stats.deckBestOmen,
       [event.deck]: Math.max(prevDeckOmen, event.omen),
     };
+    if (event.curios?.length) {
+      const best = { ...next.stats.curioBestOmen };
+      for (const id of event.curios) best[id] = Math.max(best[id] ?? 0, event.omen);
+      next.stats.curioBestOmen = best;
+    }
     next.stats.streak = (next.stats.streak ?? 0) + 1;
     next.stats.bestStreak = Math.max(next.stats.bestStreak ?? 0, next.stats.streak);
     next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act ?? 3);
@@ -794,6 +801,15 @@ export function parseProfile(raw: unknown): Profile {
                 .filter(([k, v]) => k in DECK_BY_ID && typeof v === 'number' && Number.isFinite(v))
                 .map(([k, v]) => [k, Math.max(0, Math.min(MAX_OMEN, Math.floor(v as number)))])
             ) as Partial<Record<DeckId, number>>,
+          }
+        : {}),
+      ...(typeof p.stats?.curioBestOmen === 'object' && p.stats.curioBestOmen && !Array.isArray(p.stats.curioBestOmen)
+        ? {
+            curioBestOmen: Object.fromEntries(
+              Object.entries(p.stats.curioBestOmen)
+                .filter(([k, v]) => RELIC_POOL.some((r) => r.id === k) && typeof v === 'number' && Number.isFinite(v))
+                .map(([k, v]) => [k, Math.max(0, Math.min(MAX_OMEN, Math.floor(v)))])
+            ),
           }
         : {}),
       ...(p.stats?.bestHand &&
