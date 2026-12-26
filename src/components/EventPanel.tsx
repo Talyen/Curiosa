@@ -1,11 +1,10 @@
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { RELIC_POOL } from '../game/data';
 import { EVENTS } from '../game/events';
 import type { RunState } from '../game/run';
 import type { EventId } from '../game/types';
 import { CardFace } from './CardFace';
-import { CurioArt } from './CurioArt';
+import { EventArt } from './EventArt';
 import { cardName, elementVars } from './PlayingCard';
 import { RichEffectText } from './RichEffectText';
 import './event.css';
@@ -22,7 +21,6 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
   onLeave: () => void;
 }) {
   const event = EVENTS[id];
-  const portrait = RELIC_POOL.find((r) => r.id === event.portrait)!;
   const purse = <span className="shop-gold">${run.gold}</span>;
   const leave = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -31,7 +29,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
   return (
     <section className="event-felt" aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
       {purseSeat ? createPortal(purse, purseSeat) : purse}
-      <div className="event-portrait" aria-hidden="true"><CurioArt relic={portrait} /></div>
+      <div className="event-portrait" aria-hidden="true"><EventArt id={id} /></div>
       <div className="event-words">
         <h1 className="event-name" id="event-name">{event.name}</h1>
         <p className="event-scene" role="status">{outcome ?? event.scene}</p>

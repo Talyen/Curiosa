@@ -12,6 +12,7 @@ import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { type Unlock, unlockNote } from '../game/progress';
 import { DialogHeader, Fact } from './DialogParts';
 import { CurioArt } from './CurioArt';
+import { EventArt } from './EventArt';
 import { OmenArt } from './OmenArt';
 import { CharterArt } from './ShopArt';
 import { useModalDialog } from './useModalDialog';
@@ -148,13 +149,10 @@ export function RunInfoDialog({
             <Fact key={id} art={<span className="run-charter-art"><CharterArt id={id} /></span>} name={CHARTERS[id].name} note={CHARTERS[id].rule} />
           ))}
 
-          {bargains.map(({ id, rule }) => {
-            const portrait = RELIC_POOL.find((r) => r.id === EVENTS[id].portrait);
-            return (
-              <Fact key={id} art={<span className="run-bargain-art" aria-hidden="true">{portrait && <CurioArt relic={portrait} />}</span>}
-                name={EVENTS[id].name} note={rule} />
-            );
-          })}
+          {bargains.map(({ id, rule }) => (
+            <Fact key={id} art={<span className="run-bargain-art" aria-hidden="true"><EventArt id={id} /></span>}
+              name={EVENTS[id].name} note={rule} />
+          ))}
 
           {raisedHands.length > 0 && (
             <ul className="run-hands" aria-label="Hand levels">

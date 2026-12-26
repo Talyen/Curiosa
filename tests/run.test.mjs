@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { EVENT_LIST, EVENTS } from '../src/game/events.ts';
 import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
@@ -1078,4 +1079,10 @@ test('everyone met asks for something, says what came of it, and can be passed',
   assert.ok(duel.encounters[duel.encounterIndex + 1].maxHp > shop.encounters[shop.encounterIndex + 1].maxHp);
   assert.equal(duel.pokerLevels.pair, 5);
   assert.equal(answerEvent({ ...shop, event: 'library', gold: 4 }, 0, unlocked).outcome, '', 'a lesson has to be paid for');
+});
+
+test('every event has a portrait of its own', () => {
+  for (const { id } of EVENT_LIST) {
+    assert.ok(existsSync(new URL(`../src/assets/events/${id}.webp`, import.meta.url)), `${id} has no portrait`);
+  }
 });
