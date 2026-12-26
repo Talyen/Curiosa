@@ -215,6 +215,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               }}
               type="button"
               data-curio={relic.id}
+              data-keep={`curio-${relic.id}`}
               className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${relic.id === hushedId ? 'is-hushed' : ''} ${i === half ? 'is-across' : ''}`}
               aria-label={`${relic.name}, ${relic.rarity}${relic.finish ? `, ${FINISHES[relic.finish].name}` : ''}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}`}
               aria-pressed={onSelect ? selectedId === relic.id : undefined}

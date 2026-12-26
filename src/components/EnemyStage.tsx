@@ -1,3 +1,4 @@
+import { takeKept } from '../flight';
 import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Coins, Hand, Heart, Scissors, Shield, VolumeX } from 'lucide-react';
@@ -67,8 +68,43 @@ export function EnemyStage({
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
   // Every opponent is dealt onto the table. A boss looms over it first, then drops into place.
+  // One already seen in the shop sets out from its picture there, so it is plainly the same one.
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return;
+    // While it is larger than its place, its name would lie over the words beneath, so that is set down after it lands.
+    const nameAfter = (ms: number) => stageRef.current?.querySelector('.enemy-intro')?.animate(
+      [{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 240 * speedScale, delay: ms * speedScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+    );
+    const seen = rehearsing ? null : takeKept(`foe-${enemy.id}`);
+    const stage = stageRef.current?.getBoundingClientRect();
+    const card = stageRef.current?.querySelector('.monster-card')?.getBoundingClientRect();
+    if (seen && stage && card?.width) {
+      const size = seen.width / card.width;
+      const middle = (box: DOMRect) => [box.left + box.width / 2, box.top + box.height / 2];
+      const [[sx, sy], [cx, cy], [fx, fy]] = [stage, card, seen].map(middle);
+      const start = `translate(${fx - sx - size * (cx - sx)}px, ${fy - sy - size * (cy - sy)}px) scale(${size})`;
+      const { isBoss } = enemy;
+      const elite = enemy.tier === 'elite';
+      const [length, lands] = isBoss ? [1000, 0.8] : elite ? [620, 0.76] : [540, 0.76];
+      // It swells no wider than the window, which it nearly fills on a phone.
+      const loom = Math.min(isBoss ? 1.3 : elite ? 1.13 : 1.07, Math.max(1, (window.innerWidth - 8) / card.width));
+      const crossing = stageRef.current!.animate(
+        [
+          { transform: start, zIndex: 40, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
+          { transform: `translate(0, ${isBoss ? 0 : -10}px) scale(${loom})`, offset: isBoss ? 0.5 : 0.56, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+          { transform: 'translate(0, 0) scale(0.985)', zIndex: 40, offset: lands, easing: 'ease-out' },
+          { transform: 'none' },
+        ],
+        { duration: length * speedScale }
+      );
+      nameAfter(length * lands);
+      const landing = window.setTimeout(() => (isBoss ? sfx.bossArrive() : sfx.opponentArrive(elite)), length * lands * speedScale);
+      return () => {
+        crossing.cancel();
+        window.clearTimeout(landing);
+      };
+    }
     if (!enemy.isBoss) {
       const elite = enemy.tier === 'elite';
       const arrival = stageRef.current?.animate(
@@ -85,6 +121,7 @@ export function EnemyStage({
         window.clearTimeout(landing);
       };
     }
+    nameAfter(800);
     const arrival = stageRef.current?.animate(
       [
         { transform: 'scale(1.55)', opacity: 0, easing: 'ease-out' },

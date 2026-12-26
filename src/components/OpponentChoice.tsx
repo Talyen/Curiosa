@@ -45,7 +45,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
             }}
           >
             <span className="rival-frame">
-              <img className="rival-art" src={enemy.art} alt="" draggable={false} />
+              <img className="rival-art" data-keep={chosen === i ? `foe-${enemy.id}` : undefined} src={enemy.art} alt="" draggable={false} />
               {enemy.raised && <span className="rival-raised">Raised Stakes</span>}
             </span>
             <span className="rival-name">{enemy.name}</span>

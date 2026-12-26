@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { arriveFrom, sweepLater } from '../flight';
+import { prefersReducedMotion } from '../motion';
 import { Check, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
@@ -68,6 +70,25 @@ export function RunSetup({
   const showChallenges = hasChallenges(profile);
   const showOmens = !challenge && profile.mechanics.includes('omens') && profile.omen > 0;
   const unlockedDecks = DECKS.filter((d) => profile.decks.includes(d.id));
+
+  // What was picked from the rack grows out of its place there, as the last one is put away.
+  const stack = useRef<HTMLDivElement>(null);
+  const picked = useRef<{ from: DOMRect; sweep: () => void } | null>(null);
+  const pickUp = (choice: HTMLElement) => {
+    if (choice.getAttribute('aria-pressed') === 'true' || !stack.current) return;
+    picked.current = {
+      from: choice.firstElementChild!.getBoundingClientRect(),
+      sweep: sweepLater([stack.current], stack.current.closest('main'), 1),
+    };
+  };
+  useLayoutEffect(() => {
+    const pick = picked.current;
+    picked.current = null;
+    if (!pick || !stack.current || prefersReducedMotion()) return;
+    stack.current.style.animation = 'none';
+    pick.sweep();
+    arriveFrom(stack.current, pick.from, 0.9);
+  }, [deck, challenge]);
 
   // Where the list has to scroll, the Omen just added is the one to read.
   const rules = useRef<HTMLDListElement>(null);
@@ -184,7 +205,7 @@ export function RunSetup({
       </header>
 
       {/* What will be played, large. The rack below only chooses it, so nothing here changes place. */}
-      <div className="setup-stack" key={challenge ?? deck} aria-hidden="true">
+      <div ref={stack} className="setup-stack" key={challenge ?? deck} data-keep={challenge ? undefined : 'deck'} aria-hidden="true">
         {challenge ? <span className="setup-emblem"><CurioArt relic={emblemOf(challenge)} /></span> : [0, 1, 2].map((layer) => (
           <span
             key={layer}
@@ -260,6 +281,7 @@ export function RunSetup({
                   aria-label={isNew ? `${d.name}, new` : d.name}
                   onClick={(e) => {
                     sfx.cardSelect(true);
+                    pickUp(e.currentTarget);
                     e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
                     setDeck(d.id);
                     setChallenge(null);
@@ -297,6 +319,7 @@ export function RunSetup({
                   aria-label={c.name}
                   onClick={(e) => {
                     sfx.cardSelect(true);
+                    pickUp(e.currentTarget);
                     e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
                     setChallenge(c.id);
                     setConfirmReplace(false);

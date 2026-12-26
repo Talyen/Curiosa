@@ -56,19 +56,21 @@ dialog.guide-dialog {
   box-shadow: 0 28px 68px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.1);
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 210ms;
+  transition-duration: 150ms;
   transition-timing-function: var(--ease-out);
   transition-behavior: allow-discrete;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.guide-dialog {
-    transform: translateY(10px) scale(0.96);
+    transform: translateY(18px) scale(0.965);
   }
 }
 
+/* A sheet is laid with a little weight, and is out of the way at once when it goes. */
 dialog.guide-dialog[open]:where(:not([data-closing])) {
   opacity: 1;
+  transition-duration: 200ms, 340ms, 340ms, 340ms;
 }
 
 @starting-style {
@@ -84,7 +86,7 @@ dialog.guide-dialog[open]:where(:not([data-closing])) {
 
   @starting-style {
     dialog.guide-dialog[open]:where(:not([data-closing])) {
-      transform: translateY(10px) scale(0.96);
+      transform: translateY(18px) scale(0.965);
     }
   }
 }
@@ -98,12 +100,13 @@ dialog.guide-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   transition-property: background-color, display, overlay;
-  transition-duration: 210ms;
+  transition-duration: 150ms;
   transition-timing-function: var(--ease-out);
   transition-behavior: allow-discrete;
 }
 
 dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
+  transition-duration: 280ms;
   background: rgb(var(--felt-deep-rgb) / 0.75);
 }
 

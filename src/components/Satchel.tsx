@@ -39,6 +39,7 @@ export function Satchel({
           >
             <button
               type="button"
+              data-keep={`reagent-${slot}-${id}`}
               className={`satchel-slot ${active === slot ? 'is-active' : ''}`}
               aria-label={reagent.name}
               aria-pressed={active === slot}

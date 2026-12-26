@@ -342,6 +342,9 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   scrollbar-color: var(--scrollbar-thumb) transparent;
   animation: screenAppear 180ms var(--ease-out);
 }
+/* A shelf fills from its first place, quickly enough that nobody waits. */
+.cabinet-item .cabinet-curio { animation: pieceSet 300ms var(--ease-out) calc(var(--i) * 9ms) backwards }
+@keyframes pieceSet { from { opacity: 0; translate: 0 16px } }
 .cabinet-shelf { display: grid; gap: 1rem }
 .cabinet-grid + .cabinet-shelf { margin-top: 1.4rem }
 .cabinet[data-shelf=ledger] .cabinet-shelf { max-width: 44rem }
@@ -461,7 +464,8 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet[data-shelf=bestiary] .cabinet-curio-art { aspect-ratio: 4 / 3; background: var(--hud-inset) }
 
 .cabinet-held { grid-area: held; position: relative; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: clamp(3.6rem, 9dvh, 5.25rem) clamp(1.25rem, 3.2vw, 3.2rem) 1.5rem clamp(1.5rem, 3.4vw, 3.4rem); background: linear-gradient(90deg, transparent, rgb(var(--felt-deep-rgb) / 0.75) 18%) }
-.cabinet-held-piece { animation: detailRise 190ms var(--ease-out) }
+.cabinet-held-piece > :not(.cabinet-held-art) { animation: detailRise 260ms var(--ease-out) 70ms backwards }
+.cabinet-held-piece > .shop-detail-name ~ * { animation-delay: 110ms }
 .cabinet-held-art { width: min(100%, 33dvh); margin-bottom: clamp(0.9rem, 2.6dvh, 1.5rem); overflow: hidden }
 .cabinet[data-shelf=apothecary] .cabinet-held-art { width: min(80%, 24dvh) }
 .cabinet[data-shelf=bestiary] .cabinet-held-art { width: min(100%, 44dvh) }
@@ -797,6 +801,15 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 }
 
 /* Role: moment. The one place the name is set this large. */
+.title-column > * { animation: titleSet 620ms var(--ease-out) backwards }
+.title-column > .menu-list { animation: none }
+.title-column .menu-list > * { animation: titleSet 480ms var(--ease-out) calc(var(--line, 0) * 45ms + 120ms) backwards }
+:is(.title-column, .pause-dialog) .menu-list > :nth-child(2) { --line: 1 }
+:is(.title-column, .pause-dialog) .menu-list > :nth-child(3) { --line: 2 }
+:is(.title-column, .pause-dialog) .menu-list > :nth-child(4) { --line: 3 }
+:is(.title-column, .pause-dialog) .menu-list > :nth-child(n + 5) { --line: 4 }
+.pause-dialog .menu-list > .menu-item { animation: titleSet 340ms var(--ease-out) calc(var(--line, 0) * 32ms + 40ms) backwards }
+@keyframes titleSet { from { opacity: 0; translate: -1.1rem 0 } }
 .title-wordmark {
   margin: 0 0 0 -0.045em;
   font: var(--weight-moment) clamp(3.25rem, min(12vw, 21dvh), 12rem)/0.86 var(--font-display);
@@ -817,7 +830,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   inset: 0;
   rotate: calc(var(--i) * 13deg);
   transform-origin: 50% 155%;
-  animation: titleDeal 760ms var(--ease-out) calc((var(--i) + 2) * 70ms + 80ms) backwards;
+  animation: titleDeal 820ms var(--ease-out) calc((var(--i) + 2) * 70ms + 80ms) backwards;
 }
 @keyframes titleDeal {
   from { translate: 0 70dvh; rotate: 0deg }
@@ -959,7 +972,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 
 @media (prefers-reduced-motion: reduce) {
   .menu-item-fresh, .cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back), .guide-body[role=tabpanel] > *,
-  .cabinet-body, .cabinet-held-piece, .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule,
+  .cabinet-body, .cabinet-held-piece > *, .cabinet-item .cabinet-curio, .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule,
   .setup-stack, .setup-confirm, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
 }
 
@@ -1020,4 +1033,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 }
 @media (prefers-reduced-motion: reduce) {
   .cabinet[data-picked] .cabinet-held { animation: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-column > *, .menu-list > * { animation: none !important }
 }

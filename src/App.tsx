@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
@@ -20,7 +20,7 @@ import { ShopPanel } from './components/ShopPanel';
 import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
 import { topDialog } from './dialogs';
-import { swell } from './flight';
+import { holdKept, releaseKept, swell } from './flight';
 import { CHALLENGE_BY_ID } from './game/challenges';
 import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
@@ -156,6 +156,13 @@ export function App() {
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(0);
+  /** What the player keeps crosses from one screen to the next. This runs after the new screen's own effects. */
+  const table = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (leaving) holdKept(table.current);
+    else releaseKept(table.current, speedScale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
   const pendingRunRef = useRef<RunState | null>(null);
   const leave = (next: () => void) => {
@@ -747,7 +754,7 @@ export function App() {
       className="game-viewport"
       style={{ '--game-speed': speedScale * (combat.hurried ? HURRY : 1) } as React.CSSProperties}
     >
-      <main className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}>
+      <main ref={table} className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}>
         <FeltCloth
           act={screen === 'run' && enemy ? enemy.act + 1 : 1}
           boss={screen === 'run' && phase === 'playing' && enemy?.isBoss ? enemy : null}
@@ -759,6 +766,7 @@ export function App() {
             <button
               type="button"
               className="run-progress-pill"
+              data-linger="progress"
               onClick={() => setSheet({ kind: 'runInfo' })}
               aria-label={`Run overview: ${actName(enemy.act)}, ${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}, $${phase === 'shop' ? run.gold : purse}`}
             >
@@ -796,7 +804,7 @@ export function App() {
         )}
         {inRun && run && (
           <>
-            <div className="table-utility-cluster" role="toolbar" aria-label="Table tools">
+            <div className="table-utility-cluster" data-linger="tools" role="toolbar" aria-label="Table tools">
               <Tooltip variant="compact" preferred="bottom" omitAriaDescription content="Poker hands (H)">
                 <button
                   type="button"

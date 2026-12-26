@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Skull } from 'lucide-react';
-import { arriveFrom, sendTo } from '../flight';
+import { arriveFrom, pourCoins, sendTo, sweepLater } from '../flight';
 import { RELIC_POOL } from '../game/data';
 import { completeProfile, newProfile } from '../game/progress';
 import { enemyOf, openShop, playCards, rulesOf, scoreCards, startFight, startRun } from '../game/run';
@@ -148,6 +148,8 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
     const find = (what: string) => root.current?.querySelector(what);
     const [purse, relic, seat, jar, slot] = ['.shop-gold', '.shop-offer.curio', '.curio-seat', '.reagent-offer', '.satchel-slot'].map(find);
     for (const goods of ['.tome-cover', '.specimen-card', '.curio-seat-face', '.satchel-slot > *'].map(find)) if (goods && purse) sendTo(goods, purse, SPEED);
+    pourCoins(purse ?? null, 16);
+    if (relic && root.current) sweepLater([relic], root.current.querySelector('main'), SPEED);
     if (relic && seat) arriveFrom(seat, relic.getBoundingClientRect(), SPEED);
     if (jar && slot) arriveFrom(slot, jar.getBoundingClientRect(), SPEED);
   }, [scene, take]);
@@ -179,8 +181,8 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
       {scene === 'swatches' && <Swatches key={scoring} page={scoring} />}
       <main className={`felt-table is-proportional ${scene === 'close' ? 'is-leaving' : ''}`}>
         <div className="felt-cloth">
-          <div className="felt-layer" />
-          <div className="felt-layer is-boss" data-cloth="2" key={take}><img className="felt-glow" src={enemy.art} alt="" /></div>
+          <div className="felt-fold"><div className="felt-layer" /></div>
+          <div className="felt-fold" data-drawn={scene === 'meet' || undefined} key={`${scene === 'meet'}-${take}`}><div className={`felt-layer ${scene === 'meet' ? '' : 'is-boss'}`} data-cloth="2">{scene !== 'meet' && <img className="felt-glow" src={enemy.art} alt="" />}</div></div>
           <div className="felt-dread" style={{ opacity: hit ? 1 : 0.4 }} />
         </div>
         <button type="button" className="run-progress-pill" key={`pill-${scene === 'deal' ? take : ''}`}>

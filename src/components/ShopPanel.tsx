@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
-import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
+import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, sweepLater, swell } from '../flight';
 import { prefersReducedMotion } from '../motion';
 import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
@@ -133,6 +133,7 @@ function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | nul
       poured.current = true;
       sfx.payout();
     }, 330) : 0;
+    if (paidOut) pourCoins(purse.current, gold - from);
     swell(purse.current, gold > from ? 1.16 : 0.9, paidOut ? 350 : 0);
     if (prefersReducedMotion()) {
       show(gold);
@@ -311,8 +312,34 @@ export function ShopPanel({
   const offer = relic ?? tome ?? jar ?? prepared ?? charterDef ?? box;
   const fullOf = relic && slotsFull && relic.finish !== 'weightless' ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
 
+  // What is picked up grows out of its place on the table into the place where it is shown.
+  const pickedFrom = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    const from = pickedFrom.current;
+    pickedFrom.current = null;
+    const art = shop.current?.querySelector('.shop-held-art');
+    if (from && art) arriveFrom(art, from, speedScale * 0.85);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+  /** It goes back the same way. */
+  const layBack = () => {
+    const art = shop.current?.querySelector('.shop-held-art');
+    if (art && selectedButton.current?.isConnected) sendTo(art, selectedButton.current, speedScale, true);
+  };
+  // Old goods are swept off before new ones are dealt.
+  const swept = useRef<(() => void) | null>(null);
+  const sweepGoods = (which: string) => {
+    if (shop.current) swept.current = sweepLater(shop.current.querySelectorAll(which), shop.current.querySelector('.shop-display'), speedScale);
+  };
+  useLayoutEffect(() => {
+    swept.current?.();
+    swept.current = null;
+  });
+
   const inspect = (id: string, button: HTMLButtonElement) => {
     selectedButton.current = button;
+    if (selected === id) layBack();
+    else pickedFrom.current = button.getBoundingClientRect();
     sfx.goods(selected !== id);
     setSelected(selected === id ? null : id);
     setUsingJarId(null);
@@ -329,6 +356,7 @@ export function ShopPanel({
   const putDown = () => {
     if (!selected && !usingJarId) return;
     sfx.goods(false);
+    layBack();
     clearSelection();
   };
 
@@ -447,7 +475,10 @@ export function ShopPanel({
     else if (jar) onBuyReagent(jar.id);
     if (prepared) onBuySpecimen();
     if (charterDef) onBuyCharter(charterDef.id);
-    if (box) onOpenCrate();
+    if (box) {
+      sweepGoods('.curio-row .shop-offer');
+      onOpenCrate();
+    }
     setSelected(null);
     setGiving(null);
     focusNextControl();
@@ -509,7 +540,7 @@ export function ShopPanel({
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
   const dealt = (order: number) => ({
-    '--deal-delay': `${order * 45 + (rerollCost === opened.rerollCost ? opened.pause : 0)}ms`,
+    '--deal-delay': `${order * 45 + (rerollCost === opened.rerollCost ? opened.pause : 110)}ms`,
   }) as React.CSSProperties;
 
   return (
@@ -541,12 +572,14 @@ export function ShopPanel({
       {crateOpen ? (
         <button type="button" className="arcade-btn is-reroll shop-reroll" onClick={() => {
           clearSelection();
+          sweepGoods('.curio-row .shop-offer');
           onLeaveCrate();
         }}>Leave Them</button>
       ) : (
         <button type="button" className="arcade-btn is-reroll shop-reroll"
           disabled={!freeRerollAvailable && gold < rerollCost} onClick={() => {
             clearSelection();
+            sweepGoods('.shop-offer:enabled');
             onRerollShop();
           }}>
           {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
@@ -815,7 +848,7 @@ export function ShopPanel({
             >
               <button type="button" className="shop-boss">
                 <span className="shop-boss-when">{nextIsBoss ? 'Next Boss' : `${actName(actBoss.act)} Boss`}</span>
-                <img className="shop-boss-art" src={actBoss.art} alt="" draggable={false} />
+                <img className="shop-boss-art" data-keep={nextIsBoss ? `foe-${actBoss.id}` : undefined} src={actBoss.art} alt="" draggable={false} />
                 <span className="shop-boss-name">{actBoss.name}</span>
                 <span className="shop-boss-facts">
                   <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}, ${bossRates!.weak}`}>
@@ -837,7 +870,7 @@ export function ShopPanel({
               aria-label={`Choose your next fight: ${opponents.map((e) => `${e.name}, weak to ${ELEMENTS[e.weakness].name}${e.raised ? ', Raised Stakes' : ''}`).join(', or ')}`}>
               {opponents.map((enemy, i) => (
                 <span key={enemy.id} className="shop-peek-one" data-chosen={(rivalChosen ? 1 : 0) === i || undefined} data-raised={enemy.raised || undefined} aria-hidden="true">
-                  <img src={enemy.art} alt="" draggable={false} />
+                  <img src={enemy.art} alt="" draggable={false} data-keep={(rivalChosen ? 1 : 0) === i ? `foe-${enemy.id}` : undefined} />
                   <span style={{ color: ELEMENTS[enemy.weakness].color }}><ElementSvg element={enemy.weakness} size={13} /></span>
                 </span>
               ))}

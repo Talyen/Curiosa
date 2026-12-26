@@ -4,9 +4,39 @@ import { prefersReducedMotion } from './motion';
 export const FLIGHT_MS = 380;
 
 const LIFT = 'cubic-bezier(0.3, 0, 0.2, 1)';
+const SETTLE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const between = (from: DOMRect, to: DOMRect) =>
   `${from.left + from.width / 2 - to.left - to.width / 2}px ${from.top + from.height / 2 - to.top - to.height / 2}px`;
+
+/** A copy of something, laid exactly over the place it had. It can't be pressed, read out or found by its name. */
+function copyOf(source: Element, from: DOMRect, host: Element) {
+  const ghost = source.cloneNode(true) as HTMLElement;
+  for (const node of [ghost, ...ghost.querySelectorAll('[id], [data-curio], [data-keep], [data-linger]')]) {
+    for (const name of ['id', 'data-curio', 'data-keep', 'data-linger']) node.removeAttribute(name);
+  }
+  ghost.classList.add('is-ghost');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  Object.assign(ghost.style, {
+    position: 'fixed', inset: 'auto', left: `${from.left}px`, top: `${from.top}px`,
+    width: `${from.width}px`, height: `${from.height}px`, maxWidth: 'none', margin: '0', zIndex: '60', pointerEvents: 'none',
+    transform: 'none', translate: 'none', rotate: 'none',
+  });
+  host.append(ghost);
+  // Inside a frame that contains fixed things, the copy is off by where that frame lies.
+  const laid = ghost.getBoundingClientRect();
+  if (Math.abs(laid.left - from.left) > 0.5 || Math.abs(laid.top - from.top) > 0.5) {
+    ghost.style.left = `${from.left * 2 - laid.left}px`;
+    ghost.style.top = `${from.top * 2 - laid.top}px`;
+  }
+  return ghost;
+}
+
+function thenGone(ghost: HTMLElement, trip: Animation) {
+  trip.onfinish = () => ghost.remove();
+  trip.oncancel = () => ghost.remove();
+}
 
 /** Something has a new place on the table. It travels there from where it lay. */
 export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
@@ -22,35 +52,57 @@ export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
   );
 }
 
-/** Something leaves the table for a place that doesn't show it, so a copy makes the trip and sinks in. */
-export function sendTo(source: Element, target: Element | null, speedScale: number) {
+/** The same, for something whose own frame would cut it off on the way: a copy travels over everything in `host`. */
+export function arriveOver(el: Element, from: DOMRect, host: Element, speedScale: number) {
+  if (prefersReducedMotion()) return;
+  const to = el.getBoundingClientRect();
+  if (!from.width || !to.width) return;
+  const ghost = copyOf(el, to, host);
+  const timing = { duration: FLIGHT_MS * speedScale, easing: LIFT };
+  el.animate([{ opacity: 0 }, { opacity: 0 }], timing);
+  thenGone(ghost, ghost.animate([{ translate: between(from, to), scale: String(from.width / to.width) }, { translate: '0 0', scale: '1' }], timing));
+}
+
+/**
+ * Something leaves the table for a place that doesn't show it, so a copy makes the trip and sinks in.
+ * `exact` puts it back over a place that does show it, at that size.
+ */
+export function sendTo(source: Element, target: Element | null, speedScale: number, exact = false) {
   const table = source.closest('main');
   if (!table || !target || prefersReducedMotion()) return;
   const from = source.getBoundingClientRect();
   const to = target.getBoundingClientRect();
   if (!from.width || !to.width) return;
-  const ghost = source.cloneNode(true) as HTMLElement;
-  ghost.removeAttribute('id');
-  ghost.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
-  ghost.setAttribute('aria-hidden', 'true');
-  ghost.inert = true;
-  Object.assign(ghost.style, {
-    position: 'fixed', inset: 'auto', left: `${from.left}px`, top: `${from.top}px`,
-    width: `${from.width}px`, height: `${from.height}px`, margin: '0', zIndex: '60', pointerEvents: 'none',
-    borderRadius: getComputedStyle(source).borderRadius,
-  });
-  table.append(ghost);
-  const smaller = Math.min(0.6, Math.max(to.width / from.width, 0.2));
-  const trip = ghost.animate(
+  const radius = getComputedStyle(source).borderRadius;
+  const ghost = copyOf(source, from, table);
+  ghost.style.borderRadius = radius;
+  const size = to.width / from.width;
+  thenGone(ghost, ghost.animate(
     [
       { translate: '0 0', scale: '1', opacity: 1 },
       { opacity: 1, offset: 0.7 },
-      { translate: between(to, from), scale: String(smaller), opacity: 0 },
+      { translate: between(to, from), scale: String(exact ? size : Math.min(0.6, Math.max(size, 0.2))), opacity: 0 },
     ],
-    { duration: FLIGHT_MS * speedScale, easing: LIFT, fill: 'forwards' }
-  );
-  trip.onfinish = () => ghost.remove();
-  trip.oncancel = () => ghost.remove();
+    { duration: (exact ? 280 : FLIGHT_MS) * speedScale, easing: LIFT, fill: 'forwards' }
+  ));
+}
+
+/**
+ * Notes what lies here now. Call the answer once the table has changed: whatever is gone by then is swept off
+ * in turn instead of blinking out.
+ */
+export function sweepLater(things: Iterable<Element>, host: Element | null, speedScale: number) {
+  if (!host || prefersReducedMotion()) return () => {};
+  const lying = [...things].map((node) => ({ node, from: node.getBoundingClientRect() })).filter(({ from }) => from.width);
+  return () => lying.filter(({ node }) => !node.isConnected).forEach(({ node, from }, order) => {
+    const ghost = copyOf(node, from, host);
+    // What comes next is laid over it.
+    ghost.style.zIndex = host.matches('main') ? '0' : '-1';
+    thenGone(ghost, ghost.animate(
+      [{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: '0 20px', rotate: '2deg', opacity: 0 }],
+      { duration: 190 * speedScale, delay: order * 18 * speedScale, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)', fill: 'both' }
+    ));
+  });
 }
 
 /** A place takes something in, or gives it up. */
@@ -58,6 +110,115 @@ export function swell(el: Element | null | undefined, to = 1.14, delay = 0) {
   if (!el || prefersReducedMotion()) return;
   el.animate(
     [{ scale: '1' }, { scale: String(to), offset: 0.35 }, { scale: '1' }],
-    { duration: 300, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    { duration: 300, delay, easing: SETTLE }
   );
+}
+
+/** A few coins leave where the opponent fell and arc into the purse, as the count begins to climb. */
+export function pourCoins(purse: Element | null, worth: number) {
+  const table = document.querySelector('main:not([inert] *)');
+  if (!table || !purse || worth <= 0 || prefersReducedMotion()) return;
+  const to = purse.getBoundingClientRect();
+  if (!to.width) return;
+  const [endX, endY] = [to.left + to.width / 2, to.top + to.height / 2];
+  const [startX, startY] = [window.innerWidth / 2, window.innerHeight * 0.36];
+  const coins = Math.min(8, Math.max(3, Math.round(worth / 2)));
+  for (let i = 0; i < coins; i++) {
+    const coin = document.createElement('span');
+    coin.className = 'flying-coin';
+    coin.setAttribute('aria-hidden', 'true');
+    table.append(coin);
+    // Each starts a little apart and rises before it falls into place.
+    const x = startX + ((i * 37) % 90) - 45;
+    const y = startY + ((i * 23) % 50) - 25;
+    const bendX = (x + endX) / 2 + 40;
+    const bendY = Math.min(y, endY) - 50 - ((i * 17) % 60);
+    const at = (t: number) => {
+      const u = 1 - t;
+      return `${u * u * x + 2 * u * t * bendX + t * t * endX}px ${u * u * y + 2 * u * t * bendY + t * t * endY}px`;
+    };
+    thenGone(coin, coin.animate(
+      [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((t) => ({
+        translate: at(t), offset: t, scale: String(t === 0 ? 0.3 : 1 - 0.3 * t), opacity: t === 0 || t === 1 ? 0 : 1, rotate: `0 1 0 ${t * 540}deg`,
+      })),
+      { duration: 520, delay: i * 48, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' }
+    ));
+  }
+}
+
+/* ---- What a player keeps stays in sight from one screen to the next ----
+   Mark a thing with `data-keep="name"`. When its screen clears, a copy stays where it lay. If the next screen has
+   the same name, or `data-kept="name"`, that one sets out from there. Otherwise the copy fades. `data-linger` marks
+   what belongs to the table’s edge, which should fade and not blink out when the next screen has no use for it. */
+
+interface Kept { node: Element; from: DOMRect; ghost?: HTMLElement }
+let kept = new Map<string, Kept>();
+
+const inSight = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
+
+/** On a phone the shop's sheet lies over the shelf. What is under it stays there, or it would jump out in front. */
+const isUnder = (el: Element, sheet: Element | null) => {
+  if (!sheet || sheet.contains(el)) return false;
+  const [box, over] = [el, sheet].map((e) => e.getBoundingClientRect());
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  return x > over.left && x < over.right && y > over.top && y < over.bottom;
+};
+
+/** The screen is about to clear. */
+export function holdKept(table: Element | null) {
+  dropKept();
+  if (!table || prefersReducedMotion()) return;
+  const sheet = table.querySelector('.shop-detail');
+  for (const node of table.querySelectorAll<HTMLElement>('[data-keep], [data-linger]')) {
+    const name = node.dataset.keep ?? `edge-${node.dataset.linger}`;
+    if (kept.has(name) || !inSight(node) || isUnder(node, sheet)) continue;
+    const from = node.getBoundingClientRect();
+    kept.set(name, { node, from, ghost: node.dataset.keep === undefined ? undefined : copyOf(node, from, table) });
+  }
+}
+
+function dropKept() {
+  kept.forEach(({ ghost }) => ghost?.remove());
+  kept = new Map();
+}
+
+/** Where a kept thing lay on the last screen, for a screen that brings it in by its own way. Its copy is taken away, unless the screen is only asking. */
+export function takeKept(name: string, onlyAsking = false): DOMRect | null {
+  const held = kept.get(name);
+  if (!held) return null;
+  if (onlyAsking) return held.from;
+  held.ghost?.remove();
+  held.ghost = undefined;
+  return held.from;
+}
+
+/** The next screen has been laid. */
+export function releaseKept(table: Element | null, speedScale: number) {
+  const now = kept;
+  if (!table || !now.size) return;
+  now.forEach(({ node, from, ghost }, name) => {
+    if (name.startsWith('edge-')) {
+      if (node.isConnected) return;
+      ghost = copyOf(node, from, table);
+    }
+    if (!ghost) return;
+    const seat = [...table.querySelectorAll(`[data-keep="${name}"], [data-kept="${name}"]`)].find((el) => el.getBoundingClientRect().width > 0);
+    const to = seat?.getBoundingClientRect();
+    if (!seat || !to) {
+      thenGone(ghost, ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * speedScale, easing: 'ease-out', fill: 'forwards' }));
+      return;
+    }
+    // The new screen is still fading in, so the copy covers the real one until it is solid.
+    arriveFrom(seat, from, speedScale);
+    thenGone(ghost, ghost.animate(
+      [
+        { translate: '0 0', scale: '1' },
+        { translate: between(to, from), scale: String(to.width / from.width) },
+      ],
+      { duration: FLIGHT_MS * speedScale, easing: LIFT, fill: 'forwards' }
+    ));
+    ghost.animate([{ opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: FLIGHT_MS * speedScale, fill: 'forwards' });
+  });
+  // What the next screen asks for as it is laid is asked before this moment ends.
+  window.setTimeout(() => { if (kept === now) kept = new Map(); }, 0);
 }

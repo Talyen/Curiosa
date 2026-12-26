@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Launch } from './components/Launch';
 import { listenForInput } from './input';
+import { listenForTilt } from './tilt';
 import { fitSmallScreens } from './viewport';
 import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/fraunces/opsz-italic.css';
@@ -18,6 +19,7 @@ document.addEventListener('pointerdown', () => {
 }, true);
 
 listenForInput();
+listenForTilt();
 fitSmallScreens();
 
 // In development, /?specimens shows every card treatment and reagent effect for review.

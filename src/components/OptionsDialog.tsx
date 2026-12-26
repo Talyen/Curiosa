@@ -6,7 +6,7 @@ import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import type { AnimSpeed, Preferences } from '../preferences';
-import { DialogHeader, DialogTabs } from './DialogParts';
+import { DialogHeader, DialogTabs, GlideRow } from './DialogParts';
 import { useModalDialog } from './useModalDialog';
 
 type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data';
@@ -220,7 +220,7 @@ export function OptionsDialog({
             <>
               <div className="option-row">
                 <span className="option-label">Game Speed</span>
-                <div className="option-segmented" role="group" aria-label="Game speed">
+                <GlideRow className="option-segmented" label="Game speed" chosen={animSpeed}>
                   {(
                     [
                       ['normal', '1×'],
@@ -242,7 +242,7 @@ export function OptionsDialog({
                       {label}
                     </button>
                   ))}
-                </div>
+                </GlideRow>
               </div>
 
               <Switch label="Hit Shake" on={screenShake} onChange={(shake) => onPreferencesChange({ shake })} />
@@ -260,7 +260,7 @@ export function OptionsDialog({
 
               <div className="option-row">
                 <span className="option-label">Reduced Motion</span>
-                <div className="option-segmented" role="group" aria-label="Reduced motion">
+                <GlideRow className="option-segmented" label="Reduced motion" chosen={String(reducedMotion)}>
                   <button
                     type="button"
                     className={`opt-seg-btn ${!reducedMotion ? 'is-active' : ''}`}
@@ -283,7 +283,7 @@ export function OptionsDialog({
                   >
                     On
                   </button>
-                </div>
+                </GlideRow>
               </div>
 
               <Switch label="Larger Text" on={largeText} onChange={(on) => onPreferencesChange({ largeText: on })} />

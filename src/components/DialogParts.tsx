@@ -1,6 +1,7 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { type KeyboardEvent, type ReactNode, useRef } from 'react';
 import { X } from 'lucide-react';
 import { sfx } from '../audio';
+import { useGlide } from '../useGlide';
 import { RichEffectText } from './RichEffectText';
 
 /** A dialog's title and the way out of it. */
@@ -30,6 +31,13 @@ export function Fact({ art, name, note }: { art: ReactNode; name: ReactNode; not
   );
 }
 
+/** A row of joined choices. The mark beneath the chosen one slides across when another is chosen. */
+export function GlideRow({ className, label, chosen, children }: { className: string; label: string; chosen: string; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  useGlide(row, chosen, '::before');
+  return <div ref={row} className={className} role="group" aria-label={label}>{children}</div>;
+}
+
 interface DialogTabsProps<T extends string> {
   /** Names the tabs, so the panel can point back with `aria-labelledby`: `${prefix}-tab-${id}`. */
   prefix: string;
@@ -42,6 +50,8 @@ interface DialogTabsProps<T extends string> {
 
 /** The sections of a dialog. Arrows move between tabs, across or down, Home and End jump, and the choice follows focus. */
 export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSelect, className = '' }: DialogTabsProps<T>) {
+  const row = useRef<HTMLDivElement>(null);
+  useGlide(row, active, '::after');
   const select = (next: T) => {
     if (next === active) return;
     sfx.uiTab();
@@ -68,7 +78,7 @@ export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSe
   };
 
   return (
-    <div className={`dialog-tabs ${className}`} role="tablist" aria-label={label}>
+    <div ref={row} className={`dialog-tabs ${className}`} role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t.id}

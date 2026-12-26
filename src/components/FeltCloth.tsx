@@ -10,15 +10,18 @@ interface FeltClothProps {
   dread: number;
 }
 
-interface Layer { key: string; room: number; art?: string }
+interface Layer { key: string; room: number; art?: string; /** A further act's cloth is drawn across the table. */ drawn?: boolean }
 
-/** The table itself. A new cloth fades in over the old one, so only opacity ever animates. */
+/**
+ * The table itself. The next act's cloth is drawn over the last one: its frame and the cloth in it move against each
+ * other, so the pattern holds still while its edge crosses. Any other change, and a boss's light, fades in.
+ */
 export function FeltCloth({ act, boss, dread }: FeltClothProps) {
   const room = Math.min(4, Math.max(1, act));
   const key = `${room}-${boss?.id ?? ''}`;
   const [layers, setLayers] = useState<Layer[]>([{ key, room, art: boss?.art }]);
   const top = layers[layers.length - 1];
-  if (top.key !== key) setLayers([top, { key, room, art: boss?.art }]);
+  if (top.key !== key) setLayers([top, { key, room, art: boss?.art, drawn: room > top.room && !boss }]);
 
   // Panels, outlines and shadows are cut from the same color as the cloth.
   useLayoutEffect(() => {
@@ -29,8 +32,10 @@ export function FeltCloth({ act, boss, dread }: FeltClothProps) {
   return (
     <div className="felt-cloth" aria-hidden="true">
       {layers.map((layer) => (
-        <div key={layer.key} className={`felt-layer ${layer.art ? 'is-boss' : ''}`} data-cloth={layer.room}>
-          {layer.art && <img className="felt-glow" src={layer.art} alt="" />}
+        <div key={layer.key} className="felt-fold" data-drawn={layer.drawn || undefined}>
+          <div className={`felt-layer ${layer.art ? 'is-boss' : ''}`} data-cloth={layer.room}>
+            {layer.art && <img className="felt-glow" src={layer.art} alt="" />}
+          </div>
         </div>
       ))}
       <div className="felt-dread" style={{ opacity: dread }} />

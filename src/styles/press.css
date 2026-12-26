@@ -41,7 +41,6 @@
   .opt-seg-btn:hover:not(.is-active) { color: var(--text-light) }
   .satchel-slot:hover:enabled:not(.is-active) { border-color: rgb(var(--parchment-rgb) / 0.55) }
   .run-progress-pill:hover .run-pip { transform: translateY(-1px) }
-  .run-pip { transition: transform 170ms var(--ease-out) }
   .run-pip:nth-child(2) { transition-delay: 35ms }
   .run-pip:nth-child(3) { transition-delay: 70ms }
 }

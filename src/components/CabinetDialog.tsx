@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { arriveOver } from '../flight';
 import { RotateCcw } from 'lucide-react';
 import { sfx } from '../audio';
 import { CHALLENGE_BY_ID } from '../game/challenges';
@@ -180,6 +181,17 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
     if (open && bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [open, tab]);
 
+  // What is picked out grows from its place on the shelf.
+  const pickedFrom = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    const from = pickedFrom.current;
+    pickedFrom.current = null;
+    const room = bodyRef.current?.closest('.cabinet');
+    const art = room?.querySelector('.cabinet-held-art');
+    // On a phone it rises with its sheet instead.
+    if (from && room && art && getComputedStyle(art.closest('.cabinet-held')!).position !== 'absolute') arriveOver(art, from, room, 0.85);
+  }, [picked]);
+
   const putBack = () => {
     if (picked === null) return;
     sfx.goods(false);
@@ -302,8 +314,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
             </section>
           ) : (
             <ul className="cabinet-grid">
-              {pieces.map((p) => (
-                <li key={p.id} className={`cabinet-item ${p.found ? '' : 'is-locked'} ${p.fresh ? 'is-fresh' : ''}`}>
+              {pieces.map((p, i) => (
+                <li key={p.id} className={`cabinet-item ${p.found ? '' : 'is-locked'} ${p.fresh ? 'is-fresh' : ''}`} style={{ '--i': Math.min(i, 34) } as CSSProperties}>
                   <button
                     type="button"
                     className="cabinet-curio"
@@ -311,6 +323,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                     aria-label={p.found ? `${p.name}${p.fresh ? ', new' : ''}${p.won === undefined ? '' : `, ${p.about}`}` : `Not yet found. ${p.rule}`}
                     onClick={(e) => {
                       sfx.goods(true);
+                      if (shown?.id !== p.id) pickedFrom.current = e.currentTarget.querySelector('.cabinet-curio-art')!.getBoundingClientRect();
                       setPicked(p.id);
                       const seat = e.currentTarget;
                       // Once a sheet has risen, it stays clear of it.

@@ -64,11 +64,12 @@ export function DeckPile({ deckId, element, count, of, cards, onOpen }: DeckPile
     <button
       type="button"
       className="deck-pile"
+      data-linger="deck"
       data-deck-pile
       onClick={onOpen}
       aria-label={of === null ? `Deck, ${count} cards` : `Deck, ${count} of ${of} cards left to draw`}
     >
-      <span ref={stack} className="deck-pile-stack" aria-hidden="true">
+      <span ref={stack} className="deck-pile-stack" data-kept="deck" aria-hidden="true">
         {Array.from({ length: layers }, (_, i) => (
           <span key={i} className={`deck-back is-${deckId}`} data-element={element} style={{ '--layer': i } as React.CSSProperties} />
         ))}
