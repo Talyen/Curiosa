@@ -1,0 +1,13 @@
+# Keep large review artifacts, desktop shell, docs, and local state out of Vercel uploads
+.git
+.github
+.claude
+.playwright-mcp
+node_modules
+dist
+review
+desktop
+Docs
+tests
+*.tsbuildinfo
+.DS_Store
