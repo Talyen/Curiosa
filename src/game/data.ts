@@ -153,10 +153,13 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
-    description: '{b:+16 Power} & {r:+5 Mult} when playing Pair or Two Pair.',
+    description: '{b:+12 Power} & {r:+4 Mult} for each pair in the hand, or {r:+10 Mult} with three or more of a rank.',
     evaluate: (ctx) => {
-      if (ctx.patternKey !== 'pair' && ctx.patternKey !== 'two_pair') return { triggered: false };
-      return { triggered: true, addPower: 16, addMult: 5, badge: '+5' };
+      const counts = ctx.scoringRanks.map((r) => ctx.scoringRanks.filter((x) => x === r).length);
+      if (counts.some((n) => n >= 3)) return { triggered: true, addMult: 10, badge: '+10' };
+      const pairs = counts.filter((n) => n === 2).length / 2;
+      if (!pairs) return { triggered: false };
+      return { triggered: true, addPower: pairs * 12, addMult: pairs * 4, badge: `+${pairs * 4}` };
     },
   },
   {
@@ -166,12 +169,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#60a5fa',
-    description: '{r:×1.5 Mult} on any Straight or Straight Flush, and {r:×0.2} more for each one already played this run.',
+    description: '{r:×2 Mult} on any Straight or Straight Flush, and {r:×0.25} more for each one already played this run.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'straight' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return grown(1.5, 0.2, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
+      return grown(2, 0.25, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
@@ -181,12 +184,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'goblet',
     accent: '#a78bfa',
-    description: '{r:×1.5 Mult} on any Flush or Straight Flush, and {r:×0.1} more for each one already played this run.',
+    description: '{r:×1.75 Mult} on any Flush or Straight Flush, and {r:×0.15} more for each one already played this run.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'flush' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return grown(1.5, 0.1, (ctx.runHands?.flush ?? 0) + (ctx.runHands?.straight_flush ?? 0));
+      return grown(1.75, 0.15, (ctx.runHands?.flush ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
@@ -248,13 +251,13 @@ export const RELIC_POOL: Relic[] = [
     id: 'gilded-coinpurse',
     name: 'Gilded Purse',
     rarity: 'common',
-    cost: 5,
+    cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: '{b:+2 Power} for every $1 Gold you currently hold.',
+    description: '{b:+1 Power} for every $1 Gold you currently hold.',
     evaluate: (ctx) => {
       if (ctx.gold <= 0) return { triggered: false };
-      const dmg = ctx.gold * 2;
+      const dmg = ctx.gold;
       return { triggered: true, addPower: dmg, badge: `+${dmg}` };
     },
   },
@@ -356,12 +359,12 @@ export const RELIC_POOL: Relic[] = [
     id: 'collectors-loupe',
     name: "Collector's Loupe",
     rarity: 'common',
-    cost: 5,
+    cost: 4,
     icon: 'loupe',
     accent: '#93c5fd',
-    description: '{r:+2 Mult} for each Curio you own, this one included.',
+    description: '{r:+1 Mult} for each Curio you own, this one included.',
     evaluate: (ctx) => {
-      const mult = ctx.curioCount * 2;
+      const mult = ctx.curioCount;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
   },
@@ -498,12 +501,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
-    description: 'Adds {r:×0.35 Mult} for each Tome studied this run.',
+    description: 'Adds {r:×0.5 Mult} for each level Tomes have added to the hand you play.',
     evaluate: (ctx) => {
-      const tomes = ctx.tomesStudied ?? 0;
-      if (tomes <= 0) return { triggered: false };
-      const x = Math.round((1 + tomes * 0.35) * 100) / 100;
-      return { triggered: true, xMult: x, badge: `×${x}` };
+      const raised = ctx.patternLevel - 1;
+      return raised > 0 ? grown(1, 0.5, raised) : { triggered: false };
     },
   },
   {
@@ -563,7 +564,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scale',
     accent: '#f5b841',
-    description: 'Every card you play scores, even outside the hand.',
+    description: 'Every card you play scores in Two Pair or better, even outside the hand.',
     evaluate: () => ({ triggered: false }),
   },
   {
@@ -768,8 +769,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: '{b:+45 Power} on every Play, but Hand size −2.',
-    evaluate: () => ({ triggered: true, addPower: 45, badge: '+45' }),
+    description: '{b:+30 Power} on every Play, but Hand size −1.',
+    evaluate: () => ({ triggered: true, addPower: 30, badge: '+30' }),
   },
   {
     id: 'tally-stick',
@@ -778,9 +779,9 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: '{r:+1 Mult} per Play this run, {r:−1 Mult} per Discard (min 0).',
+    description: '{r:+2 Mult} for each time you have already played this hand this run.',
     evaluate: (ctx) => {
-      const mult = Math.max(0, (ctx.playsMade ?? 0) + 1 - (ctx.discardsMade ?? 0));
+      const mult = (ctx.runHands?.[ctx.patternKey] ?? 0) * 2;
       if (mult <= 0) return { triggered: false };
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
@@ -802,11 +803,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'heart',
     accent: '#fb7185',
-    description: '{b:+8 Power} & {r:+3 Mult} for each Face card (J, Q, K) held in hand.',
+    description: '{b:+6 Power} & {r:+2 Mult} for each Face card (J, Q, K) held in hand.',
     evaluate: (ctx) => {
       const faces = ctx.heldFaces ?? 0;
       if (faces <= 0) return { triggered: false };
-      return { triggered: true, addPower: faces * 8, addMult: faces * 3, badge: `+${faces * 3}` };
+      return { triggered: true, addPower: faces * 6, addMult: faces * 2, badge: `+${faces * 2}` };
     },
   },
 ];

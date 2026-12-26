@@ -56,9 +56,9 @@ export interface RunStats {
   wagersWon?: number;
   /** Treatments absorbed by Siphon Vial this run. */
   treatmentsAbsorbed?: number;
-  /** Total plays made this run (for Tally Stick). */
+  /** Total plays made this run. */
   playsMade?: number;
-  /** Total discards made this run (for Tally Stick). */
+  /** Total discards made this run (for Lightened Pack). */
   discardsMade?: number;
 }
 
@@ -508,6 +508,13 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   if (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id))) {
     const owned = run.relics.some((r) => r.id === relic.id);
     const beaten = run.phase === 'playing' ? run : { ...run, encounterIndex: run.encounterIndex + 1 };
+    // One that builds on a kind of hand speaks for the kind it is furthest along with.
+    const foremost = (counts: Partial<Record<HandKind, number>>) =>
+      (Object.entries(counts) as [HandKind, number][]).sort((a, b) => b[1] - a[1])[0];
+    const [patternKey, count] = (relic.id === 'tally-stick' && foremost(run.runStats.hands ?? {}))
+      || (relic.id === 'scholars-quill' && foremost(run.pokerLevels)) || [];
+    const best = patternKey ? { patternKey, patternLevel: count } : { patternLevel: 1 };
+    const on = patternKey ? ` on ${POKER_HAND_DEFS[patternKey].name}` : '';
     const result = relic.evaluate({
       gold: owned ? run.gold : Math.max(0, run.gold - relic.cost),
       trophies: defeated(beaten, 'elite') + defeated(beaten, 'boss'),
@@ -515,7 +522,6 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       changedCards: changedCards(run),
       discardsLeft: run.discardsLeft,
       cardsDiscarded: run.discarded,
-      tomesStudied: run.runStats.tomes,
       cardsLost: run.runStats.cardsLost ?? 0,
       cleanStreak: run.runStats.cleanStreak ?? 0,
       crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
@@ -525,11 +531,12 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       playsMade: run.runStats.playsMade ?? 0,
       discardsMade: run.runStats.discardsMade ?? 0,
       runHands: run.runStats.hands,
+      ...best,
       ...(WHEN_IT_ACTS[relic.id] ?? {}),
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
-    if (result.xMult) return `Now {r:×${result.xMult} Mult}.`;
-    return result.addPower ? `Now {b:+${result.addPower} Power}.` : `Now {r:+${result.addMult} Mult}.`;
+    if (result.xMult) return `Now {r:×${result.xMult} Mult}${on}.`;
+    return result.addPower ? `Now {b:+${result.addPower} Power}.` : `Now {r:+${result.addMult} Mult}${on}.`;
   }
   if (!fighting) return null;
   if (relic.id === 'mimics-tooth' && run.lastFightHand) return `Last played: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
@@ -561,7 +568,6 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     previousHand: run.lastFightHand,
     fightHands: handsPlayed(run),
     lingering: run.lingering,
-    tomesStudied: run.runStats.tomes,
     cardsLost: run.runStats.cardsLost ?? 0,
     cleanStreak: run.runStats.cleanStreak ?? 0,
     crystalsTriggered: run.runStats.crystalsTriggered ?? 0,

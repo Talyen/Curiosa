@@ -105,6 +105,37 @@ function useReagents(run) {
   return run;
 }
 
+/** Everything the best hand doesn't use, lowest first. */
+const looseCards = (run, best) => run.hand.filter((c) => !best.score.scoringIds.includes(c.id) && c.treatment !== 'talisman')
+  .sort((a, b) => a.rank - b.rank).slice(0, 5);
+
+/** Of drawing to what it has, to a Flush or to a Straight, the discard that deals most over a few guesses at the next cards. */
+function likeliestDiscard(run, best) {
+  const keep = (kept) => run.hand.filter((c) => !kept.includes(c) && c.treatment !== 'talisman').sort((a, b) => a.rank - b.rank).slice(0, 5);
+  const options = [looseCards(run, best)];
+  const suited = ['fire', 'frost', 'nature', 'arcane'].map((el) => run.hand.filter((c) => c.element === el && c.treatment !== 'fossil'))
+    .sort((a, b) => b.length - a.length)[0];
+  if (suited.length >= 3) options.push(keep(suited));
+  for (let low = 2; low <= 10; low++) {
+    const run5 = [];
+    for (const c of run.hand) if (c.rank >= low && c.rank <= low + 4 && !run5.some((k) => k.rank === c.rank)) run5.push(c);
+    if (run5.length >= 4) { options.push(keep(run5)); break; }
+  }
+  const real = options.filter((o) => o.length);
+  if (real.length < 2) return real[0] ?? [];
+  const guess = (toss) => {
+    const held = run.hand.filter((c) => !toss.includes(c));
+    let sum = 0;
+    for (let i = 0; i < 5; i++) {
+      const pile = [...run.drawPile];
+      const drawn = toss.flatMap(() => (pile.length ? pile.splice(Math.floor(Math.random() * pile.length), 1) : []));
+      sum += bestPlay({ ...run, hand: [...held, ...drawn], discardsLeft: run.discardsLeft - 1 }).score.finalDamage;
+    }
+    return sum;
+  };
+  return real.map((toss) => [guess(toss), toss]).sort((a, b) => b[0] - a[0])[0][1];
+}
+
 /** Plays until the fight is won or the run is over. `note` records each move's progress. */
 function playFight(run, played, note, hits) {
   while (run.phase === 'playing' && run.enemyHp > 0) {
@@ -114,8 +145,7 @@ function playFight(run, played, note, hits) {
       run.discardsLeft > 0 && WEAK_HANDS.has(best.score.patternKey) &&
       best.score.finalDamage * run.turnsLeft < run.enemyHp
     ) {
-      const toss = run.hand.filter((c) => !best.score.scoringIds.includes(c.id) && c.treatment !== 'talisman')
-        .sort((a, b) => a.rank - b.rank).slice(0, 5);
+      const toss = CAREFUL ? likeliestDiscard(run, best) : looseCards(run, best);
       if (!toss.length) break;
       run = note(discardCards(run, idsOf(toss)));
       best = bestPlay(run);

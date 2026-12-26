@@ -28,57 +28,57 @@ export const POKER_HAND_DEFS: Record<HandKind, PokerHandDef> = {
   five_of_a_kind: {
     key: 'five_of_a_kind',
     name: 'Five of a Kind',
-    basePower: 60,
-    baseMult: 12,
-    levelPower: 18,
-    levelMult: 3,
+    basePower: 80,
+    baseMult: 14,
+    levelPower: 24,
+    levelMult: 4,
   },
   straight_flush: {
     key: 'straight_flush',
     name: 'Straight Flush',
-    basePower: 50,
-    baseMult: 8,
-    levelPower: 20,
+    basePower: 70,
+    baseMult: 11,
+    levelPower: 24,
     levelMult: 4,
   },
   four_of_a_kind: {
     key: 'four_of_a_kind',
     name: 'Four of a Kind',
-    basePower: 30,
-    baseMult: 7,
-    levelPower: 15,
+    basePower: 45,
+    baseMult: 9,
+    levelPower: 20,
     levelMult: 3,
   },
   full_house: {
     key: 'full_house',
     name: 'Full House',
-    basePower: 20,
-    baseMult: 4,
-    levelPower: 12,
-    levelMult: 2,
+    basePower: 32,
+    baseMult: 6,
+    levelPower: 16,
+    levelMult: 3,
   },
   flush: {
     key: 'flush',
     name: 'Flush',
-    basePower: 18,
-    baseMult: 4,
-    levelPower: 8,
-    levelMult: 2,
+    basePower: 28,
+    baseMult: 5,
+    levelPower: 14,
+    levelMult: 3,
   },
   straight: {
     key: 'straight',
     name: 'Straight',
-    basePower: 15,
-    baseMult: 4,
-    levelPower: 15,
+    basePower: 26,
+    baseMult: 5,
+    levelPower: 16,
     levelMult: 3,
   },
   three_of_a_kind: {
     key: 'three_of_a_kind',
     name: 'Three of a Kind',
-    basePower: 15,
-    baseMult: 3,
-    levelPower: 10,
+    basePower: 20,
+    baseMult: 4,
+    levelPower: 13,
     levelMult: 2,
   },
   two_pair: {
@@ -169,7 +169,7 @@ interface HandOptions {
   shortHands?: boolean;
   /** Twin Prism: Fire/Frost and Nature/Arcane count as one element for Flushes. */
   pairedSuits?: boolean;
-  /** Gilded Tray: every played card scores. */
+  /** Gilded Tray: every played card scores in Two Pair or better. */
   allScore?: boolean;
 }
 
@@ -231,7 +231,7 @@ function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   // Fossils have no rank or element, so they never help form a hand, but they score with any.
   const fossils = played.filter((c) => c.treatment === 'fossil');
   const { kind, scoringCards } = detectHand(played.filter((c) => c.treatment !== 'fossil'), opts);
-  if (opts.allScore) return { kind, scoringCards: played };
+  if (opts.allScore && kind !== 'high_card' && kind !== 'pair') return { kind, scoringCards: played };
   return { kind, scoringCards: [...scoringCards, ...fossils] };
 }
 
@@ -302,7 +302,6 @@ export function evaluatePokerScore(params: {
   previousHand?: HandKind;
   fightHands?: HandKind[];
   lingering?: ElementType;
-  tomesStudied?: number;
   cardsLost?: number;
   cleanStreak?: number;
   crystalsTriggered?: number;
@@ -399,6 +398,7 @@ export function evaluatePokerScore(params: {
   const ctx: ScoringContext = {
     patternKey: kind,
     patternName: def.name,
+    patternLevel: level,
     scoringElements,
     chimeras,
     scoringRanks: scoringCards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank),
@@ -422,7 +422,6 @@ export function evaluatePokerScore(params: {
     fightHands: params.fightHands ?? [],
     keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),
     lingering: params.lingering,
-    tomesStudied: params.tomesStudied ?? 0,
     cardsLost: params.cardsLost ?? 0,
     cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
     crystalsTriggered: params.crystalsTriggered ?? 0,

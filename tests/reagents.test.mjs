@@ -137,7 +137,7 @@ test('a Chimera completes flushes, strikes weaknesses and is never resisted', ()
   assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 9);
   const lens = { relics: [curio('prismatic-lens')] };
   assert.equal(score([chimera], lens).totalMult, 1, 'it stands in for one element, not four');
-  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 5.25);
+  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 7);
 });
 
 test('a Talisman multiplies from the hand, not from play', () => {

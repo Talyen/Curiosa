@@ -118,6 +118,8 @@ export interface Enemy {
 export interface ScoringContext {
   patternKey: HandKind;
   patternName: string;
+  /** How far this kind of hand has been raised by Tomes. It starts at 1. */
+  patternLevel: number;
   /** Elements of the scoring cards. Fossils have none, and Chimeras are counted below. */
   scoringElements: ElementType[];
   /** Scoring Chimeras. Each can stand in for any one element. */
@@ -157,7 +159,6 @@ export interface ScoringContext {
   /** The one element of the last discard, if nothing has been played since. */
   lingering?: ElementType;
   /** Tomes studied so far this run. */
-  tomesStudied?: number;
   /** Cards burned with Brimstone or shattered as Crystal this run. */
   cardsLost?: number;
   /** Consecutive plays this run with no resisted scoring card (including this play if clean). */

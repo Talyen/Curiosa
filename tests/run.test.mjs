@@ -610,10 +610,10 @@ test('growing Curios start small and build with the run', () => {
   const flush = [2, 5, 7, 9, 12].map((rank, i) => ({ id: `g${i}`, uid: `g${i}`, rank, element: 'arcane' }));
   const base = { ...begin(), hand: flush, relics: [pick('elemental-chalice')] };
   const later = { ...base, runStats: { ...base.runStats, hands: { flush: 9, straight_flush: 1, straight: 4 } } };
-  assert.equal(scoreCards(base, flush).relicTriggers[0].xMult, 1.5);
-  assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 2.5);
-  assert.equal(curioStanding(later, pick('elemental-chalice')), 'Now {r:×2.5 Mult}.');
-  assert.equal(curioStanding(later, pick('runic-compass')), 'Now {r:×2.5 Mult}.');
+  assert.equal(scoreCards(base, flush).relicTriggers[0].xMult, 1.75);
+  assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 3.25);
+  assert.equal(curioStanding(later, pick('elemental-chalice')), 'Now {r:×3.25 Mult}.');
+  assert.equal(curioStanding(later, pick('runic-compass')), 'Now {r:×3.25 Mult}.');
   const spent = { ...base, discardsLeft: 0, runStats: { ...base.runStats, discardsMade: 10 }, relics: [pick('empty-quiver')] };
   assert.equal(scoreCards(spent, flush).relicTriggers[0].xMult, 2);
   assert.equal(scoreCards({ ...spent, discardsLeft: 1 }, flush).relicTriggers.length, 0);
@@ -656,7 +656,7 @@ test('Gilded Purse shop standing reflects gold remaining after purchase, and End
   const purse = RELIC_POOL.find((r) => r.id === 'gilded-coinpurse');
   const shop = { ...begin(), phase: 'shop', relics: [], gold: purse.cost };
   assert.equal(curioStanding(shop, purse), 'Adds nothing now.');
-  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Now {b:+10 Power}.');
+  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Now {b:+5 Power}.');
 
   const act4 = { ...begin(), endless: true };
   act4.encounters[act4.encounterIndex] = { ...act4.encounters[act4.encounterIndex], act: 3 };
@@ -703,11 +703,18 @@ test('scaling, positional, and rule-bending Curios work as specified', () => {
   const prismRun = { ...base, relics: [pick('twin-prism')] };
   assert.equal(scoreCards(prismRun, cards([[2, 'fire'], [5, 'frost'], [8, 'fire'], [10, 'frost'], [13, 'fire']])).patternKey, 'flush');
 
-  // Gilded Tray: every played card scores.
+  // Gilded Tray: every played card scores, once there is a hand worth the name.
   const trayRun = { ...base, relics: [pick('gilded-tray')] };
-  const trayScore = scoreCards(trayRun, cards([[9, 'fire'], [9, 'frost'], [4, 'nature'], [6, 'arcane'], [2, 'fire']]));
-  assert.equal(trayScore.patternKey, 'pair');
+  const trayScore = scoreCards(trayRun, cards([[9, 'fire'], [9, 'frost'], [9, 'nature'], [6, 'arcane'], [2, 'fire']]));
+  assert.equal(trayScore.patternKey, 'three_of_a_kind');
   assert.equal(trayScore.scoringIds.length, 5);
+  assert.equal(scoreCards(trayRun, cards([[9, 'fire'], [9, 'frost'], [4, 'nature']])).scoringIds.length, 2);
+
+  // Twin Fang grows from one pair to two, and turns to three of a rank.
+  const fang = (list) => scoreCards({ ...base, relics: [pick('twin-fang-dagger')] }, cards(list)).relicTriggers[0].addMult;
+  assert.equal(fang([[9, 'fire'], [9, 'frost']]), 4);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 8);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 10);
 
   // Mirror Frame copies the Curio to its right.
   const pairHand = cards([[9, 'fire'], [9, 'frost']]);
@@ -715,7 +722,7 @@ test('scaling, positional, and rule-bending Curios work as specified', () => {
   const singleRun = { ...base, relics: [pick('twin-fang-dagger')] };
   const mirrorScore = scoreCards(mirrorRun, pairHand);
   const singleScore = scoreCards(singleRun, pairHand);
-  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 5);
+  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 4);
   assert.equal(mirrorScore.relicTriggers.length, 2);
   assert.equal(curioStanding(mirrorRun, pick('mirror-frame')), 'Copying Twin Fang.');
 
@@ -726,9 +733,11 @@ test('scaling, positional, and rule-bending Curios work as specified', () => {
   const scaledRun = {
     ...base,
     relics: [urn, seal, quill],
-    runStats: { ...base.runStats, tomes: 4, cardsLost: 3, cleanStreak: 4 },
+    runStats: { ...base.runStats, cardsLost: 3, cleanStreak: 4 },
+    pokerLevels: { pair: 2, flush: 4 },
   };
-  assert.equal(curioStanding(scaledRun, quill), 'Now {r:×2.4 Mult}.');
+  assert.equal(curioStanding(scaledRun, quill), 'Now {r:×2.5 Mult} on Flush.');
+  assert.equal(scoreCards({ ...scaledRun, relics: [quill] }, pairHand).relicTriggers[0].xMult, 1.5);
   assert.equal(curioStanding(scaledRun, urn), 'Now {r:+9 Mult}.');
   assert.equal(curioStanding(scaledRun, seal), 'Now {r:+8 Mult}.');
 });
@@ -856,12 +865,12 @@ test('combat-engine Curios, Shifting trait, and Curator Challenges work end to e
 test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, card ordering, puzzle traits, and Omen VI Bound Curios', () => {
   const pick = (id) => RELIC_POOL.find((r) => r.id === id);
 
-  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+45 Power, hand size -2).
+  // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+30 Power, hand size -1).
   const keyRun = { ...begin(), relics: [pick('clockwork-key'), pick('lead-plummet')] };
   assert.equal(fightRulesOf(keyRun).plays, 6);
   assert.equal(fightRulesOf(keyRun).discards, 0);
-  assert.equal(fightRulesOf(keyRun).handSize, 6);
-  assert.ok(scoreCards(keyRun, [keyRun.hand[0]]).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 45));
+  assert.equal(fightRulesOf(keyRun).handSize, 7);
+  assert.ok(scoreCards(keyRun, [keyRun.hand[0]]).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 30));
 
   // Siphon Vial strips non-Fossil treatments from scoring cards and scales x0.35 Mult each.
   const base = begin();
@@ -878,9 +887,10 @@ test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, car
   assert.equal(afterSiphon.template.find((c) => c.uid === gildedCard.uid).treatment, undefined);
   assert.equal(curioStanding(afterSiphon, pick('siphon-vial')), 'Now {r:×1.35 Mult}.');
 
-  // Tally Stick (+1 Mult per Play, -1 Mult per Discard) & Mourning Locket (+8 Power & +3 Mult per held Face).
-  const tallyRun = { ...base, relics: [pick('tally-stick')], runStats: { ...base.runStats, playsMade: 3, discardsMade: 2 } };
-  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 2);
+  // Tally Stick (+2 Mult for each time this hand was played before) & Mourning Locket (+6 Power & +2 Mult per held Face).
+  const tallyRun = { ...base, relics: [pick('tally-stick')], runStats: { ...base.runStats, hands: { high_card: 3, flush: 1 } } };
+  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
+  assert.equal(curioStanding(tallyRun, pick('tally-stick')), 'Now {r:+6 Mult} on High Card.');
   const faceHeld = [
     { id: 'f1', uid: 'uf1', rank: 13, element: 'fire' },
     { id: 'f2', uid: 'uf2', rank: 12, element: 'frost' },
@@ -889,7 +899,7 @@ test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, car
   ];
   const locketRun = { ...base, hand: faceHeld, relics: [pick('mourning-locket')] };
   const locketTrig = scoreCards(locketRun, [faceHeld[3]]).relicTriggers[0];
-  assert.deepEqual([locketTrig.addPower, locketTrig.addMult], [16, 6]);
+  assert.deepEqual([locketTrig.addPower, locketTrig.addMult], [12, 4]);
 
   // Beggar's Bowl grants a reagent when winning with $4 or less.
   const bowlRun = { ...base, gold: 3, relics: [pick('beggars-bowl')], enemyHp: 1 };

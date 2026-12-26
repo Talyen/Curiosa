@@ -67,7 +67,7 @@ export function fightRules(
     8 -
       (hasTrait(enemy, 'crowding') ? 1 : 0) +
       (charters.includes('extra-hand') ? 1 : 0) -
-      (hasPlummet ? 2 : 0) +
+      (hasPlummet ? 1 : 0) +
       (mods.handSizeMod ?? 0)
   );
   return { plays: Math.max(1, plays), discards, handSize, bitterResistance: omenFalls(5, omen, enemy.act) };
