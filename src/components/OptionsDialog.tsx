@@ -1,11 +1,11 @@
 import { hasMusic } from '../music';
-import { canVibrate } from '../haptics';
+import { canVibrate, haptic, setVibration } from '../haptics';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
-import { type AudioSettings, sfx } from '../audio';
+import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { exportProfileCode, importProfileCode, type Profile } from '../game/progress';
-import type { AnimSpeed } from '../preferences';
+import type { AnimSpeed, Preferences } from '../preferences';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { useModalDialog } from './useModalDialog';
 
@@ -40,20 +40,8 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
 interface OptionsDialogProps {
   open: boolean;
   onClose: () => void;
-  animSpeed: AnimSpeed;
-  onAnimSpeedChange: (speed: AnimSpeed) => void;
-  screenShake: boolean;
-  onScreenShakeChange: (enabled: boolean) => void;
-  vibration: boolean;
-  onVibrationChange: (enabled: boolean) => void;
-  reducedMotion: boolean;
-  onReducedMotionChange: (enabled: boolean) => void;
-  largeText: boolean;
-  onLargeTextChange: (enabled: boolean) => void;
-  highContrast: boolean;
-  onHighContrastChange: (enabled: boolean) => void;
-  audio: AudioSettings;
-  onAudioChange: (next: AudioSettings) => void;
+  preferences: Preferences;
+  onPreferencesChange: (patch: Partial<Preferences>) => void;
   onRestoreDefaults: () => void;
   profile: Profile;
   onImportProfile: (profile: Profile) => void;
@@ -86,25 +74,14 @@ const SHORTCUTS: { keys: string; label: string }[] = [
 export function OptionsDialog({
   open,
   onClose,
-  animSpeed,
-  onAnimSpeedChange,
-  screenShake,
-  onScreenShakeChange,
-  vibration,
-  onVibrationChange,
-  reducedMotion,
-  onReducedMotionChange,
-  largeText,
-  onLargeTextChange,
-  highContrast,
-  onHighContrastChange,
-  audio,
-  onAudioChange,
+  preferences,
+  onPreferencesChange,
   onRestoreDefaults,
   profile,
   onImportProfile,
   onResetProfile,
 }: OptionsDialogProps) {
+  const { speed: animSpeed, shake: screenShake, vibration, reducedMotion, largeText, highContrast, audio } = preferences;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previewTimerRef = useRef<number>(0);
   const noticeTimersRef = useRef<{ copy?: number; backup?: number; defaults?: number }>({});
@@ -207,7 +184,7 @@ export function OptionsDialog({
   };
 
   const handleSliderChange = (key: 'master' | 'sfx' | 'ambience' | 'music', value: number) => {
-    onAudioChange({ ...audio, [key]: value });
+    onPreferencesChange({ audio: { ...audio, [key]: value } });
     if (key !== 'ambience' && key !== 'music') {
       window.clearTimeout(previewTimerRef.current);
       previewTimerRef.current = window.setTimeout(() => sfx.sfxPreview(), 90);
@@ -256,7 +233,7 @@ export function OptionsDialog({
                       aria-pressed={animSpeed === spd}
                       onClick={() => {
                         sfx.uiClick();
-                        onAnimSpeedChange(spd);
+                        onPreferencesChange({ speed: spd });
                       }}
                     >
                       {label}
@@ -265,8 +242,18 @@ export function OptionsDialog({
                 </div>
               </div>
 
-              <Switch label="Hit Shake" on={screenShake} onChange={onScreenShakeChange} />
-              {canVibrate() && <Switch label="Vibration" on={vibration} onChange={onVibrationChange} />}
+              <Switch label="Hit Shake" on={screenShake} onChange={(shake) => onPreferencesChange({ shake })} />
+              {canVibrate() && (
+                <Switch
+                  label="Vibration"
+                  on={vibration}
+                  onChange={(on) => {
+                    setVibration(on);
+                    onPreferencesChange({ vibration: on });
+                    haptic.press();
+                  }}
+                />
+              )}
 
               <div className="option-row">
                 <span className="option-label">Reduced Motion</span>
@@ -277,7 +264,7 @@ export function OptionsDialog({
                     aria-pressed={!reducedMotion}
                     onClick={() => {
                       sfx.uiClick();
-                      onReducedMotionChange(false);
+                      onPreferencesChange({ reducedMotion: false });
                     }}
                   >
                     System
@@ -288,7 +275,7 @@ export function OptionsDialog({
                     aria-pressed={reducedMotion}
                     onClick={() => {
                       sfx.uiClick();
-                      onReducedMotionChange(true);
+                      onPreferencesChange({ reducedMotion: true });
                     }}
                   >
                     On
@@ -296,8 +283,8 @@ export function OptionsDialog({
                 </div>
               </div>
 
-              <Switch label="Larger Text" on={largeText} onChange={onLargeTextChange} />
-              <Switch label="High Contrast" on={highContrast} onChange={onHighContrastChange} />
+              <Switch label="Larger Text" on={largeText} onChange={(on) => onPreferencesChange({ largeText: on })} />
+              <Switch label="High Contrast" on={highContrast} onChange={(on) => onPreferencesChange({ highContrast: on })} />
 
               {canFullscreen && (
                 <Switch label="Fullscreen" on={isFullscreen} onChange={toggleFullscreen} />
@@ -324,7 +311,7 @@ export function OptionsDialog({
                 label="Sound"
                 on={!audio.muted}
                 onChange={(on) => {
-                  onAudioChange({ ...audio, muted: !on });
+                  onPreferencesChange({ audio: { ...audio, muted: !on } });
                   if (on) window.setTimeout(() => sfx.uiClick(), 20);
                 }}
               />

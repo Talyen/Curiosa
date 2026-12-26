@@ -1,48 +1,90 @@
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Menu, Skull } from 'lucide-react';
-import { type AudioSettings, setAudioSettings, sfx, warmAudio } from './audio';
+import { sfx, warmAudio } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
-import type { RelicFlare } from './components/CurioShelf';
 import { DeckDialog } from './components/DeckDialog';
 import { DeckPile } from './components/DeckPile';
 import { EndScreen } from './components/EndScreen';
-import { FeltCloth } from './components/FeltCloth';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
-import { EnemyStage, STRIKE_FLIGHT_MS } from './components/EnemyStage';
+import { EnemyStage } from './components/EnemyStage';
+import { EventPanel } from './components/EventPanel';
+import { FeltCloth } from './components/FeltCloth';
 import { GuideDialog, type GuideTab } from './components/GuideDialog';
 import { MainMenu } from './components/MainMenu';
 import { OptionsDialog } from './components/OptionsDialog';
 import { PauseDialog } from './components/PauseDialog';
-import { type CardFx, FX_MS } from './components/PlayingCard';
-import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable } from './components/PokerTable';
+import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunInfoDialog } from './components/RunInfoDialog';
 import { RunSetup } from './components/RunSetup';
-import { EventPanel } from './components/EventPanel';
 import { ShopPanel } from './components/ShopPanel';
 import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
-import { ELEMENT_LIST, ELEMENTS } from './game/data';
+import { topDialog } from './dialogs';
+import { swell } from './flight';
+import { CHALLENGE_BY_ID } from './game/challenges';
+import { ELEMENT_LIST } from './game/data';
 import { DECK_BY_ID } from './game/decks';
-import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITIONS, parseProfile, type Profile, toggleGoal, type Unlock } from './game/progress';
+import {
+  applyEvent,
+  chosenGoal,
+  hasFinishedRun,
+  hasRunChoices,
+  parseProfile,
+  type Profile,
+  toggleGoal,
+  type Unlock,
+} from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  actBossOf, answerEvent, applyFromSatchel, leaveCrate, openCrate, passEvent, skipFight, skipOffer, chooseRival, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
-  fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
-  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, tradeCurio, tradeReagent,
+  actBossOf,
+  answerEvent,
+  applyShopReagent,
+  type Bounty,
+  buyCharter,
+  buyCurio,
+  buyReagent,
+  buySpecimen,
+  chooseRival,
+  continueEndless,
+  curioStanding,
+  enemyOf,
+  fightRulesOf,
+  leaveCrate,
+  type Move,
+  moveCard,
+  moveCurio,
+  openCrate,
+  openShop,
+  orderMatters,
+  passEvent,
+  rerollShop,
+  rulesOf,
+  type RunState,
+  scoreCards,
+  sellCurio,
+  sellReagent,
+  sellValue,
+  skipFight,
+  skipOffer,
+  sortHand,
+  startFight,
+  startRun,
+  studyTome,
+  tradeCurio,
+  tradeReagent,
 } from './game/run';
 import { stagesOf } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ArcanaCard, ChallengeId, DeckId, ElementType, EventId, Relic, ScoreBreakdown, ThreatId } from './game/types';
-import { swell } from './flight';
-import { topDialog } from './dialogs';
-import { haptic, setVibration } from './haptics';
-import { prefersReducedMotion, setReducedMotionOverride } from './motion';
+import type { ChallengeId, DeckId, ElementType, EventId, Relic } from './game/types';
+import { haptic } from './haptics';
+import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
-import { type AnimSpeed, DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './preferences';
 import { preloadImage, warmGameAssets } from './preload';
-import { HURRY, useTimeline } from './useTimeline';
 import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
+import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
+import { usePreferences } from './usePreferences';
+import { HURRY } from './useTimeline';
 
 const CabinetSheet = whileOpen(CabinetDialog);
 const DeckSheet = whileOpen(DeckDialog);
@@ -54,23 +96,24 @@ const RunInfoSheet = whileOpen(RunInfoDialog);
 
 type Screen = 'title' | 'setup' | 'run';
 
-/** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
-const LEAVE_MS = 170;
+type ActiveSheet =
+  | { kind: 'guide'; tab: GuideTab }
+  | { kind: 'options'; returnToPause?: boolean }
+  | { kind: 'pause' }
+  | { kind: 'runInfo'; returnToPause?: boolean }
+  | { kind: 'deck' }
+  | { kind: 'enemyInspect' }
+  | { kind: 'cabinet' };
+
+const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
 
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
  * saved at once, and this component animates from the run on screen to that result.
  */
 export function App() {
-  const [preferences] = useState(loadPreferences);
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [guideTab, setGuideTab] = useState<GuideTab>('hands');
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const [pauseOpen, setPauseOpen] = useState(false);
-  const [runInfoOpen, setRunInfoOpen] = useState(false);
-  const [deckOpen, setDeckOpen] = useState(false);
-  const [enemyInspectOpen, setEnemyInspectOpen] = useState(false);
-  const [cabinetOpen, setCabinetOpen] = useState(false);
+  const { preferences, updatePreferences, restoreDefaults, toggleMute } = usePreferences();
+  const [sheet, setSheet] = useState<ActiveSheet | null>(null);
   /** Where the shop shows the purse: beside the act, as in a fight. */
   const [purseSeat, setPurseSeat] = useState<HTMLElement | null>(null);
   /** A shelf the shop has just gained. It says what it sells, that once. */
@@ -79,69 +122,29 @@ export function App() {
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
   /** What missing the last fight brought. */
   const [skipped, setSkipped] = useState<string | null>(null);
-  const returnToPauseRef = useRef(false);
-
-  const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.speed);
-  const [screenShake, setScreenShake] = useState(preferences.shake);
-  const [vibrates, setVibrates] = useState(preferences.vibration);
-  const [reducedMotion, setReducedMotion] = useState(preferences.reducedMotion);
-  const [largeText, setLargeText] = useState(preferences.largeText);
-  const [highContrast, setHighContrast] = useState(preferences.highContrast);
-  const [audio, setAudio] = useState<AudioSettings>(preferences.audio);
   const goldRef = useRef<HTMLSpanElement>(null);
-  const [movedCurio, setMovedCurio] = useState(preferences.movedCurio);
-
-  useEffect(() => {
-    setAudioSettings(audio);
-    setReducedMotionOverride(reducedMotion);
-    setVibration(vibrates);
-    savePreferences({ speed: animSpeed, shake: screenShake, vibration: vibrates, reducedMotion, largeText, highContrast, audio, movedCurio });
-  }, [animSpeed, screenShake, vibrates, reducedMotion, largeText, highContrast, audio, movedCurio]);
-  useLayoutEffect(() => {
-    document.documentElement.toggleAttribute('data-large-text', largeText);
-    document.documentElement.toggleAttribute('data-high-contrast', highContrast);
-  }, [largeText, highContrast]);
 
   // Progress between runs, and the run on screen.
   const [profile, setProfile] = useState(loadProfile);
   const profileRef = useRef(profile);
   const [run, setRun] = useState<RunState | null>(() => loadRun());
-  /** Dollars the cards on the table have just earned, before the run catches up. */
-  const [earned, setEarned] = useState(0);
-  const purse = (run?.gold ?? 0) + earned;
-  useEffect(() => swell(goldRef.current, 1.2), [purse]);
   /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
   const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
   const [screen, setScreen] = useState<Screen>('title');
   /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
   const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
-    run && !run.dailyDate ? { deck: run.deck, omen: run.omen } : { deck: 'vellum', omen: 0 });
+    run && !run.dailyDate ? { deck: run.deck, omen: run.omen } : { deck: 'vellum', omen: 0 }
+  );
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
   const [customHandOrder, setCustomHandOrder] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [applying, setApplying] = useState<number | null>(null);
-
-  // What the table is in the middle of showing.
-  const [casting, setCasting] = useState<CastingState | null>(null);
-  const [animScore, setAnimScore] = useState<LiveScoreDisplay | null>(null);
-  const [relicFlare, setRelicFlare] = useState<RelicFlare | null>(null);
-  const [discardingIds, setDiscardingIds] = useState<string[]>([]);
-  /** Cards a reagent is acting on, and the hand as it lies until that finishes. */
-  const [reagentAct, setReagentAct] = useState<{ hand: ArcanaCard[]; fx: Record<string, CardFx> } | null>(null);
-  /** Enemy health while a hit lands, before the run catches up. */
-  const [shownHp, setShownHp] = useState<number | null>(null);
-  const [impactDamage, setImpactDamage] = useState<number | null>(null);
-  const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | null>(null);
-  const [damageFlashKey, setDamageFlashKey] = useState(0);
-  const [vanquished, setVanquished] = useState(false);
-  const [answer, setAnswer] = useState<{ healed: number; deed: ThreatId | null; key: number } | null>(null);
   const [introKey, setIntroKey] = useState(0);
   const [bounty, setBounty] = useState<Bounty | null>(null);
 
-  const speedScale = animSpeed === 'fastest' ? 0.33 : animSpeed === 'fast' ? 0.5 : 1.0;
-  const { after, clearTimers, hurry, hurried, setHurried } = useTimeline(speedScale);
+  const speedScale = preferences.speed === 'fastest' ? 0.33 : preferences.speed === 'fast' ? 0.5 : 1.0;
 
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
@@ -158,40 +161,30 @@ export function App() {
       next();
     }, LEAVE_MS * speedScale);
   };
-  useEffect(() => () => {
-    window.clearTimeout(leavingRef.current);
-    leavingRef.current = 0;
-  }, []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(leavingRef.current);
+      leavingRef.current = 0;
+    },
+    []
+  );
+
+  const closeSheet = (kind: ActiveSheet['kind']) =>
+    setSheet((prev) => {
+      if (prev?.kind !== kind) return prev;
+      return 'returnToPause' in prev && prev.returnToPause ? { kind: 'pause' } : null;
+    });
+
+  const closeRunSheets = () =>
+    setSheet((prev) => (prev && RUN_SHEETS.has(prev.kind) ? null : prev));
 
   // A whole deck of cards takes more than one frame to build, so the table keeps moving meanwhile.
-  const openDeck = () => startTransition(() => setDeckOpen(true));
+  const openDeck = () => startTransition(() => setSheet({ kind: 'deck' }));
 
-  const closeRunModals = () => {
-    returnToPauseRef.current = false;
-    setPauseOpen(false);
-    setDeckOpen(false);
-    setEnemyInspectOpen(false);
-    setRunInfoOpen(false);
-  };
-
-  const settleTable = () => {
-    clearTimers();
-    setLeaving(false);
-    setHurried(false);
+  const clearTableControls = () => {
     setSelectedIds([]);
     setCustomHandOrder(false);
     setApplying(null);
-    setCasting(null);
-    setAnimScore(null);
-    setRelicFlare(null);
-    setDiscardingIds([]);
-    setReagentAct(null);
-    setShownHp(null);
-    setImpactDamage(null);
-    setImpactTag(null);
-    setVanquished(false);
-    setAnswer(null);
-    setEarned(0);
   };
 
   /** The screen has caught up with a committed run. */
@@ -199,8 +192,6 @@ export function App() {
     pendingRunRef.current = null;
     setRun(settled);
   };
-
-  const isBusy = Boolean(leaving || casting || reagentAct || discardingIds.length);
 
   /** Records a move's progress and saves the run it led to. Refreshing can't take it back. */
   const commit = ({ run: next, events }: Move): RunState => {
@@ -220,6 +211,45 @@ export function App() {
     return settled;
   };
 
+  const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
+  const baseHand = useMemo(
+    () => (run ? (customHandOrder ? run.hand : sortHand(run.hand, sortMode)) : []),
+    [run, sortMode, customHandOrder]
+  );
+
+  const combat = useCombatPresentation({
+    run,
+    baseHand,
+    selectedIds,
+    applying,
+    beginner,
+    speedScale,
+    leaving,
+    profileRef,
+    commit,
+    showRun,
+    setLeaving,
+    onClearTableControls: clearTableControls,
+    onClearSelection: () => setSelectedIds([]),
+    onClearApplying: () => setApplying(null),
+    onFightSettled: ({ settled, payout, newShelf: shelfNote }) => {
+      if (settled.phase !== 'playing') closeRunSheets();
+      showRun(settled);
+      setBounty(payout);
+      setNewShelf(shelfNote);
+    },
+  });
+
+  const { hand, selectedCards, isBusy } = combat;
+  const purse = (run?.gold ?? 0) + combat.earned;
+  useEffect(() => swell(goldRef.current, 1.2), [purse]);
+
+  const settleTable = () => {
+    combat.settle();
+    setLeaving(false);
+    clearTableControls();
+  };
+
   // A save from before plays settled in one step can stop between the win and its shop.
   useEffect(() => {
     if (run?.phase === 'playing' && run.enemyHp <= 0) {
@@ -236,8 +266,21 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const keepProfile = (next: Profile) => {
+    profileRef.current = next;
+    setProfile(next);
+    saveProfile(next);
+  };
+
   /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
-  const handleBegin = (deck: DeckId, omen: number, seed?: string, dailyDate?: string, traits?: boolean, challenge?: ChallengeId) => {
+  const handleBegin = (
+    deck: DeckId,
+    omen: number,
+    seed?: string,
+    dailyDate?: string,
+    traits?: boolean,
+    challenge?: ChallengeId
+  ) => {
     if (leavingRef.current) return;
     const { stats, curios, mechanics } = profileRef.current;
     keepProfile({ ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } });
@@ -254,8 +297,8 @@ export function App() {
       }),
       events: [],
     });
-    clearTimers();
-    closeRunModals();
+    combat.clearTimers();
+    closeRunSheets();
     leave(() => {
       settleTable();
       setBounty(null);
@@ -274,12 +317,6 @@ export function App() {
     handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits, run.challenge);
   };
 
-  const keepProfile = (next: Profile) => {
-    profileRef.current = next;
-    setProfile(next);
-    saveProfile(next);
-  };
-
   const handleImportProfile = (next: Profile) => {
     keepProfile(next);
     // What was new to the old profile says nothing about this one.
@@ -290,13 +327,13 @@ export function App() {
 
   const handleResetProfile = () => {
     keepProfile(parseProfile(null));
-    closeRunModals();
+    closeRunSheets();
     settleTable();
     clearRun();
     pendingRunRef.current = null;
     setRun(null);
     setNewUnlocks([]);
-    setMovedCurio(false);
+    updatePreferences({ movedCurio: false });
     setLastChoice({ deck: 'vellum', omen: 0 });
     setBounty(null);
     setMet(null);
@@ -305,29 +342,13 @@ export function App() {
     setScreen('title');
   };
 
-  const handleRestoreDefaults = () => {
-    setAnimSpeed(DEFAULT_PREFERENCES.speed);
-    setScreenShake(DEFAULT_PREFERENCES.shake);
-    setVibrates(DEFAULT_PREFERENCES.vibration);
-    setReducedMotion(DEFAULT_PREFERENCES.reducedMotion);
-    setLargeText(DEFAULT_PREFERENCES.largeText);
-    setHighContrast(DEFAULT_PREFERENCES.highContrast);
-    setAudio(DEFAULT_PREFERENCES.audio);
-  };
-
-  const handleToggleMute = () => {
-    const nextMuted = !audio.muted;
-    setAudio((prev) => ({ ...prev, muted: nextMuted }));
-    if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
-  };
-
   const handleContinueEndless = () => {
     if (!run || run.phase !== 'victory' || leavingRef.current) return;
     const next = continueEndless(run, profileRef.current);
     if (!next) return;
     const opened = commit(next);
-    clearTimers();
-    closeRunModals();
+    combat.clearTimers();
+    closeRunSheets();
     leave(() => {
       settleTable();
       setBounty(next.bounty);
@@ -336,8 +357,8 @@ export function App() {
   };
 
   const handleSaveAndExit = () => {
-    clearTimers();
-    closeRunModals();
+    combat.clearTimers();
+    closeRunSheets();
     const pending = pendingRunRef.current;
     pendingRunRef.current = null;
     leave(() => {
@@ -353,8 +374,8 @@ export function App() {
   };
 
   const handleAbandonRun = () => {
-    clearTimers();
-    closeRunModals();
+    combat.clearTimers();
+    closeRunSheets();
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
@@ -380,11 +401,6 @@ export function App() {
     });
   };
 
-  const hand = useMemo(
-    () => reagentAct?.hand ?? (run ? (customHandOrder ? run.hand : sortHand(run.hand, sortMode)) : []),
-    [reagentAct, run, sortMode, customHandOrder]
-  );
-  const selectedCards = useMemo(() => hand.filter((c) => selectedIds.includes(c.id)), [hand, selectedIds]);
   const preview = useMemo(
     () => (screen === 'run' && run?.phase === 'playing' ? scoreCards(run, selectedCards) : null),
     [screen, run, selectedCards]
@@ -408,13 +424,20 @@ export function App() {
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
 
   const act = Math.min(3, (enemy?.act ?? 0) + 1);
-  const music: MusicPlace = !inRun || !enemy ? 'title' : phase === 'playing' && enemy.isBoss ? 'boss' : act === 1 ? 'act-1' : act === 2 ? 'act-2' : 'act-3';
+  const music: MusicPlace =
+    !inRun || !enemy
+      ? 'title'
+      : phase === 'playing' && enemy.isBoss
+        ? 'boss'
+        : act === 1
+          ? 'act-1'
+          : act === 2
+            ? 'act-2'
+            : 'act-3';
   const mood = phase === 'shop' ? 'shop' : phase === 'playing' && run?.turnsLeft === 1 ? 'last-play' : 'fight';
   useEffect(() => setMusicScene({ place: music, act, mood }), [music, act, mood]);
-  const affinitiesOf = (score: ScoreBreakdown): ElementType[] => enemy
-    ? [...(score.hitWeakness ? [enemy.weakness] : []), ...(score.hitResistance ? [enemy.resistance] : [])]
-    : [];
-  const enemyHp = shownHp ?? run?.enemyHp ?? 0;
+
+  const enemyHp = combat.shownHp ?? run?.enemyHp ?? 0;
   const standing = (relic: Relic) => (run ? curioStanding(run, relic) : null);
 
   // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
@@ -425,15 +448,14 @@ export function App() {
       if (target && target.matches('input, textarea, select')) return;
 
       if (event.key === 'm' || event.key === 'M') {
-        handleToggleMute();
+        toggleMute();
         return;
       }
       if (topDialog()) return;
 
       if (event.key === 'h' || event.key === 'H') {
         sfx.uiClick();
-        setGuideTab('hands');
-        setGuideOpen(true);
+        setSheet({ kind: 'guide', tab: 'hands' });
         return;
       }
       if ((event.key === 'v' || event.key === 'V') && inRun) {
@@ -446,13 +468,13 @@ export function App() {
         if (!document.querySelector('.shop-detail')) {
           event.preventDefault();
           sfx.uiClick();
-          setPauseOpen(true);
+          setSheet({ kind: 'pause' });
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inRun, screen, phase, audio.muted]);
+  }, [inRun, screen, phase, preferences.audio.muted]);
 
   const handleClear = () => {
     if (!selectedIds.length) return;
@@ -491,224 +513,8 @@ export function App() {
     haptic.tap();
     // A sweep can toggle several cards before the next render, so each builds on the last.
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < limit ? [...prev, id] : prev);
-  };
-
-  const handlePlayHand = (origins: Record<string, CardOriginRect>) => {
-    if (!run || isBusy || applying !== null) return;
-    const play = playCards({ ...run, hand }, selectedCards.map((c) => c.id));
-    if (!play) return;
-    clearTimers();
-    setRelicFlare(null);
-    setImpactDamage(null);
-    setImpactTag(null);
-    setAnswer(null);
-    const { cards, score, dealt, hpAfter, healed, broke, acted, isLethal } = play;
-    const stopped = broke ? 'Broken' : dealt < score.finalDamage ? 'Armored' : null;
-    let settled = commit(play);
-    let payout: Bounty | null = null;
-    if (isLethal && settled.phase === 'playing') {
-      const shop = openShop(settled, profileRef.current);
-      payout = shop.bounty;
-      settled = commit(shop);
-    }
-
-    setSelectedIds([]);
-    haptic.press();
-    sfx.cardBookendFold(Math.max(0, hand.length - cards.length), speedScale);
-    setCasting({
-      playedCards: cards, origins, scoringIds: score.scoringIds,
-      held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
-      active: null, broken: {}, phase: 'enter', burstDamage: null,
-    });
-
-    let power = score.basePower;
-    let mult = score.baseMult;
-    let pulseKey = 0;
-    const showScore = (shown: { power: number; mult: number }, totalDamage: number | null = null) =>
-      setAnimScore({
-        handName: score.patternName,
-        handLevel: score.patternLevel,
-        ...shown,
-        elementalMult: score.elementalMult,
-        affinities: affinitiesOf(score),
-        named: beginner,
-        totalDamage,
-        isAnimating: true,
-        pulseKey: ++pulseKey,
-      });
-    const changeCasting = (change: (prev: CastingState) => Partial<CastingState>) =>
-      setCasting((prev) => (prev ? { ...prev, ...change(prev) } : null));
-    showScore({ power, mult });
-    // A new player's first two hands linger on the count: once as it opens, and once before it lands.
-    const linger = beginner && run.encounterIndex === 0 && run.turnsLeft > fightRulesOf(run).plays - 2 ? 650 : 0;
-    let delay = 380 + (cards.length - 1) * 45 + linger;
-
-    let previous: string | null = null;
-    let stepIndex = 0;
-    const cardById = new Map([...cards, ...hand].map((c) => [c.id, c]));
-    for (const step of [...score.cardSteps, ...score.heldSteps]) {
-      if (step.id === previous) {
-        after(delay, () => changeCasting(() => ({ active: null })));
-        delay += 110;
-      }
-      previous = step.id;
-      power += step.power;
-      mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
-      const shown = { power, mult };
-      const idx = stepIndex++;
-      const card = cardById.get(step.id);
-      after(delay, () => {
-        sfx.cardScore(idx, {
-          crystal: step.crystal,
-          gilded: step.gold > 0,
-          fossil: card?.treatment === 'fossil',
-          etched: card?.treatment === 'etched',
-          runed: card?.treatment === 'runed',
-          chimera: card?.treatment === 'chimera',
-          talisman: step.held,
-          muted: !step.held && step.power === 0 && step.addMult === 0 && step.xMult === 1,
-          brass: card?.pin === 'brass',
-        });
-        changeCasting((prev) => ({
-          phase: 'scoring',
-          active: step,
-          broken: step.crystal ? { ...prev.broken, [step.id]: step.crystal } : prev.broken,
-        }));
-        showScore(shown);
-        if (step.gold) setEarned((sum) => sum + step.gold);
-      });
-      delay += 310;
-    }
-
-    let flareIndex = 0;
-    for (const trigger of score.relicTriggers) {
-      power += trigger.addPower ?? 0;
-      mult = Math.round((mult + (trigger.addMult ?? 0)) * (trigger.xMult ?? 1) * 100) / 100;
-      const relic = run.relics.find((r) => r.id === trigger.relicId);
-      if (!relic) continue;
-      const shown = { power, mult };
-      const idx = flareIndex++;
-      after(delay, () => {
-        sfx.curioFlare(idx);
-        changeCasting(() => ({ active: null }));
-        setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
-        showScore(shown);
-      });
-      // A multiplier is the leap in the count, so it gets longer to read.
-      delay += trigger.xMult ? 540 : 370;
-    }
-
-    if (score.elementalMult !== 1) {
-      after(delay, () => {
-        setRelicFlare(null);
-        changeCasting(() => ({ phase: 'elemental', active: null }));
-      });
-      delay += 460;
-    }
-
-    delay += linger;
-    // What the count comes to is said once it has closed, and not before.
-    after(delay, () => {
-      setRelicFlare(null);
-      changeCasting(() => ({ phase: 'total', active: null, burstDamage: score.finalDamage }));
-      showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
-    });
-    delay += 340;
-    // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
-    after(delay, () => {
-      changeCasting(() => ({ phase: 'strike' }));
-      setImpactDamage(dealt);
-      setImpactTag(stopped);
-    });
-    delay += STRIKE_FLIGHT_MS;
-    after(delay, () => {
-      haptic.hit(dealt / enemyOf(run).maxHp, isLethal);
-      sfx.enemyHit({
-        weight: dealt / enemyOf(run).maxHp,
-        lethal: isLethal,
-        armored: stopped === 'Armored',
-        broke,
-        weakness: score.elementalMult > 1,
-        resisted: score.elementalMult < 1,
-      });
-      setShownHp(hpAfter);
-      setDamageFlashKey((k) => k + 1);
-      setVanquished(isLethal);
-    });
-    // The fall ends just before the table clears. It matches enemyVanquish in responsive.css.
-    if (isLethal && !prefersReducedMotion()) {
-      const { isBoss } = enemyOf(run);
-      after(delay + (isBoss ? 520 + 1050 * 0.8 : 360 + 520 * 0.8), () => sfx.topple(isBoss));
-    }
-    const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
-    // A beaten boss closes an act, so the table holds on it before the shop opens.
-    const hold = isLethal && enemyOf(run).isBoss ? 700 : 0;
-    after(delay + 480 + hold, () => {
-      changeCasting(() => ({ phase: 'sweep' }));
-      if (reply) {
-        if (healed > 0) sfx.enemyHeal();
-        else sfx.enemyDeed();
-        setShownHp(hpAfter + healed);
-        setAnswer(reply);
-      }
-    });
-    // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
-    const settleAt = delay + (isLethal ? 1150 : 860) + hold;
-    if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
-    after(settleAt, () => {
-      const impactLeft = isLethal ? null : dealt;
-      const tagLeft = isLethal ? null : stopped;
-      settleTable();
-      if (settled.phase !== 'playing') closeRunModals();
-      if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
-      if (settled.phase === 'victory') sfx.victory();
-      else if (settled.phase === 'defeat') sfx.defeat();
-      else if (!isLethal) sfx.cardBookendUnfold(speedScale);
-      showRun(settled);
-      setBounty(payout);
-      const opened = settled.unlocks.slice(run.unlocks.length)
-        .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
-      setNewShelf(MECHANIC_CONDITIONS.find((c) => c.id === opened?.id)?.about ?? null);
-      setImpactDamage(impactLeft);
-      setImpactTag(tagLeft);
-      setAnswer(reply);
-      after(40, () => {
-        setImpactDamage(null);
-        setImpactTag(null);
-      });
-      after(520, () => setAnswer(null));
-    });
-  };
-
-  const handleDiscard = () => {
-    if (!run || isBusy || applying !== null) return;
-    const move = discardCards(run, selectedIds);
-    if (move.run === run) return;
-    clearTimers();
-    setRelicFlare(null);
-    setImpactDamage(null);
-    setImpactTag(null);
-    setAnswer(null);
-    const settled = commit(move);
-    sfx.cardDeal();
-    haptic.press();
-    if (settled.gold > run.gold) sfx.coin();
-    // The Censer shows which element it caught, since it says nothing more until a card of it is chosen.
-    if (settled.lingering && run.relics.some((r) => r.id === 'lingering-censer')) {
-      const caught = { relicId: 'lingering-censer', badge: ELEMENTS[settled.lingering].name, kind: 'mult' as const, key: performance.now() };
-      sfx.curioFlare(0);
-      setRelicFlare(caught);
-      after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
-    }
-    setEarned(settled.gold - run.gold);
-    setDiscardingIds(selectedIds);
-    setSelectedIds([]);
-    after(370, () => {
-      setDiscardingIds([]);
-      setEarned(0);
-      showRun(settled);
-    });
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < limit ? [...prev, id] : prev
+    );
   };
 
   const handlePickReagent = (slot: number) => {
@@ -718,40 +524,18 @@ export function App() {
     haptic.tap();
     const reagent = REAGENTS[run.satchel[slot]];
     // Kept in the order they were chosen, since an Alembic overwrites the first.
-    const usable = selectedIds.filter((id) => selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck)));
+    const usable = selectedIds.filter((id) =>
+      selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
+    );
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
     setApplying(slot);
-  };
-
-  const handleApplyReagent = () => {
-    if (!run || applying === null || isBusy) return;
-    const { kind } = REAGENTS[run.satchel[applying]].effect;
-    const move = applyFromSatchel(run, applying, selectedIds);
-    if (move.run === run) return;
-    const settled = commit(move);
-    sfx.reagentApply(kind);
-    haptic.press();
-    const changed = new Map(settled.hand.map((c) => [c.id, c]));
-    const affected = kind === 'burn' ? selectedCards.filter((c) => !changed.has(c.id)) : selectedCards;
-    setReagentAct({
-      hand: hand.map((c) => changed.get(c.id) ?? c),
-      fx: Object.fromEntries(affected.map((c) => [
-        c.id, { kind: kind === 'distil' && c.id !== selectedIds[0] ? 'source' : kind, before: c },
-      ])),
-    });
-    setApplying(null);
-    setSelectedIds([]);
-    after(FX_MS, () => {
-      setReagentAct(null);
-      showRun(settled);
-    });
   };
 
   const handleMoveCurio = (id: string, to: number) => {
     if (!run || isBusy) return;
     const move = moveCurio(run, id, to);
     if (move.run === run) return;
-    setMovedCurio(true);
+    updatePreferences({ movedCurio: true });
     showRun(commit(move));
   };
 
@@ -775,8 +559,7 @@ export function App() {
     else if (soundEffect === 'sold') sfx.sold();
     else if (soundEffect === 'page') sfx.pageTurn();
     else if (soundEffect === 'deal') sfx.cardDeal();
-    const next = commit(move);
-    showRun(next);
+    showRun(commit(move));
   };
 
   const handleAnswerEvent = (choice: number) => {
@@ -807,7 +590,7 @@ export function App() {
   };
 
   const scoreDisplay: LiveScoreDisplay | null =
-    animScore ??
+    combat.animScore ??
     (preview
       ? {
           handName: preview.patternName,
@@ -815,7 +598,7 @@ export function App() {
           power: preview.basePower,
           mult: preview.baseMult,
           elementalMult: preview.elementalMult,
-          affinities: affinitiesOf(preview),
+          affinities: combat.affinitiesOf(preview),
           totalDamage: null,
           isAnimating: false,
           pulseKey: 0,
@@ -825,36 +608,58 @@ export function App() {
   // On a first run, and until a player has won a fight, a line says the three things the table can't: how to
   // begin, what a discard is for, and that a run ends when its plays do. The first two leave once done.
   // The order Curios lie in can triple a hand, so the table says so once it matters, until they move one.
-  const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
-  const firstRunHint = !run || !fight || !beginner ? null
-    : run.turnsLeft === 1 ? 'Your last play must win the fight'
-    : run.encounterIndex > 0 ? null
-    : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards ? 'Pick up to 5 cards'
-    : run.discardsLeft === fight.discards ? 'Discard to trade cards for new ones'
-    : null;
-  const hint = firstRunHint
-    ?? (run && !movedCurio && orderMatters(run.relics) ? 'Drag Curios to reorder' : null);
+  const firstRunHint =
+    !run || !fight || !beginner
+      ? null
+      : run.turnsLeft === 1
+        ? 'Your last play must win the fight'
+        : run.encounterIndex > 0
+          ? null
+          : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards
+            ? 'Pick up to 5 cards'
+            : run.discardsLeft === fight.discards
+              ? 'Discard to trade cards for new ones'
+              : null;
+  const hint =
+    firstRunHint ??
+    (run && !preferences.movedCurio && orderMatters(run.relics) ? 'Drag Curios to reorder' : null);
 
   // A trait is a rule for this fight, so it is said once in full as the opponent arrives. After the first
   // move only its name stays, which opens the rule again. Three or more would fill the table.
-  const arrivalNotes = run?.phase === 'playing' && fight && enemy && enemy.traits.length <= 2
-    && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards
-    ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) })) : [];
+  const arrivalNotes =
+    run?.phase === 'playing' &&
+    fight &&
+    enemy &&
+    enemy.traits.length <= 2 &&
+    run.turnsLeft === fight.plays &&
+    run.discardsLeft === fight.discards
+      ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) }))
+      : [];
   // Until a player has won a run, stages are said the same way. After that the notches in its health say enough.
-  if (enemy && fight && run?.phase === 'playing' && !profile.stats.wins && stagesOf(enemy) > 1 && enemy.traits.length < 2
-    && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards) {
-    arrivalNotes.push({ name: 'Stages', rule: 'No hand reaches past a notch. Break one to stop what it does next.' });
+  if (
+    enemy &&
+    fight &&
+    run?.phase === 'playing' &&
+    !profile.stats.wins &&
+    stagesOf(enemy) > 1 &&
+    enemy.traits.length < 2 &&
+    run.turnsLeft === fight.plays &&
+    run.discardsLeft === fight.discards
+  ) {
+    arrivalNotes.push({
+      name: 'Stages',
+      rule: 'No hand reaches past a notch. Break one to stop what it does next.',
+    });
   }
 
-  const menace = run?.phase === 'playing' && fight && fight.plays > 1
-    ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
-    : 0;
+  const menace =
+    run?.phase === 'playing' && fight && fight.plays > 1
+      ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
+      : 0;
 
   const actFights = useMemo(() => {
     if (!run || !enemy) return [];
-    return run.encounters
-      .map((enc, idx) => ({ enc, idx }))
-      .filter(({ enc }) => enc.act === enemy.act);
+    return run.encounters.map((enc, idx) => ({ enc, idx })).filter(({ enc }) => enc.act === enemy.act);
   }, [run, enemy]);
 
   const deckCount = (phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0;
@@ -869,7 +674,7 @@ export function App() {
   return (
     <div
       className="game-viewport"
-      style={{ '--game-speed': speedScale * (hurried ? HURRY : 1) } as React.CSSProperties}
+      style={{ '--game-speed': speedScale * (combat.hurried ? HURRY : 1) } as React.CSSProperties}
     >
       <main className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}>
         <FeltCloth
@@ -883,15 +688,14 @@ export function App() {
             <button
               type="button"
               className="run-progress-pill"
-              onClick={() => setRunInfoOpen(true)}
-              aria-label={`Run overview: ${actName(enemy.act)}, ${DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${phase === 'shop' ? `, $${run.gold}` : ''}`}
+              onClick={() => setSheet({ kind: 'runInfo' })}
+              aria-label={`Run overview: ${actName(enemy.act)}, ${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}, $${phase === 'shop' ? run.gold : purse}`}
             >
               <span className="run-progress-act">{actName(enemy.act)}</span>
               <span className="run-progress-pips" aria-hidden="true">
                 {actFights.map(({ enc, idx }) => {
                   const isPast =
-                    idx < run.encounterIndex ||
-                    (idx === run.encounterIndex && phase === 'shop');
+                    idx < run.encounterIndex || (idx === run.encounterIndex && phase === 'shop');
                   const isCurrent = idx === run.encounterIndex && phase === 'playing';
                   return (
                     <span
@@ -905,7 +709,7 @@ export function App() {
               </span>
               {phase === 'shop' && <span ref={setPurseSeat} className="run-progress-gold" aria-hidden="true" />}
               {phase === 'playing' && (
-                <span ref={goldRef} className="run-progress-gold" aria-label={`Gold: $${purse}`}>
+                <span ref={goldRef} className="run-progress-gold" aria-hidden="true">
                   ${purse}
                 </span>
               )}
@@ -922,8 +726,7 @@ export function App() {
                   className="table-util-btn"
                   onClick={() => {
                     sfx.uiClick();
-                    setGuideTab('hands');
-                    setGuideOpen(true);
+                    setSheet({ kind: 'guide', tab: 'hands' });
                   }}
                   data-hands-book
                   aria-label="Poker hands"
@@ -938,7 +741,7 @@ export function App() {
                   data-pause
                   onClick={() => {
                     sfx.uiClick();
-                    setPauseOpen(true);
+                    setSheet({ kind: 'pause' });
                   }}
                   aria-label="Pause"
                 >
@@ -967,12 +770,9 @@ export function App() {
             onContinueRun={() => leave(() => setScreen('run'))}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
-            onOpenCabinet={() => startTransition(() => setCabinetOpen(true))}
-            onOpenHowToPlay={() => {
-              setGuideTab('rules');
-              setGuideOpen(true);
-            }}
-            onOpenOptions={() => setOptionsOpen(true)}
+            onOpenCabinet={() => startTransition(() => setSheet({ kind: 'cabinet' }))}
+            onOpenHowToPlay={() => setSheet({ kind: 'guide', tab: 'rules' })}
+            onOpenOptions={() => setSheet({ kind: 'options' })}
           />
         )}
 
@@ -998,66 +798,74 @@ export function App() {
             relics={run.relics}
             boundCurios={run.boundCurios ?? []}
             selectedIds={selectedIds}
-            discardingIds={discardingIds}
+            discardingIds={combat.discardingIds}
             // A play or a discard is spent the moment it is committed, not once its cards have cleared.
-            turnsLeft={run.turnsLeft - (casting ? 1 : 0)}
-            discardsLeft={run.discardsLeft - (discardingIds.length ? 1 : 0)}
+            turnsLeft={run.turnsLeft - (combat.casting ? 1 : 0)}
+            discardsLeft={run.discardsLeft - (combat.discardingIds.length ? 1 : 0)}
             enemy={enemy}
             enemyBanner={
               <EnemyStage
                 enemy={enemy}
                 currentHp={enemyHp}
-                casting={Boolean(casting)}
-                impactDamage={impactDamage}
-                impactTag={impactTag}
-                damageFlashKey={damageFlashKey}
-                screenShake={screenShake}
+                casting={Boolean(combat.casting)}
+                impactDamage={combat.impactDamage}
+                impactTag={combat.impactTag}
+                damageFlashKey={combat.damageFlashKey}
+                screenShake={preferences.shake}
                 speedScale={speedScale}
-                hitScale={speedScale * (hurried ? HURRY : 1)}
-                vanquished={vanquished}
+                hitScale={speedScale * (combat.hurried ? HURRY : 1)}
+                vanquished={combat.vanquished}
                 introKey={introKey}
                 menace={menace}
-                answer={answer}
+                answer={combat.answer}
                 threat={run.threat}
                 braced={run.braced}
                 bitterResistance={fight?.bitterResistance ?? false}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
-                onInspect={() => setEnemyInspectOpen(true)}
+                onInspect={() => setSheet({ kind: 'enemyInspect' })}
               />
             }
             markedId={run.marked}
             hushedId={run.hushed}
-            relicFlare={relicFlare}
+            relicFlare={combat.relicFlare}
             curioStanding={standing}
             scoreDisplay={scoreDisplay}
             preview={preview}
-            casting={casting}
+            casting={combat.casting}
             sortMode={sortMode}
             speedScale={speedScale}
             onClear={handleClear}
             onToggleCard={handleToggleCard}
             onMoveCard={handleMoveCard}
             onMoveCurio={handleMoveCurio}
-            onPlayHand={handlePlayHand}
-            onDiscard={handleDiscard}
+            onPlayHand={combat.playHand}
+            onDiscard={combat.discard}
             onSetSortMode={handleSort}
             deckId={run.deck}
             satchel={run.satchel}
             applying={applying}
-            cardFx={reagentAct?.fx ?? null}
+            cardFx={combat.reagentAct?.fx ?? null}
             onPickReagent={handlePickReagent}
             onCancelReagent={putReagentBack}
-            onApplyReagent={handleApplyReagent}
-            onOpenPause={() => setPauseOpen(true)}
-            onHurry={() => casting && hurry()}
+            onApplyReagent={combat.applyReagent}
+            onOpenPause={() => setSheet({ kind: 'pause' })}
+            onHurry={() => combat.casting && combat.hurry()}
             hint={hint}
             arrivalNotes={arrivalNotes}
           />
         )}
 
         {meeting && run && (
-          <EventPanel key={meeting} id={meeting} before={met?.before ?? run} run={run} outcome={met?.outcome ?? null}
-            purseSeat={purseSeat} onAnswer={handleAnswerEvent} onLeave={handleLeaveEvent} />
+          <EventPanel
+            key={meeting}
+            id={meeting}
+            before={met?.before ?? run}
+            run={run}
+            outcome={met?.outcome ?? null}
+            purseSeat={purseSeat}
+            onAnswer={handleAnswerEvent}
+            onLeave={handleLeaveEvent}
+          />
         )}
 
         {screen === 'run' && run?.phase === 'shop' && rules && !meeting && (
@@ -1095,6 +903,7 @@ export function App() {
             rivalChosen={Boolean(run.rivalChosen)}
             actBoss={actBossOf(run)}
             bounty={bounty}
+            pinsUnlocked={profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
             onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
@@ -1131,11 +940,9 @@ export function App() {
       </main>
 
       <GuideSheet
-        open={guideOpen}
-        onClose={() => {
-          setGuideOpen(false);
-        }}
-        initialTab={guideTab}
+        open={sheet?.kind === 'guide'}
+        onClose={() => closeSheet('guide')}
+        initialTab={sheet?.kind === 'guide' ? sheet.tab : 'hands'}
         pokerLevels={(inRun && run?.pokerLevels) || {}}
         handsPlayed={(inRun && run?.runStats.hands) || {}}
         multScale={inRun && rules ? rules.multScale : 1}
@@ -1144,16 +951,10 @@ export function App() {
 
       {run && enemy && (
         <PauseSheet
-          open={pauseOpen}
-          onClose={() => setPauseOpen(false)}
-          onOpenRunInfo={() => {
-            returnToPauseRef.current = true;
-            setRunInfoOpen(true);
-          }}
-          onOpenOptions={() => {
-            returnToPauseRef.current = true;
-            setOptionsOpen(true);
-          }}
+          open={sheet?.kind === 'pause'}
+          onClose={() => closeSheet('pause')}
+          onOpenRunInfo={() => setSheet({ kind: 'runInfo', returnToPause: true })}
+          onOpenOptions={() => setSheet({ kind: 'options', returnToPause: true })}
           onRestartRun={handleReplaySeed}
           onSaveAndExit={handleSaveAndExit}
         />
@@ -1161,15 +962,10 @@ export function App() {
 
       {run && (
         <RunInfoSheet
-          open={runInfoOpen}
-          onClose={() => {
-            setRunInfoOpen(false);
-            if (returnToPauseRef.current) {
-              returnToPauseRef.current = false;
-              setPauseOpen(true);
-            }
-          }}
+          open={sheet?.kind === 'runInfo'}
+          onClose={() => closeSheet('runInfo')}
           deck={run.deck}
+          challenge={run.challenge}
           omen={run.omen}
           encounters={run.encounters}
           encounterIndex={run.encounterIndex}
@@ -1186,41 +982,19 @@ export function App() {
       )}
 
       <OptionsSheet
-        open={optionsOpen}
-        onClose={() => {
-          setOptionsOpen(false);
-          if (returnToPauseRef.current) {
-            returnToPauseRef.current = false;
-            setPauseOpen(true);
-          }
-        }}
-        animSpeed={animSpeed}
-        onAnimSpeedChange={setAnimSpeed}
-        screenShake={screenShake}
-        onScreenShakeChange={setScreenShake}
-        vibration={vibrates}
-        onVibrationChange={(on) => {
-          setVibration(on);
-          setVibrates(on);
-          haptic.press();
-        }}
-        reducedMotion={reducedMotion}
-        onReducedMotionChange={setReducedMotion}
-        largeText={largeText}
-        onLargeTextChange={setLargeText}
-        highContrast={highContrast}
-        onHighContrastChange={setHighContrast}
-        audio={audio}
-        onAudioChange={setAudio}
-        onRestoreDefaults={handleRestoreDefaults}
+        open={sheet?.kind === 'options'}
+        onClose={() => closeSheet('options')}
+        preferences={preferences}
+        onPreferencesChange={updatePreferences}
+        onRestoreDefaults={restoreDefaults}
         profile={profile}
         onImportProfile={handleImportProfile}
         onResetProfile={handleResetProfile}
       />
 
       <DeckSheet
-        open={deckOpen}
-        onClose={() => setDeckOpen(false)}
+        open={sheet?.kind === 'deck'}
+        onClose={() => closeSheet('deck')}
         deck={run?.template ?? []}
         drawPile={phase === 'shop' ? undefined : run?.drawPile}
         drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
@@ -1228,19 +1002,21 @@ export function App() {
         hasKiln={run?.relics.some((r) => r.id === 'glaziers-kiln') ?? false}
       />
 
-      {enemy && fight && <EnemyInspectSheet
-        open={enemyInspectOpen}
-        onClose={() => setEnemyInspectOpen(false)}
-        enemy={enemy}
-        currentHp={enemyHp}
-        bitterResistance={fight?.bitterResistance ?? false}
-        threat={run?.threat}
-      />}
+      {enemy && fight && (
+        <EnemyInspectSheet
+          open={sheet?.kind === 'enemyInspect'}
+          onClose={() => closeSheet('enemyInspect')}
+          enemy={enemy}
+          currentHp={enemyHp}
+          bitterResistance={fight?.bitterResistance ?? false}
+          threat={run?.threat}
+        />
+      )}
 
       <CabinetSheet
-        open={cabinetOpen}
+        open={sheet?.kind === 'cabinet'}
         onClose={() => {
-          setCabinetOpen(false);
+          closeSheet('cabinet');
           setNewUnlocks([]);
         }}
         profile={profile}
