@@ -903,7 +903,6 @@ export function App() {
             rivalChosen={Boolean(run.rivalChosen)}
             actBoss={actBossOf(run)}
             bounty={bounty}
-            pinsUnlocked={profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
             onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
@@ -965,7 +964,6 @@ export function App() {
           open={sheet?.kind === 'runInfo'}
           onClose={() => closeSheet('runInfo')}
           deck={run.deck}
-          challenge={run.challenge}
           omen={run.omen}
           encounters={run.encounters}
           encounterIndex={run.encounterIndex}
