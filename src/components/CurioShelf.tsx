@@ -1,6 +1,7 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
 import { haptic } from '../haptics';
+import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import type { Relic } from '../game/types';
 import { prefersReducedMotion } from '../motion';
 import { CurioArt } from './CurioArt';
@@ -175,7 +176,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
   const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !onSelect;
   /** How many lie before the opponent. The rest follow on its other side. */
   const half = Math.ceil(relics.length / 2);
-  const free = Math.max(0, places - relics.length);
+  const free = Math.max(0, places - slotsUsed(relics));
   if (!relics.length && !free) return null;
   return (
     <div
@@ -203,7 +204,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               <TooltipText
                 title={relic.name}
                 rarity={relic.rarity}
-                rule={[relic.description, standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null].filter(Boolean).join(' ')}
+                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null].filter(Boolean).join(' ')}
               />
             }
           >
@@ -215,7 +216,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               type="button"
               data-curio={relic.id}
               className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${relic.id === hushedId ? 'is-hushed' : ''} ${i === half ? 'is-across' : ''}`}
-              aria-label={`${relic.name}, ${relic.rarity}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}`}
+              aria-label={`${relic.name}, ${relic.rarity}${relic.finish ? `, ${FINISHES[relic.finish].name}` : ''}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}`}
               aria-pressed={onSelect ? selectedId === relic.id : undefined}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
               onClick={(e) => {

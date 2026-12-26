@@ -12,6 +12,7 @@ import { nextGoal, type Profile, type Unlock, unlockNote } from '../game/progres
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { actName, OMENS, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
+import { curioRule } from '../game/finishes';
 import type { DeckId, Enemy } from '../game/types';
 import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
@@ -225,7 +226,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
                 key={relic.id}
                 triggerMode="inspect"
                 preferred="top"
-                content={<TooltipText title={relic.name} rule={relic.description} />}
+                content={<TooltipText title={relic.name} rule={curioRule(relic)} />}
               >
                 <button type="button" className="end-build-curio" aria-label={relic.name}><CurioArt relic={relic} /></button>
               </Tooltip>

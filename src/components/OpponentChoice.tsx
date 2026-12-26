@@ -4,10 +4,13 @@ import type { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 
 /** The two opponents that could be fought next. The one chosen says what its traits do. */
-export function OpponentChoice({ opponents, chosen, onChoose }: {
+export function OpponentChoice({ opponents, chosen, skipFor, onChoose, onSkip }: {
   opponents: [Enemy, Enemy];
   chosen: number;
+  /** What passing both by would bring. */
+  skipFor: string | null;
   onChoose: (index: number) => void;
+  onSkip: () => void;
 }) {
   return (
     <div className="rivals">
@@ -47,6 +50,12 @@ export function OpponentChoice({ opponents, chosen, onChoose }: {
           {opponents[chosen].traits.map((t) => (
             <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(opponents[chosen])}</p>
           ))}
+        </div>
+      )}
+      {skipFor && (
+        <div className="rival-skip">
+          <p>Or miss this fight and its shop, for {skipFor}</p>
+          <button type="button" className="arcade-btn is-reroll" onClick={onSkip}>Skip</button>
         </div>
       )}
     </div>

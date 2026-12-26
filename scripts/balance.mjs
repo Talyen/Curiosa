@@ -6,6 +6,8 @@
 //   npm run balance -- --tension         how close each of the nine fights came
 //   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
 //   npm run balance -- --mix             the hands played, and the Curios carried to a win
+//   npm run balance -- --skip           the bot misses every normal fight it can, for what that brings
+//   npm run balance -- --events=off     the bot passes everyone it meets
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
 //
@@ -19,10 +21,11 @@
 import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
+import { slotsUsed } from '../src/game/finishes.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  applyFromSatchel, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, moveCurio, openShop, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome,
+  answerEvent, applyFromSatchel, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, skipFight, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
@@ -36,6 +39,8 @@ const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
 const APOTHECARY = args.reagents !== 'off';
 const CAREFUL = 'careful' in args;
 const ORDERED = CAREFUL || 'ordered' in args;
+const SKIPS = 'skip' in args;
+const MEETS = args.events !== 'off';
 const ENDLESS_CAP = Number(args.endless ?? 0);
 
 const RARITY = { common: 0, uncommon: 1, rare: 2 };
@@ -198,7 +203,7 @@ function buyCuriosCarefully(run) {
   for (;;) {
     const hands = sampleHands(run);
     const now = worth(run, run.relics, hands);
-    const full = run.relics.length >= rulesOf(run).maxCurios;
+    const full = slotsUsed(run.relics) >= rulesOf(run).maxCurios;
     let best = null;
     for (const offer of run.shopRelics) {
       if (!offer) continue;
@@ -244,17 +249,33 @@ function meetOpponent(run) {
   return chooseRival(run, suits(run.rival) > suits(run.encounters[run.encounterIndex + 1])).run;
 }
 
+/** Opens a crate it has room for, and takes what it would have bought. */
+function openBox(run, unlocked) {
+  if (!run.crate || slotsUsed(run.relics) >= rulesOf(run).maxCurios) return run;
+  const open = openCrate(run, unlocked).run;
+  if (!open.crate?.items) return run;
+  const best = [...open.crate.items].sort((a, b) => Number(Boolean(b.finish)) - Number(Boolean(a.finish)) || RARITY[b.rarity] - RARITY[a.rarity])[0];
+  const taken = buyCurio(open, best.id).run;
+  return taken === open ? leaveCrate(open).run : taken;
+}
+
+const missFight = (run, unlocked) => (SKIPS && run.skipReward ? openBox(skipFight(run, unlocked).run, unlocked) : run);
+
 function shop(run, unlocked, played) {
-  run = buyCurios(openShop(run, unlocked).run);
+  run = openShop(run, unlocked).run;
+  // It takes the first thing anyone offers, except what would leave it slower.
+  if (run.event) run = MEETS && run.event !== 'philosophers-salt' ? answerEvent(run, 0, unlocked).run : run;
+  if (run.event) run = passEvent(run).run;
+  run = openBox(buyCurios(run), unlocked);
   if (run.shopCharter && run.gold >= 9) run = buyCharter(run, run.shopCharter).run;
-  if (run.relics.length < rulesOf(run).maxCurios && (run.freeRerollAvailable || run.gold >= run.rerollCost + 6)) {
+  if (slotsUsed(run.relics) < rulesOf(run).maxCurios && (run.freeRerollAvailable || run.gold >= run.rerollCost + 6)) {
     run = buyCurios(rerollShop(run, unlocked).run);
   }
   const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
   for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
   if (!APOTHECARY) return run;
   for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
-  return buySpecimen(run).run;
+  return missFight(buySpecimen(run).run, unlocked);
 }
 
 function playRun({ deck, omen, start }) {
@@ -292,7 +313,7 @@ function playRun({ deck, omen, start }) {
 
 function shopEndless(run, unlocked, played) {
   run = buyCurios(run);
-  if (run.relics.length < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
+  if (slotsUsed(run.relics) < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
     run = buyCurios(rerollShop(run, unlocked).run);
   }
   const favorites = Object.entries(played).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);

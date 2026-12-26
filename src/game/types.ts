@@ -80,11 +80,22 @@ export type CharterId =
   | 'pinned-specimens'
   | 'deep-tomes';
 
-export type PreparationId =
+/** Someone met on the way to the shop. The first four come after a boss. */
+export type EventId =
   | 'philosophers-salt'
   | 'aether-vellum'
   | 'crucible'
-  | 'transmutation';
+  | 'transmutation'
+  | 'dice-table'
+  | 'collector'
+  | 'duelist'
+  | 'library';
+
+/** A rare extra on a Curio. */
+export type FinishId = 'lustrous' | 'radiant' | 'weightless';
+
+/** What passing by a fight brings. */
+export type SkipReward = 'crate' | 'finish' | 'lesson' | 'reagents';
 
 export type ChallengeId =
   | 'glass-menagerie'
@@ -196,6 +207,7 @@ export interface Relic {
   accent: string;
   description: string;
   evaluate: (ctx: ScoringContext) => RelicEffectResult;
+  finish?: FinishId;
 }
 
 export interface RelicTriggerLog {

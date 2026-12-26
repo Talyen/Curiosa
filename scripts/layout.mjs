@@ -61,22 +61,28 @@ const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
 /** The longest descriptions, since those are what run out of room. */
-const curios = [...RELIC_POOL].sort((a, b) => b.description.length - a.description.length).slice(0, 5);
+const curios = [...RELIC_POOL].sort((a, b) => b.description.length - a.description.length).slice(0, 6)
+  .map((r, i) => (i ? r : { ...r, finish: 'weightless' }));
 
 function fight(index, more = {}) {
   const run = startRun({ deck: 'vellum', omen: 6, curios: everything.curios, traits: true, seed: 'LAYOUT' });
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
 }
+const named = ({ id, cost, finish }) => ({ id, cost, finish });
 /** As storage.ts keeps it. */
 const saved = (run) => JSON.stringify({
   ...run,
   version: 1,
   encounters: run.encounters.map(({ art: _, ...rest }) => rest),
   rival: run.rival && (({ art: _, ...rest }) => rest)(run.rival),
-  relics: run.relics.map(({ id, cost }) => ({ id, cost })),
-  shopRelics: run.shopRelics.map((r) => r && { id: r.id, cost: r.cost }),
+  relics: run.relics.map(named),
+  shopRelics: run.shopRelics.map((r) => r && named(r)),
+  crate: run.crate && { ...run.crate, items: run.crate.items?.map(named) ?? null },
 });
-const shop = () => openShop(fight(4, { enemyHp: 0 }), everything).run;
+/** The fullest shelves there can be: a crate as well as everything else. */
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, event: null, specimen: null, crate: { cost: 6, items: null } });
+const shop = () => stocked(4);
+const meeting = (id) => () => ({ ...stocked(5), event: id, gold: 88 });
 function ended(phase) {
   const run = fight(phase === 'victory' ? 8 : 4, { phase });
   return {
@@ -163,13 +169,38 @@ const SCENES = {
     await press.maybe('.shop-put-back');
     if (await press.maybe('.shop-stakes-open')) await look('shop, raising the stakes');
   } },
-  choice: { profile: veteran, run: () => openShop(fight(6, { enemyHp: 0 }), everything).run, async play({ look, press, settle }) {
+  choice: { profile: veteran, run: () => ({ ...stocked(5), skipReward: 'lesson' }), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
     await settle('.shop-offer');
     await look('shop, two opponents');
     await press.maybe('.shop-next-open');
     await press('.rival[aria-checked=false]');
     await look('shop, the other opponent');
+    await press('.rival-skip button');
+    await look('shop, a fight missed');
+  } },
+  crate: { profile: veteran, run: shop, async play({ look, press, settle }) {
+    await press('.menu-item', 'Continue');
+    await settle('.shop-offer');
+    await press('.shop-offer.crate');
+    await look('shop, a crate picked out', '.shop-detail');
+    await press('.shop-detail .is-next');
+    await look('shop, a crate opened', '.curio-row[data-crate]');
+    await press('.curio-row .shop-offer');
+    await look('shop, a Curio from the crate', '.shop-detail');
+  } },
+  // One with cards and one with two choices are the tallest there are.
+  furnace: { profile: veteran, run: meeting('crucible'), async play({ look, press, settle }) {
+    await press('.menu-item', 'Continue');
+    await settle('.event-choice');
+    await look('someone met, with cards');
+    await press('.event-choice');
+    await look('someone met, answered');
+  } },
+  library: { profile: veteran, run: meeting('library'), async play({ look, press, settle }) {
+    await press('.menu-item', 'Continue');
+    await settle('.event-choice');
+    await look('someone met, two choices');
   } },
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
@@ -218,7 +249,7 @@ function inspect(allowed) {
     else if ((el.scrollTop || el.scrollLeft) && el.tagName !== 'INPUT') problems.push(`${name(el)} was moved out of place`);
   }
   /** These rise over the table on purpose, and leave when they are put back. */
-  const risen = (el) => el.closest('.shop-detail, .cabinet-held, .setup-confirm');
+  const risen = (el) => el.closest('.shop-detail, .cabinet-held, .setup-confirm, .shop-bounty');
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
   const outside = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;

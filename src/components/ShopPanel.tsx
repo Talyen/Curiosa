@@ -6,13 +6,13 @@ import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { prefersReducedMotion } from '../motion';
 import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
+import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS } from '../game/pokerEngine';
-import { PREPARATIONS } from '../game/preparations';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, reagentSellValue, type TomeOffer, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS } from '../game/run';
+import { type Bounty, type Crate, reagentSellValue, type TomeOffer, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS } from '../game/run';
 import { actName } from '../game/rules';
 import { TRAITS } from '../game/traits';
-import type { CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EnemyTier, HandKind, PreparationId, Relic } from '../game/types';
+import type { CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
 import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
@@ -51,8 +51,11 @@ interface ShopPanelProps {
   specimen: Specimen | null;
   /** Act-level permanent Charter offer, if still available this act. */
   shopCharter: CharterId | null;
-  /** Boss Trophy Cache Forbidden Preparation offer, if available in this shop. */
-  shopPreparation: PreparationId | null;
+  /** A sealed crate, or what was in it once it is open. */
+  crate: Crate | null;
+  /** What missing the next fight would bring, in words, and what the last one missed did. */
+  skipFor: string | null;
+  skipped: string | null;
   /** Owned Curio IDs that are Bound (Omen VI) and cannot be sold. */
   boundCurios: string[];
   /** Shop Curio IDs that are Bound (Omen VI). */
@@ -98,7 +101,9 @@ interface ShopPanelProps {
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
   onBuyCharter: (id: CharterId) => void;
-  onUsePreparation: (id: PreparationId) => void;
+  onOpenCrate: () => void;
+  onLeaveCrate: () => void;
+  onSkip: () => void;
   onUseShopReagent: (offerId: string, uids: string[]) => void;
   onBuySpecimen: () => void;
   onRerollShop: () => void;
@@ -164,12 +169,14 @@ export function ShopPanel({
   deck,
   gold,
   relics,
-  shopRelics,
+  shopRelics: onShelf,
   shrineOffers,
   apothecary,
   specimen,
   shopCharter,
-  shopPreparation,
+  crate,
+  skipFor,
+  skipped,
   boundCurios,
   shopBoundCurios,
   shopSample,
@@ -199,7 +206,9 @@ export function ShopPanel({
   onBuyShrine,
   onBuyReagent,
   onBuyCharter,
-  onUsePreparation,
+  onOpenCrate,
+  onLeaveCrate,
+  onSkip,
   onUseShopReagent,
   onBuySpecimen,
   onRerollShop,
@@ -213,7 +222,10 @@ export function ShopPanel({
   onNextEncounter,
 }: ShopPanelProps) {
   const nextIsBoss = nextTier === 'boss';
-  const slotsFull = relics.length >= maxCurios;
+  /** An open crate takes the place of the shop's own Curios until one is taken or all are left. */
+  const unpacked = crate?.items ?? null;
+  const shopRelics: (Relic | null)[] = unpacked ?? onShelf;
+  const slotsFull = slotsUsed(relics) >= maxCurios;
   const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
   const purse = useRef<HTMLSpanElement>(null);
   // A shelf that has just opened speaks once, after the bounty has poured and the goods are dealt.
@@ -235,6 +247,13 @@ export function ShopPanel({
     const expected = bounty.from + bounty.reward + bounty.unusedPlays + bounty.interest + bounty.mintingBonus + bounty.wagerBonus;
     if (gold !== expected) setLedgerVisible(false);
   }, [gold, bounty]);
+  // What a missed fight brought is said where the bounty would have been.
+  useEffect(() => {
+    if (!skipped) return;
+    setLedgerVisible(true);
+    const t = window.setTimeout(() => setLedgerVisible(false), 4500);
+    return () => window.clearTimeout(t);
+  }, [skipped]);
 
   const [selected, setSelected] = useState<string | null>(null);
   /** Applying a shop reagent directly to the 5-card sample instead of packing it in the satchel. */
@@ -262,15 +281,14 @@ export function ShopPanel({
   const prepared = specimen && specimen.id === selected && !specimen.purchased ? specimen : undefined;
   const charterDef = shopCharter && selected === `charter-${shopCharter}` ? CHARTERS[shopCharter] : undefined;
   const shopCharterDef = shopCharter ? CHARTERS[shopCharter] : null;
-  const prepDef = shopPreparation && selected === `prep-${shopPreparation}` ? PREPARATIONS[shopPreparation] : undefined;
-  const shopPrepDef = shopPreparation ? PREPARATIONS[shopPreparation] : null;
+  const box = crate && !unpacked && selected === 'crate' ? crate : undefined;
   const ownedBound = Boolean(owned && boundCurios.includes(owned.id));
   const relicBound = Boolean(relic && shopBoundCurios.includes(relic.id));
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
   const specimenCard = specimen && { ...specimen.card, uid: '' };
   const specimenName = specimenCard ? cardName(specimenCard) : '';
   const specimenRule = specimenCard ? cardChanges(specimenCard, undefined, relics.some((r) => r.id === 'glaziers-kiln')).map((c) => c.rule).join(' ') : '';
-  const effectOf = (item: Relic) => [item.description, standing(item)].filter(Boolean).join(' ');
+  const effectOf = (item: Relic) => [curioRule(item), standing(item)].filter(Boolean).join(' ');
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
     const [from, to] = [handAtLevel(kind, level, multScale), handAtLevel(kind, level + 1, multScale)];
@@ -281,8 +299,8 @@ export function ShopPanel({
     const times = handsPlayed[kind] ?? 0;
     return `Takes it to level ${(pokerLevels[kind] ?? 1) + 1}. ${times ? `Played ${times === 1 ? 'once' : `${times} times`} so far.` : 'Not played yet.'}`;
   };
-  const offer = relic ?? tome ?? jar ?? prepared ?? charterDef ?? prepDef;
-  const fullOf = relic && slotsFull ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
+  const offer = relic ?? tome ?? jar ?? prepared ?? charterDef ?? box;
+  const fullOf = relic && slotsFull && relic.finish !== 'weightless' ? 'Curios' : jar && satchel.length >= maxSatchel ? 'Satchel' : null;
 
   const inspect = (id: string, button: HTMLButtonElement) => {
     selectedButton.current = button;
@@ -353,11 +371,13 @@ export function ShopPanel({
   }, [selected]);
 
   /** With no room for it, buying something means giving something up. What that brings goes toward the price. */
+  // One that takes no slot leaves none behind.
+  const tradeable = relics.filter((r) => r.finish !== 'weightless');
   const trade = !fullOf ? null : jar
     ? satchel.map((id, i) => ({ key: `${i}-${id}`, name: REAGENTS[id].name, value: reagentSellValue(id), bound: false, art: <ReagentArt id={id} /> }))
-    : relics.map((r) => ({ key: r.id, name: r.name, value: sellPrice(r), bound: boundCurios.includes(r.id), art: <CurioArt relic={r} /> }));
+    : tradeable.map((r) => ({ key: r.id, name: r.name, value: sellPrice(r), bound: boundCurios.includes(r.id), art: <CurioArt relic={r} /> }));
   const given = trade && giving !== null ? trade[giving] : undefined;
-  const due = offer ? offer.cost - (given?.value ?? 0) : 0;
+  const due = offer ? (unpacked && relic ? 0 : offer.cost) - (given?.value ?? 0) : 0;
   const canBuy = Boolean(offer && (!trade || given) && gold >= due);
 
   const purchase = () => {
@@ -384,14 +404,14 @@ export function ShopPanel({
         swell(book, 1.3);
       });
     }
-    if (relic && given) onTradeCurio(relics[giving!].id, relic.id);
+    if (relic && given) onTradeCurio(tradeable[giving!].id, relic.id);
     else if (relic) onBuyRelic(relic.id);
     if (tome) onBuyShrine(tome.id);
     if (jar && given) onTradeReagent(giving!, jar.id);
     else if (jar) onBuyReagent(jar.id);
     if (prepared) onBuySpecimen();
     if (charterDef) onBuyCharter(charterDef.id);
-    if (prepDef) onUsePreparation(prepDef.id);
+    if (box) onOpenCrate();
     setSelected(null);
     setGiving(null);
     focusNextControl();
@@ -434,19 +454,23 @@ export function ShopPanel({
     : jar ? { name: REAGENTS[jar.reagent].name, rule: REAGENTS[jar.reagent].rule, notes: [], art: <span className="held-square"><ReagentArt id={jar.reagent} /></span> }
     : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
     : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: null }
-    : prepDef ? { name: prepDef.name, rule: prepDef.rule, notes: ['A bargain from the boss. It takes effect at once.'], art: null }
+    : box ? { name: 'Sealed Crate', rule: 'Holds three Curios. Open it and take one.', notes: ['Curios from a crate are more often rare or finished.'], art: null }
     : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key)], art: <img className="held-book" src={tomeCovers[`../assets/tomes/${hand.key}.webp`]} alt="" /> }
     : selected === 'stakes' && canRaise ? { name: 'Raise the Stakes', rule: stakesRule, notes: [], art: null }
     : selected === 'rivals' && opponents ? { name: 'Choose Your Opponent', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (
-    <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} onChoose={(i) => onChooseRival(i === 1)} />
+    <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} skipFor={skipFor}
+      onChoose={(i) => onChooseRival(i === 1)} onSkip={() => {
+        setSelected(null);
+        onSkip();
+      }} />
   );
   const buyLabel = !offer ? ''
     : trade && !given ? 'Choose One to Trade'
     : gold < due ? `Need $${due - gold} more`
     : trade ? (due > 0 ? `Trade and Pay $${due}` : due < 0 ? `Trade and Get $${-due}` : 'Trade')
-    : prepDef ? 'Accept' : `${tome ? 'Study' : charterDef ? 'Claim' : 'Buy'} $${offer.cost}`;
+    : unpacked && relic ? 'Take' : `${tome ? 'Study' : charterDef ? 'Claim' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
@@ -468,7 +492,9 @@ export function ShopPanel({
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">Curio Shop</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}
-        {bounty && (
+        {skipped ? (
+          <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} role="status">{skipped}</div>
+        ) : bounty && (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
             <span>+${bounty.reward} bounty</span>
             {bounty.unusedPlays > 0 && (
@@ -482,13 +508,17 @@ export function ShopPanel({
           </div>
         )}
       </header>
-      <button type="button" className="arcade-btn is-reroll shop-reroll"
-        disabled={!freeRerollAvailable && gold < rerollCost} onClick={onRerollShop}>
-        {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
-      </button>
+      {unpacked ? (
+        <button type="button" className="arcade-btn is-reroll shop-reroll" onClick={onLeaveCrate}>Leave Them</button>
+      ) : (
+        <button type="button" className="arcade-btn is-reroll shop-reroll"
+          disabled={!freeRerollAvailable && gold < rerollCost} onClick={onRerollShop}>
+          {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
+        </button>
+      )}
 
       <div className="shop-display">
-        <div className="curio-row" role="group" aria-label="Curios for sale">
+        <div className="curio-row" data-crate={unpacked ? true : undefined} role="group" aria-label={unpacked ? 'From the crate, take one' : 'Curios for sale'}>
           {shopRelics.map((item, i) => {
             if (!item) return <div key={i} className="curio vacant" aria-hidden="true" />;
             const isBound = shopBoundCurios.includes(item.id);
@@ -508,20 +538,20 @@ export function ShopPanel({
               >
                 <button type="button" className={`shop-offer curio ${isBound ? 'is-bound' : ''}`}
                   style={{ '--accent': item.accent, ...dealt(i) } as React.CSSProperties}
-                  aria-label={`Inspect ${item.name}, $${item.cost}${isBound ? ', Bound' : ''}`}
+                  aria-label={`Inspect ${item.name}${item.finish ? `, ${FINISHES[item.finish].name}` : ''}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
                   aria-pressed={selected === item.id}
-                  data-short={gold < item.cost || undefined}
+                  data-short={(!unpacked && gold < item.cost) || undefined}
                   onClick={event => inspect(item.id, event.currentTarget)}>
                   <CurioArt relic={item} />
                   {isBound && <span className="offer-bound">Bound</span>}
-                  <span className="offer-price">${item.cost}</span>
+                  <span className="offer-price">{unpacked ? 'Take one' : `$${item.cost}`}</span>
                 </button>
               </Tooltip>
             );
           })}
           {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
-        {(shrineOffers.length > 0 || apothecary.length > 0 || specimen || shopCharterDef || shopPrepDef) && <div className="goods-row">
+        {(shrineOffers.length > 0 || apothecary.length > 0 || specimen || shopCharterDef || crate) && <div className="goods-row">
           {(apothecary.length > 0 || specimen) && (
             <div className="goods-group" role="group" aria-labelledby="goods-apothecary">
               <h2 className="goods-label" id="goods-apothecary">Apothecary</h2>
@@ -600,7 +630,7 @@ export function ShopPanel({
               </div>
             </div>
           )}
-          {(shopCharterDef || shopPrepDef) && (
+          {shopCharterDef && (
             <div className="goods-group" role="group" aria-labelledby="goods-run">
               <h2 className="goods-label" id="goods-run">For the whole run</h2>
               <div className="goods-shelf">
@@ -626,27 +656,23 @@ export function ShopPanel({
               </button>
             </Tooltip>
           )}
-          {shopPrepDef && (
-            <Tooltip
-              key={shopPrepDef.id}
-              triggerMode="hover"
-              preferred="top"
-              disabled={selected === `prep-${shopPrepDef.id}`}
-              content={<TooltipText title={shopPrepDef.name} rule={shopPrepDef.rule} />}
-            >
-              <button
-                type="button"
-                className="shop-offer charter is-forbidden"
-                style={dealt(shopRelics.length + shrineOffers.length + apothecary.length + (specimen ? 1 : 0) + (shopCharterDef ? 1 : 0))}
-                aria-label={`Inspect Forbidden Preparation ${shopPrepDef.name}`}
-                aria-pressed={selected === `prep-${shopPrepDef.id}`}
-                onClick={(event) => inspect(`prep-${shopPrepDef.id}`, event.currentTarget)}
-              >
-                <span className="offer-title">{breakable(shopPrepDef.name)}</span>
-                <span className="offer-price">Free</span>
-              </button>
-            </Tooltip>
+              </div>
+            </div>
           )}
+          {crate && !unpacked && (
+            <div className="goods-group" role="group" aria-labelledby="goods-crate">
+              <h2 className="goods-label" id="goods-crate">Unopened</h2>
+              <div className="goods-shelf">
+                <button type="button" className="shop-offer crate"
+                  style={dealt(shopRelics.length + shrineOffers.length + apothecary.length + (shopCharterDef ? 1 : 0))}
+                  aria-label={`Inspect Sealed Crate, ${crate.cost ? `$${crate.cost}` : 'free'}`}
+                  aria-pressed={selected === 'crate'}
+                  data-short={gold < crate.cost || undefined}
+                  onClick={(event) => inspect('crate', event.currentTarget)}
+                >
+                  <span className="offer-title">Crate</span>
+                  <span className="offer-price">{crate.cost ? `$${crate.cost}` : 'Free'}</span>
+                </button>
               </div>
             </div>
           )}
@@ -729,11 +755,11 @@ export function ShopPanel({
           )}
           {/* Where the pair has no room beside the goods, the way forward opens it first. */}
           {opponents && (
-            <button type="button" className="arcade-btn is-next shop-next shop-next-open" onClick={(event) => inspect('rivals', event.currentTarget)}>
+            <button type="button" className="arcade-btn is-next shop-next shop-next-open" disabled={Boolean(unpacked)} onClick={(event) => inspect('rivals', event.currentTarget)}>
               Next Fight
             </button>
           )}
-          <button type="button" className="arcade-btn is-next shop-next" onClick={onNextEncounter}>
+          <button type="button" className="arcade-btn is-next shop-next" disabled={Boolean(unpacked)} onClick={onNextEncounter}>
             {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
           </button>
         </div>

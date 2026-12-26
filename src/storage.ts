@@ -2,9 +2,11 @@ import { RELIC_POOL } from './game/data';
 import { DECK_BY_ID } from './game/decks';
 import { enemyArt } from './game/enemies';
 import { completeProfile, parseProfile, Profile } from './game/progress';
+import { EVENTS } from './game/events';
+import { FINISHES } from './game/finishes';
 import { REAGENTS } from './game/reagents';
 import type { RunState } from './game/run';
-import type { Enemy, Relic } from './game/types';
+import type { Enemy, EventId, FinishId, Relic } from './game/types';
 
 const PROFILE_KEY = 'curiosa.profile';
 const RUN_KEY = 'curiosa.run';
@@ -33,22 +35,29 @@ export function saveProfile(profile: Profile) {
 interface PricedId {
   id: string;
   cost: number;
+  finish?: FinishId;
 }
 
 /** A run as stored: art and Curio effects are looked up again when it loads. */
-interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics' | 'rival'> {
+interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics' | 'rival' | 'crate'> {
   version: 1;
   encounters: Omit<Enemy, 'art'>[];
   rival?: Omit<Enemy, 'art'> | null;
   relics: PricedId[];
   shopRelics: (PricedId | null)[];
+  crate?: { cost: number; items: PricedId[] | null } | null;
+  /** Before there were events, a boss left its bargain in the shop. */
+  shopPreparation?: EventId | null;
 }
+
+const named = ({ id, cost, finish }: Relic): PricedId => ({ id, cost, finish });
+const isRelic = (r: Relic | null): r is Relic => Boolean(r);
 
 const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 
 function priced(item: PricedId | null): Relic | null {
   const relic = item && RELIC_POOL.find((r) => r.id === item.id);
-  return relic ? { ...relic, cost: item.cost } : null;
+  return relic ? { ...relic, cost: item.cost, ...(item.finish && item.finish in FINISHES && { finish: item.finish }) } : null;
 }
 
 export function loadRun(): RunState | null {
@@ -85,7 +94,8 @@ export function loadRun(): RunState | null {
     const encounters = run.encounters.map((e) => ({ ...e, art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     const rivalArt = run.rival ? enemyArt(run.rival.id) : '';
-    const { version: _version, ...state } = run;
+    const { version: _version, shopPreparation, ...state } = run;
+    const event = run.event ?? shopPreparation;
     return {
       ...state,
       // Saves from before the Apothecary have none of these; drop unknown reagent ids.
@@ -95,7 +105,9 @@ export function loadRun(): RunState | null {
       discarded: run.discarded ?? 0,
       encounters,
       rival: run.rival && rivalArt ? { ...run.rival, art: rivalArt } : null,
-      relics: run.relics.map(priced).filter((r): r is Relic => Boolean(r)),
+      relics: run.relics.map(priced).filter(isRelic),
+      event: event && event in EVENTS ? event : null,
+      crate: run.crate ? { cost: run.crate.cost, items: run.crate.items?.map(priced).filter(isRelic) ?? null } : null,
       shopRelics: run.shopRelics.map(priced),
     };
   } catch {
@@ -112,8 +124,9 @@ export function saveRun(run: RunState) {
     version: 1,
     encounters: run.encounters.map(withoutArt),
     rival: run.rival ? withoutArt(run.rival) : null,
-    relics: run.relics.map(({ id, cost }) => ({ id, cost })),
-    shopRelics: run.shopRelics.map((r) => (r ? { id: r.id, cost: r.cost } : null)),
+    relics: run.relics.map(named),
+    crate: run.crate ? { cost: run.crate.cost, items: run.crate.items?.map(named) ?? null } : null,
+    shopRelics: run.shopRelics.map((r) => r && named(r)),
   };
   try {
     localStorage.setItem(RUN_KEY, JSON.stringify(saved));

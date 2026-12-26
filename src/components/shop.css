@@ -282,14 +282,14 @@
 .rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1 var(--font-display); color: var(--ember-text) }
 .shop-next.shop-next-open { display: none }
 /* The boss makes room for them, and keeps to one line. */
-@media (min-width: 651px) and (min-height: 761px) {
+@media (min-width: 651px) and (min-height: 801px) {
   .shop-ahead[data-choice] .shop-boss { grid-template-columns: auto 1fr; column-gap: 0.9rem; padding-top: var(--shop-gap); border-top: 1px solid rgb(var(--parchment-rgb) / 0.2) }
   .shop-ahead[data-choice] .shop-boss-when { grid-column: 1 / -1 }
   .shop-ahead[data-choice] .shop-boss-art { grid-row: 2 / span 3; width: 6.4rem; border-radius: var(--radius-sm) }
   .shop-ahead[data-choice] .shop-boss-name { margin: 0; font-size: var(--text-md) }
   .shop-ahead[data-choice] :is(.shop-boss-facts, .shop-boss-traits) { margin-top: 0.15rem; font-size: var(--text-sm) }
 }
-@media (max-width: 650px), (max-height: 760px) {
+@media (max-width: 650px), (max-height: 800px) {
   .shop-rivals, .shop-ahead[data-choice] > .shop-next:not(.shop-next-open) { display: none }
   .shop-ahead[data-choice] > .shop-next.shop-next-open { display: block }
   .shop-detail .rivals { margin-top: 0.8rem }
@@ -573,3 +573,30 @@
 @media (prefers-reduced-motion: reduce) {
   .shop-offer, .shop-detail { animation: none }
 }
+
+/* The seal is broken before anyone sees what is inside, so the crate says nothing but its price. */
+.crate.shop-offer {
+  display: grid;
+  place-content: center;
+  width: var(--goods);
+  height: var(--goods);
+  border: 3px solid var(--shop-edge);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--shop-edge), var(--shop-edge)) 50% 0 / 0.35rem 100% no-repeat,
+    repeating-linear-gradient(0deg, var(--shop-wine) 0 1rem, color-mix(in srgb, var(--shop-wine), var(--hud-inset) 55%) 1rem calc(1rem + 2px));
+  color: var(--ivory);
+  text-shadow: 0 1px 3px var(--hud-inset);
+}
+/* Its name is on the wax. */
+.crate .offer-title { padding: 0.3rem 0.4rem; border-radius: var(--radius-pill); background: var(--shop-wine); box-shadow: 0 1px 4px var(--hud-inset) }
+/* What came out of it lies where the shop's own Curios were. */
+.curio-row[data-crate] .shop-offer { animation-name: crateOut }
+@keyframes crateOut { from { opacity: 0; translate: 0 34px; scale: 0.7 } }
+
+/* Passing by a fight stands under the two it would pass. */
+.rival-skip { display: flex; align-items: center; gap: 1rem; margin-top: 0.7rem }
+/* Role: text */
+.shop-detail .rival-skip p, .rival-skip p { flex: 1; margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
+.rival-skip .arcade-btn { flex: none; min-height: var(--touch-target); padding: 0.3rem 1.1rem; font-size: var(--text-sm) }
+@media (max-height: 400px) { .rival-skip { margin-top: 0.3rem } .shop-detail .rival-skip p { line-height: 1.25; font-size: var(--text-xs) } }

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EVENT_LIST, EVENTS } from '../src/game/events.ts';
+import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { GUIDE_HAND_ORDER, handAtLevel } from '../src/game/pokerEngine.ts';
 import { applyEvent, chosenGoal, completeProfile, exportProfileCode, hasFinishedRun, hasRunChoices, importProfileCode, newProfile, nextGoal, parseProfile, STARTING_CURIOS, toggleGoal, unlockNote } from '../src/game/progress.ts';
@@ -8,7 +10,7 @@ import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/gam
 import { actName } from '../src/game/rules.ts';
 import {
   actBossOf, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
-  playCards, reagentSellValue, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
+  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -862,7 +864,7 @@ test('combat-engine Curios, Shifting trait, and Curator Challenges work end to e
   assert.ok(allIn.relics.some((r) => r.id === 'wager-coin'));
 });
 
-test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, card ordering, puzzle traits, and Omen VI Bound Curios', () => {
+test('trade-off Curios, Scribes Pin, Tome targeting, card ordering, puzzle traits, and Omen VI Bound Curios', () => {
   const pick = (id) => RELIC_POOL.find((r) => r.id === id);
 
   // Clockwork Key (+2 plays, 0 discards) & Lead Plummet (+30 Power, hand size -1).
@@ -925,18 +927,18 @@ test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, car
   const favoredShop = openShop(favored, unlocked, seeded(23)).run;
   assert.ok(favoredShop.shrineOffers.some((o) => o.patternKey === 'full_house'));
 
-  // Boss Trophy Cache offers a Forbidden Preparation, and usePreparation applies its bargain.
+  // A boss always brings someone, and answerEvent makes their bargain.
   const bossWon = win({ ...base, encounterIndex: 2 }).run;
   const bossShop = openShop(bossWon, unlocked, seeded(24)).run;
-  assert.ok(bossShop.shopPreparation);
-  const vellumShop = { ...bossShop, shopPreparation: 'aether-vellum' };
-  const afterVellum = usePreparation(vellumShop, 'aether-vellum', seeded(25)).run;
-  assert.equal(afterVellum.shopPreparation, null);
+  assert.ok(EVENTS[bossShop.event].boss);
+  const vellumShop = { ...bossShop, event: 'aether-vellum' };
+  const afterVellum = answerEvent(vellumShop, 0, unlocked, seeded(25)).run;
+  assert.equal(afterVellum.event, null);
   assert.equal(rulesOf(afterVellum).maxCurios, rulesOf(bossShop).maxCurios + 1);
   assert.equal(afterVellum.handSizeMod, -1);
 
-  const crucibleShop = { ...bossShop, shopPreparation: 'crucible', gold: 5 };
-  const afterCrucible = usePreparation(crucibleShop, 'crucible', seeded(26)).run;
+  const crucibleShop = { ...bossShop, event: 'crucible', gold: 5 };
+  const afterCrucible = answerEvent(crucibleShop, 0, unlocked, seeded(26)).run;
   assert.equal(afterCrucible.gold, 17);
   assert.equal(afterCrucible.template.length, crucibleShop.template.length - 3);
 
@@ -975,4 +977,78 @@ test('trade-off Curios, Scribes Pin, Tome targeting, Forbidden Preparations, car
   assert.ok(bought.boundCurios?.includes(boundId));
   const refuseSell = sellCurio(bought, boundId);
   assert.equal(refuseSell.run, bought, 'Bound Curios cannot be sold');
+});
+
+test('a finish adds to every play, and a Weightless Curio takes no slot', () => {
+  const pick = (id) => RELIC_POOL.find((r) => r.id === id);
+  const base = { ...begin(), relics: [] };
+  const one = [base.hand[0]];
+  const plain = scoreCards(base, one);
+  const shown = (relic) => scoreCards({ ...base, relics: [relic] }, one);
+  // Gilded Egg never scores, so what it adds is its finish alone.
+  assert.equal(shown(withFinish(pick('gilded-egg'), 'lustrous')).totalPower, plain.totalPower + FINISHES.lustrous.addPower);
+  assert.equal(shown(withFinish(pick('gilded-egg'), 'radiant')).totalMult, plain.totalMult + FINISHES.radiant.addMult);
+  assert.equal(shown(withFinish(pick('gilded-egg'), 'weightless')).relicTriggers.length, 0);
+
+  const five = RELIC_POOL.slice(0, 5);
+  const offered = RELIC_POOL[6];
+  const full = { ...base, phase: 'shop', gold: 50, relics: five, shopRelics: [offered] };
+  assert.equal(buyCurio(full, offered.id).run, full, 'the shelf is full');
+  const light = withFinish(offered, 'weightless');
+  assert.equal(slotsUsed(buyCurio({ ...full, shopRelics: [light] }, light.id).run.relics), 5);
+  const kept = { ...full, relics: [light, ...five.slice(0, 4)], shopRelics: [five[4]] };
+  assert.equal(buyCurio(kept, five[4].id).run.relics.length, 6);
+});
+
+test('a crate is paid for once, and gives up one of three Curios', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded(31)).run, event: null, crate: { cost: 6, items: null }, relics: [], gold: 6 };
+  assert.equal(openCrate({ ...shop, gold: 5 }, unlocked).run.crate.items, null);
+  const open = openCrate(shop, unlocked).run;
+  assert.equal(open.gold, 0);
+  assert.equal(open.crate.items.length, 3);
+  assert.equal(rerollShop({ ...open, gold: 9 }, unlocked).run.gold, 9, 'nothing is restocked while it is open');
+  const taken = buyCurio(open, open.crate.items[1].id).run;
+  assert.deepEqual([taken.relics.length, taken.crate, taken.gold], [1, null, 0]);
+  assert.deepEqual(taken.shopRelics, open.shopRelics);
+  assert.equal(leaveCrate(open).run.crate, null);
+  assert.equal(leaveCrate(shop).run, shop, 'a sealed one stays');
+});
+
+test('a normal fight can be missed for its reward, and an elite follows', () => {
+  const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(32)).run;
+  assert.ok(beaten.skipReward);
+  const shop = { ...beaten, event: null, relics: [RELIC_POOL[0]] };
+  assert.equal(skipFight({ ...shop, event: 'library' }, unlocked).outcome, '');
+  for (const reward of ['crate', 'finish', 'lesson', 'reagents']) {
+    const { run, outcome } = skipFight({ ...shop, skipReward: reward }, unlocked);
+    assert.equal(run.encounterIndex, shop.encounterIndex + 1);
+    assert.equal(run.encounters[run.encounterIndex + 1].tier, 'elite');
+    assert.equal(run.skipReward, null);
+    assert.equal(run.gold, shop.gold);
+    assert.ok(outcome);
+    if (reward === 'crate') assert.equal(run.crate.cost, 0);
+    if (reward === 'finish') assert.ok(run.relics[0].finish);
+    if (reward === 'reagents') assert.equal(run.satchel.length, rulesOf(run).satchelSize);
+  }
+});
+
+test('everyone met asks for something, says what came of it, and can be passed', () => {
+  const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(33)).run;
+  const shop = { ...beaten, gold: 20, relics: [RELIC_POOL.find((r) => r.rarity === 'common')], pokerLevels: { pair: 3 }, runStats: { ...beaten.runStats, hands: { pair: 4 } } };
+  for (const event of EVENT_LIST) {
+    const met = { ...shop, event: event.id };
+    assert.ok(event.able?.(met) ?? true);
+    event.choices(met).forEach((choice, i) => {
+      const { run, outcome } = answerEvent(met, i, unlocked, seeded(34));
+      assert.equal(run.event, null, event.id);
+      assert.ok(outcome && choice.rule);
+      assert.notDeepEqual({ ...run, event: event.id, rngState: 0 }, { ...met, rngState: 0 }, `${event.id} changes something`);
+    });
+    const passed = passEvent(met).run;
+    assert.deepEqual({ ...passed, event: event.id }, met);
+  }
+  const duel = answerEvent({ ...shop, event: 'duelist' }, 0, unlocked, seeded(35)).run;
+  assert.ok(duel.encounters[duel.encounterIndex + 1].maxHp > shop.encounters[shop.encounterIndex + 1].maxHp);
+  assert.equal(duel.pokerLevels.pair, 5);
+  assert.equal(answerEvent({ ...shop, event: 'library', gold: 4 }, 0, unlocked).outcome, '', 'a lesson has to be paid for');
 });

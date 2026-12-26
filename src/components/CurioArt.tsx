@@ -65,11 +65,15 @@ const portraits: Partial<Record<string, string>> = {
 };
 
 export function CurioArt({ relic }: { relic: Relic }) {
+  const finish = relic.finish && <span className={`curio-finish is-${relic.finish}`} />;
   const art = portraits[relic.id];
-  if (art) return <img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />;
+  if (art) return <><img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />{finish}</>;
   return (
-    <div className="relic-art-frame">
-      <RelicIcon name={relic.icon} size={44} />
-    </div>
+    <>
+      <div className="relic-art-frame">
+        <RelicIcon name={relic.icon} size={44} />
+      </div>
+      {finish}
+    </>
   );
 }

@@ -17,6 +17,7 @@ import { type CardFx, FX_MS } from './components/PlayingCard';
 import { CardOriginRect, CastingState, LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunInfoDialog } from './components/RunInfoDialog';
 import { RunSetup } from './components/RunSetup';
+import { EventPanel } from './components/EventPanel';
 import { ShopPanel } from './components/ShopPanel';
 import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
@@ -26,13 +27,13 @@ import { applyEvent, chosenGoal, hasFinishedRun, hasRunChoices, MECHANIC_CONDITI
 import { canApply, REAGENTS } from './game/reagents';
 import { actName, ROMAN } from './game/rules';
 import {
-  actBossOf, applyFromSatchel, chooseRival, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
+  actBossOf, answerEvent, applyFromSatchel, leaveCrate, openCrate, passEvent, skipFight, skipOffer, chooseRival, applyShopReagent, type Bounty, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf,
   fightRulesOf, type Move, moveCard, moveCurio, openShop, orderMatters, playCards, rerollShop, rulesOf, type RunState,
-  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent, usePreparation,
+  scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, toggleWager, tradeCurio, tradeReagent,
 } from './game/run';
 import { stagesOf } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ArcanaCard, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown, ThreatId } from './game/types';
+import type { ArcanaCard, ChallengeId, DeckId, ElementType, EventId, Relic, ScoreBreakdown, ThreatId } from './game/types';
 import { swell } from './flight';
 import { topDialog } from './dialogs';
 import { haptic, setVibration } from './haptics';
@@ -73,6 +74,10 @@ export function App() {
   const [purseSeat, setPurseSeat] = useState<HTMLElement | null>(null);
   /** A shelf the shop has just gained. It says what it sells, that once. */
   const [newShelf, setNewShelf] = useState<string | null>(null);
+  /** Who was met and what came of it, until the player walks on. */
+  const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
+  /** What missing the last fight brought. */
+  const [skipped, setSkipped] = useState<string | null>(null);
   const returnToPauseRef = useRef(false);
 
   const [animSpeed, setAnimSpeed] = useState<AnimSpeed>(preferences.speed);
@@ -247,6 +252,8 @@ export function App() {
     leave(() => {
       settleTable();
       setBounty(null);
+      setMet(null);
+      setSkipped(null);
       setIntroKey((k) => k + 1);
       setScreen('run');
       sfx.cardDeal();
@@ -285,6 +292,8 @@ export function App() {
     setMovedCurio(false);
     setLastChoice({ deck: 'vellum', omen: 0 });
     setBounty(null);
+    setMet(null);
+    setSkipped(null);
     setNewShelf(null);
     setScreen('title');
   };
@@ -327,6 +336,8 @@ export function App() {
       if (pending) setRun(pending.phase === 'defeat' ? null : pending);
       // The shop has already poured this bounty and introduced its shelf.
       setBounty(null);
+      setMet(null);
+      setSkipped(null);
       setNewShelf(null);
       setScreen('title');
     });
@@ -382,6 +393,7 @@ export function App() {
 
   const phase = screen === 'run' && run ? run.phase : 'menu';
   const enemy = run ? enemyOf(run) : null;
+  const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const rules = run ? rulesOf(run) : null;
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
@@ -727,6 +739,7 @@ export function App() {
   const handleNextFight = () => {
     if (!run || leavingRef.current) return;
     const next = commit({ run: startFight(run), events: [] });
+    setSkipped(null);
     leave(() => {
       settleTable();
       setIntroKey((k) => k + 1);
@@ -745,6 +758,33 @@ export function App() {
     else if (soundEffect === 'deal') sfx.cardDeal();
     const next = commit(move);
     showRun(next);
+  };
+
+  const handleAnswerEvent = (choice: number) => {
+    if (!run?.event) return;
+    const answer = answerEvent(run, choice, profileRef.current);
+    if (answer.run === run) return;
+    setMet({ id: run.event, before: run, outcome: answer.outcome });
+    shopMove(answer, answer.run.gold > run.gold ? 'sold' : answer.run.gold < run.gold ? 'pay' : 'page');
+  };
+
+  const handleLeaveEvent = () => {
+    if (!run || leavingRef.current) return;
+    const next = run.event ? commit(passEvent(run)) : run;
+    leave(() => {
+      setMet(null);
+      sfx.cardDeal();
+      showRun(next);
+    });
+  };
+
+  const handleSkipFight = () => {
+    if (!run) return;
+    const skip = skipFight(run, profileRef.current);
+    if (skip.run === run) return;
+    setSkipped(skip.outcome);
+    shopMove(skip);
+    sfx.unlock(2);
   };
 
   const scoreDisplay: LiveScoreDisplay | null =
@@ -996,7 +1036,12 @@ export function App() {
           />
         )}
 
-        {screen === 'run' && run?.phase === 'shop' && rules && (
+        {meeting && run && (
+          <EventPanel key={meeting} id={meeting} before={met?.before ?? run} run={run} outcome={met?.outcome ?? null}
+            purseSeat={purseSeat} onAnswer={handleAnswerEvent} onLeave={handleLeaveEvent} />
+        )}
+
+        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && (
           <ShopPanel
             purseSeat={purseSeat}
             speedScale={speedScale}
@@ -1010,7 +1055,9 @@ export function App() {
             apothecary={run.apothecary}
             specimen={run.specimen}
             shopCharter={run.shopCharter ?? null}
-            shopPreparation={run.shopPreparation ?? null}
+            crate={run.crate ?? null}
+            skipFor={skipOffer(run)}
+            skipped={skipped}
             boundCurios={run.boundCurios ?? []}
             shopBoundCurios={run.shopBoundCurios ?? []}
             shopSample={run.shopSample ?? []}
@@ -1038,7 +1085,9 @@ export function App() {
             onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
             onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
             onBuyCharter={(id) => shopMove(buyCharter(run, id), 'pay')}
-            onUsePreparation={(id) => shopMove(usePreparation(run, id), 'pay')}
+            onOpenCrate={() => shopMove(openCrate(run, profileRef.current), 'pay')}
+            onLeaveCrate={() => shopMove(leaveCrate(run), 'deal')}
+            onSkip={handleSkipFight}
             onUseShopReagent={(id, uids) => shopMove(applyShopReagent(run, id, uids), 'pay')}
             onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}

@@ -164,3 +164,18 @@
 @media (prefers-reduced-motion: reduce) {
   .curio-seat.is-acting .curio-seat-face, .curio-seat-badge { animation: none }
 }
+
+/* A finish lies over the picture wherever the Curio is shown. */
+.curio-finish { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px var(--finish), inset 0 0 1.4rem color-mix(in srgb, var(--finish), transparent 45%) }
+.curio-finish.is-lustrous { --finish: var(--chip-text) }
+.curio-finish.is-radiant { --finish: var(--gold-bright) }
+.curio-finish.is-weightless { --finish: var(--ivory) }
+.curio-finish::after {
+  content: '';
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--finish), transparent 45%) 50%, transparent 58%);
+  animation: finishSheen 4.8s var(--ease-out) infinite;
+}
+@keyframes finishSheen { from { translate: -60% 0 } 45%, to { translate: 60% 0 } }
+@media (prefers-reduced-motion: reduce) { .curio-finish::after { animation: none; translate: 12% 0 } }
