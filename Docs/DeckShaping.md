@@ -34,7 +34,7 @@ Cards score left to right in the order they lie in your hand, so dragging a sele
 | Treatment | Rule | Theme | At rest | When it acts |
 | --- | --- | --- | --- | --- |
 | **Gilded** | +$1 when it scores. | Gilt is worth money. | Gold-leaf frame, worn through in places | A coin lifts off the card and arcs away with “+$1” |
-| **Etched** | +25 power when it scores. | Acid-cut lines add weight and bite. | The whole card becomes a grey engraving under fine crosshatching | The lines fill with blue light (power’s color) and the badge reads larger |
+| **Etched** | +25 power when it scores. | Acid-cut lines add weight and bite. | The whole card becomes a grey engraving under fine crosshatching | The lines fill with indigo light (power’s color) and the badge reads larger |
 | **Runed** | +4 Mult when it scores. | Inked runes channel force. | A dark margin down the right edge, inked with red runes | The runes ignite in red (Mult’s color), one after another |
 | **Crystal** | ×2 Mult when it scores. It cracks; a cracked Crystal shatters the next time it scores. | Glass is strong and fragile. | Translucent glassy sheen; a visible crack once used | A bright ring, then a crack spreads across it, or it bursts into shards and leaves the deck |
 | **Fossil** | No rank or element. Scores with any hand, for +50 power. | A petrified specimen: solid, but no longer itself. | Grey stone with an ammonite imprint; rank and sigil erased | Lands with a heavy thud; dust shakes loose |
