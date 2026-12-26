@@ -120,6 +120,11 @@ const SCENES = {
     await press('.arcade-btn.is-play');
     await scored();
     await idle(1300);
+    // A boss's fight always leads to someone before the shop.
+    await press('.event-choice');
+    await idle(700);
+    await press('.event-leave');
+    await idle(900);
     for (const goods of ['.tome', '.reagent-offer']) {
       await press(`.shop-offer${goods}:not(:disabled)`);
       await idle(300);

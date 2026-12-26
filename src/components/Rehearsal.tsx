@@ -4,11 +4,12 @@ import { arriveFrom, sendTo } from '../flight';
 import { RELIC_POOL } from '../game/data';
 import { completeProfile, newProfile } from '../game/progress';
 import { enemyOf, openShop, playCards, rulesOf, scoreCards, startFight, startRun } from '../game/run';
-import type { ArcanaCard, Pin, Treatment } from '../game/types';
+import type { ArcanaCard, FinishId, Pin, Treatment } from '../game/types';
 import { CardFace } from './CardFace';
 import { DeckPile } from './DeckPile';
 import { EndScreen } from './EndScreen';
 import { EnemyStage } from './EnemyStage';
+import { EventPanel } from './EventPanel';
 import { cardName, type CardFx, elementVars, PlayingCard } from './PlayingCard';
 import { type CastingState, PokerTable } from './PokerTable';
 import { RichEffectText } from './RichEffectText';
@@ -40,6 +41,9 @@ function stage() {
   const run = { ...fight, enemyHp: 1 };
   const changed = { ...run, hand: fight.hand.map((card, i) => ({ ...card, rank: i % 2 ? 12 as const : card.rank, treatment: TREATMENTS[i], pin: PIN_HEADS[i % PIN_HEADS.length] })) };
   const shop = openShop({ ...playCards(run, [run.hand[0].id])!.run, phase: 'playing' }, profile).run;
+  // Every finish is on a shelf at once.
+  const finishes: FinishId[] = ['lustrous', 'radiant', 'weightless'];
+  shop.shopRelics = shop.shopRelics.map((relic, i) => relic && { ...relic, finish: finishes[i % 3] });
   const ids = run.hand.slice(0, 5).map((c) => c.id);
   const play = playCards(run, ids)!;
   return {
@@ -55,7 +59,7 @@ function stage() {
   };
 }
 
-type Scene = 'swatches' | 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'pick' | 'buy' | 'open' | 'close' | 'end' | 'apply' | 'choose';
+type Scene = 'swatches' | 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'pick' | 'buy' | 'open' | 'close' | 'meet' | 'end' | 'apply' | 'choose';
 interface Beat { scene: Scene; /** Played with treated cards. */ treated?: boolean; /** Which card is scoring. */ card?: number }
 
 // A plain fight comes first, since that is what a new player meets first.
@@ -63,7 +67,7 @@ const HAND: Scene[] = ['deal', 'flip', 'score', 'element', 'strike', 'sweep', 'r
 const BEATS: Beat[] = [
   ...Array.from({ length: SWATCH_PAGES }, (_, card): Beat => ({ scene: 'swatches', card })),
   ...HAND.map((scene) => ({ scene })),
-  { scene: 'shop' }, { scene: 'pick' }, { scene: 'buy' }, { scene: 'open' }, { scene: 'close' }, { scene: 'end' }, { scene: 'end', card: 1 },
+  { scene: 'shop' }, { scene: 'pick' }, { scene: 'buy' }, { scene: 'open' }, { scene: 'close' }, { scene: 'meet' }, { scene: 'end' }, { scene: 'end', card: 1 },
   // Cards are picked one by one, twice over, since each pick patches the table around it.
   ...[1, 2, 3, 0, 5, 0, -1, -2, -3, -5].map((card): Beat => ({ scene: 'choose', treated: true, card })),
   ...(['flip', 'gather', 'deal', 'flip'] as Scene[]).map((scene): Beat => ({ scene, treated: true })),
@@ -190,13 +194,15 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
           <ShopPanel
             purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
             shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} shopCharter={shop.shopCharter ?? 'extra-hand'}
-            crate={null} skipFor={null} skipped={null} boundCurios={[]} shopBoundCurios={[]}
+            crate={scene === 'shop' ? { cost: 6, items: null } : null} skipFor={null} skipped={null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}
             rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
             maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" opponents={null} rivalChosen={false} actBoss={null} wagerNext={false} stakesOpen traitsActive={false} bounty={null}
             onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onOpenCrate={nothing} onLeaveCrate={nothing} onSkip={nothing} onUseShopReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
             onToggleWager={nothing} onChooseRival={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onTradeCurio={nothing} onTradeReagent={nothing} onNextEncounter={nothing}
           />
+        ) : scene === 'meet' ? (
+          <EventPanel key={take} id="crucible" before={opened} run={opened} outcome={null} purseSeat={null} onAnswer={nothing} onLeave={nothing} />
         ) : scene === 'end' ? (
           <EndScreen key={`${scoring}-${take}`} rehearsing run={scoring ? { ...won, unlocks: [] } : won} profile={newcomer} enemy={enemy} enemyHp={0}
             onToggleGoal={nothing} onMenu={nothing} onEndless={nothing} onReplay={nothing} onNewRun={nothing} />
@@ -230,7 +236,7 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
           />
         )}
         {/* Everything one card can do, all at once. */}
-        {!treated && scene !== 'end' && scene !== 'deal' && scene !== 'flip' && scene !== 'shop' && scene !== 'pick' && scene !== 'buy' && (
+        {!treated && scene !== 'end' && scene !== 'meet' && scene !== 'deal' && scene !== 'flip' && scene !== 'shop' && scene !== 'pick' && scene !== 'buy' && (
           <div className={`rehearsal-cards card-fan ${scene === 'element' ? 'is-applying' : ''}`} key={`${scene}-${take}`}>
             {changed.hand.map((card, i) => {
               const crystal = card.treatment === 'crystal';
