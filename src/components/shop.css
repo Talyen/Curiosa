@@ -297,6 +297,17 @@
 @media (max-height: 560px) {
   .rival-art { display: none }
 }
+/* The shortest phones on their side: the traits by name, and the pair needs no heading. */
+@media (min-width: 651px) and (max-height: 400px), (max-height: 340px) {
+  .shop-detail:has(.rivals) .shop-detail-name { position: absolute; clip-path: inset(50%) }
+  .shop-detail .rivals { margin-top: 0 }
+  .shop-detail:has(.rivals) .shop-actions { margin-top: 0.4rem }
+  .rival { gap: 0.05rem; line-height: 1.25 }
+  .rival-name { font-size: var(--text-base) }
+  .rival-gold { font-size: var(--text-base) }
+  .rival-rules { display: flex; gap: 0.8rem; min-height: 1.4em; margin-top: 0.25rem }
+  .rival-rules p { font-size: 0 }
+}
 
 /* The terms of the bet are read before it is made, so they are part of the switch. */
 .shop-stakes {
