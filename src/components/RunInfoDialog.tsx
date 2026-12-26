@@ -151,7 +151,7 @@ export function RunInfoDialog({
           {bargains.map(({ id, rule }) => {
             const portrait = RELIC_POOL.find((r) => r.id === EVENTS[id].portrait);
             return (
-              <Fact key={id} art={<span className="cabinet-curio-art run-goal-art" aria-hidden="true">{portrait && <CurioArt relic={portrait} />}</span>}
+              <Fact key={id} art={<span className="run-bargain-art" aria-hidden="true">{portrait && <CurioArt relic={portrait} />}</span>}
                 name={EVENTS[id].name} note={rule} />
             );
           })}
