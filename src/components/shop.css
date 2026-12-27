@@ -291,6 +291,10 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .sell-word { display: none }
 }
 @media (min-width: 651px) and (min-height: 821px) { .sell-gain { display: none } }
+/* On a full tablet shelf the larger label and price need separate lines. */
+@media (min-width: 651px) and (max-width: 1020px) and (min-height: 821px) {
+  :root[data-large-text] .sell-word { display: block }
+}
 
 
 /* The place for what matters now. */
