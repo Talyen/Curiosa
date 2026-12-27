@@ -131,9 +131,7 @@ export function loadRun(sandbox: boolean): RunState | null {
 const sessionOnly = new Set<string>();
 export const isSessionOnly = (sandbox: boolean) => unlockAll || sessionOnly.has(runKey(sandbox));
 
-export function saveRun(run: RunState, sandbox: boolean) {
-  if (unlockAll) return;
-  if (run.phase === 'defeat') return clearRun(sandbox);
+export function serializeRun(run: RunState): string {
   const saved: SavedRun = {
     ...run,
     version: 1,
@@ -151,8 +149,14 @@ export function saveRun(run: RunState, sandbox: boolean) {
       : null,
     shopRelics: run.shopRelics.map((r) => r && named(r)),
   };
+  return JSON.stringify(saved);
+}
+
+export function saveRun(run: RunState, sandbox: boolean) {
+  if (unlockAll) return;
+  if (run.phase === 'defeat') return clearRun(sandbox);
   try {
-    localStorage.setItem(runKey(sandbox), JSON.stringify(saved));
+    localStorage.setItem(runKey(sandbox), serializeRun(run));
     sessionOnly.delete(runKey(sandbox));
   } catch {
     sessionOnly.add(runKey(sandbox));

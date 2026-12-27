@@ -1,0 +1,130 @@
+/** The only places that may scroll, which way, below what width if it matters, and why. Everything else has to fit. */
+export const MAY_SCROLL = {
+  '.cabinet-body': 'y', // 59 Curios, and more to come
+  '.cabinet-held': 'y', // the longest rules, beside a short window's shelves
+  '.guide-body': 'y', // sheets the player reads: rules, options, the deck
+  '.omen-rules': 'y<960', // up to six Omens in force, on a phone or a small tablet
+  '.end-earned': 'y', // a first win can add two dozen things
+  '.end-overlay': 'y', // the same, on a phone, where they come after the result
+  '.shop-detail': 'y', // a picked-out thing's choices, on a phone
+  '.setup-rack': 'x', // decks and challenges slide past under a thumb
+  '.dialog-tabs': 'x', // section names, on a phone
+};
+
+// These functions execute in the page, once per operation rather than one round trip per frame.
+export async function locate({ selector, text, count, press, timeout }) {
+  const deadline = performance.now() + timeout;
+  for (;;) {
+    const matches = [...document.querySelectorAll(selector)].filter(el =>
+      (!press || !el.disabled) && el.checkVisibility({ visibilityProperty: true }) && el.textContent.includes(text));
+    if (count === undefined ? matches.length > 0 : matches.length === count) {
+      if (!press) return true;
+      const el = matches[0];
+      el.scrollIntoView({ block: el.closest('.end-earned') ? 'center' : 'nearest', inline: 'nearest', behavior: 'instant' });
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (el.contains(hit)) return { x, y };
+      if (performance.now() >= deadline) throw new Error(`${selector} blocked by ${hit?.outerHTML.slice(0, 120)}`);
+    }
+    if (!timeout) return null;
+    if (performance.now() >= deadline) {
+      throw new Error(`expected ${count ?? 'a visible'} ${selector} ${text}, found ${matches.length}`);
+    }
+    await new Promise(requestAnimationFrame);
+  }
+}
+
+export async function stable() {
+  const deadline = performance.now() + 3000;
+  let last, frames = 0;
+  do {
+    await new Promise(requestAnimationFrame);
+    const boxes = [...document.querySelectorAll('button, h1, h2, input')].map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x, y, width, height].map(Math.round).join();
+    }).join(';');
+    frames = boxes === last && !document.querySelector('.is-leaving, [data-closing]') ? frames + 1 : 0;
+    if (frames >= 2) return true;
+    last = boxes;
+  } while (performance.now() < deadline);
+  throw new Error('layout never settled');
+}
+
+/* ---- What must hold. This runs in the page. ---- */
+
+export function inspect(allowed) {
+  const problems = [];
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const name = (el) => {
+    const words = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+    return `${el.tagName.toLowerCase()}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join('')}${words ? ` "${words}"` : ''}`;
+  };
+  const root = document.scrollingElement;
+  if (root.scrollHeight > H + 0.5) problems.push(`the page is ${root.scrollHeight - H}px too tall`);
+  if (root.scrollWidth > W + 0.5) problems.push(`the page is ${root.scrollWidth - W}px too wide`);
+  if (window.scrollY || window.scrollX) problems.push('the page has scrolled');
+
+  const dialogs = [...document.querySelectorAll('dialog[open]')];
+  const top = dialogs.at(-1) ?? document.querySelector('.game-viewport');
+  const mayScroll = (el, axis) => Object.entries(allowed).some(([selector, on]) => on[0] === axis && W < (Number(on.slice(2)) || Infinity) && el.matches(selector));
+  const scrolls = (style) => /auto|scroll/.test(style);
+  const boxes = new Map();
+  for (const el of [top, ...top.querySelectorAll('*')]) {
+    const style = getComputedStyle(el);
+    const x = scrolls(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
+    const y = scrolls(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
+    if (el instanceof HTMLImageElement && el.complete && !el.naturalWidth && el.checkVisibility()) {
+      problems.push(`missing image ${el.getAttribute('src')}`);
+    }
+    if (x && !mayScroll(el, 'x')) problems.push(`${name(el)} scrolls sideways by ${el.scrollWidth - el.clientWidth}px`);
+    if (y && !mayScroll(el, 'y')) problems.push(`${name(el)} scrolls by ${el.scrollHeight - el.clientHeight}px`);
+    if (x || y) boxes.set(el, true);
+    // A box that hides its overflow can still be moved, by focus for one, and then nothing brings it back.
+    else if ((el.scrollTop || el.scrollLeft) && el.tagName !== 'INPUT') problems.push(`${name(el)} was moved out of place`);
+  }
+  /** These rise over the table on purpose, and leave when they are put back. */
+  const risen = (el) => el.closest('.shop-detail, .cabinet-held, .shop-bounty');
+  const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
+  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
+  const outside = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;
+
+  for (const el of top.querySelectorAll('button, summary, input, a, [role=button]')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !seen(el) || inScroller(el)) continue;
+    if (outside(r)) {
+      problems.push(`${name(el)} is cut off at ${[r.left, r.top, r.right, r.bottom].map(Math.round).join(' ')}`);
+      continue;
+    }
+    if (el.disabled || getComputedStyle(el).pointerEvents === 'none') continue;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (hit && !el.contains(hit) && !hit.contains(el) && !el.closest('label')?.contains(hit) && !hit.closest('.card-fan') && (!risen(hit) || risen(el))) problems.push(`${name(el)} is covered by ${name(hit)}`);
+  }
+  const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const lines = [];
+  while (words.nextNode()) {
+    const el = words.currentNode.parentElement;
+    if (!words.currentNode.data.trim() || !seen(el) || inScroller(el) || el.closest('.p-card')) continue;
+    range.selectNodeContents(words.currentNode);
+    const r = range.getBoundingClientRect();
+    if (!r.width) continue;
+    if (outside(r) && !el.closest('button')) problems.push(`the words ${name(el)} are cut off at ${[r.left, r.top, r.right, r.bottom].map(Math.round).join(' ')}`);
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (hit && getComputedStyle(el).pointerEvents !== 'none' && !el.contains(hit) && !hit.contains(el) && (!risen(hit) || risen(el))) problems.push(`the words ${name(el)} are covered by ${name(hit)}`);
+    lines.push({ el, r });
+  }
+  lines.sort((a, b) => a.r.top - b.r.top);
+  for (const [i, a] of lines.entries()) {
+    for (let j = i + 1; j < lines.length; j++) {
+      const b = lines[j];
+      if (b.r.top >= a.r.bottom - 5) break;
+      const across = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const down = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (across > 3 && down > 5 && !a.el.contains(b.el) && !b.el.contains(a.el) && Boolean(risen(a.el)) === Boolean(risen(b.el))) problems.push(`the words ${name(a.el)} run into ${name(b.el)}`);
+    }
+  }
+  return [...new Set(problems)];
+}
