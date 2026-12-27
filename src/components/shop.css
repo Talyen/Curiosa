@@ -317,11 +317,11 @@
   line-height: 1.4;
   color: var(--text-light);
 }
-.rival-rules > div { grid-area: 1 / 1; display: grid; gap: 0.15rem }
+.rival-rules > div { grid-area: 1 / 1; display: grid; align-content: start; gap: 0.35rem }
 .rival-rules > div:not([data-shown]) { visibility: hidden }
 .rival-rules-owner { font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display); color: var(--text-muted) }
 .rival-rules p { margin: 0 }
-.rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1 var(--font-display); color: var(--ember-text) }
+.rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1.2 var(--font-display); color: var(--ember-text) }
 .shop-next.shop-next-open { display: none }
 /* The boss makes room for them, and keeps to one line. */
 @media (min-width: 651px) and (min-height: 701px) {
