@@ -36,7 +36,13 @@ export async function locate({ selector, text, count, press, timeout }) {
   }
 }
 
+// A newly mounted screen can retain the previous screen's geometry for several
+// frames on a busy renderer. Require quiet time on entry, not on every press.
 export async function stable() {
+  const screen = document.querySelector('.setup-felt, .felt-arena, .shop-felt, .end-overlay');
+  const entering = screen && screen !== window.lastLayoutScreen;
+  window.lastLayoutScreen = screen;
+  let since = performance.now();
   const deadline = performance.now() + 3000;
   let last, frames = 0;
   do {
@@ -45,8 +51,12 @@ export async function stable() {
       const { x, y, width, height } = el.getBoundingClientRect();
       return [x, y, width, height].map(Math.round).join();
     }).join(';');
-    frames = boxes === last && !document.querySelector('.is-leaving, [data-closing]') ? frames + 1 : 0;
-    if (frames >= 2) return true;
+    if (boxes !== last || document.fonts.status === 'loading' || document.querySelector('.is-leaving, [data-closing]')) {
+      since = performance.now();
+      frames = 0;
+    } else if (++frames >= 2 && (!entering || performance.now() - since >= 100)) {
+      return true;
+    }
     last = boxes;
   } while (performance.now() < deadline);
   throw new Error('layout never settled');
