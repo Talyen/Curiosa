@@ -10,7 +10,7 @@ const between = (from: DOMRect, to: DOMRect) =>
   `${from.left + from.width / 2 - to.left - to.width / 2}px ${from.top + from.height / 2 - to.top - to.height / 2}px`;
 
 /** A copy of something, laid exactly over the place it had. It can't be pressed, read out or found by its name. */
-function copyOf(source: Element, from: DOMRect, host: Element) {
+export function copyOf(source: Element, from: DOMRect, host: Element) {
   const ghost = source.cloneNode(true) as HTMLElement;
   for (const node of [ghost, ...ghost.querySelectorAll('[id], [data-curio], [data-keep], [data-linger]')]) {
     for (const name of ['id', 'data-curio', 'data-keep', 'data-linger']) node.removeAttribute(name);
@@ -80,7 +80,7 @@ export function sendTo(source: Element, target: Element | null, speedScale: numb
   thenGone(ghost, ghost.animate(
     [
       { translate: '0 0', scale: '1', opacity: 1 },
-      { opacity: 1, offset: 0.7 },
+      { opacity: 1, offset: exact ? 0.92 : 0.7 },
       { translate: between(to, from), scale: String(exact ? size : Math.min(0.6, Math.max(size, 0.2))), opacity: 0 },
     ],
     { duration: (exact ? 280 : FLIGHT_MS) * speedScale, easing: LIFT, fill: 'forwards' }

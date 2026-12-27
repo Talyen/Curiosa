@@ -73,7 +73,7 @@
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
   z-index: 9999;
   pointer-events: auto;
-  animation: tipFadeIn 130ms var(--ease-out);
+  animation: tipGrow 200ms var(--ease-arrive);
 }
 
 .curiosa-tooltip.is-rich {
@@ -216,6 +216,13 @@
   border-bottom: none;
   border-left: none;
 }
+
+/* It grows out of what it is about, from the point of its caret. */
+.curiosa-tooltip { --from: 0 6px; transform-origin: var(--caret-offset, 24px) calc(100% + 6px) }
+.curiosa-tooltip[data-placement='bottom'] { --from: 0 -6px; transform-origin: var(--caret-offset, 24px) -6px }
+.curiosa-tooltip[data-placement='left'] { --from: 6px 0; transform-origin: calc(100% + 6px) var(--caret-offset, 24px) }
+.curiosa-tooltip[data-placement='right'] { --from: -6px 0; transform-origin: -6px var(--caret-offset, 24px) }
+@keyframes tipGrow { from { opacity: 0; scale: 0.94; translate: var(--from) } }
 
 @keyframes tipFadeIn {
   from {
