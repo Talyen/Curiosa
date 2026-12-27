@@ -1,0 +1,229 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RELIC_POOL } from '../src/game/data.ts';
+import {
+  STARTING_CURIOS, applyEvent, chosenGoal, completeProfile, dailyStreak, exportProfileCode, hasFinishedRun,
+  hasRunChoices, importProfileCode, newProfile, nextGoal, openChallenges, parseProfile, toggleGoal,
+  unlockNote,
+} from '../src/game/progress.ts';
+import { STARTING_REAGENTS } from '../src/game/reagents.ts';
+import { discardCards, openShop, playCards, scoreCards, sellCurio, startFight } from '../src/game/run.ts';
+import { begin, first, seeded, win } from './run-fixtures.mjs';
+import { curio } from './fixtures.mjs';
+
+test('play unlocks the Apothecary and the reagents it teaches', () => {
+  const fight = { type: 'fight-won', tier: 'elite', lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
+  const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
+  assert.deepEqual(won.map((u) => u.id), ['minting-die', 'apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
+  const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });
+  assert.deepEqual([older.reagents, older.mechanics], [STARTING_REAGENTS, ['apothecary', 'tomes']]);
+});
+
+test('playing one kind of hand repeatedly unlocks Mimic’s Tooth and the Echo Pin', () => {
+  let run = { ...begin(), enemyHp: 9999 };
+  const thrice = { type: 'play', kind: 'pair', cardsPlayed: 2, elementCount: 1, straightsThisRun: 0, streak: 3 };
+  assert.ok(!applyEvent(newProfile(), thrice).profile.reagents.includes('brass-pin'), 'no reagent before its shelf');
+  let profile = { ...newProfile(), mechanics: ['apothecary'] };
+  for (let i = 0; i < 3; i++) {
+    assert.ok(!profile.reagents.includes('brass-pin'));
+    const play = playCards(run, first(run), seeded());
+    run = play.run;
+    for (const e of play.events) ({ profile } = applyEvent(profile, e));
+    if (i === 1) assert.ok(profile.curios.includes('mimics-tooth'));
+  }
+  assert.ok(profile.reagents.includes('brass-pin'));
+  const withMimic = { ...run, relics: RELIC_POOL.filter((r) => r.id === 'mimics-tooth') };
+  assert.equal(scoreCards(withMimic, [withMimic.hand[0]]).relicTriggers.length, 1);
+  const nextFight = startFight(withMimic, 1, seeded());
+  assert.equal(scoreCards(nextFight, [nextFight.hand[0]]).relicTriggers.length, 0);
+});
+
+test('gold counts toward holding $20 however it is earned', () => {
+  const earns = ({ events }) =>
+    events.reduce((profile, e) => applyEvent(profile, e).profile, newProfile()).curios.includes('gilded-coinpurse');
+  const run = { ...begin(), enemyHp: 9999, gold: 19 };
+  const changed = (change) => ({ ...run, hand: run.hand.map((c) => ({ ...c, ...change })) });
+  assert.ok(!earns(playCards(run, first(run), seeded())));
+  assert.ok(earns(playCards(changed({ treatment: 'gilded' }), first(run), seeded())));
+  assert.ok(earns(discardCards(changed({ pin: 'copper' }), first(run), seeded())));
+  const relic = RELIC_POOL[0];
+  assert.ok(earns(sellCurio({ ...run, phase: 'shop', relics: [relic] }, relic.id)));
+});
+
+test('Lone Wolf needs a single card played, not just one that scores', () => {
+  const run = { ...begin(), relics: RELIC_POOL.filter((r) => r.id === 'lone-wolf') };
+  const king = { ...run.hand[0], rank: 13 };
+  const triggers = (...cards) => scoreCards(run, cards).relicTriggers.length;
+  assert.equal(triggers(king), 1);
+  assert.equal(triggers({ ...king, treatment: 'fossil' }), 1);
+  assert.equal(triggers(king, { ...run.hand[1], rank: 2 }), 0);
+});
+
+test('profile backup export and import round-trip cleanly and reject garbage', () => {
+  let profile = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, seed: 'ABCD-1234' }).profile;
+  const code = exportProfileCode(profile);
+  assert.ok(code.startsWith('CURIOSA1:'));
+  assert.deepEqual(importProfileCode(code), profile);
+  for (const broken of [{ version: 1 }, { ...profile, stats: {} }, { ...profile, decks: null }, { ...profile, curios: [null] }]) {
+    assert.equal(importProfileCode(exportProfileCode(broken)), null);
+  }
+  assert.equal(importProfileCode('not-a-code'), null);
+  assert.equal(importProfileCode('CURIOSA1:!!!invalid!!!'), null);
+});
+
+test('every unlock says how it was earned, and there is always a goal within reach', () => {
+  const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0 });
+  for (const u of won.unlocked) assert.ok(unlockNote(u), u.name);
+  assert.equal(unlockNote({ kind: 'curio', id: 'winnowing-fan' }), 'Discard 5 cards at once.');
+
+  assert.equal(nextGoal(completeProfile()), null);
+});
+
+test('a player tries for one Curio at a time, until it is found', () => {
+  const fresh = newProfile();
+  const seeking = toggleGoal(fresh, 'sundial');
+  assert.equal(nextGoal({ ...seeking, stats: { ...seeking.stats, runs: 7 } }).id, 'sundial', 'it stays from run to run');
+  assert.equal(toggleGoal(seeking, 'obsidian-hourglass').goal, 'obsidian-hourglass');
+  assert.deepEqual(toggleGoal(seeking, 'sundial'), fresh);
+  assert.deepEqual(toggleGoal(fresh, STARTING_CURIOS[0]), fresh, 'nothing already found');
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(seeking))), seeking);
+  assert.equal(parseProfile({ ...seeking, curios: ['sundial'] }).goal, undefined);
+  assert.equal(parseProfile({ ...fresh, goal: 'nonsense' }).goal, undefined);
+
+  const fight = { type: 'fight-won', tier: 'normal', lethalCards: 1, firstPlay: true, playsLeft: 3, discardsLeft: 3, allWeakness: false };
+  const { profile, unlocked } = applyEvent(seeking, fight);
+  assert.deepEqual(unlocked.filter((u) => u.sought).map((u) => u.id), ['sundial']);
+  assert.ok(unlocked.length > 1, 'other finds are not marked');
+  assert.equal(chosenGoal(profile), null);
+  assert.equal(seeking.goal, 'sundial', 'the profile passed in is untouched');
+});
+
+test('the title screen adds choices only once there are some', () => {
+  const fresh = newProfile();
+  assert.deepEqual([hasFinishedRun(fresh), hasRunChoices(fresh)], [false, false]);
+  const begun = { ...fresh, stats: { ...fresh.stats, runs: 1 } };
+  assert.equal(hasFinishedRun(begun), false, 'starting a run is not finishing one');
+
+  const ahead = applyEvent(begun, { type: 'fight-won', act: 1, tier: 'normal', enemyId: 'zealot', enemyTraits: [] }).profile;
+  assert.equal(ahead.stats.bestAct, 1);
+  assert.equal(hasFinishedRun(ahead), false, 'winning a fight is not finishing a run');
+  assert.equal(hasFinishedRun(completeProfile()), true);
+
+  const lost = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 40 }).profile;
+  assert.deepEqual([hasFinishedRun(lost), hasRunChoices(lost)], [true, false]);
+  const won = applyEvent(fresh, { type: 'run-won', deck: 'vellum', omen: 0 }).profile;
+  assert.deepEqual([hasFinishedRun(won), hasRunChoices(won)], [true, true]);
+});
+
+test('Daily Deal Omens advance one at a time, lost Dailies keep dailyDate, and Porcelain opens the Apothecary', () => {
+  const atOmen1 = { ...newProfile(), mechanics: ['traits', 'omens'], omen: 1 };
+  const dailyWin = applyEvent(atOmen1, { type: 'run-won', deck: 'vellum', omen: 2, dailyDate: '2026-04-06' });
+  assert.equal(dailyWin.profile.omen, 2, 'Omen II is not skipped');
+  assert.deepEqual(dailyWin.unlocked.filter((u) => u.kind === 'omen').map((u) => u.id), ['2']);
+
+  const dailyLoss = applyEvent(newProfile(), {
+    type: 'run-lost', deck: 'vellum', omen: 1, act: 2, bestDamage: 120, seed: 'ABCD12', dailyDate: '2026-04-06',
+  }).profile;
+  assert.equal(dailyLoss.stats.history[0].dailyDate, '2026-04-06');
+
+  const porcelain = begin({ deck: 'porcelain' });
+  const shop = openShop(win(porcelain).run, { curios: STARTING_CURIOS, mechanics: [], reagents: STARTING_REAGENTS }, seeded()).run;
+  assert.ok(shop.specimen, 'Porcelain still offers a specimen before Apothecary is unlocked');
+});
+
+test('parseProfile sanitizes malformed omen, deckWins, bestHand, and history fields', () => {
+  const dirty = parseProfile({
+    version: 1,
+    omen: 2.7,
+    stats: {
+      runs: 3,
+      wins: 1,
+      deckWins: ['bad'],
+      bestHand: { damage: 500, kind: 'not_a_hand', deck: 'not_a_deck' },
+      history: [null, { deck: 'bad', omen: 0, won: true, act: 3, bestDamage: 10 }, { deck: 'vellum', omen: 1.9, won: true, act: 3, bestDamage: 250 }],
+    },
+  });
+  assert.equal(dirty.omen, 2);
+  assert.deepEqual(dirty.stats.deckWins, {});
+  assert.equal(dirty.stats.bestHand, undefined);
+  assert.equal(dirty.stats.history.length, 1);
+  assert.equal(dirty.stats.history[0].omen, 1);
+});
+
+test('the three late Curios are earned by the plays they reward', () => {
+  const ids = (event) => applyEvent(newProfile(), event).unlocked.map((u) => u.id);
+  const play = { type: 'play', kind: 'flush', elementCount: 1, straightsThisRun: 0 };
+  assert.ok(ids({ ...play, handsThisFight: 3 }).includes('harlequin-mask'));
+  assert.ok(!ids({ ...play, handsThisFight: 2 }).includes('harlequin-mask'));
+  const won = { type: 'fight-won', tier: 'normal', lethalCards: 2, playsLeft: 1, discardsLeft: 1, allWeakness: false };
+  assert.ok(ids({ ...won, heldAces: 2 }).includes('gamblers-sleeve'));
+  assert.ok(ids({ type: 'discard', count: 4, oneElement: true }).includes('lingering-censer'));
+  assert.ok(!ids({ type: 'discard', count: 4, oneElement: false }).includes('lingering-censer'));
+});
+
+test('a Daily Deal streak outlasts the thirty detailed records, including after restore', () => {
+  let profile = newProfile();
+  for (let day = 1; day <= 31; day++) {
+    const dailyDate = `2027-01-${String(day).padStart(2, '0')}`;
+    profile = applyEvent(profile, { type: 'run-won', deck: 'vellum', omen: 0, dailyDate }).profile;
+  }
+  assert.equal(profile.stats.dailies.length, 30);
+  assert.equal(dailyStreak(profile, '2027-01-31'), 31);
+  assert.equal(dailyStreak(importProfileCode(exportProfileCode(profile)), '2027-02-01'), 31);
+});
+
+test('a Curio keeps the highest Omen it has been carried to a win at', () => {
+  const carried = { ...begin(), omen: 2, encounterIndex: 8, relics: [curio('ember-signet'), curio('metronome')] };
+  const event = win(carried).events.at(-1);
+  assert.deepEqual(event.curios, ['ember-signet', 'metronome']);
+  let { profile } = applyEvent(newProfile(), event);
+  ({ profile } = applyEvent(profile, { ...event, omen: 0, curios: ['ember-signet', 'sundial'] }));
+  assert.deepEqual(profile.stats.curioBestOmen, { 'ember-signet': 2, metronome: 2, sundial: 0 });
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
+  const odd = { ...profile, stats: { ...profile.stats, curioBestOmen: { 'ember-signet': 99, nonsense: 3, sundial: 'x' } } };
+  assert.deepEqual(parseProfile(odd).stats.curioBestOmen, { 'ember-signet': 6 });
+  assert.equal(newProfile().stats.curioBestOmen, undefined);
+});
+
+test('the ledger keeps which challenge a run was, so a replay deals the same one', () => {
+  const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9, traits: true, seed: 'CAGE-1', challenge: 'gilded-cage' };
+  const { profile } = applyEvent(newProfile(), lost);
+  assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].challenge, 'gilded-cage');
+  profile.stats.history[0].challenge = 'unknown';
+  assert.equal(parseProfile(profile).stats.history[0].challenge, undefined);
+});
+
+test('nextGoal skips Curios whose mechanics are not yet unlocked, and reaching Act III opens run choices', () => {
+  const fresh = newProfile();
+  const forbidden = new Set(['glaziers-kiln', 'siphon-vial', 'wager-coin', 'scholars-quill', 'null-prism', 'weathervane', 'lead-plummet']);
+  for (let runs = 0; runs < RELIC_POOL.length; runs++) {
+    const goal = nextGoal({ ...fresh, stats: { ...fresh.stats, runs } });
+    assert.ok(!fresh.curios.includes(goal.id) && !forbidden.has(goal.id), `${goal.id} should not be suggested on a fresh profile`);
+  }
+  const reachedAct3 = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
+  assert.equal(hasRunChoices(reachedAct3), true, 'reaching Act III opens Challenges in New Run');
+});
+
+test('a first win opens five challenges, and the rest wait for the Omens', () => {
+  const fresh = newProfile();
+  const won = { ...fresh, stats: { ...fresh.stats, wins: 1 } };
+  assert.equal(openChallenges(won).length, 5);
+  assert.equal(openChallenges({ ...won, stats: { ...won.stats, challengeClears: ['high-roller'] } }).length, 6);
+  assert.equal(openChallenges(completeProfile()).length, 10);
+});
+
+test('the ledger preserves a final hand across backups and reads older entries', () => {
+  const run = begin();
+  const lost = playCards({ ...run, turnsLeft: 1, enemyHp: 5000 }, first(run));
+  const loss = lost.events.find(e => e.type === 'run-lost');
+  assert.equal(loss.finalHand, 'high_card');
+  const profile = applyEvent(newProfile(), loss).profile;
+  const record = profile.stats.history[0];
+  assert.equal(parseProfile(profile).stats.history[0].finalHand, 'high_card');
+  for (const value of [undefined, 'missing', 'constructor']) {
+    const older = parseProfile({ ...profile, stats: { ...profile.stats, history: [{ ...record, finalHand: value }] } });
+    assert.equal(older.stats.history[0].finalHand, undefined);
+    assert.equal(older.stats.history[0].seed, record.seed);
+  }
+});

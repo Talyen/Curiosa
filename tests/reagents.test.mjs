@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RELIC_POOL } from '../src/game/data.ts';
+import { createRng } from '../src/game/rng.ts';
 import { buildFightDeck, createDeckTemplate } from '../src/game/decks.ts';
 import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
   applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
 import { cardChanges } from '../src/game/treatments.ts';
-import { enemy } from './fixtures.mjs';
+import { curio, enemy } from './fixtures.mjs';
 
 const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, uid: `u${rank}${element}`, rank, element, ...extra });
 const score = (cards, extra = {}) => evaluatePokerScore({
   selectedCards: cards, relics: [], patternLevels: {}, enemy: enemy(), discardsLeft: 0, turnsLeft: 4, gold: 0, ...extra,
 });
-const curio = (id) => RELIC_POOL.find((r) => r.id === id);
 
 test('every deck card has a lasting uid, and each draw a fresh id', () => {
   const deck = createDeckTemplate('vellum');
   assert.equal(new Set(deck.map((c) => c.uid)).size, 52);
-  const fight = buildFightDeck(deck, 'vellum', enemy());
+  const fight = buildFightDeck(deck, 'vellum', enemy(), createRng(41).next);
   assert.deepEqual(new Set(fight.map((c) => c.uid)), new Set(deck.map((c) => c.uid)));
-  assert.ok(fight.every((c) => c.id.startsWith(`${c.uid}-`)));
+  const again = buildFightDeck(deck, 'vellum', enemy(), createRng(42).next);
+  assert.equal(new Set([...fight, ...again].map(c => c.id)).size, 104);
 });
 
 test('treatments score card by card', () => {
@@ -73,7 +73,7 @@ test('reagents change the deck by uid', () => {
 
 test('deck changes reach every drawn copy in the fight', () => {
   const deck = createDeckTemplate('vellum');
-  const fight = buildFightDeck(deck, 'vellum', enemy());
+  const fight = buildFightDeck(deck, 'vellum', enemy(), createRng(41).next);
   const target = fight[0];
   const reshuffled = { hand: fight.slice(0, 8), deck: [...fight.slice(8), { ...target, id: 'again' }] };
   const { changes } = applyReagent(deck, REAGENTS['rune-ink'], [target.uid]);
@@ -83,14 +83,14 @@ test('deck changes reach every drawn copy in the fight', () => {
   assert.equal(revised.deck.find((c) => c.id === 'again').treatment, 'runed');
   const burned = reviseFight(reshuffled, applyReagent(deck, REAGENTS.brimstone, [target.uid]).changes);
   assert.ok(![...burned.hand, ...burned.deck].some((c) => c.uid === target.uid));
-  const split = reviseFight(reshuffled, applyReagent(deck, REAGENTS.quicksilver, [target.uid]).changes);
+  const split = reviseFight(reshuffled, applyReagent(deck, REAGENTS.quicksilver, [target.uid]).changes, createRng(1).next);
   assert.equal(split.hand.length, 8, 'the copy goes into the draw pile');
   assert.equal(split.deck.length, reshuffled.deck.length + 1);
 });
 
 test('on the Nacre Deck a treated card keeps the element on the table', () => {
   const deck = createDeckTemplate('nacre');
-  const fight = buildFightDeck(deck, 'nacre', enemy());
+  const fight = buildFightDeck(deck, 'nacre', enemy(), createRng(41).next);
   const shown = fight.find((c) => c.element !== deck.find((d) => d.uid === c.uid).element);
   const cards = { hand: [shown], deck: fight.filter((c) => c !== shown) };
   const gilt = reviseFight(cards, applyReagent(deck, REAGENTS['gold-leaf'], [shown.uid], 'nacre').changes);
@@ -103,19 +103,18 @@ test('on the Nacre Deck a treated card keeps the element on the table', () => {
 
 test('Nacre keeps infused elements; Elusive keeps changed cards', () => {
   const deck = createDeckTemplate('nacre').map((c) => ({ ...c, element: 'frost', infused: true }));
-  assert.ok(buildFightDeck(deck, 'nacre', enemy()).every((c) => c.element === 'frost'));
+  assert.ok(buildFightDeck(deck, 'nacre', enemy(), createRng(42).next).every((c) => c.element === 'frost'));
   const treated = createDeckTemplate('vellum').map((c) => (c.element === 'frost' ? { ...c, treatment: 'etched' } : c));
-  assert.equal(buildFightDeck(treated, 'vellum', enemy({ traits: ['elusive'] })).length, 52);
+  assert.equal(buildFightDeck(treated, 'vellum', enemy({ traits: ['elusive'] }), createRng(43).next).length, 52);
 });
 
 test('the Apothecary offers two different reagents', () => {
-  for (let i = 0; i < 50; i++) {
-    const offers = stockApothecary(STARTING_REAGENTS);
-    assert.equal(offers.length, 2);
-    assert.notEqual(offers[0].reagent, offers[1].reagent);
-    assert.ok(offers.every((o) => o.cost === REAGENTS[o.reagent].cost));
-  }
-  assert.ok(REAGENT_LIST.every((r) => r.targets >= 1 && r.rule.length > 0));
+  const known = ['whetstone', 'gold-leaf'];
+  const offers = stockApothecary(known, () => 0);
+  assert.deepEqual(offers.map(o => o.reagent).sort(), known.sort());
+  for (const o of offers) assert.equal(o.cost, REAGENTS[o.reagent].cost);
+  const limited = stockApothecary(['gold-leaf'], () => 0, 3, 10);
+  assert.deepEqual(limited.map(o => [o.reagent, o.cost]), [['gold-leaf', 1]]);
 });
 
 test('a Fossil scores with any hand but never helps form one', () => {
@@ -173,9 +172,13 @@ test('stone takes no dye, edge or new treatment, but it can be pinned', () => {
 });
 
 test('specimens use only what the player has unlocked', () => {
-  const seen = Array.from({ length: 400 }, () => stockSpecimen(STARTING_REAGENTS)).filter(Boolean);
-  assert.ok(seen.length > 100 && seen.length < 260);
-  assert.ok(seen.every((s) => !s.card.pin && ['gilded', 'etched', 'runed', 'crystal'].includes(s.card.treatment)));
+  assert.equal(stockSpecimen(STARTING_REAGENTS, () => 0.99), null);
+  const starter = stockSpecimen(STARTING_REAGENTS, () => 0, false, true);
+  assert.equal(starter.card.pin, undefined);
+  assert.ok(['gilded', 'etched', 'runed', 'crystal'].includes(starter.card.treatment));
+  const guaranteed = stockSpecimen(['gold-leaf', 'brass-pin'], () => 0.99, true, true);
+  assert.equal(guaranteed.card.treatment, 'gilded');
+  assert.equal(guaranteed.card.pin, 'brass');
 });
 
 test('on the Nacre Deck, inspection notes when Salts have fixed a card', () => {

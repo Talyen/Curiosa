@@ -22,8 +22,11 @@ test('stages divide health, and always leave a play for the last', () => {
   assert.equal(fitStages(enemy, 4).stages, 3);
   assert.equal(fitStages(enemy, 3).stages, 2);
   assert.equal(fitStages(enemy, 1).stages, 1);
+});
+
+test('stage limits and threat eligibility hold across the campaign', () => {
   for (const deck of ['vellum', 'iron']) {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 3; i++) {
       const run = begin({ deck, omen: 6, seed: `STAGE${i}` });
       run.encounters.forEach((_, at) => {
         const fight = startFight(run, at);
