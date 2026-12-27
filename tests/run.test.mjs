@@ -190,3 +190,12 @@ test('a legacy fight without a discard pile refills without duplicating held car
   const remaining = [...next.hand, ...next.drawPile].map(c => c.uid).sort();
   assert.deepEqual(remaining, run.template.map(c => c.uid).sort());
 });
+
+test('burning the entire remaining hand leaves a playable card even with no discards', () => {
+  const base = begin();
+  const run = { ...base, hand: base.hand.slice(0, 2), discardsLeft: 0, satchel: ['brimstone'] };
+  const burned = applyFromSatchel(run, 0, first(run, 2), seeded()).run;
+  assert.deepEqual(burned.hand, [base.drawPile[0]]);
+  assert.equal(burned.drawPile.length, base.drawPile.length - 1);
+  assert.ok(playCards(burned, first(burned), seeded()));
+});

@@ -465,8 +465,8 @@ function carryOut(run: RunState): RunState {
 }
 
 /** Fills the hand, reshuffling played/discarded cards from this fight under the pile if it runs short. */
-function refill(run: RunState, random: () => number): RunState {
-  const needed = fightRulesOf(run).handSize - run.hand.length;
+function refill(run: RunState, random: () => number, target = fightRulesOf(run).handSize): RunState {
+  const needed = target - run.hand.length;
   if (needed <= 0) return run;
   let pile = run.drawPile;
   let discardPile = run.discardPile ?? [];
@@ -967,8 +967,10 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
   if (!changes.length) return refused(run);
   const burned = changes.filter((c) => c.kind === 'remove').length;
   const revised = reviseCards(run, template, changes, random);
+  // A burn normally waits for the next play or discard. Both need a card.
+  const playable = revised.hand.length ? revised : refill(revised, random, 1);
   const next = save({
-    ...revised,
+    ...playable,
     satchel: run.satchel.filter((_, i) => i !== slot),
     runStats: {
       ...run.runStats,
