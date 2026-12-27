@@ -29,16 +29,6 @@ export function preloadImage(url: string) {
   img.src = url;
 }
 
-/** Fetches everything a run can show, for the loading screen. It gives up waiting after `limit`, and the rest follows. */
-export function loadGameAssets(limit: number): Promise<void> {
-  const loads = [...cardUrls, ...shopUrls].map((url) => {
-    preloadImage(url);
-    const img = images.get(url);
-    return !img || img.complete ? null : new Promise<void>((r) => { img.onload = img.onerror = () => r(); });
-  });
-  return Promise.race([Promise.all(loads).then(() => {}), new Promise<void>((r) => window.setTimeout(r, limit))]);
-}
-
 let warmed = false;
 
 /** Warms card, shop, and ending artwork in small idle batches after initial render. */

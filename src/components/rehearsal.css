@@ -1,41 +1,4 @@
-/* =========================================================
-   The loading screen
-   ========================================================= */
-.launch-screen {
-  position: relative;
-  flex: 1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1.5rem;
-  transition: opacity 170ms ease-in;
-}
-.launch-screen.is-over { opacity: 0 }
-.launch-screen .title-wordmark { margin: 0 }
-.launch-line {
-  width: min(16rem, 50vw);
-  height: 2px;
-  margin-top: 1rem;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--parchment-rgb) / 0.16);
-}
-.launch-line > span {
-  display: block;
-  height: 100%;
-  background: var(--ivory);
-  transform-origin: 0 50%;
-  transition: transform 260ms var(--ease-out);
-}
-/* Role: label. */
-.launch-note {
-  margin: 0;
-  font: italic var(--weight-medium) var(--text-md)/1.2 var(--font-display);
-  color: var(--text-muted);
-}
-
-/* The rehearsal lies under the loading screen's cloth. A browser skips drawing whatever an opaque layer hides,
-   so while it runs the cloth stops just short of opaque, by less than a screen can show. */
+/* Hidden warmup while the title is idle. */
 .rehearsal { position: fixed; inset: 0; z-index: 0; pointer-events: none }
 .game-viewport:has(+ .rehearsal) { position: relative; z-index: 1 }
 .game-viewport:has(+ .rehearsal) .felt-cloth { opacity: 0.999 }

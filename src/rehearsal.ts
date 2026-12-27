@@ -1,6 +1,6 @@
 /**
  * Whether this build's effects have been drawn once on this device. The browser keeps the graphics programs it
- * builds, so components/Launch.tsx only has to show its loading screen on the first visit to each build. A new
+ * builds, so components/Launch.tsx only needs to rehearse on the first visit to each build. A new
  * browser or system version throws those programs away, so both are part of the name.
  */
 const KEY = 'curiosa.rehearsed';

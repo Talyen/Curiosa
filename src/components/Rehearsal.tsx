@@ -83,10 +83,6 @@ const lengthOf = ({ scene, treated, card = 0 }: Beat) => (
 
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
-/** How much of the loading line a beat fills. The swatches do most of the building, so they take the longest. */
-const shareOf = (beat: Beat) => (beat.scene === 'swatches' ? 3 : 1);
-const ALL_SHARES = BEATS.reduce((sum, beat) => sum + shareOf(beat), 0);
-
 /**
  * Lets a scene play, and says whether every frame of it was drawn on time. `calm` waits for the length to pass
  * without a hitch, for a scene that keeps moving. Time in a hidden tab hardly counts.
@@ -111,10 +107,9 @@ async function watch(length: number, calm = false) {
 
 /**
  * The first time an effect is drawn, the graphics driver has to build a program for it, which can hold
- * the picture for a tenth of a second or more. This plays each effect once, unseen beneath the loading screen,
- * so that never happens in the middle of a hand. It uses the real table and shop, so it can't fall behind.
+ * the picture for a tenth of a second or more. Rehearse behind the idle title until the player acts.
  */
-export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgress: (done: number) => void; onDone: () => void }) {
+export function Rehearsal({ onDone }: { onDone: () => void }) {
   const { run, changed, library, ids, play, changedPlay, shop: opened, emptied, won } = useMemo(stage, []);
   const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>({ ...BEATS[0], take: 0 });
   const root = useRef<HTMLDivElement>(null);
@@ -124,7 +119,7 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
     void (async () => {
       await document.fonts.ready;
       let spent = 0;
-      let done = 0;
+      if (stopped) return;
       for (const beat of BEATS) {
         for (let take = 0; take < TAKES; take++) {
           setShown({ ...beat, take });
@@ -133,13 +128,11 @@ export function Rehearsal({ onProgress, onDone }: { /** From 0 to 1. */ onProgre
           spent += took;
           if (smooth || beat.scene === 'swatches' || spent > PATIENCE_MS) break;
         }
-        done += shareOf(beat);
-        onProgress(done / ALL_SHARES);
       }
       onDone();
     })();
     return () => { stopped = true; };
-  }, [onProgress, onDone]);
+  }, [onDone]);
 
   useEffect(() => {
     // Something is picked up, which dims the rest, and then bought.

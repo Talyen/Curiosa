@@ -12,7 +12,7 @@
 //   npm run perf -- --cold               as the game's first launch on this Mac
 //   npm run perf -- --home=/tmp/player   keep the caches there, so the next run is a return visit
 //   npm run perf -- --settle=0           press the first button the moment there is one
-//   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, which the loading screen missed
+//   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, after play began
 //   npm run perf -- --trace=out.json     keep the trace, to open in Chrome's Performance panel
 //
 // "1% low" is the average speed over the slowest hundredth of frames, in whole refreshes. A frame is late when it took more than
@@ -276,7 +276,7 @@ try {
   let pointer = { x: WIDTH / 2, y: HEIGHT / 2 };
   const mouse = (type, more = {}) => send('Input.dispatchMouseEvent', { type, ...pointer, ...more });
   const find = async (selector, text = '') => {
-    // The first launch of a build has a loading screen, which a new browser can hold for a while.
+    // A cold graphics cache can delay the first interactive frame.
     for (let i = 0; i < 900; i++) {
       const at = await run(`(() => {
         const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => !el.disabled && el.textContent.includes(${JSON.stringify(text)}));
