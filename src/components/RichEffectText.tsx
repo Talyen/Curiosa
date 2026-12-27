@@ -44,7 +44,7 @@ export function RichEffectText({ text }: { text: string }) {
                 title={el.name}
                 style={{ '--el-color': el.color, '--el-ink': el.ink } as CSSProperties}
               >
-                <ElementSvg element={el.id} size={14} />
+                <ElementSvg element={el.id} size={16} />
                 <span className="sr-only">{el.name}</span>
               </span>
             );

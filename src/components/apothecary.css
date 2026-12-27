@@ -64,6 +64,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 
 /* The Apothecary's jars, and sometimes a card prepared for sale. */
 .reagent-offer { width: var(--goods); aspect-ratio: 1; border-radius: var(--radius-md); overflow: visible }
+.reagent-offer:not(.is-specimen) { container-type: inline-size }
 .reagent-offer.shop-offer { background: linear-gradient(#3a2a20, #261a14); color: var(--ivory) }
 .reagent-offer img.reagent-art { border-radius: inherit }
 .reagent-offer .offer-title {
@@ -73,7 +74,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.92) 55%);
   color: var(--ivory);
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   line-height: 1.05;
   text-shadow: 0 1px 2px var(--hud-inset);
   overflow: hidden;
@@ -81,6 +82,9 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   pointer-events: none;
 }
 @media (max-height: 560px) {
+  .reagent-offer .offer-title { display: none }
+}
+@container (max-width: 5.5rem) {
   .reagent-offer .offer-title { display: none }
 }
 .reagent-offer.is-specimen { width: auto; height: var(--goods); aspect-ratio: 3 / 4; background: none }

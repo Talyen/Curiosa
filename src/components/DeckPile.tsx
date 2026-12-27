@@ -96,7 +96,7 @@ export function DeckPile({ deckId, element, count, of, cards, onOpen }: DeckPile
             {ELEMENT_LIST.map((el) => (
               <div key={el} className="deck-peek-row">
                 <span className="deck-peek-suit-icon" style={{ color: ELEMENTS[el].color }}>
-                  <ElementSvg element={el} size={12} />
+                  <ElementSvg element={el} size={16} />
                 </span>
                 {MATRIX_RANKS.map((r) => {
                   const n = summary.matrix[el][r] ?? 0;

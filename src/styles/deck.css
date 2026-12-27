@@ -81,28 +81,29 @@ dialog.deck-cards-dialog .guide-body { padding-bottom: 1.85rem }
 }
 
 /* Hover quick-peek tooltip on the DeckPile: 4x13 element-by-rank matrix. */
-.deck-peek-tip { display: grid; gap: 0.4rem; min-width: 15.5rem }
-.deck-peek-head { font: var(--weight-semibold) var(--text-xs)/1.2 var(--font-display); color: var(--ivory) }
+.deck-peek-tip { display: grid; gap: 0.45rem; min-width: 19rem }
+.deck-peek-head { font: var(--weight-semibold) var(--text-sm)/1.2 var(--font-display); color: var(--ivory) }
 .deck-peek-matrix {
   display: grid;
-  grid-template-columns: 1rem repeat(13, 1fr) 1.35rem;
+  grid-template-columns: 1.25rem repeat(13, 1fr) 1.65rem;
   align-items: center;
-  gap: 0.16rem 0.12rem;
+  gap: 0.22rem 0.14rem;
 }
 .deck-peek-row { display: contents }
 .deck-peek-rank {
   text-align: center;
-  font: var(--weight-medium) 10px/1 var(--font-display);
+  font: var(--weight-medium) var(--text-xs)/1 var(--font-display);
   color: var(--text-muted);
 }
 .deck-peek-suit-icon { display: inline-flex; align-items: center; justify-content: center }
+.deck-peek-suit-icon svg { width: 1.15em; height: 1.15em; flex-shrink: 0 }
 .deck-peek-cell {
   display: grid;
   place-items: center;
-  height: 1rem;
+  height: 1.25rem;
   border-radius: 3px;
   background: rgb(var(--parchment-rgb) / 0.06);
-  font: var(--weight-bold) 10px/1 var(--font-num);
+  font: var(--weight-bold) var(--text-xs)/1 var(--font-num);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .deck-peek-cell.has-card { background: rgb(var(--parchment-rgb) / 0.14) }
