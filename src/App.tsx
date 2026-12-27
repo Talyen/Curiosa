@@ -897,7 +897,6 @@ export function App() {
               element={lodestoneElement}
               count={deckCount}
               of={phase === 'shop' ? null : deckSize}
-              cards={phase === 'shop' ? run.template : run.drawPile}
               onOpen={() => {
                 sfx.uiClick();
                 openDeck();
@@ -1126,7 +1125,6 @@ export function App() {
           handsPlayed={run.runStats.hands ?? {}}
           seed={run.seed}
           dailyDate={run.dailyDate}
-          interestCap={rulesOf(run).interestCap}
           payout={bounty}
           goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}
         />

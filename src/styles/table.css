@@ -190,19 +190,6 @@
     0 24px 50px rgba(0, 0, 0, 0.68);
 }
 
-.monster-intent-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.6rem;
-  justify-self: start;
-  border-inline-start: 2px solid var(--ember-text);
-  background: linear-gradient(90deg, var(--hud-inset), rgb(var(--felt-deep-rgb) / 0.8));
-  color: var(--ember-text);
-  font: var(--weight-semibold) var(--text-xs)/1.2 var(--font-body);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
 .monster-embedded-hp {
   position: absolute;
   bottom: 0;
@@ -419,4 +406,4 @@
 }
 
 .whisper-start small { font: var(--weight-medium) var(--text-xs)/1 var(--font-body) }
-.monster-threat[data-stopped] .monster-intent-chip { text-decoration: line-through; text-decoration-thickness: 2px }
+.monster-threat[data-stopped] { text-decoration: line-through; text-decoration-thickness: 2px }

@@ -345,7 +345,6 @@ export function RunSetup({
                 >
                   <span className="setup-emblem" aria-hidden="true">
                     <CurioArt relic={emblemOf(c.id)} />
-                    <span className="setup-emblem-name">{c.name}</span>
                     {profile.stats.challengeClears?.includes(c.id) && (
                       <span className="deck-seal is-omen"><Check size={10} strokeWidth={3} /></span>
                     )}

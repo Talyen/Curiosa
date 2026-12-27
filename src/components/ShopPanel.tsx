@@ -744,10 +744,10 @@ export function ShopPanel({
                 <span className="shop-boss-name">{actBoss.name}</span>
                 <span className="shop-boss-facts">
                   <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}, ${bossRates!.weak}`}>
-                    <ElementSvg element={actBoss.weakness} size={14} /> <span>Weak {bossRates!.weak}</span>
+                    <ElementSvg element={actBoss.weakness} size={14} /> <span>Weak to {ELEMENTS[actBoss.weakness].name}</span>
                   </span>
                   <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }} aria-label={`Resists ${ELEMENTS[actBoss.resistance].name}, ${bossRates!.resist}`}>
-                    <ElementSvg element={actBoss.resistance} size={14} /> <span>Resists {bossRates!.resist}</span>
+                    <ElementSvg element={actBoss.resistance} size={14} /> <span>Resists {ELEMENTS[actBoss.resistance].name}</span>
                   </span>
                 </span>
                 {actBoss.traits.length > 0 && (

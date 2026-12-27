@@ -35,7 +35,6 @@ interface RunInfoDialogProps {
   discardPenalty: number;
   pokerLevels: Partial<Record<HandKind, number>>;
   handsPlayed: Partial<Record<HandKind, number>>;
-  interestCap: number;
   payout: Bounty | null;
   seed?: string;
   dailyDate?: string;
@@ -58,7 +57,6 @@ export function RunInfoDialog({
   discardPenalty,
   pokerLevels,
   handsPlayed,
-  interestCap,
   payout,
   seed,
   dailyDate,
@@ -156,9 +154,11 @@ export function RunInfoDialog({
             note={challengeInfo ? challengeInfo.rule : deckInfo.rule}
           />
 
-          <p className="rules-copy">Interest pays $1 per $5 kept, up to ${interestCap} per fight.
-            {payout && ` Last payout: $${payout.reward} bounty, $${payout.unusedPlays} for spare plays and $${payout.interest} interest.${payout.mintingBonus + payout.wagerBonus ? ` Bonuses paid $${payout.mintingBonus + payout.wagerBonus}.` : ''}`}
-          </p>
+          {payout && (
+            <p className="rules-copy">
+              {`Last payout: $${payout.reward} bounty, $${payout.unusedPlays} for spare plays and $${payout.interest} interest.${payout.mintingBonus + payout.wagerBonus ? ` Bonuses paid $${payout.mintingBonus + payout.wagerBonus}.` : ''}`}
+            </p>
+          )}
           {charters.map((id) => (
             <Fact key={id} art={<span className="run-charter-art"><CharterArt id={id} /></span>} name={CHARTERS[id].name} note={CHARTERS[id].rule} />
           ))}

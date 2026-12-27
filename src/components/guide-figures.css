@@ -17,7 +17,7 @@
 .hand-figure { display: inline-flex; gap: 0.25rem }
 
 .scoring-figure { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 0.65rem; padding: 0.3rem 0 }
-.scoring-figure-cards { display: flex; gap: 0.35rem }
+.scoring-figure-cards { display: flex; align-items: end; gap: 0.35rem }
 .scoring-figure-card { display: grid; justify-items: center; gap: 0.25rem }
 .scoring-figure .mini-card { width: 2.5rem }
 /* Role: number */

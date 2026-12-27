@@ -1,7 +1,6 @@
 import { takeKept } from '../flight';
 import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Coins, Hand, Heart, Scissors, Shield, VolumeX } from 'lucide-react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
@@ -357,23 +356,8 @@ export function EnemyStage({
           <Settle host={stageRef} things=".monster-threat" />
           {(casting ? threat && impactTag === 'Broken' : threat || braced) && (
             <span key={threat ?? 'braced'} className="monster-threat" data-stopped={casting || undefined} aria-hidden="true">
-              {threat && (
-                <span className="monster-intent-chip">
-                  {threat === 'snatch' ? <Hand size={13} /> :
-                   threat === 'steal' ? <Coins size={13} /> :
-                   threat === 'sap' ? <Scissors size={13} /> :
-                   threat === 'brace' ? <Shield size={13} /> :
-                   threat === 'mend' ? <Heart size={13} /> :
-                   <VolumeX size={13} />}
-                  <span>{threat === 'brace' ? 'Braces after this play' : 'Next: ' + THREATS[threat].tell}</span>
-                </span>
-              )}
-              {braced && !casting && (
-                <span className="monster-braced monster-intent-chip">
-                  <Shield size={13} />
-                  <span>This play deals 25% less</span>
-                </span>
-              )}
+              {threat && <span>Next: {THREATS[threat].tell}</span>}
+              {braced && !casting && <span className="monster-braced">This play deals 25% less</span>}
             </span>
           )}
 
@@ -399,7 +383,7 @@ export function EnemyStage({
             aria-label={`Weak to ${weak.name}, ${rates.weak}`}
           >
             <ElementSvg element={enemy.weakness} size={17} />
-            <span>Weak {rates.weak}</span>
+            <span>Weak to {weak.name}</span>
           </span>
           <span
             key={enemy.resistance}
@@ -409,7 +393,7 @@ export function EnemyStage({
             aria-label={`Resists ${resist.name}, ${rates.resist}`}
           >
             <ElementSvg element={enemy.resistance} size={17} />
-            <span>Resists {rates.resist}</span>
+            <span>Resists {resist.name}</span>
           </span>
           {enemy.traits.length > 0 && (
             <span className="enemy-intro-traits">

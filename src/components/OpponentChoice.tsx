@@ -49,9 +49,9 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
               {enemy.raised && <span className="rival-raised">Raised Stakes +{Math.round((raisedHealth(enemy) - 1) * 100)}% HP</span>}
             </span>
             <span className="rival-name">{enemy.name}</span>
-            {([['Weak', enemy.weakness, affinityRates(enemy, bitterResistance).weak], ['Resists', enemy.resistance, affinityRates(enemy, bitterResistance).resist]] as const).map(([word, element, rate]) => (
+            {([['Weak to', enemy.weakness, affinityRates(enemy, bitterResistance).weak], ['Resists', enemy.resistance, affinityRates(enemy, bitterResistance).resist]] as const).map(([word, element, rate]) => (
               <span key={word} className="shop-boss-affinity" style={{ color: ELEMENTS[element].color }} aria-label={`${word} ${ELEMENTS[element].name}, ${rate}`}>
-                <ElementSvg element={element} size={14} /> <span>{word} {rate}</span>
+                <ElementSvg element={element} size={14} /> <span>{word} {ELEMENTS[element].name}</span>
               </span>
             ))}
             <span className="rival-pay">

@@ -1,16 +1,14 @@
-import { type CSSProperties, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useMemo, useRef } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { getRankShort } from '../game/pokerEngine';
 import { sortHand } from '../game/run';
 import { cardChanges } from '../game/treatments';
-import type { CardRank, CardSpec, DeckId, ElementType } from '../game/types';
+import type { CardSpec, DeckId, ElementType } from '../game/types';
 import { DialogHeader } from './DialogParts';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
-import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 
 type DeckCard = CardSpec & { id?: string };
@@ -35,16 +33,13 @@ interface Row {
   cards: (DeckCard & { spent: boolean })[];
 }
 
-const RANKS_DESC: CardRank[] = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
-
 /** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
 export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId, hasKiln = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [onlyChanged, setOnlyChanged] = useState(false);
-  const dialogProps = useModalDialog(dialogRef, open, onClose, () => setOnlyChanged(false));
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
 
-  const { rows, rankCounts, faceCount, treatedCount, pinnedCount } = useMemo(() => {
-    if (!open) return { rows: [] as Row[], rankCounts: new Map<CardRank, number>(), faceCount: 0, treatedCount: 0, pinnedCount: 0 };
+  const rows = useMemo<Row[]>(() => {
+    if (!open) return [];
     const waiting = new Set(drawPile?.map((c) => c.uid));
     const inPlay = new Map(drawn?.map((c) => [c.uid, c]));
     const cards = drawPile
@@ -53,41 +48,19 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
           ...deck.filter((c) => !waiting.has(c.uid)).map((c) => ({ ...(inPlay.get(c.uid) ?? c), spent: true })),
         ]
       : deck.map((c) => ({ ...c, spent: false }));
-    const active = cards.filter((c) => !c.spent);
-    const counts = new Map<CardRank, number>();
-    let faces = 0;
-    let treated = 0;
-    let pinned = 0;
-    for (const c of active) {
-      if (c.treatment !== 'fossil') {
-        counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
-        if (c.rank >= 11 && c.rank <= 13) faces += 1;
-      }
-      if (c.treatment) treated += 1;
-      if (c.pin) pinned += 1;
-    }
-    const hasChanges = (c: CardSpec) => Boolean(c.treatment || c.pin || c.bonusPower);
-    const shownCards = onlyChanged ? cards.filter(hasChanges) : cards;
     // Chimeras are every element and Fossils are none, so they share a row of their own.
     const mixed = (c: CardSpec) => c.treatment === 'chimera' || c.treatment === 'fossil';
     const all: Row[] = [
       ...ELEMENT_LIST.map((el) => ({
-        key: el, label: ELEMENTS[el].name, cards: sortHand(shownCards.filter((c) => c.element === el && !mixed(c)), 'rank'),
+        key: el, label: ELEMENTS[el].name, cards: sortHand(cards.filter((c) => c.element === el && !mixed(c)), 'rank'),
       })),
-      { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(shownCards.filter(mixed), 'rank') },
+      { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(cards.filter(mixed), 'rank') },
     ];
-    return {
-      rows: all.filter((row) => row.cards.length > 0),
-      rankCounts: counts,
-      faceCount: faces,
-      treatedCount: treated,
-      pinnedCount: pinned,
-    };
-  }, [open, deck, drawPile, drawn, onlyChanged]);
+    return all.filter((row) => row.cards.length > 0);
+  }, [open, deck, drawPile, drawn]);
 
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
-      <Settle host={dialogRef} grow things=".deck-row, .deck-row-seat" />
       <div className="guide-dialog-inner">
         <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
           Deck
@@ -97,34 +70,6 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
         </DialogHeader>
 
         <div className="guide-body">
-          <div className="deck-summary" aria-label="Remaining card counts">
-            <div className="deck-ranks" role="list" aria-label="Counts by rank">
-              {RANKS_DESC.map((rank) => {
-                const n = rankCounts.get(rank) ?? 0;
-                return (
-                  <span key={rank} role="listitem" className={`deck-rank-cell ${n === 0 ? 'is-empty' : ''}`}>
-                    <span className="deck-rank-label">{getRankShort(rank)}</span>
-                    <span className="deck-rank-num">{n}</span>
-                  </span>
-                );
-              })}
-            </div>
-            <div className="deck-composition">
-              <span><strong>{faceCount}</strong> Face</span>
-              {treatedCount > 0 && <span><strong>{treatedCount}</strong> Treated</span>}
-              {pinnedCount > 0 && <span><strong>{pinnedCount}</strong> Pinned</span>}
-              {(treatedCount > 0 || pinnedCount > 0) && (
-                <button
-                  type="button"
-                  className="deck-filter-btn"
-                  aria-pressed={onlyChanged}
-                  onClick={() => setOnlyChanged((prev) => !prev)}
-                >
-                  {onlyChanged ? 'Show All' : 'Modified Only'}
-                </button>
-              )}
-            </div>
-          </div>
           {rows.map((row) => {
             const left = row.cards.filter((c) => !c.spent).length;
             return (
