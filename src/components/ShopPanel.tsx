@@ -9,7 +9,7 @@ import { ELEMENTS } from '../game/data';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
+import { type Bounty, type Crate, stakesGold, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
 import { actName } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { CardSpec, CharterId, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
@@ -411,8 +411,8 @@ export function ShopPanel({
   // One that takes no slot leaves none behind.
   const tradeable = relics.filter((r) => r.finish !== 'weightless');
   const trade = !fullOf ? null : jar
-    ? satchel.map((id, i) => ({ key: `${i}-${id}`, name: REAGENTS[id].name, value: reagentSellValue(id), bound: false, art: <ReagentArt id={id} /> }))
-    : tradeable.map((r) => ({ key: r.id, name: r.name, value: sellPrice(r), bound: boundCurios.includes(r.id), art: <CurioArt relic={r} /> }));
+    ? satchel.map((id, i) => ({ key: `${i}-${id}`, name: REAGENTS[id].name, rule: REAGENTS[id].rule, value: reagentSellValue(id), bound: false, art: <ReagentArt id={id} /> }))
+    : tradeable.map((r) => ({ key: r.id, name: r.name, rule: effectOf(r), value: sellPrice(r), bound: boundCurios.includes(r.id), art: <CurioArt relic={r} /> }));
   const given = trade && giving !== null ? trade[giving] : undefined;
   const due = offer ? (crateOpen && (relic || jar || tome) ? 0 : offer.cost) - (given?.value ?? 0) : 0;
   const canBuy = Boolean(offer && (!trade || given) && gold >= due);
@@ -565,7 +565,7 @@ export function ShopPanel({
         putDown();
       }}>
       <header className="shop-header">
-        <h1 className="shop-heading" id="shop-title">Curio Shop</h1>
+        <h1 className="shop-heading" id="shop-title">{crateOpen ? 'Take one' : 'Curio Shop'}</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}
         {skipped ? (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} role="status">{skipped}</div>
@@ -584,12 +584,12 @@ export function ShopPanel({
           clearSelection();
           sweepGoods('.curio-row .shop-offer');
           onLeaveCrate();
-        }}>Leave Them</button>
+        }}>Take Nothing</button>
       ) : (
         <button type="button" className="arcade-btn is-reroll shop-reroll"
           disabled={!freeRerollAvailable && gold < rerollCost} onClick={() => {
             clearSelection();
-            sweepGoods('.shop-offer:enabled');
+            sweepGoods('.shop-offer:enabled:not(.charter, .crate)');
             onRerollShop();
           }}>
           {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
@@ -597,7 +597,7 @@ export function ShopPanel({
       )}
 
       <div className="shop-display">
-        <div className="curio-row" data-crate={crateOpen ? true : undefined} role="group" aria-label={crateOpen ? 'From the crate, take one' : 'Curios for sale'}>
+        <div className="curio-row" data-prompt="Take one" data-crate={crateOpen ? true : undefined} role="group" aria-label={crateOpen ? 'From the crate, take one' : 'Curios for sale'}>
           {unpackedReagents ? unpackedReagents.map((reagentId, i) => {
             const id = `crate-reagent-${i}`;
             const info = REAGENTS[reagentId];
@@ -616,7 +616,6 @@ export function ShopPanel({
                   onClick={event => inspect(id, event.currentTarget)}>
                   <ReagentArt id={reagentId} />
                   <span className="offer-title">{info.name}</span>
-                  <span className="offer-price">Take one</span>
                 </button>
               </Tooltip>
             );
@@ -639,7 +638,6 @@ export function ShopPanel({
                   onClick={event => inspect(id, event.currentTarget)}>
                   {cover && <img className="tome-cover" src={cover} alt="" decoding="sync" draggable={false} />}
                   <span className="offer-title">{def.name}</span>
-                  <span className="offer-price">Study one</span>
                 </button>
               </Tooltip>
             );
@@ -670,7 +668,7 @@ export function ShopPanel({
                   <CurioArt relic={item} />
                   {isBound && <span className="offer-bound">Bound</span>}
                   <span className="offer-title">{item.name}</span>
-                  <span className="offer-price">{unpacked ? 'Take one' : `$${item.cost}`}</span>
+                  {!unpacked && <span className="offer-price">${item.cost}</span>}
                 </button>
               </Tooltip>
             );
@@ -888,11 +886,11 @@ export function ShopPanel({
           )}
           {opponents && (
             <button type="button" className="arcade-btn is-next shop-next shop-next-open" disabled={crateOpen} onClick={(event) => inspect('rivals', event.currentTarget)}>
-              Next Fight
+              Choose Fight
             </button>
           )}
           <button type="button" className="arcade-btn is-next shop-next" disabled={crateOpen} onClick={onNextEncounter}>
-            {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
+            {nextIsBoss ? 'Face the Boss' : opponents && nextEnemy ? `Fight ${nextEnemy.name}` : 'Next Fight'}
           </button>
         </div>
 
@@ -904,7 +902,7 @@ export function ShopPanel({
             {selected !== 'rivals' && nextEnemy && (
               <div className="shop-detail-ahead" aria-label="Upcoming affinities">
                 <span className="shop-detail-foe">
-                  <span className="shop-detail-foe-label">{opponents ? 'Next' : 'Boss'}</span>
+                  <span className="shop-detail-foe-label">{opponents ? nextEnemy.name : 'Boss'}</span>
                   <span className="shop-boss-affinity" style={{ color: ELEMENTS[nextEnemy.weakness].color }} title={`Weak to ${ELEMENTS[nextEnemy.weakness].name}`}>
                     <ElementSvg element={nextEnemy.weakness} size={13} />
                     <span>Weak</span>
@@ -914,6 +912,7 @@ export function ShopPanel({
                     <span>Resists</span>
                   </span>
                 </span>
+                {opponents && <span className="shop-matchup">${nextEnemy.rewardGold + stakesGold(nextEnemy)} {nextEnemy.traits.map(t => TRAITS[t].name).join(', ')}</span>}
                 {showBossReminder && actBoss && (
                   <span className="shop-detail-foe">
                     <span className="shop-detail-foe-label">Boss</span>
@@ -979,7 +978,7 @@ export function ShopPanel({
                     </button>
                   ))}
                 </div>
-                {given && <p className="shop-trade-name" key={given.key}>{given.name}</p>}
+                {given && <p className="shop-trade-name" key={given.key}>{given.name}. <RichEffectText text={given.rule} /></p>}
               </div>
             )}
             <div className="shop-actions">
@@ -997,7 +996,7 @@ export function ShopPanel({
                   sell(shop.current?.querySelector(`[data-curio="${owned.id}"] .curio-seat-face`), () => onSellCurio(owned.id));
                 }}>{ownedBound ? 'Bound' : `Sell $${sellPrice(owned)}`}</button>
               ) : selected === 'rivals' ? (
-                <button className="arcade-btn is-next" type="button" onClick={onNextEncounter}>Fight</button>
+                <button className="arcade-btn is-next" type="button" onClick={onNextEncounter}>Fight {nextEnemy?.name}</button>
               ) : (
                 <button className="arcade-btn is-next" type="button" disabled={!canBuy} onClick={purchase}>{buyLabel}</button>
               )}

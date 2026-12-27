@@ -88,3 +88,15 @@
   .event-portrait, .event-words, .event-felt[data-answered] .event-card .p-card { animation: none }
   .event-felt[data-answered] .event-card.is-gone .p-card { animation: none; opacity: 0.12 }
 }
+
+/* Role: number. Keep the old entry visible beside the correction. */
+.event-notes, .event-pockets { display: flex; align-items: center; gap: 0.65rem }
+.event-notes { font: var(--weight-medium) var(--text-base)/1.2 var(--font-display); color: var(--text-muted); font-variant-numeric: lining-nums tabular-nums }
+.event-notes span { text-decoration: line-through }
+.event-notes strong { color: var(--gold-pale); font-weight: var(--weight-semibold) }
+.event-pockets span { width: min(2rem, 6dvh); aspect-ratio: 3 / 4; border: 1px dashed var(--text-muted); border-radius: var(--radius-sm) }
+.event-pockets span:last-child { border-color: var(--gold-pale); background: var(--hud-inset) }
+.event-card.is-gone { box-shadow: inset 0 0 1rem var(--hud-inset); border-radius: var(--radius-sm) }
+@media (prefers-reduced-motion: no-preference) {
+  .event-notes strong, .event-pockets span:last-child { animation: eventArrive calc(300ms * var(--game-speed, 1)) var(--ease-out) backwards }
+}

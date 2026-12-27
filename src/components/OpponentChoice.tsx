@@ -46,7 +46,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
           >
             <span className="rival-frame">
               <img className="rival-art" data-keep={chosen === i ? `foe-${enemy.id}` : undefined} src={enemy.art} alt="" draggable={false} />
-              {enemy.raised && <span className="rival-raised">Raised Stakes</span>}
+              {enemy.raised && <span className="rival-raised">Raised Stakes +{Math.round((raisedHealth(enemy) - 1) * 100)}% HP</span>}
             </span>
             <span className="rival-name">{enemy.name}</span>
             {([['Weak', enemy.weakness, affinityRates(enemy, bitterResistance).weak], ['Resists', enemy.resistance, affinityRates(enemy, bitterResistance).resist]] as const).map(([word, element, rate]) => (
@@ -70,7 +70,6 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
               {(enemy.raised || enemy.traits.length > 0) && (
                 <span className="rival-rules-owner">{enemy.name}</span>
               )}
-              {enemy.raised && <p className="rival-tougher">+{Math.round((raisedHealth(enemy) - 1) * 100)}% HP</p>}
               {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
             </div>
           ))}

@@ -86,8 +86,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'library', name: 'The Night Library',
     scene: 'One lamp is lit. The librarian buys notes as gladly as they lend books.',
     choices: (run) => [
-      { label: 'Study', rule: `{g:-$${LESSON_COST}}. ${levels(run, 1)}`, closed: run.gold < LESSON_COST },
-      { label: 'Sell Notes', rule: `{g:+$${NOTES_GOLD}}. ${favoredHandWith(run, 'loses', 'lose')} a level.`, closed: levelOf(run.pokerLevels, favoredHand(run)) < 2 },
+      { label: 'Study', rule: run.gold < LESSON_COST ? `Needs $${LESSON_COST}. ${levels(run, 1)}` : `{g:-$${LESSON_COST}}. ${levels(run, 1)}`, closed: run.gold < LESSON_COST },
+      { label: 'Sell Notes', rule: levelOf(run.pokerLevels, favoredHand(run)) < 2 ? 'Needs a hand raised above level 1.' : `{g:+$${NOTES_GOLD}}. ${favoredHandWith(run, 'loses', 'lose')} a level.`, closed: levelOf(run.pokerLevels, favoredHand(run)) < 2 },
     ],
   },
 };

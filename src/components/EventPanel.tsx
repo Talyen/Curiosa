@@ -1,6 +1,8 @@
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { EVENTS } from '../game/events';
+import { levelOf } from '../game/pokerEngine';
+import { rulesOf } from '../game/run';
+import { EVENTS, favoredHand } from '../game/events';
 import type { RunState } from '../game/run';
 import type { EventId } from '../game/types';
 import { CardFace } from './CardFace';
@@ -21,6 +23,8 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
   onLeave: () => void;
 }) {
   const event = EVENTS[id];
+  const learned = id === 'library' && outcome !== null;
+  const tailored = id === 'aether-vellum' && outcome !== null;
   const purse = <span className="shop-gold">${run.gold}</span>;
   const leave = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -33,6 +37,17 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
       <div className="event-words">
         <h1 className="event-name" id="event-name">{event.name}</h1>
         <p className="event-scene" role="status">{outcome ?? event.scene}</p>
+        {learned && (
+          <div className="event-notes" aria-hidden="true">
+            <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>
+            <strong>Level {levelOf(run.pokerLevels, favoredHand(before))}</strong>
+          </div>
+        )}
+        {tailored && (
+          <div className="event-pockets" role="img" aria-label={`${rulesOf(run).maxCurios} Curio slots`}>
+            {Array.from({ length: rulesOf(run).maxCurios }, (_, i) => <span key={i} />)}
+          </div>
+        )}
         {event.cards && (
           <div className="event-cards" role="group" aria-label="The cards laid out">
             {(before.shopSample ?? []).slice(0, 5).map((card, i) => {
