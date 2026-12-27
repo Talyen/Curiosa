@@ -1,4 +1,4 @@
-import type { CardSpec, DeckId, ElementType, Pin, Treatment } from './types.ts';
+import type { CardSpec, DeckId, ElementType, Pin, Relic, Treatment } from './types.ts';
 
 export interface TreatmentDef {
   id: Treatment;
@@ -20,6 +20,17 @@ export const GILDED_GOLD = 1;
 export const FOSSIL_POWER = 50;
 export const TALISMAN_X = 1.5;
 export const COPPER_GOLD = 2;
+
+/** Inspection and scoring use the same active treatment modifiers. */
+export function treatmentEffects(relics: Relic[], hushed?: string) {
+  const active = (id: string) => id !== hushed && relics.some(r => r.id === id);
+  return {
+    hasKiln: active('glaziers-kiln'),
+    gildedGold: active('assayers-scale') ? 3 : GILDED_GOLD,
+  };
+}
+
+const plain = treatmentEffects([]);
 
 export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   gilded: { id: 'gilded', name: 'Gilded', rule: `Earns {g:$${GILDED_GOLD}} when it scores.` },
@@ -54,7 +65,8 @@ export const PINS: Record<Pin, PinDef> = {
 export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused || card.bonusPower);
 
 /** What a card's treatment will do next, in plain words. */
-function treatmentRule(card: CardSpec, hasKiln = false): string {
+function treatmentRule(card: CardSpec, { hasKiln, gildedGold }: typeof plain): string {
+  if (card.treatment === 'gilded') return `Earns {g:$${gildedGold}} when it scores.`;
   if (card.treatment === 'crystal' && hasKiln) {
     return `{r:×${CRYSTAL_X} Mult} when it scores. Glazier's Kiln keeps it from shattering.`;
   }
@@ -69,10 +81,10 @@ export function treatmentLabel(card: CardSpec): string | null {
 }
 
 /** Everything done to a card, each with its name and rule. */
-export function cardChanges(card: CardSpec, deck?: DeckId, hasKiln = false): { name: string; rule: string }[] {
+export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { name: string; rule: string }[] {
   const fixedOnNacre = deck === 'nacre' && card.infused && card.treatment !== 'fossil' && card.treatment !== 'chimera';
   return [
-    ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, hasKiln) }] : []),
+    ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, effects) }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
     ...(card.bonusPower ? [{ name: 'Honed', rule: `{b:+${card.bonusPower} Power} when it scores.` }] : []),
     ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights.' }] : []),

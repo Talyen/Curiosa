@@ -6,7 +6,7 @@ import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
   applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
-import { cardChanges } from '../src/game/treatments.ts';
+import { cardChanges, treatmentEffects } from '../src/game/treatments.ts';
 import { curio, enemy } from './fixtures.mjs';
 
 const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, uid: `u${rank}${element}`, rank, element, ...extra });
@@ -191,8 +191,14 @@ test('on the Nacre Deck, inspection notes when Salts have fixed a card', () => {
 
 test("Glazier's Kiln changes Crystal inspection copy so it no longer warns of shattering", () => {
   const cracked = card(8, 'arcane', { treatment: 'crystal', cracked: true });
-  assert.match(cardChanges(cracked, 'vellum', false)[0].rule, /shatters/);
-  assert.match(cardChanges(cracked, 'vellum', true)[0].rule, /keeps it from shattering/);
+  const relics = [curio('glaziers-kiln'), curio('assayers-scale')];
+  const gilded = card(8, 'fire', { treatment: 'gilded' });
+  const inspect = (c, hushed) => cardChanges(c, 'vellum', treatmentEffects(relics, hushed))[0].rule;
+  assert.match(inspect(gilded), /\$3/);
+  assert.match(inspect(gilded, 'assayers-scale'), /\$1/);
+  assert.match(inspect(cracked, 'glaziers-kiln'), /shatters/);
+  assert.match(cardChanges(cracked, 'vellum')[0].rule, /shatters/);
+  assert.match(inspect(cracked), /keeps it from shattering/);
 });
 
 test('shattering the last card in the deck never empties it, and Nacre skips already-infused same-element Salts', () => {
@@ -213,4 +219,24 @@ test('Whetstone adds +4 permanent Power alongside +1 rank, and inspection lists 
   assert.equal(template[0].bonusPower, 4);
   assert.equal(score([{ ...template[0], id: 'w1' }]).cardPower, 14);
   assert.ok(cardChanges(template[0]).some((c) => c.name === 'Honed'));
+});
+
+test('Warded and Crownless stop held Talismans and their echoes, but Thick Hide only affects played cards', () => {
+  const heldCards = [card(12, 'arcane', { treatment: 'talisman' })];
+  const relics = [curio('silver-thimble'), curio('velvet-cord')];
+  const against = trait => score([card(5, 'nature')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
+  for (const trait of ['warded', 'dull']) {
+    const hand = against(trait);
+    assert.equal(hand.heldSteps.length, 0);
+    assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
+    assert.equal(hand.totalMult, 6);
+  }
+  assert.equal(against('thick-hide').heldSteps.length, 2);
+});
+
+test('the last Crystal in a deck cannot feed shatter bonuses without being removed', () => {
+  const last = card(5, 'fire', { treatment: 'crystal', cracked: true });
+  const result = score([last], { deckSize: 1, relics: [curio('prism-shard'), curio('cinder-urn')] });
+  assert.equal(result.cardSteps[0].crystal, undefined);
+  assert.equal(result.totalMult, 2);
 });

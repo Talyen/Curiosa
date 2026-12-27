@@ -404,7 +404,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'scale',
     accent: '#e3b94f',
     description: 'Gilded cards earn {g:$3} instead of {g:$1}.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'glaziers-kiln',
@@ -414,7 +413,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'flame',
     accent: '#8fdcec',
     description: 'Crystal cards crack, but never shatter.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'amber-matrix',
@@ -545,7 +543,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'copy',
     accent: '#e2e8f0',
     description: 'Copies the scoring effect of the Curio to its right.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'four-pointed-star',
@@ -555,7 +552,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'compass',
     accent: '#38bdf8',
     description: 'Flushes and Straights need only 4 cards.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'gilded-tray',
@@ -565,7 +561,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'scale',
     accent: '#f5b841',
     description: 'Every card you play scores in Two Pair or better, even outside the hand.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'twin-prism',
@@ -575,7 +570,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'gem',
     accent: '#c084fc',
     description: '{e:fire} and {e:frost} count as one element for Flushes. {e:nature} and {e:arcane} do too.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'minting-die',
@@ -585,7 +579,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'coins',
     accent: '#facc15',
     description: 'Earn {g:$1} for each unused Discard when you win a fight.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'gilded-egg',
@@ -595,7 +588,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'egg',
     accent: '#eab308',
     description: 'Gains {g:+$3} sell value after every fight you win.',
-    evaluate: () => ({ triggered: false }),
   },
   // Retrigger and per-card engines (evaluated in pokerEngine.ts so cards visually retrigger).
   {
@@ -606,7 +598,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'repeat',
     accent: '#d9a441',
     description: 'Retriggers the first scoring card once.',
-    evaluate: () => ({ triggered: false }),
+    retrigger: 'first',
   },
   {
     id: 'court-mirror',
@@ -616,7 +608,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'bell',
     accent: '#fbbf24',
     description: 'Retriggers every scoring Face card (J, Q, K) once.',
-    evaluate: () => ({ triggered: false }),
+    retrigger: 'face',
   },
   {
     id: 'silver-thimble',
@@ -626,7 +618,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'ring',
     accent: '#cbd5e1',
     description: 'Retriggers every Talisman held in hand once.',
-    evaluate: () => ({ triggered: false }),
+    retrigger: 'talisman',
   },
   // Scaling xMult Curios
   {
@@ -683,7 +675,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'wand',
     accent: '#38bdf8',
     description: 'Weakness cards add +0.5× to the elemental multiplier instead of +0.25×.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'null-prism',
@@ -693,7 +684,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'shield',
     accent: '#94a3b8',
     description: 'Resisted cards do not reduce the elemental multiplier.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'weathervane',
@@ -703,7 +693,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'compass',
     accent: '#8fb8a8',
     description: "Your first discard each fight shifts the opponent's resistance to another element.",
-    evaluate: () => ({ triggered: false }),
   },
   // In-combat deck-feeding engines
   {
@@ -714,7 +703,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'scissors',
     accent: '#cbd5e1',
     description: 'The first scoring card of each Play permanently gains {b:+4 Power}.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'wax-seal',
@@ -724,7 +712,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'stamp',
     accent: '#fb7185',
     description: 'On your first Play of a fight, playing a single card adds a copy of it to your deck.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'herbarium',
@@ -734,7 +721,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'bookmark',
     accent: '#34d399',
     description: 'Defeating an opponent puts a random Reagent in your satchel if there is room.',
-    evaluate: () => ({ triggered: false }),
   },
   // Trade-off, sacrifice, and held-in-hand Curios
   {
@@ -760,7 +746,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'key',
     accent: '#f59e0b',
     description: 'Start every fight with +2 Plays, but 0 Discards.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'lead-plummet',
@@ -794,7 +779,6 @@ export const RELIC_POOL: Relic[] = [
     icon: 'cup',
     accent: '#d98c5f',
     description: 'If you win a fight with {g:$4} or less, gain a random Reagent if there is room.',
-    evaluate: () => ({ triggered: false }),
   },
   {
     id: 'mourning-locket',

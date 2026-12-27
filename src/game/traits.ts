@@ -125,8 +125,8 @@ export const rankPower = (rank: number) => (rank === 14 ? 11 : rank >= 10 ? 10 :
 /** J, Q and K, as at any card table. A Fossil has no rank. */
 export const isFaceCard = (card: Pick<CardSpec, 'rank' | 'treatment'>) => card.treatment !== 'fossil' && card.rank >= 11 && card.rank <= 13;
 
-/** Whether a trait silences this card's own power and treatment effects. Fossils are immune. */
-export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind: HandKind): boolean {
+/** Whether a trait silences this card's own power and treatment effects. Omit the hand kind for held cards. */
+export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind?: HandKind): boolean {
   if (card.treatment === 'fossil') return false;
   if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return true;
   if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return true;

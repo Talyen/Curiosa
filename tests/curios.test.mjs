@@ -317,3 +317,58 @@ test('Beggar’s Bowl gives a reagent on a low-gold win', () => {
   const afterBowl = playCards(bowlRun, [bowlRun.hand[0].id], seeded(21)).run;
   assert.equal(afterBowl.satchel.length, 1);
 });
+
+test('Mirror Frame copies card and held retriggers, respecting shatter, silence and finishes', () => {
+  const mirror = curio('mirror-frame');
+  const bell = withFinish(curio('court-mirror'), 'radiant');
+  const hand = cards([[12, 'fire', 'runed'], [3, 'nature', 'talisman']]);
+  const score = (target, hushed, played = hand[0]) =>
+    scoreCards({ ...begin(), hand: [played, hand[1]], relics: [mirror, target], hushed }, [played]);
+  const standing = target => curioStanding({ ...begin(), relics: [mirror, target] }, mirror);
+  assert.equal(standing(bell), 'Copying Courtly Bell.');
+  assert.doesNotMatch(standing(curio('wax-seal')), /Copying/);
+  assert.equal(score(bell).cardSteps.length, 3);
+  assert.deepEqual(score(bell).scoringCurios, [mirror.id, bell.id], 'a finish does not count the same Curio twice');
+  assert.equal(score(bell).totalMult, 23.5, 'three Runes, one held Talisman and one Radiant finish');
+  assert.equal(score(bell, mirror.id).cardSteps.length, 2);
+  assert.equal(score(bell, bell.id).cardSteps.length, 1);
+  assert.equal(score(curio('metronome')).cardSteps.length, 3);
+  assert.equal(score(curio('silver-thimble')).heldSteps.length, 3);
+  const crystal = score(bell, undefined, { ...hand[0], treatment: 'crystal' });
+  assert.deepEqual(crystal.cardSteps.map(s => s.crystal), ['crack', 'shatter']);
+});
+
+test('Gilded Purse counts the gold paid by scoring cards before a theft', () => {
+  const hand = cards([[8, 'fire', 'gilded']]);
+  const relics = ['mirror-frame', 'metronome', 'assayers-scale', 'gilded-coinpurse'].map(curio);
+  const run = { ...begin(), hand, relics, gold: 11, threat: 'steal', enemyHp: 5000 };
+  const play = playCards(run, first(run), seeded());
+  assert.deepEqual(play.score, scoreCards(run, hand));
+  assert.equal(play.score.goldEarned, 9);
+  assert.equal(play.score.totalPower, 3 + 8 * 3 + 20);
+  assert.equal(play.run.gold, 18);
+  assert.equal(play.events.find(e => e.type === 'holdings').gold, 20);
+  assert.equal(play.events[0].curiosTriggered, 4);
+});
+
+test('Crystal scoring feeds Prism Shard and Cinder Urn before Curios act', () => {
+  const hand = cards([[8, 'fire', 'crystal'], [3, 'frost']]);
+  hand[0].pin = 'brass';
+  const relics = ['cinder-urn', 'prism-shard'].map(curio);
+  const run = { ...begin(), hand, template: hand, relics, enemyHp: 5000 };
+  const play = playCards(run, first(run), seeded());
+  assert.equal(play.score.totalMult, (4 + 3) * 1.7);
+  assert.equal(play.run.runStats.crystalsTriggered, 2);
+  assert.equal(play.run.runStats.cardsLost, 1);
+  const safe = scoreCards({ ...run, relics: [...relics, curio('glaziers-kiln')] }, [hand[0]]);
+  assert.equal(safe.totalMult, 4 * 1.35);
+});
+
+test('Wax Seal copies count toward collection milestones immediately', () => {
+  const base = begin();
+  const hand = base.hand.map((c, i) => i < 2 ? { ...c, pin: 'iron' } : c);
+  const template = base.template.map(c => hand.find(h => h.uid === c.uid) ?? c);
+  const run = { ...base, hand, template, relics: [curio('wax-seal')] };
+  const play = playCards(run, first(run), seeded());
+  assert.equal(play.events.find(e => e.type === 'holdings')?.pinned, 3);
+});

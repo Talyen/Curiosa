@@ -1,7 +1,7 @@
 import { type CSSProperties, useMemo, useRef } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { sortHand } from '../game/run';
-import { cardChanges } from '../game/treatments';
+import { cardChanges, type treatmentEffects } from '../game/treatments';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
 import { DialogHeader } from './DialogParts';
 import { CardFace } from './CardFace';
@@ -24,7 +24,7 @@ interface DeckDialogProps {
   drawn?: DeckCard[];
   held?: DeckCard[];
   deckId?: DeckId;
-  hasKiln?: boolean;
+  effects?: ReturnType<typeof treatmentEffects>;
 }
 
 interface Row {
@@ -34,7 +34,7 @@ interface Row {
 }
 
 /** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
-export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId, hasKiln = false }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId, effects }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
 
@@ -80,7 +80,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
                 </span>
                 <div className="deck-row-cards">
                   {row.cards.map((card, i) => {
-                    const changes = cardChanges(card, deckId, hasKiln);
+                    const changes = cardChanges(card, deckId, effects);
                     const seat = { ...elementVars(card), '--i': i } as CSSProperties;
                     const className = `p-card is-deck-preview ${card.rank >= 11 && card.treatment !== 'fossil' ? 'is-face' : ''}`;
                     const inHand = card.spent && held?.some(c => c.uid === card.uid);

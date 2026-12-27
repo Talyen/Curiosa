@@ -14,7 +14,7 @@ import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer 
 import { actName } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { CardSpec, CharterId, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
-import { cardChanges } from '../game/treatments';
+import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
@@ -327,7 +327,7 @@ export function ShopPanel({
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
   const specimenCard = specimen && { ...specimen.card, uid: '' };
   const specimenName = specimenCard ? cardName(specimenCard) : '';
-  const specimenRule = specimenCard ? cardChanges(specimenCard, undefined, relics.some((r) => r.id === 'glaziers-kiln')).map((c) => c.rule).join(' ') : '';
+  const specimenRule = specimenCard ? cardChanges(specimenCard, undefined, treatmentEffects(relics)).map((c) => c.rule).join(' ') : '';
   const effectOf = (item: Relic) => [curioRule(item), standing(item)].filter(Boolean).join(' ');
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;

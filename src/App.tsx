@@ -23,6 +23,7 @@ import { topDialog } from './dialogs';
 import { holdKept, releaseKept, swell } from './flight';
 import { CHALLENGE_BY_ID } from './game/challenges';
 import { ELEMENT_LIST } from './game/data';
+import { treatmentEffects } from './game/treatments';
 import { DECK_BY_ID } from './game/decks';
 import {
   applyEvent,
@@ -1163,7 +1164,7 @@ export function App() {
         held={run?.hand}
         drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
         deckId={run?.deck}
-        hasKiln={run?.relics.some((r) => r.id === 'glaziers-kiln') ?? false}
+        effects={run ? treatmentEffects(run.relics, run.hushed) : undefined}
       />
 
       {enemy && fight && (

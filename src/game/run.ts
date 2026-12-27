@@ -5,7 +5,7 @@ import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shu
 import { createEncounters, createEndlessAct, createRival, raiseStakes, RIVAL_GOLD } from './enemies.ts';
 import { ALCHEMIST_GILD_COST, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
-import { evaluatePokerScore, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames } from './pokerEngine.ts';
+import { evaluatePokerScore, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames, scoringTarget } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS, REAGENT_LIST,
@@ -555,10 +555,10 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   if (relic.id === 'mirror-frame') {
     const idx = run.relics.findIndex((r) => r.id === 'mirror-frame');
     if (idx < 0) return null;
-    const right = run.relics[idx + 1];
-    return right && right.id !== 'mirror-frame' ? `Copying ${right.name}.` : 'Place to the left of a scoring Curio.';
+    const right = scoringTarget(run.relics, idx, run.hushed);
+    return right ? `Copying ${right.name}.` : 'Place to the left of a scoring Curio.';
   }
-  if (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id))) {
+  if (relic.evaluate && (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id)))) {
     const owned = run.relics.some((r) => r.id === relic.id);
     const beaten = run.phase === 'playing' ? run : { ...run, encounterIndex: run.encounterIndex + 1 };
     // One that builds on a kind of hand speaks for the kind it is furthest along with.
@@ -618,6 +618,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     cardsDiscarded: run.discarded,
     trophies: defeated(run, 'elite') + defeated(run, 'boss'),
     changedCards: changedCards(run),
+    deckSize: run.template.length,
     previousHand: run.lastFightHand,
     fightHands: handsPlayed(run),
     lingering: run.lingering,
@@ -852,7 +853,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     damage: dealt,
     deck: run.deck,
     cleanStreak: nextCleanStreak,
-    curiosTriggered: score.relicTriggers.length,
+    curiosTriggered: score.scoringCurios.length,
     flushAndStraight: playedFlush && playedStraight,
     flushesThisFight: nextFlushes,
     echoScored: scoring.filter((c) => c.pin === 'brass').length,
@@ -862,8 +863,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     heldFaces: remainingHand.filter(isFaceCard).length,
     playsMade: nextPlaysMade,
   }];
-  if (score.goldEarned || shatteredCount > 0 || crystalHits > 0 || satchel !== run.satchel || scribePins > 0) {
-    events.push(holdings(next));
+  if (score.goldEarned || changes.length || satchel !== run.satchel || scribePins > 0) {
+    // The cards pay before the enemy can steal. Record what the player held then.
+    events.push(holdings({ ...next, gold: run.gold + score.goldEarned }));
   }
   if (isLethal) {
     events.push({

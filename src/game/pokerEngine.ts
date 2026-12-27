@@ -1,7 +1,7 @@
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
-import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X } from './treatments.ts';
+import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
 import { hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
@@ -208,9 +208,6 @@ export function handAtLevel(kind: HandKind, level: number, multScale = 1): { pow
   };
 }
 
-/** What Assayer's Scale adds to each Gilded card's dollar. */
-const ASSAYED_GOLD = 2;
-
 interface HandOptions {
   /** Four-Pointed Star: Flushes and Straights need only 4 cards. */
   shortHands?: boolean;
@@ -339,6 +336,13 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
 const highestRank = (cards: ArcanaCard[]) =>
   Math.max(0, ...cards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank));
 
+export function scoringTarget(relics: Relic[], index: number, hushed?: string) {
+  const source = relics[index];
+  const target = source.id === 'mirror-frame' ? relics[index + 1] : source;
+  if (source.id === hushed || !target || target.id === hushed) return;
+  return target.evaluate || target.retrigger ? target : undefined;
+}
+
 export function evaluatePokerScore(params: {
   selectedCards: ArcanaCard[];
   /** Cards staying in hand, for Talismans. */
@@ -357,6 +361,7 @@ export function evaluatePokerScore(params: {
   cardsDiscarded?: number;
   trophies?: number;
   changedCards?: number;
+  deckSize?: number;
   previousHand?: HandKind;
   fightHands?: HandKind[];
   lingering?: ElementType;
@@ -395,9 +400,17 @@ export function evaluatePokerScore(params: {
   let cardMult = baseMult;
   const scoring = new Set(scoringCards.map((c) => c.id));
   const inOrder = selectedCards.filter((c) => scoring.has(c.id));
-  const hasMetronome = owns('metronome');
-  const hasCourtBell = owns('court-mirror');
-  const hasThimble = owns('silver-thimble');
+  // A copied retrigger belongs to its card, before the shelf adds Power and Mult.
+  const { hasKiln, gildedGold } = treatmentEffects(relics, params.hushed);
+  const scoringCurios = new Set<string>();
+  const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
+  const retriggers = targets.flatMap((target, i) =>
+    target?.retrigger ? [{ id: relics[i].id, effect: target.retrigger }] : []
+  );
+  let remaining = params.deckSize ?? Infinity;
+  let shattered = 0;
+  let crystalHits = 0;
+  let goldEarned = 0;
   const cardSteps: CardStep[] = inOrder.flatMap((c, cardIdx) => {
     const suppressed = isCardSuppressed(c, enemy, kind);
     const step: CardStep = {
@@ -405,39 +418,53 @@ export function evaluatePokerScore(params: {
       power: scoringCardPower(c, enemy, kind) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0),
       addMult: !suppressed && c.treatment === 'runed' ? RUNED_MULT : 0,
       xMult: !suppressed && c.treatment === 'crystal' ? CRYSTAL_X : 1,
-      gold: !suppressed && c.treatment === 'gilded' ? GILDED_GOLD + (owns('assayers-scale') ? ASSAYED_GOLD : 0) : 0,
+      gold: !suppressed && c.treatment === 'gilded' ? gildedGold : 0,
       treatment: suppressed ? undefined : c.treatment,
     };
     const isFace = isFaceCard(c);
-    const triggers =
-      1 +
-      (c.pin === 'brass' ? 1 : 0) +
-      (hasMetronome && cardIdx === 0 ? 1 : 0) +
-      (hasCourtBell && isFace ? 1 : 0);
-    // Retriggers can crack a Crystal and then shatter it.
+    const echoes = retriggers.filter(({ effect }) =>
+      (effect === 'first' && cardIdx === 0) || (effect === 'face' && isFace)
+    );
+    // Resolve the card and its pin first. A shattered card can't be retriggered.
+    const intrinsic = c.pin === 'brass' ? 2 : 1;
     const steps: CardStep[] = [];
     let cracked = c.cracked;
-    for (let i = 0; i < triggers; i++) {
-      const crystal = suppressed || c.treatment !== 'crystal' ? undefined : !cracked ? 'crack' : owns('glaziers-kiln') ? undefined : 'shatter';
+    for (let i = 0; i < intrinsic + echoes.length; i++) {
+      if (i >= intrinsic) scoringCurios.add(echoes[i - intrinsic].id);
+      if (step.gold > GILDED_GOLD) scoringCurios.add('assayers-scale');
+      let crystal: CardStep['crystal'];
+      if (step.treatment === 'crystal') {
+        if (!cracked) crystal = 'crack';
+        else if (hasKiln) scoringCurios.add('glaziers-kiln');
+        else if (remaining > 1) {
+          crystal = 'shatter';
+          remaining--;
+          shattered++;
+        }
+        if (crystal) crystalHits++;
+        cracked = true;
+      }
       steps.push({ ...step, crystal });
+      goldEarned += step.gold;
       cardMult = Math.round((cardMult + step.addMult) * step.xMult * 100) / 100;
       if (crystal === 'shatter') break;
-      cracked = true;
     }
     return steps;
   });
   const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
 
   const heldTalismanCards = (params.heldCards ?? []).filter((c) => c.treatment === 'talisman');
+  const thimbles = retriggers.filter(({ effect }) => effect === 'talisman');
   const heldSteps: CardStep[] = heldTalismanCards.flatMap((c) => {
-      const count = hasThimble ? 2 : 1;
-      const steps: CardStep[] = [];
-      for (let i = 0; i < count; i++) {
-        cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
-        steps.push({ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true });
-      }
-      return steps;
-    });
+    if (isCardSuppressed(c, enemy)) return [];
+    const steps: CardStep[] = [];
+    for (let i = 0; i <= thimbles.length; i++) {
+      if (i > 0) scoringCurios.add(thimbles[i - 1].id);
+      cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
+      steps.push({ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true });
+    }
+    return steps;
+  });
 
   // A Chimera strikes whatever the enemy is weak to, and nothing it resists.
   const { elements: scoringElements, chimeras } = elementsOf(scoringCards);
@@ -452,6 +479,9 @@ export function evaluatePokerScore(params: {
     }
   );
 
+  if (hitWeakness && owns('resonant-tuning-fork') && !hasTrait(enemy, 'volatile')) scoringCurios.add('resonant-tuning-fork');
+  if (hitResistance && owns('null-prism')) scoringCurios.add('null-prism');
+
   const ctx: ScoringContext = {
     patternKey: kind,
     patternName: def.name,
@@ -463,7 +493,7 @@ export function evaluatePokerScore(params: {
     cardsPlayed: selectedCards.length,
     discardsLeft,
     turnsLeft,
-    gold,
+    gold: gold + goldEarned,
     enemy,
     hitWeakness,
     playsTotal: params.playsTotal ?? 4,
@@ -479,9 +509,9 @@ export function evaluatePokerScore(params: {
     fightHands: params.fightHands ?? [],
     keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),
     lingering: params.lingering,
-    cardsLost: params.cardsLost ?? 0,
+    cardsLost: (params.cardsLost ?? 0) + shattered,
     cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
-    crystalsTriggered: params.crystalsTriggered ?? 0,
+    crystalsTriggered: (params.crystalsTriggered ?? 0) + crystalHits,
     reagentsUsed: params.reagentsUsed ?? 0,
     wagersWon: params.wagersWon ?? 0,
     treatmentsAbsorbed: params.treatmentsAbsorbed ?? 0,
@@ -496,10 +526,8 @@ export function evaluatePokerScore(params: {
 
   for (let i = 0; i < relics.length; i++) {
     const relic = relics[i];
-    const target = relic.id === 'mirror-frame' ? relics[i + 1] : relic;
     if (relic.id === params.hushed) continue;
-    const idle = !target || target.id === params.hushed || (relic.id === 'mirror-frame' && target.id === 'mirror-frame');
-    const acted: RelicEffectResult = idle ? { triggered: false } : target.evaluate(ctx);
+    const acted: RelicEffectResult = targets[i]?.evaluate?.(ctx) ?? { triggered: false };
     // A finish is the Curio's own, so a mirror shines even with nothing to copy, and never as the next one does.
     const { addPower = 0, addMult = 0 } = relic.finish ? FINISHES[relic.finish] : {};
     if (!acted.triggered && !addPower && !addMult) continue;
@@ -514,6 +542,7 @@ export function evaluatePokerScore(params: {
     if (res.addPower) totalPower += res.addPower;
     if (res.addMult) totalMult = Math.round((totalMult + res.addMult) * 100) / 100;
     if (res.xMult) totalMult = Math.round(totalMult * res.xMult * 100) / 100;
+    scoringCurios.add(relic.id);
     relicTriggers.push({
       relicId: relic.id,
       relicName: relic.name,
@@ -554,7 +583,8 @@ export function evaluatePokerScore(params: {
     cardSteps,
     heldSteps,
     cardMult,
-    goldEarned: cardSteps.reduce((sum, s) => sum + s.gold, 0),
+    goldEarned,
+    scoringCurios: [...scoringCurios],
     relicTriggers,
   };
 }

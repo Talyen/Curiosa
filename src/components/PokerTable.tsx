@@ -6,8 +6,8 @@ import { prefersReducedMotion } from '../motion';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
-import { hasTrait, isCardSuppressed, isFaceCard } from '../game/traits';
-import { cardChanges, PINS, treatmentLabel } from '../game/treatments';
+import { isCardSuppressed } from '../game/traits';
+import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { GlideRow } from './DialogParts';
@@ -320,9 +320,9 @@ export function PokerTable({
   }
 
   // Picking up a single changed card is how you read what was done to it.
-  const hasKiln = relics.some((r) => r.id === 'glaziers-kiln');
+  const effects = treatmentEffects(relics, hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
-  const inspected = chosen.length === 1 && cardChanges(chosen[0], deckId, hasKiln).length ? chosen[0] : undefined;
+  const inspected = chosen.length === 1 && cardChanges(chosen[0], deckId, effects).length ? chosen[0] : undefined;
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
@@ -524,7 +524,7 @@ export function PokerTable({
 
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} ready={preview?.relicTriggers.map((t) => t.relicId)} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 
@@ -609,7 +609,7 @@ export function PokerTable({
                   </span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
-                      <RichEffectText text={cardChanges(inspected, deckId, hasKiln).map((c) => c.rule).join(' ')} />
+                      <RichEffectText text={cardChanges(inspected, deckId, effects).map((c) => c.rule).join(' ')} />
                     </span>
                   )}
                 </>
@@ -743,16 +743,12 @@ export function PokerTable({
                 const fanLift = Math.abs(offset) * Math.abs(offset) * 1.1;
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
-                const isMuted = !casting && !reagent && (
-                  (hasTrait(enemy, 'warded') && card.treatment !== 'fossil' && card.treatment !== 'chimera' && card.element === enemy.resistance) ||
-                  (hasTrait(enemy, 'dull') && isFaceCard(card)) ||
-                  (isSelected && Boolean(preview) && isCardSuppressed(card, enemy, preview!.patternKey))
-                );
+                const isMuted = !casting && !reagent && isCardSuppressed(card, enemy, isSelected ? preview?.patternKey : undefined);
                 const playedIdx = casting ? casting.playedCards.findIndex((pc) => pc.id === card.id) : -1;
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;
 
-                const changes = cardChanges(card, deckId, hasKiln);
+                const changes = cardChanges(card, deckId, effects);
                 const cardTooltip =
                   changes.length > 0
                     ? <TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />

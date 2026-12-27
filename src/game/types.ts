@@ -217,7 +217,9 @@ export interface Relic {
   icon: string;
   accent: string;
   description: string;
-  evaluate: (ctx: ScoringContext) => RelicEffectResult;
+  /** Mirror Frame copies these scoring effects. Passive rules and finishes stay with their owner. */
+  retrigger?: 'first' | 'face' | 'talisman';
+  evaluate?: (ctx: ScoringContext) => RelicEffectResult;
   finish?: FinishId;
 }
 
@@ -265,5 +267,7 @@ export interface ScoreBreakdown {
   /** Mult after the cards, before Curios. */
   cardMult: number;
   goldEarned: number;
+  /** Distinct Curios that acted, including those that scored through cards. */
+  scoringCurios: string[];
   relicTriggers: RelicTriggerLog[];
 }
