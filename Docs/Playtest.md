@@ -26,13 +26,14 @@ For watching three to five people play Curiosa for the first time. Allow 30 to 4
 
 Keep doubt apart from confusion. “I didn’t know I could discard” is ours to fix. “I wasn’t sure I should” is the game working.
 
-## Afterward, five questions
+## Afterward, six questions
 
 1. What were you trying to do in each fight?
 2. What makes a hand strong?
 3. Tell me about something you bought. What did it do?
 4. Why did your run end?
 5. Was there a moment you felt clever? One where you felt cheated?
+6. What was your build, and what did it make you do differently? Don’t explain the word. If they can’t name one, write that down.
 
 ## Reading the results
 
