@@ -35,7 +35,7 @@ Keep the original Google Flow art direction across the collection. Curios are fu
   - Give it **one bold central object or creature** and **one quiet surreal twist** (e.g., a campfire inside the wolf, a wave standing up in the cup); never ask for a "world unto itself", villages, or crowded scenery.
   - Keep the upper half spacious and quiet around a single flat sun/moon disc and fine gold line ring.
   - Never ask for gems, crystal, prisms, or iridescence in the scene unless the subject itself is made of them. Describe matte surfaces (stone, cloth, wood, brass, fur) plainly.
-- **Still to repaint this way:** revisiting `unbroken-seal`, `gilded-tray`, `lead-plummet` and `null-prism` with atmospheric backdrops and no floating gold ring, plus `src/assets/endings/victory.webp` (16:9). Take each name off this list once it’s done.
+- **Still to repaint this way:** None — all Curios and `src/assets/endings/victory.webp` have been brought in line with the Dec 16–17 style.
 - **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`, and confirmed by `beggars-bowl`, `clockwork-key`, `courtly-bell`). Wrap every Curio’s ultra-simple 2–3 sentence scene in this exact prefix and suffix verbatim—never alter the prefix or suffix:
 
   **Prefix:**
