@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { type CSSProperties, type MouseEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
 import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, shake, sweepLater, swell } from '../flight';
@@ -159,6 +159,14 @@ function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | nul
   }, [gold]);
   return <span ref={text}>{initial}</span>;
 }
+
+/** Whether a table that holds nothing but Curios has room for their rules. */
+const ROOMY = '(min-height: 640px)';
+const watchRoom = (changed: () => void) => {
+  const query = window.matchMedia(ROOMY);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
 
 type Press = MouseEvent<HTMLButtonElement>;
 
@@ -337,6 +345,13 @@ export function ShopPanel({
   };
   const satchelFull = satchel.length >= maxSatchel;
   const noRoomFor = (item: Relic) => slotsFull && item.finish !== 'weightless';
+
+  // Where nothing hovers, a first shop would spend a new player's gold on a name and a picture. It sells only Curios,
+  // so there is room to say what each does. It stays so until they leave, whatever they learn meanwhile.
+  const [firstLook] = useState(firstRun && teachHold);
+  const roomy = useSyncExternalStore(watchRoom, () => window.matchMedia(ROOMY).matches);
+  const hasGoods = Boolean(shrineOffers.length || apothecary.length || specimen || shopCharterDef || crate);
+  const spelled = firstLook && roomy && !hasGoods;
 
   // Old goods are swept off before new ones are dealt.
   const swept = useRef<(() => void) | null>(null);
@@ -538,7 +553,7 @@ export function ShopPanel({
         event.preventDefault();
         putDown();
       }}>
-      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".goods-group, .satchel, .satchel-slot, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .rivals, .rival, .rival-rules > div, .rival-skip, .shop-boss, .shop-next, .shop-reroll" />
+      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".goods-group, .curio-rule, .shop-note, .satchel, .satchel-slot, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .rivals, .rival, .rival-rules > div, .rival-skip, .shop-boss, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">{crateOpen ? 'Take one' : 'Curio Shop'}</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}
@@ -610,7 +625,12 @@ export function ShopPanel({
           })}
           {!unpackedReagents && !unpackedTomes && shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
-        {(shrineOffers.length > 0 || apothecary.length > 0 || specimen || shopCharterDef || crate) && <div className="goods-row">
+        {spelled && <div className="curio-rules">
+          {shopRelics.map((item, i) => (
+            <p key={item ? `${rerollCost}-${item.id}` : i} className="curio-rule">{item && <RichEffectText text={curioRule(item)} />}</p>
+          ))}
+        </div>}
+        {hasGoods && <div className="goods-row">
           {(apothecary.length > 0 || specimen) && (
             <div className="goods-group" role="group" aria-labelledby="goods-apothecary">
               <h2 className="goods-label" id="goods-apothecary">Apothecary</h2>
@@ -696,7 +716,8 @@ export function ShopPanel({
           )}
         </div>}
         {/* A press spends, so a touch screen says how to read first, until the player has. */}
-        {teachHold ? <p className="shop-note">Tap to buy. Hold to read.</p>
+        {spelled ? relics.length === 0 && <p className="shop-note">Tap one to buy it. Curios work in every fight.</p>
+          : teachHold ? <p className="shop-note">Tap to buy. Hold to read.</p>
           : newShelf ? <p className={`shop-note shop-new-shelf ${shelfTold ? 'is-told' : ''}`}>{newShelf}</p>
           : firstRun && relics.length === 0 && shopRelics.some((item) => item && item.cost <= gold) && (
             <p className="shop-note">Curios work in every fight.</p>

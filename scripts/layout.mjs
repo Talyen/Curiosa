@@ -183,6 +183,19 @@ const SCENES = {
       if (await press.maybe(goods)) await look(`shop, ${what} bought`);
     }
   } },
+  first_shop: { profile: newProfile(), run: () => {
+    const run = startFight(startRun({ deck: 'vellum', omen: 0, curios: newProfile().curios, traits: false, seed: 'LAYOUT' }), 0);
+    const open = openShop({ ...run, enemyHp: 0 }, newProfile()).run;
+    // The longest rules there are.
+    return { ...open, gold: 60, event: null, shopRelics: [...RELIC_POOL].sort((a, b) => b.description.length - a.description.length).slice(0, 3) };
+  }, async play({ look, press, settle }) {
+    await press('.menu-item', 'Continue');
+    await settle('.shop-offer');
+    await look('first shop');
+    await wait(SHOP_OPENS);
+    await press('.curio-row .shop-offer');
+    await look('first shop, a Curio bought');
+  } },
   choice: { profile: veteran, run: () => ({ ...stocked(5), skipReward: 'lesson' }), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
     await settle('.shop-offer');

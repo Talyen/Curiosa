@@ -76,6 +76,10 @@
 .shop-display > * { position: relative }
 
 .curio-row { display: flex; gap: min(5.5cqi, 5dvh); min-height: calc(var(--curio) * 4 / 3) }
+/* A first shop on a touch screen says what each Curio does under its price. Role: text */
+.curio-rules { display: flex; gap: min(5.5cqi, 5dvh) }
+.curio-rule { flex: none; width: var(--curio); margin: 0; font-size: var(--text-sm); line-height: 1.4; text-align: center; text-wrap: pretty; color: var(--text-light) }
+.curio-rules + .shop-note { margin-top: calc(var(--shop-gap) - var(--price-room)) }
 .goods-row { display: flex; flex-wrap: wrap; gap: calc(var(--price-room) + 0.6rem) min(3.4cqi, 2rem) }
 .goods-shelf { display: flex; gap: min(1.5cqi, 0.9rem) }
 /* Role: label */
@@ -563,7 +567,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 
   .shop-display { --curio: min(30.5cqi, 17.5dvh); --goods: min(18.6cqi, 9.2dvh); --price-room: 1.7rem; row-gap: calc(var(--price-room) + 0.35rem) }
   .shop-display::before { inset: -5% -10% }
-  .curio-row { justify-content: space-between; gap: 0 }
+  .curio-row, .curio-rules { justify-content: space-between; gap: 0 }
   .curio-row:not(:has(> :nth-child(3))) { justify-content: center; gap: 8cqi }
   .goods-row { gap: calc(var(--price-room) + 0.35rem) 1.1rem }
   .goods-shelf { gap: 2.6cqi }
