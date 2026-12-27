@@ -13,6 +13,7 @@ import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { GlideRow } from './DialogParts';
 import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
+import { Settle } from './Settle';
 import { Satchel } from './Satchel';
 import { CurioShelf, type RelicFlare } from './CurioShelf';
 import { RichEffectText } from './RichEffectText';
@@ -313,6 +314,7 @@ export function PokerTable({
   }, [rehearsing]);
   // Keep last hand name during fade-out so text never blinks blank before fading
   const lastHandNameRef = useRef<string>('');
+  const handSection = useRef<HTMLDivElement>(null);
   if (preview && !casting) {
     lastHandNameRef.current = preview.patternName;
   }
@@ -565,7 +567,8 @@ export function PokerTable({
       </div>
 
       {/* Bottom Unified Hand + Bookend Scoring Stage + Centered Action Dock */}
-      <div className="hand-section">
+      <div ref={handSection} className="hand-section">
+        <Settle host={handSection} active={!casting} things=".satchel, .whisper-name, .whisper-start, .whisper-note, .fan-stage, .dock-buttons" />
         {isDesktop && !casting && satchelView}
         {!isDesktop && casting && casting.held.length > 0 && (
           <div className={`held-cards phase-${casting.phase}`}>
@@ -594,7 +597,9 @@ export function PokerTable({
                 </>
               ) : preview && !casting ? (
                 <>
-                  {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
+                  <span key={showInspectedWhisper && inspected ? inspected.id : preview.patternName} className="whisper-name">
+                    {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
+                  </span>
                   {!(showInspectedWhisper && inspected) && preview.patternLevel > 1 && <span className="eq-level">Level {preview.patternLevel}</span>}
                   {/* Where the hand starts. What the cards and Curios add is for the player to judge. */}
                   <span className="whisper-start">

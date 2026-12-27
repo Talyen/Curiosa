@@ -7,6 +7,7 @@ import { copyText } from '../clipboard';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import type { AnimSpeed, Preferences } from '../preferences';
 import { DialogHeader, DialogTabs, GlideRow } from './DialogParts';
+import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 
 type OptionsTab = 'gameplay' | 'audio' | 'controls' | 'data';
@@ -210,12 +211,13 @@ export function OptionsDialog({
       aria-labelledby="options-dialog-title"
       {...dialogProps}
     >
+      <Settle host={dialogRef} grow things=".guide-body, .option-row, .option-about-copy, .option-backup-box, .option-backup-msg, .option-danger-zone, .confirm-end-box, .danger-outline-btn" />
       <div className="guide-dialog-inner">
         <DialogHeader id="options-dialog-title" closeLabel="Close options">Options</DialogHeader>
 
         <DialogTabs prefix="opt" label="Options sections" tabs={tabs} active={activeTab} onSelect={setTab} />
 
-        <div className="guide-body options-tab-body" role="tabpanel" aria-labelledby={`opt-tab-${activeTab}`}>
+        <div key={activeTab} className="guide-body options-tab-body" role="tabpanel" aria-labelledby={`opt-tab-${activeTab}`}>
           {activeTab === 'gameplay' && (
             <>
               <div className="option-row">

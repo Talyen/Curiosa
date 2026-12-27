@@ -10,6 +10,7 @@ import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
+import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 
 type DeckCard = CardSpec & { id?: string };
@@ -86,6 +87,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
 
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
+      <Settle host={dialogRef} grow things=".deck-row, .deck-row-seat" />
       <div className="guide-dialog-inner">
         <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
           Deck

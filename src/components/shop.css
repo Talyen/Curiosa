@@ -220,8 +220,8 @@
 }
 
 /* Role: text */
-.shop-note { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--text-light); text-wrap: balance }
-.shop-new-shelf { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out) }
+.shop-note { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--text-light); text-wrap: balance; transition: opacity var(--tint), visibility 280ms }
+.shop-new-shelf { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), visibility 320ms }
 .shop-new-shelf:not(.is-told) { opacity: 0; transform: translateY(6px) }
 
 .shop-carried { grid-area: carried; position: relative; display: flex; align-items: start; gap: 1.1rem; min-height: var(--touch-target) }
@@ -238,8 +238,9 @@
   font-weight: var(--weight-medium);
   white-space: nowrap;
   pointer-events: none;
+  animation: detailRise var(--arrive);
 }
-.shop-felt:has(.shop-refusal) .shop-note { visibility: hidden }
+.shop-felt:has(.shop-refusal) .shop-note { visibility: hidden; opacity: 0 }
 
 /* What is carried hangs its own price under it, as the goods do, and a press on that sells it. */
 .carried-spot { flex: 0 1 auto; min-width: 0; display: grid; justify-items: center; align-content: start }
@@ -254,12 +255,13 @@
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
+  transition: scale var(--spring), opacity var(--tint), visibility 280ms, color var(--tint);
 }
-.sell-word { font-family: var(--font-body); font-weight: var(--weight-medium); color: var(--text-light) }
+.sell-word { transition: color var(--tint); font-family: var(--font-body); font-weight: var(--weight-medium); color: var(--text-light) }
 .sell-tag.is-bound { font: italic var(--weight-medium) var(--text-xs)/1.4 var(--font-display); color: var(--text-muted) }
 @media (hover: hover) { button.sell-tag:hover, button.sell-tag:hover .sell-word { color: var(--ivory) } }
-button.sell-tag:active { scale: 0.94 }
-.carried-spot:has(.is-dragging) .sell-tag { visibility: hidden }
+button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
+.carried-spot:has(.is-dragging) .sell-tag { visibility: hidden; opacity: 0 }
 /* Where there is no room beneath, only what it brings lies along the foot of the picture, clear of its middle. */
 @media (max-width: 650px), (max-height: 820px) {
   .carried-spot > * { grid-area: 1 / 1 }

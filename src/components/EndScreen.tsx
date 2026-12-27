@@ -20,6 +20,7 @@ import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { elementVars } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
+import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
@@ -131,6 +132,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   ];
   const firstAt = won ? UNLOCKS_AT.won : UNLOCKS_AT.lost;
   // Each thing is heard as it lands. The sound follows the element's own animation, so a slow first frame can't part them.
+  const screen = useRef<HTMLElement>(null);
   const heard = useRef(new Set<EventTarget>());
   const cardsDown = useRef(0);
   const rowsDown = useRef(0);
@@ -183,7 +185,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   };
 
   return (
-    <section className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title" onAnimationStart={hearLanding}>
+    <section ref={screen} className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title" onAnimationStart={hearLanding}>
+      <Settle host={screen} things=".end-main, .end-unlocks, .end-unlocks-label, .end-unlock-row, .end-unlocks > .text-link, .end-actions, .end-links" />
       <img className="end-art" src={won ? victoryArt : defeatArt} alt="" decoding="sync" draggable={false} />
       <div className="end-main">
         {trophy && (

@@ -12,7 +12,8 @@ const between = (from: DOMRect, to: DOMRect) =>
 /** A copy of something, laid exactly over the place it had. It can't be pressed, read out or found by its name. */
 export function copyOf(source: Element, from: DOMRect, host: Element) {
   const ghost = source.cloneNode(true) as HTMLElement;
-  for (const node of [ghost, ...ghost.querySelectorAll('[id], [data-curio], [data-keep], [data-linger]')]) {
+  // What a drawing takes its colors from is found by id, so those stay.
+  for (const node of [ghost, ...ghost.querySelectorAll('[id]:not(defs *), [data-curio], [data-keep], [data-linger]')]) {
     for (const name of ['id', 'data-curio', 'data-keep', 'data-linger']) node.removeAttribute(name);
   }
   ghost.classList.add('is-ghost');
@@ -20,7 +21,7 @@ export function copyOf(source: Element, from: DOMRect, host: Element) {
   ghost.inert = true;
   Object.assign(ghost.style, {
     position: 'fixed', inset: 'auto', left: `${from.left}px`, top: `${from.top}px`,
-    width: `${from.width}px`, height: `${from.height}px`, maxWidth: 'none', margin: '0', zIndex: '60', pointerEvents: 'none',
+    width: `${from.width}px`, height: `${from.height}px`, minWidth: '0', maxWidth: 'none', margin: '0', zIndex: '60', pointerEvents: 'none',
     transform: 'none', translate: 'none', rotate: 'none',
   });
   host.append(ghost);

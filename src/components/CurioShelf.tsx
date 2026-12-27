@@ -82,10 +82,14 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
       now.forEach((to, id) => {
         const from = before.current.get(id);
         if (!from || drag.current?.id === id || (from.left === to.left && from.top === to.top)) return;
-        seats.current.get(id)!.animate(
-          [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
-          { duration: 280, easing: GLIDE }
-        );
+        const seat = seats.current.get(id)!;
+        // Its sale goes with it.
+        for (const el of [seat, seat.parentElement!.querySelector('.sell-tag')]) {
+          el?.animate(
+            [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
+            { duration: 280, easing: GLIDE }
+          );
+        }
       });
     }
     before.current = now;

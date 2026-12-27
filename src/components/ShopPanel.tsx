@@ -18,6 +18,7 @@ import { cardChanges } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
+import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
 import { OpponentChoice } from './OpponentChoice';
@@ -395,7 +396,10 @@ export function ShopPanel({
     // The cards go back to the deck they were laid out from.
     const pile = document.querySelector('[data-deck-pile] .deck-pile-stack');
     shop.current?.querySelectorAll<HTMLElement>('.shop-sample-btn').forEach((card) => {
-      if (uids.includes(card.dataset.uid!)) sendTo(card, pile, speedScale);
+      if (!uids.includes(card.dataset.uid!)) return;
+      sendTo(card, pile, speedScale);
+      // It has left the sheet, which fades without it.
+      card.style.visibility = 'hidden';
     });
     later(() => swell(pile));
     onUseReagent(open, uids, using.effect);
@@ -531,6 +535,7 @@ export function ShopPanel({
         event.preventDefault();
         putDown();
       }}>
+      <Settle host={shop} things=".goods-group, .satchel, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .rivals, .rival, .rival-rules > div, .rival-skip, .shop-boss, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">{crateOpen ? 'Take one' : 'Curio Shop'}</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}

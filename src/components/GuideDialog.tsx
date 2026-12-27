@@ -7,6 +7,7 @@ import { DialogHeader, DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
 import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
 import { RichEffectText } from './RichEffectText';
+import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 
 export type GuideTab = 'rules' | 'hands' | 'table';
@@ -70,12 +71,13 @@ export function GuideDialog({
       aria-labelledby="guide-dialog-title"
       {...dialogProps}
     >
+      <Settle host={dialogRef} grow things=".guide-body" />
       <div className="guide-dialog-inner">
         <DialogHeader id="guide-dialog-title" closeLabel="Close guide">How to Play</DialogHeader>
 
         <DialogTabs prefix="guide" label="Reference sections" tabs={GUIDE_TABS} active={tab} onSelect={setTab} />
 
-        <div className="guide-body" role="tabpanel" aria-labelledby={`guide-tab-${tab}`}>
+        <div key={tab} className="guide-body" role="tabpanel" aria-labelledby={`guide-tab-${tab}`}>
           {tab === 'hands' ? (
             <>
               <div>

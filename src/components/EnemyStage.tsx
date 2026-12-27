@@ -9,6 +9,7 @@ import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { RollingNumber } from './RollingNumber';
+import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
@@ -353,6 +354,7 @@ export function EnemyStage({
             </span>
           )}
 
+          <Settle host={stageRef} things=".monster-threat" />
           {(casting ? threat && impactTag === 'Broken' : threat || braced) && (
             <span key={threat ?? 'braced'} className="monster-threat" data-stopped={casting || undefined} aria-hidden="true">
               {threat && (

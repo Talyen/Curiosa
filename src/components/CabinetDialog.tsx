@@ -29,6 +29,7 @@ import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
+import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 import './menu.css';
 
@@ -224,6 +225,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
     >
       <div className="cabinet" data-picked={picked !== null || undefined} data-shelf={tab}>
         <div className="felt-layer" aria-hidden="true" />
+        <Settle host={dialogRef} things=".cabinet-body, .cabinet-held, .cabinet-held-piece" />
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
         <DialogTabs

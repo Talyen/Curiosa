@@ -9,6 +9,7 @@ import { CardFace } from './CardFace';
 import { EventArt } from './EventArt';
 import { cardName, elementVars } from './PlayingCard';
 import { RichEffectText } from './RichEffectText';
+import { Settle } from './Settle';
 import './event.css';
 
 /** Someone met on the way to the shop: who they are, what they ask, and then what came of it. */
@@ -26,17 +27,21 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
   const learned = id === 'library' && outcome !== null;
   const tailored = id === 'aether-vellum' && outcome !== null;
   const purse = <span className="shop-gold">${run.gold}</span>;
+  const felt = useRef<HTMLElement>(null);
   const leave = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (outcome !== null && document.documentElement.dataset.keyboard) leave.current?.focus();
   }, [outcome]);
   return (
-    <section className="event-felt" aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
+    <section ref={felt} className="event-felt" aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
+      <Settle host={felt} things=".event-portrait, .event-words, .event-said, .event-notes, .event-pockets, .event-cards, .event-choices, .event-choice, .event-leave" />
       {purseSeat ? createPortal(purse, purseSeat) : purse}
       <div className="event-portrait" aria-hidden="true"><EventArt id={id} /></div>
       <div className="event-words">
         <h1 className="event-name" id="event-name">{event.name}</h1>
-        <p className="event-scene" role="status">{outcome ?? event.scene}</p>
+        <p className="event-scene" role="status">
+          <span key={outcome === null ? 'asked' : 'answered'} className="event-said">{outcome ?? event.scene}</span>
+        </p>
         {learned && (
           <div className="event-notes" aria-hidden="true">
             <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>
@@ -52,9 +57,13 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
           <div className="event-cards" role="group" aria-label="The cards laid out">
             {(before.shopSample ?? []).slice(0, 5).map((card, i) => {
               const now = run.template.find((c) => c.uid === card.uid);
+              const changed = now && (now.rank !== card.rank || now.element !== card.element);
               return (
-                <span key={card.uid} className={`event-card ${now ? '' : 'is-gone'}`} style={{ '--i': i } as CSSProperties}
+                <span key={card.uid} className={`event-card ${!now ? 'is-gone' : changed ? 'is-changed' : ''}`} style={{ '--i': i } as CSSProperties}
                   role="img" aria-label={now ? cardName(now) : `${cardName(card)}, burned`}>
+                  {changed && (
+                    <span className="p-card event-face is-before" style={elementVars(card)} aria-hidden="true"><CardFace card={card} preview /></span>
+                  )}
                   <span key={now ? `${now.rank}${now.element}` : 'gone'} className="p-card event-face" style={elementVars(now ?? card)} aria-hidden="true">
                     <CardFace card={now ?? card} preview />
                   </span>

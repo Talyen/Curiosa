@@ -14,6 +14,7 @@ import { RichEffectText } from './RichEffectText';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
+import { Settle } from './Settle';
 import { hasChallenges, openChallenges, type Profile, type Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import type { ChallengeId, DeckId } from '../game/types';
@@ -78,6 +79,7 @@ export function RunSetup({
   // What was picked from the rack grows out of its place there, as the last one is put away.
   const challenges = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
+  const setup = useRef<HTMLElement>(null);
   const picked = useRef<{ from: DOMRect; sweep: () => void } | null>(null);
   const pickUp = (choice: HTMLElement) => {
     if (choice.getAttribute('aria-pressed') === 'true' || !stack.current) return;
@@ -136,7 +138,8 @@ export function RunSetup({
     : bestOmen > 0 ? `Won with Omen ${ROMAN[bestOmen]}` : 'Not yet won';
 
   return (
-    <section className="setup-felt screen-stage" aria-labelledby="setup-title">
+    <section ref={setup} className="setup-felt screen-stage" aria-labelledby="setup-title">
+      <Settle host={setup} things=".setup-detail, .omen-picker, .omen-rule, .omen-note, .omen-none, .setup-seed-toggle, .setup-seed-bar" />
       <header className="setup-header">
         <h1 className="setup-title" id="setup-title">New Run</h1>
         <div className="setup-seed">
