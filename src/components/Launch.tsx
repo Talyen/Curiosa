@@ -9,21 +9,46 @@ export function Launch({ children }: { children: ReactNode }) {
   const finish = useCallback(() => { setIdle(false); void markRehearsed(); }, []);
   useEffect(() => {
     const inputs = new AbortController();
-    const timer = window.setTimeout(async () => {
-      if (!await rehearsedBefore() && !inputs.signal.aborted && !document.hidden) setIdle(true);
-    }, 2200);
-    const stop = () => {
+    let timer: number;
+    let started = false;
+    let frame: number;
+    const begin = async () => {
+      started = true;
+      if (await rehearsedBefore() || inputs.signal.aborted || document.hidden) return;
+      // A timer can expire while the driver is still drawing the title. Wait
+      // for a short stretch of steady frames before adding any more work.
+      let last = 0;
+      let calm = 0;
+      const check = (now: number) => {
+        calm = now - last > 60 ? 0 : calm + now - last;
+        last = now;
+        if (calm >= 120) setIdle(true);
+        else frame = requestAnimationFrame(check);
+      };
+      frame = requestAnimationFrame(check);
+    };
+    const cancel = () => {
       inputs.abort();
+      cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+    };
+    const stop = () => {
+      cancel();
       setIdle(false);
     };
+    // Give the title time to paint. Moving toward a button is already intent:
+    // a press cannot recall graphics work that has reached the driver.
+    const schedule = () => {
+      if (started) return stop();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(begin, 2200);
+    };
+    schedule();
+    window.addEventListener('pointermove', schedule, { capture: true, signal: inputs.signal });
     for (const type of ['pointerdown', 'keydown', 'click', 'gamepadconnected', 'visibilitychange']) {
       window.addEventListener(type, stop, { capture: true, signal: inputs.signal });
     }
-    return () => {
-      inputs.abort();
-      window.clearTimeout(timer);
-    };
+    return cancel;
   }, []);
   return <>
     {children}

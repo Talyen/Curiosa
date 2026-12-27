@@ -10,6 +10,7 @@
 //   npm run perf -- --uncapped           as fast as it can go, past the screen's refresh rate
 //   npm run perf -- --dist=../old/dist   another build, to compare
 //   npm run perf -- --cold               as the game's first launch on this Mac
+//   npm run perf -- --cold --only=idle --settle=0 --verbose   interrupt the idle graphics rehearsal
 //   npm run perf -- --home=/tmp/player   keep the caches there, so the next run is a return visit
 //   npm run perf -- --settle=0           press the first button the moment there is one
 //   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, after play began
@@ -71,7 +72,16 @@ function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'] } = {}) {
 
 /* ---- What each scene does. Every one starts from the title screen. ---- */
 
+// Opt in separately so a rehearsal cannot warm the cold gameplay measurements.
 const SCENES = {
+  async idle({ idle, key, rehearsal, painted }) {
+    await rehearsal();
+    await idle(600);
+    const start = Date.now();
+    await key('Shift');
+    if (await painted()) throw new Error('Rehearsal did not yield to input.');
+    console.log(`  interrupted rehearsal and drew again in ${Date.now() - start}ms`);
+  },
   async menus({ press, idle }) {
     await idle(600);
     for (const name of ['Cabinet', 'How to Play', 'Options']) {
@@ -144,7 +154,7 @@ const SCENES = {
   },
 };
 const SAVES = { boss: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 } };
-const names = args.only ? args.only.split(',') : Object.keys(SCENES);
+const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle');
 
 /* ---- The browser ---- */
 
@@ -279,6 +289,9 @@ try {
       const at = await run(`(() => {
         const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => !el.disabled && el.textContent.includes(${JSON.stringify(text)}));
         if (!el) return null;
+        // A cold GPU can hold the guide midway through its entrance beyond
+        // the menu delay. Its close button would move out from under the mouse.
+        if (el.closest('dialog')?.getAnimations().some(a => a.playState === 'running')) return null;
         const r = el.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       })()`);
@@ -300,6 +313,11 @@ try {
   };
   const hands = {
     idle: wait,
+    rehearsal: () => find('.rehearsal'),
+    // A timer can fire while the compositor is still blocked. Record the gap
+    // through the next paint before stopping the frame recorder.
+    painted: () => run(`new Promise(resolve => requestAnimationFrame(() =>
+      requestAnimationFrame(() => resolve(Boolean(document.querySelector('.rehearsal'))))))`),
     laid: () => find('.card-fan .p-card'),
     /** Until the hand just played has been counted and the table has settled. */
     scored: async () => {

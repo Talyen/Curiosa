@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { swatchArt } from '../preload';
 
 /**
@@ -154,15 +154,17 @@ function moving(art: string): ReactNode[] {
 const PATCHES = 5;
 const PATCH_FRAMES = 3;
 const TURNS = [undefined, 'is-scaled', 'is-turned'];
-/** The first page at each setting has the most to build, so it comes in parts and the loading line keeps moving. */
-const PAGES = [false, true].flatMap((shared) => TURNS.flatMap((turn, i) => {
-  const parts = i ? 1 : shared ? 2 : 6;
-  return Array.from({ length: parts }, (_, part) => ({ shared, turn, part, parts }));
+// Group related shapes together. Scattering every filter, clip and shadow
+// across the first frame makes the GPU compile almost all of them at once.
+// Later passes can reuse those programs. Keep the large layers separate.
+const PAGES = [false, true].flatMap((shared) => TURNS.flatMap((turn, angle) => {
+  const parts = angle ? 6 : shared ? 12 : 96;
+  return Array.from({ length: parts + 1 }, (_, part) => ({ shared, turn, part, parts, angle }));
 }));
 export const SWATCH_PAGES = PAGES.length;
 
 /** Long enough for the patches, which start once a tile has been drawn a few times. */
-export const swatchTime = (page: number) => (PAGES[page].shared ? 300 : 100);
+export const swatchTime = (page: number) => (PAGES[page].shared ? 300 : 65);
 
 /**
  * One page of the sheet: every shape at one angle. On the first pages each is alone in its tile. On the rest they
@@ -170,11 +172,15 @@ export const swatchTime = (page: number) => (PAGES[page].shared ? 300 : 100);
  * never changes, since a tile that changes all over is drawn afresh.
  */
 export function Swatches({ page }: { page: number }) {
-  const { shared, turn, part, parts } = PAGES[page];
+  const { shared, turn, part, parts, angle } = PAGES[page];
   const art = swatchArt(0);
-  const all = shared ? shapes(art, true) : [...shapes(art, false), ...moving(art)];
+  const all = useMemo(() => shared ? shapes(art, true) : [...shapes(art, false), ...moving(art)], [art, shared]);
+  const from = Math.floor(all.length * part / parts);
+  const to = Math.floor(all.length * (part + 1) / parts);
+  const extras = part === parts;
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (!shared && !extras) return;
     // Counted in frames that were drawn, since a sheet that has to wait for its programs would miss timed changes.
     let left = PATCHES * PATCH_FRAMES;
     let next = 0;
@@ -184,23 +190,23 @@ export function Swatches({ page }: { page: number }) {
     };
     next = requestAnimationFrame(touch);
     return () => cancelAnimationFrame(next);
-  }, [shared]);
+  }, [shared, extras, page]);
   return (
-    <div ref={sheet} className={`swatches ${shared ? 'is-shared' : ''}`}>
+    <div key={page} ref={sheet} className={`swatches ${shared ? 'is-shared' : ''}`}>
       {/* Some of these split the drawing of a tile in two. Only what comes after them is drawn in the second part. */}
       {shared && [3, 9, 15, 21, 27, 33, 39].map((i) => <span key={`first-${i}`}><Line /><em>{all[i]}</em><u /></span>)}
-      {all.filter((_, i) => i % parts === part).map((shape, i) => (
+      {all.slice(from, to).map((shape, i) => (
         <span key={i}>{shared && <Line />}<em className={turn}>{shape}</em>{shared && <u />}</span>
       ))}
       {/* Glowing words, large enough for the glow to be drawn small and stretched. */}
-      {!shared && part === 0 && [18, 30, 44, 64].flatMap((fontSize) => ['0 2px 10px black', '0 4px 16px black, 0 0 22px red'].map((textShadow) => (
+      {!shared && extras && [18, 30, 44, 64].flatMap((fontSize) => ['0 2px 10px black', '0 4px 16px black, 0 0 22px red'].map((textShadow) => (
         <span key={fontSize + textShadow} className="is-wide"><em className={turn} style={{ fontSize, textShadow }}>Flush {fontSize}</em></span>
       )))}
-      {(shared || part === 0) && <div className="swatch-strips">
+      {extras && <div className="swatch-strips">
         {strips(art).map((strip, i) => <span key={i}>{shared && <Line />}<em className={turn}>{strip}</em>{shared && <u />}</span>)}
       </div>}
       {/* A picture first drawn large is prepared again when it is drawn small. */}
-      {!shared && <img className="swatch-shrinking" src={swatchArt(page + 1)} alt="" />}
+      {!shared && extras && <img className="swatch-shrinking" src={swatchArt(angle + 1)} alt="" />}
     </div>
   );
 }

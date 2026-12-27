@@ -167,9 +167,16 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
     burstDamage: hit || scene === 'element' ? score.finalDamage : null,
   };
 
+  // A sample page must be the only new work in its frame. Drawing the fight
+  // beneath it used to queue seconds of GPU work before a press could cancel it.
+  if (scene === 'swatches') return (
+    <div className="game-viewport rehearsal" aria-hidden="true" inert>
+      <Swatches page={scoring} />
+    </div>
+  );
+
   return (
     <div ref={root} className="game-viewport rehearsal" style={{ '--game-speed': SPEED } as React.CSSProperties} aria-hidden="true" inert>
-      {scene === 'swatches' && <Swatches key={scoring} page={scoring} />}
       <main className={`felt-table is-proportional ${scene === 'close' ? 'is-leaving' : ''}`}>
         <div className="felt-cloth">
           <div className="felt-fold"><div className="felt-layer" /></div>
