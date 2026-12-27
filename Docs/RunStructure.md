@@ -20,7 +20,9 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
   Health is multiplied by 1, 3 and 7 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and the elite and normal of a traitless first run adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. Winning a fight also pays **$1 interest per $5 held** (up to $4). A run starts with $4, except on the Reliquary Deck.
 - **Stages.** Elite and boss health falls in stages, marked by notches on the bar. A hand can’t carry past the end of a stage, so no single play wins these fights. Breaking a stage changes what the enemy resists and calls off whatever it was about to do. Elites have two stages from act II, and bosses two in act I and three after. In a first run, only bosses have them, and only two. Armored enemies have none, since their trait already caps a hit. A fight always leaves at least one play for its last stage.
 - **Threats.** An opponent says what it will do after the next play: take a marked card, steal $2, take a discard, or brace so the hand after deals a quarter less. Bosses can also heal 10% or silence the first Curio for a hand. The player can break the stage to stop it, play the marked card, or accept it. It never threatens before the last play. Elites wait until traits are unlocked. So do normals, which threaten from act II, once, before the first play: a fight that ends in one hand never pays for it. `threats.ts` holds the rules, and threats are drawn from the seed apart from the deals.
-- **Bosses of acts 1 and 2 pay out** like other fights, and their shop opens a trophy cache (3 reagents in the Apothecary and a guaranteed Specimen).
+- **Bosses of acts 1 and 2 pay out** like other fights. Their shop has 3 reagents in the Apothecary and a sealed crate, free to open.
+- **An elite leaves a trophy.** Once the Apothecary has opened, beating an elite offers three changes to the deck, free, before the shop. Each is a reagent working on more cards than it does from a jar, and the player makes one of them to up to seven cards laid out from the deck. It isn’t a reagent used, so it earns nothing that counts those. Nobody else is met on the way to that shop.
+- **The Stone Titan has a move of its own.** It marks a card and turns it to Fossil for the rest of the run if it is still held after the next play. It opens with this and returns to it every other turn. The other six bosses share the common threats until players describe this one by what it did. A new move is one entry in `threats.ts` with the boss’s ID in `by`, and its effect in `carryOut`.
 - **People to meet.** After those bosses, and after two in five of the other fights once the Apothecary has opened, someone offers a bargain on the way to the shop. Each asks for something real in return and any can be passed by. What a choice does is stated in full, except where chance is the point. Bosses bring the bargains that bend the whole run (the Salt Merchant, the Pale Tailor, the Furnace and the Alchemist). No one is met twice while there are others. They live in `events.ts` and use their own portraits in `src/assets/events/`.
 - **The third boss wins the run**, which can then continue into [Endless](#endless-seeds-and-the-daily-deal).
 - **Boss forecast.** The shop shows the current act’s boss with portrait, affinities and traits. Before opponent choice opens, normals and elites stay hidden. With a choice, keep the selected opponent available while comparing goods and name the fight on the commit button.
@@ -28,7 +30,8 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
 - **Missing a fight.** The pair before a normal fight can also be passed by, and the shop after it with them, for a stated reward: two levels in the hand played most, a finish on one of the player’s Curios, a full satchel or a free crate. The goods on the shelf stay, and the elite comes next. The bot wins less by always doing it, so it suits a run that already has what it needs.
 - **Secret hands.** A Full House or Five of a Kind in one element is a Flush House or Flush Five. Each uses the ordinary hand’s level, so nothing studied is wasted and the rarer hand is never the worse one. They have no Tomes of their own, and are named only once played.
 - **Finishes.** About one Curio in twelve on the shelf has a finish: Lustrous (+20 Power on every play), Radiant (+4 Mult on every play) or, rarest, Weightless, which takes no slot. It adds $2 or $3 to the price.
-- **Sealed crates.** Once Charters are for sale, every shop sells a crate for $6. It holds three Curios, leaning to what is rarer and more often finished, and the player takes one. It is the second chance at a build’s missing piece in each of the run’s eight shops.
+- **Sealed crates.** Once Charters are for sale, a boss leaves a crate in its shop, and missing a fight can bring one. It holds three Curios, reagents or Tomes, and the player takes one. Its Curios lean to what is rarer and more often finished. Crates aren’t sold.
+- **What an ordinary shop holds.** Three Curios, two reagents, two Tomes and the act’s Charter: eight goods. Once the player owns a Curio that belongs to a build, the shelf always has at least one that goes with it. `BUILDS` in `data.ts` lists them.
 - **Act Charters.** Once the Apothecary or Tomes are open, each act offers one permanent Charter in the shop (such as +1 hand size, +1 satchel slot, +1 Curio offer, higher interest cap, or a free first reroll) that persists across rerolls until bought or the next act begins. Curio offers are weighted by rarity and shift slightly toward uncommon and rare Curios in later acts.
 - **Curator Challenges.** After a first win, or on reaching act III, New Run offers five curated challenge runs (Glass Menagerie, Gilded Cage, Shifting Table, Minimalist and All In) with distinct starting rules and clears tracked in the profile. Five more (Alchemist’s Gambit, Steady Hand, Royal Court, Hall of Mirrors and High Roller) join them once Omens are open.
 
@@ -105,36 +108,25 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 10 of the 59 current Curios in shops. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 24 of the 59 current Curios in shops: enough to start five of the seven builds. Cinder Urn and Velvet Cord, which start the other two, arrive with the Apothecary, since those builds need treated cards to grow. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
   | --- | --- |
   | Lone Wolf | Finish a fight with a single card. |
   | Hourglass | Finish a fight on your final play. |
-  | Lightened Pack | Win a fight after spending every discard. |
   | Prismatic Lens | Score a hand with all four elements. |
-  | Wayfarer Compass | Play 3 Straights in one run. |
-  | Gilded Purse | Hold $20 at once. |
-  | Ward Breaker | Finish a fight with a hand of cards it resists. |
-  | Hunter’s Ledger | Defeat 3 elites in one run. |
-  | Winnowing Fan | Discard 5 cards at once. |
-  | Dawn Dial | Finish a fight on your first play. |
-  | Mimic’s Tooth | Play the same hand twice in a row. |
-  | Collector’s Loupe | Own 4 Curios at once. |
+  | Mimic’s Tooth | Play a hand with three cards of one rank. |
   | Curator’s Seal | Have 6 treated or pinned cards in your deck. |
   | Pincushion | Have 3 pinned cards in your deck. |
   | Assayer’s Scale | Score 2 Gilded cards in one hand. |
   | Glazier’s Kiln | Shatter a Crystal card. |
   | Amber Matrix | Score a Fossil card. |
   | Chimera Crest | Score a Chimera card. |
-  | Velvet Cord | Trigger a Talisman held in hand. |
-  | Harlequin Mask | Play 3 different hands in one fight. |
-  | Gambler’s Sleeve | Finish a fight with 2 Aces still in your hand. |
+  | Velvet Cord | Defeat an elite. |
   | Lingering Censer | Discard 4 cards of one element at once. |
   | Scholar’s Quill | Study 3 Tomes in one run. |
-  | Cinder Urn | Burn or shatter 2 cards in one run. |
-  | Unbroken Seal | Play 5 hands in a row without a resisted card. |
+  | Cinder Urn | Defeat an elite. |
   | Mirror Frame | Trigger 4 Curios in a single play. |
   | Four-Pointed Star | Play both a Flush and a Straight in one run. |
   | Gilded Tray | Play 5 cards that make only a Pair. |
@@ -150,15 +142,12 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Resonant Fork | Strike an enemy weakness with 4 cards in one play. |
   | Null Prism | Win a fight against an enemy with the Warded trait. |
   | Brass Vane | Win a fight against an enemy with the Shifting trait. |
-  | Carving Knife | Sharpen a card with a Whetstone. |
   | Wax Seal | Split a card with Quicksilver. |
   | Field Press | Fill every slot in your satchel. |
   | Siphon Vial | Score 3 treated cards in a single hand. |
   | Clockwork Key | Defeat a boss without discarding. |
   | Lead Plummet | Win a fight against an enemy with the Crowding trait. |
-  | Tally Stick | Play 12 hands in one run. |
   | Beggar’s Bowl | Win a fight with $4 or less. |
-  | Mourning Locket | Play a hand with 3 Face cards still in your hand. |
 
 - **Rare reagents work the same way**, once the Apothecary is open. The other eleven are sold from the start.
 
@@ -235,6 +224,12 @@ Later on December 25, elites and bosses gained stages and threats, large poker h
 Later still, every shop gained a crate, normals from act II a single threat, and Raised Stakes moved into the choice of opponent. The Vellum Deck didn’t move beyond noise with no Omen (`--ordered`, 300 runs: 41% before, 38% after; careful, 60 runs: 87% before, 83% after). At its old pay of $5 and $7, always fighting the raised opponent won 50%, so it was no choice. At $3 and $4 it wins 38–41% against 39–46% for never doing it (500 runs each). Pass `--raise` to have the bot always take it. The Nacre Deck matches the Vellum at 39% and 38% (440 runs each); the others win 28–39% and every deck 7–17% at Omen V (150 runs each). The Reliquary Deck trails at 28% and is the next to look at.
 
 On December 26, 2026 secret hands began to share their ordinary hand’s level. Win rates didn’t move beyond noise: the careful bot won 87%, 85% and 84% with the Vellum, Lodestone and Nacre Decks before and 86%, 90% and 85% after (130 runs each). The bot makes a secret hand in well under 1% of plays and never builds toward one, so watch people who do.
+
+On December 27, 2026 seven builds got a full path, elites began to leave trophies, specimens and crates became rewards, and the starting pool grew to 24 Curios. These replace the rates above. On fixed seeds with no Omen the Vellum Deck wins 79% with the careful bot (150 runs) and 41% with the plain one (300 runs, `--ordered`), against 90% and 46% before. Of the other decks, Lodestone wins 47%, Nacre 42%, Marginalia 36%, Porcelain 34%, Reliquary 31% and Iron 29%. Vellum wins 16% at Omen V, and a new profile’s first run wins 58%. What this did to the builds is in [the competitive plan](CompetitivePlan.md#what-happened).
+
+A fourth act was tried again with these rules, at 1, 3, 8 and 20 times health. The careful bot fell to 55% and the plain one to 17%, and builds changed the cards played no more than in three acts. The run stays at nine fights.
+
+`--commit` is the careful bot leaning toward Curios that go with the ones it has. `--decisions` replays each hand without the build and says how often the same cards would have been played.
 
 Reports from before `run.ts` can’t be compared with these. The old bot kept its own copy of the rules, which had drifted: rerolls could offer the Curios just shown, and first runs never got Tomes.
 

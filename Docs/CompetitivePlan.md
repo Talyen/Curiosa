@@ -177,3 +177,35 @@ A longer run gives a build room, and the careful bot still wins. It also adds ab
 1. **Change of priority.** The current priority is polish over balance. This plan puts the Curio rules first, because they limit how good the polish can make the game.
 2. **Rewriting familiar Curios.** Some favorites will change. Wins already recorded with them would stay.
 3. **Five players.** Only the owner can find them.
+
+## What happened
+
+On December 27, 2026 the owner approved the plan, and Steps 0 to 5 were worked through in one go. No one but the bots has played the result, so every gate that asks people is still open.
+
+**The bot gates for Step 1 are not met.** These are paired runs on the Vellum Deck with no Omen. The first column replaces the "Now" figures above, whose sample of careful runs was too small: it gave 80% wins where larger ones give 90%.
+
+| Measure | Before | After | Target |
+| --- | ---: | ---: | ---: |
+| Same cards as with no build, act III, careful | 49% | 48% | 40% or less |
+| The same, plain | 54% | 53% | 40% or less |
+| High Card, Pair and Two Pair, careful | 74% | 68% | 50% or less |
+| Most common Curio in careful wins | 42% | 37% | 30% or less |
+| Normals ended in one hit, act III, careful | 53% | 50% | 40% or less |
+| Changed cards at the last boss, careful | 5.5 | 10.6 | 10 or more |
+| Careful bot wins | 90% | 79% | |
+| Plain bot wins | 46% | 41% | |
+
+- **Finished builds do disagree.** Given the same 400 hands, a complete Straight, Kindred, Held or element build scores the cards another build would only 15 to 48% of the time. Lone Card agrees with nothing. Court is the closest to playing with no build, at 73%.
+- **Runs rarely finish one.** The bot buys whatever helps its next hands, so it carries parts of several builds. A bot told to stick to a build changed its cards more, to 45%, and won less, 73%.
+- **A weak hand is often enough.** The bot plays the best-scoring cards it holds, so a Pair that wins is a Pair played. Making large hands reachable matters more here than making small ones worse.
+
+| Step | State |
+| --- | --- |
+| 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the sixth question is in the playtest. The five sessions haven’t happened. |
+| 1. Builds | Seven builds have a common, an engine and a rare. Bot gates missed, as above. |
+| 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
+| 3. Bosses | The Stone Titan only, on purpose. The rest wait until players name it by what it did. |
+| 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
+| 5. First run and pitch | 24 starting Curios, an opponent on the title screen and growth shown on the Curio. The music is the owner’s. |
+
+**Next:** run the [playtest](Playtest.md) before tuning any more. If people can name their build, the bot’s numbers matter less. If they can’t, start with how a run finds its second and third matching Curio.
