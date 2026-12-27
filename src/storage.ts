@@ -1,19 +1,19 @@
-import { RELIC_POOL } from './game/data';
-import { DECK_BY_ID } from './game/decks';
-import { enemyArt } from './game/enemies';
-import { completeProfile, parseProfile, Profile } from './game/progress';
-import { EVENTS } from './game/events';
-import { FINISHES } from './game/finishes';
-import { levelHand, sharedLevels } from './game/pokerEngine';
-import { REAGENTS } from './game/reagents';
-import type { RunState } from './game/run';
-import type { Enemy, EventId, FinishId, Relic } from './game/types';
+import { RELIC_POOL } from './game/data.ts';
+import { DECK_BY_ID } from './game/decks.ts';
+import { enemyArt } from './game/enemies.ts';
+import { completeProfile, parseProfile, type Profile } from './game/progress.ts';
+import { EVENTS } from './game/events.ts';
+import { FINISHES } from './game/finishes.ts';
+import { levelHand, sharedLevels } from './game/pokerEngine.ts';
+import { REAGENTS } from './game/reagents.ts';
+import type { RunState } from './game/run.ts';
+import type { Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
 const runKey = (sandbox: boolean) => sandbox ? 'curiosa.sandbox.run' : 'curiosa.run';
 
 /** In development, `?unlock-all` opens the whole cabinet for this visit without saving it. */
-const unlockAll = import.meta.env.DEV && new URLSearchParams(location.search).has('unlock-all');
+const unlockAll = import.meta.env?.DEV && new URLSearchParams(location.search).has('unlock-all');
 
 export function loadProfile(): Profile {
   if (unlockAll) return completeProfile();

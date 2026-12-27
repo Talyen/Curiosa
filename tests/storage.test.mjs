@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import test, { describe, beforeEach } from 'node:test';
+import { isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from '../src/storage.ts';
+import { newProfile } from '../src/game/progress.ts';
+import { continueEndless, discardCards, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
+import { begin, first, unlocked, win } from './run-fixtures.mjs';
+import { curio } from './fixtures.mjs';
+
+describe('local storage', () => {
+  // Exercise the real JSON boundary without reading or overwriting a developer's saves.
+  beforeEach(t => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const items = new Map();
+    const storage = {
+      getItem: key => items.get(key) ?? null,
+      setItem: (key, value) => items.set(key, String(value)),
+      removeItem: key => items.delete(key),
+    };
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else delete globalThis.localStorage;
+    });
+  });
+
+  test('resuming mid-fight preserves the next deal, Curio effects and shop rolls', () => {
+    const run = begin({ seed: 'RESUME', deck: 'nacre', traits: true });
+    const played = discardCards(run, first(run, 3)).run;
+    const current = { ...played, relics: [{ ...curio('lone-wolf'), finish: 'radiant' }] };
+    saveRun(current, false);
+    const resume = loadRun(false);
+    const finish = state => {
+      const hit = playCards({ ...state, enemyHp: 1 }, first(state));
+      const shop = openShop(hit.run, unlocked).run;
+      return {
+        hand: state.hand, score: scoreCards(state, state.hand.slice(0, 1)),
+        offers: shop.shopRelics.map(r => r.id), tomes: shop.shrineOffers,
+        next: startFight(shop).hand,
+      };
+    };
+    assert.deepEqual(finish(resume), finish(current));
+  });
+
+  test('a shop keeps sold slots, prices, finishes, crate contents and rival art', () => {
+    const shop = openShop(win(begin({ seed: 'SHOP' })).run, unlocked).run;
+    const item = { ...curio('sundial'), cost: 13, finish: 'weightless' };
+    saveRun({ ...shop, shopRelics: [null, item], crate: { cost: 5, items: [item] } }, false);
+    const restored = loadRun(false);
+    assert.equal(restored.phase, 'shop');
+    assert.deepEqual(restored.shopRelics, [null, item]);
+    assert.deepEqual(restored.crate.items, [item]);
+    assert.ok(restored.rival.art);
+    assert.equal(restored.rival.art, shop.rival.art);
+  });
+
+  test('a Sandbox loss clears its slot without overwriting the regular game', () => {
+    const regular = begin({ seed: 'REGULAR' });
+    const sandbox = begin({ seed: 'SANDBOX' });
+    saveRun(regular, false);
+    saveRun(sandbox, true);
+    assert.equal(loadRun(true).seed, sandbox.seed);
+    assert.equal(loadRun(false).seed, regular.seed);
+    const defeat = playCards({ ...sandbox, enemyHp: 9999, turnsLeft: 1 }, first(sandbox)).run;
+    saveRun(defeat, true);
+    assert.equal(loadRun(true), null);
+    assert.deepEqual(loadRun(false).hand, regular.hand);
+  });
+
+  test('victory resumes into Endless, defeat clears only the run', () => {
+    const profile = { ...newProfile(), omen: 1 };
+    saveProfile(profile);
+    const run = begin({ seed: 'FINAL' });
+    saveRun(win({ ...run, encounterIndex: 8 }).run, false);
+    assert.equal(continueEndless(loadRun(false), unlocked).run.encounters.length, 12);
+    const defeat = playCards({ ...run, enemyHp: 9999, turnsLeft: 1 }, first(run)).run;
+    saveRun(defeat, false);
+    assert.equal(loadRun(false), null);
+    assert.deepEqual(loadProfile(), profile);
+  });
+
+  test('old saves merge secret levels, migrate bargains and drop retired inventory', () => {
+    saveRun(begin(), false);
+    const old = JSON.parse(localStorage.getItem('curiosa.run'));
+    Object.assign(old, {
+      phase: 'shop', shopPreparation: 'duelist', pokerLevels: { flush_house: 4, full_house: 2 },
+      shrineOffers: [{ patternKey: 'flush_house', cost: 4 }], satchel: ['missing', 'whetstone'],
+      relics: [{ id: 'missing' }], shopRelics: [{ id: 'missing' }, null],
+    });
+    localStorage.setItem('curiosa.run', JSON.stringify(old));
+    const restored = loadRun(false);
+    assert.equal(restored.event, 'duelist');
+    assert.deepEqual(restored.pokerLevels, { full_house: 4 });
+    assert.equal(restored.shrineOffers[0].patternKey, 'full_house');
+    assert.deepEqual(restored.satchel, ['whetstone']);
+    assert.deepEqual(restored.relics, []);
+    assert.deepEqual(restored.shopRelics, [null, null]);
+  });
+
+  test('unreadable and incompatible saves are ignored without destroying them', () => {
+    saveRun(begin(), false);
+    const valid = JSON.parse(localStorage.getItem('curiosa.run'));
+    for (const change of [{ version: 99 }, { encounters: [{ id: 'retired' }] }, { template: [{}] }, { phase: 'defeat' }]) {
+      const raw = JSON.stringify({ ...valid, ...change });
+      localStorage.setItem('curiosa.run', raw);
+      assert.equal(loadRun(false), null, JSON.stringify(change));
+      assert.equal(localStorage.getItem('curiosa.run'), raw);
+    }
+    localStorage.setItem('curiosa.run', '{');
+    localStorage.setItem('curiosa.profile', '{');
+    assert.equal(loadRun(false), null);
+    assert.deepEqual(loadProfile(), newProfile());
+  });
+
+  test('a failed write marks session-only progress until saving succeeds', () => {
+    const run = begin({ seed: 'RETRY' });
+    const set = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error('quota exceeded'); };
+    saveRun(run, false);
+    assert.equal(isSessionOnly(false), true);
+    assert.equal(isSessionOnly(true), false);
+    localStorage.setItem = set;
+    saveRun(run, false);
+    assert.equal(isSessionOnly(false), false);
+    assert.equal(loadRun(false).seed, run.seed);
+  });
+});
