@@ -43,10 +43,11 @@ export function MainMenu({
   const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
   const tried = dailyOn(profile, today.dateKey);
   const streak = dailyStreak(profile, today.dateKey);
+  const dailySetup = `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`;
   const dailyNote = dailyCleared
     ? streak > 1 ? `Cleared ${streak} days running` : 'Cleared today'
     : tried ? `Your best today, ${actName(tried.act - 1)}`
-    : `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`;
+    : dailySetup;
 
   const resumable =
     activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop' || activeRun.phase === 'victory')
@@ -65,20 +66,23 @@ export function MainMenu({
       <div className="title-hand" aria-hidden="true">
         {TITLE_HAND.map((card, i) => (
           <span key={card.uid} className="title-card-seat" style={{ '--i': i - 2 } as CSSProperties}>
-            <span className="p-card title-card" style={elementVars(card)}><CardFace card={card} /></span>
+            <span className="p-card title-card" style={elementVars(card)}>{i === 0 && resumable ? <span className={`deck-back is-${resumable.deck}`} /> : <CardFace card={i === 4 ? { ...card, pin: 'brass' } : card} />}</span>
           </span>
         ))}
       </div>
 
       <div className="title-column">
-        <h1 className="title-wordmark" id="main-menu-title">Curiosa</h1>
+        <h1 className="title-wordmark" id="main-menu-title">Curi<span className="maker-letter">o<svg viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 0 59 40 95 50 59 60 50 100 41 60 5 50 41 40Z" fill="currentColor" />
+            <path d="M50 10 50 50 57 42M90 50 50 50 58 58M50 90 50 50 43 58M10 50 50 50 42 42" fill="var(--cta-edge)" />
+          </svg></span>sa</h1>
         <nav className="menu-list" aria-label="Main menu">
           {resumable && (
             <MenuItem
               lead
               onSelect={onContinueRun}
               note={resumable.phase === 'victory' ? 'Victory' : `${actName(resumable.encounters[resumable.encounterIndex].act)}, ${
-                resumable.phase === 'shop' ? 'Curio Shop' : `fight ${(resumable.encounterIndex % 3) + 1}`
+                resumable.phase === 'shop' ? 'Curio Shop' : resumable.encounters[resumable.encounterIndex].name
               }`}
             >
               Continue
@@ -106,7 +110,7 @@ export function MainMenu({
           ) : (
             <MenuItem
               onSelect={() => (resumable ? setConfirming('daily') : startDaily())}
-              note={dailyNote}
+              note={dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
             >
               Daily Deal
             </MenuItem>

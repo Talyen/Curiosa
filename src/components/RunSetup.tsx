@@ -8,6 +8,9 @@ import { CHALLENGE_BY_ID } from '../game/challenges';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
+import { challengeCurios } from '../game/run';
+import { curioRule } from '../game/finishes';
+import { RichEffectText } from './RichEffectText';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
@@ -67,11 +70,13 @@ export function RunSetup({
   const attunement = seedAttunement(seed);
   const attuned = ELEMENTS[attunement];
   const chosen = challenge ? CHALLENGE_BY_ID[challenge] : DECK_BY_ID[deck];
+  const kit = challenge ? challengeCurios(challenge) : [];
   const showChallenges = hasChallenges(profile);
   const showOmens = !challenge && profile.mechanics.includes('omens') && profile.omen > 0;
   const unlockedDecks = DECKS.filter((d) => profile.decks.includes(d.id));
 
   // What was picked from the rack grows out of its place there, as the last one is put away.
+  const challenges = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const picked = useRef<{ from: DOMRect; sweep: () => void } | null>(null);
   const pickUp = (choice: HTMLElement) => {
@@ -228,11 +233,22 @@ export function RunSetup({
           <p className="setup-record">{record}</p>
         </div>
 
+        {challenge && (
+          <section key={`kit-${challenge}`} className="omen-picker setup-kit" aria-label="Starting rules">
+            <h3 className="omen-heading">Starting rules</h3>
+            <dl className="omen-rules">
+              <div className="omen-rule"><dt className="omen-name">Deck</dt><dd>{challenge === 'minimalist' || challenge === 'royal-court' ? 'Only the ranks listed above.' : DECK_BY_ID[CHALLENGE_BY_ID[challenge].deck].rule}</dd></div>
+              {challenge === 'royal-court' && <div className="omen-rule"><dt className="omen-name">Iron</dt><dd>{DECK_BY_ID.iron.rule}</dd></div>}
+              {kit.map(r => <div className="omen-rule" key={r.id}><dt className="omen-name">{r.name}</dt><dd><RichEffectText text={curioRule(r)} /></dd></div>)}
+            </dl>
+          </section>
+        )}
         {showOmens && (
           <div className="omen-picker">
             <h3 className="omen-heading">
               {omen > 0 ? `Omen ${ROMAN[omen]}` : 'Omens'}
-              <span className="omen-note">Optional. Each adds to the ones before it.</span>
+              <span className="omen-note">Rules stack.</span>
+              <button type="button" className="text-link omen-none" onClick={() => { sfx.uiClick(); setOmen(0); }} aria-pressed={omen === 0}>None</button>
             </h3>
             <div className="omen-row" role="group" aria-label="Omens">
               {OMENS.filter((o) => o.level <= profile.omen).map((o) => (
@@ -240,11 +256,12 @@ export function RunSetup({
                   key={o.level}
                   type="button"
                   className="omen-choice"
+                  aria-current={o.level === omen ? 'step' : undefined}
                   aria-pressed={o.level <= omen}
                   aria-label={`Omen ${ROMAN[o.level]}, ${o.name}. ${o.rule}`}
                   onClick={() => {
                     sfx.cardSelect(o.level !== omen);
-                    setOmen(o.level === omen ? o.level - 1 : o.level);
+                    setOmen(o.level);
                   }}
                 >
                   <OmenArt omen={o} />
@@ -266,7 +283,16 @@ export function RunSetup({
 
       <div className="setup-rack">
         <div className="setup-shelf" role="group" aria-labelledby="setup-decks">
-          <h2 className="setup-shelf-name" id="setup-decks">Decks</h2>
+          <h2 className="setup-shelf-name">
+            <span id="setup-decks">Decks</span>
+            {showChallenges && (
+              <button type="button" className="text-link jump-rack" onClick={() => {
+                const first = challenges.current?.querySelector('button');
+                first?.focus({ preventScroll: true });
+                first?.scrollIntoView({ block: 'nearest', inline: 'start' });
+              }}>Challenges</button>
+            )}
+          </h2>
           <div className="deck-rack">
             {unlockedDecks.map((d, i) => {
               const best = profile.stats.deckBestOmen?.[d.id];
@@ -309,7 +335,7 @@ export function RunSetup({
         {showChallenges && (
           <div className="setup-shelf" role="group" aria-labelledby="setup-challenges">
             <h2 className="setup-shelf-name" id="setup-challenges">Challenges</h2>
-            <div className="deck-rack">
+            <div ref={challenges} className="deck-rack">
               {openChallenges(profile).map((c, i) => (
                 <button
                   key={c.id}

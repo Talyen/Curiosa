@@ -84,7 +84,7 @@ const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="im
 export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, hasSavedRun, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [chosenTab, setTab] = useState<CabinetTab>('curios');
+  const [chosenTab, setTab] = useState<CabinetTab>(() => fresh.map(u => FRESH_TAB[u.kind]).find(Boolean) ?? 'curios');
 
   /** The past run whose replay would replace the one in progress, until the player says so. */
   const [replacing, setReplacing] = useState<number | null>(null);
@@ -102,11 +102,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   // A goal means little before the player has seen a run through.
   const canChoose = hasFinishedRun(profile);
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
-  /** What is new leads its shelf. Everything else keeps its place, found or not, so the gaps show. */
-  const freshFirst = (pieces: Piece[]) => [...pieces].sort((a, b) => Number(b.fresh ?? false) - Number(a.fresh ?? false));
-
   const shelves: Record<Exclude<CabinetTab, 'ledger'>, Piece[]> = {
-    curios: freshFirst(RELIC_POOL.map((r) => {
+    curios: RELIC_POOL.map((r) => {
       const found = profile.curios.includes(r.id);
       const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
       return {
@@ -114,8 +111,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
         rule: found ? r.description : curioCondition(r.id), seekable: !found && canChoose, won,
         about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
       };
-    })),
-    decks: freshFirst(DECKS.map((d) => {
+    }),
+    decks: DECKS.map((d) => {
       const found = profile.decks.includes(d.id);
       const wins = profile.stats.deckWins[d.id] ?? 0;
       const bestOmen = profile.stats.deckBestOmen?.[d.id] ?? 0;
@@ -126,14 +123,14 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
           wins ? `${wins} ${wins === 1 ? 'win' : 'wins'}` : 'Not yet won', bestOmen ? `best with Omen ${ROMAN[bestOmen]}` : '',
         ].filter(Boolean).join(', '),
       };
-    })),
-    apothecary: freshFirst(REAGENT_LIST.map((r) => {
+    }),
+    apothecary: REAGENT_LIST.map((r) => {
       const found = profile.reagents.includes(r.id);
       return {
         id: r.id, art: <ReagentArt id={r.id} />, name: r.name, found, fresh: isFresh('reagent', r.id),
         rule: found ? r.rule : REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition ?? '',
       };
-    })),
+    }),
     bestiary: met.map((e) => ({
       id: e.id, art: <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />, name: e.name, found: true,
       about: TIER_NAMES[e.tier], rule: '',
@@ -178,7 +175,11 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
 
   useEffect(() => {
     setPicked(null);
-    if (open && bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (open && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+      const target = bodyRef.current.querySelector('.is-fresh') ?? bodyRef.current.querySelector('.cabinet-goal-mark');
+      target?.scrollIntoView({ block: 'nearest' });
+    }
   }, [open, tab]);
 
   // What is picked out grows from its place on the shelf.
@@ -289,6 +290,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                       <span className="cabinet-item-name">{entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
                       {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
                       {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
+                      {entry.finalHand && <span className="cabinet-history-daily">{entry.won ? 'Won with' : 'Last hand'} {POKER_HAND_DEFS[entry.finalHand].name}</span>}
                       <span className="cabinet-history-meta">
                         {entry.bestDamage > 0 ? `Best ${entry.bestDamage.toLocaleString()}` : ''}
                         {entry.seed && (
@@ -301,7 +303,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                               else replay(entry);
                             }}
                             aria-label={`Replay this ${entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name} run`}
-                            title="Replay this run"
+                            title={entry.dailyDate ? 'Replay Daily Deal' : 'Replay seed with current unlocks'}
                           >
                             <RotateCcw size={13} />
                           </button>

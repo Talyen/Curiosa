@@ -112,20 +112,21 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
   const seeking = goal !== null && profile.goal === goal.id;
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
-  const healthLeft = Math.min(enemyHp < enemy.maxHp ? 99 : 100, Math.max(1, Math.round((enemyHp / enemy.maxHp) * 100)));
+  const healthLeft = Math.ceil(enemyHp).toLocaleString();
   // A Daily Deal is the same all day, so another try is measured against the ones before it.
   const daily = run.dailyDate ? dailyOn(profile, run.dailyDate) : undefined;
   const days = won && run.dailyDate ? dailyStreak(profile, run.dailyDate) : 0;
   const played = Object.entries(run.runStats.hands ?? {}) as [keyof typeof POKER_HAND_DEFS, number][];
   const favorite = [...played].sort((a, b) => b[1] - a[1])[0];
   const stats: [string, string][] = [
+    ...(run.endless ? [['Furthest act', actName(Math.max(enemy.act, (profile.stats.bestAct ?? 1) - 1))] as [string, string]] : []),
     ...(run.runStats.bestDamage ? [['Best hit', run.runStats.bestDamage.toLocaleString()] as [string, string]] : []),
     ...(run.runStats.totalDamage ? [['Total damage', run.runStats.totalDamage.toLocaleString()] as [string, string]] : []),
     ...(run.runStats.playsMade ? [['Hands played', run.runStats.playsMade.toLocaleString()] as [string, string]] : []),
     ...(run.runStats.goldEarned ? [['Gold earned', `$${run.runStats.goldEarned.toLocaleString()}`] as [string, string]] : []),
     // A loss with discards in hand is worth seeing: they were the way out.
     ...(!won && run.discardsLeft > 0 ? [['Unused discards', String(run.discardsLeft)] as [string, string]] : []),
-    ...(favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),
+    ...(!won && run.lastFightHand ? [['Last hand', POKER_HAND_DEFS[run.lastFightHand].name] as [string, string]] : favorite ? [['Favorite hand', POKER_HAND_DEFS[favorite[0]].name] as [string, string]] : []),
     ...(daily && daily.tries > 1 ? [[`Best of ${daily.tries} tries`, daily.won ? 'Cleared' : `${actName(daily.act - 1)}, ${daily.bestDamage.toLocaleString()}`] as [string, string]] : []),
   ];
   const firstAt = won ? UNLOCKS_AT.won : UNLOCKS_AT.lost;
@@ -210,10 +211,10 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
           <p className="end-line">
             {won
               ? `${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${days > 1 ? `. ${days} days running` : ''}`
-              : `Out of plays against ${enemy.name}`}
+              : `${enemy.name} survived with ${healthLeft} health`}
           </p>
           {!won && (
-            <div className="end-foe-hp" role="img" aria-label={`${enemy.name} had ${healthLeft}% health left`}>
+            <div className="end-foe-hp" role="img" aria-label={`${enemy.name} had ${healthLeft} health left`}>
               <span style={{ '--left': enemyHp / enemy.maxHp } as CSSProperties} />
             </div>
           )}
@@ -296,13 +297,13 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
         <div className="end-actions">
           {won && (
             <button type="button" className="arcade-btn is-reroll" onClick={act(onEndless)}>
-              Play on to {actName(enemy.act + 1)}
+              Win secured. Play {actName(enemy.act + 1)}
             </button>
           )}
           <button type="button" className="arcade-btn is-next" onClick={act(onNewRun)}>New Run</button>
         </div>
         <div className="end-links">
-          {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
+          {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>{run.dailyDate ? 'Replay this deal' : 'Replay seed with current unlocks'}</button>}
           {(won || run.dailyDate) && (
             <button type="button" className="text-link" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
           )}
