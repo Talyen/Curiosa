@@ -3,7 +3,7 @@
   perspective: 1100px;
   min-height: 136px;
   transform: translateY(0);
-  transition: transform calc(340ms * var(--game-speed, 1)) var(--ease-out);
+  transition: transform calc(340ms * var(--game-speed, 1)) var(--ease-glide);
   will-change: transform;
 }
 
@@ -20,7 +20,7 @@
   flex-shrink: 0;
   perspective: 680px;
   pointer-events: auto;
-  transition: transform calc(340ms * var(--game-speed, 1)) var(--ease-out);
+  transition: transform calc(360ms * var(--game-speed, 1)) var(--ease-glide);
 }
 
 .card-fan:not(.is-casting) .card-flip-slot:hover {
@@ -28,7 +28,7 @@
 }
 
 .card-flip-slot.is-strike-pulse .p-card {
-  animation: sweepPulse calc(240ms * var(--game-speed, 1)) var(--ease-out);
+  animation: sweepPulse calc(240ms * var(--game-speed, 1)) ease-in-out;
 }
 
 .card-flip-slot.is-sweeping {
@@ -38,23 +38,22 @@
 
 .flip-shadow {
   position: absolute;
-  inset: 4px 2px -4px;
+  inset: -4px -6px -10px;
   border-radius: var(--card-radius);
-  background: rgb(0 0 0 / 0.45);
-  filter: blur(8px);
+  background: radial-gradient(ellipse 68% 62% at 50% 52%, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0.2) 55%, transparent 82%);
   opacity: 0;
   pointer-events: none;
 }
 
 .flip-shadow.is-to-back,
 .flip-shadow.is-to-front {
-  animation: shadowLift calc(440ms * var(--game-speed, 1)) var(--ease-out) both;
+  animation: shadowLift calc(440ms * var(--game-speed, 1)) linear both;
 }
 
 @keyframes shadowLift {
   /* The shadow narrows with the card and is gone while it stands on edge. */
-  0% { opacity: 0.6; transform: scale(0.96) }
-  42% { opacity: 0; transform: scale(0.1, 0.9) translateY(18px) }
+  0% { opacity: 0.6; transform: scale(0.96); animation-timing-function: ease-in }
+  45% { opacity: 0; transform: scale(0.1, 0.9) translateY(18px); animation-timing-function: ease-out }
   100% { opacity: 0; transform: scale(0.96) }
 }
 
@@ -70,22 +69,25 @@
 }
 
 .flip-card-inner.is-to-back {
-  animation: cardFlipToBack calc(440ms * var(--game-speed, 1)) var(--ease-out) both;
+  animation: cardFlipToBack calc(440ms * var(--game-speed, 1)) linear both;
 }
 
 .flip-card-inner.is-to-front {
-  animation: cardFlipToFront calc(460ms * var(--game-speed, 1)) var(--ease-out) both;
+  animation: cardFlipToFront calc(460ms * var(--game-speed, 1)) linear both;
 }
 
 @keyframes cardFlipToBack {
   0% {
     transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.85, 0.5);
   }
-  42% {
+  45% {
     transform: translate3d(0, -24px, 70px) rotateY(96deg) rotateX(8deg) scale(1.06);
+    animation-timing-function: cubic-bezier(0.15, 0.5, 0.25, 1);
   }
-  82% {
-    transform: translate3d(0, -3px, 10px) rotateY(184deg) rotateX(-2deg) scale(1.01);
+  84% {
+    transform: translate3d(0, -2px, 8px) rotateY(183deg) rotateX(-1.5deg) scale(1.01);
+    animation-timing-function: ease-out;
   }
   100% {
     transform: translate3d(0, 0, 0) rotateY(180deg) rotateX(0deg) scale(1);
@@ -95,12 +97,15 @@
 @keyframes cardFlipToFront {
   0% {
     transform: translate3d(0, 0, 0) rotateY(180deg) rotateX(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.85, 0.5);
   }
-  42% {
+  45% {
     transform: translate3d(0, -26px, 75px) rotateY(84deg) rotateX(8deg) scale(1.07);
+    animation-timing-function: cubic-bezier(0.15, 0.5, 0.25, 1);
   }
-  82% {
-    transform: translate3d(0, -3px, 10px) rotateY(-4deg) rotateX(-2deg) scale(1.01);
+  84% {
+    transform: translate3d(0, -2px, 8px) rotateY(-3deg) rotateX(-1.5deg) scale(1.01);
+    animation-timing-function: ease-out;
   }
   100% {
     transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
@@ -152,13 +157,13 @@
 
 .flip-card-inner.is-to-back .flip-sheen,
 .flip-card-inner.is-to-front .flip-sheen {
-  animation: flipSheenSweep calc(440ms * var(--game-speed, 1)) ease-out both;
+  animation: flipSheenSweep calc(440ms * var(--game-speed, 1)) ease-in-out both;
 }
 
 @keyframes flipSheenSweep {
-  0% { opacity: 0; }
-  45% { opacity: 1; }
-  100% { opacity: 0; }
+  0% { opacity: 0 }
+  45% { opacity: 1 }
+  100% { opacity: 0 }
 }
 
 @media (prefers-reduced-motion: reduce) {

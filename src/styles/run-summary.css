@@ -73,10 +73,13 @@ button.end-unlock-row:hover .end-unlock-name { color: var(--gold-pale) }
 .end-unlock-row.is-landing { animation: unlockRise 420ms var(--ease-out) var(--at) backwards }
 .end-unlock-row.is-landing .end-unlock-art { animation: unlockLand 420ms var(--ease-out) var(--at) backwards }
 /* A goal the player chose comes from higher, and catches the light once it is down. */
-.end-unlock-row.is-sought .end-unlock-art { animation: unlockLand 420ms var(--ease-out) var(--at) backwards, soughtGlow 1100ms var(--ease-out) calc(var(--at) + 160ms) }
+.end-unlock-row.is-sought .end-unlock-art {
+  box-shadow: 0 0 0 2px var(--gold-pale), 0 0 18px 2px rgb(var(--gold-rgb) / 0.65);
+  animation: unlockLand 420ms var(--ease-out) var(--at) backwards, soughtGlow 900ms ease-in-out calc(var(--at) + 160ms);
+}
 @keyframes unlockRise { from { opacity: 0 } }
 @keyframes unlockLand { from { translate: 0 -26px; scale: 1.5; rotate: -7deg } }
-@keyframes soughtGlow { 25% { box-shadow: 0 0 0 2px var(--gold-pale), 0 0 22px 4px var(--gold) } }
+@keyframes soughtGlow { 35% { scale: 1.1 } }
 .end-swap { display: inline-block; animation: tipFadeIn var(--arrive) }
 @media (prefers-reduced-motion: reduce) {
   .end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .end-swap { animation: none }

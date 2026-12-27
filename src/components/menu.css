@@ -166,7 +166,7 @@
 /* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
 .omen-row { display: flex; gap: 0.65rem }
 .omen-choice { position: relative; padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform var(--lift) }
-.omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; transition: opacity var(--tint), box-shadow var(--tint) }
+.omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; box-shadow: 0 0 0 0 transparent, var(--shop-shadow); transition: opacity var(--tint), box-shadow var(--tint) }
 .omen-choice-num {
   transition: color var(--tint), opacity var(--tint);
   position: absolute;
@@ -957,7 +957,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
    ========================================================= */
 /* A new thing's gold mark catches the light now and then. */
 .menu-item-fresh { animation: freshGlint 3.6s ease-in-out infinite }
-@keyframes freshGlint { 0%, 78%, 100% { scale: 1 } 88% { scale: 1.4; filter: brightness(1.35) } }
+@keyframes freshGlint { 0%, 78%, 100% { scale: 1; opacity: 0.9 } 88% { scale: 1.4; opacity: 1 } }
 
 /* What is new on a shelf turns its face up as the shelf is opened. */
 .cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back) { animation: freshTurn 460ms var(--ease-out) 140ms backwards }

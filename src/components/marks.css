@@ -184,14 +184,12 @@
 
 /* The power lines fill with light. */
 .p-card.is-popping .card-mark.is-etched::after {
-  animation: etchLight calc(310ms * var(--game-speed, 1)) var(--ease-out) both;
+  box-shadow: inset 0 0 0 3px var(--chip-text), inset 0 0 18px rgb(84 104 240 / 0.55);
+  animation: etchLight calc(310ms * var(--game-speed, 1)) ease-in-out both;
 }
 @keyframes etchLight {
-  35%, 70% {
-    background-color: rgb(43 130 246 / 0.4);
-    box-shadow: inset 0 0 0 3px var(--chip-text), 0 0 22px 5px var(--blue-chip);
-    filter: brightness(1.7);
-  }
+  0%, 100% { opacity: 0.72 }
+  35%, 70% { opacity: 1 }
 }
 
 /* The runes catch, one after another. */
@@ -199,7 +197,7 @@
   animation: runeIgnite calc(200ms * var(--game-speed, 1)) calc(var(--i, 0) * 28ms * var(--game-speed, 1)) var(--ease-out) both;
 }
 @keyframes runeIgnite {
-  40%, 100% { stroke: #fff0ea; filter: drop-shadow(0 0 3px var(--red-mult)) drop-shadow(0 0 7px var(--red-mult)) }
+  40%, 100% { stroke: #fff0ea; opacity: 1 }
 }
 
 /* A coin lifts off and arcs away. */
@@ -253,15 +251,18 @@
 @keyframes quarterFlash { 35% { opacity: 0.8 } }
 
 /* The charm wakes in your hand while the others score. */
-.p-card.is-held-pop { animation: charmCall calc(340ms * var(--game-speed, 1)) var(--ease-out) both }
-@keyframes charmCall {
-  45% { translate: 0 -9px; scale: 1.06; box-shadow: 0 0 0 3px #f2a0a8, 0 0 34px 10px var(--red-mult) }
+.p-card.is-held-pop {
+  box-shadow: 0 0 0 3px #f2a0a8, 0 0 34px 10px var(--red-mult);
+  animation: charmCall calc(340ms * var(--game-speed, 1)) ease-in-out both;
 }
-.p-card.is-held-pop :is(.thread, .charm-cord) { stroke: #ffd9dc; filter: drop-shadow(0 0 3px var(--red-mult)) }
+@keyframes charmCall {
+  45% { translate: 0 -9px; scale: 1.06 }
+}
+.p-card.is-held-pop :is(.thread, .charm-cord) { stroke: #ffd9dc }
 
 /* An Echo Pin glints each time its card scores. */
-.p-card.is-popping .card-pin.is-brass { animation: pinGlint calc(280ms * var(--game-speed, 1)) var(--ease-out) }
-@keyframes pinGlint { 40% { scale: 1.45; filter: brightness(1.5) drop-shadow(0 0 7px #ffe39a) } }
+.p-card.is-popping .card-pin.is-brass { animation: pinGlint calc(280ms * var(--game-speed, 1)) ease-in-out }
+@keyframes pinGlint { 40% { scale: 1.45 } }
 
 /* A Toll Pin pays as its card leaves the hand. */
 .p-card.is-discarding:has(> .is-copper) { overflow: visible }
@@ -269,10 +270,11 @@
 /* A ring through the glass, then the crack runs across it… */
 .p-card.is-cracking .card-mark.is-crystal::before,
 .p-card.is-shattering .card-mark.is-crystal::before {
-  animation: crystalRing calc(310ms * var(--game-speed, 1)) var(--ease-out);
+  box-shadow: inset 0 0 24px 8px #fff, 0 0 0 5px rgba(196, 246, 255, 0.5), 0 0 24px 7px #9fe3f0;
+  animation: crystalRing calc(310ms * var(--game-speed, 1)) ease-in-out;
 }
 @keyframes crystalRing {
-  30% { filter: brightness(1.5); box-shadow: inset 0 0 26px 10px #fff, 0 0 0 7px rgba(196, 246, 255, 0.55), 0 0 30px 9px #9fe3f0 }
+  30% { scale: 1.04; opacity: 1 }
 }
 .p-card.is-cracking .crystal-crack path {
   animation: crackRun calc(230ms * var(--game-speed, 1)) calc(80ms * var(--game-speed, 1)) var(--ease-out) both;
@@ -328,11 +330,11 @@
 }
 
 /* Whetstone: the index is ground away in sparks, then recut. */
-.card-fx.is-whet .fx-before { animation: whetGrind var(--fx) both }
+.card-fx.is-whet .fx-before { animation: whetGrind var(--fx) ease-in-out both }
 @keyframes whetGrind {
-  0% { opacity: 1; filter: none }
-  45% { opacity: 1; filter: brightness(1.15) }
-  60%, to { opacity: 0; filter: brightness(1.9) }
+  0% { opacity: 1 }
+  45% { opacity: 0.92; scale: 1.02 }
+  60%, to { opacity: 0; scale: 1 }
 }
 .p-card.fx-whet { animation: whetShake calc(600ms * var(--game-speed, 1)) linear }
 @keyframes whetShake {
@@ -351,11 +353,11 @@
   background: linear-gradient(90deg, #ff9d3c, #fff6cf);
   rotate: calc(var(--i) * 31deg - 150deg);
   opacity: 0;
-  animation: sparkFly calc(260ms * var(--game-speed, 1)) calc(mod(var(--i), 3) * 80ms * var(--game-speed, 1)) var(--ease-out) 3 both;
+  animation: sparkFly calc(260ms * var(--game-speed, 1)) calc(mod(var(--i), 3) * 80ms * var(--game-speed, 1)) linear 3 both;
 }
 @keyframes sparkFly {
-  0% { opacity: 1; transform: translateX(4px) scaleX(0.4) }
-  75% { opacity: 1 }
+  0% { opacity: 1; transform: translateX(4px) scaleX(0.4); animation-timing-function: ease-out }
+  75% { opacity: 1; animation-timing-function: ease-in }
   100% { opacity: 0; transform: translateX(48px) scaleX(1.2) }
 }
 
@@ -363,14 +365,13 @@
 .p-card.fx-burn { background: none; box-shadow: none }
 .p-card.fx-burn > :is(.p-card-front, .card-mark, .card-pin) {
   animation: burnAway calc(1000ms * var(--game-speed, 1)) cubic-bezier(0.4, 0, 0.7, 1) both;
-  mask: linear-gradient(to top, transparent 0 48%, #000 55%) 0 0 / 100% 200% no-repeat;
 }
 @keyframes burnAway {
-  0% { mask-position: 0 0; filter: none }
-  35% { filter: sepia(0.8) brightness(0.75) }
-  100% { mask-position: 0 100%; filter: sepia(1) brightness(0.15) }
+  0% { clip-path: inset(0 0 0 0); opacity: 1 }
+  35% { opacity: 0.85 }
+  100% { clip-path: inset(0 0 100% 0); opacity: 0.15 }
 }
-/* The burning edge travels with the mask. */
+/* The burning edge travels with the wipe. */
 .fx-char {
   position: absolute;
   inset-inline: 2%;
@@ -381,9 +382,9 @@
   animation: charRise calc(1000ms * var(--game-speed, 1)) cubic-bezier(0.4, 0, 0.7, 1) both;
 }
 @keyframes charRise {
-  0% { bottom: -10%; opacity: 0 }
+  0% { translate: 0 20%; opacity: 0 }
   12%, 80% { opacity: 1 }
-  100% { bottom: 96%; opacity: 0 }
+  100% { translate: 0 -560%; opacity: 0 }
 }
 .fx-cinder {
   position: absolute;
@@ -408,37 +409,41 @@
   overflow: hidden;
   background: var(--card-paper-face);
   box-shadow: 0 8px 18px rgb(0 0 0 / 0.5);
-  animation: quickSplit calc(1000ms * var(--game-speed, 1)) var(--ease-out) both;
+  animation: quickSplit calc(1000ms * var(--game-speed, 1)) linear both;
 }
 @keyframes quickSplit {
-  0% { translate: 0 0; filter: grayscale(1) brightness(1.7) }
-  30% { translate: 0 0; filter: grayscale(1) brightness(1.7) }
-  62% { translate: 58% -34%; rotate: 7deg; filter: none; opacity: 1 }
-  78% { translate: 58% -34%; rotate: 7deg; opacity: 1 }
+  0% { translate: 0 0; opacity: 0.9; animation-timing-function: linear }
+  30% { translate: 0 0; opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) }
+  62% { translate: 58% -34%; rotate: 7deg; opacity: 1; animation-timing-function: linear }
+  78% { translate: 58% -34%; rotate: 7deg; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4) }
   100% { translate: 210% 60%; rotate: 24deg; scale: 0.8; opacity: 0 }
 }
-.card-fx.is-copy {
-  background: linear-gradient(115deg, transparent 30%, #fff 45%, #aebac4 52%, transparent 66%) 120% 0 / 300% 100% no-repeat;
+.card-fx.is-copy { overflow: hidden }
+.card-fx.is-copy::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100%;
+  background: linear-gradient(115deg, transparent 35%, #fff 47%, #aebac4 53%, transparent 65%);
   animation: quickSheen calc(480ms * var(--game-speed, 1)) ease-in both;
 }
-@keyframes quickSheen { from { background-position-x: 120% } to { background-position-x: -60% } }
+@keyframes quickSheen { from { translate: 45% 0 } to { translate: -45% 0 } }
 
 /* Treatments: the old material flakes off, the new one goes on in its own way. */
 .fx-peel { z-index: 2; animation: peelOff calc(420ms * var(--game-speed, 1)) ease-in both }
-@keyframes peelOff { to { opacity: 0; translate: 10px 26px; rotate: 8deg; filter: brightness(0.6) } }
+@keyframes peelOff { to { opacity: 0; translate: 10px 26px; rotate: 8deg } }
 
 .p-card.fx-treat > .card-mark {
-  animation: calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) var(--ease-out) both;
+  animation: calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) ease-in-out both;
 }
 .p-card.fx-treat > .card-mark.is-gilded { animation-name: leafPress }
 @keyframes leafPress {
-  0% { opacity: 0; scale: 1.35; filter: brightness(1.8) }
-  45% { opacity: 1; scale: 0.97; filter: brightness(1.9) }
-  100% { scale: 1; filter: brightness(1) }
+  0% { opacity: 0; scale: 1.35 }
+  45% { opacity: 1; scale: 0.97 }
+  100% { scale: 1 }
 }
 .p-card.fx-treat > .card-mark.is-etched { animation: none }
 .p-card.fx-treat > .card-mark.is-etched::before, .p-card.fx-treat > .card-mark.is-etched::after {
-  animation: acidRun calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) var(--ease-out) both;
+  animation: acidRun calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) ease-in-out both;
 }
 .p-card.fx-treat > .card-mark.is-crystal { animation-name: glassPour }
 @keyframes acidRun {
@@ -447,9 +452,9 @@
   to { clip-path: inset(0) }
 }
 @keyframes glassPour {
-  from { clip-path: inset(0 0 100% 0); filter: sepia(1) saturate(6) hue-rotate(-25deg) brightness(1.4) }
-  55% { clip-path: inset(0); filter: sepia(0.9) saturate(5) hue-rotate(-25deg) brightness(1.3) }
-  to { clip-path: inset(0); filter: none }
+  from { clip-path: inset(0 0 100% 0); opacity: 0.7 }
+  55% { clip-path: inset(0); opacity: 1 }
+  to { clip-path: inset(0); opacity: 1 }
 }
 .p-card.fx-treat > .card-mark.is-runed { animation-name: inkMargin }
 @keyframes inkMargin { from { clip-path: inset(0 0 100% 0) } 50%, to { clip-path: inset(0) } }
@@ -462,9 +467,9 @@
 /* Stone creeps up the card. */
 .p-card.fx-treat > .card-mark.is-fossil { animation-name: petrify; animation-duration: calc(800ms * var(--game-speed, 1)) }
 @keyframes petrify {
-  from { clip-path: inset(100% 0 0 0); filter: brightness(1.5) }
-  85% { clip-path: inset(0); filter: brightness(1.15) }
-  to { clip-path: inset(0); filter: none }
+  from { clip-path: inset(100% 0 0 0); opacity: 0.85 }
+  85% { clip-path: inset(0); opacity: 1 }
+  to { clip-path: inset(0); opacity: 1 }
 }
 /* The quarters flare, and a needle runs the seams. */
 .p-card.fx-treat .chimera-flash {
@@ -475,7 +480,7 @@
 /* Thread winds across, then the charm drops and swings to rest. */
 .p-card.fx-treat .thread { animation: threadWind calc(480ms * var(--game-speed, 1)) calc(120ms * var(--game-speed, 1)) ease-in-out both }
 @keyframes threadWind { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
-.p-card.fx-treat .charm { transform-origin: 50% 0; animation: charmSwing calc(420ms * var(--game-speed, 1)) calc(520ms * var(--game-speed, 1)) var(--ease-out) both }
+.p-card.fx-treat .charm { transform-origin: 50% 0; animation: charmSwing calc(420ms * var(--game-speed, 1)) calc(520ms * var(--game-speed, 1)) ease-in-out both }
 @keyframes charmSwing {
   from { opacity: 0; translate: 0 -24px; rotate: 24deg }
   45% { opacity: 1; translate: 0 0; rotate: -14deg }
@@ -486,20 +491,20 @@
 /* A pin drops through the card and the card jolts. */
 .p-card.fx-pin > .card-pin { animation: pinDrop calc(420ms * var(--game-speed, 1)) calc(220ms * var(--game-speed, 1)) cubic-bezier(0.6, 0, 0.9, 0.5) both }
 @keyframes pinDrop {
-  from { opacity: 0; top: -55%; scale: 2.2 }
+  from { opacity: 0; translate: -50% -260%; scale: 2.2 }
   30% { opacity: 1 }
-  70% { top: 2.5%; scale: 0.85 }
-  to { top: 2.5%; scale: 1 }
+  70% { translate: -50% 0; scale: 0.85 }
+  to { translate: -50% 0; scale: 1 }
 }
-.p-card.fx-pin { animation: pinJolt calc(260ms * var(--game-speed, 1)) calc(510ms * var(--game-speed, 1)) var(--ease-out) }
+.p-card.fx-pin { animation: pinJolt calc(260ms * var(--game-speed, 1)) calc(510ms * var(--game-speed, 1)) ease-in-out }
 @keyframes pinJolt { 30% { translate: 0 7px; scale: 0.97 } 65% { translate: 0 -2px } }
 
 /* Alembic: the chosen card boils off and the other condenses in its place. */
 .card-fx.is-distil .fx-before { animation: boilOff var(--fx) ease-in both }
 @keyframes boilOff {
-  0% { opacity: 1; filter: none }
-  25% { filter: blur(1px) sepia(0.6) brightness(1.2) }
-  70%, to { opacity: 0; filter: blur(9px) sepia(1) brightness(1.7); translate: 0 -16px }
+  0% { opacity: 1; scale: 1 }
+  25% { opacity: 0.8; scale: 1.02 }
+  70%, to { opacity: 0; translate: 0 -16px; scale: 1.06 }
 }
 .fx-vapor {
   position: absolute;
@@ -513,8 +518,11 @@
   animation: vaporRise calc(620ms * var(--game-speed, 1)) calc((80ms + var(--i) * 45ms) * var(--game-speed, 1)) ease-out both;
 }
 @keyframes vaporRise { 25% { opacity: 1 } to { opacity: 0; translate: 0 -74px; scale: 1.9 } }
-.p-card.fx-source { animation: sourceGlow calc(1000ms * var(--game-speed, 1)) ease-in-out }
-@keyframes sourceGlow { 45% { box-shadow: 0 0 0 3px #f6d9a6, 0 0 26px 8px #e59a5c; filter: brightness(1.15) } }
+.p-card.fx-source {
+  box-shadow: 0 0 0 3px #f6d9a6, 0 0 26px 8px #e59a5c;
+  animation: sourceGlow calc(1000ms * var(--game-speed, 1)) ease-in-out;
+}
+@keyframes sourceGlow { 45% { scale: 1.04 } }
 
 @media (prefers-reduced-motion: reduce) {
   /* Results appear at once: no flying pieces, and nothing waits on a delay. */

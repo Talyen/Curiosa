@@ -61,11 +61,12 @@
 .card-fan .p-card.is-marked {
   outline: 3px solid var(--ember);
   outline-offset: 1px;
+  box-shadow: 0 0 12px rgb(var(--ember-rgb) / 0.72), 0 10px 22px rgba(0, 0, 0, 0.5);
   animation: markPulse 2.2s ease-in-out infinite;
 }
 @keyframes markPulse {
-  0%, 100% { filter: drop-shadow(0 0 8px rgb(var(--ember-rgb) / 0.65)) }
-  50% { filter: drop-shadow(0 0 16px rgb(var(--ember-rgb) / 0.95)) }
+  0%, 100% { scale: 1 }
+  50% { scale: 1.025 }
 }
 .curio-seat.is-hushed .curio-seat-face { filter: grayscale(1) brightness(0.5) }
 .curio-seat.is-hushed .curio-seat-face::after {

@@ -63,17 +63,6 @@ export class Settle extends Component<SettleProps> {
     const host = this.props.host.current;
     if (!host || !before || !host.offsetWidth) return;
 
-    if (this.props.grow) {
-      slides.get(host)?.cancel();
-      const to = host.offsetHeight;
-      if (Math.abs(to - before.height) > 2) {
-        slides.set(host, host.animate(
-          [{ height: `${before.height}px`, overflow: 'clip' }, { height: `${to}px`, overflow: 'clip' }],
-          { duration: SLIDE_MS, easing: GLIDE }
-        ));
-      }
-    }
-
     const now = [...host.querySelectorAll<HTMLElement>(this.props.things)].filter((node) => !node.closest('.is-ghost'));
     // Everything is read before anything is set going, so one slide can't disturb where the next is thought to be.
     now.forEach((node) => slides.get(node)?.cancel());
@@ -112,7 +101,7 @@ export class Settle extends Component<SettleProps> {
       // Its own entrance, or that of the parts it is made of, is enough.
       if (this.props.brought && node.matches(this.props.brought)) continue;
       if (away(node, fresh) || [node, ...node.children].some((el) => el.getAnimations().length)) continue;
-      node.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: ARRIVE_MS, delay: 100, easing: ARRIVE, fill: 'backwards' });
+      slides.set(node, node.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: ARRIVE_MS, delay: 100, easing: ARRIVE, fill: 'backwards' }));
     }
   }
 

@@ -169,19 +169,33 @@ export function PokerTable({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Trigger the center-out 3D face-up reveal ripple right when Bookend Stacks unfold after casting.
-  const [revealing, setRevealing] = useState(false);
-  const prevCastingRef = useRef(false);
-  useEffect(() => {
-    const wasCasting = prevCastingRef.current;
-    prevCastingRef.current = Boolean(casting);
-    if (wasCasting && !casting && isDesktop && !prefersReducedMotion()) {
-      setRevealing(true);
-      const t = window.setTimeout(() => setRevealing(false), Math.round(580 * speedScale));
-      return () => window.clearTimeout(t);
+  // Track which cards were flipped face-down in the bookend stacks so they reveal smoothly
+  // on the exact frame casting ends (no 1-frame face-up flash, and never colliding with newly drawn cards).
+  const [revealingIds, setRevealingIds] = useState<Set<string>>(() => new Set());
+  const [prevCasting, setPrevCasting] = useState<CastingState | null>(casting);
+  const faceDownIdsRef = useRef<string[]>([]);
+
+  if (casting && isDesktop && !prefersReducedMotion()) {
+    faceDownIdsRef.current = hand
+      .filter((c) => !casting.playedCards.some((pc) => pc.id === c.id) && !casting.held.some((h) => h.id === c.id))
+      .map((c) => c.id);
+  }
+
+  if (prevCasting !== casting) {
+    setPrevCasting(casting);
+    if (prevCasting && !casting && isDesktop && !prefersReducedMotion()) {
+      setRevealingIds(new Set(faceDownIdsRef.current));
+      faceDownIdsRef.current = [];
+    } else if (casting && revealingIds.size > 0) {
+      setRevealingIds(new Set());
     }
-    if (casting) setRevealing(false);
-  }, [casting, isDesktop, speedScale]);
+  }
+
+  useEffect(() => {
+    if (revealingIds.size === 0) return;
+    const t = window.setTimeout(() => setRevealingIds(new Set()), Math.round(580 * speedScale));
+    return () => window.clearTimeout(t);
+  }, [revealingIds, speedScale]);
 
   const reagent = applying === null ? null : (REAGENTS[satchel[applying]] ?? null);
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
@@ -361,23 +375,24 @@ export function PokerTable({
     const dx = pile.left + pile.width / 2 - to.left - to.width / 2;
     const dy = pile.top + pile.height / 2 - to.top - to.height / 2;
     const timing = {
-      duration: Math.round(440 * speedScale),
-      delay: Math.round((order * 60 + wait) * speedScale),
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      duration: Math.round(460 * speedScale),
+      delay: Math.round((order * 55 + wait) * speedScale),
+      // Smooth glide curve so cards launch off the deck without a 1-frame jump.
+      easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)',
       fill: 'backwards' as const,
     };
     mover.animate(
       [
         // Nothing lies on the pile before the pile itself is there.
-        { translate: `${dx}px ${dy}px`, scale: String(pile.width / mover.offsetWidth), opacity: wait ? 0 : 1 },
-        { opacity: 1, offset: 0.05 },
-        { translate: '0px 0px', scale: '1' },
+        { translate: `${dx}px ${dy}px`, scale: String(pile.width / mover.offsetWidth), opacity: wait ? 0 : 1, zIndex: 40 + order },
+        { opacity: 1, offset: 0.06 },
+        { translate: '0px 0px', scale: '1', zIndex: 40 + order },
       ],
       timing
     );
     slot?.querySelector('.flip-card-inner')?.animate(
       [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }],
-      { ...timing, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
+      { ...timing, easing: 'cubic-bezier(0.32, 0.08, 0.22, 1)' }
     );
   };
 
@@ -414,7 +429,7 @@ export function PokerTable({
       const el = handNodeMap.current.get(card.id)!;
       (el.closest<HTMLElement>('.card-flip-slot') ?? el).animate(
         [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
-        { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)' }
       );
     });
   }, [hand, casting]);
@@ -445,7 +460,7 @@ export function PokerTable({
         {
           duration: Math.round(380 * speedScale),
           delay: Math.round(idx * 45 * speedScale),
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)',
           fill: 'backwards',
         }
       );
@@ -634,7 +649,7 @@ export function PokerTable({
         <div
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
-            <div className={`card-fan is-flip-in ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
+            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
               onKeyDown={(event) => {
                 if (!event.shiftKey || isAnimating || !onMoveCard) return;
                 const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -844,7 +859,7 @@ export function PokerTable({
                       flipDelayMs = Math.round(uIdx * 28 * speedScale);
                     }
                   }
-                } else if (revealing) {
+                } else if (revealingIds.has(card.id)) {
                   flipState = 'to-front';
                   flipDelayMs = Math.round(Math.abs(offset) * 34 * speedScale);
                 }

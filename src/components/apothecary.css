@@ -22,7 +22,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   background: rgb(var(--felt-deep-rgb) / 0.6);
   user-select: none;
   -webkit-touch-callout: none;
-  transition: transform var(--spring), border-color var(--tint), box-shadow var(--tint), opacity var(--tint);
+  transition: transform var(--spring), border-color var(--tint), opacity var(--tint);
 }
 .satchel-slot:has(img.reagent-art) { padding: 0; overflow: hidden }
 .satchel-slot img.reagent-art { border-radius: inherit }

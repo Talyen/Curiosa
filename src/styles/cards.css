@@ -26,21 +26,26 @@
   pointer-events: auto;
   background: linear-gradient(175deg, #fbf8ef 0%, #efe8d5 100%);
   color: var(--card-ink);
-  /* A browser can only blend shadows that line up, outer with outer and inset with inset. So the rings and the glow of a
-     chosen card are here already, unseen, and every state lists its outer shadows first. */
+  /* Every state shares the same shadow slots (ring, glow, drop shadow, bevel insets) and keeps the drop shadow
+     steady on hover so transitions never re-blur or jump layers. */
+  --card-ring: 0 0 0 0 transparent;
+  --card-glow: 0 0 0 0 transparent;
+  --card-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
   box-shadow:
-    0 0 0 0 transparent,
-    0 0 0 0 transparent,
-    0 0 0 0 transparent,
-    0 10px 22px rgba(0, 0, 0, 0.5),
+    var(--card-ring),
+    var(--card-glow),
+    var(--card-shadow),
     0 2px 0 rgb(var(--white-rgb) / 0.9) inset,
     0 -2px 0 rgba(138, 122, 92, 0.25) inset;
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
-  transition: transform var(--spring), box-shadow var(--tint),
-    filter var(--tint);
+  transition: transform var(--spring);
   flex-shrink: 0;
   overflow: hidden;
   will-change: transform;
+}
+
+.card-fan.is-casting .p-card:not(.is-popping):not(.is-strikes):not(.is-resisted):not(.is-dimmed) {
+  transition: transform calc(360ms * var(--game-speed, 1)) var(--ease-glide);
 }
 
 .p-card.is-hidden-slot {
@@ -70,12 +75,7 @@
 .p-card:hover:not(:disabled) {
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(1.06);
   z-index: 20;
-  box-shadow:
-    0 0 0 2px rgba(255, 248, 225, 0.72),
-    0 0 0 0 transparent,
-    0 0 0 0 transparent,
-    0 18px 30px rgba(0, 0, 0, 0.55),
-    0 2px 0 rgb(var(--white-rgb) / 0.95) inset;
+  --card-ring: 0 0 0 2px rgba(255, 248, 225, 0.72);
 }
 
 .p-card:active:not(:disabled) {
@@ -86,57 +86,47 @@
 .p-card.is-selected {
   transform: translateY(calc(-1 * var(--card-lift)));
   z-index: 15;
-  box-shadow: 0 0 0 2.5px var(--select), 0 22px 34px rgb(var(--felt-deep-rgb) / 0.6);
+  --card-ring: 0 0 0 2.5px var(--select);
 }
 
 .p-card.is-selected:hover:not(:disabled) {
   transform: translateY(calc(-1 * var(--card-lift))) scale(1.02);
   z-index: 22;
-  box-shadow: 0 0 0 2.5px var(--text-light), 0 24px 36px rgb(var(--felt-deep-rgb) / 0.62);
+  --card-ring: 0 0 0 2.5px var(--text-light);
 }
 
 /* All selected cards stay lifted in full color; scoring cards carry an illuminated frame. */
 .p-card.is-selected.is-scores {
-  box-shadow:
-    0 0 0 2.5px var(--gold-pale),
-    0 0 18px rgb(var(--gold-rgb) / 0.4),
-    0 22px 34px rgb(var(--felt-deep-rgb) / 0.7);
+  --card-ring: 0 0 0 2.5px var(--gold-pale);
+  --card-glow: 0 0 18px rgb(var(--gold-rgb) / 0.4);
 }
 
 .p-card.is-selected.is-scores:hover:not(:disabled) {
-  box-shadow:
-    0 0 0 2.5px var(--gold-bright),
-    0 0 22px rgb(var(--gold-rgb) / 0.55),
-    0 24px 36px rgb(var(--felt-deep-rgb) / 0.7);
+  --card-ring: 0 0 0 2.5px var(--gold-bright);
+  --card-glow: 0 0 18px rgb(var(--gold-rgb) / 0.55);
 }
 
 .p-card.is-selected.is-extra {
-  box-shadow:
-    0 0 0 2px rgb(var(--ivory-rgb) / 0.7),
-    0 18px 28px rgb(var(--felt-deep-rgb) / 0.55);
+  --card-ring: 0 0 0 2px rgb(var(--ivory-rgb) / 0.7);
 }
 
 .p-card.is-selected.is-extra:hover:not(:disabled) {
-  box-shadow:
-    0 0 0 2px var(--select),
-    0 20px 30px rgb(var(--felt-deep-rgb) / 0.55);
+  --card-ring: 0 0 0 2px var(--select);
 }
 
 .p-card.is-scoring:not(.is-selected) {
-  box-shadow:
-    0 0 0 3px var(--el-color),
-    0 12px 24px rgba(0, 0, 0, 0.5);
+  --card-ring: 0 0 0 3px var(--el-color);
 }
 
 .p-card.is-popping {
   transform: translateY(-18px) scale(1.12) rotate(var(--pop-tilt, -4deg));
-  box-shadow:
-    0 0 0 3px var(--gold),
-    0 20px 34px rgb(var(--gold-rgb) / 0.4);
+  --card-ring: 0 0 0 3px var(--gold);
+  --card-glow: 0 0 20px rgb(var(--gold-rgb) / 0.4);
   z-index: 20;
 }
 
 .p-card.is-discarding {
+  transition: none;
   animation: cardDiscardOut calc(330ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.67, 0) forwards;
   pointer-events: none;
 }
@@ -144,10 +134,8 @@
 /* The element counts: what struck the weakness rises with an elemental aura, what was resisted sinks. */
 .p-card.is-strikes {
   transform: translateY(-16px) scale(1.07);
-  box-shadow:
-    0 0 0 3px var(--el-color),
-    0 0 26px var(--el-color),
-    0 18px 28px rgba(0, 0, 0, 0.55);
+  --card-ring: 0 0 0 3px var(--el-color);
+  --card-glow: 0 0 26px var(--el-color);
 }
 .p-card.is-resisted { transform: translateY(8px) scale(0.95); filter: brightness(0.74) saturate(0.8) }
 

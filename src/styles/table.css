@@ -116,8 +116,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform var(--lift), border-color var(--tint),
-    box-shadow var(--tint);
+  transition: transform var(--lift), border-color var(--tint);
 }
 
 /* It takes no presses while a hand scores, but it must stay solid for the hit. */
@@ -126,7 +125,6 @@
 .monster-card.is-full-art:hover:enabled {
   transform: scale(1.02);
   border-color: rgb(var(--parchment-rgb) / 0.45);
-  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.65);
 }
 
 .monster-full-art {
@@ -165,14 +163,22 @@
   border-color: rgb(var(--ember-rgb) / 0.55);
   box-shadow:
     0 0 22px rgb(var(--ember-rgb) / 0.14),
-    0 20px 44px rgba(0, 0, 0, 0.6);
+    0 20px 44px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
+}
+.enemy-card-stage.is-elite .monster-card.is-full-art:hover:enabled {
+  border-color: rgb(var(--ember-rgb) / 0.78);
 }
 
 .enemy-card-stage.is-boss .monster-card {
   border-color: rgb(var(--gold-rgb) / 0.78);
   box-shadow:
     0 0 42px rgb(var(--gold-rgb) / 0.24),
-    0 24px 50px rgba(0, 0, 0, 0.68);
+    0 24px 50px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
+}
+.enemy-card-stage.is-boss .monster-card.is-full-art:hover:enabled {
+  border-color: var(--gold-bright);
 }
 
 .monster-embedded-hp {
@@ -353,7 +359,7 @@
 
 /* Clean golden lock-in pulse on strike, then staggered dealer sweep off the right edge */
 .stage-cards-wrap.phase-strike .p-card.is-scoring {
-  animation: sweepPulse calc(240ms * var(--game-speed, 1)) var(--ease-out);
+  animation: sweepPulse calc(240ms * var(--game-speed, 1)) ease-in-out;
 }
 
 .stage-cards-wrap.phase-sweep .p-card {
@@ -363,23 +369,24 @@
 
 @keyframes sweepPulse {
   0% {
-    transform: scale(1);
+    scale: 1;
   }
   45% {
-    transform: scale(1.06);
-    box-shadow: 0 0 0 3px var(--gold), 0 0 24px rgb(var(--gold-rgb) / 0.55);
+    scale: 1.06;
   }
   100% {
-    transform: scale(1);
+    scale: 1;
   }
 }
 
 @keyframes dealerSweepRight {
   0% {
-    transform: translate(0, 0) rotate(0deg);
+    translate: 0 0;
+    rotate: 0deg;
   }
   100% {
-    transform: translate(110vw, -22px) rotate(14deg);
+    translate: 110vw -22px;
+    rotate: 14deg;
   }
 }
 

@@ -98,8 +98,7 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
   color: var(--text-light);
-  transition: transform var(--lift), filter var(--tint),
-    background-color var(--tint), box-shadow var(--tint);
+  transition: transform var(--lift), background-color var(--tint);
   text-shadow: none;
 }
 

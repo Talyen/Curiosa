@@ -2,7 +2,7 @@
 
 @keyframes cardDiscardOut {
   from {
-    transform: translateY(calc(var(--fan-y, 0px) - 28px)) rotate(0deg) scale(1);
+    transform: translateY(calc(var(--fan-y, 0px) - var(--card-lift))) rotate(0deg) scale(1);
   }
   to {
     transform: translate(-65vw, 140px) rotate(-22deg) scale(0.9);
@@ -93,17 +93,11 @@
   }
   .stage-cards { gap:5px }
   .felt-table.is-proportional .p-card { width:min(20vw,92px); margin:0 }
-  .card-fan .p-card { --fan-rot:0deg!important; --fan-y:0px!important }
+  .card-fan .p-card { --fan-rot:0deg!important; --fan-y:0px!important; --card-shadow: 0 7px 10px var(--felt-edge) }
   .card-fan { --card-lift: 5px; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px }
   .card-fan .p-card:hover:not(:disabled):not(.is-selected) { transform: none }
-  .card-fan .p-card.is-selected {
-    box-shadow: 0 0 0 2.5px var(--select), 0 7px 10px var(--felt-edge);
-  }
   .card-fan .p-card.is-selected.is-scores {
-    box-shadow: 0 0 0 2.5px var(--gold-pale), 0 0 14px rgb(var(--gold-rgb) / 0.4), 0 7px 10px var(--felt-edge);
-  }
-  .card-fan .p-card.is-selected.is-extra {
-    box-shadow: 0 0 0 2px rgb(var(--ivory-rgb) / 0.7), 0 7px 10px var(--felt-edge);
+    --card-glow: 0 0 14px rgb(var(--gold-rgb) / 0.4);
   }
 
   .card-pop-badge { right: 6%; padding: 0.1rem 0.25rem; font-size: var(--text-xs) }
@@ -162,7 +156,7 @@
 }
 
 /* A sixth card shakes and drops back instead of being silently ignored. */
-.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { animation: cardRefuse 380ms var(--ease-out); border-color: var(--red-mult); box-shadow: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.55), 0 10px 22px rgba(0, 0, 0, 0.4) }
+.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { animation: cardRefuse 380ms ease-in-out; border-color: var(--red-mult); --card-ring: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.55) }
 @keyframes cardRefuse {
   0%, 100% { translate: 0 0 }
   20% { translate: -6px -6px }

@@ -217,10 +217,117 @@ async function connect() {
   };
 }
 
-/** Notes the time of every frame, and any that the main thread held up. */
+/** Notes the time of every frame, any main-thread holds, and visual continuity / compositor violations. */
 const RECORDER = `(() => {
-  const p = window.__perf = { frames: [], long: [] };
-  const tick = (now) => { p.frames.push(now); requestAnimationFrame(tick); };
+  const p = window.__perf = { frames: [], long: [], teleports: [], flipFlashes: [], conflicts: [], nonComposited: [] };
+  const tracked = new WeakMap();
+  const flipHistory = new WeakMap();
+  const seenConflicts = new Set();
+  const seenNonComp = new Set();
+  const BANNED_PROPS = new Set(['width', 'height', 'top', 'left', 'right', 'bottom', 'boxShadow', 'filter', 'backdropFilter', 'maskPosition', 'backgroundPositionX', 'backgroundPositionY']);
+
+  const readFacing = (el) => {
+    const t = getComputedStyle(el).transform;
+    if (!t || t === 'none') return 1;
+    const m = t.match(/matrix3d\\(([^)]+)\\)/);
+    if (m) return parseFloat(m[1].split(',')[0]);
+    return 1;
+  };
+
+  const labelOf = (el) => el.dataset?.card || el.closest?.('[data-card]')?.dataset?.card || el.className?.toString().split(' ')[0] || el.tagName;
+
+  const tick = (now) => {
+    p.frames.push(now);
+    const t0 = p.frames[0];
+    const at = Math.round(now - t0);
+
+    // 1. Track card positions for single-frame teleports or sharp mid-flight reversals.
+    for (const el of document.querySelectorAll('.card-flip-slot, .stage-cards .p-card')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const prev = tracked.get(el);
+      if (prev && now - prev.t < 40) {
+        const dx = cx - prev.x;
+        const dy = cy - prev.y;
+        const dist = Math.hypot(dx, dy);
+        // Jump from rest (>65px in one frame) or sharp reversal (>45px opposite previous velocity).
+        const dot = dx * prev.dx + dy * prev.dy;
+        if ((prev.dist < 4 && dist > 65) || (prev.dist > 8 && dist > 45 && dot < -200)) {
+          // Ignore legitimate off-screen wrap or initial mount outside fan
+          if (prev.seen > 2) {
+            p.teleports.push({ at, el: labelOf(el), dist: Math.round(dist), prevDist: Math.round(prev.dist), cls: el.className });
+          }
+        }
+        tracked.set(el, { x: cx, y: cy, dx, dy, dist, t: now, seen: prev.seen + 1 });
+      } else {
+        tracked.set(el, { x: cx, y: cy, dx: 0, dy: 0, dist: 0, t: now, seen: 1 });
+      }
+    }
+
+    // 2. Track 3D flip faces for 1-2 frame face-up/face-down flashes.
+    for (const inner of document.querySelectorAll('.flip-card-inner')) {
+      const sign = readFacing(inner) >= 0 ? 1 : -1;
+      const hist = flipHistory.get(inner) || [];
+      const last = hist[hist.length - 1];
+      if (!last || last.sign !== sign) {
+        if (hist.length >= 2) {
+          const prev = hist[hist.length - 1];
+          const prev2 = hist[hist.length - 2];
+          if (prev2.sign === sign && now - prev.t < 60) {
+            p.flipFlashes.push({ at, el: labelOf(inner), ms: Math.round(now - prev.t), cls: inner.className });
+          }
+        }
+        hist.push({ sign, t: now });
+        if (hist.length > 6) hist.shift();
+        flipHistory.set(inner, hist);
+      }
+    }
+
+    // 3. Check active Web/CSS animations for conflicting animations on the same target or non-composited properties.
+    const byTarget = new Map();
+    for (const anim of document.getAnimations()) {
+      if (anim.playState !== 'running') continue;
+      const target = anim.effect?.target;
+      if (!target) continue;
+      const kfs = anim.effect.getKeyframes?.() || [];
+      const props = new Set();
+      for (const kf of kfs) {
+        for (const k of Object.keys(kf)) {
+          if (k === 'offset' || k === 'computedOffset' || k === 'easing' || k === 'composite') continue;
+          props.add(k);
+          if (BANNED_PROPS.has(k)) {
+            const key = labelOf(target) + ':' + k + ':' + (anim.animationName || 'waapi');
+            if (!seenNonComp.has(key)) {
+              seenNonComp.add(key);
+              p.nonComposited.push({ at, el: labelOf(target), prop: k, name: anim.animationName || 'waapi' });
+            }
+          }
+        }
+      }
+      if (!byTarget.has(target)) byTarget.set(target, []);
+      byTarget.get(target).push({ name: anim.animationName || 'waapi', props });
+    }
+    for (const [target, anims] of byTarget) {
+      if (anims.length < 2) continue;
+      for (let i = 0; i < anims.length; i++) {
+        for (let j = i + 1; j < anims.length; j++) {
+          for (const prop of anims[i].props) {
+            if (anims[j].props.has(prop) && (prop === 'transform' || prop === 'translate' || prop === 'rotate')) {
+              const key = labelOf(target) + ':' + prop + ':' + anims[i].name + '+' + anims[j].name;
+              if (!seenConflicts.has(key)) {
+                seenConflicts.add(key);
+                p.conflicts.push({ at, el: labelOf(target), prop, a: anims[i].name, b: anims[j].name });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  };
   requestAnimationFrame(tick);
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) p.long.push({ at: e.startTime, ms: Math.round(e.duration),
@@ -354,8 +461,11 @@ try {
   const profile = JSON.stringify({ ...completeProfile(), stats: { ...completeProfile().stats, runs: 9 } });
   const everything = [];
   let dropped = 0;
+  const totals = { teleports: 0, flipFlashes: 0, conflicts: 0, nonComposited: 0, long: 0 };
+  const gateFailures = [];
+  const gate = 'gate' in args;
   console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
-  console.log('scene       frames     Hz   1% low    worst   late  dropped');
+  console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint');
   for (let round = 1; round <= ROUNDS; round++) {
     for (const name of names) {
       await run(`for (const key of ['profile', 'run', 'preferences']) localStorage.removeItem('curiosa.' + key);
@@ -373,7 +483,7 @@ try {
       await send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: args.trace ? FULL_TRACE : TRACE } });
       await run(`${RECORDER}; performance.mark('scene-start')`);
       await SCENES[name](hands);
-      const { frames, long } = await run(`performance.mark('scene-end'); window.__perf`);
+      const { frames, long, teleports, flipFlashes, conflicts, nonComposited } = await run(`performance.mark('scene-end'); window.__perf`);
       const traced = new Promise((r) => on('Tracing.tracingComplete', r));
       await send('Tracing.end');
       await traced;
@@ -384,7 +494,22 @@ try {
       const drops = droppedIn(events);
       everything.push(...frames.slice(1).map((t, i) => t - frames[i]));
       dropped += drops.length;
-      console.log(`${name.padEnd(10)} ${String(s.frames).padStart(7)} ${s.hz.toFixed(1).padStart(6)} ${s.low.toFixed(1).padStart(8)} ${`${s.worst.toFixed(1)}ms`.padStart(8)} ${String(s.late.length).padStart(6)} ${String(drops.length).padStart(8)}`);
+      totals.teleports += teleports.length;
+      totals.flipFlashes += flipFlashes.length;
+      totals.conflicts += conflicts.length;
+      totals.nonComposited += nonComposited.length;
+      totals.long += long.length;
+      console.log(`${name.padEnd(10)} ${String(s.frames).padStart(7)} ${s.hz.toFixed(1).padStart(6)} ${s.low.toFixed(1).padStart(8)} ${`${s.worst.toFixed(1)}ms`.padStart(8)} ${String(s.late.length).padStart(6)} ${String(drops.length).padStart(8)} ${String(teleports.length).padStart(6)} ${String(flipFlashes.length).padStart(6)} ${String(conflicts.length).padStart(6)} ${String(nonComposited.length).padStart(6)}`);
+      if (gate) {
+        const minLow = args.slow ? s.hz * 0.8 : s.hz * 0.92;
+        if (s.low < minLow) gateFailures.push(`${name}: 1% low ${s.low.toFixed(1)} Hz < ${minLow.toFixed(1)} Hz`);
+        if (!args.slow && drops.length > 0) gateFailures.push(`${name}: ${drops.length} compositor-dropped frame(s)`);
+        if (args.slow && drops.length > Math.max(3, Math.ceil(s.frames * 0.01))) gateFailures.push(`${name}: ${drops.length} dropped frames under ${args.slow}x throttle`);
+        if (teleports.length > 0) gateFailures.push(`${name}: ${teleports.length} visual teleport(s)`);
+        if (flipFlashes.length > 0) gateFailures.push(`${name}: ${flipFlashes.length} 3D flip flash(es)`);
+        if (conflicts.length > 0) gateFailures.push(`${name}: ${conflicts.length} conflicting simultaneous animation(s)`);
+        if (nonComposited.length > 0) gateFailures.push(`${name}: ${nonComposited.length} non-composited paint/layout animation(s)`);
+      }
       if ('built' in args) {
         const start = events.find((e) => e.name === 'scene-start').ts;
         const presses = events.filter((e) => e.name.startsWith('press ')).sort((a, b) => a.ts - b.ts);
@@ -399,6 +524,10 @@ try {
         console.log(`  began ${opened}ms after the page loaded`);
         if (counted.length) console.log(`  hands took ${counted.splice(0).join(', ')}ms`);
         console.log('  late at', s.late.join(', ') || 'none', '\n  dropped at', drops.join(', ') || 'none');
+        for (const t of teleports.slice(0, 10)) console.log(`  teleport at ${t.at}ms: ${t.el} jumped ${t.dist}px (prev ${t.prevDist}px) [${t.cls}]`);
+        for (const f of flipFlashes.slice(0, 10)) console.log(`  flip-flash at ${f.at}ms: ${f.el} flipped back within ${f.ms}ms [${f.cls}]`);
+        for (const c of conflicts.slice(0, 10)) console.log(`  conflict at ${c.at}ms: ${c.el} (${c.prop}): ${c.a} vs ${c.b}`);
+        for (const n of nonComposited.slice(0, 10)) console.log(`  non-composited at ${n.at}ms: ${n.el} animating ${n.prop} (${n.name})`);
         for (const l of long) console.log(`  long frame at ${Math.round(l.at - frames[0])}: ${l.ms}ms  ${l.scripts.join('; ')}  ${l.acting}`);
       }
     }
@@ -406,6 +535,12 @@ try {
   let clock = 0;
   const all = summarize([0, ...everything.map((gap) => (clock += gap))]);
   console.log(`\nAll scenes: 1% low ${all.low.toFixed(1)} at ${all.hz.toFixed(1)} Hz, ${all.late.length} late and ${dropped} dropped of ${all.frames} frames`);
+  console.log(`Continuity & compositor: ${totals.teleports} teleports, ${totals.flipFlashes} flip flashes, ${totals.conflicts} conflicts, ${totals.nonComposited} non-composited`);
+  if (gate && gateFailures.length > 0) {
+    failed = true;
+    console.error('\nSmoothness gate failed:');
+    for (const msg of gateFailures) console.error(`  - ${msg}`);
+  }
 } catch (error) {
   failed = true;
   console.error(error);

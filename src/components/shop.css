@@ -95,7 +95,7 @@
   box-shadow: var(--shop-shadow);
   user-select: none;
   -webkit-touch-callout: none;
-  transition: transform var(--lift), translate var(--lift), filter var(--tint), box-shadow var(--tint), opacity var(--tint);
+  transition: transform var(--lift), translate var(--lift), opacity var(--tint);
   animation: shelfDeal calc(340ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay, 0ms) * var(--game-speed, 1)) backwards;
 }
 .shop-offer:hover:enabled { transform: translateY(-4px) }
@@ -358,7 +358,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   object-fit: cover;
   border-radius: var(--card-radius);
   box-shadow: var(--shop-shadow);
-  transition: filter var(--tint), box-shadow var(--tint);
+  transition: opacity var(--tint), transform var(--lift);
 }
 .rival[aria-checked=true] .rival-art { box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select), var(--shop-shadow) }
 .rival[aria-checked=false] .rival-art { filter: brightness(0.62) saturate(0.7) }
@@ -453,7 +453,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   border: none;
   background: none;
   border-radius: var(--radius-sm);
-  transition: transform var(--lift), opacity var(--tint), box-shadow var(--tint);
+  transition: transform var(--lift), opacity var(--tint);
 }
 
 .crate-choice-card { overflow: hidden; background: var(--hud-panel) }
