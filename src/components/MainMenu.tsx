@@ -4,7 +4,7 @@ import { dailyOn, dailyStreak, hasFinishedRun, hasRunChoices, type Profile } fro
 import { actName, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
-import { cabinetTabAssets, ensureImages, runAssets, setupAssets } from '../preload';
+import { cabinetTabAssets, ensureImages, runAssets, setupAssets, titleOpponent } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
@@ -58,6 +58,7 @@ export function MainMenu({
 
   return (
     <section className="title-screen" aria-labelledby="main-menu-title">
+      <img className="title-opponent" src={titleOpponent(resumable, today.dateKey)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="title-hand" aria-hidden="true">
         {TITLE_HAND.map((card, i) => (
           <span key={card.uid} className="title-card-seat" style={{ '--i': i - 2 } as CSSProperties}>
