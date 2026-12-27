@@ -45,6 +45,10 @@ const watchFlanks = (changed: () => void) => {
   return () => query.removeEventListener('change', changed);
 };
 
+/** What a growing Curio would score now, taken from the words that say so. */
+const worthNow = (standing: string | null | undefined) => standing?.match(/\{\w:([+×])([\d.]+)/) ?? null;
+const GROWN_MS = 1600;
+
 /** How far a press travels before it is a drag and not a tap. */
 const DRAG_START = 6;
 
@@ -95,6 +99,28 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
     before.current = now;
     follow();
   }, [shownKey]);
+
+  // One that grew says its new number on its face once, when the hand is over.
+  const [grown, setGrown] = useState<Record<string, string>>({});
+  const worth = useRef(new Map<string, string>());
+  const standings = locked || foot ? '' : relics.map((r) => `${r.id} ${worthNow(standing?.(r))?.slice(1).join(' ') ?? ''}`).join('\n');
+  useEffect(() => {
+    if (!standings) return;
+    const news: Record<string, string> = {};
+    for (const line of standings.split('\n')) {
+      const [id, sign, value] = line.split(' ');
+      const last = worth.current.get(id);
+      if (last !== undefined && value && Number(value) > Number(last)) news[id] = `${sign}${value}`;
+      worth.current.set(id, value ?? '0');
+    }
+    if (!Object.keys(news).length) return;
+    setGrown(news);
+    const fade = window.setTimeout(() => setGrown({}), GROWN_MS);
+    return () => {
+      window.clearTimeout(fade);
+      setGrown({});
+    };
+  }, [standings]);
 
   const onPointerDown = (e: ReactPointerEvent) => {
     if (locked || !e.isPrimary || e.button !== 0) return;
@@ -237,6 +263,9 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               <span key={acting?.key} className="curio-seat-face"><CurioArt relic={relic} /></span>
               {acting && (
                 <span key={`badge-${acting.key}`} className={`curio-seat-badge is-${acting.kind}`} role="status">{acting.badge}</span>
+              )}
+              {!acting && grown[relic.id] && (
+                <span className="curio-seat-badge is-mult is-grown" aria-hidden="true">{grown[relic.id]}</span>
               )}
             </button>
           </Tooltip>

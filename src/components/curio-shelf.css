@@ -84,6 +84,8 @@
   animation: chipArrive calc(135ms * var(--game-speed, 1)) var(--ease-out);
 }
 .curio-seat-badge:is(.is-mult, .is-xmult) { background: var(--red-action) }
+.curio-seat-badge.is-grown { animation: grownFade 1600ms var(--ease-out) both }
+@keyframes grownFade { from { opacity: 0; translate: -50% 6px } 14%, 72% { opacity: 1; translate: -50% 0 } to { opacity: 0 } }
 
 /* In a short window the opponent's name takes the right, so the Curios keep to the left, wherever its card ends. */
 .battle-center > .curio-shelf {
