@@ -28,5 +28,5 @@ button {
 
 button:disabled {
   opacity: 0.42;
-  cursor: not-allowed;
+  cursor: default;
 }

@@ -150,7 +150,7 @@ dialog.pause-dialog { --dialog-width: 21.875rem }
   border-radius: var(--radius-sm);
 }
 
-.option-range:disabled { cursor: not-allowed }
+.option-range:disabled { cursor: default }
 
 .option-footer-row {
   display: flex;
