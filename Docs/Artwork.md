@@ -22,6 +22,7 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 Keep the original Google Flow art direction across the collection. Curios are full bleed on all four sides. Continue the scene to the bottom edge. Do not reserve space for names, prices, a caption strip or a border in the illustration. Check the whole portrait in the Cabinet and with the live shop name over it. Resolve legibility in the overlay. The playing card corner instruction applies to playing cards only.
 
 - **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
+- **Pace Flow sessions gently:** Keep automated batches small (2–3 prompts per session, spaced out) or generate in Flow directly and hand off the 2K downloads for `cwebp` and `npm run audit:art`, so we avoid triggering Google Flow's unusual-activity / rate-limit checks.
 - **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents, `16:9` for Endings), `Thinking level: Medium`.
 - **Golden Anchors (the locked visual standard):** `fire-6`, `nature-6`, `lone-wolf`, `elemental-chalice`, and `pyre-heart`. Every new or repainted asset must sit cleanly beside these five at `96px` thumbnail width and pass `npm run audit:art <file>`.
 - **Never settle for the "best of 4":** If all four candidates from a Flow generation show ANY disqualifier below, discard all four, simplify the scene, and regenerate:
