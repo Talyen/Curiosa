@@ -46,5 +46,5 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
   stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
 
 /** What an opponent's stages mean, in one line. */
-export const stagesRule = (enemy: Enemy) =>
-  `${stagesOf(enemy)} stages. No hand reaches past one. Breaking one stops its next move, changes what it resists and gives you +1 Discard.`;
+export const stagesRule = (enemy: Enemy, earnsDiscard = true) =>
+  `${stagesOf(enemy)} stages. No hand reaches past one. Breaking one stops its next move and changes what it resists.${earnsDiscard ? ' Gain 1 Discard.' : ''}`;

@@ -24,6 +24,7 @@ export interface RunRecord {
   /** 1-indexed act reached (3 for a standard win, 4+ for Endless). */
   act: number;
   bestDamage: number;
+  finalHand?: HandKind;
   /** Whether opponents had traits, so a replay deals the same fights. */
   traits?: boolean;
   seed?: string;
@@ -176,8 +177,8 @@ export type ProgressEvent =
       /** Highest hand level reached this run. */
       maxHandLevel?: number;
     }
-  | { type: 'run-won'; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
-  | { type: 'run-lost'; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
+  | { type: 'run-won'; finalHand?: HandKind; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
+  | { type: 'run-lost'; finalHand?: HandKind; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
@@ -703,6 +704,7 @@ function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' 
     won: event.type === 'run-won',
     act: event.act ?? 3,
     bestDamage: event.bestDamage ?? 0,
+    ...(event.finalHand ? { finalHand: event.finalHand } : {}),
     ...(event.traits === undefined ? {} : { traits: event.traits }),
     ...(event.seed ? { seed: event.seed } : {}),
     ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
@@ -920,6 +922,7 @@ export function parseProfile(raw: unknown): Profile {
                 won: r.won,
                 act: Math.max(1, Math.floor(r.act)),
                 bestDamage: Math.max(0, r.bestDamage),
+                ...(typeof r.finalHand === 'string' && Object.hasOwn(POKER_HAND_DEFS, r.finalHand) ? { finalHand: r.finalHand } : {}),
                 ...(typeof r.traits === 'boolean' ? { traits: r.traits } : {}),
                 ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
                 ...(typeof r.dailyDate === 'string' ? { dailyDate: r.dailyDate } : {}),

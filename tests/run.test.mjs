@@ -1297,3 +1297,53 @@ test('whatever raises a secret hand raises the level it shares', () => {
   assert.match(outcome, /^Full House and Flush House are now level 3/);
   assert.deepEqual(sharedLevels({ full_house: 2, flush_house: 4, five_of_a_kind: 3, flush_five: 1, pair: 2 }), { full_house: 4, five_of_a_kind: 3, pair: 2 });
 });
+
+test('Daily catalogue is identical across profiles, including opening gifts, crates and restocks', () => {
+  const starter = newProfile();
+  const veteran = completeProfile();
+  for (const deck of ['lodestone', 'reliquary', 'porcelain']) {
+    const play = profile => {
+      const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: true, curios: profile.curios });
+      const shop = openShop({ ...run, enemyHp: 0, gold: 40 }, profile).run;
+      assert.ok(shop.crate);
+      return [run, shop, openCrate(shop, profile).run, rerollShop(shop, profile).run];
+    };
+    assert.deepEqual(play(starter), play(veteran));
+  }
+});
+
+test('the ledger preserves a final hand across backups and reads older entries', () => {
+  const run = begin();
+  const lost = playCards({ ...run, turnsLeft: 1, enemyHp: 5000 }, first(run));
+  const loss = lost.events.find(e => e.type === 'run-lost');
+  assert.equal(loss.finalHand, 'high_card');
+  const profile = applyEvent(newProfile(), loss).profile;
+  const record = profile.stats.history[0];
+  assert.equal(parseProfile(profile).stats.history[0].finalHand, 'high_card');
+  for (const value of [undefined, 'missing', 'constructor']) {
+    const older = parseProfile({ ...profile, stats: { ...profile.stats, history: [{ ...record, finalHand: value }] } });
+    assert.equal(older.stats.history[0].finalHand, undefined);
+    assert.equal(older.stats.history[0].seed, record.seed);
+  }
+});
+
+test('Daily meetings and skips use the shared pool while unversioned saves keep personal shops', () => {
+  const starter = newProfile();
+  const veteran = completeProfile();
+  const daily = begin({ seed: 'REPLAY', dailyDate: '2026-12-26', traits: true });
+  const { dailyPool, ...legacy } = daily;
+  assert.equal(dailyPool, 1);
+  const ordinary = openShop({ ...legacy, enemyHp: 0 }, starter).run;
+  assert.ok(ordinary.rival, "Older Daily saves already offered a choice of opponent");
+  assert.equal(ordinary.apothecary.length, 0);
+  assert.ok(ordinary.shopRelics.every(item => !item || starter.curios.includes(item.id)));
+  const shop = openShop({ ...daily, enemyHp: 0 }, starter).run;
+  const skip = { ...shop, event: null, encounterIndex: 2, skipReward: 'reagents', satchel: [] };
+  const meeting = { ...shop, event: 'collector', relics: [RELIC_POOL.find(r => r.rarity === 'common')] };
+  const skipped = skipFight(skip, starter);
+  const traded = answerEvent(meeting, 0, starter);
+  assert.ok(skipped.run.satchel.length);
+  assert.equal(traded.run.relics[0].rarity, 'rare');
+  assert.deepEqual(skipped, skipFight(skip, veteran));
+  assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
+});

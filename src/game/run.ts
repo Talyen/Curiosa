@@ -8,7 +8,7 @@ import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish
 import { evaluatePokerScore, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
-  type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
+  type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS, REAGENT_LIST,
   reviseFight, type Specimen, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
@@ -93,6 +93,8 @@ export interface RunState {
   endless?: boolean;
   /** Local YYYY-MM-DD date if this run is a Daily Deal. */
   dailyDate?: string;
+  /** Old Daily saves without a version keep their original eligibility. */
+  dailyPool?: 1;
   /** Active Curator Challenge, if any. */
   challenge?: ChallengeId;
   /** Permanent Act Charters bought during this run. */
@@ -217,6 +219,17 @@ export const fightRulesOf = (run: RunState) =>
 const defeated = (run: RunState, tier: Enemy['tier']) =>
   run.encounters.slice(0, run.encounterIndex).filter((e) => e.tier === tier).length;
 
+/** Same catalogue for every player of a daily, independent of awards earned mid-run. */
+const DAILY_POOL: ShopUnlocks = {
+  curios: RELIC_POOL.map(r => r.id),
+  reagents: REAGENT_LIST.map(r => r.id),
+  mechanics: ['apothecary', 'tomes', 'traits', 'omens'],
+};
+
+function catalogue(run: RunState, personal: ShopUnlocks) {
+  return run.dailyPool === 1 ? DAILY_POOL : personal;
+}
+
 /** What the player has unlocked decides what the shop can stock. */
 export type ShopUnlocks = Pick<Profile, 'curios' | 'mechanics' | 'reagents'>;
 
@@ -231,6 +244,24 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
   return [...cards].sort((a, b) =>
     by === 'rank' ? rank(b) - rank(a) || order(a) - order(b) : order(a) - order(b) || rank(b) - rank(a)
   );
+}
+
+/** Setup and the first deal must show the same kit, even if a Curio is renamed. */
+export function challengeCurios(challenge: ChallengeId): Relic[] {
+  const byId = (id: string) => RELIC_POOL.find((r) => r.id === id);
+  return challenge === 'glass-menagerie' ? [byId('glaziers-kiln')!]
+    : challenge === 'gilded-cage' ? [byId('gilded-coinpurse')!]
+    : challenge === 'all-in' ? [byId('wager-coin')!]
+    : challenge === 'alchemists-gambit' ? [byId('alchemists-mortar')!]
+    : challenge === 'steady-hand' ? [byId('clockwork-key')!, byId('sundial')!]
+    : challenge === 'royal-court' ? [byId('court-mirror')!, byId('sovereign-crown')!]
+    : challenge === 'hall-of-mirrors' ? [byId('mirror-frame')!, byId('wax-seal')!]
+    : challenge === 'high-roller' ? [byId('minting-die')!]
+    : [];
+}
+
+export function earnsStageDiscard(run: RunState) {
+  return !run.relics.some(r => r.id === 'clockwork-key' && r.id !== run.hushed);
 }
 
 /** Resolves the RNG for a move: explicit test/bot RNG takes precedence; otherwise uses the run's seeded state. */
@@ -259,7 +290,8 @@ export function startRun(
   },
   explicitRandom?: () => number
 ): RunState {
-  const { omen, curios, traits, attunement, dailyDate, challenge } = options;
+  const { omen, traits, attunement, dailyDate, challenge } = options;
+  const curios = dailyDate ? DAILY_POOL.curios : options.curios;
   const deck: DeckId = challenge ? CHALLENGE_BY_ID[challenge].deck : options.deck;
   const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
   const useSeeded = Boolean(cleanSeed) || !explicitRandom;
@@ -278,16 +310,7 @@ export function startRun(
   }
 
   const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && curios.includes(r.id));
-  const byId = (id: string) => RELIC_POOL.find((r) => r.id === id);
-  const startRelics: Relic[] =
-    challenge === 'glass-menagerie' ? [byId('glaziers-kiln')!]
-    : challenge === 'gilded-cage' ? [byId('gilded-coinpurse')!]
-    : challenge === 'all-in' ? [byId('wager-coin')!]
-    : challenge === 'alchemists-gambit' ? [byId('alchemists-mortar')!]
-    : challenge === 'steady-hand' ? [byId('clockwork-key')!, byId('sundial')!]
-    : challenge === 'royal-court' ? [byId('court-mirror')!, byId('sovereign-crown')!]
-    : challenge === 'hall-of-mirrors' ? [byId('mirror-frame')!, byId('wax-seal')!]
-    : challenge === 'high-roller' ? [byId('minting-die')!]
+  const startRelics = challenge ? challengeCurios(challenge)
     : deck === 'reliquary' ? shuffle(commons, random).slice(0, 1)
     : [];
   const startSatchel: ReagentId[] =
@@ -300,7 +323,7 @@ export function startRun(
     omen,
     ...(seed ? { seed } : {}),
     ...(rng ? { rngState: rng.state } : {}),
-    ...(dailyDate ? { dailyDate } : {}),
+    ...(dailyDate ? { dailyDate, dailyPool: 1 as const } : {}),
     ...(challenge ? { challenge } : {}),
     charters: [],
     traits: challenge ? true : traits,
@@ -766,7 +789,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     enemyHp: hpAfter + healed,
     turnsLeft,
     // Breaking a stage rewards momentum with +1 Discard (unless Clockwork Key locks discards to 0).
-    discardsLeft: broke && !owns('clockwork-key') ? next.discardsLeft + 1 : next.discardsLeft,
+    discardsLeft: broke && earnsStageDiscard(run) ? next.discardsLeft + 1 : next.discardsLeft,
     gold: run.gold + score.goldEarned,
     runStats: {
       ...run.runStats,
@@ -865,6 +888,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     if (isFinal) {
       events.push({
         type: 'run-won',
+        finalHand: score.patternKey,
         deck: run.deck,
         omen: run.omen,
         curios: run.relics.map((r) => r.id),
@@ -879,6 +903,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   } else if (turnsLeft <= 0) {
     events.push({
       type: 'run-lost',
+      finalHand: score.patternKey,
       deck: run.deck,
       omen: run.omen,
       act: enemy.act + 1,
@@ -1011,6 +1036,7 @@ function pickCrate(unlocked: ShopUnlocks, random: () => number): Crate {
 
 /** Breaks the seal, and lays out three Curios, Reagents, or Tomes to take one from. */
 export function openCrate(run: RunState, unlocked: ShopUnlocks, fallback: () => number = Math.random): Move {
+  unlocked = catalogue(run, unlocked);
   const { crate } = run;
   if (run.phase !== 'shop' || !crate || isCrateOpen(crate) || run.gold < crate.cost) return refused(run);
   const random = sideRandom(run, 'CRATE', fallback);
@@ -1160,6 +1186,7 @@ export function skipOffer(run: RunState): string | null {
 
 /** Passes by the next fight and the shop after it. The goods here stay as they are, and the elite comes next. */
 export function skipFight(run: RunState, unlocked: ShopUnlocks, fallback: () => number = Math.random): Move & { outcome: string } {
+  unlocked = catalogue(run, unlocked);
   const reward = run.skipReward;
   if (run.phase !== 'shop' || !reward || run.event || isCrateOpen(run.crate) || !hasPlaceFor(run, reward)) return { ...refused(run), outcome: '' };
   const random = sideRandom(run, 'SKIPPED', fallback);
@@ -1202,6 +1229,7 @@ export function openShop(
   unlocked: ShopUnlocks,
   explicitRandom?: () => number
 ): Move & { bounty: Bounty } {
+  unlocked = catalogue(run, unlocked);
   const { random, save } = resolveRng(run, explicitRandom);
   const prepared = run.endless && run.encounterIndex >= run.encounters.length - 1
     ? appendEndlessAct(run, random)
@@ -1379,6 +1407,7 @@ export const passEvent = (run: RunState): Move =>
 
 /** Takes one of the choices someone offers. `outcome` says what came of it. */
 export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks, explicitRandom?: () => number): Move & { outcome: string } {
+  unlocked = catalogue(run, unlocked);
   const { random, save } = resolveRng(run, explicitRandom);
   const id = run.event;
   const chosen = id && EVENTS[id].choices(run)[choice];
@@ -1603,6 +1632,7 @@ export function applyShopReagent(run: RunState, offerId: string, uids: string[],
 
 /** Restocks every shelf except the Act Charter. Costs $1 more each time (or $0 with House Favor). */
 export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?: () => number): Move {
+  unlocked = catalogue(run, unlocked);
   const { random, save } = resolveRng(run, explicitRandom);
   const isFree = Boolean(run.freeRerollAvailable);
   const cost = isFree ? 0 : run.rerollCost;
