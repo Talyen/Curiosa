@@ -1098,7 +1098,6 @@ export function App() {
           onClose={() => closeSheet('pause')}
           onOpenRunInfo={() => setSheet({ kind: 'runInfo', returnToPause: true })}
           onOpenOptions={() => setSheet({ kind: 'options', returnToPause: true })}
-          daily={Boolean(run.dailyDate)}
           sessionOnly={isSessionOnly()}
           onRestartRun={handleReplaySeed}
           onSaveAndExit={handleSaveAndExit}

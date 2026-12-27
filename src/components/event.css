@@ -22,21 +22,10 @@
 .event-words { display: grid; gap: clamp(0.6rem, 2dvh, 1.15rem); padding-top: 0.4rem; animation: eventArrive calc(420ms * var(--game-speed, 1)) var(--ease-out) calc(110ms * var(--game-speed, 1)) backwards }
 @keyframes eventArrive { from { opacity: 0; translate: 0 14px } }
 
-/* Role: label */
-.event-eyebrow { margin: 0; font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
 /* Role: name */
 .event-name { margin: 0; font: var(--weight-semibold) clamp(var(--text-xl), 3.2vw, var(--text-display))/1.1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }
 /* Role: text. Its lines are kept, so the answer never moves what lies beneath. */
 .event-scene { margin: 0; min-height: calc(3 * 1.5em); font-size: var(--text-md); line-height: 1.5; color: var(--text-light); text-wrap: pretty }
-.event-delta {
-  display: inline-block;
-  margin-left: 0.55rem;
-  font: var(--weight-bold) var(--text-md)/1 var(--font-num);
-  font-variant-numeric: lining-nums tabular-nums;
-  animation: eventArrive calc(280ms * var(--game-speed, 1)) var(--ease-out) backwards;
-}
-.event-delta.is-gain { color: var(--gold-bright) }
-.event-delta.is-loss { color: var(--ember-text) }
 
 .event-cards { display: flex; gap: 0.6rem }
 .event-card { position: relative; flex: 0 1 5rem; min-width: 0; aspect-ratio: 3 / 4 }
@@ -81,7 +70,6 @@
 @media (max-height: 600px) {
   .event-felt { padding-top: 2.9rem; padding-bottom: 0.4rem }
   .event-words { gap: 0.5rem; padding-top: 0 }
-  .event-eyebrow { display: none }
   .event-scene { min-height: 0; font-size: var(--text-sm); line-height: 1.4 }
   .event-name { font-size: var(--text-lg) }
   .event-card { flex-basis: 3rem }

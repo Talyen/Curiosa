@@ -306,20 +306,9 @@
 .rival-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.35rem; margin-top: 0.15rem; color: var(--text-light) }
 .rival-prize { color: var(--text-light) }
 /* Its lines are kept, so choosing the other never moves what lies beneath. */
-.rival-rules {
-  display: grid;
-  margin-top: 0.65rem;
-  padding: 0.45rem 0.7rem;
-  border-left: 2px solid rgb(var(--ember-rgb) / 0.65);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: rgb(var(--felt-deep-rgb) / 0.38);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-  color: var(--text-light);
-}
+.rival-rules { display: grid; margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
 .rival-rules > div { grid-area: 1 / 1; display: grid; align-content: start; gap: 0.35rem }
 .rival-rules > div:not([data-shown]) { visibility: hidden }
-.rival-rules-owner { font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display); color: var(--text-muted) }
 .rival-rules p { margin: 0 }
 .rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1.2 var(--font-display); color: var(--ember-text) }
 .shop-next.shop-next-open { display: none }
@@ -349,8 +338,6 @@
   .rival-art { display: none }
   .rival-frame { margin: 0 }
   .rival-raised { position: static; padding: 0; background: none }
-  .rival-rules { margin-top: 0.35rem; padding: 0; border-left: none; background: none }
-  .rival-rules-owner { display: none }
 }
 /* The shortest phones on their side: the traits by name, and the pair needs no heading. */
 @media (min-width: 651px) and (max-height: 400px), (max-height: 340px) {
@@ -657,12 +644,6 @@
 
 .shop-matchup { color: var(--ember-text) }
 .shop-trade-name { text-wrap: pretty }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .shop-felt:has(.shop-reroll:enabled:is(:hover, :focus-visible)) .curio-row:not([data-crate]) .shop-offer,
-  .shop-felt:has(.shop-reroll:enabled:is(:hover, :focus-visible)):not(:has([data-crate])) .goods-row .shop-offer:not(.charter, .crate) {
-    translate: 0 -3px;
-  }
-}
 @media (max-width: 650px) {
   .shop-detail { max-height: 88dvh }
   .shop-detail:has(.shop-matchup) .shop-detail-ahead { display: flex }

@@ -248,7 +248,7 @@ export function RunSetup({
           <div className="omen-picker">
             <h3 className="omen-heading">
               {omen > 0 ? `Omen ${ROMAN[omen]}` : 'Omens'}
-              <span className="omen-note">Rules stack.</span>
+              <span className="omen-note">Each adds to the ones before it.</span>
               <button type="button" className="text-link omen-none" onClick={() => { sfx.uiClick(); setOmen(0); }} aria-pressed={omen === 0}>None</button>
             </h3>
             <div className="omen-row" role="group" aria-label="Omens">

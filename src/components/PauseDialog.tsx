@@ -7,7 +7,6 @@ interface PauseDialogProps {
   onClose: () => void;
   onOpenRunInfo: () => void;
   onOpenOptions: () => void;
-  daily: boolean;
   sessionOnly: boolean;
   onRestartRun: () => void;
   onSaveAndExit: () => void;
@@ -18,7 +17,6 @@ export function PauseDialog({
   onClose,
   onOpenRunInfo,
   onOpenOptions,
-  daily,
   sessionOnly,
   onRestartRun,
   onSaveAndExit,
@@ -48,7 +46,7 @@ export function PauseDialog({
           <MenuItem onSelect={() => leaveTo(onOpenRunInfo)}>This Run</MenuItem>
           <MenuItem onSelect={() => leaveTo(onOpenOptions)}>Options</MenuItem>
           {confirming ? (
-            <MenuConfirm question={daily ? 'Replay this Daily Deal?' : 'Replay with current unlocks?'} confirm="Restart" onConfirm={() => leaveTo(onRestartRun)} onCancel={reset} />
+            <MenuConfirm question="Deal this run again from Act I?" confirm="Restart" onConfirm={() => leaveTo(onRestartRun)} onCancel={reset} />
           ) : (
             <MenuItem onSelect={() => setConfirming(true)}>Restart Run</MenuItem>
           )}

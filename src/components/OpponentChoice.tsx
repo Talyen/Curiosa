@@ -67,9 +67,6 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
         <div className="rival-rules">
           {opponents.map((enemy, i) => (
             <div key={enemy.id} data-shown={chosen === i || undefined}>
-              {(enemy.raised || enemy.traits.length > 0) && (
-                <span className="rival-rules-owner">{enemy.name}</span>
-              )}
               {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
             </div>
           ))}
