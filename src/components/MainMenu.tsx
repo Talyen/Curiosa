@@ -67,16 +67,13 @@ export function MainMenu({
       <div className="title-hand" aria-hidden="true">
         {TITLE_HAND.map((card, i) => (
           <span key={card.uid} className="title-card-seat" style={{ '--i': i - 2 } as CSSProperties}>
-            <span className="p-card title-card" style={elementVars(card)}>{i === 0 && resumable ? <span className={`deck-back is-${resumable.deck}`} /> : <CardFace card={i === 4 ? { ...card, pin: 'brass' } : card} />}</span>
+            <span className="p-card title-card" style={elementVars(card)}><CardFace card={card} /></span>
           </span>
         ))}
       </div>
 
       <div className="title-column">
-        <h1 className="title-wordmark" id="main-menu-title">Curi<span className="maker-letter">o<svg viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M50 0 59 40 95 50 59 60 50 100 41 60 5 50 41 40Z" fill="currentColor" />
-            <path d="M50 10 50 50 57 42M90 50 50 50 58 58M50 90 50 50 43 58M10 50 50 50 42 42" fill="var(--cta-edge)" />
-          </svg></span>sa</h1>
+        <h1 className="title-wordmark" id="main-menu-title">Curiosa</h1>
         <nav className="menu-list" aria-label="Main menu">
           {resumable && (
             <MenuItem

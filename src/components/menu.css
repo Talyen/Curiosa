@@ -444,7 +444,8 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 /* Role: number. A seal for a Curio that has been carried to a win, with the highest Omen it won against. */
 .cabinet-seal {
   position: absolute;
-  bottom: -0.45rem;
+  z-index: 1;
+  bottom: 0.35rem;
   left: 50%;
   display: grid;
   place-items: center;
@@ -458,7 +459,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   color: var(--cta-ink);
   font: var(--weight-bold) var(--text-sm)/1 var(--font-num);
 }
-.cabinet-seal.is-plain { min-width: 0.9rem; height: 0.9rem; padding: 0; bottom: -0.3rem }
+.cabinet-seal.is-plain { min-width: 0.9rem; height: 0.9rem; padding: 0 }
 
 .cabinet-curio-art {
   position: relative;
@@ -851,38 +852,19 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .pause-dialog .menu-list > .menu-item { animation: titleSet 340ms var(--ease-out) calc(var(--line, 0) * 32ms + 40ms) backwards }
 @keyframes titleSet { from { opacity: 0; translate: -1.1rem 0 } }
 .title-wordmark {
-  position: relative;
   margin: 0 0 0 -0.045em;
   font: var(--weight-moment) clamp(3.25rem, min(12vw, 21dvh), 12rem)/0.86 var(--font-display);
   letter-spacing: -0.045em;
   color: var(--ivory);
-  text-shadow: 0 12px 32px rgb(var(--felt-deep-rgb) / 0.55);
-}
-.title-wordmark::after {
-  content: '';
-  position: absolute;
-  left: 0.04em;
-  bottom: -0.14em;
-  width: min(100%, 14rem);
-  height: 1px;
-  background: linear-gradient(90deg, rgb(var(--gold-rgb) / 0.55), rgb(var(--gold-rgb) / 0.15) 65%, transparent);
-  pointer-events: none;
 }
 
-/* Cards are held prominently on the right of the table, under warm lamplight. */
+/* Cards are held from below the table's edge, like a hand. */
 .title-hand {
   position: absolute;
-  right: clamp(3.5rem, 13vw, 15rem);
-  bottom: clamp(2.5rem, 11dvh, 7rem);
+  right: clamp(3rem, 15vw, 21rem);
+  bottom: calc(var(--title-card) * -0.12);
   width: var(--title-card);
   aspect-ratio: 3 / 4;
-}
-.title-hand::before {
-  content: '';
-  position: absolute;
-  inset: -45% -65% -25%;
-  background: radial-gradient(closest-side, rgb(var(--gold-rgb) / 0.11), rgb(var(--parchment-rgb) / 0.04) 55%, transparent);
-  pointer-events: none;
 }
 .title-card-seat {
   position: absolute;
@@ -1097,9 +1079,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   .title-column > *, .menu-list > * { animation: none !important }
 }
 
-.maker-letter { position: relative }
-.maker-letter svg { position: absolute; width: 54%; top: 61%; left: 50%; transform: translate(-50%, -50%); color: var(--gold-pale) }
-.title-card > .deck-back { position: absolute; inset: 0; width: 100%; height: 100% }
 .setup-about .setup-kit { grid-template-rows: auto minmax(0, 1fr) }
 .omen-choice[aria-current=step] { outline: 2px solid var(--ivory); outline-offset: 2px }
 .omen-heading .omen-none, .setup-shelf-name .jump-rack {
@@ -1112,13 +1091,3 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 @media (min-width: 651px) and (min-height: 561px) {
   .setup-shelf-name .jump-rack { display: none }
 }
-.cabinet-grid .is-silhouette > :not(.cabinet-goal-mark) { visibility: hidden }
-.cabinet-grid .is-silhouette::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: center / cover url('../assets/decks/vellum.webp');
-  opacity: 0.18;
-  filter: grayscale(1);
-}
-.cabinet-grid .is-silhouette { box-shadow: inset 0 0 0 1px var(--border-hud) }

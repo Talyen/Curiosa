@@ -177,11 +177,13 @@
 
 .arcade-btn.is-play,
 .arcade-btn.is-next {
-  background: linear-gradient(115deg, var(--cta) 0%, var(--gold-pale) 34%, var(--cta-top) 58%, var(--cta));
+  background: linear-gradient(180deg, var(--cta-top) 0%, var(--cta) 100%);
   color: var(--cta-ink);
   border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1px var(--cta-top), inset 0 0 0 3px var(--cta),
-    inset 0 0 0 4px rgb(var(--felt-deep-rgb) / 0.28), 0 2px 0 var(--cta-edge), var(--shop-shadow);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.42),
+    0 2px 0 var(--cta-edge),
+    var(--shop-shadow);
 }
 .arcade-btn:is(.is-play, .is-next):active:not(:disabled) {
   box-shadow:

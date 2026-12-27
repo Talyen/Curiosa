@@ -356,9 +356,9 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                     <span className={`cabinet-curio-art ${p.found ? '' : 'is-silhouette'}`} aria-hidden="true">
                       {p.art}
                       {tab === 'curios' && !p.found && profile.goal === p.id && <span className="cabinet-goal-mark">Your goal</span>}
+                      {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`}>{p.won > 0 ? ROMAN[p.won] : ''}</span>}
                     </span>
                     {p.found && <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>}
-                    {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`} aria-hidden="true">{p.won > 0 ? ROMAN[p.won] : ''}</span>}
                     {p.fresh && <FreshMark />}
                   </button>
                 </li>
