@@ -2,6 +2,7 @@ import { unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STARTING_CURIOS } from '../src/game/progress.ts';
+import { ENEMY_POOLS } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { fitStages, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
@@ -75,6 +76,25 @@ test('each threat is carried out after a hand that breaks nothing', () => {
   const hushed = after('hush', { relics: [purse] }).run;
   assert.equal(hushed.hushed, purse.id);
   assert.equal(scoreCards(hushed, [hushed.hand[0]]).relicTriggers.length, 0);
+});
+
+test('the Stone Titan opens with its own move, and makes a held card a Fossil for the run', () => {
+  const base = begin();
+  const titan = ENEMY_POOLS.boss.find((e) => e.id === 'stone-titan');
+  const met = startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, ...titan, traits: [], maxHp: 1e6, stages: 2 } : e)) }, 2);
+  assert.equal(met.threat, 'petrify');
+  const other = met.hand.find((c) => c.id !== met.marked);
+  const held = playCards(met, [other.id]);
+  const uid = met.hand.find((c) => c.id === met.marked).uid;
+  assert.equal(held.acted, 'petrify');
+  assert.equal(held.run.template.find((c) => c.uid === uid).treatment, 'fossil');
+  assert.equal(held.run.hand.find((c) => c.uid === uid).treatment, 'fossil');
+  assert.notEqual(held.run.threat, 'petrify', 'something else comes between');
+  const played = playCards(met, [met.marked]);
+  assert.equal(played.acted, null, 'playing the marked card saves it');
+  assert.ok(played.run.template.every((c) => c.treatment !== 'fossil'));
+  const plain = startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, id: 'iron-bear' } : e)) }, 2);
+  assert.notEqual(plain.threat, 'petrify', 'nobody else does it');
 });
 
 test('a normal opponent threatens from act III, and only once', () => {

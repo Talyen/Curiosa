@@ -440,17 +440,19 @@ function announce(run: RunState, fallback: () => number): RunState {
   // A first run meets this at its bosses. The rest join in along with traits, and a normal only from act III, and only once.
   if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
   if (enemy.tier === 'normal' && (enemy.act < 2 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
-  const able = THREAT_LIST.filter((t) =>
-    (!t.boss || enemy.isBoss) && t.id !== run.threat &&
+  const fresh = run.hand.filter((c) => c.treatment !== 'fossil');
+  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat && (t.id !== 'petrify' || fresh.length > 0));
+  const able = own ? [own] : THREAT_LIST.filter((t) =>
+    !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat &&
     (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || run.relics.length > 1));
   const threat = able[Math.floor(sideRandom(run, 'THREAT', fallback)() * able.length)].id;
-  if (threat !== 'snatch') return { ...quiet, threat };
-  const highest = run.hand.filter((c) => c.treatment !== 'fossil').sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
+  if (threat !== 'snatch' && threat !== 'petrify') return { ...quiet, threat };
+  const highest = fresh.sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
   return { ...quiet, threat, marked: highest.id };
 }
 
 /** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
-function carryOut(run: RunState): RunState {
+function carryOut(run: RunState, random: () => number): RunState {
   switch (run.threat) {
     case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
     case 'sap': return run.discardsLeft > 0 ? { ...run, discardsLeft: run.discardsLeft - 1 } : run;
@@ -466,6 +468,13 @@ function carryOut(run: RunState): RunState {
       return taken
         ? { ...run, hand: run.hand.filter((c) => c !== taken), discardPile: [...(run.discardPile ?? []), taken] }
         : run;
+    }
+    case 'petrify': {
+      const held = run.hand.find((c) => c.id === run.marked);
+      const card = held && run.template.find((c) => c.uid === held.uid);
+      if (!card) return run;
+      const stone: CardSpec = { ...card, treatment: 'fossil' };
+      return reviseCards(run, run.template.map((c) => (c === card ? stone : c)), [{ kind: 'revise', uid: card.uid, card: stone }], random);
     }
     default: return run;
   }
@@ -862,7 +871,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   if (!isLethal) next = { ...next, braced: false, hushed: undefined };
   if (!isLethal && turnsLeft > 0) {
     next = refill(next, random);
-    const after = broke ? next : carryOut(next);
+    const after = broke ? next : carryOut(next, random);
     if (after !== next) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
     next = announce(after, random);

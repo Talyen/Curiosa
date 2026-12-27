@@ -112,7 +112,7 @@ export type ChallengeId =
   | 'high-roller';
 
 /** What an opponent says it will do after the next play. */
-export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush';
+export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 'petrify';
 
 export interface Enemy {
   id: string;

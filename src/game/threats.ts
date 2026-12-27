@@ -15,6 +15,8 @@ interface ThreatDef {
   rule: string;
   /** Only bosses do this. */
   boss?: boolean;
+  /** The one boss whose own move this is. It opens with it, and comes back to it every other turn. */
+  by?: string;
 }
 
 export const THREATS: Record<ThreatId, ThreatDef> = {
@@ -24,6 +26,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   brace: { id: 'brace', done: 'Braced', tell: 'braces against the hand after', rule: 'The play after next deals 25% less.' },
   mend: { id: 'mend', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% after your next Play, never past a broken stage.', boss: true },
   hush: { id: 'hush', done: 'Silenced', tell: 'silences your first Curio', rule: 'Your first Curio does nothing on the Play after next. You can move another there.', boss: true },
+  petrify: { id: 'petrify', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Makes the marked card a Fossil for the rest of the run if you still hold it after your next Play.', boss: true, by: 'stone-titan' },
 };
 
 export const THREAT_LIST = Object.values(THREATS);
