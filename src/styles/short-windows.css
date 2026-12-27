@@ -85,3 +85,7 @@
 @media (min-width: 821px) and (min-height: 761px) {
   .whisper-stage-slot .hand-name-whisper { translate: 0 0.75rem }
 }
+.sort-notice {
+  position: absolute; bottom: 100%; left: 0; color: var(--ivory); background: var(--hud-inset);
+  padding: 0.25rem; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs)/1.2 var(--font-body);
+}

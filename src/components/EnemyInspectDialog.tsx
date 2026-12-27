@@ -15,6 +15,7 @@ interface EnemyInspectDialogProps {
   currentHp: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
+  earnsDiscard?: boolean;
   threat?: ThreatId | null;
 }
 
@@ -24,6 +25,7 @@ export function EnemyInspectDialog({
   enemy,
   currentHp,
   bitterResistance = false,
+  earnsDiscard = true,
   threat = null,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -74,7 +76,7 @@ export function EnemyInspectDialog({
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
             ))}
-            {stagesOf(enemy) > 1 && <li className="is-trait"><strong>Stages</strong>{stagesRule(enemy)}</li>}
+            {stagesOf(enemy) > 1 && <li className="is-trait"><strong>Stages</strong>{stagesRule(enemy, earnsDiscard)}</li>}
             {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{THREATS[threat].rule}</li>}
           </ul>
         </div>

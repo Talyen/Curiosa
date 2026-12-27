@@ -1,3 +1,4 @@
+import type { Bounty } from '../game/run';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { useEffect, useRef, useState } from 'react';
@@ -34,6 +35,8 @@ interface RunInfoDialogProps {
   discardPenalty: number;
   pokerLevels: Partial<Record<HandKind, number>>;
   handsPlayed: Partial<Record<HandKind, number>>;
+  interestCap: number;
+  payout: Bounty | null;
   seed?: string;
   dailyDate?: string;
   /** The Curio the player is trying for, or the one this run has already earned. */
@@ -55,6 +58,8 @@ export function RunInfoDialog({
   discardPenalty,
   pokerLevels,
   handsPlayed,
+  interestCap,
+  payout,
   seed,
   dailyDate,
   goal,
@@ -151,6 +156,9 @@ export function RunInfoDialog({
             note={challengeInfo ? challengeInfo.rule : deckInfo.rule}
           />
 
+          <p className="rules-copy">Interest pays $1 per $5 kept, up to ${interestCap} per fight.
+            {payout && ` Last payout: $${payout.reward} bounty, $${payout.unusedPlays} for spare plays and $${payout.interest} interest.${payout.mintingBonus + payout.wagerBonus ? ` Bonuses paid $${payout.mintingBonus + payout.wagerBonus}.` : ''}`}
+          </p>
           {charters.map((id) => (
             <Fact key={id} art={<span className="run-charter-art"><CharterArt id={id} /></span>} name={CHARTERS[id].name} note={CHARTERS[id].rule} />
           ))}

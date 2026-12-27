@@ -25,6 +25,7 @@ interface GuideDialogProps {
   handsPlayed: Partial<Record<HandKind, number>>;
   /** The Iron Deck raises every hand's starting Mult. */
   multScale: number;
+  interestCap?: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
 }
@@ -51,6 +52,7 @@ export function GuideDialog({
   pokerLevels,
   handsPlayed,
   multScale,
+  interestCap = 4,
   bitterResistance = false,
 }: GuideDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -114,7 +116,7 @@ export function GuideDialog({
                 <h2 className="rules-title">Scoring a hand</h2>
                 <ScoringFigure />
                 <p className="rules-copy">
-                  Up to 5 cards per play. Curios trigger left to right.
+                  Play up to 5. Faded extras leave without scoring. Curios trigger left to right.
                 </p>
                 <RankFigure />
               </section>
@@ -135,7 +137,7 @@ export function GuideDialog({
                 <RunFigure />
                 <dl className="rank-figure">
                   <div><dt>Unused play</dt><dd>+$1</dd></div>
-                  <div><dt>Interest</dt><dd>+$1 per $5 (max $4)</dd></div>
+                  <div><dt>Interest</dt><dd>+$1 per $5 (max ${interestCap})</dd></div>
                 </dl>
               </section>
             </div>
@@ -144,7 +146,7 @@ export function GuideDialog({
               <section className="rules-block">
                 <h2 className="rules-title">Stages and threats</h2>
                 <p className="rules-copy">
-                  Notches on an opponent&apos;s health bar mark its stages. A single hand stops at the notch, shifts its resistance, and cancels its next threat.
+                  Notches on an opponent&apos;s health bar mark its stages. A single hand stops at the notch, shifts its resistance, cancels its next threat and returns one discard unless Clockwork Key prevents it.
                 </p>
                 <p className="rules-copy">
                   Threats appear along the top of the opponent&apos;s portrait and trigger after your next play unless you break a stage or play the marked card.

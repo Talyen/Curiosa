@@ -47,7 +47,7 @@ export function ScoringFigure() {
   const each = rankPower(7);
   const dmg = basePower + each * 2;
   return (
-    <div className="scoring-figure" role="img" aria-label={`A Pair starts at ${basePower} Power. Each seven adds ${each}, totaling ${dmg} Power times ${baseMult} Mult for ${dmg * baseMult}.`}>
+    <div className="scoring-figure" role="img" aria-label={`The extra Ace does not score. A Pair starts at ${basePower} Power. Each seven adds ${each}, totaling ${dmg} Power times ${baseMult} Mult for ${dmg * baseMult}.`}>
       <span className="scoring-figure-term val-power">{basePower}<small>Pair</small></span>
       <span className="scoring-figure-sign">+</span>
       <span className="scoring-figure-cards">
@@ -57,6 +57,7 @@ export function ScoringFigure() {
             <MiniCard rank={7} element={el} />
           </span>
         ))}
+        <span className="scoring-figure-card"><MiniCard rank={14} element="fire" idle /></span>
       </span>
       <span className="scoring-figure-sign">=</span>
       <span className="scoring-figure-term val-power">{dmg}<small>Power</small></span>

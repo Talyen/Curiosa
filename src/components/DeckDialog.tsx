@@ -23,6 +23,7 @@ interface DeckDialogProps {
   drawPile?: DeckCard[];
   /** Cards drawn in this fight, which on the Nacre Deck have this fight's elements. */
   drawn?: DeckCard[];
+  held?: DeckCard[];
   deckId?: DeckId;
   hasKiln?: boolean;
 }
@@ -36,7 +37,7 @@ interface Row {
 const RANKS_DESC: CardRank[] = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
 
 /** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
-export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKiln = false }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId, hasKiln = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
 
@@ -86,7 +87,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
         <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
           Deck
             <span className="deck-title-count">
-              {drawPile ? `${drawPile.length} left to draw` : `${deck.length} cards`}
+              {drawPile ? `${drawPile.length} left. Raised cards in hand.` : `${deck.length} cards`}
             </span>
         </DialogHeader>
 
@@ -122,9 +123,10 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, hasKi
                     const changes = cardChanges(card, deckId, hasKiln);
                     const seat = { ...elementVars(card), '--i': i } as CSSProperties;
                     const className = `p-card is-deck-preview ${card.rank >= 11 && card.treatment !== 'fossil' ? 'is-face' : ''}`;
-                    const label = `${cardName(card)}${card.spent ? ', drawn' : ''}`;
+                    const inHand = card.spent && held?.some(c => c.uid === card.uid);
+                    const label = `${cardName(card)}${inHand ? ', in hand' : card.spent ? ', drawn' : ''}`;
                     return (
-                      <span key={card.id ?? card.uid} className={`deck-row-seat ${card.spent ? 'is-spent' : ''}`}>
+                      <span key={card.id ?? card.uid} className={`deck-row-seat ${inHand ? 'is-held' : card.spent ? 'is-spent' : ''}`}>
                         {changes.length > 0 ? (
                           <Tooltip
                             triggerMode="inspect"

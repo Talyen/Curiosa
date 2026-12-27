@@ -33,6 +33,7 @@ interface EnemyStageProps {
   menace: number;
   /** What it did after the hand: health it restored, a threat it carried out, or both. */
   answer: { healed: number; deed: ThreatId | null; key: number } | null;
+  earnsDiscard?: boolean;
   /** What it will do after the next play, and whether it is braced against that play. */
   threat?: ThreatId | null;
   braced?: boolean;
@@ -59,6 +60,7 @@ export function EnemyStage({
   introKey,
   menace,
   answer,
+  earnsDiscard = true,
   threat = null,
   braced = false,
   bitterResistance = false,
@@ -288,7 +290,7 @@ export function EnemyStage({
           aria-live="polite"
         >
           <span>{impactDamage.toLocaleString()}</span>
-          {impactTag && <span className="enemy-impact-tag">{impactTag}</span>}
+          {impactTag && <span className="enemy-impact-tag">{impactTag === 'Broken' ? (earnsDiscard ? 'Broken. +1 Discard' : 'Stage broken') : impactTag}</span>}
         </div>
       )}
       {answer && (
@@ -326,7 +328,7 @@ export function EnemyStage({
                     <span>{TRAITS[t].rule(enemy)}</span>
                   </li>
                 ))}
-                {stagesOf(enemy) > 1 && <li className="curiosa-tooltip-trait"><strong>Stages</strong><span>{stagesRule(enemy)}</span></li>}
+                {stagesOf(enemy) > 1 && <li className="curiosa-tooltip-trait"><strong>Stages</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{THREATS[threat].rule}</span></li>}
               </ul>
             )}
@@ -338,7 +340,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. Next, it ${THREATS[threat].tell}` : ''}`}
+          aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${THREATS[threat].rule}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
           <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
             <img className="monster-full-art" src={enemy.art} alt="" />
@@ -351,8 +353,8 @@ export function EnemyStage({
             </span>
           )}
 
-          {(threat || braced) && !casting && (
-            <span key={threat ?? 'braced'} className="monster-threat" aria-hidden="true">
+          {(casting ? threat && impactTag === 'Broken' : threat || braced) && (
+            <span key={threat ?? 'braced'} className="monster-threat" data-stopped={casting || undefined} aria-hidden="true">
               {threat && (
                 <span className="monster-intent-chip">
                   {threat === 'snatch' ? <Hand size={13} /> :
@@ -361,13 +363,13 @@ export function EnemyStage({
                    threat === 'brace' ? <Shield size={13} /> :
                    threat === 'mend' ? <Heart size={13} /> :
                    <VolumeX size={13} />}
-                  <span>Next: {THREATS[threat].tell}</span>
+                  <span>{threat === 'brace' ? 'Braces after this play' : 'Next: ' + THREATS[threat].tell}</span>
                 </span>
               )}
-              {braced && (
+              {braced && !casting && (
                 <span className="monster-braced monster-intent-chip">
                   <Shield size={13} />
-                  <span>Braced: this hand ×0.75</span>
+                  <span>This play deals 25% less</span>
                 </span>
               )}
             </span>

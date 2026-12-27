@@ -521,3 +521,5 @@
   /* Results appear at once: no flying pieces, and nothing waits on a delay. */
   .p-card, .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }
 }
+.card-mark.is-cracked .crystal-crack path { stroke-width: 2; filter: drop-shadow(1px 1px 0 var(--hud-inset)) }
+.chimera-band { position: absolute; inset: 95% 0 0; display: grid; grid-template-columns: repeat(4, 1fr) }

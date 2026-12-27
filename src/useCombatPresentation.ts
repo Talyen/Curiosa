@@ -223,7 +223,8 @@ export function useCombatPresentation({
         showScore(shown);
       });
       // A multiplier is the leap in the count, so it gets longer to read; additive chains tighten.
-      delay += isXMult ? 510 : Math.max(265, 370 - Math.max(0, idx - 2) * 26);
+      const beat = isXMult ? 510 : Math.max(265, 370 - Math.max(0, idx - 2) * 26);
+      delay += idx === 0 ? Math.max(beat, 180 / speedScale) : beat;
     }
 
     const currentEnemy = enemyOf(run);
@@ -275,7 +276,7 @@ export function useCombatPresentation({
     }
     const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
     // A beaten boss closes an act, so the table holds on it before the shop opens.
-    const hold = isLethal && currentEnemy.isBoss ? 700 : 0;
+    const hold = isLethal && currentEnemy.isBoss ? 700 : broke ? Math.max(0, 430 / speedScale - 860) : 0;
     after(delay + 480 + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {

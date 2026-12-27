@@ -182,7 +182,16 @@ export function PokerTable({
   const reagent = applying === null ? null : (REAGENTS[satchel[applying]] ?? null);
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
   const sortAction = nextSort === 'element' ? 'Sort by element' : 'Sort by rank';
-  const toggleSort = () => onSetSortMode(nextSort);
+  const [sortNotice, setSortNotice] = useState(false);
+  const toggleSort = () => {
+    onSetSortMode(nextSort);
+    setSortNotice(true);
+  };
+  useEffect(() => {
+    if (!sortNotice) return;
+    const timer = window.setTimeout(() => setSortNotice(false), 1000);
+    return () => clearTimeout(timer);
+  }, [sortMode, sortNotice]);
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
@@ -502,6 +511,7 @@ export function PokerTable({
               disabled={isAnimating}
               onClick={toggleSort}
             >
+              {sortNotice && <span className="sort-notice" role="status">{sortMode === 'rank' ? 'Rank' : 'Element'}</span>}
               {nextSort === 'element' ? <Shapes key="element" size={19} /> : <ArrowDown10 key="rank" size={20} />}
             </button>
           </Tooltip>
@@ -586,9 +596,9 @@ export function PokerTable({
                   {!(showInspectedWhisper && inspected) && preview.patternLevel > 1 && <span className="eq-level">Level {preview.patternLevel}</span>}
                   {/* Where the hand starts. What the cards and Curios add is for the player to judge. */}
                   <span className="whisper-start">
-                    <span className="is-power"><RollingNumber value={preview.basePower} duration={160} /></span>
+                    <span className="is-power"><RollingNumber value={preview.basePower} duration={160} />{scoreDisplay?.named && !showInspectedWhisper && <small> Power</small>}</span>
                     <span className="eq-sign" aria-hidden="true">×</span>
-                    <span className="is-mult"><RollingNumber value={preview.baseMult} duration={160} /></span>
+                    <span className="is-mult"><RollingNumber value={preview.baseMult} duration={160} />{scoreDisplay?.named && !showInspectedWhisper && <small> Mult</small>}</span>
                   </span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
@@ -749,6 +759,9 @@ export function PokerTable({
                     else handNodeMap.current.delete(card.id);
                   },
                   isSelected,
+                  contribution: isSelected && !reagent && !casting && preview
+                    ? preview.scoringIds.includes(card.id) ? 'scores' as const : 'extra' as const
+                    : undefined,
                   isDiscarding,
                   isRefused: refusedId === card.id,
                   isMarked: markedId === card.id && !casting,

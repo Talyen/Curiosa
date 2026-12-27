@@ -189,3 +189,7 @@ dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
   /* What is picked up rises over it. */
   .felt-table:has(> .shop-felt[data-held]) > .deck-pile { visibility: hidden }
 }
+.deck-row-seat.is-held .p-card { filter: saturate(0.25) brightness(0.72); translate: 0 -6% }
+.deck-row-seat.is-held .p-card::after {
+  content: ''; position: absolute; inset: 0; border-top: 3px solid var(--gold-pale); border-radius: inherit;
+}

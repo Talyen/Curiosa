@@ -145,3 +145,10 @@
   .monster-lean .monster-full-art, .felt-fold, .felt-fold > .felt-layer, .felt-fold::after { animation: none !important }
   .monster-lean, .felt-dread { transition: none }
 }
+.felt-layer::before {
+  content: ''; position: absolute; inset: 0.45rem;
+  border: 1px dashed rgb(var(--parchment-rgb) / 0.14);
+  border-radius: var(--radius-lg);
+}
+.felt-layer[data-cloth="2"]::before { border-style: double; border-width: 3px }
+.felt-layer[data-cloth="3"]::before { border-color: rgb(var(--gold-rgb) / 0.28) }

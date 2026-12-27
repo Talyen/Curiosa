@@ -117,10 +117,14 @@ const SCENES = {
     await look('new run', '.setup-felt');
     await press('.omen-row button:last-child');
     await look('six omens');
+    await press('.omen-none');
+    await look('no omens');
     await press('.setup-seed-toggle');
     await look('seed');
     await press('.setup-shelf:last-child .deck-choice');
     await look('challenge');
+    await press('.setup-shelf:last-child .deck-choice[aria-label="Royal Court"]');
+    await look('challenge with inherited rules');
     await press('.setup-go');
     await look('replace a run', '.setup-confirm');
   } },
@@ -179,6 +183,9 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await settle('.shop-offer');
     await look('shop, two opponents');
+    await press('.curio-row .shop-offer');
+    await look('shop, planning for a rival', '.shop-detail');
+    await press('.shop-put-back');
     await press.maybe('.shop-next-open');
     await press('.rival[aria-checked=false]');
     await look('shop, the other opponent');
@@ -203,10 +210,18 @@ const SCENES = {
     await press('.event-choice');
     await look('someone met, answered');
   } },
+  tailor: { profile: veteran, run: meeting('aether-vellum'), async play({ look, press, settle }) {
+    await press('.menu-item', 'Continue');
+    await settle('.event-choice');
+    await press('.event-choice');
+    await look('someone met, pocket sewn', '.event-pockets');
+  } },
   library: { profile: veteran, run: meeting('library'), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
     await settle('.event-choice');
     await look('someone met, two choices');
+    await press('.event-choice');
+    await look('someone met, studied', '.event-felt[data-answered]');
   } },
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
@@ -360,9 +375,6 @@ async function connect(home) {
 
 const found = [];
 let looked = 0;
-/** The first window waits through the loading screen. The rest are told it has been seen. */
-let rehearsal = null;
-
 /** One window size, with storage of its own, played through every scene. */
 async function visit(browse, size, scenes) {
   const [width, height] = size.split('x').map(Number);
@@ -476,14 +488,12 @@ async function visit(browse, size, scenes) {
     },
   };
   try {
-    const seen = await (rehearsal ??= open().then(() => run("localStorage.getItem('curiosa.rehearsed')")));
     for (scene of scenes) {
       const { profile, run: start, play } = SCENES[scene];
       const held = start && saved(start());
       await send('Page.navigate', { url: `${url}favicon.svg` });
       await until('svg');
-      await run(`localStorage.setItem('curiosa.rehearsed', ${JSON.stringify(seen)});
-        localStorage.setItem('curiosa.preferences', ${JSON.stringify(JSON.stringify('large' in args ? { largeText: true, highContrast: true } : {}))});
+      await run(`localStorage.setItem('curiosa.preferences', ${JSON.stringify(JSON.stringify('large' in args ? { largeText: true, highContrast: true } : {}))});
         localStorage.setItem('curiosa.profile', ${JSON.stringify(JSON.stringify(profile))});
         ${held ? `localStorage.setItem('curiosa.run', ${JSON.stringify(held)})` : "localStorage.removeItem('curiosa.run')"}`);
       await open();

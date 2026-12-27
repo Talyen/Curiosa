@@ -61,6 +61,7 @@ import {
   orderMatters,
   passEvent,
   rerollShop,
+  earnsStageDiscard,
   rulesOf,
   type RunState,
   scoreCards,
@@ -76,6 +77,7 @@ import {
   tradeCurio,
   tradeReagent,
 } from './game/run';
+import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { stagesOf } from './game/threats';
 import { TRAITS } from './game/traits';
 import type { ChallengeId, DeckId, ElementType, EventId, Relic } from './game/types';
@@ -83,7 +85,7 @@ import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { preloadImage, warmGameAssets } from './preload';
-import { clearRun, loadProfile, loadRun, saveProfile, saveRun } from './storage';
+import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
 import { HURRY } from './useTimeline';
@@ -422,7 +424,13 @@ export function App() {
   };
 
   const preview = useMemo(
-    () => (screen === 'run' && run?.phase === 'playing' ? scoreCards(run, selectedCards) : null),
+    () => {
+      if (screen !== 'run' || run?.phase !== 'playing') return null;
+      const score = scoreCards(run, selectedCards);
+      return score && SECRET_HAND_ORDER.includes(score.patternKey) && !run.runStats.hands?.[score.patternKey]
+        ? { ...score, patternName: 'Secret hand' }
+        : score;
+    },
     [screen, run, selectedCards]
   );
 
@@ -432,14 +440,16 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (screen === 'title' && run) preloadImage(enemyOf(run).art);
     const next = run?.phase === 'shop' && run.encounters[run.encounterIndex + 1];
     if (next) preloadImage(next.art);
-  }, [run]);
+  }, [run, screen]);
 
   const phase = screen === 'run' && run ? run.phase : 'menu';
   const enemy = run ? enemyOf(run) : null;
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const rules = run ? rulesOf(run) : null;
+  const earnsDiscard = run ? earnsStageDiscard(run) : false;
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
 
@@ -464,8 +474,7 @@ export function App() {
   const quickRestartRef = useRef<() => void>(() => {});
   quickRestartRef.current = () => {
     if (!run || !inRun || leavingRef.current) return;
-    if (run.dailyDate) handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits, run.challenge);
-    else handleBegin(run.deck, run.omen, undefined, undefined, run.traits, run.challenge);
+    handleReplaySeed();
   };
   useEffect(() => {
     if (!inRun) {
@@ -669,6 +678,7 @@ export function App() {
           elementalMult: preview.elementalMult,
           affinities: combat.affinitiesOf(preview),
           totalDamage: null,
+          named: beginner,
           isAnimating: false,
           pulseKey: 0,
         }
@@ -685,7 +695,7 @@ export function App() {
         : run.encounterIndex > 0
           ? null
           : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards
-            ? 'Pick up to 5 cards'
+            ? `Win in ${fight.plays} plays. Pick up to 5 cards`
             : run.discardsLeft === fight.discards
               ? 'Discard to trade cards for new ones'
               : null;
@@ -697,8 +707,8 @@ export function App() {
   );
   const hint =
     firstRunHint ??
-    (run && !preferences.movedCurio && orderMatters(run.relics)
-      ? 'Drag Curios to reorder'
+    (run && !run.threat && !preferences.movedCurio && orderMatters(run.relics)
+      ? 'Drag Curios. Add before multiplying.'
       : cardOrderMatters
         ? 'Drag a chosen card to reorder how cards score'
         : null);
@@ -727,7 +737,7 @@ export function App() {
   ) {
     arrivalNotes.push({
       name: 'Stages',
-      rule: 'No hand reaches past a notch. Break one to stop its next move and gain a Discard.',
+      rule: 'Hits stop at notches. Break one to stop its move.' + (earnsDiscard ? ' Gain 1 Discard.' : ''),
     });
   }
 
@@ -905,6 +915,7 @@ export function App() {
                 introKey={introKey}
                 menace={menace}
                 answer={combat.answer}
+                earnsDiscard={earnsDiscard}
                 threat={run.threat}
                 braced={run.braced}
                 bitterResistance={fight?.bitterResistance ?? false}
@@ -991,7 +1002,7 @@ export function App() {
             actBoss={actBossOf(run)}
             bitterResistance={bitterAhead(run)}
             bounty={bounty}
-            pinsUnlocked={profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
+            pinsUnlocked={Boolean(run.dailyPool) || profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
             onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
             onBuyReagent={(id) => shopMove(buyReagent(run, id))}
@@ -1033,6 +1044,7 @@ export function App() {
         initialTab={sheet?.kind === 'guide' ? sheet.tab : 'hands'}
         pokerLevels={(inRun && run?.pokerLevels) || {}}
         handsPlayed={(inRun && run?.runStats.hands) || {}}
+        interestCap={inRun && rules ? rules.interestCap : undefined}
         multScale={inRun && rules ? rules.multScale : 1}
         bitterResistance={(inRun && fight?.bitterResistance) || false}
       />
@@ -1043,6 +1055,8 @@ export function App() {
           onClose={() => closeSheet('pause')}
           onOpenRunInfo={() => setSheet({ kind: 'runInfo', returnToPause: true })}
           onOpenOptions={() => setSheet({ kind: 'options', returnToPause: true })}
+          daily={Boolean(run.dailyDate)}
+          sessionOnly={isSessionOnly()}
           onRestartRun={handleReplaySeed}
           onSaveAndExit={handleSaveAndExit}
         />
@@ -1066,6 +1080,8 @@ export function App() {
           handsPlayed={run.runStats.hands ?? {}}
           seed={run.seed}
           dailyDate={run.dailyDate}
+          interestCap={rulesOf(run).interestCap}
+          payout={bounty}
           goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}
         />
       )}
@@ -1086,6 +1102,7 @@ export function App() {
         onClose={() => closeSheet('deck')}
         deck={run?.template ?? []}
         drawPile={phase === 'shop' ? undefined : run?.drawPile}
+        held={run?.hand}
         drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
         deckId={run?.deck}
         hasKiln={run?.relics.some((r) => r.id === 'glaziers-kiln') ?? false}
@@ -1098,6 +1115,7 @@ export function App() {
           enemy={enemy}
           currentHp={enemyHp}
           bitterResistance={fight?.bitterResistance ?? false}
+          earnsDiscard={earnsDiscard}
           threat={run?.threat}
         />
       )}

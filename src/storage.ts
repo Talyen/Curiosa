@@ -128,6 +128,9 @@ export function loadRun(): RunState | null {
 }
 
 /** Stores a run in progress, or forgets it once it has ended (victory stays resumable until New Run so Endless can be chosen). */
+let sessionOnly = unlockAll;
+export const isSessionOnly = () => sessionOnly;
+
 export function saveRun(run: RunState) {
   if (unlockAll) return;
   if (run.phase === 'defeat') return clearRun();
@@ -150,8 +153,9 @@ export function saveRun(run: RunState) {
   };
   try {
     localStorage.setItem(RUN_KEY, JSON.stringify(saved));
+    sessionOnly = false;
   } catch {
-    // Storage may be unavailable. The run continues unsaved.
+    sessionOnly = true;
   }
 }
 

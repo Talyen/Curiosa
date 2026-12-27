@@ -60,6 +60,7 @@ interface PlayingCardProps {
   cardRef?: Ref<HTMLButtonElement>;
   isSelected?: boolean;
   isScoring?: boolean;
+  contribution?: 'scores' | 'extra';
   /** How the opponent takes this card's element, while that is being counted. */
   affinity?: 'strikes' | 'resisted';
   isPopping?: boolean;
@@ -94,6 +95,7 @@ interface PlayingCardProps {
 export function PlayingCard({
   card,
   cardRef,
+  contribution,
   isSelected = false,
   isScoring = false,
   affinity,
@@ -131,6 +133,7 @@ export function PlayingCard({
   const classes = [
     'p-card',
     isSelected && 'is-selected',
+    contribution === 'extra' && 'is-extra',
     isScoring && 'is-scoring',
     affinity && `is-${affinity}`,
     isPopping && 'is-popping',
@@ -165,7 +168,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={[cardName(card), ...(isMarked ? ['marked'] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
