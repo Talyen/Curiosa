@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -28,7 +28,7 @@ jobs:
       - run: npm test
       - run: npm run audit:color
       - run: npm run build -- --base=/Curiosa/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: production
           path: dist
@@ -51,16 +51,16 @@ jobs:
           - --part=4/4
           - --large --size=320x568,568x320,768x1024,1440x900
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: production
           path: dist
       - run: node scripts/layout.mjs --base=/Curiosa/ --failures=review/layout ${{ matrix.selection }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: layout-failures-${{ strategy.job-index }}
@@ -76,14 +76,14 @@ jobs:
       matrix:
         omen: [0, 5]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         id: node
         with:
           node-version: 24
       # Paired runs use the same seeds for every deck. Only reuse a complete report
       # for identical rules, bot and runtime. Manual runs always recompute it.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: report
         if: github.event_name != 'workflow_dispatch'
         with:
