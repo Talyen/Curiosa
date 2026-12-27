@@ -13,6 +13,8 @@
 //   npm run balance -- --events=off     the bot passes everyone it meets
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
+//   npm run balance -- --decisions       whether the run's build changes which cards are played, act by act
+//   npm run balance -- --jobs=1          one run at a time. Otherwise rows are shared among the processor's cores
 //
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
 // It plays the highest-damage hand, discards when a weak hand won't win in time, buys
@@ -21,6 +23,8 @@
 // that build on cards it doesn't have. --reagents=off leaves the Apothecary
 // shut, to see what it adds. A careful player does better, so read its win rate as a floor and compare rows, not absolute numbers.
 
+import { availableParallelism } from 'node:os';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { createRng, seedToState } from '../src/game/rng.ts';
 import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
@@ -40,6 +44,10 @@ let sample = Math.random;
 let counters;
 let firstEdit = new Set();
 const RUNS = Number(args.runs ?? 150);
+/** Leaves two cores for everything else. */
+const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, availableParallelism() - 2)));
+const DECISIONS = 'decisions' in args;
+const STARTS = { fresh: newProfile, complete: completeProfile };
 /** Skip the new player's run, or play only that. */
 const ONLY = args.only;
 const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DECKS.map((d) => d.id);
@@ -151,8 +159,29 @@ function likeliestDiscard(run, best) {
   return real.map((toss) => [guess(toss), toss]).sort((a, b) => b[0] - a[0])[0][1];
 }
 
+/** What the run has made of its deck by the start of a fight, and what each play owes to it. */
+const buildOf = (run) => ({
+  act: enemyOf(run).act,
+  changed: run.template.filter((c) => c.treatment || c.pin || c.infused).length,
+  size: run.template.length,
+  levels: Object.values(run.pokerLevels).reduce((sum, level) => sum + level - 1, 0),
+});
+
+/** The same hand judged with no Curios and no Tomes. A build that matters should often want other cards. */
+function weighBuild(run, best) {
+  const bare = bestPlay({ ...run, relics: [], pokerLevels: {} });
+  const scoring = (play) => [...play.score.scoringIds].sort().join();
+  return {
+    act: enemyOf(run).act,
+    kind: best.score.patternKey,
+    sameCards: scoring(best) === scoring(bare),
+    sameKind: best.score.patternKey === bare.score.patternKey,
+    times: best.score.finalDamage / bare.score.finalDamage,
+  };
+}
+
 /** Plays until the fight is won or the run is over. `note` records each move's progress. */
-function playFight(run, played, note, hits) {
+function playFight(run, played, note, hits, weighed) {
   while (run.phase === 'playing' && run.enemyHp > 0) {
     run = useReagents(run);
     let best = bestPlay(run);
@@ -167,6 +196,7 @@ function playFight(run, played, note, hits) {
     }
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;
     hits.push(best.score.finalDamage / enemyOf(run).maxHp);
+    if (DECISIONS) weighed.push(weighBuild(run, best));
     const move = playCards(run, idsOf(best.cards));
     if (paired) {
       counters.hands++;
@@ -335,8 +365,10 @@ function shop(run, unlocked, played) {
 }
 
 function playRun({ deck, omen, start }, seed) {
+  const weighed = [];
+  const builds = [];
   // Unlocks arrive during the run, as they do for a player.
-  let profile = start();
+  let profile = STARTS[start]();
   const note = ({ run, events }) => {
     for (const e of events) ({ profile } = applyEvent(profile, e));
     return run;
@@ -348,21 +380,22 @@ function playRun({ deck, omen, start }, seed) {
   let run = startRun({ deck, omen, seed, curios: profile.curios, traits: profile.mechanics.includes('traits') });
   for (;;) {
     const hits = [];
-    run = playFight(run, played, note, hits);
+    builds.push(buildOf(run));
+    run = playFight(run, played, note, hits, weighed);
     fights.push({ index: run.encounterIndex, best: Math.max(...hits), lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
-    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
+    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
     if (run.phase === 'victory') {
-      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
+      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
       const cont = continueEndless(run, profile);
-      if (!cont) return { cleared: run.encounters.length, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
+      if (!cont) return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
       run = startFight(meetOpponent(shopEndless(cont.run, profile, played)));
       continue;
     }
     if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
-      return { cleared: run.encounterIndex + 1, traitLog, fights, played, curios: run.relics.map((r) => r.id) };
+      return { cleared: run.encounterIndex + 1, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
     }
     run = startFight(meetOpponent(shop(run, profile, played)));
   }
@@ -380,17 +413,65 @@ function shopEndless(run, unlocked, played) {
   return buySpecimen(run).run;
 }
 
-function report(label, setup) {
+/** Plays this worker's share: every `step`th run, from the `from`th. */
+function playShare({ setup, from, step }) {
   counters = { shaped: 0, available: 0, used: 0, hands: 0, edited: 0, threats: 0, interrupts: 0, answered: 0, shops: 0, bank: 0, interest: 0, pricedOut: 0 };
+  const results = [];
+  for (let i = from; i < RUNS; i += step) {
+    if (paired) sample = createRng(seedToState(`BOT-${i + 1}`)).next;
+    results.push([i, playRun(setup, paired ? `TABLE-${i + 1}` : undefined)]);
+  }
+  return { results, counted: counters };
+}
+
+const workOn = (share) => new Promise((resolve, reject) => {
+  const worker = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: share });
+  worker.once('message', resolve);
+  worker.once('error', reject);
+});
+
+/** Every run of a row in order, however many cores shared them, and what was counted along the way. */
+async function playRuns(setup) {
+  const shares = JOBS === 1
+    ? [playShare({ setup, from: 0, step: 1 })]
+    : await Promise.all(Array.from({ length: JOBS }, (_, from) => workOn({ setup, from, step: JOBS })));
+  const counted = {};
+  for (const share of shares) for (const [k, n] of Object.entries(share.counted)) counted[k] = (counted[k] ?? 0) + n;
+  return { results: shares.flatMap((s) => s.results).sort((a, b) => a[0] - b[0]).map(([, r]) => r), counted };
+}
+
+const share = (n, of) => `${Math.round((n / Math.max(1, of)) * 100)}%`;
+const mean = (list, of) => list.reduce((sum, item) => sum + of(item), 0) / Math.max(1, list.length);
+
+/** Whether the player had anything to decide. These are the gates in Docs/CompetitivePlan.md. */
+function reportDecisions(results) {
+  const weighed = results.flatMap((r) => r.weighed);
+  const builds = results.flatMap((r) => r.builds);
+  for (const act of [0, 1, 2]) {
+    const plays = weighed.filter((w) => w.act === act);
+    if (!plays.length) continue;
+    const at = builds.filter((b) => b.act === act);
+    const times = plays.map((p) => p.times).sort((a, b) => a - b);
+    console.log(`    act ${ROMAN[act + 1].padEnd(3)} same cards as with no build ${share(plays.filter((p) => p.sameCards).length, plays.length).padStart(4)}` +
+      `   same kind of hand ${share(plays.filter((p) => p.sameKind).length, plays.length).padStart(4)}` +
+      `   build multiplies a hit ${times[times.length >> 1].toFixed(1)}×   changed cards ${mean(at, (b) => b.changed).toFixed(1)} of ${mean(at, (b) => b.size).toFixed(0)}` +
+      `   levels ${mean(at, (b) => b.levels).toFixed(1)}`);
+  }
+  const last = results.flatMap((r) => (r.builds[8] ? [r.builds[8]] : []));
+  const normals = results.flatMap((r) => r.fights.filter((f) => f.index === 6));
+  console.log(`    High Card, Pair and Two Pair ${share(weighed.filter((w) => WEAK_HANDS.has(w.kind)).length, weighed.length)} of plays` +
+    `   act III normals won in one ${share(normals.filter((f) => !f.lost && f.playsUsed === 1).length, normals.length)}` +
+    `   changed cards at the last boss ${mean(last, (b) => b.changed).toFixed(1)}`);
+}
+
+async function report(label, setup) {
+  const { results, counted } = await playRuns(setup);
   const ends = new Array(10).fill(0);
   const traits = {};
   let closeness = 0;
   const mix = { hands: {}, curios: {}, wins: 0 };
   const tension = SLOTS.map(() => ({ faced: 0, lost: 0, last: 0, first: 0, best: [] }));
-  for (let i = 0; i < RUNS; i++) {
-    const seed = paired ? `TABLE-${i + 1}` : undefined;
-    if (paired) sample = createRng(seedToState(`BOT-${i + 1}`)).next;
-    const r = playRun(setup, seed);
+  for (const r of results) {
     ends[r.cleared]++;
     for (const [kind, n] of Object.entries(r.played)) mix.hands[kind] = (mix.hands[kind] ?? 0) + n;
     if (r.cleared >= 9) {
@@ -419,12 +500,13 @@ function report(label, setup) {
   const close = losses ? `${Math.round((closeness / losses) * 100)}%` : '–';
   console.log(`${label.padEnd(26)} win ${pct(ends[9])}   losing fights ended ${close.padStart(4)} done   lost at: ${deaths}`);
   if (paired) {
-    const c = counters;
+    const c = counted;
     if ('shape-first' in args) console.log(`    first-shop edits in ${c.shaped}/${RUNS} runs, targeted cards in hand on ${c.available} plays, scored on ${c.used}`);
-    const mean = n => (n / Math.max(1, c.shops)).toFixed(2);
-    console.log(`    edited card scored on ${c.edited}/${c.hands} plays, threats ${c.threats}, broken ${c.interrupts}, acted ${c.answered}, mean bank ${mean(c.bank)}, interest ${mean(c.interest)}, unaffordable first shelves ${c.pricedOut}`);
+    const perShop = n => (n / Math.max(1, c.shops)).toFixed(2);
+    console.log(`    edited card scored on ${c.edited}/${c.hands} plays, threats ${c.threats}, broken ${c.interrupts}, acted ${c.answered}, mean bank ${perShop(c.bank)}, interest ${perShop(c.interest)}, unaffordable first shelves ${c.pricedOut}`);
   }
-  if ('mix' in args) {
+  if (DECISIONS) reportDecisions(results);
+  if ('mix' in args || DECISIONS) {
     const total = Object.values(mix.hands).reduce((a, b) => a + b, 0);
     const top = (counts, of, n) => Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, n)
       .map(([id, c]) => `${id} ${Math.round((c / of) * 100)}%`).join(', ');
@@ -436,33 +518,36 @@ function report(label, setup) {
       if (!t.faced) continue;
       t.best.sort((a, b) => a - b);
       const reach = (p) => `${t.best[Math.floor(p * (t.best.length - 1))].toFixed(1)}×`;
-      const share = (n) => `${Math.round((n / t.faced) * 100)}%`.padStart(4);
-      console.log(`    ${SLOTS[i].padEnd(6)} lost ${share(t.lost)}   won on the last play ${share(t.last)}   won in one ${share(t.first)}   best hit ${reach(0.5)}, top tenth ${reach(0.9)}   (${t.faced})`);
+      const part = (n) => share(n, t.faced).padStart(4);
+      console.log(`    ${SLOTS[i].padEnd(6)} lost ${part(t.lost)}   won on the last play ${part(t.last)}   won in one ${part(t.first)}   best hit ${reach(0.5)}, top tenth ${reach(0.9)}   (${t.faced})`);
     }
   }
   return traits;
 }
 
-console.log(`Curiosa balance: ${RUNS} bot runs per row\n`);
-if (ONLY !== 'unlocked') {
-  console.log('First run (Vellum, nothing unlocked yet)');
-  report('  Vellum', { deck: 'vellum', omen: 0, start: newProfile });
-}
+if (!isMainThread) parentPort.postMessage(playShare(workerData));
+else {
+  console.log(`Curiosa balance: ${RUNS} bot runs per row\n`);
+  if (ONLY !== 'unlocked') {
+    console.log('First run (Vellum, nothing unlocked yet)');
+    await report('  Vellum', { deck: 'vellum', omen: 0, start: 'fresh' });
+  }
 
-const allTraits = {};
-for (const omen of ONLY === 'first' ? [] : OMEN_LEVELS) {
-  console.log(`\nEverything unlocked, ${omen ? `Omen ${ROMAN[omen]}` : 'no Omen'}`);
-  for (const deck of DECK_IDS) {
-    const traits = report(`  ${deck}`, { deck, omen, start: completeProfile });
-    for (const [t, v] of Object.entries(traits)) {
-      allTraits[t] ??= { faced: 0, lost: 0 };
-      allTraits[t].faced += v.faced;
-      allTraits[t].lost += v.lost;
+  const allTraits = {};
+  for (const omen of ONLY === 'first' ? [] : OMEN_LEVELS) {
+    console.log(`\nEverything unlocked, ${omen ? `Omen ${ROMAN[omen]}` : 'no Omen'}`);
+    for (const deck of DECK_IDS) {
+      const traits = await report(`  ${deck}`, { deck, omen, start: 'complete' });
+      for (const [t, v] of Object.entries(traits)) {
+        allTraits[t] ??= { faced: 0, lost: 0 };
+        allTraits[t].faced += v.faced;
+        allTraits[t].lost += v.lost;
+      }
     }
   }
-}
 
-console.log('\nTraits: share of fights lost when the enemy had the trait');
-for (const [t, v] of Object.entries(allTraits).sort((a, b) => b[1].lost / b[1].faced - a[1].lost / a[1].faced)) {
-  console.log(`  ${TRAITS[t].name.padEnd(12)} ${Math.round((v.lost / v.faced) * 100)}%  (${v.faced} fights)`);
+  console.log('\nTraits: share of fights lost when the enemy had the trait');
+  for (const [t, v] of Object.entries(allTraits).sort((a, b) => b[1].lost / b[1].faced - a[1].lost / a[1].faced)) {
+    console.log(`  ${TRAITS[t].name.padEnd(12)} ${Math.round((v.lost / v.faced) * 100)}%  (${v.faced} fights)`);
+  }
 }
