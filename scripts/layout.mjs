@@ -470,7 +470,7 @@ async function visit(browse, size, scenes) {
       await mouse('mousePressed', at, { button: 'left', buttons: 1, clickCount: 1 });
       await mouse('mouseReleased', at, { button: 'left', clickCount: 1 });
     }
-    await wait(24);
+    await wait(50);
   };
   const press = async (selector, text) => {
     const at = await until(selector, text);
@@ -497,14 +497,15 @@ async function visit(browse, size, scenes) {
     const code = k.length === 1 ? { text: k, windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) } : { windowsVirtualKeyCode: 27 };
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, ...code });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k });
-    await wait(24);
+    await wait(50);
   };
-  /** Waits until finite transitions finish and two consecutive frames agree, up to two seconds. */
+  /** Waits until no exit transitions are running and frames stay stable for at least 80ms, up to two seconds. */
   const still = async () => {
     await run(`new Promise((resolve) => {
       const deadline = performance.now() + 2000;
       let last = '';
-      let calm = 0;
+      let calmSince = 0;
+      let calmFrames = 0;
       const snap = () => [...document.querySelectorAll('button, h1, h2')].map((el) => {
         const r = el.getBoundingClientRect();
         return Math.round(r.x) + ',' + Math.round(r.y);
@@ -512,13 +513,16 @@ async function visit(browse, size, scenes) {
       const step = () => {
         const busy = document.querySelectorAll('.is-leaving, [data-closing]').length > 0;
         const now = snap();
+        const t = performance.now();
         if (!busy && now === last) {
-          if (++calm >= 2) return resolve();
+          calmFrames++;
+          if (calmFrames >= 2 && t - calmSince >= 80) return resolve();
         } else {
-          calm = 0;
+          calmFrames = 0;
+          calmSince = t;
           last = now;
         }
-        if (performance.now() >= deadline) return resolve();
+        if (t >= deadline) return resolve();
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

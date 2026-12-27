@@ -301,7 +301,7 @@
   .omen-choice .omen-art { width: min(3.3rem, 13vw) }
   .omen-rules { overflow-y: auto; gap: 0.45rem; font-size: var(--text-sm) }
   .omen-rule { grid-template-columns: 1fr }
-  .setup-rack { overflow-x: auto; scrollbar-width: none; margin-right: calc(var(--mobile-gutter) * -1); margin-left: calc(var(--mobile-gutter) * -1); margin-block: 0; padding: 0.1rem var(--mobile-gutter) 0.6rem }
+  .setup-rack { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-right: calc(var(--mobile-gutter) * -1); margin-left: calc(var(--mobile-gutter) * -1); margin-block: 0; padding: 0.1rem var(--mobile-gutter) 0.6rem }
   .setup-shelf { flex: none }
   .setup-rack .deck-choice:hover { transform: none }
   .setup-rack .deck-choice[aria-pressed=true] { transform: translateY(-3px) }

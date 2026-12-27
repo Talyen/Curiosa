@@ -66,7 +66,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
       {opponents.some((enemy) => enemy.traits.length > 0 || enemy.raised) && (
         <div className="rival-rules">
           {opponents.map((enemy, i) => (
-            <div key={enemy.id} data-shown={chosen === i || undefined}>
+            <div key={enemy.id} data-shown={chosen === i || undefined} aria-hidden={chosen !== i || undefined}>
               {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
             </div>
           ))}
