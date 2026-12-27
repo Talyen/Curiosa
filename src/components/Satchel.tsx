@@ -33,9 +33,11 @@ export function Satchel({
     <div className="satchel" role="group" aria-label="Satchel">
       {reagents.map((id, slot) => {
         const reagent = REAGENTS[id];
+        // Known by what it is, not where it stands, so the rest can close up when one goes.
+        const key = `${id}-${reagents.slice(0, slot).filter((other) => other === id).length}`;
         const jar = (
           <Tooltip
-            key={`${slot}-${id}`}
+            key={key}
             triggerMode="long-press"
             preferred={preferredPlacement}
             disabled={disabled || active === slot}
@@ -54,7 +56,7 @@ export function Satchel({
             </button>
           </Tooltip>
         );
-        return foot ? <div key={`${slot}-${id}`} className="carried-spot">{jar}{foot(id, slot)}</div> : jar;
+        return foot ? <div key={key} className="carried-spot">{jar}{foot(id, slot)}</div> : jar;
       })}
       {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="satchel-slot is-free" aria-hidden="true" />)}
     </div>

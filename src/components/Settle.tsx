@@ -12,6 +12,8 @@ interface SettleProps {
   host: RefObject<HTMLElement | null>;
   /** What to watch in it, as a selector. */
   things: string;
+  /** Things among them that are brought in another way, so they only slide and fade. */
+  brought?: string;
   /** Let the host itself change height over time. For a sheet whose pages are of different lengths. */
   grow?: boolean;
   /** Off while something else moves the same things. */
@@ -108,6 +110,7 @@ export class Settle extends Component<SettleProps> {
 
     for (const node of fresh) {
       // Its own entrance, or that of the parts it is made of, is enough.
+      if (this.props.brought && node.matches(this.props.brought)) continue;
       if (away(node, fresh) || [node, ...node.children].some((el) => el.getAnimations().length)) continue;
       node.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: ARRIVE_MS, delay: 100, easing: ARRIVE, fill: 'backwards' });
     }

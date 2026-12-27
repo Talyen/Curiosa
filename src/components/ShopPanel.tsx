@@ -487,8 +487,11 @@ export function ShopPanel({
 
   const sell = (event: Press, goods: string, take: () => void) => {
     if (again(event)) return;
-    const thing = event.currentTarget.parentElement?.querySelector(goods);
-    if (thing) sendTo(thing, purse.current, speedScale);
+    const thing = event.currentTarget.parentElement?.querySelector<HTMLElement>(goods);
+    if (thing) {
+      sendTo(thing, purse.current, speedScale);
+      thing.style.visibility = 'hidden';
+    }
     setRefusal(null);
     shut();
     take();
@@ -535,7 +538,7 @@ export function ShopPanel({
         event.preventDefault();
         putDown();
       }}>
-      <Settle host={shop} things=".goods-group, .satchel, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .rivals, .rival, .rival-rules > div, .rival-skip, .shop-boss, .shop-next, .shop-reroll" />
+      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".goods-group, .satchel, .satchel-slot, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .rivals, .rival, .rival-rules > div, .rival-skip, .shop-boss, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">{crateOpen ? 'Take one' : 'Curio Shop'}</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}
