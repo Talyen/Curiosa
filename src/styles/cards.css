@@ -108,8 +108,14 @@
   pointer-events: none;
 }
 
-/* The element counts: what struck the weakness rises, what was resisted sinks. */
-.p-card.is-strikes { transform: translateY(-14px) scale(1.06) }
+/* The element counts: what struck the weakness rises with an elemental aura, what was resisted sinks. */
+.p-card.is-strikes {
+  transform: translateY(-16px) scale(1.07);
+  box-shadow:
+    0 0 0 3px var(--el-color),
+    0 0 26px var(--el-color),
+    0 18px 28px rgba(0, 0, 0, 0.55);
+}
 .p-card.is-resisted { transform: translateY(8px) scale(0.95); filter: brightness(0.74) saturate(0.8) }
 
 .p-card.is-dimmed {

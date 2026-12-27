@@ -42,7 +42,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.04;
+  opacity: 0.065;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
@@ -173,25 +173,35 @@
 
 .monster-flash { position: absolute; inset: 0; background: var(--card-paper-face); opacity: 0; pointer-events: none }
 
-.enemy-card-stage.is-boss .monster-card {
-  border-color: rgb(var(--gold-rgb) / 0.7);
+.enemy-card-stage.is-elite .monster-card {
+  border-color: rgb(var(--ember-rgb) / 0.55);
   box-shadow:
-    0 0 36px rgb(var(--gold-rgb) / 0.2),
-    0 22px 46px rgba(0, 0, 0, 0.62);
+    0 0 22px rgb(var(--ember-rgb) / 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgb(var(--ember-rgb) / 0.25);
+}
+
+.enemy-card-stage.is-boss .monster-card {
+  border-color: rgb(var(--gold-rgb) / 0.78);
+  box-shadow:
+    0 0 0 1px rgb(var(--felt-deep-rgb) / 0.9),
+    0 0 0 3px rgb(var(--gold-rgb) / 0.28),
+    0 0 42px rgb(var(--gold-rgb) / 0.24),
+    0 24px 50px rgba(0, 0, 0, 0.68);
 }
 
 .monster-intent-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.16rem 0.5rem;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
   border-radius: var(--radius-pill);
-  background: rgb(var(--felt-deep-rgb) / 0.84);
-  border: 1px solid rgb(var(--ember-rgb) / 0.6);
+  background: rgb(var(--felt-deep-rgb) / 0.88);
+  border: 1px solid rgb(var(--ember-rgb) / 0.72);
   color: var(--ember-text);
   font: var(--weight-semibold) var(--text-xs)/1.2 var(--font-body);
   font-variant-numeric: lining-nums tabular-nums;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), 0 0 14px rgb(var(--ember-rgb) / 0.28);
 }
 
 .monster-embedded-hp {

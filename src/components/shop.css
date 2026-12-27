@@ -302,11 +302,23 @@
 .rival-name { font: var(--weight-semibold) var(--text-md)/1.2 var(--font-display); color: var(--ivory) }
 .rival[aria-checked=false] .rival-name { color: var(--text-muted) }
 .rival-gold { font: var(--weight-bold) var(--text-md)/1.2 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
-.rival-pay { margin-top: 0.15rem; color: var(--text-light) }
+.rival-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.35rem; margin-top: 0.15rem; color: var(--text-light) }
+.rival-prize { color: var(--text-light) }
 /* Its lines are kept, so choosing the other never moves what lies beneath. */
-.rival-rules { display: grid; margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
-.rival-rules > div { grid-area: 1 / 1 }
+.rival-rules {
+  display: grid;
+  margin-top: 0.65rem;
+  padding: 0.45rem 0.7rem;
+  border-left: 2px solid rgb(var(--ember-rgb) / 0.65);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgb(var(--felt-deep-rgb) / 0.38);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-light);
+}
+.rival-rules > div { grid-area: 1 / 1; display: grid; gap: 0.15rem }
 .rival-rules > div:not([data-shown]) { visibility: hidden }
+.rival-rules-owner { font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display); color: var(--text-muted) }
 .rival-rules p { margin: 0 }
 .rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1 var(--font-display); color: var(--ember-text) }
 .shop-next.shop-next-open { display: none }
@@ -336,6 +348,8 @@
   .rival-art { display: none }
   .rival-frame { margin: 0 }
   .rival-raised { position: static; padding: 0; background: none }
+  .rival-rules { margin-top: 0.35rem; padding: 0; border-left: none; background: none }
+  .rival-rules-owner { display: none }
 }
 /* The shortest phones on their side: the traits by name, and the pair needs no heading. */
 @media (min-width: 651px) and (max-height: 400px), (max-height: 340px) {
@@ -346,7 +360,7 @@
   .rival-name { font-size: var(--text-base) }
   .rival-gold { font-size: var(--text-base) }
   .rival-rules { margin-top: 0.25rem }
-  .rival-rules > div { display: flex; gap: 0.8rem }
+  .rival-rules > div { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem }
   .rival-rules p { font-size: 0 }
 }
 
@@ -376,10 +390,15 @@
   box-shadow: var(--shop-shadow);
 }
 .shop-held-art:has(.held-square) { aspect-ratio: 1; width: min(11rem, 20dvh) }
-.shop-held-art.is-book { width: min(100%, 34dvh); aspect-ratio: 16 / 9 }
+.shop-held-art.is-book {
+  width: min(100%, 27dvh);
+  aspect-ratio: 4 / 3;
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-rgb) / 0.25), var(--shop-shadow);
+}
 .shop-held-art.is-deed { width: min(16rem, 30dvh); aspect-ratio: 132 / 100 }
 .shop-held-art.is-crate { width: min(11rem, 20dvh); aspect-ratio: 1 }
 .held-square, .held-book { display: block; width: 100%; height: 100%; object-fit: cover }
+.held-book { object-position: left center }
 .felt-table .shop-held-art .p-card.specimen-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; border-radius: inherit; pointer-events: none }
 /* Role: name */
 .shop-detail-name { margin: 0; font: var(--weight-semibold) var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }

@@ -44,6 +44,7 @@
   font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display);
   color: var(--text-muted);
 }
+.guide-head > :nth-child(2) { justify-self: start }
 .guide-head-score { text-align: right }
 
 @media (max-width: 650px) {

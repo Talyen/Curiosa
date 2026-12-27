@@ -45,15 +45,32 @@
 .is-vanquished .monster-threat { opacity: 0 }
 
 /* Where one stage of its health ends and the next begins. */
-.hp-notch { position: absolute; inset-block: 0; width: 3px; margin-left: -1.5px; background: var(--felt-edge); box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.5) }
+.hp-notch {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--gold-pale);
+  box-shadow: 0 0 0 1px rgb(var(--felt-deep-rgb) / 0.9), 0 0 6px rgb(var(--gold-rgb) / 0.45);
+}
 /* The number moves off the notch in the middle. */
 .is-halved .monster-hp-count { justify-items: start; padding-left: 0.75rem }
-.hp-notch.is-broken { opacity: 0.35 }
+.hp-notch.is-broken { background: var(--felt-edge); box-shadow: none; opacity: 0.35 }
 
 /* The card it has its eye on, and the Curio it has silenced. */
-.card-fan .p-card.is-marked { outline: 3px solid var(--ember); outline-offset: 1px; filter: drop-shadow(0 0 10px rgb(var(--ember-rgb) / 0.75)) }
-.curio-seat.is-hushed .curio-seat-face { filter: grayscale(1) brightness(0.55) }
-.curio-seat.is-hushed .curio-seat-face::after { box-shadow: inset 0 0 0 2px var(--ember) }
+.card-fan .p-card.is-marked {
+  outline: 3px solid var(--ember);
+  outline-offset: 1px;
+  animation: markPulse 2.2s ease-in-out infinite;
+}
+@keyframes markPulse {
+  0%, 100% { filter: drop-shadow(0 0 8px rgb(var(--ember-rgb) / 0.65)) }
+  50% { filter: drop-shadow(0 0 16px rgb(var(--ember-rgb) / 0.95)) }
+}
+.curio-seat.is-hushed .curio-seat-face { filter: grayscale(1) brightness(0.5) }
+.curio-seat.is-hushed .curio-seat-face::after {
+  box-shadow: inset 0 0 0 2px var(--ember), 0 0 12px rgb(var(--ember-rgb) / 0.45);
+}
 @media (max-width: 650px) {
   .monster-threat { padding: 0.35rem 0.5rem 1rem; font-size: var(--text-sm) }
 }

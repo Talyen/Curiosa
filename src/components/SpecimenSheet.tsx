@@ -26,7 +26,7 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
   ['Toll Pin', { pin: 'copper' }],
   ['Anchor Pin', { pin: 'iron' }],
   ["Scribe's Pin", { pin: 'silver' }],
-  ['Brass-pinned Runed', { pin: 'brass', treatment: 'runed' }],
+  ['Echo-pinned Runed', { pin: 'brass', treatment: 'runed' }],
 ];
 const dummy: Enemy = {
   id: '', name: '', tier: 'normal', act: 0, traits: [], isBoss: false, maxHp: 1, weakness: 'fire', resistance: 'frost', rewardGold: 0, art: '',

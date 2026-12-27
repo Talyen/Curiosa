@@ -69,7 +69,8 @@ export function CharterArt({ id }: { id: CharterId }) {
         </radialGradient>
       </defs>
       <rect width="132" height="100" fill={`url(#${deed})`} />
-      <g stroke="#a98855" strokeWidth="0.5" opacity="0.35">
+      <rect width="132" height="100" fill="none" stroke="#472e17" strokeWidth="6" opacity="0.14" />
+      <g stroke="#a98855" strokeWidth="0.5" opacity="0.32">
         {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${8 * i + 6}h132`} />)}
       </g>
       <g fill="none" stroke="#7a5a30">
@@ -136,6 +137,7 @@ export function CrateArt({ kind = 'curio' }: { kind?: 'curio' | 'apothecary' | '
         <path d="M50 0v100M0 50h100" />
       </g>
       <rect width="100" height="100" fill={`url(#${shade})`} />
+      <path d="M50 35c7-2 10 2 13 5s6 7 4 13-3 9-8 12-10 4-16 1-10-6-10-13 1-12 6-15 6-2 11-3z" fill="#1a0b07" opacity="0.45" />
       <path d="M50 33c7-2 10 2 13 5s6 7 4 13-3 9-8 12-10 4-16 1-10-6-10-13 1-12 6-15 6-2 11-3z" fill={`url(#${seal})`} />
       <circle cx="50" cy="50" r="11.500" fill="none" stroke={ring} strokeWidth="1.300" />
       <path d="M50 40l2.600 7.400 7.400 2.600-7.400 2.600-2.600 7.400-2.600-7.400-7.400-2.600 7.400-2.600z" fill={star} opacity="0.85" />

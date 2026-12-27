@@ -1,10 +1,16 @@
 .specimens { padding: 1.5rem; overflow: auto; height: 100dvh }
 .specimens header { display: flex; align-items: center; gap: 1.5rem }
 .specimens h1 { margin: 0; font: var(--weight-semibold) var(--text-xl) var(--font-display) }
-.specimens h2 { margin: 1.5rem 0 1.6rem; font: var(--weight-semibold) var(--text-lg) var(--font-display) }
-.specimen-grid { display: flex; flex-wrap: wrap; gap: 2rem 3rem }
-.specimen-grid figure { margin: 0; display: grid; gap: 0.6rem; justify-items: center }
+.specimens h2 { margin: 1.75rem 0 2.1rem; font: var(--weight-semibold) var(--text-lg) var(--font-display) }
+.specimen-grid { display: flex; flex-wrap: wrap; gap: 2.4rem 3rem }
+.specimen-grid figure { margin: 0; display: grid; gap: 0.65rem; justify-items: center }
 .specimen-grid figure > div { display: flex; gap: 14px }
 .specimen-grid figcaption { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm) }
 .specimen-grid figcaption > span { width: 30px; aspect-ratio: 1; flex-shrink: 0 }
-.specimen-gap { width: 102px; aspect-ratio: 3 / 4 }
+.specimen-gap {
+  width: 102px;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--card-radius);
+  border: 1px dashed rgb(var(--parchment-rgb) / 0.22);
+  background: rgb(var(--felt-deep-rgb) / 0.35);
+}

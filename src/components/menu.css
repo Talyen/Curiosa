@@ -46,6 +46,18 @@
 .setup-stack .deck-back { position: absolute; inset: 0; translate: calc((2 - var(--layer)) * -6px) calc((2 - var(--layer)) * 6px) }
 .setup-stack .deck-back:first-child { box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 0.14), 0 22px 34px rgb(var(--felt-deep-rgb) / 0.65) }
 .setup-emblem { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--card-radius); box-shadow: var(--shop-shadow) }
+.setup-emblem-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.1rem 0.2rem 0.25rem;
+  background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.92) 55%);
+  color: var(--ivory);
+  font: var(--weight-semibold) 0.65rem/1.05 var(--font-display);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px var(--hud-inset);
+  pointer-events: none;
+}
 
 /* As tall as the deck beside it whatever it says, so a longer list of Omens never moves the name. */
 .setup-about { grid-area: about; align-self: center; display: grid; align-content: start; gap: clamp(0.9rem, 2.8dvh, 1.6rem); height: min(100%, 54dvh, 31vw) }
@@ -69,12 +81,13 @@
   gap: clamp(0.8rem, 1.7vw, 1.5rem);
   min-width: 0;
   margin-right: 11.5rem;
-  padding: 0.45rem 0.5rem 0.35rem 5px;
+  padding: 0.45rem 1.4rem 0.35rem 5px;
   margin-block: -0.45rem -0.35rem;
   margin-left: -5px;
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
 }
 .setup-shelf { display: grid; gap: 0.65rem }
 .setup-shelf + .setup-shelf { padding-left: clamp(0.8rem, 1.7vw, 1.5rem); border-left: 1px solid rgb(var(--parchment-rgb) / 0.2) }
@@ -184,8 +197,22 @@
 }
 /* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
 .omen-row { display: flex; gap: 0.65rem }
-.omen-choice { padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform 170ms var(--ease-out) }
+.omen-choice { position: relative; padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform 170ms var(--ease-out) }
 .omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; transition: opacity 170ms var(--ease-out) }
+.omen-choice-num {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.7rem 0 0.2rem;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.88) 55%);
+  color: var(--ivory);
+  font: var(--weight-bold) var(--text-xs)/1 var(--font-num);
+  text-align: center;
+  text-shadow: 0 1px 2px var(--hud-inset);
+  pointer-events: none;
+  opacity: 0.85;
+}
+.omen-choice[aria-pressed=true] .omen-choice-num { color: var(--ember-text); opacity: 1 }
 .omen-choice:hover .omen-art { opacity: 0.85 }
 .omen-choice[aria-pressed=true] { transform: translateY(-3px) }
 .omen-choice[aria-pressed=true] .omen-art { opacity: 1; box-shadow: 0 0 0 1.5px var(--ember), var(--shop-shadow) }
@@ -343,8 +370,8 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   animation: screenAppear 180ms var(--ease-out);
 }
 /* A shelf fills from its first place, quickly enough that nobody waits. */
-.cabinet-item .cabinet-curio { animation: pieceSet 300ms var(--ease-out) calc(var(--i) * 9ms) backwards }
-@keyframes pieceSet { from { opacity: 0; translate: 0 16px } }
+.cabinet-item .cabinet-curio { animation: pieceSet 180ms var(--ease-out) calc(min(var(--i), 14) * 5ms) backwards }
+@keyframes pieceSet { from { opacity: 0; translate: 0 10px } }
 .cabinet-shelf { display: grid; gap: 1rem }
 .cabinet-grid + .cabinet-shelf { margin-top: 1.4rem }
 .cabinet[data-shelf=ledger] .cabinet-shelf { max-width: 44rem }
@@ -398,7 +425,18 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   color: var(--text-muted);
 }
 
-.cabinet-curio { position: relative; display: block; width: 100%; padding: 0; border: none; background: none }
+.cabinet-curio { position: relative; display: grid; gap: 0.35rem; justify-items: center; width: 100%; padding: 0; border: none; background: none }
+.cabinet-tile-label {
+  max-width: 100%;
+  font: var(--weight-medium) var(--text-xs)/1.15 var(--font-display);
+  color: var(--text-muted);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cabinet-curio[aria-pressed=true] .cabinet-tile-label,
+.cabinet-curio:hover .cabinet-tile-label { color: var(--ivory) }
 .cabinet-curio .cabinet-fresh { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; margin: 0; box-shadow: 0 0 0 2px rgb(var(--felt-deep-rgb) / 0.85) }
 
 /* Role: number. A seal for a Curio that has been carried to a win, with the highest Omen it won against. */
@@ -464,8 +502,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet[data-shelf=bestiary] .cabinet-curio-art { aspect-ratio: 4 / 3; background: var(--hud-inset) }
 
 .cabinet-held { grid-area: held; position: relative; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: clamp(3.6rem, 9dvh, 5.25rem) clamp(1.25rem, 3.2vw, 3.2rem) 1.5rem clamp(1.5rem, 3.4vw, 3.4rem); background: linear-gradient(90deg, transparent, rgb(var(--felt-deep-rgb) / 0.75) 18%) }
-.cabinet-held-piece > :not(.cabinet-held-art) { animation: detailRise 260ms var(--ease-out) 70ms backwards }
-.cabinet-held-piece > .shop-detail-name ~ * { animation-delay: 110ms }
+.cabinet-held-piece > :not(.cabinet-held-art) { animation: detailRise 150ms var(--ease-out) backwards }
 .cabinet-held-art { width: min(100%, 33dvh); margin-bottom: clamp(0.9rem, 2.6dvh, 1.5rem); overflow: hidden }
 .cabinet[data-shelf=apothecary] .cabinet-held-art { width: min(80%, 24dvh) }
 .cabinet[data-shelf=bestiary] .cabinet-held-art { width: min(100%, 44dvh) }
@@ -801,9 +838,9 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 }
 
 /* Role: moment. The one place the name is set this large. */
-.title-column > * { animation: titleSet 620ms var(--ease-out) backwards }
+.title-column > * { animation: titleSet 420ms var(--ease-out) backwards }
 .title-column > .menu-list { animation: none }
-.title-column .menu-list > * { animation: titleSet 480ms var(--ease-out) calc(var(--line, 0) * 45ms + 120ms) backwards }
+.title-column .menu-list > * { animation: titleSet 340ms var(--ease-out) calc(var(--line, 0) * 28ms + 40ms) backwards }
 :is(.title-column, .pause-dialog) .menu-list > :nth-child(2) { --line: 1 }
 :is(.title-column, .pause-dialog) .menu-list > :nth-child(3) { --line: 2 }
 :is(.title-column, .pause-dialog) .menu-list > :nth-child(4) { --line: 3 }
@@ -811,19 +848,38 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .pause-dialog .menu-list > .menu-item { animation: titleSet 340ms var(--ease-out) calc(var(--line, 0) * 32ms + 40ms) backwards }
 @keyframes titleSet { from { opacity: 0; translate: -1.1rem 0 } }
 .title-wordmark {
+  position: relative;
   margin: 0 0 0 -0.045em;
   font: var(--weight-moment) clamp(3.25rem, min(12vw, 21dvh), 12rem)/0.86 var(--font-display);
   letter-spacing: -0.045em;
   color: var(--ivory);
+  text-shadow: 0 12px 32px rgb(var(--felt-deep-rgb) / 0.55);
+}
+.title-wordmark::after {
+  content: '';
+  position: absolute;
+  left: 0.04em;
+  bottom: -0.14em;
+  width: min(100%, 14rem);
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--gold-rgb) / 0.55), rgb(var(--gold-rgb) / 0.15) 65%, transparent);
+  pointer-events: none;
 }
 
-/* Cards are held from below the table's edge, like a hand. */
+/* Cards are held prominently on the right of the table, under warm lamplight. */
 .title-hand {
   position: absolute;
-  right: clamp(3rem, 15vw, 21rem);
-  bottom: calc(var(--title-card) * -0.12);
+  right: clamp(4.5rem, 17vw, 20rem);
+  bottom: clamp(1.75rem, 8dvh, 6rem);
   width: var(--title-card);
   aspect-ratio: 3 / 4;
+}
+.title-hand::before {
+  content: '';
+  position: absolute;
+  inset: -45% -65% -25%;
+  background: radial-gradient(closest-side, rgb(var(--gold-rgb) / 0.11), rgb(var(--parchment-rgb) / 0.04) 55%, transparent);
+  pointer-events: none;
 }
 .title-card-seat {
   position: absolute;
@@ -863,7 +919,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   padding: 0.3rem 0;
   border: none;
   background: none;
-  color: rgb(var(--text-light-rgb) / 0.78);
+  color: rgb(var(--text-light-rgb) / 0.88);
   text-align: left;
 }
 .menu-item-name {

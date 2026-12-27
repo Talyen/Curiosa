@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_ORDER } from '../game/pokerEngine';
+import { PINS, TREATMENTS } from '../game/treatments';
 import { HandKind } from '../game/types';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
 import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
+import { RichEffectText } from './RichEffectText';
 import { useModalDialog } from './useModalDialog';
 
-export type GuideTab = 'hands' | 'rules';
+export type GuideTab = 'hands' | 'rules' | 'table';
 const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
   { id: 'hands', label: 'Poker Hands' },
   { id: 'rules', label: 'Rules' },
+  { id: 'table', label: 'Fights & Cards' },
 ];
 
 interface GuideDialogProps {
@@ -105,7 +108,7 @@ export function GuideDialog({
                 })}
               </div>
             </>
-          ) : (
+          ) : tab === 'rules' ? (
             <div className="rules-guide">
               <section className="rules-block">
                 <h2 className="rules-title">Scoring a hand</h2>
@@ -133,6 +136,43 @@ export function GuideDialog({
                 <dl className="rank-figure">
                   <div><dt>Unused play</dt><dd>+$1</dd></div>
                   <div><dt>Interest</dt><dd>+$1 per $5 (max $4)</dd></div>
+                </dl>
+              </section>
+            </div>
+          ) : (
+            <div className="rules-guide">
+              <section className="rules-block">
+                <h2 className="rules-title">Stages and threats</h2>
+                <p className="rules-copy">
+                  Notches on an opponent&apos;s health bar mark its stages. A single hand stops at the notch, shifts its resistance, and cancels its next threat.
+                </p>
+                <p className="rules-copy">
+                  Threats appear along the top of the opponent&apos;s portrait and trigger after your next play unless you break a stage or play the marked card.
+                </p>
+              </section>
+              <section className="rules-block">
+                <h2 className="rules-title">Reagents and treatments</h2>
+                <p className="rules-copy">
+                  Reagents from the Apothecary permanently alter cards in your hand during a fight without costing a play or discard. Each card holds at most one treatment and one pin.
+                </p>
+                <dl className="cabinet-glossary">
+                  {Object.values(TREATMENTS).map((item) => (
+                    <div key={item.id} className="cabinet-glossary-row">
+                      <dt className="cabinet-item-name">{item.name}</dt>
+                      <dd className="cabinet-item-note"><RichEffectText text={item.rule} /></dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+              <section className="rules-block">
+                <h2 className="rules-title">Pins</h2>
+                <dl className="cabinet-glossary">
+                  {Object.values(PINS).map((item) => (
+                    <div key={item.id} className="cabinet-glossary-row">
+                      <dt className="cabinet-item-name">{item.name}</dt>
+                      <dd className="cabinet-item-note"><RichEffectText text={item.rule} /></dd>
+                    </div>
+                  ))}
                 </dl>
               </section>
             </div>

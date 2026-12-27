@@ -78,7 +78,7 @@ export function RunSetup({
     if (choice.getAttribute('aria-pressed') === 'true' || !stack.current) return;
     picked.current = {
       from: choice.firstElementChild!.getBoundingClientRect(),
-      sweep: sweepLater([stack.current], stack.current.closest('main'), 1),
+      sweep: sweepLater([stack.current], stack.current.closest('main'), 0.55),
     };
   };
   useLayoutEffect(() => {
@@ -87,7 +87,7 @@ export function RunSetup({
     if (!pick || !stack.current || prefersReducedMotion()) return;
     stack.current.style.animation = 'none';
     pick.sweep();
-    arriveFrom(stack.current, pick.from, 0.9);
+    arriveFrom(stack.current, pick.from, 0.55);
   }, [deck, challenge]);
 
   // Where the list has to scroll, the Omen just added is the one to read.
@@ -248,6 +248,7 @@ export function RunSetup({
                   }}
                 >
                   <OmenArt omen={o} />
+                  <span className="omen-choice-num" aria-hidden="true">{ROMAN[o.level]}</span>
                 </button>
               ))}
             </div>
@@ -327,6 +328,7 @@ export function RunSetup({
                 >
                   <span className="setup-emblem" aria-hidden="true">
                     <CurioArt relic={emblemOf(c.id)} />
+                    <span className="setup-emblem-name">{c.name}</span>
                     {profile.stats.challengeClears?.includes(c.id) && (
                       <span className="deck-seal is-omen"><Check size={10} strokeWidth={3} /></span>
                     )}

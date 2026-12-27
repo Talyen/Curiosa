@@ -7,9 +7,12 @@ const cardUrls = Object.values(
   import.meta.glob<string>('./assets/cards/*.webp', { eager: true, query: '?url', import: 'default' })
 );
 const shopUrls = [
+  ...Object.values(import.meta.glob<string>('./assets/decks/*.webp', { eager: true, query: '?url', import: 'default' })),
+  ...Object.values(import.meta.glob<string>('./assets/omens/*.webp', { eager: true, query: '?url', import: 'default' })),
   ...Object.values(import.meta.glob<string>('./assets/curios/*.webp', { eager: true, query: '?url', import: 'default' })),
   ...Object.values(import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' })),
   ...Object.values(import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' })),
+  ...Object.values(import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' })),
   ...Object.values(import.meta.glob<string>('./assets/endings/*.webp', { eager: true, query: '?url', import: 'default' })),
 ];
 

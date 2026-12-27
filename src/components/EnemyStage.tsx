@@ -275,7 +275,7 @@ export function EnemyStage({
   return (
     <section
       ref={stageRef}
-      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''}`}
+      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : enemy.tier === 'elite' ? 'is-elite' : ''} ${vanquished ? 'is-vanquished' : ''}`}
       aria-label={`Enemy: ${enemy.name}`}
     >
       <span ref={ringRef} className="monster-ring" aria-hidden="true" />
