@@ -24,7 +24,10 @@ export function usePreferences() {
     setPreferences((prev) => ({ ...prev, ...patch }));
 
   const restoreDefaults = () =>
-    setPreferences((prev) => ({ ...DEFAULT_PREFERENCES, movedCurio: prev.movedCurio }));
+    setPreferences((prev) => ({
+      ...DEFAULT_PREFERENCES, unlockAll: prev.unlockAll,
+      movedCurio: prev.movedCurio, movedCard: prev.movedCard, heldToRead: prev.heldToRead,
+    }));
 
   const toggleMute = () => {
     const nextMuted = !preferences.audio.muted;

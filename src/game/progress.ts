@@ -972,6 +972,19 @@ export function importProfileCode(raw: string): Profile | null {
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (!parsed || typeof parsed !== 'object' || (parsed as Profile).version !== 1) return null;
+    // A restore replaces the whole cabinet. Don't let parseProfile's local
+    // recovery defaults turn an incomplete backup into a successful reset.
+    const { curios, decks, reagents, mechanics, enemies, omen, stats } = parsed as Profile;
+    const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
+    if (
+      ![curios, decks, reagents, mechanics, enemies].every(
+        (list) => Array.isArray(list) && list.every((id) => typeof id === 'string')
+      ) ||
+      !decks.includes('vellum') || !curios.length || !reagents.length ||
+      !count(omen) || !stats || !count(stats.runs) || !count(stats.wins) ||
+      !stats.deckWins || typeof stats.deckWins !== 'object' || Array.isArray(stats.deckWins) ||
+      !Object.values(stats.deckWins).every(count)
+    ) return null;
     return parseProfile(parsed);
   } catch {
     return null;

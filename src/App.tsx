@@ -109,6 +109,19 @@ type ActiveSheet =
 
 const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
 
+// Keep both runs available even if the browser won't allow storage.
+function useRunSlot(sandbox: boolean) {
+  const [run, setRun] = useState<RunState | null>(() => loadRun(sandbox));
+  /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
+  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
+  /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
+  const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
+    run && !run.dailyDate && !run.challenge ? { deck: run.deck, omen: run.omen } : { deck: 'vellum', omen: 0 }
+  );
+
+  return { run, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice };
+}
+
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
  * saved at once, and this component animates from the run on screen to that result.
@@ -132,14 +145,10 @@ export function App() {
   const profile = sandboxProfile ?? savedProfile;
   const profileRef = useRef(profile);
   profileRef.current = profile;
-  const [run, setRun] = useState<RunState | null>(() => loadRun());
-  /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
-  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
+  const regular = useRunSlot(false);
+  const sandbox = useRunSlot(true);
+  const { run, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
   const [screen, setScreen] = useState<Screen>('title');
-  /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
-  const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
-    run && !run.dailyDate ? { deck: run.deck, omen: run.omen } : { deck: 'vellum', omen: 0 }
-  );
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
@@ -247,7 +256,7 @@ export function App() {
   const commit = ({ run: next, events }: Move): RunState => {
     if (preferences.unlockAll) {
       pendingRunRef.current = next;
-      saveRun(next);
+      saveRun(next, true);
       return next;
     }
     const unlocks = events.flatMap((event) => {
@@ -262,7 +271,7 @@ export function App() {
     if (unlocks.length) setNewUnlocks((earlier) => [...earlier, ...unlocks]);
     const settled = unlocks.length ? { ...next, unlocks: [...next.unlocks, ...unlocks] } : next;
     pendingRunRef.current = settled;
-    saveRun(settled);
+    saveRun(settled, false);
     return settled;
   };
 
@@ -310,7 +319,7 @@ export function App() {
     if (run?.phase === 'playing' && run.enemyHp <= 0) {
       if (!run.endless && run.encounterIndex >= run.encounters.length - 1) {
         const won = { ...run, phase: 'victory' as const };
-        saveRun(won);
+        saveRun(won, preferences.unlockAll);
         setRun(won);
       } else {
         const shop = openShop(run, profileRef.current);
@@ -383,13 +392,17 @@ export function App() {
 
   const handleResetProfile = () => {
     keepProfile(parseProfile(null));
-    closeRunSheets();
+    setSheet(null);
     settleTable();
-    clearRun();
+    clearRun(false);
+    clearRun(true);
+    sandbox.setRun(null);
+    sandbox.setLastChoice({ deck: 'vellum', omen: 0 });
+    sandbox.setNewUnlocks([]);
     pendingRunRef.current = null;
     setRun(null);
     setNewUnlocks([]);
-    updatePreferences({ movedCurio: false, movedCard: false, unlockAll: false });
+    updatePreferences({ movedCurio: false, movedCard: false, heldToRead: false, unlockAll: false });
     setLastChoice({ deck: 'vellum', omen: 0 });
     setBounty(null);
     setMet(null);
@@ -435,7 +448,7 @@ export function App() {
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
-      clearRun();
+      clearRun(preferences.unlockAll);
       setRun(null);
       setScreen('title');
     }, titleAssets(null));
@@ -451,7 +464,7 @@ export function App() {
     if (!hasRunChoices(profileRef.current)) return openNewRun();
     leave(() => {
       settleTable();
-      clearRun();
+      clearRun(preferences.unlockAll);
       setRun(null);
       setScreen('setup');
     }, setupAssets());
@@ -1101,7 +1114,7 @@ export function App() {
           onClose={() => closeSheet('pause')}
           onOpenRunInfo={() => setSheet({ kind: 'runInfo', returnToPause: true })}
           onOpenOptions={() => setSheet({ kind: 'options', returnToPause: true })}
-          sessionOnly={isSessionOnly()}
+          sessionOnly={isSessionOnly(preferences.unlockAll)}
           onRestartRun={handleReplaySeed}
           onSaveAndExit={handleSaveAndExit}
         />
@@ -1134,9 +1147,10 @@ export function App() {
         open={sheet?.kind === 'options'}
         onClose={() => closeSheet('options')}
         preferences={preferences}
+        atTitle={screen === 'title'}
         onPreferencesChange={updatePreferences}
         onRestoreDefaults={restoreDefaults}
-        profile={profile}
+        profile={savedProfile}
         onImportProfile={handleImportProfile}
         onResetProfile={handleResetProfile}
       />

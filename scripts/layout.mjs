@@ -114,6 +114,12 @@ const SCENES = {
     await close();
     await press('.menu-item', 'Options');
     for await (const tab of await press.each('dialog[open] .dialog-tab')) await look(`options ${tab}`);
+    await press('.option-action', 'Enter Code');
+    await look('restore cabinet', '.option-backup-input');
+    await press('.option-switch', 'Sandbox');
+    await look('sandbox', '.option-switch[aria-checked="true"]');
+    await close();
+    await look('sandbox menu', '.title-screen .menu-item.is-lead:not(:has(.menu-item-note))');
   } },
   setup: { profile: veteran, run: () => fight(7), async play({ look, press }) {
     await press('.menu-item', 'New Run');

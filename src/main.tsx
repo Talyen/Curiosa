@@ -5,6 +5,7 @@ import { Launch } from './components/Launch';
 import { installFoucGuard } from './foucGuard';
 import { listenForInput } from './input';
 import { ensureImages, titleAssets } from './preload';
+import { loadPreferences } from './preferences';
 import { loadRun } from './storage';
 import { listenForTilt } from './tilt';
 import { fitSmallScreens } from './viewport';
@@ -55,7 +56,7 @@ const bootReady = Specimens
   : Promise.race([
       Promise.all([
         loadFonts(),
-        ensureImages(titleAssets(loadRun()), 800),
+        ensureImages(titleAssets(loadRun(loadPreferences().unlockAll)), 800),
       ]),
       new Promise<void>((resolve) => window.setTimeout(resolve, 800)),
     ]);

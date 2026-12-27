@@ -10,7 +10,7 @@ import type { RunState } from './game/run';
 import type { Enemy, EventId, FinishId, Relic } from './game/types';
 
 const PROFILE_KEY = 'curiosa.profile';
-const RUN_KEY = 'curiosa.run';
+const runKey = (sandbox: boolean) => sandbox ? 'curiosa.sandbox.run' : 'curiosa.run';
 
 /** In development, `?unlock-all` opens the whole cabinet for this visit without saving it. */
 const unlockAll = import.meta.env.DEV && new URLSearchParams(location.search).has('unlock-all');
@@ -61,10 +61,10 @@ function priced(item: PricedId | null): Relic | null {
   return relic ? { ...relic, cost: item.cost, ...(item.finish && item.finish in FINISHES && { finish: item.finish }) } : null;
 }
 
-export function loadRun(): RunState | null {
+export function loadRun(sandbox: boolean): RunState | null {
   if (unlockAll) return null;
   try {
-    const run = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as SavedRun | null;
+    const run = JSON.parse(localStorage.getItem(runKey(sandbox)) ?? 'null') as SavedRun | null;
     if (
       !run ||
       typeof run !== 'object' ||
@@ -128,12 +128,12 @@ export function loadRun(): RunState | null {
 }
 
 /** Stores a run in progress, or forgets it once it has ended (victory stays resumable until New Run so Endless can be chosen). */
-let sessionOnly = unlockAll;
-export const isSessionOnly = () => sessionOnly;
+const sessionOnly = new Set<string>();
+export const isSessionOnly = (sandbox: boolean) => unlockAll || sessionOnly.has(runKey(sandbox));
 
-export function saveRun(run: RunState) {
+export function saveRun(run: RunState, sandbox: boolean) {
   if (unlockAll) return;
-  if (run.phase === 'defeat') return clearRun();
+  if (run.phase === 'defeat') return clearRun(sandbox);
   const saved: SavedRun = {
     ...run,
     version: 1,
@@ -152,17 +152,17 @@ export function saveRun(run: RunState) {
     shopRelics: run.shopRelics.map((r) => r && named(r)),
   };
   try {
-    localStorage.setItem(RUN_KEY, JSON.stringify(saved));
-    sessionOnly = false;
+    localStorage.setItem(runKey(sandbox), JSON.stringify(saved));
+    sessionOnly.delete(runKey(sandbox));
   } catch {
-    sessionOnly = true;
+    sessionOnly.add(runKey(sandbox));
   }
 }
 
-export function clearRun() {
+export function clearRun(sandbox: boolean) {
   if (unlockAll) return;
   try {
-    localStorage.removeItem(RUN_KEY);
+    localStorage.removeItem(runKey(sandbox));
   } catch {
     // Nothing to clear.
   }

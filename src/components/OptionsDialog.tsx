@@ -40,6 +40,7 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
 
 interface OptionsDialogProps {
   open: boolean;
+  atTitle: boolean;
   onClose: () => void;
   preferences: Preferences;
   onPreferencesChange: (patch: Partial<Preferences>) => void;
@@ -77,6 +78,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
 export function OptionsDialog({
   open,
   onClose,
+  atTitle,
   preferences,
   onPreferencesChange,
   onRestoreDefaults,
@@ -365,18 +367,25 @@ export function OptionsDialog({
           {activeTab === 'data' && (
             <>
               {/* It would spoil everything there is to find, so it waits for a finished run. */}
-              {(unlockAll || hasFinishedRun(profile)) && (
+              {atTitle && (unlockAll || hasFinishedRun(profile)) && (
                 <Switch
                   label="Unlock All (Sandbox)"
                   on={unlockAll}
-                  onChange={(on) => onPreferencesChange({ unlockAll: on })}
+                  onChange={(on) => {
+                    resetTransient();
+                    onPreferencesChange({ unlockAll: on });
+                  }}
                 />
               )}
               <p className="option-about-copy">
                 {unlockAll
-                  ? 'Every deck, Curio, Reagent, and Omen is open. Saved progress is kept safe and paused while on.'
-                  : 'Runs and unlocks are saved in this browser. A backup moves them to another.'}
+                  ? 'Sandbox saves its own run. Turn it off from the main menu to return to your cabinet and regular run.'
+                  : 'A backup moves your cabinet and records to another browser. Your current run stays here.'}
               </p>
+            </>
+          )}
+          {activeTab === 'data' && !unlockAll && (
+            <>
               <div className="option-row">
                 <span className="option-label">Backup</span>
                 <div className="option-actions">
@@ -432,7 +441,7 @@ export function OptionsDialog({
                       disabled={!backupInput.trim()}
                       onClick={handleApplyBackup}
                     >
-                      Apply
+                      Replace Cabinet
                     </button>
                     <button
                       type="button"
@@ -465,7 +474,7 @@ export function OptionsDialog({
                 ) : (
                   <div className="confirm-end-box">
                     <span className="confirm-end-text">
-                      Erase all unlocked decks, Curios, stats, and any active run?
+                      Erase your cabinet, records, regular run and Sandbox run?
                     </span>
                     <div className="confirm-end-actions">
                       <button

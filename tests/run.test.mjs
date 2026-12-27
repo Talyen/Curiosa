@@ -326,6 +326,9 @@ test('profile backup export and import round-trip cleanly and reject garbage', (
   const code = exportProfileCode(profile);
   assert.ok(code.startsWith('CURIOSA1:'));
   assert.deepEqual(importProfileCode(code), profile);
+  for (const broken of [{ version: 1 }, { ...profile, stats: {} }, { ...profile, decks: null }, { ...profile, curios: [null] }]) {
+    assert.equal(importProfileCode(exportProfileCode(broken)), null);
+  }
   assert.equal(importProfileCode('not-a-code'), null);
   assert.equal(importProfileCode('CURIOSA1:!!!invalid!!!'), null);
 });

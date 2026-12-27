@@ -1,5 +1,6 @@
 /* Role: action. Separate actions, unlike the joined choices of a segmented control. */
-.option-actions { display: flex; gap: 0.5rem }
+.option-row:has(.option-actions) { flex-wrap: wrap; row-gap: 0.5rem }
+.option-actions { display: flex; flex-wrap: wrap; gap: 0.5rem }
 .option-action {
   min-width: 6.25rem;
   padding: 0.5rem 0.85rem;
@@ -26,6 +27,7 @@
   border: 1px solid rgb(var(--white-rgb) / 0.14);
 }
 .option-backup-input {
+  min-width: 0;
   width: 100%;
   padding: 0.45rem 0.6rem;
   border-radius: var(--radius-sm);
