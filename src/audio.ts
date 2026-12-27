@@ -7,6 +7,8 @@
  * without spoiling outcomes before commitment.
  */
 
+import type { ReagentEffect } from './game/reagents';
+import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId } from './game/types';
 import { connectMusic, duckMusic, hasMusic, setMusicVolume } from './music';
 
 const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
@@ -15,29 +17,13 @@ const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
   import: 'default',
 });
 
-type SfxKey =
-  | 'card-draw'
-  | 'card-fan'
-  | 'card-flip'
-  | 'card-ripple'
-  | 'chime'
-  | 'impact'
-  | 'block'
-  | 'buff'
-  | 'fire'
-  | 'freeze'
-  | 'page-turn'
-  | 'victory'
-  | 'defeat'
-  | 'coin-drop'
-  | 'coins-jingle'
-  | 'coins-pour'
-  | 'goods'
-  | 'book-shut'
-  | 'glass'
-  | 'thud'
-  | 'boom'
-  | 'topple';
+const samples = [
+  'card-draw', 'card-fan', 'card-ripple', 'flick', 'snap', 'page-turn', 'book-shut',
+  'bell', 'gleam', 'rush', 'buff', 'fire', 'freeze', 'leaves', 'whet',
+  'impact', 'block', 'thud', 'boom', 'topple', 'coin-drop', 'coins-jingle', 'coins-pour',
+  'goods', 'glass', 'cork', 'drop', 'pour', 'crate', 'latch', 'knock', 'peg',
+] as const;
+type SfxKey = typeof samples[number];
 
 export interface AudioSettings {
   muted: boolean;
@@ -266,19 +252,30 @@ let preloaded = false;
 function warmBuffers(audioCtx: AudioContext) {
   if (preloaded) return;
   preloaded = true;
-  const keys: SfxKey[] = [
-    'card-draw', 'card-fan', 'card-flip', 'card-ripple', 'chime', 'impact', 'block',
-    'buff', 'fire', 'freeze', 'page-turn', 'victory', 'defeat',
-    'coin-drop', 'coins-jingle', 'coins-pour', 'goods', 'book-shut', 'glass',
-    'thud', 'boom', 'topple',
-  ];
-  for (const key of keys) loadBuffer(key, audioCtx);
+  for (const key of samples) loadBuffer(key, audioCtx);
 }
 
 interface PlayOpts {
   gain?: number;
   rate?: number;
   maxDuration?: number;
+  offset?: number;
+  delay?: number;
+  count?: boolean;
+}
+
+// A hurried count can fit several steps in the decay of one glass strike.
+// Release the old voice on the next pulse, leaving its attack intact.
+let ringing: GainNode[] = [];
+function nextPulse() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  for (const voice of ringing) {
+    if (voice.gain.cancelAndHoldAtTime) voice.gain.cancelAndHoldAtTime(now);
+    else voice.gain.cancelScheduledValues(now);
+    voice.gain.setTargetAtTime(0, now, 0.018);
+  }
+  ringing = [];
 }
 
 function playSample(key: SfxKey, opts: PlayOpts = {}): boolean {
@@ -296,17 +293,20 @@ function playSample(key: SfxKey, opts: PlayOpts = {}): boolean {
 
   const gainNode = audioCtx.createGain();
   const vol = opts.gain ?? 0.45;
-  const now = audioCtx.currentTime;
-  gainNode.gain.setValueAtTime(vol, now);
-  if (opts.maxDuration && opts.maxDuration < buf.duration / (opts.rate ?? 1)) {
-    gainNode.gain.setValueAtTime(vol, now + Math.max(0.02, opts.maxDuration - 0.06));
-    gainNode.gain.exponentialRampToValueAtTime(0.001, now + opts.maxDuration);
-  }
-
+  const now = audioCtx.currentTime + (opts.delay ?? 0);
+  const offset = opts.offset ?? 0;
+  const duration = Math.min(opts.maxDuration ?? Infinity, (buf.duration - offset) / source.playbackRate.value);
+  if (duration < 0.005) return false;
+  const end = now + duration;
+  gainNode.gain.setValueAtTime(0, now);
+  gainNode.gain.linearRampToValueAtTime(vol, now + 0.002);
+  gainNode.gain.setValueAtTime(vol, end - Math.min(0.06, duration * 0.32));
+  gainNode.gain.linearRampToValueAtTime(0, end);
+  if (opts.count) ringing.push(gainNode);
   source.connect(gainNode);
   gainNode.connect(sfxBus);
-  source.start(now);
-  if (opts.maxDuration) source.stop(now + opts.maxDuration + 0.02);
+  source.start(now, offset);
+  source.stop(end);
   return true;
 }
 
@@ -358,137 +358,140 @@ function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) 
 
 /* ---- Semantic game events ---- */
 
-const PENTATONIC_RATIOS = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52, 2.997, 3.364, 4, 4.49];
+// The glass is around A5 at native speed. Keep even long Echo chains in a comfortable register.
+const steps = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52, 2.997];
+const rise = (index: number) => steps[Math.min(index, steps.length - 1)];
+const vary = (rate: number) => rate * (0.965 + Math.random() * 0.07);
+
+function ring(rate: number, gain: number, duration = 0.38) {
+  if (!playSample('bell', { rate, gain, maxDuration: duration, count: true })) {
+    synthTone(870 * rate, 0.19, 'sine', gain * 0.33);
+  }
+}
+
+function elementSound(element: ElementType, strong: boolean) {
+  const key = { fire: 'fire', frost: 'freeze', nature: 'leaves', arcane: 'gleam' } as const;
+  const level = { fire: 0.18, frost: 0.2, nature: 0.32, arcane: 0.25 };
+  const rate = strong ? 1.22 : 0.82;
+  if (!playSample(key[element], { rate, gain: level[element], maxDuration: 0.44 })) {
+    synthNoise(0.22, strong ? 1750 : 550, 0.09);
+  }
+}
 
 let sheetTimer = 0;
 let sheetOpenedAt = -Infinity;
 
 export const sfx = {
   cardSelect(selected: boolean) {
-    const rate = selected ? 1.06 + Math.random() * 0.06 : 0.88 + Math.random() * 0.04;
-    if (!playSample('card-draw', { gain: selected ? 0.3 : 0.18, rate, maxDuration: 0.18 })) {
-      synthNoise(0.05, selected ? 1600 : 1100, selected ? 0.08 : 0.05, 2);
+    if (!playSample('card-draw', { gain: selected ? 0.18 : 0.12, rate: vary(selected ? 1.12 : 0.84), offset: selected ? 0.11 : 0.127 })) {
+      synthNoise(0.05, selected ? 1600 : 1100, 0.07, 2);
     }
   },
 
+  discard() {
+    if (!playSample('page-turn', { offset: 0.32, gain: 0.24, rate: vary(1.42), maxDuration: 0.29 })) synthNoise(0.16, 950);
+  },
+
+  shelfDeal() {
+    playSample('card-ripple', { gain: 0.13, rate: 1.24, maxDuration: 0.36 });
+  },
+
+  refill() {
+    playSample('flick', { gain: 0.36, rate: vary(1.18) });
+  },
+
   cardDeal() {
-    if (!playSample('card-fan', { gain: 0.34, rate: 0.96 + Math.random() * 0.08, maxDuration: 0.45 })) {
+    if (!playSample('card-fan', { gain: 0.26, rate: 0.96 + Math.random() * 0.08, maxDuration: 0.45 })) {
       synthNoise(0.14, 1400, 0.09, 1.4);
     }
   },
 
-  /** Crisp 3D card turn-down & gather into the Bookend Stacks when a hand is played. */
+  /** Commit the played cards, then gather the remaining stacks. */
   cardBookendFold(unplayedCount: number, speedScale = 1) {
-    const taps = Math.min(3, Math.max(1, Math.ceil(unplayedCount / 2)));
+    if (!playSample('snap', { gain: 0.42, rate: vary(1.1) })) synthNoise(0.09, 1450);
+    const taps = Math.min(2, Math.ceil(unplayedCount / 3));
     for (let i = 0; i < taps; i++) {
-      window.setTimeout(() => {
-        const rate = 0.94 + i * 0.05 + Math.random() * 0.04;
-        if (!playSample('card-flip', { gain: i === 0 ? 0.34 : 0.22, rate, maxDuration: 0.22 })) {
-          synthNoise(0.06, 1300 + i * 180, 0.07, 1.8);
-        }
-      }, Math.round(i * 48 * speedScale));
+      playSample('flick', { gain: 0.24, rate: vary(0.92 + i * 0.2), delay: (i + 1) * 0.052 * speedScale });
     }
   },
 
   /** Smooth unfold & center-out face-up ripple after the played cards sweep away. */
   cardBookendUnfold(speedScale = 1) {
     const rate = speedScale < 1 ? 1.28 : 1.02;
-    if (!playSample('card-ripple', { gain: 0.36, rate, maxDuration: 0.58 })) {
+    if (!playSample('card-ripple', { gain: 0.25, rate, maxDuration: 0.58 })) {
       synthNoise(0.18, 1650, 0.09, 1.4);
     }
   },
 
-  cardScore(
-    stepIndex: number,
-    opts?: {
-      crystal?: 'crack' | 'shatter';
-      gilded?: boolean;
-      fossil?: boolean;
-      etched?: boolean;
-      runed?: boolean;
-      chimera?: boolean;
-      talisman?: boolean;
-      muted?: boolean;
-      brass?: boolean;
+  cardScore(index: number, step: CardStep, echo: boolean) {
+    nextPulse();
+    if (!step.held && !step.power && !step.addMult && step.xMult === 1 && !step.gold && !step.crystal) {
+      sfx.refuse();
+      return;
     }
-  ) {
-    const ratio = PENTATONIC_RATIOS[Math.min(stepIndex, PENTATONIC_RATIOS.length - 1)];
-    if (opts?.muted) {
-      // Nullified by Warded, Thick Hide, or Crownless: a dull muted knock.
-      synthTone(140, 0.09, 'triangle', 0.13, 88);
-      synthNoise(0.04, 480, 0.07, 2.2);
-    } else if (opts?.fossil) {
-      // Petrified stone thud.
-      synthTone(115, 0.18, 'triangle', 0.2, 52);
-      synthNoise(0.09, 360, 0.12, 1.8);
-    } else if (opts?.talisman) {
-      // Held charm pulsing warmly from the hand.
-      synthTone(330 * ratio, 0.24, 'sine', 0.09);
-      synthTone(495 * ratio, 0.26, 'sine', 0.06);
-    } else if (opts?.chimera) {
-      // Four quarters flashing in turn.
-      [1, 1.25, 1.5, 2].forEach((mult, i) => {
-        window.setTimeout(() => synthTone(440 * ratio * mult, 0.11, 'triangle', 0.065), i * 32);
-      });
-    } else if (!playSample('chime', { gain: 0.24, rate: 0.85 * ratio, maxDuration: 0.35 })) {
-      synthTone(440 * ratio, 0.16, 'triangle', 0.11);
-    }
-    if (opts?.etched) {
-      // Fine acid-etched lines filling with blue light.
-      synthNoise(0.07, 3400, 0.07, 3.6);
-      synthTone(880 * ratio, 0.11, 'sine', 0.055, 1175 * ratio);
-    }
-    if (opts?.runed) {
-      // Inked runes igniting in red.
-      synthTone(260 * ratio, 0.16, 'sawtooth', 0.05, 390 * ratio);
-      synthTone(520 * ratio, 0.14, 'triangle', 0.06);
-    }
-    if (opts?.gilded) sfx.coin();
-    if (opts?.crystal === 'crack') {
-      if (!playSample('freeze', { gain: 0.26, rate: 1.35, maxDuration: 0.25 })) {
-        synthTone(1800, 0.12, 'sine', 0.09, 1100);
-      }
-    } else if (opts?.crystal === 'shatter') {
-      playSample('freeze', { gain: 0.32, rate: 1.5, maxDuration: 0.35 });
-      synthNoise(0.22, 4200, 0.14, 2.4);
-      synthTone(2400, 0.16, 'sine', 0.08, 900);
-    }
-    if (opts?.brass) {
-      synthTone(1320 * ratio, 0.08, 'sine', 0.05);
+    const rate = 0.5 * rise(index);
+    ring(step.held ? rate * 0.75 : rate, 0.34);
+    if (echo) playSample('latch', { gain: 0.24, rate: 1.18 });
+    switch (step.treatment) {
+      case 'talisman':
+        if (step.held) ring(rate, 0.2);
+        break;
+      case 'fossil':
+        playSample('knock', { gain: 0.27, rate: 0.56 });
+        break;
+      case 'chimera':
+        playSample('gleam', { gain: 0.17, rate: 1.6, maxDuration: 0.26, count: true });
+        break;
+      case 'etched':
+        playSample('whet', { gain: 0.2, rate: 1.55, offset: 0.1, maxDuration: 0.23 });
+        break;
+      case 'runed':
+        playSample('fire', { gain: 0.13, rate: 1.45, maxDuration: 0.24 });
+        break;
+      case 'gilded':
+        if (step.gold) sfx.coin();
+        break;
+      case 'crystal':
+        if (step.crystal === 'crack') playSample('freeze', { gain: 0.2, rate: 1.55, maxDuration: 0.12 });
+        if (step.crystal === 'shatter') playSample('freeze', { gain: 0.3, rate: 1.12, maxDuration: 0.38 });
+        break;
     }
   },
 
-  curioFlare(index: number, isXMult = false) {
-    const ratio = PENTATONIC_RATIOS[Math.min(index + 1, PENTATONIC_RATIOS.length - 1)];
-    if (!playSample('chime', { gain: isXMult ? 0.36 : 0.3, rate: Math.min(2.4, 0.92 * ratio), maxDuration: 0.42 })) {
-      synthTone(520 * ratio, 0.2, 'sine', 0.12, 660 * ratio);
-    }
-    if (isXMult) {
-      // A multiplier leaps: add a warm fifth and low body beneath the chime.
-      synthTone(145, 0.16, 'triangle', 0.16, 86);
-      synthTone(330 * Math.min(2.2, ratio), 0.22, 'triangle', 0.08, 495 * Math.min(2.2, ratio));
+  curioFlare(index: number, kind: RelicTriggerLog['kind'] = 'mult') {
+    nextPulse();
+    const rate = rise(index) * 0.5;
+    ring(rate, 0.34, 0.5);
+    if (kind === 'power') {
+      playSample('peg', { gain: 0.21, rate: vary(0.92) });
+    } else {
+      ring(rate * 0.75, 0.24);
+      if (kind === 'xmult') {
+        playSample('gleam', { gain: 0.24, rate: 1.25, maxDuration: 0.52, count: true });
+        playSample('thud', { gain: 0.16, rate: 1.16 });
+      }
     }
   },
 
-  elementalBoost(mult: number) {
-    if (mult > 1) {
-      if (!playSample('buff', { gain: 0.28, rate: 1.05 + Math.min(0.4, (mult - 1) * 0.25), maxDuration: 0.35 })) {
-        synthTone(440, 0.18, 'sine', 0.1, 660);
-      }
-    } else if (mult < 1) {
-      synthTone(190, 0.16, 'triangle', 0.13, 125);
-    }
+  elementalBoost(mult: number, element: ElementType) {
+    nextPulse();
+    elementSound(element, mult > 1);
+    if (mult > 1) ring(1.125, 0.27);
+    else synthTone(200, 0.25, 'sine', 0.12, 92);
   },
 
   scoreTotal(reach: number) {
-    const pitch = 220 + reach * 110;
-    synthTone(pitch, 0.14, 'triangle', 0.09 + reach * 0.07, pitch * 1.25);
-    if (reach >= 0.45) {
-      synthTone(110, 0.18, 'sine', 0.12 * reach, 72);
-    }
+    nextPulse();
+    playSample('peg', { gain: 0.18, rate: 0.78 });
+    synthTone(220, 0.25, 'sine', 0.09 + reach * 0.06, 330 + reach * 150);
+  },
+
+  strike() {
+    playSample('rush', { gain: 0.16, rate: 1.8, maxDuration: 0.18, count: true });
   },
 
   enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean; broke?: boolean }) {
+    nextPulse();
     // Weight is the share of the opponent's full health. The ear hears small hits best told apart.
     const heft = opts.lethal ? 1 : Math.sqrt(Math.min(1, opts.weight));
     duckAmbience(opts.lethal ? 1.6 : 0.3 + heft * 0.5);
@@ -503,9 +506,9 @@ export const sfx = {
       synthTone(150, 0.22, 'sawtooth', 0.14, 55);
       synthNoise(0.14, 700, 0.16, 1);
     }
-    // A heavy hit has a body under the crack.
-    if (heft > 0.45) playSample('thud', { gain: (heft - 0.35) * 0.55, rate: 1.1 - heft * 0.2 });
-    if (opts.lethal) playSample('boom', { gain: 0.4 });
+    // Give even a light hit some body under the crack.
+    playSample('thud', { gain: 0.08 + heft * 0.25, rate: 1.25 - heft * 0.4 });
+    if (opts.lethal) playSample('boom', { gain: 0.27 });
     // A stage gives way: something cracks, a step short of the end.
     if (opts.broke) {
       playSample('freeze', { gain: 0.3, rate: 0.8, maxDuration: 0.5 });
@@ -514,8 +517,16 @@ export const sfx = {
   },
 
   /** The opponent does what it said it would. */
-  enemyDeed() {
-    if (!playSample('thud', { gain: 0.3, rate: 0.86 })) synthTone(130, 0.2, 'triangle', 0.12, 70);
+  enemyDeed(deed: ThreatId) {
+    switch (deed) {
+      case 'steal': playSample('coins-jingle', { gain: 0.27, rate: 0.74 }); break;
+      case 'snatch': playSample('snap', { gain: 0.46, rate: 0.76 }); break;
+      case 'brace': playSample('block', { gain: 0.22, rate: 0.7 }); break;
+      case 'sap': playSample('page-turn', { offset: 0.39, gain: 0.22, rate: 0.86 }); break;
+      case 'hush': playSample('rush', { gain: 0.15, rate: 0.8 }); break;
+      case 'mend': sfx.enemyHeal(); return;
+    }
+    synthTone(150, 0.3, 'sine', 0.13, 65);
   },
 
   /** A beaten opponent hits the table. A boss is heavier. */
@@ -525,46 +536,68 @@ export const sfx = {
     }
   },
 
+  /** The opponent steps forward as the hand opens again. */
+  approach(lastPlay: boolean) {
+    playSample('rush', { gain: lastPlay ? 0.12 : 0.065, rate: lastPlay ? 0.62 : 0.81 });
+  },
+
   /** A boss drops into its place at the table. */
   bossArrive() {
     duckAmbience(1.2);
-    if (!playSample('impact', { gain: 0.5, rate: 0.62, maxDuration: 1 })) {
+    playSample('boom', { gain: 0.17, rate: 1.25 });
+    if (!playSample('book-shut', { gain: 0.42, rate: 0.64 })) {
       synthTone(82, 0.5, 'sawtooth', 0.16, 38);
       synthNoise(0.3, 320, 0.16, 1);
     }
   },
 
   enemyHeal() {
-    if (!playSample('buff', { gain: 0.24, rate: 1.1, maxDuration: 0.45 })) {
+    playSample('drop', { gain: 0.25, rate: 0.78 });
+    if (!playSample('buff', { gain: 0.21, rate: 0.82, maxDuration: 0.45 })) {
       synthTone(392, 0.25, 'sine', 0.08, 523);
     }
   },
 
-  reagentApply(kind: 'burn' | 'infuse' | 'treat' | 'pin' | 'copy' | 'distil' | 'whet') {
-    if (kind === 'burn') {
-      if (!playSample('fire', { gain: 0.36, rate: 1.05, maxDuration: 0.55 })) {
-        synthNoise(0.28, 600, 0.14, 0.9);
+  reagentApply(effect: ReagentEffect) {
+    switch (effect.kind) {
+      case 'burn':
+        if (!playSample('fire', { gain: 0.29, maxDuration: 0.65 })) synthNoise(0.28, 600);
+        break;
+      case 'pin':
+        playSample('latch', { gain: 0.33 });
+        playSample('glass', { gain: 0.18, rate: 1.32, delay: 0.055 });
+        break;
+      case 'whet':
+        playSample('whet', { gain: 0.37 });
+        break;
+      case 'copy':
+        playSample('flick', { gain: 0.4 });
+        playSample('snap', { gain: 0.42, delay: 0.1 });
+        playSample('gleam', { gain: 0.18, delay: 0.12, maxDuration: 0.48 });
+        break;
+      case 'distil':
+        playSample('pour', { gain: 0.42, rate: 1.35 });
+        playSample('drop', { gain: 0.34, delay: 0.32 });
+        break;
+      case 'infuse':
+        playSample('cork', { gain: 0.22 });
+        elementSound(effect.element, true);
+        break;
+      case 'treat': {
+        const finish = {
+          etched: 'pour', gilded: 'coins-jingle', runed: 'fire', crystal: 'glass',
+          fossil: 'knock', chimera: 'gleam', talisman: 'bell',
+        } as const;
+        playSample('drop', { gain: 0.34 });
+        playSample(finish[effect.treatment], { gain: 0.24, delay: 0.1, maxDuration: 0.55 });
       }
-      return;
-    }
-    if (kind === 'pin') {
-      synthTone(1650, 0.07, 'triangle', 0.11, 2100);
-      synthNoise(0.04, 3200, 0.08, 3);
-      return;
-    }
-    if (kind === 'whet') {
-      synthNoise(0.18, 2800, 0.1, 4);
-      synthTone(980, 0.16, 'triangle', 0.08, 1480);
-      return;
-    }
-    if (!playSample('buff', { gain: 0.32, rate: kind === 'copy' ? 1.15 : 1.0, maxDuration: 0.55 })) {
-      synthTone(440, 0.24, 'sine', 0.1, 660);
     }
   },
 
   coin() {
-    synthTone(1568, 0.09, 'sine', 0.08);
-    window.setTimeout(() => synthTone(2093, 0.14, 'sine', 0.07), 45);
+    if (!playSample('coins-jingle', { gain: 0.18, rate: vary(1.25), maxDuration: 0.19 })) {
+      synthTone(1568, 0.1, 'sine', 0.07);
+    }
   },
 
   /** One coin laid down on the table: something was paid for. */
@@ -600,28 +633,50 @@ export const sfx = {
 
   /** An opponent takes its place. An elite lands harder than a normal one, and a boss harder still. */
   opponentArrive(elite: boolean) {
-    if (!playSample('impact', { gain: elite ? 0.22 : 0.1, rate: elite ? 0.74 : 0.9, maxDuration: 0.5 })) {
+    if (!playSample('book-shut', { gain: elite ? 0.34 : 0.23, rate: elite ? 0.81 : 1.08 })) {
       synthTone(elite ? 100 : 130, 0.16, 'triangle', elite ? 0.1 : 0.05, 60);
     }
   },
 
+  crate() {
+    playSample('crate', { gain: 0.35, rate: 1.08 });
+  },
+
+  meeting(id: EventId) {
+    switch (id) {
+      case 'crucible': sfx.reagentApply({ kind: 'burn' }); break;
+      case 'transmutation': sfx.reagentApply({ kind: 'distil' }); break;
+      case 'philosophers-salt': playSample('gleam', { gain: 0.27 }); break;
+      case 'aether-vellum': playSample('snap', { gain: 0.36, rate: 0.8 }); break;
+      case 'collector': sfx.goods(false); break;
+      case 'dice-table':
+        playSample('peg', { gain: 0.21, rate: 1.3 });
+        playSample('knock', { gain: 0.19, delay: 0.078 });
+        break;
+      case 'duelist':
+      case 'library': sfx.pageTurn(); break;
+    }
+  },
+
   pageTurn() {
-    if (!playSample('page-turn', { gain: 0.36, maxDuration: 0.45 })) {
+    if (!playSample('page-turn', { offset: 0.28, gain: 0.25, maxDuration: 0.45 })) {
       synthNoise(0.12, 1800, 0.08, 1.5);
     }
   },
 
   /** A sheet laid over the table, or taken away. When one gives way to another, only the new one is heard. */
-  sheet(opened: boolean) {
+  sheet(opened: boolean, felt: boolean) {
     window.clearTimeout(sheetTimer);
     if (opened) {
       sheetOpenedAt = performance.now();
-      if (!playSample('page-turn', { gain: 0.17, rate: 1.16, maxDuration: 0.32 })) synthNoise(0.08, 1700, 0.05, 1.5);
+      if (felt) return sfx.goods(true);
+      if (!playSample('page-turn', { offset: 0.28, gain: 0.17, rate: 1.16, maxDuration: 0.32 })) synthNoise(0.08, 1700, 0.05, 1.5);
       return;
     }
     if (performance.now() - sheetOpenedAt < 120) return;
     sheetTimer = window.setTimeout(() => {
-      if (!playSample('page-turn', { gain: 0.11, rate: 0.92, maxDuration: 0.24 })) synthNoise(0.06, 1200, 0.035, 1.5);
+      if (felt) return sfx.goods(false);
+      if (!playSample('page-turn', { offset: 0.28, gain: 0.11, rate: 0.92, maxDuration: 0.24 })) synthNoise(0.06, 1200, 0.035, 1.5);
     }, 40);
   },
 
@@ -632,15 +687,14 @@ export const sfx = {
 
   /** One thing slips past another as it is moved along a row. */
   slip() {
-    if (!playSample('card-draw', { gain: 0.13, rate: 1.3 + Math.random() * 0.06, maxDuration: 0.12 })) {
+    if (!playSample('card-draw', { offset: 0.127, gain: 0.105, rate: 1.3 + Math.random() * 0.06, maxDuration: 0.12 })) {
       synthNoise(0.03, 1900, 0.04, 2);
     }
   },
 
   /** A dull knock on the table: that can't be done. */
   refuse() {
-    synthTone(165, 0.08, 'triangle', 0.12, 105);
-    synthNoise(0.035, 420, 0.06, 1.8);
+    if (!playSample('knock', { gain: 0.2, rate: 0.59 })) synthTone(165, 0.08, 'triangle', 0.12, 105);
   },
 
   /** A jar taken from the satchel to use, or put back. */
@@ -652,54 +706,45 @@ export const sfx = {
 
   /** Crisp, understated brass-and-wood click for menus and option toggles. */
   uiClick() {
-    synthTone(620, 0.035, 'triangle', 0.055, 420);
-    synthNoise(0.022, 2200, 0.035, 2.4);
+    if (!playSample('latch', { gain: 0.16, rate: vary(0.9) })) synthNoise(0.03, 1800, 0.07);
   },
 
-  /** Soft paper/drawer tick for switching tabs or filters. */
+  /** Wooden tick for moving between tabs or seats. */
   uiTab() {
-    synthTone(520, 0.04, 'sine', 0.045, 680);
-    synthNoise(0.025, 1900, 0.025, 2.0);
+    if (!playSample('peg', { gain: 0.12, rate: vary(1.27) })) synthTone(520, 0.05, 'sine', 0.06);
   },
 
   /** Short chime preview when adjusting the SFX volume slider. */
   sfxPreview() {
-    if (!playSample('chime', { gain: 0.22, rate: 1.0, maxDuration: 0.28 })) {
-      synthTone(587.33, 0.14, 'triangle', 0.09);
-    }
+    nextPulse();
+    ring(0.75, 0.34);
   },
 
   /** One card of the winning hand laid down, each a little brighter than the last. */
   trophyCard(index: number) {
-    if (!playSample('card-flip', { gain: 0.2, rate: 0.92 + index * 0.05, maxDuration: 0.22 })) {
+    if (!playSample('flick', { gain: 0.34, rate: 0.92 + index * 0.05, maxDuration: 0.22 })) {
       synthNoise(0.05, 1200 + index * 150, 0.05, 1.8);
     }
   },
 
   /** Something new set on its shelf. A run of them climbs, and a goal the player chose rings fuller. */
   unlock(index: number, sought = false) {
-    const ratio = PENTATONIC_RATIOS[Math.min(index, PENTATONIC_RATIOS.length - 1)];
+    nextPulse();
     playSample('goods', { gain: 0.16, rate: 1.1 });
-    if (!playSample('chime', { gain: sought ? 0.3 : 0.2, rate: 0.75 * ratio, maxDuration: sought ? 1.4 : 0.8 })) {
-      synthTone(392 * ratio, 0.3, 'sine', 0.09);
-    }
-    if (sought) playSample('buff', { gain: 0.22, rate: 1.05, maxDuration: 0.9 });
+    ring(0.5 * rise(index), sought ? 0.42 : 0.3, 0.72);
+    if (sought) playSample('buff', { gain: 0.26, rate: 1.05, maxDuration: 0.9 });
   },
 
   victory() {
-    duckAmbience(2.0);
-    if (!playSample('victory', { gain: 0.42, maxDuration: 2.2 })) {
-      synthTone(523.25, 0.2, 'triangle', 0.1);
-      window.setTimeout(() => synthTone(659.25, 0.22, 'triangle', 0.1), 120);
-      window.setTimeout(() => synthTone(783.99, 0.38, 'triangle', 0.11), 240);
-    }
+    duckAmbience(2);
+    playSample('gleam', { gain: 0.22, rate: 0.82 });
+    playSample('bell', { gain: 0.39, rate: 0.5, delay: 0.042 });
+    if (!playSample('bell', { gain: 0.44, rate: 0.333 })) synthTone(330, 0.65, 'sine', 0.12);
   },
 
   defeat() {
-    duckAmbience(2.0);
-    if (!playSample('defeat', { gain: 0.38, maxDuration: 2.2 })) {
-      synthTone(349.23, 0.24, 'triangle', 0.09, 311.13);
-      window.setTimeout(() => synthTone(261.63, 0.42, 'triangle', 0.09, 220), 200);
-    }
+    duckAmbience(2);
+    sfx.bookShut();
+    if (!playSample('boom', { gain: 0.32, rate: 0.8 })) synthTone(170, 0.75, 'sine', 0.15, 55);
   },
 };

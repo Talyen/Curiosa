@@ -181,9 +181,9 @@ export function useCombatPresentation({
 
     let previous: string | null = null;
     let stepIndex = 0;
-    const cardById = new Map([...cards, ...hand].map((c) => [c.id, c]));
     for (const step of [...score.cardSteps, ...score.heldSteps]) {
-      if (step.id === previous) {
+      const echo = step.id === previous;
+      if (echo) {
         after(delay, () => changeCasting(() => ({ active: null })));
         delay += 110;
       }
@@ -192,19 +192,8 @@ export function useCombatPresentation({
       mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
       const shown = { power, mult };
       const idx = stepIndex++;
-      const card = cardById.get(step.id);
       after(delay, () => {
-        sfx.cardScore(idx, {
-          crystal: step.crystal,
-          gilded: step.gold > 0,
-          fossil: card?.treatment === 'fossil',
-          etched: card?.treatment === 'etched',
-          runed: card?.treatment === 'runed',
-          chimera: card?.treatment === 'chimera',
-          talisman: step.held,
-          muted: !step.held && step.power === 0 && step.addMult === 0 && step.xMult === 1,
-          brass: card?.pin === 'brass',
-        });
+        sfx.cardScore(idx, step, echo);
         changeCasting((prev) => ({
           phase: 'scoring',
           active: step,
@@ -228,7 +217,7 @@ export function useCombatPresentation({
       const comboStep = stepIndex + idx;
       const isXMult = Boolean(trigger.xMult);
       after(delay, () => {
-        sfx.curioFlare(comboStep, isXMult);
+        sfx.curioFlare(comboStep, trigger.kind);
         changeCasting(() => ({ active: null }));
         setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
@@ -237,9 +226,10 @@ export function useCombatPresentation({
       delay += isXMult ? 510 : Math.max(265, 370 - Math.max(0, idx - 2) * 26);
     }
 
+    const currentEnemy = enemyOf(run);
     if (score.elementalMult !== 1) {
       after(delay, () => {
-        sfx.elementalBoost(score.elementalMult);
+        sfx.elementalBoost(score.elementalMult, score.elementalMult > 1 ? currentEnemy.weakness : currentEnemy.resistance);
         setRelicFlare(null);
         changeCasting(() => ({ phase: 'elemental', active: null }));
       });
@@ -258,12 +248,12 @@ export function useCombatPresentation({
     delay += 340;
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
+      sfx.strike();
       changeCasting(() => ({ phase: 'strike' }));
       setImpactDamage(dealt);
       setImpactTag(stopped);
     });
     delay += STRIKE_FLIGHT_MS;
-    const currentEnemy = enemyOf(run);
     after(delay, () => {
       haptic.hit(dealt / currentEnemy.maxHp, isLethal);
       sfx.enemyHit({
@@ -289,8 +279,8 @@ export function useCombatPresentation({
     after(delay + 480 + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {
-        if (healed > 0) sfx.enemyHeal();
-        else sfx.enemyDeed();
+        if (acted) sfx.enemyDeed(acted);
+        if (healed > 0 && acted !== 'mend') sfx.enemyHeal();
         setShownHp(hpAfter + healed);
         setAnswer(reply);
       }
@@ -307,7 +297,10 @@ export function useCombatPresentation({
       if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
       if (settled.phase === 'victory') sfx.victory();
       else if (settled.phase === 'defeat') sfx.defeat();
-      else if (!isLethal) sfx.cardBookendUnfold(speedScale);
+      else if (!isLethal) {
+        sfx.cardBookendUnfold(speedScale);
+        if (!prefersReducedMotion()) sfx.approach(settled.turnsLeft === 1);
+      } else if (settled.event) sfx.pageTurn();
       const opened = settled.unlocks
         .slice(run.unlocks.length)
         .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
@@ -330,7 +323,7 @@ export function useCombatPresentation({
     if (move.run === run) return;
     clearFeedback();
     const settled = commit(move);
-    sfx.cardDeal();
+    sfx.discard();
     haptic.press();
     if (settled.gold > run.gold) sfx.coin();
     // The Censer shows which element it caught, since it says nothing more until a card of it is chosen.
@@ -349,6 +342,7 @@ export function useCombatPresentation({
     setDiscardingIds(selectedIds);
     onClearSelection();
     after(370, () => {
+      sfx.refill();
       setDiscardingIds([]);
       setEarned(0);
       showRun(settled);
@@ -357,11 +351,12 @@ export function useCombatPresentation({
 
   const applyReagent = () => {
     if (!run || applying === null || isBusy) return;
-    const { kind } = REAGENTS[run.satchel[applying]].effect;
+    const { effect } = REAGENTS[run.satchel[applying]];
+    const { kind } = effect;
     const move = applyFromSatchel(run, applying, selectedIds);
     if (move.run === run) return;
     const settled = commit(move);
-    sfx.reagentApply(kind);
+    sfx.reagentApply(effect);
     haptic.press();
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
     const affected = kind === 'burn' ? selectedCards.filter((c) => !changed.has(c.id)) : selectedCards;

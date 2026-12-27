@@ -65,7 +65,7 @@ export function useModalDialog(
         dismissAllTooltips();
         onOpenRef.current?.();
         dialog.showModal();
-        sfx.sheet(true);
+        sfx.sheet(true, dialog.classList.contains('is-felt'));
       }
     } else if (dialog.open) {
       dismissAllTooltips();
@@ -120,7 +120,7 @@ export function useModalDialog(
       dialogRef.current.removeAttribute('data-closing');
       dialogRef.current.returnValue = '';
     }
-    sfx.sheet(false);
+    sfx.sheet(false, Boolean(dialogRef.current?.classList.contains('is-felt')));
     if (openRef.current) onClose();
   }, [dialogRef, onClose]);
 

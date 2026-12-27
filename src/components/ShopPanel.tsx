@@ -8,7 +8,7 @@ import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
-import { type ApothecaryOffer, canApply, REAGENTS, type ReagentId, type Specimen } from '../game/reagents';
+import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
 import { actName } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
@@ -98,7 +98,7 @@ interface ShopPanelProps {
   onOpenCrate: () => void;
   onLeaveCrate: () => void;
   onSkip: () => void;
-  onUseShopReagent: (offerId: string, uids: string[]) => void;
+  onUseShopReagent: (offerId: string, uids: string[], effect: ReagentEffect) => void;
   onBuySpecimen: () => void;
   onRerollShop: () => void;
   onChooseRival: (chosen: boolean) => void;
@@ -373,6 +373,7 @@ export function ShopPanel({
   const activeReagent = activeJar ? REAGENTS[activeJar.reagent] : undefined;
   const toggleSampleCard = (uid: string) => {
     if (!activeReagent) return;
+    if (!sampleTargets.includes(uid) && sampleTargets.length >= activeReagent.targets) return sfx.refuse();
     sfx.cardSelect(!sampleTargets.includes(uid));
     setSampleTargets((prev) =>
       prev.includes(uid) ? prev.filter((id) => id !== uid)
@@ -384,7 +385,7 @@ export function ShopPanel({
   );
   const confirmSampleReagent = () => {
     if (!activeJar || !canConfirmSample) return;
-    onUseShopReagent(activeJar.id, sampleTargets);
+    onUseShopReagent(activeJar.id, sampleTargets, REAGENTS[activeJar.reagent].effect);
     setUsingJarId(null);
     setSampleTargets([]);
     setSelected(null);
@@ -541,6 +542,7 @@ export function ShopPanel({
   const showBossReminder = Boolean(actBoss && nextEnemy && actBoss.id !== nextEnemy.id);
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
+  const heardDeal = useRef(false);
   const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
   const dealt = (order: number) => ({
     '--deal-delay': `${order * 45 + (rerollCost === opened.rerollCost ? opened.pause : 110)}ms`,
@@ -548,6 +550,11 @@ export function ShopPanel({
 
   return (
     <section ref={shop} className="shop-felt" aria-labelledby="shop-title" data-held={held ? true : undefined}
+      onAnimationStart={event => {
+        if (!bounty || heardDeal.current || event.animationName !== 'shelfDeal') return;
+        heardDeal.current = true;
+        sfx.shelfDeal();
+      }}
       onPointerDown={event => { mouse.current = event.pointerType === 'mouse'; }}
       onClick={event => {
         if (!(event.target as Element).closest('button, .shop-detail')) putDown();

@@ -119,7 +119,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
       dismissAllTooltips();
       setDraggingId(d.id);
       setOrder(relics.map((r) => r.id));
-      sfx.cardSelect(true);
+      sfx.goods(true);
     }
     d.x = e.clientX;
     d.y = e.clientY;
@@ -144,7 +144,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
     const next = ids.filter((id) => id !== d.id);
     next.splice(ids.indexOf(nearest), 0, d.id);
     setOrder(next);
-    sfx.slip();
+    sfx.uiTab();
     haptic.tap();
   };
 
@@ -165,7 +165,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
     window.setTimeout(() => { suppressClick.current = false; }, 0);
     setDraggingId(null);
     setOrder(null);
-    sfx.cardSelect(false);
+    sfx.goods(false);
     if (keep && order) onMove(d.id, order.indexOf(d.id));
   };
 
@@ -231,7 +231,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
                 e.preventDefault();
                 const to = i + step;
                 if (to < 0 || to >= relics.length) return;
-                sfx.slip();
+                sfx.uiTab();
                 onMove(relic.id, to);
                 requestAnimationFrame(() => seats.current.get(relic.id)?.focus());
               }}

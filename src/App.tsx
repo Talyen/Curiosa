@@ -620,13 +620,13 @@ export function App() {
     });
   };
 
-  const shopMove = (move: Move, soundEffect?: 'pay' | 'sold' | 'page' | 'deal') => {
-    if (move.run === run || leavingRef.current) return;
+  const shopMove = (move: Move, sound?: () => void) => {
+    if (!run || move.run === run || leavingRef.current) return;
     haptic.press();
-    if (soundEffect === 'pay') sfx.pay();
-    else if (soundEffect === 'sold') sfx.sold();
-    else if (soundEffect === 'page') sfx.pageTurn();
-    else if (soundEffect === 'deal') sfx.cardDeal();
+    // Free picks and even trades move goods without moving coins.
+    if (move.run.gold < run.gold) sfx.pay();
+    if (move.run.gold > run.gold) sfx.sold();
+    sound?.();
     showRun(commit(move));
   };
 
@@ -635,7 +635,8 @@ export function App() {
     const answer = answerEvent(run, choice, profileRef.current);
     if (answer.run === run) return;
     setMet({ id: run.event, before: run, outcome: answer.outcome });
-    shopMove(answer, answer.run.gold > run.gold ? 'sold' : answer.run.gold < run.gold ? 'pay' : 'page');
+    const id = run.event;
+    shopMove(answer, () => sfx.meeting(id));
   };
 
   const handleLeaveEvent = () => {
@@ -643,7 +644,7 @@ export function App() {
     const next = run.event ? commit(passEvent(run)) : run;
     leave(() => {
       setMet(null);
-      sfx.cardDeal();
+      sfx.uiClick();
       showRun(next);
     });
   };
@@ -991,22 +992,22 @@ export function App() {
             bitterResistance={bitterAhead(run)}
             bounty={bounty}
             pinsUnlocked={profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
-            onBuyRelic={(id) => shopMove(buyCurio(run, id), 'pay')}
-            onBuyShrine={(id) => shopMove(studyTome(run, id), 'page')}
-            onBuyReagent={(id) => shopMove(buyReagent(run, id), 'pay')}
-            onBuyCharter={(id) => shopMove(buyCharter(run, id), 'pay')}
-            onOpenCrate={() => shopMove(openCrate(run, profileRef.current), 'pay')}
-            onLeaveCrate={() => shopMove(leaveCrate(run), 'deal')}
+            onBuyRelic={(id) => shopMove(buyCurio(run, id))}
+            onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
+            onBuyReagent={(id) => shopMove(buyReagent(run, id))}
+            onBuyCharter={(id) => shopMove(buyCharter(run, id), sfx.pageTurn)}
+            onOpenCrate={() => shopMove(openCrate(run, profileRef.current), sfx.crate)}
+            onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
             onSkip={handleSkipFight}
-            onUseShopReagent={(id, uids) => shopMove(applyShopReagent(run, id, uids), 'pay')}
-            onBuySpecimen={() => shopMove(buySpecimen(run), 'pay')}
-            onRerollShop={() => shopMove(rerollShop(run, profileRef.current), 'deal')}
-            onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), 'deal')}
+            onUseShopReagent={(id, uids, effect) => shopMove(applyShopReagent(run, id, uids), () => sfx.reagentApply(effect))}
+            onBuySpecimen={() => shopMove(buySpecimen(run))}
+            onRerollShop={() => shopMove(rerollShop(run, profileRef.current), sfx.cardDeal)}
+            onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), () => sfx.goods(false))}
             onMoveCurio={handleMoveCurio}
-            onSellCurio={(id) => shopMove(sellCurio(run, id), 'sold')}
-            onTradeCurio={(give, id) => shopMove(tradeCurio(run, give, id), 'pay')}
-            onTradeReagent={(slot, id) => shopMove(tradeReagent(run, slot, id), 'pay')}
-            onSellReagent={(slot) => shopMove(sellReagent(run, slot), 'sold')}
+            onSellCurio={(id) => shopMove(sellCurio(run, id))}
+            onTradeCurio={(give, id) => shopMove(tradeCurio(run, give, id))}
+            onTradeReagent={(slot, id) => shopMove(tradeReagent(run, slot, id))}
+            onSellReagent={(slot) => shopMove(sellReagent(run, slot))}
             onNextEncounter={handleNextFight}
           />
         )}

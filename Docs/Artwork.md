@@ -41,7 +41,9 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 
 ## Sounds
 
-The masters are in My Drive under Shared Assets, Audio, Source Library. Cut one clean take to the length the moment needs, a second and a half at most. Keep it mono at 44.1 kHz and 96 kbps, peak it near 0 dB, and save it in `src/assets/sfx/`. Set how loud it plays in `src/audio.ts`, never in the file. The coins are from EffectsWorks Coinage, `goods` and `book-shut` from 3maze Books and Magazines, `glass` from Eiravaein Works, `thud` from Gamemaster Audio Punch Sound Pack, `boom` from Federico Soler Fernandez Effective Trailer and `topple` from Red Libraries Bodyfall.
+The library masters are in My Drive under Shared Assets, Audio, Source Library. Cut one clean take to the length the moment needs, a second and a half at most. Keep it mono at 44.1 kHz and 96 kbps, peak it near 0 dB, and save it in `src/assets/sfx/`. Set how loud it plays in `src/audio.ts`, never in the file. The coins are from EffectsWorks Coinage, `goods` and `book-shut` from 3maze Books and Magazines, `glass` from Eiravaein Works, `thud` from Gamemaster Audio Punch Sound Pack, `boom` from Federico Soler Fernandez Effective Trailer and `topple` from Red Libraries Bodyfall.
+
+The [sound audit](Sound.md) maps the additional foley to its sources, actions and timing.
 
 ## Music
 
