@@ -49,19 +49,20 @@ const loadFonts = () => {
   ]).then(() => document.fonts.ready, () => undefined);
 };
 
-/** Wait for fonts and initial title artwork to decode before first paint (capped at 1.5s). */
+/** Wait for fonts and initial title artwork to decode before first paint (capped at 800ms). */
 const bootReady = Specimens
   ? Promise.resolve()
   : Promise.race([
       Promise.all([
         loadFonts(),
-        ensureImages(titleAssets(loadRun()), 1500),
+        ensureImages(titleAssets(loadRun()), 800),
       ]),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 800)),
     ]);
 
 void bootReady.then(() => {
   if (import.meta.env.DEV && !Specimens) installFoucGuard(rootEl);
+  rootEl.dataset.ready = 'true';
   createRoot(rootEl).render(
     <StrictMode>
       {Specimens ? <Suspense><Specimens /></Suspense> : <Launch><App /></Launch>}

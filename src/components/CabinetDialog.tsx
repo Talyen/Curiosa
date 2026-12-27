@@ -22,6 +22,7 @@ import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import type { ChallengeId, DeckId, Relic } from '../game/types';
+import { cabinetAllAssets, cabinetTabAssets, ensureImages, whenReady } from '../preload';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
@@ -85,6 +86,25 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [chosenTab, setTab] = useState<CabinetTab>(() => fresh.map(u => FRESH_TAB[u.kind]).find(Boolean) ?? 'curios');
+  const pendingTabRef = useRef<(() => void) | null>(null);
+
+  // Once Cabinet opens, warm the remaining tabs in the background so switching feels instant.
+  useEffect(() => {
+    if (!open) return;
+    void ensureImages(cabinetAllAssets(), 0);
+    return () => {
+      pendingTabRef.current?.();
+      pendingTabRef.current = null;
+    };
+  }, [open]);
+
+  const selectTab = (next: CabinetTab) => {
+    pendingTabRef.current?.();
+    pendingTabRef.current = whenReady(cabinetTabAssets(next), () => {
+      pendingTabRef.current = null;
+      setTab(next);
+    });
+  };
 
   /** The past run whose replay would replace the one in progress, until the player says so. */
   const [replacing, setReplacing] = useState<number | null>(null);
@@ -224,7 +244,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
             ),
           }))}
           active={tab}
-          onSelect={setTab}
+          onIntent={(next) => { void ensureImages(cabinetTabAssets(next)); }}
+          onSelect={selectTab}
         />
 
         <div

@@ -6,9 +6,36 @@
 import { curioArtOf } from './components/CurioArt';
 import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
 import { ELEMENT_LIST } from './game/data';
+import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
+
+export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
+
+const FRESH_CABINET_TAB: Partial<Record<Unlock['kind'], CabinetSection>> = {
+  curio: 'curios',
+  deck: 'decks',
+  reagent: 'apothecary',
+  omen: 'omens',
+};
+
+export function cabinetInitialTab(fresh: readonly Unlock[] = []): CabinetSection {
+  return fresh.map((u) => FRESH_CABINET_TAB[u.kind]).find(Boolean) ?? 'curios';
+}
+
+export function cabinetTabAssets(tab: CabinetSection): string[] {
+  if (tab === 'curios') return curioUrls;
+  if (tab === 'decks') return deckUrls;
+  if (tab === 'apothecary') return reagentUrls;
+  if (tab === 'bestiary') return enemyUrls;
+  if (tab === 'omens') return omenUrls;
+  return [];
+}
+
+export function cabinetAllAssets(): string[] {
+  return [...curioUrls, ...deckUrls, ...reagentUrls, ...omenUrls, ...enemyUrls];
+}
 
 const cardByKey = import.meta.glob<string>('./assets/cards/*.webp', { eager: true, query: '?url', import: 'default' });
 const deckByKey = import.meta.glob<string>('./assets/decks/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -185,8 +212,6 @@ export function runAssets(run: RunState | null): string[] {
   if (run.phase === 'playing') {
     push(enemyOf(run).art);
     for (const card of run.hand) urls.push(...cardArtOf(card));
-    // Warm the next few draw-pile cards so refills after a play or discard never pop in.
-    for (const card of run.drawPile.slice(0, 8)) urls.push(...cardArtOf(card));
   } else if (run.phase === 'shop') {
     for (const relic of run.shopRelics) if (relic) push(curioArtOf(relic.id));
     for (const relic of run.crate?.items ?? []) push(curioArtOf(relic.id));
@@ -210,6 +235,14 @@ export function runAssets(run: RunState | null): string[] {
   return urls;
 }
 
+/** Non-blocking lookahead assets warmed in the background after a fight begins. */
+export function runAheadAssets(run: RunState | null): string[] {
+  if (!run || run.phase !== 'playing') return [];
+  const urls: string[] = [];
+  for (const card of run.drawPile.slice(0, 8)) urls.push(...cardArtOf(card));
+  return urls;
+}
+
 export function screenAssets(screen: 'title' | 'setup' | 'run', run: RunState | null): string[] {
   if (screen === 'title') return titleAssets(run);
   if (screen === 'setup') return setupAssets();
@@ -218,7 +251,8 @@ export function screenAssets(screen: 'title' | 'setup' | 'run', run: RunState | 
 
 export function sheetAssets(
   kind: 'guide' | 'options' | 'pause' | 'runInfo' | 'deck' | 'enemyInspect' | 'cabinet',
-  run: RunState | null
+  run: RunState | null,
+  fresh: readonly Unlock[] = []
 ): string[] {
   if (kind === 'deck' && run) {
     const urls: string[] = [];
@@ -233,7 +267,7 @@ export function sheetAssets(
     return [enemyOf(run).art];
   }
   if (kind === 'cabinet') {
-    return [...deckUrls, ...curioUrls, ...reagentUrls, ...omenUrls, ...enemyUrls];
+    return cabinetTabAssets(cabinetInitialTab(fresh));
   }
   return [];
 }

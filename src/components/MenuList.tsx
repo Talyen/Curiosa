@@ -10,15 +10,20 @@ interface MenuItemProps {
   lead?: boolean;
   /** Something new is waiting here. */
   fresh?: boolean;
+  /** Optional speculative preload trigger on hover, focus, or press. */
+  onIntent?: () => void;
   onSelect: () => void;
 }
 
 /** A line of the title or pause menu. */
-export function MenuItem({ children, note, lead = false, fresh = false, onSelect }: MenuItemProps) {
+export function MenuItem({ children, note, lead = false, fresh = false, onIntent, onSelect }: MenuItemProps) {
   return (
     <button
       type="button"
       className={`menu-item ${lead ? 'is-lead' : ''}`}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
+      onPointerDown={onIntent}
       onClick={() => {
         sfx.uiClick();
         onSelect();

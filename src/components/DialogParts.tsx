@@ -45,11 +45,12 @@ interface DialogTabsProps<T extends string> {
   tabs: readonly { id: T; label: ReactNode }[];
   active: T;
   onSelect: (next: T) => void;
+  onIntent?: (next: T) => void;
   className?: string;
 }
 
 /** The sections of a dialog. Arrows move between tabs, across or down, Home and End jump, and the choice follows focus. */
-export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSelect, className = '' }: DialogTabsProps<T>) {
+export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSelect, onIntent, className = '' }: DialogTabsProps<T>) {
   const row = useRef<HTMLDivElement>(null);
   useGlide(row, active, '::after');
   const select = (next: T) => {
@@ -88,6 +89,9 @@ export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSe
           aria-selected={active === t.id}
           tabIndex={active === t.id ? 0 : -1}
           className={`dialog-tab ${active === t.id ? 'is-active' : ''}`}
+          onPointerEnter={onIntent ? () => onIntent(t.id) : undefined}
+          onFocus={onIntent ? () => onIntent(t.id) : undefined}
+          onPointerDown={onIntent ? () => onIntent(t.id) : undefined}
           onClick={() => select(t.id)}
           onKeyDown={handleKeyDown}
         >

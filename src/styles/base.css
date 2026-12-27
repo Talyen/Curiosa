@@ -30,3 +30,13 @@ button:disabled {
   opacity: 0.42;
   cursor: default;
 }
+
+/* First paint arrives smoothly over the lit felt once fonts and title art are decoded. */
+#root[data-ready] {
+  animation: bootIn 180ms var(--ease-out);
+}
+@keyframes bootIn { from { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  #root[data-ready] { animation: none }
+  .felt-table.is-leaving { opacity: 0.72; transition: opacity 100ms ease-out }
+}

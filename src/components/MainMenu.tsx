@@ -4,6 +4,7 @@ import { dailyOn, dailyStreak, hasFinishedRun, hasRunChoices, type Profile } fro
 import { actName, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
+import { cabinetTabAssets, ensureImages, runAssets, setupAssets } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuConfirm, MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
@@ -80,6 +81,7 @@ export function MainMenu({
           {resumable && (
             <MenuItem
               lead
+              onIntent={() => { void ensureImages(runAssets(resumable)); }}
               onSelect={onContinueRun}
               note={resumable.phase === 'victory' ? 'Victory' : `${actName(resumable.encounters[resumable.encounterIndex].act)}, ${
                 resumable.phase === 'shop' ? 'Curio Shop' : resumable.encounters[resumable.encounterIndex].name
@@ -96,7 +98,11 @@ export function MainMenu({
               onCancel={() => setConfirming(null)}
             />
           ) : (
-            <MenuItem lead={!resumable} onSelect={() => (asksBeforeNewRun ? setConfirming('new') : onOpenNewRun())}>
+            <MenuItem
+              lead={!resumable}
+              onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets()); }}
+              onSelect={() => (asksBeforeNewRun ? setConfirming('new') : onOpenNewRun())}
+            >
               New Run
             </MenuItem>
           )}
@@ -115,7 +121,13 @@ export function MainMenu({
               Daily Deal
             </MenuItem>
           ))}
-          <MenuItem onSelect={onOpenCabinet} fresh={hasNewUnlocks}>Cabinet</MenuItem>
+          <MenuItem
+            onIntent={() => { void ensureImages(cabinetTabAssets('curios')); }}
+            onSelect={onOpenCabinet}
+            fresh={hasNewUnlocks}
+          >
+            Cabinet
+          </MenuItem>
           <MenuItem onSelect={onOpenHowToPlay}>How to Play</MenuItem>
           <MenuItem onSelect={onOpenOptions}>Options</MenuItem>
         </nav>

@@ -84,7 +84,7 @@ import type { ChallengeId, DeckId, ElementType, EventId, Relic } from './game/ty
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
-import { ensureImages, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
+import { ensureImages, runAheadAssets, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
@@ -167,10 +167,37 @@ export function App() {
   }, [leaving]);
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
   const pendingRunRef = useRef<RunState | null>(null);
+  /** Cancels any earlier in-flight sheet open or shop move if the player chooses something else. */
+  const pendingSheetRef = useRef<(() => void) | null>(null);
+  const pendingShopRef = useRef(false);
+
+  const openSheet = (next: ActiveSheet, useTransition = false) => {
+    pendingSheetRef.current?.();
+    pendingSheetRef.current = whenReady(sheetAssets(next.kind, run, newUnlocks), () => {
+      pendingSheetRef.current = null;
+      if (useTransition) startTransition(() => setSheet(next));
+      else setSheet(next);
+    });
+  };
+
   const leave = (next: () => void, urls: Iterable<string | undefined | null> = []) => {
     if (leavingRef.current) return;
+    pendingSheetRef.current?.();
+    pendingSheetRef.current = null;
     if (prefersReducedMotion()) {
-      whenReady(urls, next);
+      let settledSync = false;
+      const cancel = whenReady(urls, () => {
+        settledSync = true;
+        leavingRef.current = 0;
+        setLeaving(false);
+        next();
+      });
+      if (!settledSync) {
+        leavingRef.current = -1;
+        setLeaving(true);
+      } else {
+        cancel();
+      }
       return;
     }
     const ready = ensureImages(urls);
@@ -186,8 +213,10 @@ export function App() {
   };
   useEffect(
     () => () => {
-      window.clearTimeout(leavingRef.current);
+      if (leavingRef.current > 0) window.clearTimeout(leavingRef.current);
       leavingRef.current = 0;
+      pendingSheetRef.current?.();
+      pendingSheetRef.current = null;
     },
     []
   );
@@ -202,7 +231,7 @@ export function App() {
     setSheet((prev) => (prev && RUN_SHEETS.has(prev.kind) ? null : prev));
 
   // A whole deck of cards takes more than one frame to build, so the table keeps moving meanwhile.
-  const openDeck = () => whenReady(sheetAssets('deck', run), () => startTransition(() => setSheet({ kind: 'deck' })));
+  const openDeck = () => openSheet({ kind: 'deck' }, true);
 
   const clearTableControls = () => {
     setSelectedIds([]);
@@ -448,7 +477,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (run) void ensureImages(runAssets(run));
+    if (!run) return;
+    void ensureImages(runAssets(run)).then(() => {
+      void ensureImages(runAheadAssets(run), 0);
+    });
   }, [run, screen]);
 
   const phase = screen === 'run' && run ? run.phase : 'menu';
@@ -636,14 +668,18 @@ export function App() {
   };
 
   const shopMove = (move: Move, sound?: () => void) => {
-    if (!run || move.run === run || leavingRef.current) return;
+    if (!run || move.run === run || leavingRef.current || pendingShopRef.current) return;
     haptic.press();
     // Free picks and even trades move goods without moving coins.
     if (move.run.gold < run.gold) sfx.pay();
     if (move.run.gold > run.gold) sfx.sold();
     sound?.();
     const settled = commit(move);
-    whenReady(runAssets(settled), () => showRun(settled));
+    pendingShopRef.current = true;
+    whenReady(runAssets(settled), () => {
+      pendingShopRef.current = false;
+      showRun(settled);
+    });
   };
 
   const handleAnswerEvent = (choice: number) => {
@@ -874,9 +910,9 @@ export function App() {
             onContinueRun={() => leave(() => setScreen('run'), runAssets(run))}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
-            onOpenCabinet={() => whenReady(sheetAssets('cabinet', run), () => startTransition(() => setSheet({ kind: 'cabinet' })))}
-            onOpenHowToPlay={() => setSheet({ kind: 'guide', tab: 'rules' })}
-            onOpenOptions={() => setSheet({ kind: 'options' })}
+            onOpenCabinet={() => openSheet({ kind: 'cabinet' }, true)}
+            onOpenHowToPlay={() => openSheet({ kind: 'guide', tab: 'rules' })}
+            onOpenOptions={() => openSheet({ kind: 'options' })}
           />
         )}
 
@@ -927,7 +963,7 @@ export function App() {
                 braced={run.braced}
                 bitterResistance={fight?.bitterResistance ?? false}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
-                onInspect={() => whenReady(sheetAssets('enemyInspect', run), () => setSheet({ kind: 'enemyInspect' }))}
+                onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
             markedId={run.marked}
