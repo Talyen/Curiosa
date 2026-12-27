@@ -265,8 +265,8 @@
   .omen-picker { gap: 0.45rem; padding-top: 0.5rem }
   .omen-rule { grid-template-columns: 8rem 1fr }
   .omen-choice .omen-art { width: 2.5rem }
-  .setup-shelf { gap: 0.4rem }
-  .setup-rack { margin-right: 8rem; padding-right: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-block: 0.4rem 0.3rem; margin-block: -0.4rem -0.3rem; padding-left: 5px; margin-left: -5px }
+  .setup-shelf { gap: 0.25rem }
+  .setup-rack { margin-right: 8rem; padding-right: 0.4rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-block: 0.4rem 0.3rem; margin-block: -0.4rem -0.3rem; padding-left: 5px; margin-left: -5px }
   .arcade-btn.setup-go { width: 7rem }
 }
 
