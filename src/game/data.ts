@@ -53,6 +53,9 @@ function grown(start: number, step: number, times: number): RelicEffectResult {
   return { triggered: true, xMult: x, badge: `×${x}` };
 }
 
+/** Three or more scoring cards of one rank. */
+export const isKindred = (ranks: number[]) => ranks.some((r) => ranks.filter((x) => x === r).length >= 3);
+
 export const RELIC_POOL: Relic[] = [
   {
     id: 'ember-signet',
@@ -132,19 +135,9 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#fbbf24',
-    description: '{r:+3 Mult} per Face card (J, Q, K). {r:×2 Mult} if 2+ cards score and all are Face.',
-    evaluate: (ctx) => {
-      const count = ctx.scoringRanks.filter((v) => v >= 11 && v <= 13).length;
-      if (count === 0) return { triggered: false };
-      // A lone King is no court. Without this, one card could set off every multiplier at once.
-      const allFace = count > 1 && count === ctx.scoringCount;
-      return {
-        triggered: true,
-        addMult: count * 3,
-        xMult: allFace ? 2 : undefined,
-        badge: allFace ? '×2' : `+${count * 3}`,
-      };
-    },
+    description: '{r:×3 Mult} if you play 2+ cards and all are Face cards (J, Q, K), and {r:×0.35} more for each such play earlier this run.',
+    // A lone King is no court. Without this, one card could set off every multiplier at once.
+    evaluate: (ctx) => (ctx.allFaces ? grown(3, 0.35, ctx.courtsHeld ?? 0) : { triggered: false }),
   },
   {
     id: 'twin-fang-dagger',
@@ -153,13 +146,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
-    description: '{b:+12 Power} and {r:+4 Mult} for each pair in the hand, or {r:+10 Mult} with three or more of a rank.',
+    description: '{b:+6 Power} and {r:+2 Mult} for each scoring card after the first of its rank.',
     evaluate: (ctx) => {
-      const counts = ctx.scoringRanks.map((r) => ctx.scoringRanks.filter((x) => x === r).length);
-      if (counts.some((n) => n >= 3)) return { triggered: true, addMult: 10, badge: '+10' };
-      const pairs = counts.filter((n) => n === 2).length / 2;
-      if (!pairs) return { triggered: false };
-      return { triggered: true, addPower: pairs * 12, addMult: pairs * 4, badge: `+${pairs * 4}` };
+      const again = ctx.scoringRanks.filter((r, i, all) => all.indexOf(r) !== i).length;
+      if (!again) return { triggered: false };
+      return { triggered: true, addPower: again * 6, addMult: again * 2, badge: `+${again * 2}` };
     },
   },
   {
@@ -169,12 +160,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#60a5fa',
-    description: '{r:×2 Mult} on any Straight or Straight Flush, and {r:×0.25} more for each one already played this run.',
+    description: '{r:×3 Mult} on any Straight or Straight Flush, and {r:×0.4} more for each one already played this run.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'straight' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return grown(2, 0.25, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
+      return grown(3, 0.4, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
@@ -184,12 +175,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'goblet',
     accent: '#a78bfa',
-    description: '{r:×1.75 Mult} on any Flush or Straight Flush, and {r:×0.15} more for each one already played this run.',
+    description: '{r:×1.75 Mult} on any Flush or Straight Flush, and {r:×0.2} more for each one already played this run.',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'flush' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return grown(1.75, 0.15, (ctx.runHands?.flush ?? 0) + (ctx.runHands?.straight_flush ?? 0));
+      return grown(1.75, 0.2, (ctx.runHands?.flush ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
@@ -214,10 +205,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flask',
     accent: '#4ade80',
-    description: '{r:+3 Mult} for each unused Discard remaining this fight.',
+    description: '{r:+2 Mult} for each unused Discard remaining this fight.',
     evaluate: (ctx) => {
       if (ctx.discardsLeft <= 0) return { triggered: false };
-      const mult = ctx.discardsLeft * 3;
+      const mult = ctx.discardsLeft * 2;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
   },
@@ -281,10 +272,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: '{b:+20 Power} and {r:×2.5 Mult} when playing a single card.',
+    description: '{b:+15 Power} and {r:×2 Mult} when playing a single card.',
     evaluate: (ctx) => {
       if (ctx.cardsPlayed !== 1) return { triggered: false };
-      return { triggered: true, addPower: 20, xMult: 2.5, badge: '×2.5' };
+      return { triggered: true, addPower: 15, xMult: 2, badge: '×2' };
     },
   },
   {
@@ -308,10 +299,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'book',
     accent: '#b45309',
-    description: '{r:+3 Mult} for each elite and boss defeated this run.',
+    description: '{r:+2 Mult} for each elite and boss defeated this run, when a scoring card strikes a Weakness.',
     evaluate: (ctx) => {
-      if (ctx.trophies === 0) return { triggered: false };
-      const mult = ctx.trophies * 3;
+      if (ctx.trophies === 0 || !ctx.hitWeakness) return { triggered: false };
+      const mult = ctx.trophies * 2;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
   },
@@ -322,11 +313,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'wind',
     accent: '#a3e635',
-    description: '{b:+6 Power} for each card discarded this fight.',
+    description: '{b:+6 Power} and {r:+3 Mult} per card you play, scoring or not, if you play 4+ and all share an element.',
     evaluate: (ctx) => {
-      if (ctx.cardsDiscarded === 0) return { triggered: false };
-      const dmg = ctx.cardsDiscarded * 6;
-      return { triggered: true, addPower: dmg, badge: `+${dmg}` };
+      const count = ctx.cardsPlayed;
+      if (count < 4 || !ctx.oneElement) return { triggered: false };
+      return { triggered: true, addPower: count * 6, addMult: count * 3, badge: `+${count * 3}` };
     },
   },
   {
@@ -336,10 +327,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
-    description: '{r:+6 Mult} on your first Play of a fight.',
+    description: '{b:+6 Power} and {r:+1 Mult} per card in the longest run of ranks you play, if it is 3 or longer.',
     evaluate: (ctx) => {
-      if (ctx.turnsLeft !== ctx.playsTotal) return { triggered: false };
-      return { triggered: true, addMult: 6, badge: '+6' };
+      if (ctx.playedRun < 3) return { triggered: false };
+      const mult = ctx.playedRun;
+      return { triggered: true, addPower: ctx.playedRun * 6, addMult: mult, badge: `+${mult}` };
     },
   },
   {
@@ -349,23 +341,20 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bone',
     accent: '#e2e8f0',
-    description: '{r:×2.5 Mult} when you play the same hand as your previous play this fight.',
-    evaluate: (ctx) => {
-      if (!ctx.previousHand || ctx.patternKey !== ctx.previousHand) return { triggered: false };
-      return { triggered: true, xMult: 2.5, badge: '×2.5' };
-    },
+    description: '{r:×2.5 Mult} when 3+ scoring cards share a rank. The first time each fight, a copy of one joins your deck.',
+    evaluate: (ctx) => (isKindred(ctx.scoringRanks) ? { triggered: true, xMult: 2.5, badge: '×2.5' } : { triggered: false }),
   },
   {
     id: 'collectors-loupe',
     name: "Collector's Loupe",
-    rarity: 'common',
-    cost: 4,
+    rarity: 'uncommon',
+    cost: 5,
     icon: 'loupe',
     accent: '#93c5fd',
-    description: '{r:+1 Mult} for each Curio you own, this one included.',
+    description: '{b:+5 Power} and {r:+1 Mult} for each other Curio this hand sets off.',
     evaluate: (ctx) => {
-      const mult = ctx.curioCount;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
+      if (ctx.curiosActing <= 0) return { triggered: false };
+      return { triggered: true, addPower: ctx.curiosActing * 5, addMult: ctx.curiosActing, badge: `+${ctx.curiosActing}` };
     },
   },
   {
@@ -375,10 +364,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'stamp',
     accent: '#d98c5f',
-    description: '{r:+1 Mult} for each treated or pinned card in your deck.',
+    description: '{b:+5 Power} and {r:+3 Mult} for each treated or pinned card that scores.',
     evaluate: (ctx) => {
-      if (ctx.changedCards === 0) return { triggered: false };
-      return { triggered: true, addMult: ctx.changedCards, badge: `+${ctx.changedCards}` };
+      if (ctx.scoringChanged === 0) return { triggered: false };
+      return { triggered: true, addPower: ctx.scoringChanged * 5, addMult: ctx.scoringChanged * 3, badge: `+${ctx.scoringChanged * 3}` };
     },
   },
   {
@@ -444,15 +433,15 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'velvet-cord',
     name: 'Velvet Cord',
-    rarity: 'uncommon',
-    cost: 5,
+    rarity: 'common',
+    cost: 4,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{b:+15 Power} and {r:+5 Mult} for each Talisman held in hand.',
+    description: 'When 2+ cards score, {b:+5 Power} and {r:+1 Mult} for each card you keep that is a Talisman or outranks them all.',
     evaluate: (ctx) => {
-      if (ctx.heldTalismans === 0) return { triggered: false };
-      const mult = ctx.heldTalismans * 5;
-      return { triggered: true, addPower: ctx.heldTalismans * 15, addMult: mult, badge: `+${mult}` };
+      if (ctx.heldBack <= 0 || ctx.scoringCount < 2) return { triggered: false };
+      const mult = ctx.heldBack;
+      return { triggered: true, addPower: ctx.heldBack * 5, addMult: mult, badge: `+${mult}` };
     },
   },
   {
@@ -462,10 +451,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'mask',
     accent: '#c792d9',
-    description: '{r:×2 Mult} after your first Play, on a hand you have not played yet this fight.',
+    description: '{r:×1.75 Mult} after your first Play, on a hand you have not played yet this fight.',
     evaluate: (ctx) => {
       if (!ctx.fightHands.length || ctx.fightHands.includes(ctx.patternKey)) return { triggered: false };
-      return { triggered: true, xMult: 2, badge: '×2' };
+      return { triggered: true, xMult: 1.75, badge: '×1.75' };
     },
   },
   {
@@ -475,8 +464,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
-    description: '{b:+24 Power} when you keep a card higher than any you play.',
-    evaluate: (ctx) => (ctx.keptHigher ? { triggered: true, addPower: 24, badge: '+24' } : { triggered: false }),
+    description: '{b:+12 Power} and {r:+4 Mult} when you play a single card.',
+    evaluate: (ctx) => (ctx.cardsPlayed === 1 ? { triggered: true, addPower: 12, addMult: 4, badge: '+4' } : { triggered: false }),
   },
   {
     id: 'lingering-censer',
@@ -508,15 +497,14 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'cinder-urn',
     name: 'Cinder Urn',
-    rarity: 'uncommon',
-    cost: 5,
+    rarity: 'common',
+    cost: 4,
     icon: 'flame',
     accent: '#f97316',
-    description: '{r:+3 Mult} for each card burned or shattered this run.',
+    description: 'Winning a fight turns the first untreated card that scored into Crystal. {r:+6 Mult} for each scoring Crystal.',
     evaluate: (ctx) => {
-      const lost = ctx.cardsLost ?? 0;
-      if (lost <= 0) return { triggered: false };
-      const mult = lost * 3;
+      if (ctx.scoringCrystals === 0) return { triggered: false };
+      const mult = ctx.scoringCrystals * 6;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
   },
@@ -527,11 +515,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
-    description: '{r:+2 Mult} per consecutive Play without a resisted card.',
+    description: '{r:+1 Mult} per consecutive Play without a resisted card.',
     evaluate: (ctx) => {
       const streak = ctx.cleanStreak ?? 0;
       if (streak <= 0) return { triggered: false };
-      const mult = streak * 2;
+      const mult = streak;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
   },
@@ -565,8 +553,8 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'twin-prism',
     name: 'Twin Prism',
-    rarity: 'uncommon',
-    cost: 6,
+    rarity: 'rare',
+    cost: 7,
     icon: 'gem',
     accent: '#c084fc',
     description: '{e:fire} and {e:frost} count as one element for Flushes. {e:nature} and {e:arcane} do too.',
@@ -754,8 +742,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: '{b:+30 Power} on every Play, but Hand size −1.',
-    evaluate: () => ({ triggered: true, addPower: 30, badge: '+30' }),
+    description: '{b:+50 Power} when 5 cards score, but Hand size −1.',
+    evaluate: (ctx) => (ctx.scoringCount >= 5 ? { triggered: true, addPower: 50, badge: '+50' } : { triggered: false }),
   },
   {
     id: 'tally-stick',
@@ -764,9 +752,9 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: '{r:+2 Mult} for each time you have already played this hand this run.',
+    description: '{r:+3 Mult} for each time in a row you have already played this hand. Any other hand starts the count again.',
     evaluate: (ctx) => {
-      const mult = (ctx.runHands?.[ctx.patternKey] ?? 0) * 2;
+      const mult = ctx.lastHand === ctx.patternKey ? (ctx.handStreak ?? 0) * 3 : 0;
       if (mult <= 0) return { triggered: false };
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
@@ -787,10 +775,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'heart',
     accent: '#fb7185',
-    description: '{b:+6 Power} and {r:+2 Mult} for each Face card (J, Q, K) held in hand.',
+    description: 'When 2+ cards score, {b:+6 Power} and {r:+2 Mult} for each Face card (J, Q, K) you keep.',
     evaluate: (ctx) => {
       const faces = ctx.heldFaces ?? 0;
-      if (faces <= 0) return { triggered: false };
+      if (faces <= 0 || ctx.scoringCount < 2) return { triggered: false };
       return { triggered: true, addPower: faces * 6, addMult: faces * 2, badge: `+${faces * 2}` };
     },
   },
@@ -818,6 +806,21 @@ const RARITY_WEIGHTS: Record<Relic['rarity'], number[]> = {
   uncommon: [28, 33, 38],
   rare: [7, 12, 17],
 };
+
+/** What a Curio is for, beyond helping any hand. Each has a common one to start it, one that grows and one that changes the rules. */
+export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
+export const BUILDS: Record<BuildId, string[]> = {
+  element: ['winnowing-fan', 'elemental-chalice', 'twin-prism', 'lingering-censer'],
+  straights: ['sundial', 'runic-compass', 'four-pointed-star', 'lead-plummet'],
+  court: ['mourning-locket', 'sovereign-crown', 'court-mirror'],
+  kindred: ['twin-fang-dagger', 'mimics-tooth', 'gilded-tray', 'tally-stick'],
+  lone: ['gamblers-sleeve', 'carving-knife', 'lone-wolf', 'wax-seal'],
+  glass: ['cinder-urn', 'prism-shard', 'glaziers-kiln', 'siphon-vial'],
+  held: ['velvet-cord', 'silver-thimble', 'mourning-locket'],
+};
+/** Curios that go with any of these, and are not among them. */
+export const companions = (ids: string[]) =>
+  [...new Set(Object.values(BUILDS).filter((build) => build.some((id) => ids.includes(id))).flat())].filter((id) => !ids.includes(id));
 
 /** Offers come only from the Curios the player has unlocked, weighted by rarity and act. */
 export function pickRandomShopRelics(

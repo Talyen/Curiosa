@@ -8,6 +8,7 @@ import { EndScreen } from './components/EndScreen';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage } from './components/EnemyStage';
 import { EventPanel } from './components/EventPanel';
+import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
 import { GuideDialog, type GuideTab } from './components/GuideDialog';
 import { MainMenu } from './components/MainMenu';
@@ -43,6 +44,8 @@ import {
   bitterAhead,
   answerEvent,
   applyShopReagent,
+  leaveTrophy,
+  takeTrophy,
   type Bounty,
   buyCharter,
   buyCurio,
@@ -136,6 +139,8 @@ export function App() {
   const [newShelf, setNewShelf] = useState<string | null>(null);
   /** Who was met and what came of it, until the player walks on. */
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
+  /** Which of an elite's changes was taken, until the player walks on. */
+  const [won, setWon] = useState<{ choice: number; before: RunState } | null>(null);
   /** What missing the last fight brought. */
   const [skipped, setSkipped] = useState<string | null>(null);
   const goldRef = useRef<HTMLSpanElement>(null);
@@ -369,6 +374,7 @@ export function App() {
       settleTable();
       setBounty(null);
       setMet(null);
+      setWon(null);
       setSkipped(null);
       setIntroKey((k) => k + 1);
       setScreen('run');
@@ -407,6 +413,7 @@ export function App() {
     setLastChoice({ deck: 'vellum', omen: 0 });
     setBounty(null);
     setMet(null);
+    setWon(null);
     setSkipped(null);
     setNewShelf(null);
     setScreen('title');
@@ -437,6 +444,7 @@ export function App() {
       // The shop has already poured this bounty and introduced its shelf.
       setBounty(null);
       setMet(null);
+      setWon(null);
       setSkipped(null);
       setNewShelf(null);
       setScreen('title');
@@ -498,6 +506,7 @@ export function App() {
   const phase = screen === 'run' && run ? run.phase : 'menu';
   const enemy = run ? enemyOf(run) : null;
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
+  const spoils = !meeting && screen === 'run' && run?.phase === 'shop' ? won?.before.trophy ?? run.trophy : null;
   const rules = run ? rulesOf(run) : null;
   const earnsDiscard = run ? earnsStageDiscard(run) : false;
   const fight = run ? fightRulesOf(run) : null;
@@ -725,6 +734,25 @@ export function App() {
     const next = run.event ? commit(passEvent(run)) : run;
     leave(() => {
       setMet(null);
+      sfx.uiClick();
+      showRun(next);
+    }, runAssets(next));
+  };
+
+  const handleTakeTrophy = (choice: number, uids: string[]) => {
+    if (!run?.trophy || pendingShopRef.current) return;
+    const move = takeTrophy(run, choice, uids);
+    if (move.run === run) return;
+    setWon({ choice, before: run });
+    const { effect } = REAGENTS[run.trophy[choice]];
+    shopMove(move, () => sfx.reagentApply(effect));
+  };
+
+  const handleLeaveTrophy = () => {
+    if (!run || leavingRef.current) return;
+    const next = run.trophy ? commit(leaveTrophy(run)) : run;
+    leave(() => {
+      setWon(null);
       sfx.uiClick();
       showRun(next);
     }, runAssets(next));
@@ -1038,7 +1066,21 @@ export function App() {
           />
         )}
 
-        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && (
+        {spoils && run && enemy && (
+          <TrophyPanel
+            key={run.encounterIndex}
+            enemy={enemy}
+            offers={spoils}
+            before={won?.before ?? run}
+            run={run}
+            taken={won?.choice ?? null}
+            purseSeat={purseSeat}
+            onTake={handleTakeTrophy}
+            onLeave={handleLeaveTrophy}
+          />
+        )}
+
+        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && !spoils && (
           <ShopPanel
             purseSeat={purseSeat}
             speedScale={speedScale}

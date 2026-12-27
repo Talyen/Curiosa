@@ -81,31 +81,27 @@ test('new Curios read the run and fight from the scoring context', () => {
   const base = { patternLevels: {}, discardsLeft: 0, turnsLeft: 4, gold: 0, playsTotal: 4, enemy: enemy() };
   const mult = (relics, extra = {}, cards = [card(5, 'arcane')]) =>
     evaluatePokerScore({ ...base, relics, selectedCards: cards, ...extra }).totalMult;
-  assert.equal(mult([curio('sundial')]), 7);
-  assert.equal(mult([curio('sundial')], { turnsLeft: 3 }), 1);
   assert.equal(mult([curio('ward-breaker')]), 5);
-  assert.equal(mult([curio('hunters-ledger')], { trophies: 2 }), 7);
-  assert.equal(mult([curio('collectors-loupe'), curio('sundial')], { turnsLeft: 1 }), 3);
+  assert.equal(mult([curio('hunters-ledger')], { trophies: 2 }, [card(5, enemy().weakness)]), 5);
+  assert.equal(mult([curio('collectors-loupe'), curio('gamblers-sleeve')]), 6);
   const pair = [card(9, 'fire', 'a'), card(9, 'frost', 'b')];
   assert.equal(mult([curio('mimics-tooth')], {}, pair), 2);
-  assert.equal(mult([curio('mimics-tooth')], { previousHand: 'pair' }, pair), 5);
-  assert.equal(mult([curio('mimics-tooth')], { previousHand: 'flush' }, pair), 2);
+  assert.equal(mult([curio('mimics-tooth')], {}, [...pair, card(9, 'nature', 'c')]), 10);
   const arcaneTrip = [card(9, 'arcane', 'a'), card(9, 'arcane', 'b'), card(9, 'fire', 'c')];
   assert.equal(mult([curio('astral-astrolabe')], {}, arcaneTrip), 4);
   const arcaneFlush = [2, 4, 6, 8, 10].map((r, i) => card(r, 'arcane', `af${i}`));
   assert.equal(mult([curio('astral-astrolabe')], {}, arcaneFlush), 11);
-  const power = evaluatePokerScore({ ...base, relics: [curio('winnowing-fan')], selectedCards: [card(5, 'fire')], cardsDiscarded: 3 }).totalPower;
-  assert.equal(power, 3 + 5 + 18);
   assert.equal(mult([curio('amber-matrix')], {}, [{ ...card(5, 'fire', 'f1'), treatment: 'fossil' }]), 7);
   assert.equal(mult([curio('chimera-crest')], {}, [{ ...card(5, 'fire', 'c1'), treatment: 'chimera' }]), 2);
+  const bare = evaluatePokerScore({ ...base, relics: [], selectedCards: pair, heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }] });
   const cord = evaluatePokerScore({
     ...base,
     relics: [curio('velvet-cord')],
-    selectedCards: [card(5, 'fire', 'a')],
+    selectedCards: pair,
     heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }],
   });
-  assert.equal(cord.totalPower, 3 + 5 + 15);
-  assert.equal(cord.totalMult, 1.5 + 5);
+  assert.equal(cord.totalPower - bare.totalPower, 5);
+  assert.equal(cord.totalMult - bare.totalMult, 1);
 });
 
 test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral traits work', () => {

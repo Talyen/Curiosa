@@ -156,7 +156,7 @@ test('a carried reagent can be used on the shop sample', () => {
   assert.equal(applied.gold, 17);
 });
 
-test('Act Charters persist across rerolls, apply permanent rules, and Bosses open a Trophy Cache', () => {
+test('Act Charters persist across rerolls, apply permanent rules, and Bosses leave a crate', () => {
   const shop = { ...openShop(win(begin()).run, unlocked, seeded(1)).run, gold: 30, shopCharter: 'free-reroll' };
   const afterReroll = rerollShop(shop, unlocked, seeded(2)).run;
   assert.equal(afterReroll.shopCharter, 'free-reroll', 'rerolls keep the Act Charter');
@@ -169,11 +169,12 @@ test('Act Charters persist across rerolls, apply permanent rules, and Bosses ope
   assert.equal(freeRoll.gold, bought.gold, 'House Favor makes the first reroll free');
   assert.equal(freeRoll.freeRerollAvailable, false);
 
-  // Defeating an Act I Boss opens a 3-reagent Apothecary and guarantees a Specimen.
+  // Defeating an Act I Boss opens a 3-reagent Apothecary and leaves a crate, free to open.
   const bossWin = win({ ...begin(), encounterIndex: 2 }).run;
   const bossShop = openShop(bossWin, unlocked, seeded(4)).run;
   assert.equal(bossShop.apothecary.length, 3);
-  assert.ok(bossShop.specimen);
+  assert.equal(bossShop.crate.cost, 0);
+  assert.equal(bossShop.specimen, null);
 });
 
 test('a crate is paid for once, and gives up one of three Curios', () => {

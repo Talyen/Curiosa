@@ -160,7 +160,7 @@ test('Curios build on treatments and pins', () => {
   const gilt = card(5, 'fire', { treatment: 'gilded', pin: 'iron' });
   assert.equal(score([gilt], { relics: [curio('assayers-scale')] }).goldEarned, 3);
   assert.equal(score([gilt], { relics: [curio('pincushion')] }).totalMult, 7);
-  assert.equal(score([gilt], { relics: [curio('curators-seal')], changedCards: 4 }).totalMult, 5);
+  assert.equal(score([gilt], { relics: [curio('curators-seal')] }).totalMult, 4);
 });
 
 test('stone takes no dye, edge or new treatment, but it can be pinned', () => {
@@ -172,13 +172,14 @@ test('stone takes no dye, edge or new treatment, but it can be pinned', () => {
 });
 
 test('specimens use only what the player has unlocked', () => {
-  assert.equal(stockSpecimen(STARTING_REAGENTS, () => 0.99), null);
-  const starter = stockSpecimen(STARTING_REAGENTS, () => 0, false, true);
+  const starter = stockSpecimen(STARTING_REAGENTS, () => 0);
   assert.equal(starter.card.pin, undefined);
   assert.ok(['gilded', 'etched', 'runed', 'crystal'].includes(starter.card.treatment));
   const guaranteed = stockSpecimen(['gold-leaf', 'brass-pin'], () => 0.99, true, true);
   assert.equal(guaranteed.card.treatment, 'gilded');
   assert.equal(guaranteed.card.pin, 'brass');
+  assert.equal(guaranteed.cost, 0, 'a prize costs nothing');
+  assert.ok(starter.cost > 0);
 });
 
 test('on the Nacre Deck, inspection notes when Salts have fixed a card', () => {
@@ -224,12 +225,12 @@ test('Whetstone adds +4 permanent Power alongside +1 rank, and inspection lists 
 test('Warded and Crownless stop held Talismans and their echoes, but Thick Hide only affects played cards', () => {
   const heldCards = [card(12, 'arcane', { treatment: 'talisman' })];
   const relics = [curio('silver-thimble'), curio('velvet-cord')];
-  const against = trait => score([card(5, 'nature')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
+  const against = trait => score([card(5, 'nature'), card(5, 'fire')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
   for (const trait of ['warded', 'dull']) {
     const hand = against(trait);
     assert.equal(hand.heldSteps.length, 0);
     assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
-    assert.equal(hand.totalMult, 6);
+    assert.equal(hand.totalMult, 3);
   }
   assert.equal(against('thick-hide').heldSteps.length, 2);
 });
@@ -238,5 +239,5 @@ test('the last Crystal in a deck cannot feed shatter bonuses without being remov
   const last = card(5, 'fire', { treatment: 'crystal', cracked: true });
   const result = score([last], { deckSize: 1, relics: [curio('prism-shard'), curio('cinder-urn')] });
   assert.equal(result.cardSteps[0].crystal, undefined);
-  assert.equal(result.totalMult, 2);
+  assert.equal(result.totalMult, 2 + 6, 'Cinder Urn pays for the Crystal itself');
 });

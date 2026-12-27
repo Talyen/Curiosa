@@ -63,13 +63,30 @@ export interface ReagentDef {
 export const SATCHEL_SIZE = 2;
 const APOTHECARY_OFFERS = 2;
 
+const upTo = (targets: number) => (targets === 1 ? 'a card' : `up to ${targets} cards`);
+
+/** What a reagent does to this many cards. A trophy reaches more of them than the same reagent from a jar. */
+function ruleFor(effect: ReagentEffect, targets: number): string {
+  switch (effect.kind) {
+    case 'infuse': return `Turns ${upTo(targets)} to {e:${effect.element}}.`;
+    case 'whet': return `Raises ${upTo(targets)} by one rank and adds {b:+4 Power}. An Ace can go no higher.`;
+    case 'burn': return `Removes ${upTo(targets)} from your deck for the rest of the run.`;
+    case 'copy': return targets === 1
+      ? 'Splits a card into two identical copies. The new one is shuffled into your deck.'
+      : `Splits ${upTo(targets)} into two identical copies each. The new ones are shuffled into your deck.`;
+    case 'distil': return 'Choose two cards. The first becomes a copy of the second.';
+    case 'treat': return `Makes ${upTo(targets)} ${TREATMENTS[effect.treatment].name}: ${TREATMENTS[effect.treatment].rule}`;
+    case 'pin': return `Pins ${upTo(targets)}: ${PINS[effect.pin].rule}`;
+  }
+}
+
 const salts = (id: ReagentId, element: ElementType, name: string): ReagentDef => ({
   id,
   name,
   cost: 3,
   targets: 3,
   verb: 'Infuse',
-  rule: `Turns up to 3 cards to {e:${element}}.`,
+  rule: ruleFor({ kind: 'infuse', element }, 3),
   effect: { kind: 'infuse', element },
   form: 'vial',
   color: ELEMENTS[element].color,
@@ -82,7 +99,7 @@ const treat = (id: ReagentId, name: string, treatment: Treatment, targets: numbe
   cost,
   targets,
   verb: 'Apply',
-  rule: `Makes ${targets === 1 ? 'a card' : `up to ${targets} cards`} ${TREATMENTS[treatment].name}: ${TREATMENTS[treatment].rule}`,
+  rule: ruleFor({ kind: 'treat', treatment }, targets),
   effect: { kind: 'treat', treatment },
   form,
   color,
@@ -95,7 +112,7 @@ const pin = (id: ReagentId, pin: Pin, cost: number, color: string): ReagentDef =
   cost,
   targets: 1,
   verb: 'Pin',
-  rule: `Pins a card: ${PINS[pin].rule}`,
+  rule: ruleFor({ kind: 'pin', pin }, 1),
   effect: { kind: 'pin', pin },
   form: 'pin',
   color,
@@ -109,17 +126,17 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'aether-salts': salts('aether-salts', 'arcane', 'Aether Salts'),
   whetstone: {
     id: 'whetstone', name: 'Whetstone', cost: 3, targets: 2, verb: 'Sharpen',
-    rule: 'Raises up to 2 cards by one rank and adds {b:+4 Power}. An Ace can go no higher.',
+    rule: ruleFor({ kind: 'whet' }, 2),
     effect: { kind: 'whet' }, form: 'stone', color: '#8d9399', weight: 2,
   },
   brimstone: {
     id: 'brimstone', name: 'Brimstone', cost: 3, targets: 2, verb: 'Burn',
-    rule: 'Removes up to 2 cards from your deck for the rest of the run.',
+    rule: ruleFor({ kind: 'burn' }, 2),
     effect: { kind: 'burn' }, form: 'stone', color: '#d9a426', weight: 2,
   },
   quicksilver: {
     id: 'quicksilver', name: 'Quicksilver', cost: 5, targets: 1, verb: 'Split',
-    rule: 'Splits a card into two identical copies. The new one is shuffled into your deck.',
+    rule: ruleFor({ kind: 'copy' }, 1),
     effect: { kind: 'copy' }, form: 'vial', color: '#c9d2da', weight: 1.5,
   },
   'gold-leaf': treat('gold-leaf', 'Gold Leaf', 'gilded', 2, 3, '#e8b931', 'leaf'),
@@ -131,7 +148,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'warding-thread': treat('warding-thread', 'Warding Thread', 'talisman', 1, 4, '#c63a4a', 'spool', 1),
   alembic: {
     id: 'alembic', name: 'Alembic', cost: 4, targets: 2, needs: 2, verb: 'Distill',
-    rule: 'Choose two cards. The first becomes a copy of the second.',
+    rule: ruleFor({ kind: 'distil' }, 2),
     effect: { kind: 'distil' }, form: 'alembic', color: '#e59a5c', weight: 1.5,
   },
   'brass-pin': pin('brass-pin', 'brass', 5, '#dcae4a'),
@@ -282,6 +299,37 @@ export function reviseFight(
   return { hand, deck, discard };
 }
 
+const TROPHY_TARGETS: Partial<Record<ReagentEffect['kind'], number>> = { infuse: 4, whet: 3, copy: 2, pin: 2 };
+export const TROPHY_OFFERS = 3;
+
+/** What an elite leaves behind works as the reagent does, on more cards at once. */
+export function trophyOf(id: ReagentId): ReagentDef {
+  const base = REAGENTS[id];
+  const targets = TROPHY_TARGETS[base.effect.kind] ?? base.targets + 1;
+  return { ...base, targets, rule: ruleFor(base.effect, targets) };
+}
+
+/** Three changes to choose from, of three kinds: no two Salts together, and no two Pins. */
+export function stockTrophy(unlocked: string[], random = Math.random, guaranteedPin = false): ReagentId[] {
+  // Burning and distilling take cards away, and a trophy only adds.
+  const pool = REAGENT_LIST.filter((r) => unlocked.includes(r.id) && r.effect.kind !== 'burn' && r.effect.kind !== 'distil');
+  const picked: ReagentDef[] = [];
+  const take = (from: ReagentDef[]) => {
+    const total = from.reduce((sum, r) => sum + r.weight, 0);
+    let roll = random() * total;
+    const next = from.find((r) => (roll -= r.weight) < 0) ?? from.at(-1);
+    if (next) picked.push(next);
+    return Boolean(next);
+  };
+  if (guaranteedPin) take(pool.filter((r) => r.effect.kind === 'pin'));
+  while (picked.length < TROPHY_OFFERS) {
+    const left = pool.filter((r) => !picked.includes(r) &&
+      (r.effect.kind === 'treat' || !picked.some((p) => p.effect.kind === r.effect.kind)));
+    if (!take(left)) break;
+  }
+  return picked.map((r) => r.id);
+}
+
 export interface ApothecaryOffer {
   id: string;
   reagent: ReagentId;
@@ -289,7 +337,7 @@ export interface ApothecaryOffer {
   purchased: boolean;
 }
 
-/** A card already treated or pinned, sold ready to join the deck. */
+/** A card already treated or pinned, ready to join the deck. It is won, and only the Porcelain Deck finds them for sale. */
 export interface Specimen {
   id: string;
   card: Omit<CardSpec, 'uid'>;
@@ -297,18 +345,16 @@ export interface Specimen {
   purchased: boolean;
 }
 
-const SPECIMEN_CHANCE = 0.45;
 /** Some hold a pin as well as a treatment, once pins are unlocked. */
 const SPECIMEN_PIN_CHANCE = 0.3;
 
-/** Sometimes a specimen, prepared only in ways the player has unlocked. Any rank is as likely as another. */
+/** A prepared card, in ways the player has unlocked. Any rank is as likely as another. */
 export function stockSpecimen(
   unlocked: string[],
   random = Math.random,
-  guaranteed = false,
-  guaranteedPin = false
-): Specimen | null {
-  if (!guaranteed && random() >= SPECIMEN_CHANCE) return null;
+  guaranteedPin = false,
+  won = false
+): Specimen {
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
   const known = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
   const treatment = pick(known.flatMap((r) => (r.effect.kind === 'treat' ? [r.effect.treatment] : [])));
@@ -323,7 +369,7 @@ export function stockSpecimen(
       treatment,
       ...(pin && { pin }),
     },
-    cost: 3 + (rare ? 1 : 0) + (pin ? 2 : 0),
+    cost: won ? 0 : 3 + (rare ? 1 : 0) + (pin ? 2 : 0),
     purchased: false,
   };
 }

@@ -13,6 +13,7 @@
 //   npm run balance -- --events=off     the bot passes everyone it meets
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
+//   npm run balance -- --commit          careful, and it leans to Curios that go with the ones it has
 //   npm run balance -- --decisions       whether the run's build changes which cards are played, act by act
 //   npm run balance -- --jobs=1          one run at a time. Otherwise rows are shared among the processor's cores
 //
@@ -26,15 +27,16 @@
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { createRng, seedToState } from '../src/game/rng.ts';
+import { companions } from '../src/game/data.ts';
 import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
-import { canApply, REAGENTS } from '../src/game/reagents.ts';
+import { canApply, REAGENTS, trophyOf } from '../src/game/reagents.ts';
 import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
   answerEvent, applyFromSatchel, applyShopReagent, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, skipFight, startFight, startRun, studyTome,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, skipFight, startFight, startRun, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
@@ -54,7 +56,8 @@ const DECK_IDS = args.decks && args.decks !== 'all' ? args.decks.split(',') : DE
 const OMEN_LEVELS = (args.omens ?? '0,5').split(',').map(Number);
 
 const APOTHECARY = args.reagents !== 'off';
-const CAREFUL = 'careful' in args;
+const COMMITS = 'commit' in args;
+const CAREFUL = COMMITS || 'careful' in args;
 const ORDERED = CAREFUL || 'ordered' in args;
 const SKIPS = 'skip' in args;
 const RAISES = 'raise' in args;
@@ -220,8 +223,6 @@ const NEEDS = {
   'curators-seal': (deck) => deck.filter((c) => c.treatment || c.pin).length >= 4,
   'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
   'chimera-crest': (deck) => deck.some((c) => c.treatment === 'chimera'),
-  'velvet-cord': (deck) => deck.some((c) => c.treatment === 'talisman'),
-  'cinder-urn': (_deck, run) => (run.runStats.cardsLost ?? 0) >= 2,
   'scholars-quill': (_deck, run) => run.runStats.tomes >= 1,
   'prism-shard': (deck, run) => (run.runStats.crystalsTriggered ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
@@ -248,6 +249,10 @@ function worth(run, relics, hands) {
   return hands.reduce((sum, hand, i) => sum + Math.log(bestPlay({ ...at, hand, discardsLeft: i % 3, turnsLeft: 4 - (i % 4) }).score.finalDamage), 0);
 }
 
+/** What a player sticking to a build would put up with to keep it whole. */
+const BELONGS = 0.8;
+const fits = (relic, kept) => (companions(kept.map((r) => r.id)).includes(relic.id) ? BELONGS : 0);
+
 /** Buys, or trades a carried Curio for, whatever adds most to the sample hands. */
 function buyCuriosCarefully(run) {
   for (;;) {
@@ -260,7 +265,8 @@ function buyCuriosCarefully(run) {
       const sellable = run.relics.filter((r) => !(run.boundCurios ?? []).includes(r.id));
       for (const out of full ? sellable : [null]) {
         if (run.gold + (out ? sellValue(out) : 0) < offer.cost) continue;
-        const gain = worth(run, [...run.relics.filter((r) => r !== out), offer], hands) - now;
+        const kept = run.relics.filter((r) => r !== out);
+        const gain = worth(run, [...kept, offer], hands) - now + (COMMITS ? fits(offer, kept) - (out ? fits(out, kept) : 0) : 0);
         if (gain > (full ? 0.6 : 0.2) && gain > (best?.gain ?? 0)) best = { offer, out, gain };
       }
     }
@@ -324,6 +330,19 @@ function openBox(run, unlocked) {
 
 const missFight = (run, unlocked) => (SKIPS && run.skipReward ? openBox(skipFight(run, unlocked).run, unlocked) : run);
 
+/** Takes the change that reaches most of the cards laid out. A careful player judges each on hands from the deck it would leave. */
+function pickTrophy(run) {
+  if (!run.trophy) return run;
+  const taken = run.trophy.map((id, i) => {
+    const reagent = trophyOf(id);
+    const cards = reagentTargets({ ...run, hand: run.shopSample }, reagent).slice(0, reagent.targets);
+    return { cards, after: takeTrophy(run, i, cards.map((c) => c.uid)).run };
+  }).filter((t) => t.after !== run);
+  if (!taken.length) return run;
+  if (!CAREFUL) return taken.sort((a, b) => b.cards.length - a.cards.length)[0].after;
+  return taken.map((t) => [worth(t.after, t.after.relics, sampleHands(t.after, 10)), t.after]).sort((a, b) => b[0] - a[0])[0][1];
+}
+
 function shop(run, unlocked, played) {
   const payout = openShop(run, unlocked);
   if (paired) {
@@ -333,6 +352,7 @@ function shop(run, unlocked, played) {
     if (run.encounterIndex === 0 && !payout.run.shopRelics.some(r => r && r.cost <= payout.run.gold)) counters.pricedOut++;
   }
   run = payout.run;
+  run = pickTrophy(run);
   // It takes the first thing anyone offers, except what would leave it slower.
   if (run.event) run = MEETS && run.event !== 'philosophers-salt' ? answerEvent(run, 0, unlocked).run : run;
   if (run.event) run = passEvent(run).run;

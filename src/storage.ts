@@ -111,6 +111,7 @@ export function loadRun(sandbox: boolean): RunState | null {
       rival: run.rival && rivalArt ? { ...run.rival, art: rivalArt } : null,
       relics: run.relics.map(priced).filter(isRelic),
       event: event && event in EVENTS ? event : null,
+      trophy: run.trophy?.filter((id) => id in REAGENTS) ?? null,
       crate: run.crate
         ? {
             ...(run.crate.kind ? { kind: run.crate.kind } : {}),

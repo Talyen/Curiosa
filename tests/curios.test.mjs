@@ -20,9 +20,9 @@ test('Curios trigger in the order they lie, and can be moved in a fight or the s
   const pair = { ...run, hand: [...queens, ...run.hand.slice(2)] };
   const ids = queens.map((c) => c.id);
 
-  const decree = (cards) => scoreCards({ ...pair, relics: [crown] }, cards).relicTriggers[0].xMult;
+  const decree = (cards) => scoreCards({ ...pair, relics: [crown] }, cards).relicTriggers[0]?.xMult;
   assert.equal(decree(pair.hand.slice(0, 1)), undefined, 'one Queen is no court');
-  assert.equal(decree(pair.hand.slice(0, 2)), 2);
+  assert.equal(decree(pair.hand.slice(0, 2)), 3);
   assert.ok(orderMatters([crown, fang]), 'a multiplier ahead of an adder');
   assert.ok(!orderMatters([fang, crown]) && !orderMatters([crown]));
 
@@ -50,16 +50,27 @@ test('Curios that ask for a different hand read the fight so far', () => {
   run = { ...playCards(run, ['c0', 'c1'], seeded()).run, hand };
   assert.deepEqual(run.fightHands, ['pair']);
   assert.deepEqual(lit(run, ['c0', 'c1']), []);
-  assert.deepEqual(lit(run, ['c2']), ['×2']);
+  assert.deepEqual(lit(run, ['c2']), ['×1.75']);
   const { fightHands: _, ...older } = run;
   assert.deepEqual(lit(older, ['c0', 'c1']), [], 'a fight saved before this still knows its last hand');
   assert.deepEqual(startFight(run, 1, seeded()).fightHands, []);
 
   run = fight('gamblers-sleeve');
-  assert.deepEqual(lit(run, ['c0', 'c1']), ['+24']);
-  assert.deepEqual(lit(run, ['c2']), []);
-  const stone = { ...run, hand: hand.map((c) => (c.id === 'c2' ? { ...c, treatment: 'fossil' } : c)) };
-  assert.deepEqual(lit(stone, ['c0', 'c1']), [], 'a Fossil has no rank to keep');
+  assert.deepEqual(lit(run, ['c0', 'c1']), []);
+  assert.deepEqual(lit(run, ['c2']), ['+4']);
+
+  run = fight('winnowing-fan');
+  const oneElement = cards([[2, 'fire'], [5, 'fire'], [9, 'fire'], [12, 'fire'], [13, 'frost']]);
+  const fanned = (list) => scoreCards({ ...run, hand: oneElement }, list).relicTriggers.map((t) => t.badge);
+  assert.deepEqual(fanned(oneElement.slice(0, 4)), ['+12'], 'four of an element pay before they are a Flush');
+  assert.deepEqual(fanned(oneElement), []);
+  assert.deepEqual(fanned(oneElement.slice(0, 3)), []);
+
+  run = fight('sundial');
+  const ranks = cards([[4, 'fire'], [5, 'frost'], [6, 'nature'], [9, 'arcane']]);
+  const dialled = (list) => scoreCards({ ...run, hand: ranks }, list).relicTriggers.map((t) => t.badge);
+  assert.deepEqual(dialled(ranks), ['+3'], 'the 9 breaks the run');
+  assert.deepEqual(dialled(ranks.slice(0, 2)), []);
 
   run = fight('lingering-censer');
   assert.deepEqual(lit(run, ['c2']), []);
@@ -78,7 +89,7 @@ test('a Curio that keeps count states what it then scores', () => {
   const dealt = begin();
   const template = dealt.template.map((c, i) => (i < 6 ? { ...c, treatment: 'gilded' } : c));
   const base = { ...dealt, template, encounterIndex: 6, gold: 12, discarded: 7 };
-  for (const id of ['hunters-ledger', 'gilded-coinpurse', 'curators-seal', 'alchemist-flask', 'winnowing-fan']) {
+  for (const id of ['gilded-coinpurse', 'alchemist-flask']) {
     const run = { ...base, relics: [curio(id)] };
     const bare = scoreCards({ ...run, relics: [] }, run.hand.slice(0, 1));
     const scored = scoreCards(run, run.hand.slice(0, 1));
@@ -98,9 +109,9 @@ test('growing Curios start small and build with the run', () => {
   const base = { ...begin(), hand: flush, relics: [curio('elemental-chalice')] };
   const later = { ...base, runStats: { ...base.runStats, hands: { flush: 9, straight_flush: 1, straight: 4 } } };
   assert.equal(scoreCards(base, flush).relicTriggers[0].xMult, 1.75);
-  assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 3.25);
-  assert.equal(curioStanding(later, curio('elemental-chalice')), 'Now {r:×3.25 Mult}.');
-  assert.equal(curioStanding(later, curio('runic-compass')), 'Now {r:×3.25 Mult}.');
+  assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 3.75);
+  assert.equal(curioStanding(later, curio('elemental-chalice')), 'Now {r:×3.75 Mult}.');
+  assert.equal(curioStanding(later, curio('runic-compass')), 'Now {r:×5 Mult}.');
   const spent = { ...base, discardsLeft: 0, runStats: { ...base.runStats, discardsMade: 10 }, relics: [curio('empty-quiver')] };
   assert.equal(scoreCards(spent, flush).relicTriggers[0].xMult, 2);
   assert.equal(scoreCards({ ...spent, discardsLeft: 1 }, flush).relicTriggers.length, 0);
@@ -141,11 +152,11 @@ test('Curios change which cards form and score a hand', () => {
   assert.equal(trayScore.scoringIds.length, 5);
   assert.equal(scoreCards(trayRun, cards([[9, 'fire'], [9, 'frost'], [4, 'nature']])).scoringIds.length, 2);
 
-  // Twin Fang grows from one pair to two, and turns to three of a rank.
+  // Twin Fang counts every card that repeats a rank.
   const fang = (list) => scoreCards({ ...base, relics: [curio('twin-fang-dagger')] }, cards(list)).relicTriggers[0].addMult;
-  assert.equal(fang([[9, 'fire'], [9, 'frost']]), 4);
-  assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 8);
-  assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 10);
+  assert.equal(fang([[9, 'fire'], [9, 'frost']]), 2);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 4);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 6);
 });
 
 test('a finish adds to every play, and a Weightless Curio takes no slot', () => {
@@ -169,11 +180,12 @@ test('a finish adds to every play, and a Weightless Curio takes no slot', () => 
 });
 
 test('a finish shines on a Mirror Frame with nothing to copy, and its badge says all it adds', () => {
-  const triggers = (...relics) => scoreCards({ ...begin(), relics }, [begin().hand[0]]).relicTriggers.map((t) => [t.badge, t.addPower, t.addMult]);
+  const flush = cards([[2, 'fire'], [5, 'fire'], [9, 'fire'], [12, 'fire'], [13, 'fire']]);
+  const triggers = (...relics) => scoreCards({ ...begin(), hand: flush, relics }, flush).relicTriggers.map((t) => [t.badge, t.addPower, t.addMult]);
   assert.deepEqual(triggers(withFinish(curio('mirror-frame'), 'lustrous')), [['+20', 20, undefined]]);
   assert.deepEqual(triggers(curio('mirror-frame')), []);
-  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'lustrous')), [['+50', 50, undefined]]);
-  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'radiant')), [['+4', 30, 4]]);
+  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'lustrous')), [['+70', 70, undefined]]);
+  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'radiant')), [['+4', 50, 4]]);
 });
 
 test('a silenced Curio changes no cards', () => {
@@ -204,14 +216,14 @@ test('Velvet Cord counts held Talisman cards rather than Silver Thimble retrigge
   const enemy = enemyOf(begin());
   const cord = curio('velvet-cord');
   const thimble = curio('silver-thimble');
-  const played = [{ id: 'p', uid: 'p', element: 'fire', rank: 9 }];
+  const played = [{ id: 'p', uid: 'p', element: 'fire', rank: 9 }, { id: 'q', uid: 'q', element: 'frost', rank: 9 }];
   const held = [{ id: 'h', uid: 'h', element: 'frost', rank: 4, treatment: 'talisman' }];
   const withThimble = evaluatePokerScore({
     selectedCards: played, heldCards: held, relics: [thimble, cord], patternLevels: {}, enemy, discardsLeft: 3, turnsLeft: 4, gold: 4,
   });
   assert.equal(withThimble.heldSteps.length, 2, 'Silver Thimble retriggers the held Talisman');
   const cordTrigger = withThimble.relicTriggers.find((t) => t.relicId === 'velvet-cord');
-  assert.deepEqual([cordTrigger.addPower, cordTrigger.addMult], [15, 5]);
+  assert.deepEqual([cordTrigger.addPower, cordTrigger.addMult], [5, 1]);
 });
 
 test('Mirror Frame copies the Curio immediately to its right', () => {
@@ -221,27 +233,25 @@ test('Mirror Frame copies the Curio immediately to its right', () => {
   const singleRun = { ...base, relics: [curio('twin-fang-dagger')] };
   const mirrorScore = scoreCards(mirrorRun, pairHand);
   const singleScore = scoreCards(singleRun, pairHand);
-  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 4);
+  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 2);
   assert.equal(mirrorScore.relicTriggers.length, 2);
   assert.equal(curioStanding(mirrorRun, curio('mirror-frame')), 'Copying Twin Fang.');
 });
 
-test('Quill, Urn and Seal track hand levels, cards lost and clean victories', () => {
+test('Quill and Seal track hand levels and clean plays', () => {
   const base = begin();
   const pairHand = cards([[9, 'fire'], [9, 'frost']]);
   const quill = curio('scholars-quill');
-  const urn = curio('cinder-urn');
   const seal = curio('unbroken-seal');
   const scaledRun = {
     ...base,
-    relics: [urn, seal, quill],
+    relics: [seal, quill],
     runStats: { ...base.runStats, cardsLost: 3, cleanStreak: 4 },
     pokerLevels: { pair: 2, flush: 4 },
   };
   assert.equal(curioStanding(scaledRun, quill), 'Now {r:×2.5 Mult} on Flush.');
   assert.equal(scoreCards({ ...scaledRun, relics: [quill] }, pairHand).relicTriggers[0].xMult, 1.5);
-  assert.equal(curioStanding(scaledRun, urn), 'Now {r:+9 Mult}.');
-  assert.equal(curioStanding(scaledRun, seal), 'Now {r:+8 Mult}.');
+  assert.equal(curioStanding(scaledRun, seal), 'Now {r:+4 Mult}.');
 });
 
 test('Carving Knife hones the played card and Wax Seal copies it', () => {
@@ -272,7 +282,7 @@ test('Clockwork Key and Lead Plummet trade discards and hand size for plays and 
   assert.equal(fightRulesOf(keyRun).plays, 6);
   assert.equal(fightRulesOf(keyRun).discards, 0);
   assert.equal(fightRulesOf(keyRun).handSize, 7);
-  assert.ok(scoreCards(keyRun, [keyRun.hand[0]]).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 30));
+  assert.ok(scoreCards(keyRun, cards([[2, 'fire'], [5, 'fire'], [9, 'fire'], [12, 'fire'], [13, 'fire']])).relicTriggers.some((t) => t.relicId === 'lead-plummet' && t.addPower === 50));
 });
 
 test('Siphon Vial permanently absorbs a scoring treatment', () => {
@@ -291,11 +301,13 @@ test('Siphon Vial permanently absorbs a scoring treatment', () => {
   assert.equal(curioStanding(afterSiphon, curio('siphon-vial')), 'Now {r:×1.35 Mult}.');
 });
 
-test('Tally Stick counts only the current hand kind', () => {
+test('Tally Stick counts a hand kept to, and another hand resets it', () => {
   const base = begin();
-  const tallyRun = { ...base, relics: [curio('tally-stick')], runStats: { ...base.runStats, hands: { high_card: 3, flush: 1 } } };
+  const tallyRun = { ...base, relics: [curio('tally-stick')], runStats: { ...base.runStats, lastHand: 'high_card', streak: 2 } };
   assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
   assert.equal(curioStanding(tallyRun, curio('tally-stick')), 'Now {r:+6 Mult} on High Card.');
+  const other = { ...tallyRun, runStats: { ...tallyRun.runStats, lastHand: 'flush' } };
+  assert.equal(scoreCards(other, [other.hand[0]]).relicTriggers.length, 0);
 });
 
 test('Mourning Locket rewards held faces and excludes Aces', () => {
@@ -305,9 +317,10 @@ test('Mourning Locket rewards held faces and excludes Aces', () => {
     { id: 'f2', uid: 'uf2', rank: 12, element: 'frost' },
     { id: 'a1', uid: 'ua1', rank: 14, element: 'frost' }, // An Ace is no Face card.
     { id: 'p1', uid: 'up1', rank: 5, element: 'nature' },
+    { id: 'p2', uid: 'up2', rank: 5, element: 'fire' },
   ];
   const locketRun = { ...base, hand: faceHeld, relics: [curio('mourning-locket')] };
-  const locketTrig = scoreCards(locketRun, [faceHeld[3]]).relicTriggers[0];
+  const locketTrig = scoreCards(locketRun, faceHeld.slice(3)).relicTriggers[0];
   assert.deepEqual([locketTrig.addPower, locketTrig.addMult], [12, 4]);
 });
 
@@ -357,11 +370,11 @@ test('Crystal scoring feeds Prism Shard and Cinder Urn before Curios act', () =>
   const relics = ['cinder-urn', 'prism-shard'].map(curio);
   const run = { ...begin(), hand, template: hand, relics, enemyHp: 5000 };
   const play = playCards(run, first(run), seeded());
-  assert.equal(play.score.totalMult, (4 + 3) * 1.7);
+  assert.equal(play.score.totalMult, (4 + 6) * 1.7);
   assert.equal(play.run.runStats.crystalsTriggered, 2);
   assert.equal(play.run.runStats.cardsLost, 1);
   const safe = scoreCards({ ...run, relics: [...relics, curio('glaziers-kiln')] }, [hand[0]]);
-  assert.equal(safe.totalMult, 4 * 1.35);
+  assert.equal(safe.totalMult, (4 + 6) * 1.35);
 });
 
 test('Wax Seal copies count toward collection milestones immediately', () => {

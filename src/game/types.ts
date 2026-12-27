@@ -157,30 +157,39 @@ export interface ScoringContext {
   hitWeakness: boolean;
   /** Plays this fight started with. */
   playsTotal: number;
-  /** Cards discarded so far this fight. */
-  cardsDiscarded: number;
   /** Elites and bosses defeated so far this run. */
   trophies: number;
-  curioCount: number;
-  /** Treated or pinned cards in the run's deck. */
-  changedCards: number;
+  /** Scoring cards that are treated or pinned. */
+  scoringChanged: number;
   /** Scoring cards with a pin. */
   scoringPins: number;
+  /** Scoring Crystal cards. */
+  scoringCrystals: number;
   /** Scoring Fossil cards. */
   scoringFossils: number;
   /** Talisman cards held in hand. */
   heldTalismans: number;
   /** Face cards (J, Q, K, non-Fossil) held in hand. */
   heldFaces?: number;
-  /** The hand kind played on the previous play of this fight, if any. */
-  previousHand?: HandKind;
   /** Every kind of hand already played this fight. */
   fightHands: HandKind[];
-  /** A card kept in hand outranks every card in the play. */
-  keptHigher: boolean;
+  /** The last hand of the run before this one, and how many times in a row it was played. */
+  lastHand?: HandKind;
+  handStreak?: number;
+  /** Plays of only Face cards this run, before this one. */
+  courtsHeld?: number;
+  /** Cards kept in hand that are Talismans or outrank every card in the play. */
+  heldBack: number;
+  /** Two or more cards played, scoring or not, and every one a Face card. */
+  allFaces: boolean;
+  /** Every card of the play, scoring or not, shares an element. */
+  oneElement: boolean;
+  /** The most cards of the play, scoring or not, whose ranks follow one another. */
+  playedRun: number;
+  /** Other Curios that act on this hand. */
+  curiosActing: number;
   /** The one element of the last discard, if nothing has been played since. */
   lingering?: ElementType;
-  /** Tomes studied so far this run. */
   /** Cards burned with Brimstone or shattered as Crystal this run. */
   cardsLost?: number;
   /** Consecutive plays this run with no resisted scoring card (including this play if clean). */

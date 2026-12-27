@@ -11,7 +11,7 @@ import { actName } from '../src/game/rules.ts';
 import {
   WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, chooseRival, continueEndless, discardCards,
   enemyOf, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf, skipFight,
-  skipOffer, startFight, startRun,
+  skipOffer, startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
@@ -276,8 +276,8 @@ test('Daily catalogue is identical across profiles, including opening gifts, cra
   for (const deck of ['lodestone', 'reliquary', 'porcelain']) {
     const play = profile => {
       const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: true, curios: profile.curios });
-      const shop = openShop({ ...run, enemyHp: 0, gold: 40 }, profile).run;
-      assert.ok(shop.crate);
+      const shop = openShop({ ...run, encounterIndex: 2, enemyHp: 0, gold: 40 }, profile).run;
+      assert.ok(shop.crate, 'a boss leaves one');
       return [run, shop, openCrate(shop, profile).run, rerollShop(shop, profile).run];
     };
     assert.deepEqual(play(starter), play(veteran));
@@ -315,8 +315,9 @@ test('Raised Stakes pay extra and guarantee a specimen even on legacy wagers', (
   assert.equal(enemyOf(fight).traits.length, 1);
   const wonWager = openShop(win(fight).run, unlocked, seeded(5));
   assert.equal(wonWager.bounty.wagerBonus, WAGER_GOLD_BONUS);
-  assert.ok(wonWager.run.specimen, 'winning a raised fight guarantees a Specimen');
-  assert.ok(wonWager.run.crate, 'and a crate is for sale beside it');
+  assert.equal(wonWager.run.specimen.cost, 0, 'winning a raised fight brings a Specimen');
+  assert.equal(rerollShop({ ...wonWager.run, gold: 20 }, unlocked).run.specimen, wonWager.run.specimen, 'which a reroll leaves alone');
+  assert.equal(wonWager.run.crate, null, 'only bosses leave a crate');
   // A bet made in a save from before the pair held one still stands, and is never made twice.
   const older = startFight({ ...beforeAct2Normal, wagerNext: true }, undefined, seeded(4));
   assert.ok(older.wageredFight && !older.wagerNext);
@@ -332,6 +333,27 @@ test('Raised Stakes pay extra and guarantee a specimen even on legacy wagers', (
   const wonElite = openShop(win(eliteWager).run, unlocked, seeded(8));
   assert.equal(wonElite.bounty.wagerBonus, WAGER_ELITE_GOLD_BONUS);
   assert.ok(wonElite.run.specimen, 'winning a raised elite guarantees a Specimen');
+});
+
+test('an elite leaves three changes, and one can be made to the deck', () => {
+  const beaten = win({ ...begin(), encounterIndex: 1 }).run;
+  assert.equal(openShop(beaten, { ...unlocked, mechanics: [] }).run.trophy, null, 'not before the Apothecary');
+  assert.equal(openShop(win(begin()).run, unlocked).run.trophy, null, 'a normal opponent leaves nothing');
+  const shop = openShop(beaten, unlocked).run;
+  assert.equal(shop.trophy.length, 3);
+  assert.equal(new Set(shop.trophy).size, 3);
+  assert.equal(shop.event, null, 'nobody is met on the same way');
+  const at = { ...shop, trophy: ['molten-glass', 'whetstone', 'quicksilver'] };
+  const uids = at.shopSample.map((c) => c.uid);
+  const glass = takeTrophy(at, 0, uids.slice(0, 2)).run;
+  assert.equal(glass.template.filter((c) => c.treatment === 'crystal').length, 2);
+  assert.equal(glass.trophy, null);
+  assert.equal(glass.gold, at.gold);
+  assert.deepEqual(glass.runStats.reagentsUsed, at.runStats.reagentsUsed, 'a prize is not a reagent used');
+  assert.equal(takeTrophy(at, 2, uids.slice(0, 2)).run.template.length, at.template.length + 2);
+  assert.equal(takeTrophy(at, 0, []).run, at);
+  assert.equal(takeTrophy(at, 0, ['not-laid-out']).run, at);
+  assert.deepEqual(leaveTrophy(at).run, { ...at, trophy: null });
 });
 
 test('Boss bargains trade hand size or cards for shelf space or gold', () => {

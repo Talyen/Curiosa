@@ -6,6 +6,7 @@ import { hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './trai
 import type {
   ArcanaCard,
   CardRank,
+  CardSpec,
   CardStep,
   ElementType,
   Enemy,
@@ -336,6 +337,22 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
 const highestRank = (cards: ArcanaCard[]) =>
   Math.max(0, ...cards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank));
 
+/** Two or more cards, and every one a Face card. */
+export const isCourt = (cards: CardSpec[]) => cards.length > 1 && cards.every(isFaceCard);
+
+/** An Ace counts at either end, as it does in a Straight. */
+function longestRun(cards: ArcanaCard[]): number {
+  const ranks = new Set<number>(cards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank));
+  if (ranks.has(14)) ranks.add(1);
+  let best = 0;
+  for (const rank of ranks) {
+    let length = 1;
+    while (ranks.has(rank + length)) length++;
+    best = Math.max(best, length);
+  }
+  return best;
+}
+
 export function scoringTarget(relics: Relic[], index: number, hushed?: string) {
   const source = relics[index];
   const target = source.id === 'mirror-frame' ? relics[index + 1] : source;
@@ -358,11 +375,11 @@ export function evaluatePokerScore(params: {
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   playsTotal?: number;
-  cardsDiscarded?: number;
   trophies?: number;
-  changedCards?: number;
   deckSize?: number;
-  previousHand?: HandKind;
+  lastHand?: HandKind;
+  handStreak?: number;
+  courtsHeld?: number;
   fightHands?: HandKind[];
   lingering?: ElementType;
   cardsLost?: number;
@@ -497,17 +514,23 @@ export function evaluatePokerScore(params: {
     enemy,
     hitWeakness,
     playsTotal: params.playsTotal ?? 4,
-    cardsDiscarded: params.cardsDiscarded ?? 0,
     trophies: params.trophies ?? 0,
-    curioCount: relics.length,
-    changedCards: params.changedCards ?? 0,
+    scoringChanged: scoringCards.filter((c) => c.treatment || c.pin).length,
     scoringPins: scoringCards.filter((c) => c.pin).length,
+    scoringCrystals: scoringCards.filter((c) => c.treatment === 'crystal').length,
     scoringFossils: scoringCards.filter((c) => c.treatment === 'fossil').length,
     heldTalismans: heldTalismanCards.length,
     heldFaces: (params.heldCards ?? []).filter(isFaceCard).length,
-    previousHand: params.previousHand,
+    lastHand: params.lastHand,
+    handStreak: params.handStreak ?? 0,
+    courtsHeld: params.courtsHeld ?? 0,
     fightHands: params.fightHands ?? [],
-    keptHigher: highestRank(params.heldCards ?? []) > highestRank(selectedCards),
+    heldBack: (params.heldCards ?? []).filter((c) =>
+      c.treatment === 'talisman' || (c.treatment !== 'fossil' && c.rank > highestRank(selectedCards))).length,
+    allFaces: isCourt(selectedCards),
+    oneElement: findFlushGroups(selectedCards.filter((c) => c.treatment !== 'fossil'), selectedCards.length, false).length > 0,
+    playedRun: longestRun(selectedCards),
+    curiosActing: 0,
     lingering: params.lingering,
     cardsLost: (params.cardsLost ?? 0) + shattered,
     cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
@@ -519,6 +542,11 @@ export function evaluatePokerScore(params: {
     discardsMade: params.discardsMade ?? 0,
     runHands: params.runHands,
   };
+
+  // What the rest of the shelf does is settled first, for a Curio that counts them.
+  const acts = relics.map((relic, i) => relic.id !== params.hushed && targets[i]?.id !== 'collectors-loupe' &&
+    (scoringCurios.has(relic.id) || Boolean(targets[i]?.evaluate?.(ctx).triggered)));
+  ctx.curiosActing = acts.filter(Boolean).length;
 
   let totalPower = basePower + cardPower;
   let totalMult = cardMult;

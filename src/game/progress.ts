@@ -195,7 +195,7 @@ interface Condition {
   test: (e: ProgressEvent) => boolean;
 }
 
-/** Curios in the shop from the first run. */
+/** Curios in the shop from the first run, enough to start every build but the two that need treated cards. */
 export const STARTING_CURIOS = [
   'ember-signet',
   'glacial-prism',
@@ -207,9 +207,25 @@ export const STARTING_CURIOS = [
   'elemental-chalice',
   'alchemist-flask',
   'bloodstone-ring',
+  'winnowing-fan',
+  'sundial',
+  'gamblers-sleeve',
+  'mourning-locket',
+  'collectors-loupe',
+  'gilded-coinpurse',
+  'runic-compass',
+  'carving-knife',
+  'tally-stick',
+  'harlequin-mask',
+  'ward-breaker',
+  'hunters-ledger',
+  'empty-quiver',
+  'unbroken-seal',
 ];
 
-/** Each condition rehearses the play its Curio rewards. */
+const THREE_OF_A_RANK: HandKind[] = ['three_of_a_kind', 'full_house', 'flush_house', 'four_of_a_kind', 'five_of_a_kind', 'flush_five'];
+
+/** Each condition rehearses the play its Curio rewards. The two that build on treated cards come with the Apothecary instead. */
 export const CURIO_CONDITIONS: Condition[] = [
   {
     id: 'lone-wolf',
@@ -222,57 +238,14 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'fight-won' && e.playsLeft === 0,
   },
   {
-    id: 'empty-quiver',
-    condition: 'Win a fight after spending every discard.',
-    test: (e) => e.type === 'fight-won' && e.discardsLeft === 0,
-  },
-  {
     id: 'prismatic-lens',
     condition: 'Score a hand with all four elements.',
     test: (e) => e.type === 'play' && e.elementCount === 4,
   },
   {
-    id: 'runic-compass',
-    condition: 'Play 3 Straights in one run.',
-    test: (e) =>
-      e.type === 'play' &&
-      (e.kind === 'straight' || e.kind === 'straight_flush') &&
-      e.straightsThisRun >= 3,
-  },
-  {
-    id: 'gilded-coinpurse',
-    condition: 'Hold $20 at once.',
-    test: (e) => e.type === 'holdings' && e.gold >= 20,
-  },
-  {
-    id: 'ward-breaker',
-    condition: 'Finish a fight with a hand of cards it resists.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.lethalAllResisted),
-  },
-  {
-    id: 'hunters-ledger',
-    condition: 'Defeat 3 elites in one run.',
-    test: (e) => e.type === 'fight-won' && (e.elitesThisRun ?? 0) >= 3,
-  },
-  {
-    id: 'winnowing-fan',
-    condition: 'Discard 5 cards at once.',
-    test: (e) => e.type === 'discard' && e.count >= 5,
-  },
-  {
-    id: 'sundial',
-    condition: 'Finish a fight on your first play.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.firstPlay),
-  },
-  {
     id: 'mimics-tooth',
-    condition: 'Play the same hand twice in a row.',
-    test: (e) => e.type === 'play' && (e.streak ?? 0) >= 2,
-  },
-  {
-    id: 'collectors-loupe',
-    condition: 'Own 4 Curios at once.',
-    test: (e) => e.type === 'holdings' && e.curios >= 4,
+    condition: 'Play a hand with three cards of one rank.',
+    test: (e) => e.type === 'play' && THREE_OF_A_RANK.includes(e.kind),
   },
   {
     id: 'curators-seal',
@@ -306,18 +279,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'velvet-cord',
-    condition: 'Trigger a Talisman held in hand.',
-    test: (e) => e.type === 'play' && (e.heldTalismans ?? 0) >= 1,
-  },
-  {
-    id: 'harlequin-mask',
-    condition: 'Play 3 different hands in one fight.',
-    test: (e) => e.type === 'play' && (e.handsThisFight ?? 0) >= 3,
-  },
-  {
-    id: 'gamblers-sleeve',
-    condition: 'Finish a fight with 2 Aces still in your hand.',
-    test: (e) => e.type === 'fight-won' && (e.heldAces ?? 0) >= 2,
+    condition: 'Defeat an elite.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'elite',
   },
   {
     id: 'lingering-censer',
@@ -331,13 +294,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'cinder-urn',
-    condition: 'Burn or shatter 2 cards in one run.',
-    test: (e) => e.type === 'holdings' && (e.cardsLost ?? 0) >= 2,
-  },
-  {
-    id: 'unbroken-seal',
-    condition: 'Play 5 hands in a row without a resisted card.',
-    test: (e) => e.type === 'play' && (e.cleanStreak ?? 0) >= 5,
+    condition: 'Defeat an elite.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'elite',
   },
   {
     id: 'mirror-frame',
@@ -415,11 +373,6 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('shifting')),
   },
   {
-    id: 'carving-knife',
-    condition: 'Sharpen a card with a Whetstone.',
-    test: (e) => e.type === 'reagent-used' && e.reagent === 'whetstone',
-  },
-  {
     id: 'wax-seal',
     condition: 'Split a card with Quicksilver.',
     test: (e) => e.type === 'reagent-used' && e.reagent === 'quicksilver',
@@ -445,19 +398,9 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('crowding')),
   },
   {
-    id: 'tally-stick',
-    condition: 'Play 12 hands in one run.',
-    test: (e) => e.type === 'play' && (e.playsMade ?? 0) >= 12,
-  },
-  {
     id: 'beggars-bowl',
     condition: 'Win a fight with $4 or less.',
     test: (e) => e.type === 'fight-won' && (e.goldOnWin ?? Infinity) <= 4,
-  },
-  {
-    id: 'mourning-locket',
-    condition: 'Play a hand with 3 Face cards still in your hand.',
-    test: (e) => e.type === 'play' && (e.heldFaces ?? 0) >= 3,
   },
 ];
 
@@ -601,7 +544,7 @@ export function unlockNote({ kind, id }: Unlock): string {
 
 /** Curios whose deed needs cards or systems opened by the Apothecary. */
 const NEEDS_APOTHECARY = new Set([
-  'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest', 'velvet-cord', 'cinder-urn',
+  'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest',
   'metronome', 'silver-thimble', 'prism-shard', 'alchemists-mortar', 'carving-knife', 'wax-seal', 'herbarium',
   'siphon-vial', 'wager-coin',
 ]);

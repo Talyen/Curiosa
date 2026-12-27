@@ -1,15 +1,15 @@
 import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
-import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_POOL } from './data.ts';
+import { companions, distinctElements, ELEMENT_LIST, ELEMENTS, isKindred, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct, createRival, raiseStakes, RIVAL_GOLD } from './enemies.ts';
 import { ALCHEMIST_GILD_COST, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
-import { evaluatePokerScore, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames, scoringTarget } from './pokerEngine.ts';
+import { evaluatePokerScore, isCourt, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames, scoringTarget } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import {
   type ApothecaryOffer, applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS, REAGENT_LIST,
-  reviseFight, type Specimen, STARTING_REAGENTS, stockApothecary, stockSpecimen,
+  reviseFight, type Specimen, STARTING_REAGENTS, stockApothecary, stockSpecimen, stockTrophy, trophyOf,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
@@ -45,6 +45,8 @@ export interface RunStats {
   totalDamage?: number;
   /** Cumulative gold earned from cards, bounties, and interest this run. */
   goldEarned?: number;
+  /** Plays of only Face cards this run. */
+  courts?: number;
   /** How often each kind of hand was played, for the end of the run. */
   hands?: Partial<Record<HandKind, number>>;
   /** Cards burned with Brimstone or shattered as Crystal this run. */
@@ -112,6 +114,8 @@ export interface RunState {
   /** Someone met on the way to the shop, until they have been answered, and everyone met so far. */
   event?: EventId | null;
   met?: EventId[];
+  /** What the elite just beaten left: one of these changes to the deck, until it is taken or left. */
+  trophy?: ReagentId[] | null;
   /** The run's deck. Changes to its cards last until the run ends. */
   template: CardSpec[];
   encounters: Enemy[];
@@ -153,6 +157,8 @@ export interface RunState {
   wageredFight?: boolean;
   /** Whether Brass Vane has shifted resistance in this fight. */
   vaneUsed?: boolean;
+  /** Whether Mimic's Tooth has made its copy in this fight. */
+  toothUsed?: boolean;
   /** What the opponent will do after the next play that breaks no stage, and the card it has its eye on. */
   threat?: ThreatId | null;
   marked?: string;
@@ -410,6 +416,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     event: null,
     wageredFight: Boolean(enemy.raised),
     vaneUsed: false,
+    toothUsed: false,
     threat: null,
     marked: undefined,
     braced: false,
@@ -531,8 +538,8 @@ const holdings = (run: RunState): ProgressEvent => ({
 
 /** Curios whose worth grows with the run or the fight, and not with the cards played. */
 const RUN_COUNTERS = [
-  'hunters-ledger', 'gilded-coinpurse', 'collectors-loupe', 'curators-seal',
-  'scholars-quill', 'cinder-urn', 'unbroken-seal', 'prism-shard', 'alchemists-mortar', 'wager-coin',
+  'hunters-ledger', 'gilded-coinpurse', 'sovereign-crown',
+  'scholars-quill', 'unbroken-seal', 'prism-shard', 'alchemists-mortar', 'wager-coin',
   'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass', 'empty-quiver',
 ];
 /** What a growing Curio waits for, so it can say what it would score then. */
@@ -540,8 +547,9 @@ const WHEN_IT_ACTS: Record<string, Partial<ScoringContext>> = {
   'elemental-chalice': { patternKey: 'flush' },
   'runic-compass': { patternKey: 'straight' },
   'empty-quiver': { discardsLeft: 0 },
+  'sovereign-crown': { allFaces: true },
 };
-const FIGHT_COUNTERS = ['alchemist-flask', 'winnowing-fan'];
+const FIGHT_COUNTERS = ['alchemist-flask'];
 
 /**
  * Where a Curio that keeps count stands now, in plain words, so nobody has to keep the count for it.
@@ -564,17 +572,18 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     // One that builds on a kind of hand speaks for the kind it is furthest along with.
     const foremost = (counts: Partial<Record<HandKind, number>>) =>
       (Object.entries(counts) as [HandKind, number][]).sort((a, b) => b[1] - a[1])[0];
-    const [patternKey, count] = (relic.id === 'tally-stick' && foremost(run.runStats.hands ?? {}))
+    const [patternKey, count] = (relic.id === 'tally-stick' && run.runStats.lastHand && [run.runStats.lastHand, 1] as const)
       || (relic.id === 'scholars-quill' && foremost(run.pokerLevels)) || [];
     const best = patternKey ? { patternKey, patternLevel: count } : { patternLevel: 1 };
     const on = patternKey ? ` on ${POKER_HAND_DEFS[patternKey].name}` : '';
     const result = relic.evaluate({
       gold: owned || run.crate?.items ? run.gold : Math.max(0, run.gold - relic.cost),
       trophies: defeated(beaten, 'elite') + defeated(beaten, 'boss'),
-      curioCount: run.relics.length + (owned ? 0 : 1),
-      changedCards: changedCards(run),
+      hitWeakness: true,
+      courtsHeld: run.runStats.courts,
+      lastHand: run.runStats.lastHand,
+      handStreak: run.runStats.streak,
       discardsLeft: run.discardsLeft,
-      cardsDiscarded: run.discarded,
       cardsLost: run.runStats.cardsLost ?? 0,
       cleanStreak: run.runStats.cleanStreak ?? 0,
       crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
@@ -592,7 +601,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     return result.addPower ? `Now {b:+${result.addPower} Power}.` : `Now {r:+${result.addMult} Mult}${on}.`;
   }
   if (!fighting) return null;
-  if (relic.id === 'mimics-tooth' && run.lastFightHand) return `Last played: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
+  if (relic.id === 'mimics-tooth' && run.toothUsed) return 'It has made its copy this fight.';
   if (relic.id === 'harlequin-mask' && handsPlayed(run).length) {
     return `Played so far: ${handsPlayed(run).map((k) => POKER_HAND_DEFS[k].name).join(', ')}.`;
   }
@@ -615,11 +624,11 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     multScale: rulesOf(run).multScale,
     bitterResistance: fight.bitterResistance,
     playsTotal: fight.plays,
-    cardsDiscarded: run.discarded,
     trophies: defeated(run, 'elite') + defeated(run, 'boss'),
-    changedCards: changedCards(run),
     deckSize: run.template.length,
-    previousHand: run.lastFightHand,
+    lastHand: run.runStats.lastHand,
+    handStreak: run.runStats.streak,
+    courtsHeld: run.runStats.courts,
     fightHands: handsPlayed(run),
     lingering: run.lingering,
     cardsLost: run.runStats.cardsLost ?? 0,
@@ -736,6 +745,29 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     }
   }
 
+  const scoringRanks = scoring.filter((c) => c.treatment !== 'fossil').map((c) => c.rank);
+  // Mimic's Tooth: the first three of a rank in a fight leave a copy of one behind.
+  const bites = !run.toothUsed && owns('mimics-tooth') && isKindred(scoringRanks);
+  if (bites) {
+    const rank = scoringRanks.find((r) => scoringRanks.filter((x) => x === r).length >= 3);
+    const orig = template.find((c) => scoring.some((sc) => sc.rank === rank && sc.uid === c.uid));
+    if (orig) {
+      const copy = { ...orig, uid: nextUid(template) };
+      template = [...template, copy];
+      changes.push({ kind: 'add', card: copy, from: orig.uid });
+    }
+  }
+  // Cinder Urn: what wins a fight comes out of it as glass.
+  if (isLethal && owns('cinder-urn')) {
+    const plain = scoring.find((c) => !c.treatment);
+    const orig = template.find((c) => c.uid === plain?.uid);
+    if (orig) {
+      const glass: CardSpec = { ...orig, treatment: 'crystal' };
+      template = template.map((c) => (c === orig ? glass : c));
+      changes.push({ kind: 'revise', uid: orig.uid, card: glass });
+    }
+  }
+
   // Shifting trait: swaps weakness and resistance after every play the enemy survives.
   let encounters = run.encounters;
   if (!isLethal && hasTrait(enemy, 'shifting')) {
@@ -802,6 +834,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       totalDamage,
       goldEarned,
       hands: nextHands,
+      courts: (run.runStats.courts ?? 0) + (isCourt(cards) ? 1 : 0),
       cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
       wagersWon: (run.runStats.wagersWon ?? 0) + (isLethal && run.wageredFight ? 1 : 0),
@@ -813,6 +846,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     lastFightHand: score.patternKey,
     fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
     flushesThisFight: nextFlushes,
+    toothUsed: Boolean(run.toothUsed || bites),
     lingering: undefined,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
@@ -997,13 +1031,14 @@ function stockShelf(
   { mechanics, reagents }: ShopUnlocks,
   rules: ReturnType<typeof runRules>,
   random: () => number,
-  options: { guaranteedSpecimen?: boolean; guaranteedPin?: boolean; reagentCount?: number } = {}
+  options: { wonSpecimen?: boolean; pinned?: boolean; reagentCount?: number } = {}
 ): Pick<RunState, 'apothecary' | 'specimen'> {
-  const guaranteedSpecimen = Boolean(rules.guaranteedSpecimen || options.guaranteedSpecimen);
-  if (!mechanics.includes('apothecary') && !guaranteedSpecimen) return { apothecary: [], specimen: null };
+  const won = Boolean(options.wonSpecimen);
+  if (!mechanics.includes('apothecary') && !won && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
   return {
     apothecary: stockApothecary(reagents, random, options.reagentCount, rules.reagentDiscount),
-    specimen: stockSpecimen(reagents, random, guaranteedSpecimen, Boolean(rules.pinnedSpecimens || options.guaranteedPin)),
+    specimen: won || rules.guaranteedSpecimen
+      ? stockSpecimen(reagents, random, Boolean(rules.pinnedSpecimens || options.pinned), won) : null,
   };
 }
 
@@ -1016,7 +1051,14 @@ function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number,
   const again = fresh.length < curioOffers
     ? pickRandomShopRelics(held, curioOffers - fresh.length, unlocked.curios, random, act)
     : [];
-  const offers = [...fresh, ...again].map((r) => ({ ...r, cost: r.cost + priceBump }));
+  const picked = [...fresh, ...again];
+  // One place is kept for whatever has been started, or a build would be left to luck.
+  const wanted = companions(run.relics.map((r) => r.id));
+  if (picked.length && wanted.length && !picked.some((r) => wanted.includes(r.id))) {
+    const [suited] = pickRandomShopRelics([...shown, ...picked.map((r) => r.id)], 1, wanted.filter((id) => unlocked.curios.includes(id)), random, act);
+    if (suited) picked[picked.length - 1] = suited;
+  }
+  const offers = picked.map((r) => ({ ...r, cost: r.cost + priceBump }));
   if (!unlocked.mechanics.includes('apothecary')) return offers;
   return finished(offers, SHELF_FINISH, sideRandom(run, `FINISH-${offers.map((r) => r.id).join()}`, random));
 }
@@ -1024,19 +1066,17 @@ function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number,
 const finished = (offers: Relic[], chance: number, random: () => number) =>
   offers.map((r) => (random() < chance ? withFinish(r, pickFinish(random)) : r));
 
-const CRATE_COST = 6;
-const APOTHECARY_CRATE_COST = 4;
-const TOME_CRATE_COST = 4;
-/** After a normal or elite fight. A boss always brings someone. */
+/** After a normal fight. A boss always brings someone, and an elite leaves a trophy instead. */
 const EVENT_CHANCE = 0.4;
 
+/** What a boss leaves in the shop, free to open. */
 function pickCrate(unlocked: ShopUnlocks, random: () => number): Crate {
   const roll = random();
   const hasApoth = unlocked.mechanics.includes('apothecary') && unlocked.reagents.length >= 3;
   const hasTomes = unlocked.mechanics.includes('tomes');
-  if (hasApoth && roll < 0.25) return { kind: 'apothecary', cost: APOTHECARY_CRATE_COST, items: null };
-  if (hasTomes && roll < (hasApoth ? 0.45 : 0.25)) return { kind: 'tome', cost: TOME_CRATE_COST, items: null };
-  return { kind: 'curio', cost: CRATE_COST, items: null };
+  if (hasApoth && roll < 0.25) return { kind: 'apothecary', cost: 0, items: null };
+  if (hasTomes && roll < (hasApoth ? 0.45 : 0.25)) return { kind: 'tome', cost: 0, items: null };
+  return { kind: 'curio', cost: 0, items: null };
 }
 
 /** Breaks the seal, and lays out three Curios, Reagents, or Tomes to take one from. */
@@ -1265,7 +1305,8 @@ export function openShop(
       ? prepared.shopCharter
       : pickActCharter(prepared.charters ?? [], random, unlocked);
   const bossCache = beaten.isBoss;
-  const event = !chartersOpen || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
+  const wonTrophy = beaten.tier === 'elite' && unlocked.mechanics.includes('apothecary');
+  const event = !chartersOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
     ? null
     : pickEvent({ ...prepared, gold: prepared.gold + totalPayout }, bossCache, sideRandom(prepared, 'WHO', random));
   const eliteWager = Boolean(prepared.wageredFight && beaten.tier === 'elite');
@@ -1284,14 +1325,15 @@ export function openShop(
     shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, shopAct, random),
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, {
-      guaranteedSpecimen: Boolean(prepared.wageredFight || bossCache),
-      guaranteedPin: Boolean(eliteWager || (bossCache && rules.guaranteedSpecimen)),
+      wonSpecimen: Boolean(prepared.wageredFight),
+      pinned: Boolean(eliteWager || (bossCache && rules.guaranteedSpecimen)),
       reagentCount: bossCache ? 3 : undefined,
     }),
     shopCharter: nextCharter,
     charterAct: shopAct,
     event,
     met: event ? [...(prepared.met ?? []), event] : prepared.met,
+    trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random), rules.pinnedSpecimens) : null,
     shopSample: drawShopSample(prepared.template, random),
     wagerNext: false,
     wageredFight: false,
@@ -1301,8 +1343,7 @@ export function openShop(
     ...(unlocked.mechanics.includes('apothecary') || prepared.dailyDate
       ? offerRival(prepared, random) : { rival: null, rivalChosen: false }),
   });
-  // One or the other, so the shelf stays short.
-  next.crate = chartersOpen ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
+  next.crate = chartersOpen && bossCache ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
   next.skipReward = next.rival ? offerSkip(next, unlocked, random) : null;
   return { run: next, events: [holdings(next)], bounty };
 }
@@ -1612,6 +1653,30 @@ export function buySpecimen(run: RunState): Move {
   return { run: next, events: [holdings(next)] };
 }
 
+/** The cards laid out, as these changes leave them. */
+const reviseSample = (sample: CardSpec[], changes: DeckChange[]) => sample
+  .filter((c) => !changes.some((ch) => ch.kind === 'remove' && ch.uid === c.uid))
+  .map((c) => {
+    const rev = changes.find((ch) => ch.kind === 'revise' && ch.uid === c.uid);
+    return rev && rev.kind === 'revise' ? rev.card : c;
+  });
+
+/** Takes one of the changes an elite left, on cards from those laid out. It is a prize and not a reagent used. */
+export function takeTrophy(run: RunState, choice: number, uids: string[]): Move {
+  const id = run.trophy?.[choice];
+  const sample = run.shopSample ?? [];
+  if (run.phase !== 'shop' || !id) return refused(run);
+  const reagent = trophyOf(id);
+  const chosen = [...new Set(uids)].filter((uid) => sample.some((c) => c.uid === uid && canApply(reagent, c, run.deck)));
+  const { template, changes } = applyReagent(run.template, reagent, chosen, run.deck);
+  if (!changes.length) return refused(run);
+  const next: RunState = { ...run, template, trophy: null, shopSample: reviseSample(sample, changes) };
+  return { run: next, events: [holdings(next)] };
+}
+
+export const leaveTrophy = (run: RunState): Move =>
+  run.phase === 'shop' && run.trophy ? { run: { ...run, trophy: null }, events: [] } : refused(run);
+
 /** Uses a carried reagent in the shop, on cards from the deck sample laid out there. */
 export function applyShopReagent(run: RunState, slot: number, uids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
@@ -1626,12 +1691,7 @@ export function applyShopReagent(run: RunState, slot: number, uids: string[], ex
   const { template, changes } = applyReagent(run.template, reagent, validUids, run.deck);
   if (!changes.length) return refused(run);
   const burned = changes.filter((c) => c.kind === 'remove').length;
-  let nextSample = sample
-    .filter((c) => !changes.some((ch) => ch.kind === 'remove' && ch.uid === c.uid))
-    .map((c) => {
-      const rev = changes.find((ch) => ch.kind === 'revise' && ch.uid === c.uid);
-      return rev && rev.kind === 'revise' ? rev.card : c;
-    });
+  let nextSample = reviseSample(sample, changes);
   if (nextSample.length < SHOP_SAMPLE_SIZE) {
     const kept = new Set(nextSample.map((c) => c.uid));
     const extras = shuffle(template.filter((c) => !kept.has(c.uid)), random).slice(0, SHOP_SAMPLE_SIZE - nextSample.length);
@@ -1669,6 +1729,8 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, shopAct, random),
       shrineOffers: stockTomes(run, unlocked, rulesOf(run), random),
       ...stockShelf(unlocked, rulesOf(run), random),
+      // What was won stays until it is taken.
+      ...(run.specimen?.cost === 0 ? { specimen: run.specimen } : {}),
       shopSample: drawShopSample(run.template, random),
       freeRerollAvailable: false,
       rerollCost: isFree ? run.rerollCost : run.rerollCost + 1,

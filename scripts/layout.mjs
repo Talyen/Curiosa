@@ -66,10 +66,10 @@ function fight(index, more = {}) {
   run.runStats.hands = { full_house: 2, flush_house: 1 };
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
 }
-const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 5, purchased: false };
+const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
 const TOMES = ['full_house', 'pair'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
-const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 6, items: null } });
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, trophy: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
 const shop = () => stocked(4);
 const meeting = (id) => () => ({ ...stocked(5), event: id, gold: 88 });
 function ended(phase) {
@@ -201,6 +201,15 @@ const SCENES = {
     await press('.rival-skip button');
     await show('.rival-skip', 0);
     await look('shop, a fight missed', '.shop-next:enabled');
+  } },
+  trophy: { profile: veteran, run: () => ({ ...stocked(4), trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('trophy, three offers', '.trophy-offer');
+    await press('.trophy-offer');
+    await press('.trophy-card:enabled');
+    await look('trophy, a card chosen', '.trophy-card[aria-pressed=true]');
+    await press('.trophy-actions .is-next');
+    await look('trophy, cards changed', '.trophy-card.is-changed');
   } },
   crate: { profile: veteran, run: shop, async play({ look, press, show }) {
     await press('.menu-item', 'Continue');

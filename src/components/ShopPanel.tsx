@@ -48,7 +48,7 @@ interface ShopPanelProps {
   shopRelics: (Relic | null)[];
   shrineOffers: TomeOffer[];
   apothecary: ApothecaryOffer[];
-  /** A prepared card for sale, some of the time. */
+  /** A prepared card, won from Raised Stakes or sold to the Porcelain Deck. */
   specimen: Specimen | null;
   /** Act-level permanent Charter offer, if still available this act. */
   shopCharter: CharterId | null;
@@ -650,9 +650,9 @@ export function ShopPanel({
                 })}
                 {specimen && (
                   <Offer key={`${rerollCost}-${specimen.id}`} className="reagent-offer is-specimen" title={specimenName} rule={`Joins your deck. ${specimenRule}`}
-                    label={specimen.purchased ? `${specimenName}, bought` : `Buy ${specimenName}, $${specimen.cost}`}
+                    label={specimen.purchased ? `${specimenName}, taken` : specimen.cost ? `Buy ${specimenName}, $${specimen.cost}` : `Take ${specimenName}`}
                     style={dealt(shopRelics.length + shrineOffers.length + apothecary.length)}
-                    price={specimen.purchased ? 'Bought' : `$${specimen.cost}`} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
+                    price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
                     onHold={onHold}
                     onBuy={(event) => buyFor(event, specimen.cost, '.specimen-card', '[data-deck-pile] .deck-pile-stack', () => sfx.cardSelect(false), onBuySpecimen)}>
                     <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={specimenCard!} preview /></span>
