@@ -42,10 +42,6 @@
 /* An emblem lies on a dark seat, so the light edge of a ready Curio still shows. */
 .curio-seat-face .relic-art-frame { background: none; color: var(--gold-pale) }
 .curio-seat:hover .curio-seat-face { transform: translateY(-3px) }
-.curio-seat[aria-pressed=true] .curio-seat-face {
-  transform: translateY(-5px);
-  box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select);
-}
 .curio-seat.is-dragging { z-index: 5; cursor: grabbing }
 .curio-seat.is-dragging .curio-seat-face { transform: scale(1.08) rotate(-2deg) }
 
@@ -149,6 +145,7 @@
   --curio-w: 4.25rem;
   --curio-gap: 0.5rem;
   display: flex;
+  align-items: start;
 }
 .shop-carried .curio-seat { width: var(--curio-w); flex: none }
 @media (max-height: 820px) {

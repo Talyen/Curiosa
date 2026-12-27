@@ -16,6 +16,8 @@ export interface Preferences {
   movedCurio: boolean;
   /** The player has reordered a card in hand, so the table needn't say they can. */
   movedCard: boolean;
+  /** The player has held something on a touch screen to read it, so the shop needn't say they can. */
+  heldToRead: boolean;
   /** Sandbox mode: play with every deck, Curio, reagent, and Omen open without changing saved progress. */
   unlockAll: boolean;
 }
@@ -30,6 +32,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
   movedCurio: false,
   movedCard: false,
+  heldToRead: false,
   unlockAll: false,
 };
 
@@ -64,6 +67,7 @@ export function loadPreferences(): Preferences {
       audio,
       movedCurio: Boolean(saved?.movedCurio),
       movedCard: Boolean(saved?.movedCard),
+      heldToRead: Boolean(saved?.heldToRead),
       unlockAll: Boolean(saved?.unlockAll),
     };
   } catch {

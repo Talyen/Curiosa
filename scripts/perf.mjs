@@ -127,8 +127,6 @@ const SCENES = {
     await idle(900);
     for (const goods of ['.tome', '.reagent-offer']) {
       await press(`.shop-offer${goods}:not(:disabled)`);
-      await idle(300);
-      await press('.shop-detail .arcade-btn:not(:disabled)');
       await idle(700);
     }
     await press('.shop-reroll');

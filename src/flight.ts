@@ -114,6 +114,12 @@ export function swell(el: Element | null | undefined, to = 1.14, delay = 0) {
   );
 }
 
+/** It won't budge. */
+export function shake(el: Element | null | undefined) {
+  if (!el || prefersReducedMotion()) return;
+  el.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 260, easing: 'ease-out' });
+}
+
 /** A few coins leave where the opponent fell and arc into the purse, as the count begins to climb. */
 export function pourCoins(purse: Element | null, worth: number) {
   const table = document.querySelector('main:not([inert] *)');

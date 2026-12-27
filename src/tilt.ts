@@ -4,7 +4,7 @@ import { prefersReducedMotion } from './motion';
  * What leans toward the pointer: a picture or a piece that can be picked up. Its parent gives the depth. The hand is
  * left out: depth there makes the browser draw every card a new way as it is dealt, and frames are lost.
  */
-const LEANS = '.title-card-seat, .shop-offer:enabled, .monster-card:enabled, .shop-held-art, .cabinet-held-art';
+const LEANS = '.title-card-seat, .shop-offer:enabled, .monster-card:enabled, .cabinet-held-art';
 /** How far a card turns at its very edge, in degrees. Something larger turns less. */
 const REACH = 8;
 /** How long it takes to follow the pointer most of the way. */

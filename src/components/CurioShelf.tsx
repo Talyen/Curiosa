@@ -1,4 +1,4 @@
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
 import { haptic } from '../haptics';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
@@ -28,9 +28,8 @@ interface CurioShelfProps {
   boundIds?: string[];
   /** Nothing can be moved while a hand scores. */
   locked?: boolean;
-  /** In the shop, a Curio can be picked out to sell. */
-  selectedId?: string | null;
-  onSelect?: (id: string, button: HTMLButtonElement) => void;
+  /** What hangs under each one: in the shop, its sale. */
+  foot?: (relic: Relic) => ReactNode;
   /** Where a Curio that keeps count stands now. */
   standing?: (relic: Relic) => string | null;
   /** How many can be carried. The shop marks the free places; a fight has no use for them. */
@@ -53,7 +52,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundIds = [], locked = false, selectedId = null, onSelect, standing, seats: places = 0, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundIds = [], locked = false, foot, standing, seats: places = 0, onMove }: CurioShelfProps) {
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -173,7 +172,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
     if (locked && drag.current) drop(false);
   }, [locked]);
 
-  const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !onSelect;
+  const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !foot;
   /** How many lie before the opponent. The rest follow on its other side. */
   const half = Math.ceil(relics.length / 2);
   const free = Math.max(0, places - slotsUsed(relics));
@@ -193,13 +192,13 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
       {shown.map((relic, i) => {
         const acting = flare?.relicId === relic.id ? flare : null;
         const isBound = boundIds.includes(relic.id);
-        return (
+        const seat = (
           <Tooltip
             key={relic.id}
-            triggerMode={onSelect ? 'hover' : 'inspect'}
-            preferred={onSelect ? 'top' : flanking ? 'bottom' : 'left'}
-            beside={onSelect || flanking ? undefined : '.curio-shelf'}
-            disabled={locked || draggingId !== null || selectedId === relic.id}
+            triggerMode="inspect"
+            preferred={foot ? 'top' : flanking ? 'bottom' : 'left'}
+            beside={foot || flanking ? undefined : '.curio-shelf'}
+            disabled={locked || draggingId !== null}
             content={
               <TooltipText
                 title={relic.name}
@@ -218,12 +217,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               data-keep={`curio-${relic.id}`}
               className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${relic.id === hushedId ? 'is-hushed' : ''} ${i === half ? 'is-across' : ''}`}
               aria-label={`${relic.name}, ${relic.rarity}${relic.finish ? `, ${FINISHES[relic.finish].name}` : ''}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}`}
-              aria-pressed={onSelect ? selectedId === relic.id : undefined}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
-              onClick={(e) => {
-                if (suppressClick.current || locked) return;
-                onSelect?.(relic.id, e.currentTarget);
-              }}
               onKeyDown={(e) => {
                 if (!e.shiftKey || locked) return;
                 const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
@@ -243,6 +237,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
             </button>
           </Tooltip>
         );
+        return foot ? <div key={relic.id} className="carried-spot">{seat}{foot(relic)}</div> : seat;
       })}
       {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="curio-seat is-free" aria-hidden="true" />)}
     </div>

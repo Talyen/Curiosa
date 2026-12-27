@@ -64,7 +64,6 @@ export function RunSetup({
   const [challenge, setChallenge] = useState<ChallengeId | null>(null);
   const [seedOpen, setSeedOpen] = useState(false);
   const [seedInput, setSeedInput] = useState('');
-  const [confirmReplace, setConfirmReplace] = useState(false);
   // The seed is drawn once per visit to the table, so the player sees Lodestone's element before committing.
   const [drawnSeed] = useState(() => generateSeed());
   const seed = enteredSeed(seedInput) || drawnSeed;
@@ -106,11 +105,7 @@ export function RunSetup({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (topDialog()) return;
-      if (confirmReplace) {
-        event.preventDefault();
-        sfx.uiClick();
-        setConfirmReplace(false);
-      } else if (seedOpen) {
+      if (seedOpen) {
         event.preventDefault();
         sfx.uiClick();
         setSeedInput('');
@@ -123,15 +118,9 @@ export function RunSetup({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmReplace, seedOpen, onBack]);
+  }, [seedOpen, onBack]);
 
-  const handleBeginClick = () => {
-    if (hasActiveRun && !confirmReplace) {
-      sfx.uiClick();
-      setConfirmReplace(true);
-      return;
-    }
-    setConfirmReplace(false);
+  const begin = () => {
     if (challenge) {
       onBegin(CHALLENGE_BY_ID[challenge].deck, 0, seed, challenge);
     } else {
@@ -167,7 +156,7 @@ export function RunSetup({
             className="setup-seed-bar"
             onSubmit={(e) => {
               e.preventDefault();
-              handleBeginClick();
+              begin();
             }}
           >
             <label className="sr-only" htmlFor="run-seed-input">Run seed</label>
@@ -313,7 +302,6 @@ export function RunSetup({
                     e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
                     setDeck(d.id);
                     setChallenge(null);
-                    setConfirmReplace(false);
                   }}
                 >
                   <span
@@ -350,7 +338,6 @@ export function RunSetup({
                     pickUp(e.currentTarget);
                     e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
                     setChallenge(c.id);
-                    setConfirmReplace(false);
                   }}
                 >
                   <span className="setup-emblem" aria-hidden="true">
@@ -367,35 +354,11 @@ export function RunSetup({
         )}
       </div>
 
-      {/* Cancel takes the exact place of Begin, so pressing twice can't lose a run. The question stands over it. */}
       <footer className="setup-footer">
-        {confirmReplace ? (
-          <>
-            <div className="setup-confirm">
-              <p className="setup-replace" id="setup-replace" role="alert">Replace your saved run?</p>
-              <button type="button" className="arcade-btn is-next" aria-describedby="setup-replace" onClick={handleBeginClick}>
-                Replace
-              </button>
-            </div>
-            <button
-              key="cancel"
-              type="button"
-              className="arcade-btn shop-action-btn setup-go"
-              aria-describedby="setup-replace"
-              autoFocus
-              onClick={() => {
-                sfx.uiClick();
-                setConfirmReplace(false);
-              }}
-            >
-              Cancel
-            </button>
-          </>
-        ) : (
-          <button key="begin" type="button" className="arcade-btn is-next setup-go" onClick={handleBeginClick}>
-            Begin
-          </button>
-        )}
+        {hasActiveRun && <p className="setup-replace" id="setup-replace">Replaces your saved run</p>}
+        <button type="button" className="arcade-btn is-next setup-go" aria-describedby={hasActiveRun ? 'setup-replace' : undefined} onClick={begin}>
+          Begin
+        </button>
       </footer>
     </section>
   );

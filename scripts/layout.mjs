@@ -104,6 +104,8 @@ function ended(phase) {
 /* ---- What each scene does. `look` checks the screen as it stands. ---- */
 
 const CARD = (n) => `.card-fan > :nth-child(${n}) .p-card, .card-fan > .p-card:nth-child(${n})`;
+/** The shop ignores a press this soon after it opens, so that one meant for the last screen can't buy anything. */
+const SHOP_OPENS = 350;
 const SCENES = {
   title: { profile: veteran, run: () => fight(7), async play({ look, press, close }) {
     await look('title');
@@ -126,8 +128,7 @@ const SCENES = {
     await look('challenge');
     await press('.setup-shelf:last-child .deck-choice[aria-label="Royal Court"]');
     await look('challenge with inherited rules');
-    await press('.setup-go');
-    await look('replace a run', '.setup-confirm');
+    await look('challenge, replacing a run', '.setup-replace');
   } },
   cabinet: { profile: seeker, async play({ look, press }) {
     await press('.menu-item', 'Cabinet');
@@ -170,24 +171,23 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await settle('.shop-offer');
     await look('shop');
-    for (const [what, goods] of [['a Curio', '.curio-row .shop-offer'], ['a Tome', '.shop-offer.tome'], ['a reagent', '.shop-offer.reagent-offer'], ['a specimen', '.shop-offer.specimen-offer']]) {
-      if (!await press.maybe(goods)) continue;
-      await look(`shop, ${what} picked out`, '.shop-detail');
-      if (await press.maybe('.shop-trade-item')) await look(`shop, ${what} to trade`);
-      await press.maybe('.shop-put-back');
+    await wait(SHOP_OPENS);
+    await press('.curio-row .shop-offer');
+    await look('shop, no room for a Curio', '.shop-refusal');
+    await press('.sell-tag');
+    await look('shop, a Curio sold');
+    await press('.shop-carried .satchel-slot');
+    await look('shop, a reagent in use', '.shop-detail');
+    await press('.shop-put-back');
+    for (const [what, goods] of [['a Tome', '.shop-offer.tome'], ['a specimen', '.shop-offer.is-specimen'], ['a Charter', '.shop-offer.charter']]) {
+      if (await press.maybe(goods)) await look(`shop, ${what} bought`);
     }
-    await press('.shop-carried .curio-seat');
-    await look('shop, a Curio to sell', '.shop-detail');
-    await press.maybe('.shop-put-back');
   } },
   choice: { profile: veteran, run: () => ({ ...stocked(5), skipReward: 'lesson' }), async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
     await settle('.shop-offer');
     await look('shop, two opponents');
-    await press('.curio-row .shop-offer');
-    await look('shop, planning for a rival', '.shop-detail');
-    await press('.shop-put-back');
-    await press.maybe('.shop-next-open');
+    await press.maybe('.shop-peek');
     await press('.rival[aria-checked=false]');
     await look('shop, the other opponent');
     await press('.rival-skip button');
@@ -196,12 +196,13 @@ const SCENES = {
   crate: { profile: veteran, run: shop, async play({ look, press, settle }) {
     await press('.menu-item', 'Continue');
     await settle('.shop-offer');
+    await look('shop, a crate for sale');
+    await wait(SHOP_OPENS);
     await press('.shop-offer.crate');
-    await look('shop, a crate picked out', '.shop-detail');
-    await press('.shop-detail .is-next');
     await look('shop, a crate opened', '.curio-row[data-crate]');
+    await press('.sell-tag');
     await press('.curio-row .shop-offer');
-    await look('shop, a Curio from the crate', '.shop-detail');
+    await look('shop, a Curio taken from the crate');
   } },
   // One with cards and one with two choices are the tallest there are.
   furnace: { profile: veteran, run: meeting('crucible'), async play({ look, press, settle }) {
@@ -271,7 +272,7 @@ function inspect(allowed) {
     else if ((el.scrollTop || el.scrollLeft) && el.tagName !== 'INPUT') problems.push(`${name(el)} was moved out of place`);
   }
   /** These rise over the table on purpose, and leave when they are put back. */
-  const risen = (el) => el.closest('.shop-detail, .cabinet-held, .setup-confirm, .shop-bounty');
+  const risen = (el) => el.closest('.shop-detail, .cabinet-held, .shop-bounty');
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
   const outside = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;

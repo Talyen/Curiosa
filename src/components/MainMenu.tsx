@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { DECK_BY_ID } from '../game/decks';
 import { dailyOn, dailyStreak, hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
 import { actName, ROMAN } from '../game/rules';
@@ -6,7 +6,7 @@ import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
 import { cabinetTabAssets, ensureImages, runAssets, setupAssets } from '../preload';
 import { CardFace } from './CardFace';
-import { MenuConfirm, MenuItem } from './MenuList';
+import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
 import { useToday } from './useToday';
 import './menu.css';
@@ -22,6 +22,8 @@ interface MainMenuProps {
   onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
 }
+
+const REPLACES = 'Replaces your saved run';
 
 /** The hand on the title screen: the four Archmages and a Queen. */
 export const TITLE_HAND: CardSpec[] = ([
@@ -39,7 +41,6 @@ export function MainMenu({
   onOpenHowToPlay,
   onOpenOptions,
 }: MainMenuProps) {
-  const [confirming, setConfirming] = useState<'new' | 'daily' | null>(null);
   const today = useToday();
   const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
   const tried = dailyOn(profile, today.dateKey);
@@ -54,13 +55,6 @@ export function MainMenu({
     activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop' || activeRun.phase === 'victory')
       ? activeRun
       : null;
-  // With choices to make, the next screen asks before replacing a run. Without them, this one must.
-  const asksBeforeNewRun = resumable && !hasRunChoices(profile);
-
-  const startDaily = () => {
-    setConfirming(null);
-    onStartDaily(today.deck, today.omen, today.seed, today.dateKey);
-  };
 
   return (
     <section className="title-screen" aria-labelledby="main-menu-title">
@@ -87,37 +81,22 @@ export function MainMenu({
               Continue
             </MenuItem>
           )}
-          {confirming === 'new' ? (
-            <MenuConfirm
-              question="Replace your saved run?"
-              confirm="New Run"
-              onConfirm={onOpenNewRun}
-              onCancel={() => setConfirming(null)}
-            />
-          ) : (
+          <MenuItem
+            lead={!resumable}
+            note={resumable && !hasRunChoices(profile) ? REPLACES : undefined}
+            onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets()); }}
+            onSelect={onOpenNewRun}
+          >
+            New Run
+          </MenuItem>
+          {hasFinishedRun(profile) && (
             <MenuItem
-              lead={!resumable}
-              onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets()); }}
-              onSelect={() => (asksBeforeNewRun ? setConfirming('new') : onOpenNewRun())}
-            >
-              New Run
-            </MenuItem>
-          )}
-          {hasFinishedRun(profile) && (confirming === 'daily' ? (
-            <MenuConfirm
-              question="Replace your saved run?"
-              confirm="Start Daily"
-              onConfirm={startDaily}
-              onCancel={() => setConfirming(null)}
-            />
-          ) : (
-            <MenuItem
-              onSelect={() => (resumable ? setConfirming('daily') : startDaily())}
-              note={dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
+              onSelect={() => onStartDaily(today.deck, today.omen, today.seed, today.dateKey)}
+              note={resumable ? `${dailySetup}. ${REPLACES}` : dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
             >
               Daily Deal
             </MenuItem>
-          ))}
+          )}
           <MenuItem
             onIntent={() => { void ensureImages(cabinetTabAssets('curios')); }}
             onSelect={onOpenCabinet}

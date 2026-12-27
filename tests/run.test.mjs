@@ -13,7 +13,7 @@ import { affinityRates } from '../src/game/traits.ts';
 import { actName } from '../src/game/rules.ts';
 import {
   actBossOf, bitterAhead, applyFromSatchel, chooseRival, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, curioStanding, discardCards, enemyOf, fightRulesOf, formatRunSummary, interestFor, moveCard, moveCurio, openShop, orderMatters,
-  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, skipOffer, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, tradeCurio, tradeReagent, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
+  answerEvent, leaveCrate, openCrate, passEvent, playCards, reagentSellValue, skipFight, skipOffer, rerollShop, rulesOf, scoreCards, sellCurio, sellReagent, sellValue, sortHand, startFight, startRun, studyTome, WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS,
 } from '../src/game/run.ts';
 
 /** Repeatable randomness. */
@@ -531,26 +531,15 @@ test('a carried reagent sells for half its price, and only in the shop', () => {
   for (const r of Object.values(REAGENTS)) assert.ok(reagentSellValue(r.id) < r.cost, `${r.id} never sells for a profit`);
 });
 
-test('a full shelf can trade one in, which is the sale and the purchase in one', () => {
+test('a full shelf has no room until something is sold', () => {
   const curio = (id) => RELIC_POOL.find((r) => r.id === id);
   const [give, want] = [curio('lone-wolf'), curio('mimics-tooth')];
   const full = [give, ...RELIC_POOL.filter((r) => r !== give && r !== want).slice(0, 4)];
   const shop = { ...begin(), phase: 'shop', relics: full, shopRelics: [want], gold: want.cost - sellValue(give) };
   assert.equal(buyCurio({ ...shop, gold: 50 }, want.id).run.relics.length, 5, 'there is no room for a sixth');
-  const traded = tradeCurio(shop, give.id, want.id);
-  assert.equal(traded.run.gold, 0, 'the sale helps to pay');
-  assert.deepEqual(traded.run.relics.map((r) => r.id), [...full.slice(1), want].map((r) => r.id));
-  assert.equal(traded.run.shopRelics[0], null);
-  assert.ok(traded.events.some((e) => e.type === 'curio-sold'));
-  const poor = { ...shop, gold: shop.gold - 1 };
-  assert.equal(tradeCurio(poor, give.id, want.id).run, poor, 'nothing is given up for a purchase that fails');
-  const bound = { ...shop, boundCurios: [give.id] };
-  assert.equal(tradeCurio(bound, give.id, want.id).run, bound);
-
-  const packed = { ...begin(), phase: 'shop', gold: 20, satchel: ['rune-ink', 'molten-glass'], apothecary: [{ id: 'jar', reagent: 'whetstone', cost: 3, purchased: false }] };
-  const swapped = tradeReagent(packed, 0, 'jar').run;
-  assert.deepEqual(swapped.satchel, ['molten-glass', 'whetstone']);
-  assert.equal(swapped.gold, 20 + reagentSellValue('rune-ink') - 3);
+  const bought = buyCurio(sellCurio(shop, give.id).run, want.id).run;
+  assert.equal(bought.gold, 0, 'the sale helps to pay');
+  assert.deepEqual(bought.relics.map((r) => r.id), [...full.slice(1), want].map((r) => r.id));
 });
 
 test('a Curio that keeps count states what it then scores', () => {
@@ -799,15 +788,18 @@ test('High Card Tome is available, Five of a Kind Tome unlocks after playing it,
   assert.ok(sawSecret, 'Five of a Kind Tome joins the shop pool once played');
 });
 
-test('shop reagents can be applied directly to the shop sample, and a raised opponent pays for its health', () => {
+test('a carried reagent can be used on the shop sample, and a raised opponent pays for its health', () => {
   const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20 };
   assert.equal(shop.shopSample.length, 7);
   const burnOffer = { id: 'burn-1', reagent: 'brimstone', cost: 3, purchased: false };
   const withBurn = { ...shop, apothecary: [burnOffer] };
-  const applied = applyShopReagent(withBurn, 'burn-1', [shop.shopSample[0].uid, shop.shopSample[1].uid], seeded(3)).run;
+  const packed = buyReagent({ ...withBurn, satchel: [] }, 'burn-1').run;
+  assert.equal(applyShopReagent(packed, 1, [shop.shopSample[0].uid]).run, packed, 'an empty slot does nothing');
+  const applied = applyShopReagent(packed, 0, [shop.shopSample[0].uid, shop.shopSample[1].uid], seeded(3)).run;
   assert.equal(applied.template.length, 50);
   assert.equal(applied.runStats.cardsLost, 2);
   assert.equal(applied.apothecary[0].purchased, true);
+  assert.deepEqual(applied.satchel, []);
   assert.equal(applied.gold, 17);
 
   // encounterIndex 2, so next is the act II normal at index 3.

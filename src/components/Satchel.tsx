@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { ReagentArt } from './ReagentArt';
 import { Tooltip, type TooltipPlacement } from './Tooltip';
@@ -11,7 +12,9 @@ interface SatchelProps {
   /** How many can be carried. The shop marks the free places. */
   seats?: number;
   preferredPlacement?: TooltipPlacement;
-  onPick: (slot: number) => void;
+  onPick: (slot: number, button: HTMLButtonElement) => void;
+  /** What hangs under each one: in the shop, its sale. */
+  foot?: (id: ReagentId, slot: number) => ReactNode;
 }
 
 /** The reagents being carried. An empty satchel takes no room on the table. */
@@ -22,6 +25,7 @@ export function Satchel({
   seats = 0,
   preferredPlacement = 'top',
   onPick,
+  foot,
 }: SatchelProps) {
   const free = Math.max(0, seats - reagents.length);
   if (!reagents.length && !free) return null;
@@ -29,7 +33,7 @@ export function Satchel({
     <div className="satchel" role="group" aria-label="Satchel">
       {reagents.map((id, slot) => {
         const reagent = REAGENTS[id];
-        return (
+        const jar = (
           <Tooltip
             key={`${slot}-${id}`}
             triggerMode="long-press"
@@ -44,12 +48,13 @@ export function Satchel({
               aria-label={reagent.name}
               aria-pressed={active === slot}
               disabled={disabled}
-              onClick={() => onPick(slot)}
+              onClick={(event) => onPick(slot, event.currentTarget)}
             >
               <ReagentArt id={id} />
             </button>
           </Tooltip>
         );
+        return foot ? <div key={`${slot}-${id}`} className="carried-spot">{jar}{foot(id, slot)}</div> : jar;
       })}
       {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="satchel-slot is-free" aria-hidden="true" />)}
     </div>

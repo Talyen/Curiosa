@@ -74,8 +74,6 @@ import {
   startFight,
   startRun,
   studyTome,
-  tradeCurio,
-  tradeReagent,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { stagesOf } from './game/threats';
@@ -578,7 +576,7 @@ export function App() {
         return;
       }
       if (event.key === 'Escape' && screen === 'run' && phase === 'shop') {
-        // ShopPanel handles Esc to dismiss an inspected offer; if none is active, open Pause.
+        // ShopPanel handles Esc while its side place is in use. Otherwise it pauses.
         if (!document.querySelector('.shop-detail')) {
           event.preventDefault();
           sfx.uiClick();
@@ -624,6 +622,11 @@ export function App() {
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
     const limit = applying === null ? 5 : REAGENTS[run.satchel[applying]].targets;
+    // The last card a reagent can take uses it, so there is nothing left to confirm.
+    if (applying !== null && !selectedIds.includes(id) && selectedIds.length === limit - 1) {
+      combat.applyReagent([...selectedIds, id]);
+      return;
+    }
     sfx.cardSelect(!selectedIds.includes(id));
     haptic.tap();
     // A sweep can toggle several cards before the next render, so each builds on the last.
@@ -647,7 +650,7 @@ export function App() {
   };
 
   const handleMoveCurio = (id: string, to: number) => {
-    if (!run || isBusy) return;
+    if (!run || isBusy || pendingShopRef.current) return;
     const move = moveCurio(run, id, to);
     if (move.run === run) return;
     updatePreferences({ movedCurio: true });
@@ -808,7 +811,8 @@ export function App() {
       className="game-viewport"
       style={{ '--game-speed': speedScale * (combat.hurried ? HURRY : 1) } as React.CSSProperties}
     >
-      <main ref={table} className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}>
+      <main ref={table} className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}
+        onClickCapture={(event) => { if (pendingShopRef.current) event.stopPropagation(); }}>
         <FeltCloth
           act={screen === 'run' && enemy ? enemy.act + 1 : 1}
           boss={screen === 'run' && phase === 'playing' && enemy?.isBoss ? enemy : null}
@@ -988,7 +992,7 @@ export function App() {
             cardFx={combat.reagentAct?.fx ?? null}
             onPickReagent={handlePickReagent}
             onCancelReagent={putReagentBack}
-            onApplyReagent={combat.applyReagent}
+            onApplyReagent={() => combat.applyReagent()}
             onOpenPause={() => setSheet({ kind: 'pause' })}
             onHurry={() => combat.casting && combat.hurry()}
             hint={hint}
@@ -1016,6 +1020,8 @@ export function App() {
             deck={run.deck}
             firstRun={!hasFinishedRun(profile)}
             newShelf={newShelf}
+            teachHold={!preferences.heldToRead && window.matchMedia('(pointer: coarse)').matches}
+            onHold={() => { if (!preferences.heldToRead) updatePreferences({ heldToRead: true }); }}
             gold={run.gold}
             relics={run.relics}
             shopRelics={run.shopRelics}
@@ -1053,14 +1059,12 @@ export function App() {
             onOpenCrate={() => shopMove(openCrate(run, profileRef.current), sfx.crate)}
             onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
             onSkip={handleSkipFight}
-            onUseShopReagent={(id, uids, effect) => shopMove(applyShopReagent(run, id, uids), () => sfx.reagentApply(effect))}
+            onUseReagent={(slot, uids, effect) => shopMove(applyShopReagent(run, slot, uids), () => sfx.reagentApply(effect))}
             onBuySpecimen={() => shopMove(buySpecimen(run))}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), sfx.cardDeal)}
             onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), () => sfx.goods(false))}
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id))}
-            onTradeCurio={(give, id) => shopMove(tradeCurio(run, give, id))}
-            onTradeReagent={(slot, id) => shopMove(tradeReagent(run, slot, id))}
             onSellReagent={(slot) => shopMove(sellReagent(run, slot))}
             onNextEncounter={handleNextFight}
           />

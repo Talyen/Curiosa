@@ -312,8 +312,10 @@ function shop(run, unlocked, played) {
       if (!['pin', 'treat', 'infuse'].includes(reagent.effect.kind)) continue;
       const cards = reagentTargets({ ...run, hand: run.shopSample }, reagent).slice(0, reagent.targets);
       const uids = cards.map(card => card.uid);
-      const edited = applyShopReagent(run, offer.id, uids).run;
-      if (edited === run) continue;
+      const packed = buyReagent(run, offer.id).run;
+      if (packed === run) continue;
+      const edited = applyShopReagent(packed, packed.satchel.length - 1, uids).run;
+      if (edited === packed) continue;
       firstEdit = new Set(uids);
       counters.shaped++;
       run = edited;

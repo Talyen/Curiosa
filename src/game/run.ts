@@ -1360,22 +1360,6 @@ export function sellReagent(run: RunState, slot: number): Move {
   return { run: next, events: [holdings(next)] };
 }
 
-/** Two moves made as one. If either is refused, neither happens. */
-function together(run: RunState, first: Move, then: (run: RunState) => Move): Move {
-  if (first.run === run) return refused(run);
-  const second = then(first.run);
-  if (second.run === first.run) return refused(run);
-  return { run: second.run, events: [...first.events, ...second.events] };
-}
-
-/** Gives up a Curio for one on sale and pays the difference, so a full shelf is no dead end. */
-export const tradeCurio = (run: RunState, giveId: string, id: string): Move =>
-  together(run, sellCurio(run, giveId), (sold) => buyCurio(sold, id));
-
-/** Gives up a carried reagent for one on sale. */
-export const tradeReagent = (run: RunState, slot: number, offerId: string): Move =>
-  together(run, sellReagent(run, slot), (sold) => buyReagent(sold, offerId));
-
 /** Whether a Curio that multiplies acts before one that adds, so another order could hit harder. */
 export function orderMatters(relics: Relic[]): boolean {
   const first = relics.findIndex((r) => r.description.includes('{x:×') || r.description.includes('{r:×'));
@@ -1622,16 +1606,12 @@ export function buySpecimen(run: RunState): Move {
   return { run: next, events: [holdings(next)] };
 }
 
-/** Buys a reagent in the shop (or takes one from a crate) and applies it directly to cards in the shop's deck sample. */
-export function applyShopReagent(run: RunState, offerId: string, uids: string[], explicitRandom?: () => number): Move {
+/** Uses a carried reagent in the shop, on cards from the deck sample laid out there. */
+export function applyShopReagent(run: RunState, slot: number, uids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
-  const fromCrate = offerId.startsWith('crate-reagent-') && Boolean(run.crate?.reagents);
-  const crateReagent = fromCrate ? run.crate!.reagents![Number(offerId.slice(14))] : undefined;
-  const offer = fromCrate ? undefined : run.apothecary.find((o) => o.id === offerId);
-  const reagentId = crateReagent ?? offer?.reagent;
-  const cost = fromCrate ? 0 : (offer?.cost ?? 0);
+  const reagentId = run.satchel[slot];
   const sample = run.shopSample ?? [];
-  if (run.phase !== 'shop' || !reagentId || (!fromCrate && (!offer || offer.purchased)) || run.gold < cost || !sample.length) return refused(run);
+  if (run.phase !== 'shop' || !reagentId || !sample.length) return refused(run);
   const reagent = REAGENTS[reagentId];
   const validUids = Array.from(new Set(uids)).filter((uid) => {
     const card = sample.find((c) => c.uid === uid);
@@ -1653,12 +1633,9 @@ export function applyShopReagent(run: RunState, offerId: string, uids: string[],
   }
   const next: RunState = save({
     ...run,
-    gold: run.gold - cost,
+    satchel: run.satchel.filter((_, i) => i !== slot),
     template,
     shopSample: nextSample,
-    ...(fromCrate
-      ? { crate: null }
-      : { apothecary: run.apothecary.map((o) => (o === offer ? { ...o, purchased: true } : o)) }),
     runStats: {
       ...run.runStats,
       reagentsUsed: (run.runStats.reagentsUsed ?? 0) + 1,

@@ -2,7 +2,7 @@
    `scale` is separate from `transform`, so a control keeps whatever lift it already has. */
 :is(
   .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
-  .text-link, .dialog-tab, .menu-confirm-yes, .menu-confirm-no, .setup-seed-toggle, .setup-seed-clear,
+  .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row,
   .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ) {
@@ -11,7 +11,7 @@
 }
 :is(
   .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
-  .text-link, .dialog-tab, .menu-confirm-yes, .menu-confirm-no, .setup-seed-toggle, .setup-seed-clear,
+  .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row,
   .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ):active:not(:disabled) { scale: 0.94; transition-duration: 50ms }

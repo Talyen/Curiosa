@@ -367,11 +367,11 @@ export function useCombatPresentation({
     });
   };
 
-  const applyReagent = () => {
+  const applyReagent = (ids = selectedIds) => {
     if (!run || applying === null || isBusy) return;
     const { effect } = REAGENTS[run.satchel[applying]];
     const { kind } = effect;
-    const move = applyFromSatchel(run, applying, selectedIds);
+    const move = applyFromSatchel(run, applying, ids);
     if (move.run === run) return;
     const settled = commit(move);
     const nextArtReady = ensureImages(runAssets(settled));
@@ -379,13 +379,14 @@ export function useCombatPresentation({
     sfx.reagentApply(effect);
     haptic.press();
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
-    const affected = kind === 'burn' ? selectedCards.filter((c) => !changed.has(c.id)) : selectedCards;
+    const chosen = hand.filter((c) => ids.includes(c.id));
+    const affected = kind === 'burn' ? chosen.filter((c) => !changed.has(c.id)) : chosen;
     setReagentAct({
       hand: hand.map((c) => changed.get(c.id) ?? c),
       fx: Object.fromEntries(
         affected.map((c) => [
           c.id,
-          { kind: kind === 'distil' && c.id !== selectedIds[0] ? 'source' : kind, before: c },
+          { kind: kind === 'distil' && c.id !== ids[0] ? 'source' : kind, before: c },
         ])
       ),
     });

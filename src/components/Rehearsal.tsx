@@ -59,7 +59,7 @@ function stage() {
   };
 }
 
-type Scene = 'swatches' | 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'pick' | 'buy' | 'open' | 'close' | 'meet' | 'end' | 'apply' | 'choose';
+type Scene = 'swatches' | 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'buy' | 'open' | 'close' | 'meet' | 'end' | 'apply' | 'choose';
 interface Beat { scene: Scene; /** Played with treated cards. */ treated?: boolean; /** Which card is scoring. */ card?: number }
 
 // A plain fight comes first, since that is what a new player meets first.
@@ -67,7 +67,7 @@ const HAND: Scene[] = ['deal', 'flip', 'score', 'element', 'strike', 'sweep', 'r
 const BEATS: Beat[] = [
   ...Array.from({ length: SWATCH_PAGES }, (_, card): Beat => ({ scene: 'swatches', card })),
   ...HAND.map((scene) => ({ scene })),
-  { scene: 'shop' }, { scene: 'pick' }, { scene: 'buy' }, { scene: 'open' }, { scene: 'close' }, { scene: 'meet' }, { scene: 'end' }, { scene: 'end', card: 1 },
+  { scene: 'shop' }, { scene: 'buy' }, { scene: 'open' }, { scene: 'close' }, { scene: 'meet' }, { scene: 'end' }, { scene: 'end', card: 1 },
   // Cards are picked one by one, twice over, since each pick patches the table around it.
   ...[1, 2, 3, 0, 5, 0, -1, -2, -3, -5].map((card): Beat => ({ scene: 'choose', treated: true, card })),
   ...(['flip', 'gather', 'deal', 'flip'] as Scene[]).map((scene): Beat => ({ scene, treated: true })),
@@ -135,8 +135,6 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   useEffect(() => {
-    // Something is picked up, which dims the rest, and then bought.
-    root.current?.querySelector('.shop-offer.tome')?.setAttribute('aria-pressed', String(scene === 'pick'));
     if (scene !== 'buy') return;
     const find = (what: string) => root.current?.querySelector(what);
     const [purse, relic, seat, jar, slot] = ['.shop-gold', '.shop-offer.curio', '.curio-seat', '.reagent-offer', '.satchel-slot'].map(find);
@@ -185,16 +183,16 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
         </button>
         <div className="table-utility-cluster"><span className="table-util-btn"><BookOpen size={23} /></span></div>
         <DeckPile key={`pile-${scene === 'deal' ? take : ''}`} deckId={run.deck} count={42} of={52} onOpen={nothing} />
-        {scene === 'shop' || scene === 'pick' || scene === 'buy' ? (
+        {scene === 'shop' || scene === 'buy' ? (
           <ShopPanel
-            purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
+            purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} teachHold={false} onHold={nothing} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
             shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} shopCharter={shop.shopCharter ?? 'extra-hand'}
             crate={scene === 'shop' ? { cost: 6, items: null } : null} skipFor={null} skipped={null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}
             rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
             maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" opponents={null} rivalChosen={false} actBoss={null} bounty={null}
-            onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onOpenCrate={nothing} onLeaveCrate={nothing} onSkip={nothing} onUseShopReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
-            onChooseRival={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onTradeCurio={nothing} onTradeReagent={nothing} onNextEncounter={nothing}
+            onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onOpenCrate={nothing} onLeaveCrate={nothing} onSkip={nothing} onUseReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
+            onChooseRival={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
           />
         ) : scene === 'meet' ? (
           <EventPanel key={take} id="crucible" before={opened} run={opened} outcome={null} purseSeat={null} onAnswer={nothing} onLeave={nothing} />
@@ -231,7 +229,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
           />
         )}
         {/* Everything one card can do, all at once. */}
-        {!treated && scene !== 'end' && scene !== 'meet' && scene !== 'deal' && scene !== 'flip' && scene !== 'shop' && scene !== 'pick' && scene !== 'buy' && (
+        {!treated && scene !== 'end' && scene !== 'meet' && scene !== 'deal' && scene !== 'flip' && scene !== 'shop' && scene !== 'buy' && (
           <div className={`rehearsal-cards card-fan ${scene === 'element' ? 'is-applying' : ''}`} key={`${scene}-${take}`}>
             {changed.hand.map((card, i) => {
               const crystal = card.treatment === 'crystal';

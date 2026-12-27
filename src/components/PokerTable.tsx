@@ -331,6 +331,8 @@ export function PokerTable({
   const replaced = [...new Set(chosen.flatMap((c) => lost(c) ?? []))];
   const outcome = reagent?.effect.kind === 'distil' && chosen.length === 2
     ? `${cardName(chosen[0])} becomes ${cardName(chosen[1])}.`
+    : reagent?.effect.kind === 'distil' && chosen.length === 1
+    ? `${cardName(chosen[0])} becomes the next card you choose.`
     : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
 
   useEffect(() => {
