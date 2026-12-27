@@ -22,13 +22,13 @@ export const TALISMAN_X = 1.5;
 export const COPPER_GOLD = 2;
 
 export const TREATMENTS: Record<Treatment, TreatmentDef> = {
-  gilded: { id: 'gilded', name: 'Gilded', rule: `{g:+$${GILDED_GOLD}} when scored.` },
-  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Power} when scored.` },
-  runed: { id: 'runed', name: 'Runed', rule: `{r:+${RUNED_MULT} Mult} when scored.` },
+  gilded: { id: 'gilded', name: 'Gilded', rule: `Earns {g:$${GILDED_GOLD}} when it scores.` },
+  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Power} when it scores.` },
+  runed: { id: 'runed', name: 'Runed', rule: `{r:+${RUNED_MULT} Mult} when it scores.` },
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `{x:×${CRYSTAL_X} Mult} when scored. Cracks the first time, shatters the second.`,
+    rule: `{r:×${CRYSTAL_X} Mult} when it scores. The first time cracks it, the second shatters it.`,
   },
   fossil: {
     id: 'fossil',
@@ -38,16 +38,16 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as every element. Completes any {k:Flush}, strikes any weakness and is never resisted.',
+    rule: 'Counts as every element. Completes any Flush, strikes any weakness and is never resisted.',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `{x:×${TALISMAN_X} Mult} while held in hand.` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `{r:×${TALISMAN_X} Mult} while it stays in your hand.` },
 };
 
 export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice.' },
-  copper: { id: 'copper', name: 'Toll Pin', rule: `{g:+$${COPPER_GOLD}} on discard.` },
-  iron: { id: 'iron', name: 'Anchor Pin', rule: 'Starts in opening hand.' },
-  silver: { id: 'silver', name: "Scribe's Pin", rule: 'Held in hand on your winning Play: +1 level for that hand.' },
+  copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when you discard it.` },
+  iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always in your opening hand.' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: 'If you still hold it on your winning play, the hand you played gains a level.' },
 };
 
 /** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */
@@ -56,9 +56,9 @@ export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin 
 /** What a card's treatment will do next, in plain words. */
 function treatmentRule(card: CardSpec, hasKiln = false): string {
   if (card.treatment === 'crystal' && hasKiln) {
-    return `{x:×${CRYSTAL_X} Mult}. Glazier's Kiln keeps it from shattering.`;
+    return `{r:×${CRYSTAL_X} Mult} when it scores. Glazier's Kiln keeps it from shattering.`;
   }
-  if (card.treatment === 'crystal' && card.cracked) return `{x:×${CRYSTAL_X} Mult} the next time it scores, then shatters.`;
+  if (card.treatment === 'crystal' && card.cracked) return `{r:×${CRYSTAL_X} Mult} the next time it scores, and then it shatters.`;
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }
 

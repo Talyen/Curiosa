@@ -69,7 +69,7 @@ const salts = (id: ReagentId, element: ElementType, name: string): ReagentDef =>
   cost: 3,
   targets: 3,
   verb: 'Infuse',
-  rule: `Turns up to 3 cards to {e:${element}} ${ELEMENTS[element].name}.`,
+  rule: `Turns up to 3 cards to {e:${element}}.`,
   effect: { kind: 'infuse', element },
   form: 'vial',
   color: ELEMENTS[element].color,
@@ -82,7 +82,7 @@ const treat = (id: ReagentId, name: string, treatment: Treatment, targets: numbe
   cost,
   targets,
   verb: 'Apply',
-  rule: `${targets === 1 ? '1 card' : `Up to ${targets} cards`}: {k:${TREATMENTS[treatment].name}} (${TREATMENTS[treatment].rule})`,
+  rule: `Makes ${targets === 1 ? 'a card' : `up to ${targets} cards`} ${TREATMENTS[treatment].name}: ${TREATMENTS[treatment].rule}`,
   effect: { kind: 'treat', treatment },
   form,
   color,
@@ -95,7 +95,7 @@ const pin = (id: ReagentId, pin: Pin, cost: number, color: string): ReagentDef =
   cost,
   targets: 1,
   verb: 'Pin',
-  rule: `1 card: {k:${PINS[pin].name}} (${PINS[pin].rule})`,
+  rule: `Pins a card: ${PINS[pin].rule}`,
   effect: { kind: 'pin', pin },
   form: 'pin',
   color,
@@ -109,7 +109,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'aether-salts': salts('aether-salts', 'arcane', 'Aether Salts'),
   whetstone: {
     id: 'whetstone', name: 'Whetstone', cost: 3, targets: 2, verb: 'Sharpen',
-    rule: 'Up to 2 cards: Rank +1 (Ace is highest), {b:+4 Power}.',
+    rule: 'Raises up to 2 cards by one rank and adds {b:+4 Power}. An Ace can go no higher.',
     effect: { kind: 'whet' }, form: 'stone', color: '#8d9399', weight: 2,
   },
   brimstone: {
@@ -119,7 +119,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   },
   quicksilver: {
     id: 'quicksilver', name: 'Quicksilver', cost: 5, targets: 1, verb: 'Split',
-    rule: 'Adds a {k:Copy} of 1 card to your deck.',
+    rule: 'Splits a card into two identical copies. The new one is shuffled into your deck.',
     effect: { kind: 'copy' }, form: 'vial', color: '#c9d2da', weight: 1.5,
   },
   'gold-leaf': treat('gold-leaf', 'Gold Leaf', 'gilded', 2, 3, '#e8b931', 'leaf'),
@@ -131,7 +131,7 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'warding-thread': treat('warding-thread', 'Warding Thread', 'talisman', 1, 4, '#c63a4a', 'spool', 1),
   alembic: {
     id: 'alembic', name: 'Alembic', cost: 4, targets: 2, needs: 2, verb: 'Distill',
-    rule: 'Choose 2 cards. The first becomes a {k:Copy} of the second.',
+    rule: 'Choose two cards. The first becomes a copy of the second.',
     effect: { kind: 'distil' }, form: 'alembic', color: '#e59a5c', weight: 1.5,
   },
   'brass-pin': pin('brass-pin', 'brass', 5, '#dcae4a'),

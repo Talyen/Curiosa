@@ -9,42 +9,13 @@
   font-weight: var(--weight-semibold);
 }
 
-.tt-xmult {
-  display: inline-block;
-  padding: 0 0.34em;
-  border-radius: var(--radius-sm);
-  background: var(--red-action);
-  color: var(--text-light);
-  font-family: var(--font-num);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1.15;
-}
-
 .tt-gold {
   color: var(--gold);
   font-weight: var(--weight-semibold);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.tt-kw {
-  color: var(--text-light);
-  font-weight: var(--weight-semibold);
-}
-
-.tt-el {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: -0.2em;
-  color: var(--el-color);
-  margin-inline: 0.08em;
-}
-
-.tt-el svg {
-  width: 1.15em;
-  height: 1.15em;
-  flex-shrink: 0;
-}
+.tt-el { color: var(--el-color); font-weight: var(--weight-semibold) }
 
 .sr-only {
   position: absolute;
@@ -58,7 +29,7 @@
   border: 0;
 }
 
-.tt-blue, .tt-red, .tt-xmult, .tt-gold, .tt-kw { white-space: nowrap }
+.tt-blue, .tt-red, .tt-gold { white-space: nowrap }
 
 /* Unified Modality-Aware Tooltips (Rich Inspector & Compact Micro-Tooltip) */
 .curiosa-tooltip {
@@ -82,10 +53,6 @@
   max-width: min(21rem, calc(100vw - 24px));
   border-radius: var(--radius-md);
   padding: 0.7rem 0.85rem;
-}
-
-.curiosa-tooltip.is-rich:has(.deck-peek-tip) {
-  max-width: min(26rem, calc(100vw - 24px));
 }
 
 .curiosa-tooltip.is-compact {

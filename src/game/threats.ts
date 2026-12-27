@@ -20,8 +20,8 @@ interface ThreatDef {
 export const THREATS: Record<ThreatId, ThreatDef> = {
   snatch: { id: 'snatch', done: 'Card taken', tell: 'takes the marked card', rule: 'Discards the marked card if you still hold it after your next Play.' },
   steal: { id: 'steal', done: 'Stole $2', tell: 'steals $2', rule: 'Steals $2 after your next Play.' },
-  sap: { id: 'sap', done: 'Took a Discard', tell: 'takes a Discard', rule: 'Takes 1 Discard after your next Play, if you have one left.' },
-  brace: { id: 'brace', done: 'Braced', tell: 'braces', rule: 'The Play after next deals ×0.75.' },
+  sap: { id: 'sap', done: 'Took a discard', tell: 'takes a discard', rule: 'Takes 1 discard after your next play, if you have one left.' },
+  brace: { id: 'brace', done: 'Braced', tell: 'braces against the hand after', rule: 'The play after next deals 25% less.' },
   mend: { id: 'mend', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% after your next Play, never past a broken stage.', boss: true },
   hush: { id: 'hush', done: 'Silenced', tell: 'silences your first Curio', rule: 'Your first Curio does nothing on the Play after next. You can move another there.', boss: true },
 };
@@ -47,4 +47,4 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
 
 /** What an opponent's stages mean, in one line. */
 export const stagesRule = (enemy: Enemy, earnsDiscard = true) =>
-  `${stagesOf(enemy)} stages. No hand reaches past one. Breaking one stops its next move and changes what it resists.${earnsDiscard ? ' Gain 1 Discard.' : ''}`;
+  `Its health breaks in ${stagesOf(enemy)} stages, and no hand reaches past one. Breaking one stops what it was about to do and changes what it resists.${earnsDiscard ? ' You also gain a discard.' : ''}`;

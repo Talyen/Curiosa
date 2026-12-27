@@ -57,32 +57,32 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'philosophers-salt', name: 'The Salt Merchant', boss: true, cards: true,
     scene: 'Five of your cards lie on the scales. “All of one element,” says the merchant, “but it takes a steady hand from you.”',
     choices: (run) => [
-      { label: 'Salt the Cards', rule: 'All 5 become 1 random element. -1 {k:Discard} in every fight.' },
-      { label: 'Take a Pinch', rule: run.gold < SALT_PINCH_COST ? `Needs $${SALT_PINCH_COST}. 2 of these cards become 1 random element.` : `{g:-$${SALT_PINCH_COST}}. 2 of these cards become 1 random element.`, closed: run.gold < SALT_PINCH_COST },
+      { label: 'Salt the Cards', rule: 'All five become one random element. Lose 1 discard in every fight.' },
+      { label: 'Take a Pinch', rule: run.gold < SALT_PINCH_COST ? `Needs $${SALT_PINCH_COST}. Two of these cards become one random element.` : `Pay {g:$${SALT_PINCH_COST}}. Two of these cards become one random element.`, closed: run.gold < SALT_PINCH_COST },
     ],
   },
   'aether-vellum': {
     id: 'aether-vellum', name: 'The Pale Tailor', boss: true,
     scene: 'The tailor will sew another pocket into your coat. The cloth has to come from your sleeves.',
     choices: (run) => [
-      { label: 'Have It Sewn', rule: '+1 {k:Curio} slot. -1 Hand size in every fight.' },
-      { label: 'Let Out the Sleeves', rule: run.gold < TAILOR_SLEEVE_COST ? `Needs $${TAILOR_SLEEVE_COST}. +1 Hand size in every fight.` : `{g:-$${TAILOR_SLEEVE_COST}}. +1 Hand size in every fight.`, closed: run.gold < TAILOR_SLEEVE_COST },
+      { label: 'Have It Sewn', rule: 'Carry 1 more Curio. Hand size −1 in every fight.' },
+      { label: 'Let Out the Sleeves', rule: run.gold < TAILOR_SLEEVE_COST ? `Needs $${TAILOR_SLEEVE_COST}. +1 Hand size in every fight.` : `Pay {g:$${TAILOR_SLEEVE_COST}}. +1 Hand size in every fight.`, closed: run.gold < TAILOR_SLEEVE_COST },
     ],
   },
   crucible: {
     id: 'crucible', name: 'The Furnace', boss: true, cards: true,
     scene: 'The keeper pays for what burns well, and won’t say which cards those are.',
     choices: () => [
-      { label: 'Feed the Fire', rule: `{g:+$${CRUCIBLE_GOLD}}. {k:Burn} 3 of these cards at random.` },
-      { label: 'Skim the Cinders', rule: `{g:+$${CINDER_GOLD}}. {k:Burn} 1 of these cards at random.` },
+      { label: 'Feed the Fire', rule: `Burn 3 of these cards at random. Gain {g:$${CRUCIBLE_GOLD}}.` },
+      { label: 'Skim the Cinders', rule: `Burn 1 of these cards at random. Gain {g:$${CINDER_GOLD}}.` },
     ],
   },
   transmutation: {
     id: 'transmutation', name: 'The Alchemist', boss: true, cards: true,
     scene: 'Five cards go into the flask and come out alike. Gold is what makes it boil.',
     choices: (run) => [
-      { label: 'Light the Flask', rule: `All 5 take the rank of one of them. Lose all gold${run.gold > 0 ? ` ({g:$${run.gold}})` : ''}.` },
-      { label: 'Gild the Rim', rule: run.gold < ALCHEMIST_GILD_COST ? `Needs $${ALCHEMIST_GILD_COST}. 2 of these cards become {k:Gilded}.` : `{g:-$${ALCHEMIST_GILD_COST}}. 2 of these cards become {k:Gilded}.`, closed: run.gold < ALCHEMIST_GILD_COST },
+      { label: 'Light the Flask', rule: `All five take the rank of one of them. Lose all your gold${run.gold > 0 ? `, {g:$${run.gold}}` : ''}.` },
+      { label: 'Gild the Rim', rule: run.gold < ALCHEMIST_GILD_COST ? `Needs $${ALCHEMIST_GILD_COST}. Two of these cards become Gilded.` : `Pay {g:$${ALCHEMIST_GILD_COST}}. Two of these cards become Gilded.`, closed: run.gold < ALCHEMIST_GILD_COST },
     ],
   },
   'dice-table': {
@@ -99,8 +99,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     scene: 'The collector looks past your best things and points at one.',
     able: (run) => Boolean(givenCurio(run)),
     choices: (run) => [
-      { label: 'Trade Curio', rule: `Trade {k:${givenCurio(run)?.name ?? 'Curio'}} for a random rare {k:Curio}.`, closed: !givenCurio(run) },
-      { label: 'Appraise and Polish', rule: !unpolishedCurio(run) ? 'Needs an unfinished Curio.' : run.gold < POLISH_COST ? `Needs $${POLISH_COST}. Add Lustrous or Radiant to {k:${unpolishedCurio(run)!.name}}.` : `{g:-$${POLISH_COST}}. Add Lustrous or Radiant to {k:${unpolishedCurio(run)!.name}}.`, closed: run.gold < POLISH_COST || !unpolishedCurio(run) },
+      { label: 'Hand It Over', rule: `Give up ${givenCurio(run)?.name ?? 'a Curio'} for a random rare Curio.`, closed: !givenCurio(run) },
+      { label: 'Appraise and Polish', rule: !unpolishedCurio(run) ? 'Needs an unfinished Curio.' : run.gold < POLISH_COST ? `Needs $${POLISH_COST}. Add Lustrous or Radiant to ${unpolishedCurio(run)!.name}.` : `Pay {g:$${POLISH_COST}}. Add Lustrous or Radiant to ${unpolishedCurio(run)!.name}.`, closed: run.gold < POLISH_COST || !unpolishedCurio(run) },
     ],
   },
   duelist: {
@@ -108,16 +108,16 @@ export const EVENTS: Record<EventId, EventDef> = {
     scene: 'The duelist will teach you a hand, then warn whoever you meet next.',
     able: (run) => Boolean(run.encounters[run.encounterIndex + 1] && !run.encounters[run.encounterIndex + 1].isBoss),
     choices: (run) => [
-      { label: 'Learn the Hand', rule: `${levels(run, 2)} Your next opponent has +${Math.round((DUEL_HEALTH - 1) * 100)}% HP.` },
-      { label: 'Spar Lightly', rule: run.gold < SPAR_COST ? `Needs $${SPAR_COST}. ${levels(run, 1)}` : `{g:-$${SPAR_COST}}. ${levels(run, 1)}`, closed: run.gold < SPAR_COST },
+      { label: 'Learn the Hand', rule: `${levels(run, 2)} Your next opponent has ${Math.round((DUEL_HEALTH - 1) * 100)}% more health.` },
+      { label: 'Spar Lightly', rule: run.gold < SPAR_COST ? `Needs $${SPAR_COST}. ${levels(run, 1)}` : `Pay {g:$${SPAR_COST}}. ${levels(run, 1)}`, closed: run.gold < SPAR_COST },
     ],
   },
   library: {
     id: 'library', name: 'The Night Library',
     scene: 'One lamp is lit. The librarian buys notes as gladly as they lend books.',
     choices: (run) => [
-      { label: 'Study', rule: run.gold < LESSON_COST ? `Needs $${LESSON_COST}. ${levels(run, 1)}` : `{g:-$${LESSON_COST}}. ${levels(run, 1)}`, closed: run.gold < LESSON_COST },
-      { label: 'Sell Notes', rule: levelOf(run.pokerLevels, favoredHand(run)) < 2 ? 'Needs a hand raised above level 1.' : `{g:+$${NOTES_GOLD}}. ${favoredHandWith(run, 'loses', 'lose')} a level.`, closed: levelOf(run.pokerLevels, favoredHand(run)) < 2 },
+      { label: 'Read Until Dawn', rule: run.gold < LESSON_COST ? `Needs $${LESSON_COST}. ${levels(run, 1)}` : `Pay {g:$${LESSON_COST}}. ${levels(run, 1)}`, closed: run.gold < LESSON_COST },
+      { label: 'Sell Your Notes', rule: levelOf(run.pokerLevels, favoredHand(run)) < 2 ? 'Needs a hand raised above level 1.' : `${favoredHandWith(run, 'loses', 'lose')} a level. Gain {g:$${NOTES_GOLD}}.`, closed: levelOf(run.pokerLevels, favoredHand(run)) < 2 },
     ],
   },
 };

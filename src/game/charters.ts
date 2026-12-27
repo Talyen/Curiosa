@@ -14,19 +14,19 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
     id: 'extra-hand',
     name: 'Broad Table',
     cost: 7,
-    rule: '+1 Hand size.',
+    rule: 'Hand size +1 for the rest of the run.',
   },
   'extra-satchel': {
     id: 'extra-satchel',
     name: 'Field Satchel',
     cost: 6,
-    rule: '+1 Satchel slot.',
+    rule: 'Satchel holds 1 more reagent for the rest of the run.',
   },
   'extra-curio-offer': {
     id: 'extra-curio-offer',
     name: 'Merchant Ledger',
     cost: 6,
-    rule: '+1 Shop Curio.',
+    rule: 'Shops offer 1 more Curio for the rest of the run.',
   },
   'high-interest': {
     id: 'high-interest',
@@ -38,25 +38,25 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
     id: 'free-reroll',
     name: 'House Favor',
     cost: 6,
-    rule: 'First Reroll in each shop is free.',
+    rule: 'Your first Reroll in each shop is free.',
   },
   'extra-discard': {
     id: 'extra-discard',
     name: 'Quick Fingers',
     cost: 7,
-    rule: '+1 Discard each fight.',
+    rule: 'Start every fight with +1 Discard.',
   },
   'pinned-specimens': {
     id: 'pinned-specimens',
     name: 'Master Mount',
     cost: 6,
-    rule: 'Specimens always carry a {k:Pin}.',
+    rule: 'Specimens in the shop always carry a Pin.',
   },
   'deep-tomes': {
     id: 'deep-tomes',
     name: 'Illuminated Margin',
     cost: 7,
-    rule: 'Tomes {g:-$1}, +1 Shop Tome. One always matches your most-played hand.',
+    rule: 'Tomes cost {g:$1} less, shops offer 1 more Tome, and one always matches your most-played hand.',
   },
 };
 
