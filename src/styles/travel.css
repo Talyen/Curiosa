@@ -12,7 +12,7 @@
   height: var(--coin);
   border-radius: 50%;
   background: radial-gradient(circle at 36% 32%, var(--gold-pale), var(--gold) 45%, var(--cta-edge));
-  box-shadow: inset 0 0 0 1.5px var(--cta-edge), inset 0 0 0 3px var(--gold-bright);
+  box-shadow: inset 0 0 0 1.5px var(--cta-edge);
   pointer-events: none;
 }
 /* The table gives its own things a place of their own, which a coin on the way must not take. */

@@ -139,14 +139,6 @@
   box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.2);
   color: var(--text-muted);
 }
-.is-locked .deck-back::before {
-  content: '';
-  position: absolute;
-  background: none;
-  inset: 7%;
-  border-radius: var(--radius-sm);
-  border: 1px dashed rgb(var(--parchment-rgb) / 0.2);
-}
 
 /* Role: label. Lodestone's element for this run, in its own color. */
 .setup-attunement {
