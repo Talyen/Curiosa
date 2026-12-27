@@ -132,7 +132,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
       };
     }),
     bestiary: met.map((e) => ({
-      id: e.id, art: <img className="card-illustration" src={e.art} alt="" draggable={false} loading="lazy" />, name: e.name, found: true,
+      id: e.id, art: <img className="card-illustration" src={e.art} alt="" decoding="sync" draggable={false} />, name: e.name, found: true,
       about: TIER_NAMES[e.tier], rule: '',
       facts: (
         <p className="shop-boss-facts">

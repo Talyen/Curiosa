@@ -45,7 +45,7 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
             }}
           >
             <span className="rival-frame">
-              <img className="rival-art" data-keep={chosen === i ? `foe-${enemy.id}` : undefined} src={enemy.art} alt="" draggable={false} />
+              <img className="rival-art" data-keep={chosen === i ? `foe-${enemy.id}` : undefined} src={enemy.art} alt="" decoding="sync" draggable={false} />
               {enemy.raised && <span className="rival-raised">Raised Stakes +{Math.round((raisedHealth(enemy) - 1) * 100)}% HP</span>}
             </span>
             <span className="rival-name">{enemy.name}</span>

@@ -60,7 +60,6 @@ self.addEventListener('activate', (event) => {
       .then(dropOldAssets)
       .catch(() => {})
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {

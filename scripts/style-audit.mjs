@@ -83,15 +83,38 @@ export function scanDir(rootDir) {
   return violations;
 }
 
+export function auditPreloadCoverage(assetsDir = path.resolve('src/assets'), preloadPath = path.resolve('src/preload.ts')) {
+  const preloadSrc = fs.readFileSync(preloadPath, 'utf8');
+  const missing = [];
+  for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const files = fs.readdirSync(path.join(assetsDir, entry.name));
+    if (!files.some((f) => f.endsWith('.webp'))) continue;
+    const expected = `./assets/${entry.name}/*.webp`;
+    if (!preloadSrc.includes(expected)) {
+      missing.push(entry.name);
+    }
+  }
+  return missing;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const violations = scanDir(path.resolve('src'));
-  if (violations.length > 0) {
-    console.error(`Style audit failed with ${violations.length} violation(s):\n`);
-    for (const v of violations) {
-      console.error(`  ${v.file}:${v.line}  banned ${v.rule} (${v.hint})`);
-      console.error(`    ${v.text}`);
+  const missingPreload = auditPreloadCoverage();
+  if (violations.length > 0 || missingPreload.length > 0) {
+    if (violations.length > 0) {
+      console.error(`Style audit failed with ${violations.length} violation(s):\n`);
+      for (const v of violations) {
+        console.error(`  ${v.file}:${v.line}  banned ${v.rule} (${v.hint})`);
+        console.error(`    ${v.text}`);
+      }
+    }
+    if (missingPreload.length > 0) {
+      console.error(
+        `Preload coverage audit failed: src/preload.ts does not glob ./assets/<dir>/*.webp for: ${missingPreload.join(', ')}`
+      );
     }
     process.exit(1);
   }
-  console.log('Style audit passed (no banned punctuation, symbols, or cliché copy in src/).');
+  console.log('Style audit passed (no banned punctuation, symbols, or cliché copy in src/, and all WebP asset directories are preloaded).');
 }

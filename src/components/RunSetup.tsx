@@ -33,6 +33,7 @@ const EMBLEMS: Record<ChallengeId, string> = {
   'high-roller': 'minting-die',
 };
 const emblemOf = (id: ChallengeId) => RELIC_POOL.find((r) => r.id === EMBLEMS[id])!;
+export const CHALLENGE_EMBLEM_IDS: readonly string[] = Object.values(EMBLEMS);
 
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 

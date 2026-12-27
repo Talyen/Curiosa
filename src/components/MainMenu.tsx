@@ -23,7 +23,7 @@ interface MainMenuProps {
 }
 
 /** The hand on the title screen: the four Archmages and a Queen. */
-const TITLE_HAND: CardSpec[] = ([
+export const TITLE_HAND: CardSpec[] = ([
   ['nature', 12], ['frost', 14], ['fire', 14], ['arcane', 14], ['nature', 14],
 ] as const).map(([element, rank]) => ({ uid: `${element}-${rank}`, element, rank }));
 

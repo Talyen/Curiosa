@@ -190,7 +190,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   if (card.treatment === 'chimera') {
     return (
       <div className="p-card-front">
-        <img className="card-illustration" src={art} alt="" draggable={false} />
+        <img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />
         <span className={`p-card-corner is-chimera ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
           <span className="p-card-rank">{getRankShort(card.rank)}</span>
           <span className="p-card-suit chimera-sigil">
@@ -206,7 +206,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
       {art ? (
         <>
           {/* A spread of small cards comes in at once, so its pictures can't hold up the frame. */}
-          <img className="card-illustration" src={art} alt="" decoding={preview ? 'async' : undefined} draggable={false} />
+          <img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />
           <span className="p-card-glow" />
         </>
       ) : (

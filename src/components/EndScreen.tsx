@@ -184,7 +184,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
 
   return (
     <section className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title" onAnimationStart={hearLanding}>
-      <img className="end-art" src={won ? victoryArt : defeatArt} alt="" draggable={false} />
+      <img className="end-art" src={won ? victoryArt : defeatArt} alt="" decoding="sync" draggable={false} />
       <div className="end-main">
         {trophy && (
           <div className="end-hand" role="img" aria-label={`Winning hand: ${POKER_HAND_DEFS[trophy.kind].name}, ${trophy.damage.toLocaleString()} damage`}>

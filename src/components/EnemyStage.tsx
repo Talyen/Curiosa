@@ -312,11 +312,11 @@ export function EnemyStage({
                 className="enemy-intro-chip is-weak"
                 style={{ color: weak.color, borderColor: weak.border }}
               >
-                <ElementSvg element={enemy.weakness} size={12} />
+                <ElementSvg element={enemy.weakness} size={16} />
                 <span>Weak to {weak.name}, {rates.weak}</span>
               </span>
               <span className="enemy-intro-chip is-resist" style={{ color: resist.color }}>
-                <ElementSvg element={enemy.resistance} size={12} />
+                <ElementSvg element={enemy.resistance} size={16} />
                 <span>Resists {resist.name}, {rates.resist}</span>
               </span>
             </div>
@@ -343,7 +343,7 @@ export function EnemyStage({
           aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${THREATS[threat].rule}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
           <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
-            <img className="monster-full-art" src={enemy.art} alt="" />
+            <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
           </span>
           <span className="monster-pall" aria-hidden="true" />
           <span ref={flashRef} className="monster-flash" aria-hidden="true" />

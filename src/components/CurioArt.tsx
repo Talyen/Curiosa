@@ -64,6 +64,10 @@ const portraits: Partial<Record<string, string>> = {
   'mourning-locket': new URL('../assets/curios/mourning-locket.webp', import.meta.url).href,
 };
 
+export function curioArtOf(id: string): string | undefined {
+  return portraits[id];
+}
+
 export function CurioArt({ relic }: { relic: Relic }) {
   const finish = relic.finish && <span className={`curio-finish is-${relic.finish}`} />;
   const art = portraits[relic.id];

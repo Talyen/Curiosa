@@ -1,4 +1,4 @@
-import { type MutableRefObject, useMemo, useState } from 'react';
+import { type MutableRefObject, useMemo, useRef, useState } from 'react';
 import { sfx } from './audio';
 import type { RelicFlare } from './components/CurioShelf';
 import { STRIKE_FLIGHT_MS } from './components/EnemyStage';
@@ -21,6 +21,7 @@ import {
 import type { ArcanaCard, ElementType, ScoreBreakdown, ThreatId } from './game/types';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
+import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
 /** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
@@ -91,7 +92,12 @@ export function useCombatPresentation({
   /** Dollars the cards on the table have just earned, before the run catches up. */
   const [earned, setEarned] = useState(0);
 
-  const { after, clearTimers, hurry, hurried, setHurried } = useTimeline(speedScale);
+  const { after, clearTimers: rawClearTimers, hurry, hurried, setHurried } = useTimeline(speedScale);
+  const runGenRef = useRef(0);
+  const clearTimers = () => {
+    runGenRef.current += 1;
+    rawClearTimers();
+  };
   const hand = useMemo(() => reagentAct?.hand ?? baseHand, [reagentAct, baseHand]);
   const selectedCards = useMemo(() => hand.filter((c) => selectedIds.includes(c.id)), [hand, selectedIds]);
   const isAnimating = Boolean(casting || reagentAct || discardingIds.length);
@@ -142,6 +148,9 @@ export function useCombatPresentation({
       payout = shop.bounty;
       settled = commit(shop);
     }
+    // Start decoding the destination phase (shop, event, rival, ending, or next hand) during the animation.
+    const nextArtReady = ensureImages(runAssets(settled));
+    const gen = runGenRef.current;
 
     onClearSelection();
     haptic.press();
@@ -290,31 +299,34 @@ export function useCombatPresentation({
     const settleAt = delay + (isLethal ? 1050 : 620) + hold;
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
-      const impactLeft = isLethal ? null : dealt;
-      const tagLeft = isLethal ? null : stopped;
-      settle();
-      setLeaving(false);
-      onClearTableControls();
-      if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
-      if (settled.phase === 'victory') sfx.victory();
-      else if (settled.phase === 'defeat') sfx.defeat();
-      else if (!isLethal) {
-        sfx.cardBookendUnfold(speedScale);
-        if (!prefersReducedMotion()) sfx.approach(settled.turnsLeft === 1);
-      } else if (settled.event) sfx.pageTurn();
-      const opened = settled.unlocks
-        .slice(run.unlocks.length)
-        .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
-      const newShelf = MECHANIC_CONDITIONS.find((c) => c.id === opened?.id)?.about ?? null;
-      onFightSettled({ settled, payout, newShelf });
-      setImpactDamage(impactLeft);
-      setImpactTag(tagLeft);
-      setAnswer(reply);
-      after(40, () => {
-        setImpactDamage(null);
-        setImpactTag(null);
+      void nextArtReady.then(() => {
+        if (runGenRef.current !== gen) return;
+        const impactLeft = isLethal ? null : dealt;
+        const tagLeft = isLethal ? null : stopped;
+        settle();
+        setLeaving(false);
+        onClearTableControls();
+        if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
+        if (settled.phase === 'victory') sfx.victory();
+        else if (settled.phase === 'defeat') sfx.defeat();
+        else if (!isLethal) {
+          sfx.cardBookendUnfold(speedScale);
+          if (!prefersReducedMotion()) sfx.approach(settled.turnsLeft === 1);
+        } else if (settled.event) sfx.pageTurn();
+        const opened = settled.unlocks
+          .slice(run.unlocks.length)
+          .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
+        const newShelf = MECHANIC_CONDITIONS.find((c) => c.id === opened?.id)?.about ?? null;
+        onFightSettled({ settled, payout, newShelf });
+        setImpactDamage(impactLeft);
+        setImpactTag(tagLeft);
+        setAnswer(reply);
+        after(40, () => {
+          setImpactDamage(null);
+          setImpactTag(null);
+        });
+        after(520, () => setAnswer(null));
       });
-      after(520, () => setAnswer(null));
     });
   };
 
@@ -324,6 +336,8 @@ export function useCombatPresentation({
     if (move.run === run) return;
     clearFeedback();
     const settled = commit(move);
+    const nextArtReady = ensureImages(runAssets(settled));
+    const gen = runGenRef.current;
     sfx.discard();
     haptic.press();
     if (settled.gold > run.gold) sfx.coin();
@@ -343,10 +357,13 @@ export function useCombatPresentation({
     setDiscardingIds(selectedIds);
     onClearSelection();
     after(370, () => {
-      sfx.refill();
-      setDiscardingIds([]);
-      setEarned(0);
-      showRun(settled);
+      void nextArtReady.then(() => {
+        if (runGenRef.current !== gen) return;
+        sfx.refill();
+        setDiscardingIds([]);
+        setEarned(0);
+        showRun(settled);
+      });
     });
   };
 
@@ -357,6 +374,8 @@ export function useCombatPresentation({
     const move = applyFromSatchel(run, applying, selectedIds);
     if (move.run === run) return;
     const settled = commit(move);
+    const nextArtReady = ensureImages(runAssets(settled));
+    const gen = runGenRef.current;
     sfx.reagentApply(effect);
     haptic.press();
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
@@ -373,8 +392,11 @@ export function useCombatPresentation({
     onClearApplying();
     onClearSelection();
     after(FX_MS, () => {
-      setReagentAct(null);
-      showRun(settled);
+      void nextArtReady.then(() => {
+        if (runGenRef.current !== gen) return;
+        setReagentAct(null);
+        showRun(settled);
+      });
     });
   };
 

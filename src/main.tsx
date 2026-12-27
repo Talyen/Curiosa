@@ -2,7 +2,10 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Launch } from './components/Launch';
+import { installFoucGuard } from './foucGuard';
 import { listenForInput } from './input';
+import { ensureImages, titleAssets } from './preload';
+import { loadRun } from './storage';
 import { listenForTilt } from './tilt';
 import { fitSmallScreens } from './viewport';
 import '@fontsource-variable/fraunces/opsz.css';
@@ -33,8 +36,35 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {Specimens ? <Suspense><Specimens /></Suspense> : <Launch><App /></Launch>}
-  </StrictMode>
-);
+const rootEl = document.getElementById('root')!;
+
+const loadFonts = () => {
+  if (!document.fonts) return Promise.resolve();
+  return Promise.all([
+    document.fonts.load('600 16px "Fraunces Variable"'),
+    document.fonts.load('700 16px "Fraunces Variable"'),
+    document.fonts.load('italic 400 16px "Fraunces Variable"'),
+    document.fonts.load('400 16px "Work Sans Variable"'),
+    document.fonts.load('600 16px "Work Sans Variable"'),
+  ]).then(() => document.fonts.ready, () => undefined);
+};
+
+/** Wait for fonts and initial title artwork to decode before first paint (capped at 1.5s). */
+const bootReady = Specimens
+  ? Promise.resolve()
+  : Promise.race([
+      Promise.all([
+        loadFonts(),
+        ensureImages(titleAssets(loadRun()), 1500),
+      ]),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+    ]);
+
+void bootReady.then(() => {
+  if (import.meta.env.DEV && !Specimens) installFoucGuard(rootEl);
+  createRoot(rootEl).render(
+    <StrictMode>
+      {Specimens ? <Suspense><Specimens /></Suspense> : <Launch><App /></Launch>}
+    </StrictMode>
+  );
+});

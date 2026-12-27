@@ -52,7 +52,7 @@ export function EnemyInspectDialog({
         </form>
 
         <div className="guide-body">
-          <img className="plate-art" src={enemy.art} alt="" />
+          <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
           <div className="plate-hp" aria-hidden="true">
             <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / enemy.maxHp)})` }} />
             {stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}

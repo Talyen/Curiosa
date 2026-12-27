@@ -84,7 +84,7 @@ import type { ChallengeId, DeckId, ElementType, EventId, Relic } from './game/ty
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
-import { preloadImage, warmGameAssets } from './preload';
+import { ensureImages, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
@@ -167,14 +167,21 @@ export function App() {
   }, [leaving]);
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
   const pendingRunRef = useRef<RunState | null>(null);
-  const leave = (next: () => void) => {
+  const leave = (next: () => void, urls: Iterable<string | undefined | null> = []) => {
     if (leavingRef.current) return;
-    if (prefersReducedMotion()) return next();
+    if (prefersReducedMotion()) {
+      whenReady(urls, next);
+      return;
+    }
+    const ready = ensureImages(urls);
     setLeaving(true);
     leavingRef.current = window.setTimeout(() => {
-      leavingRef.current = 0;
-      setLeaving(false);
-      next();
+      void ready.then(() => {
+        if (!leavingRef.current) return;
+        leavingRef.current = 0;
+        setLeaving(false);
+        next();
+      });
     }, LEAVE_MS * speedScale);
   };
   useEffect(
@@ -195,7 +202,7 @@ export function App() {
     setSheet((prev) => (prev && RUN_SHEETS.has(prev.kind) ? null : prev));
 
   // A whole deck of cards takes more than one frame to build, so the table keeps moving meanwhile.
-  const openDeck = () => startTransition(() => setSheet({ kind: 'deck' }));
+  const openDeck = () => whenReady(sheetAssets('deck', run), () => startTransition(() => setSheet({ kind: 'deck' })));
 
   const clearTableControls = () => {
     setSelectedIds([]);
@@ -331,7 +338,7 @@ export function App() {
       sfx.cardDeal();
       haptic.press();
       showRun(dealt);
-    });
+    }, runAssets(dealt));
   };
 
   const handleReplaySeed = () => {
@@ -375,7 +382,7 @@ export function App() {
       settleTable();
       setBounty(next.bounty);
       showRun(opened);
-    });
+    }, runAssets(opened));
   };
 
   const handleSaveAndExit = () => {
@@ -392,7 +399,7 @@ export function App() {
       setSkipped(null);
       setNewShelf(null);
       setScreen('title');
-    });
+    }, titleAssets(pending ? (pending.phase === 'defeat' ? null : pending) : run));
   };
 
   const handleAbandonRun = () => {
@@ -404,12 +411,12 @@ export function App() {
       clearRun();
       setRun(null);
       setScreen('title');
-    });
+    }, titleAssets(null));
   };
 
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
   const openNewRun = () => {
-    if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'));
+    if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'), setupAssets());
     else handleBegin('vellum', 0);
   };
 
@@ -420,7 +427,7 @@ export function App() {
       clearRun();
       setRun(null);
       setScreen('setup');
-    });
+    }, setupAssets());
   };
 
   const preview = useMemo(
@@ -436,13 +443,12 @@ export function App() {
 
   useEffect(() => {
     warmAudio();
-    warmGameAssets();
+    warmGameAssets(run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (screen === 'title' && run) preloadImage(enemyOf(run).art);
-    const next = run?.phase === 'shop' && run.encounters[run.encounterIndex + 1];
-    if (next) preloadImage(next.art);
+    if (run) void ensureImages(runAssets(run));
   }, [run, screen]);
 
   const phase = screen === 'run' && run ? run.phase : 'menu';
@@ -626,7 +632,7 @@ export function App() {
       sfx.cardDeal();
       haptic.press();
       showRun(next);
-    });
+    }, runAssets(next));
   };
 
   const shopMove = (move: Move, sound?: () => void) => {
@@ -636,7 +642,8 @@ export function App() {
     if (move.run.gold < run.gold) sfx.pay();
     if (move.run.gold > run.gold) sfx.sold();
     sound?.();
-    showRun(commit(move));
+    const settled = commit(move);
+    whenReady(runAssets(settled), () => showRun(settled));
   };
 
   const handleAnswerEvent = (choice: number) => {
@@ -655,7 +662,7 @@ export function App() {
       setMet(null);
       sfx.uiClick();
       showRun(next);
-    });
+    }, runAssets(next));
   };
 
   const handleSkipFight = () => {
@@ -864,10 +871,10 @@ export function App() {
             profile={profile}
             activeRun={run}
             hasNewUnlocks={newUnlocks.length > 0}
-            onContinueRun={() => leave(() => setScreen('run'))}
+            onContinueRun={() => leave(() => setScreen('run'), runAssets(run))}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
-            onOpenCabinet={() => startTransition(() => setSheet({ kind: 'cabinet' }))}
+            onOpenCabinet={() => whenReady(sheetAssets('cabinet', run), () => startTransition(() => setSheet({ kind: 'cabinet' })))}
             onOpenHowToPlay={() => setSheet({ kind: 'guide', tab: 'rules' })}
             onOpenOptions={() => setSheet({ kind: 'options' })}
           />
@@ -880,7 +887,7 @@ export function App() {
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             hasActiveRun={Boolean(run && run.phase !== 'defeat')}
-            onBack={() => leave(() => setScreen('title'))}
+            onBack={() => leave(() => setScreen('title'), titleAssets(run))}
             onBegin={(deck, omen, seed, challenge) => {
               // The rack has shown its new decks.
               setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
@@ -920,7 +927,7 @@ export function App() {
                 braced={run.braced}
                 bitterResistance={fight?.bitterResistance ?? false}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
-                onInspect={() => setSheet({ kind: 'enemyInspect' })}
+                onInspect={() => whenReady(sheetAssets('enemyInspect', run), () => setSheet({ kind: 'enemyInspect' }))}
               />
             }
             markedId={run.marked}

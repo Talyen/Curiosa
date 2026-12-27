@@ -34,7 +34,7 @@ export function FeltCloth({ act, boss, dread }: FeltClothProps) {
       {layers.map((layer) => (
         <div key={layer.key} className="felt-fold" data-drawn={layer.drawn || undefined}>
           <div className={`felt-layer ${layer.art ? 'is-boss' : ''}`} data-cloth={layer.room}>
-            {layer.art && <img className="felt-glow" src={layer.art} alt="" />}
+            {layer.art && <img className="felt-glow" src={layer.art} alt="" decoding="sync" />}
           </div>
         </div>
       ))}

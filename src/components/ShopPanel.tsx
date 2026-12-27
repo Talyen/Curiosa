@@ -518,7 +518,7 @@ export function ShopPanel({
     : prepared ? { name: specimenName, rule: `Joins your deck. ${specimenRule}`, notes: [], art: <span className="p-card specimen-card" style={elementVars(prepared.card)}><CardFace card={specimenCard!} preview /></span> }
     : charterDef ? { name: charterDef.name, rule: charterDef.rule, notes: ['Lasts the rest of the run.'], art: <CharterArt id={charterDef.id} /> }
     : box ? { name: crateLabel, rule: crateRule, notes: [crateNote], art: <CrateArt kind={crateKind} /> }
-    : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key), alsoRaised && `${alsoRaised} rises with it.`], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" /> }
+    : hand ? { name: `Tome of ${hand.name}`, rule: teaches(hand.key), notes: [studied(hand.key), alsoRaised && `${alsoRaised} rises with it.`], art: <img className="held-book" src={tomeCoverOf(hand.key)} alt="" decoding="sync" draggable={false} /> }
     : selected === 'rivals' && opponents ? { name: 'Next Fight', rule: '', notes: [], art: null }
     : null;
   const choice = opponents && (
@@ -857,7 +857,7 @@ export function ShopPanel({
             >
               <button type="button" className="shop-boss">
                 <span className="shop-boss-when">{nextIsBoss ? 'Next Boss' : `${actName(actBoss.act)} Boss`}</span>
-                <img className="shop-boss-art" data-keep={nextIsBoss ? `foe-${actBoss.id}` : undefined} src={actBoss.art} alt="" draggable={false} />
+                <img className="shop-boss-art" data-keep={nextIsBoss ? `foe-${actBoss.id}` : undefined} src={actBoss.art} alt="" decoding="sync" draggable={false} />
                 <span className="shop-boss-name">{actBoss.name}</span>
                 <span className="shop-boss-facts">
                   <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}, ${bossRates!.weak}`}>
@@ -879,7 +879,7 @@ export function ShopPanel({
               aria-label={`Choose your next fight: ${opponents.map((e) => `${e.name}, weak to ${ELEMENTS[e.weakness].name}${e.raised ? ', Raised Stakes' : ''}`).join(', or ')}`}>
               {opponents.map((enemy, i) => (
                 <span key={enemy.id} className="shop-peek-one" data-chosen={(rivalChosen ? 1 : 0) === i || undefined} data-raised={enemy.raised || undefined} aria-hidden="true">
-                  <img src={enemy.art} alt="" draggable={false} data-keep={(rivalChosen ? 1 : 0) === i ? `foe-${enemy.id}` : undefined} />
+                  <img src={enemy.art} alt="" decoding="sync" draggable={false} data-keep={(rivalChosen ? 1 : 0) === i ? `foe-${enemy.id}` : undefined} />
                   <span style={{ color: ELEMENTS[enemy.weakness].color }}><ElementSvg element={enemy.weakness} size={13} /></span>
                 </span>
               ))}
