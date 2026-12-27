@@ -19,6 +19,8 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 
 ## Visual style and Google Flow rules
 
+Keep the original Google Flow art direction across the collection. Curios are full bleed on all four sides. Continue the scene to the bottom edge. Do not reserve space for names, prices, a caption strip or a border in the illustration. Check the whole portrait in the Cabinet and with the live shop name over it. Resolve legibility in the overlay. The playing card corner instruction applies to playing cards only.
+
 - **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
 - **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents), `Thinking level: Medium`.
 - **Describe the scene the way the first prompts did.** The December 16 and 17 pictures (`fire-6`, `nature-6`, `lone-wolf`, `elemental-chalice`, `pyre-heart`) are the standard. The prefix below already asks for facets, so what goes wrong is the scene added to it:

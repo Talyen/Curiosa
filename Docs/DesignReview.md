@@ -1,8 +1,61 @@
 # Curiosa design review and rebuild plan
 
-26 December 2026, reviewing `1f5f1e7`. The linked pictures show the current game. Proposed changes below are design recommendations.
+26 December 2026, reviewing `1f5f1e7`. The original critique and proposals below refer to that build. The implementation notes supersede the original art proposals.
 
 **The strongest game here is a collector's poker duel. The weakest version is a menu of fantasy thumbnails that pays out bigger numbers.** Spend the next development cycle making the former unmistakable. Pause additions to the roster, shop and unlock pool until players can read a hand, remember an adversary and describe how they built their deck.
+
+## Implementation pass
+
+**Art direction decision.** Keep the original Google Flow illustrations. The visual standard is the [canonical prompt and full-bleed composition](Artwork.md#visual-style-and-google-flow-rules). The luminous disc, small stars and world inside an object are intentional. The earlier proposals for a new illustration style, neutral object grounds and replacement paintings are withdrawn. Do not paint a nameplate or reserve empty space below the scene. The game supplies its own label. This pass changes presentation and preserves the original source artwork, including all six Curios in the trial.
+
+| Surface | What changed | Check that still needs a player |
+| --- | --- | --- |
+| Start and resume | Usable title before graphics rehearsal, interruptible warming, saved deck and opponent, Daily setup beside record. The title adds the compass and a pinned card. | On a real cold device, start immediately and after a pause. Time both the first deal and the first hit. |
+| Learning and fights | Starting numbers have labels, extras fade before commitment, guide shows a spare Ace, and phone sorting names the result. The deck distinguishes held cards from spent cards. Multi-element cards keep one illustration. Copper and brass pins have different shapes. | Do players understand the difference between spending a card and scoring it? Can they identify a pin and a crack without magnifying? |
+| Threats and counting | Compact timing captions, a crossed-out interrupted move, an explicit discard reward with the Key exception, more time for the first Curio and fast stage breaks. | Check recognition of changed resistance, timing of the next attack and the order of an extended chain. |
+| Shop and meetings | Trade comparison includes outgoing effects. Held goods can show the rival and payout. The forward button identifies the route. Reroll highlights changing stock and an open crate names the single choice. This Run shows interest and available payout details. The Library shows the level change, the Tailor the new capacity and the Furnace the losses. | Can a player explain a trade on a full shelf, a skipped shop and a permanent bargain? Short windows still require prioritizing the selected item over the forecast. |
+| Setup and return | Rack shortcut where groups can slide, starting Curio rules and inherited costs, explicit zero Omens, stable Cabinet order and a jump to fresh or marked entries. The ending gives the health gap and last hand. New Ledger entries record the finishing hand. Victory makes the status of the win explicit. | Confirm discovery and voluntary replay. Observe a player entering Endless. |
+| Fairness and saves | New Dailies share a versioned pool. Old saves retain their eligibility. Holding R and Pause Restart replay the same seed. Personal eligibility can change after an unlock. Pause identifies local or session-only storage. | Test physical inputs and screen reader focus through a full run. Check recovery when browser data is cleared. |
+
+**Replayed example.** Compare the [original selection](DesignReviewImages/sel0.jpg) with the [new desktop](DesignReviewImages/pair1366start.jpg) and [phone](DesignReviewImages/pair390start.jpg) views. Prepared local saves reproduced the same eight cards. The three extras faded. The two Nines counted, the Goblin went from 140 to 82 and the new hand became playable. With one play left and health set to 63, the same selection produced [this five-health loss](DesignReviewImages/pair390lost.jpg). This tests presentation, not the frequency of close fights. A separate Treant test went from 301 to the 300 notch, stopped Brace and returned one discard. Reload during a count and after a purchase, both replay paths, blocked storage and touch selection through a sort were checked in local Chrome. Keyboard Curio reordering kept focus. Cancelling inspection returned focus to the offer. A victory survived reload and continued into Endless. Touch emulation reached Challenges and cleared Omen VI.
+
+### Launch measurements
+
+Local production build, headless Chrome on one Mac. For each viewport, ten fresh browser contexts and ten repeat navigations. Timing runs from navigation until a menu control is visible. Fresh contexts share the browser process and system graphics caches. A phone viewport does not model a physical phone or a mobile connection.
+
+| Viewport | Fresh median / worst | Repeat median / worst | Cards visible, one fresh / repeat | First hit after Play, fresh / repeat |
+| --- | --- | --- | --- | --- |
+| 1366 × 768 | 70.5 / 190 ms | 49.5 / 60 ms | 793 / 650 ms | 2821 / 2813 ms |
+| 390 × 844 | 70 / 82 ms | 48 / 67 ms | 299 / 663 ms | 2819 / 2821 ms |
+
+The first context at each size entered New Run on both visits and played one card. The hit timing includes the deliberate teaching pauses. The old two-run 19–20 second observation used the blocking path. Neither measurement is a hosted performance guarantee.
+
+**Open performance issue.** Starting a prepared late boss immediately with `npm run perf -- --cold --settle=0 --only=boss,shop` on the desktop shell recorded an 883 ms worst boss frame and a 232 ms worst shop frame, with 339 dropped frames across 2,032. This demanding cold path interrupts rehearsal. Profile individual first-use graphics effects before expanding them. Retain the fast path to a playable title and test quick Continue separately from idle warmup.
+
+### Mechanical screening
+
+Run `node scripts/balance.mjs --paired --runs=20 --omens=0,1,2,3,4,5,6` three times, plain, with `--ordered` and with `--careful`. These reuse the same 20 deal seeds and separately seeded bot samples in each cell. The totals below are wins across seven Omens, **140 attempts with repeated seeds** per column entry. They are useful for deciding what to test again. They cannot estimate player win rates.
+
+| Bot | Vellum | Lodestone | Reliquary | Marginalia | Nacre | Iron | Porcelain |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Plain | 30 | 49 | 34 | 35 | 38 | 32 | 34 |
+| Ordered | 32 | 51 | 33 | 38 | 39 | 36 | 39 |
+| Careful | 87 | 103 | 84 | 91 | 97 | 91 | 91 |
+
+Lodestone stood out. On 250 paired ordered runs per cell, Vellum and Lodestone won 44% and 53% at zero, 33% and 40% at II, and 19% and 21% at V. The difference narrowed with difficulty. Next separate matchups by resistance and attunement, replicate on fresh seeds and check careful play before changing an existing deck. No power, cost or health changes were made.
+
+Use `node scripts/balance.mjs --paired --ordered --only=unlocked --decks=vellum --omens=0 --runs=120` for the route comparison. Change one policy at a time.
+
+| Policy | Wins | Reading |
+| --- | ---: | --- |
+| Ordinary | 41% | Mean gold before the payout was 1.76. Mean interest was 0.07. This bot spends readily. |
+| `--shape-first` | 38% | In 106 runs the bot bought a legal first-shop edit before Curios. A targeted card was present on 415 plays and scored on 214. This includes later changes to that same card. |
+| `--raise` | 47% | Taking the raised route whenever offered deserves a separate reward comparison. |
+| `--skip` | 51% | Passing every eligible fight also changes which threats and shops are seen. Review skip value with a human before changing rewards. |
+
+These are policy comparisons. They do not isolate the value of one reagent or a particular enemy. The seeds match at entry. Choices can change subsequent random draws. The edit test buys from existing stock and never grants free power. The bank numbers do not test a deliberate saving strategy.
+
+**Next decision.** Use the [observation sheet](Playtest.md#follow-up-after-the-first-unprompted-run) before commissioning new artwork, expanding music or changing progression. The full set of physical controls, device audio, voluntary replay, alternate boss poses, an Endless rival experiment and a complete balance retune remain outside this implementation pass.
 
 ## Three moments that explain the problem
 
