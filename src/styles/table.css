@@ -418,15 +418,5 @@
   gap: 0.85rem;
 }
 
-/* Leave every chosen corner bright, even on cards spent without scoring. */
-.p-card.is-extra .card-illustration { opacity: 0.34; filter: grayscale(0.85) }
-.p-card.is-extra .p-card-front { background: var(--ivory) }
-.p-card.is-selected.is-extra {
-  transform: translateY(calc(-0.48 * var(--card-lift)));
-  box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 3px rgb(var(--parchment-rgb) / 0.42), 0 12px 22px rgba(0, 0, 0, 0.45);
-}
-.p-card.is-selected.is-extra:hover:not(:disabled) {
-  transform: translateY(calc(-0.54 * var(--card-lift))) scale(1.02);
-}
 .whisper-start small { font: var(--weight-medium) var(--text-xs)/1 var(--font-body) }
 .monster-threat[data-stopped] .monster-intent-chip { text-decoration: line-through; text-decoration-thickness: 2px }

@@ -97,7 +97,13 @@
   .card-fan { --card-lift: 5px; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px }
   .card-fan .p-card:hover:not(:disabled):not(.is-selected) { transform: none }
   .card-fan .p-card.is-selected {
-    box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4px var(--select), 0 7px 10px var(--felt-edge);
+    box-shadow: 0 0 0 2.5px var(--select), 0 7px 10px var(--felt-edge);
+  }
+  .card-fan .p-card.is-selected.is-scores {
+    box-shadow: 0 0 0 2.5px var(--gold-pale), 0 0 14px rgb(var(--gold-rgb) / 0.4), 0 7px 10px var(--felt-edge);
+  }
+  .card-fan .p-card.is-selected.is-extra {
+    box-shadow: 0 0 0 2px rgb(var(--ivory-rgb) / 0.7), 0 7px 10px var(--felt-edge);
   }
 
   .card-pop-badge { right: 6%; padding: 0.1rem 0.25rem; font-size: var(--text-xs) }

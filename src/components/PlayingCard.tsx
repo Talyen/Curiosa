@@ -133,6 +133,7 @@ export function PlayingCard({
   const classes = [
     'p-card',
     isSelected && 'is-selected',
+    contribution === 'scores' && 'is-scores',
     contribution === 'extra' && 'is-extra',
     isScoring && 'is-scoring',
     affinity && `is-${affinity}`,
