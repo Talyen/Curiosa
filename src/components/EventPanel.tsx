@@ -25,6 +25,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
   const event = EVENTS[id];
   const learned = id === 'library' && outcome !== null;
   const tailored = id === 'aether-vellum' && outcome !== null;
+  const goldDelta = outcome !== null ? run.gold - before.gold : 0;
   const purse = <span className="shop-gold">${run.gold}</span>;
   const leave = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -35,8 +36,16 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
       {purseSeat ? createPortal(purse, purseSeat) : purse}
       <div className="event-portrait" aria-hidden="true"><EventArt id={id} /></div>
       <div className="event-words">
+        <p className="event-eyebrow">{event.boss ? 'After the Boss' : 'On the Way'}</p>
         <h1 className="event-name" id="event-name">{event.name}</h1>
-        <p className="event-scene" role="status">{outcome ?? event.scene}</p>
+        <p className="event-scene" role="status">
+          {outcome ?? event.scene}
+          {goldDelta !== 0 && (
+            <span className={`event-delta ${goldDelta > 0 ? 'is-gain' : 'is-loss'}`}>
+              {goldDelta > 0 ? `+$${goldDelta}` : `-$${Math.abs(goldDelta)}`}
+            </span>
+          )}
+        </p>
         {learned && (
           <div className="event-notes" aria-hidden="true">
             <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>

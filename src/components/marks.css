@@ -40,31 +40,32 @@
   border-radius: inherit;
 }
 .card-mark.is-etched::before {
-  background: #8795a0;
+  background: #9aa5ad;
   mix-blend-mode: color;
-  mask-image: radial-gradient(ellipse 38% 34% at 14% 16%, transparent 48%, #000 92%);
+  mask-image: radial-gradient(ellipse 44% 38% at 15% 17%, transparent 50%, #000 94%);
 }
 .card-mark.is-etched::after {
   background:
-    repeating-linear-gradient(45deg, rgba(16, 25, 36, 0.32) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(-45deg, rgba(16, 25, 36, 0.16) 0 1px, transparent 1px 6px);
+    repeating-linear-gradient(45deg, rgba(16, 25, 36, 0.24) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(16, 25, 36, 0.12) 0 1px, transparent 1px 6px);
   box-shadow:
     inset 0 0 0 2px #4b5964,
     inset 0 0 0 4px rgba(226, 235, 241, 0.72),
-    inset 0 0 12px rgba(84, 104, 240, 0.18);
-  mask-image: radial-gradient(ellipse 38% 34% at 14% 16%, transparent 52%, #000 95%);
+    inset 0 0 12px rgba(84, 104, 240, 0.2);
+  mask-image: radial-gradient(ellipse 44% 38% at 15% 17%, transparent 54%, #000 96%);
 }
 
-/* ---- Runed: a dark margin, inked with runes ---- */
+/* ---- Runed: a feathered inked margin along the right edge ---- */
 .card-mark.is-runed {
   inset: 0 0 0 auto;
-  width: 21%;
+  width: 19%;
   display: grid;
   align-content: space-evenly;
   justify-items: center;
+  padding-left: 3%;
   border-radius: 0 var(--card-radius) var(--card-radius) 0;
-  background: linear-gradient(90deg, rgba(30, 13, 17, 0.8), rgba(30, 13, 17, 0.96));
-  box-shadow: -1px 0 0 #b3283a;
+  background: linear-gradient(90deg, transparent, rgba(36, 12, 18, 0.74) 26%, rgba(28, 10, 15, 0.92));
+  box-shadow: inset -2px 0 0 rgba(226, 88, 106, 0.45);
 }
 .rune { width: 52%; overflow: visible }
 .rune path { fill: none; stroke: #e2586a; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
@@ -177,8 +178,9 @@
 .card-pin.is-copper { --pin: #d27c50; --pin-edge: #66301a }
 .card-pin.is-iron { --pin: #8c969f; --pin-edge: #30383f }
 .card-pin.is-silver { --pin: #b4c6de; --pin-edge: #384a63 }
-.pin-head { fill: var(--pin); stroke: var(--pin-edge); stroke-width: 2 }
-.pin-mark { fill: none; stroke: var(--pin-edge); stroke-width: 2.2 }
+.pin-head { fill: var(--pin); stroke: var(--pin-edge); stroke-width: 1.8; stroke-linejoin: round }
+.pin-mark { fill: none; stroke: var(--pin-edge); stroke-width: 2.1; stroke-linecap: round }
+.pin-hole { fill: var(--pin-edge); stroke: none }
 .pin-shine { fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 2; stroke-linecap: round }
 
 /* ==== Scoring: each material does its job ==== */

@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo, useRef } from 'react';
+import { type CSSProperties, useMemo, useRef, useState } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { getRankShort } from '../game/pokerEngine';
 import { sortHand } from '../game/run';
@@ -39,7 +39,8 @@ const RANKS_DESC: CardRank[] = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
 /** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
 export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId, hasKiln = false }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const dialogProps = useModalDialog(dialogRef, open, onClose);
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const dialogProps = useModalDialog(dialogRef, open, onClose, () => setOnlyChanged(false));
 
   const { rows, rankCounts, faceCount, treatedCount, pinnedCount } = useMemo(() => {
     if (!open) return { rows: [] as Row[], rankCounts: new Map<CardRank, number>(), faceCount: 0, treatedCount: 0, pinnedCount: 0 };
@@ -64,13 +65,15 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
       if (c.treatment) treated += 1;
       if (c.pin) pinned += 1;
     }
+    const hasChanges = (c: CardSpec) => Boolean(c.treatment || c.pin || c.bonusPower);
+    const shownCards = onlyChanged ? cards.filter(hasChanges) : cards;
     // Chimeras are every element and Fossils are none, so they share a row of their own.
     const mixed = (c: CardSpec) => c.treatment === 'chimera' || c.treatment === 'fossil';
     const all: Row[] = [
       ...ELEMENT_LIST.map((el) => ({
-        key: el, label: ELEMENTS[el].name, cards: sortHand(cards.filter((c) => c.element === el && !mixed(c)), 'rank'),
+        key: el, label: ELEMENTS[el].name, cards: sortHand(shownCards.filter((c) => c.element === el && !mixed(c)), 'rank'),
       })),
-      { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(cards.filter(mixed), 'rank') },
+      { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(shownCards.filter(mixed), 'rank') },
     ];
     return {
       rows: all.filter((row) => row.cards.length > 0),
@@ -79,7 +82,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
       treatedCount: treated,
       pinnedCount: pinned,
     };
-  }, [open, deck, drawPile, drawn]);
+  }, [open, deck, drawPile, drawn, onlyChanged]);
 
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
@@ -108,6 +111,16 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, held, deckId,
               <span><strong>{faceCount}</strong> Face</span>
               {treatedCount > 0 && <span><strong>{treatedCount}</strong> Treated</span>}
               {pinnedCount > 0 && <span><strong>{pinnedCount}</strong> Pinned</span>}
+              {(treatedCount > 0 || pinnedCount > 0) && (
+                <button
+                  type="button"
+                  className="deck-filter-btn"
+                  aria-pressed={onlyChanged}
+                  onClick={() => setOnlyChanged((prev) => !prev)}
+                >
+                  {onlyChanged ? 'Show All' : 'Modified Only'}
+                </button>
+              )}
             </div>
           </div>
           {rows.map((row) => {

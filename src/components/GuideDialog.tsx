@@ -9,10 +9,10 @@ import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures
 import { RichEffectText } from './RichEffectText';
 import { useModalDialog } from './useModalDialog';
 
-export type GuideTab = 'hands' | 'rules' | 'table';
+export type GuideTab = 'rules' | 'hands' | 'table';
 const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
-  { id: 'hands', label: 'Poker Hands' },
   { id: 'rules', label: 'Rules' },
+  { id: 'hands', label: 'Poker Hands' },
   { id: 'table', label: 'Fights & Cards' },
 ];
 

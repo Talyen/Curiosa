@@ -51,17 +51,41 @@ const quartersOf = (card: CardSpec) => {
   return QUARTERS.map((clip, i) => ({ clip, element: ELEMENT_LIST[(first + i) % 4] }));
 };
 
-/** The pin head that mounts a card, at its top edge. */
+/** The pin head that mounts a card, at its top edge. Iconic silhouette + metal tell each apart at a glance. */
 export function CardPin({ card }: { card: CardSpec }) {
   if (!card.pin) return null;
   return (
     <span className={`card-pin is-${card.pin}`} aria-hidden="true">
       <svg viewBox="0 0 24 24">
-        {card.pin === 'iron' ? <path className="pin-head" d="M6 3h12l4 9-4 9H6l-4-9z" /> : card.pin === 'silver' ? <path className="pin-head" d="M12 2l9 10-9 10-9-10z" /> : card.pin === 'copper' ? <rect className="pin-head" x="3" y="3" width="18" height="18" rx="3" /> : <circle className="pin-head" cx="12" cy="12" r="10" />}
-        {card.pin === 'brass' && <circle className="pin-mark" cx="12" cy="12" r="5.2" />}
-        {card.pin === 'copper' && <path className="pin-mark" d="M7 12h10" />}
-        {card.pin === 'silver' && <path className="pin-mark" d="M12 7v10M8.5 12h7" />}
-        <path className="pin-shine" d="M7 8.5c1.2-1.8 2.8-2.7 4.6-2.8" />
+        {card.pin === 'brass' && (
+          <>
+            <circle className="pin-head" cx="10" cy="12" r="7.5" />
+            <circle className="pin-head" cx="15" cy="12" r="7.5" />
+            <circle className="pin-mark" cx="15" cy="12" r="3.2" />
+            <path className="pin-shine" d="M6.5 8.5c1-1.4 2.2-2.1 3.6-2.2" />
+          </>
+        )}
+        {card.pin === 'copper' && (
+          <>
+            <circle className="pin-head" cx="12" cy="12" r="10" />
+            <rect className="pin-hole" x="8.8" y="8.8" width="6.4" height="6.4" rx="1" />
+            <path className="pin-shine" d="M7.2 7.8c1.3-1.5 2.9-2.2 4.8-2.3" />
+          </>
+        )}
+        {card.pin === 'iron' && (
+          <>
+            <path className="pin-head" d="M12 2.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-1.6 6v9.2c-2.6-.3-4.6-1.9-5.6-4.2l-2.3 1.2C4.1 19 7.6 21.5 12 21.5s7.9-2.5 9.5-6.8l-2.3-1.2c-1 2.3-3 3.9-5.6 4.2V8.5h-3.2z" />
+            <path className="pin-mark" d="M7.5 11.2h9" />
+          </>
+        )}
+        {card.pin === 'silver' && (
+          <>
+            <path className="pin-head" d="M12 1.8l7.5 10.5-3.2 8.9H7.7l-3.2-8.9z" />
+            <path className="pin-mark" d="M12 3v9.2" />
+            <circle className="pin-hole" cx="12" cy="13.8" r="2" />
+            <path className="pin-shine" d="M8.4 10.8l2.2-5" />
+          </>
+        )}
       </svg>
     </span>
   );

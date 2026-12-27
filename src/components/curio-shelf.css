@@ -176,7 +176,10 @@
 .curio-finish { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px var(--finish), inset 0 0 1.4rem color-mix(in srgb, var(--finish), transparent 45%) }
 .curio-finish.is-lustrous { --finish: var(--chip-text) }
 .curio-finish.is-radiant { --finish: var(--gold-bright) }
-.curio-finish.is-weightless { --finish: var(--ivory) }
+.curio-finish.is-weightless {
+  --finish: color-mix(in srgb, var(--chip-text) 55%, var(--ivory));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finish), transparent 35%), inset 0 0 1.6rem color-mix(in srgb, var(--finish), transparent 35%);
+}
 .curio-finish::after {
   content: '';
   position: absolute;

@@ -21,16 +21,17 @@
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 62% 46% at 50% 48%, rgb(var(--parchment-rgb) / 0.055) 0%, transparent 66%),
-    radial-gradient(ellipse 68% 42% at 50% 78%, rgb(var(--gold-rgb) / 0.095) 0%, transparent 72%),
-    radial-gradient(ellipse 46% 32% at 50% 18%, rgb(var(--gold-rgb) / 0.055) 0%, transparent 70%),
-    repeating-linear-gradient(45deg, rgb(var(--white-rgb) / 0.016) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.036) 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse 54% 42% at 50% 42%, rgb(var(--gold-rgb) / 0.085) 0%, transparent 64%),
+    radial-gradient(ellipse 68% 42% at 50% 78%, rgb(var(--gold-rgb) / 0.11) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 32% at 50% 18%, rgb(var(--parchment-rgb) / 0.06) 0%, transparent 70%),
+    repeating-linear-gradient(45deg, rgb(var(--white-rgb) / 0.018) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.038) 0 1px, transparent 1px 5px),
     radial-gradient(ellipse 85% 75% at 50% 56%, var(--felt-1) 0%, var(--felt-2) 54%, var(--felt-3) 100%);
   box-shadow:
-    inset 0 0 0 1px rgb(var(--gold-rgb) / 0.14),
-    inset 0 0 0 8px rgb(var(--felt-deep-rgb) / 0.34),
-    inset 0 0 120px rgb(0 0 0 / 0.62);
+    inset 0 0 0 1px rgb(var(--gold-rgb) / 0.18),
+    inset 0 0 0 8px rgb(var(--felt-deep-rgb) / 0.38),
+    inset 0 0 0 9px rgb(var(--gold-rgb) / 0.08),
+    inset 0 0 130px rgb(0 0 0 / 0.65);
 }
 .felt-layer[data-cloth="2"] { --felt-1: #263f67; --felt-2: #172844; --felt-3: #0a1222 }
 .felt-layer[data-cloth="3"] { --felt-1: #5c2430; --felt-2: #38151e; --felt-3: #1a090e }

@@ -143,8 +143,8 @@
 }
 
 .arcade-btn.is-play:disabled .action-count-badge {
-  background: rgb(var(--gold-rgb) / 0.16);
-  color: var(--gold-pale);
+  background: rgb(var(--parchment-rgb) / 0.12);
+  color: rgb(var(--parchment-rgb) / 0.82);
 }
 
 .arcade-btn.is-play .action-count-badge.is-final {

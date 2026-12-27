@@ -176,8 +176,8 @@ export function useCombatPresentation({
       setCasting((prev) => (prev ? { ...prev, ...change(prev) } : null));
     showScore({ power, mult });
     // A new player's first two hands linger on the count: once as it opens, and once before it lands.
-    const linger = beginner && run.encounterIndex === 0 && run.turnsLeft > fightRulesOf(run).plays - 2 ? 650 : 0;
-    let delay = 380 + (cards.length - 1) * 45 + linger;
+    const linger = beginner && run.encounterIndex === 0 && run.turnsLeft > fightRulesOf(run).plays - 2 ? 480 : 0;
+    let delay = 270 + (cards.length - 1) * 35 + linger;
 
     let previous: string | null = null;
     let stepIndex = 0;
@@ -185,7 +185,7 @@ export function useCombatPresentation({
       const echo = step.id === previous;
       if (echo) {
         after(delay, () => changeCasting(() => ({ active: null })));
-        delay += 110;
+        delay += 90;
       }
       previous = step.id;
       power += step.power;
@@ -202,8 +202,8 @@ export function useCombatPresentation({
         showScore(shown);
         if (step.gold) setEarned((sum) => sum + step.gold);
       });
-      // Long retrigger chains accelerate slightly so runaway engines feel snappy and electric.
-      delay += Math.max(185, 310 - Math.max(0, idx - 3) * 24);
+      // Long retrigger chains accelerate quickly so runaway engines feel electric.
+      delay += Math.max(140, 225 - Math.max(0, idx - 2) * 22);
     }
 
     let flareIndex = 0;
@@ -223,8 +223,8 @@ export function useCombatPresentation({
         showScore(shown);
       });
       // A multiplier is the leap in the count, so it gets longer to read; additive chains tighten.
-      const beat = isXMult ? 510 : Math.max(265, 370 - Math.max(0, idx - 2) * 26);
-      delay += idx === 0 ? Math.max(beat, 180 / speedScale) : beat;
+      const beat = isXMult ? 390 : Math.max(195, 270 - Math.max(0, idx - 2) * 24);
+      delay += idx === 0 ? Math.max(beat, 150 / speedScale) : beat;
     }
 
     const currentEnemy = enemyOf(run);
@@ -234,7 +234,7 @@ export function useCombatPresentation({
         setRelicFlare(null);
         changeCasting(() => ({ phase: 'elemental', active: null }));
       });
-      delay += 440;
+      delay += 340;
     }
 
     delay += linger;
@@ -246,7 +246,7 @@ export function useCombatPresentation({
       changeCasting(() => ({ phase: 'total', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
     });
-    delay += 340;
+    delay += 260;
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
       sfx.strike();
@@ -276,8 +276,8 @@ export function useCombatPresentation({
     }
     const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
     // A beaten boss closes an act, so the table holds on it before the shop opens.
-    const hold = isLethal && currentEnemy.isBoss ? 700 : broke ? Math.max(0, 430 / speedScale - 860) : 0;
-    after(delay + 480 + hold, () => {
+    const hold = isLethal && currentEnemy.isBoss ? 650 : broke ? Math.max(0, 360 / speedScale - 640) : 0;
+    after(delay + 380 + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {
         if (acted) sfx.enemyDeed(acted);
@@ -287,7 +287,7 @@ export function useCombatPresentation({
       }
     });
     // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
-    const settleAt = delay + (isLethal ? 1150 : 860) + hold;
+    const settleAt = delay + (isLethal ? 1050 : 620) + hold;
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
       const impactLeft = isLethal ? null : dealt;

@@ -2,9 +2,9 @@
 .specimens header { display: flex; align-items: center; gap: 1.5rem }
 .specimens h1 { margin: 0; font: var(--weight-semibold) var(--text-xl) var(--font-display) }
 .specimens h2 { margin: 1.75rem 0 2.1rem; font: var(--weight-semibold) var(--text-lg) var(--font-display) }
-.specimen-grid { display: flex; flex-wrap: wrap; gap: 2.4rem 3rem }
-.specimen-grid figure { margin: 0; display: grid; gap: 0.65rem; justify-items: center }
-.specimen-grid figure > div { display: flex; gap: 14px }
+.specimen-grid { display: flex; flex-wrap: wrap; gap: 2.8rem 3rem }
+.specimen-grid figure { position: relative; margin: 0; display: grid; gap: 0.65rem; justify-items: center }
+.specimen-grid figure > div { display: flex; gap: 14px; overflow: hidden; padding: 14px 8px; margin: -14px -8px }
 .specimen-grid figcaption { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm) }
 .specimen-grid figcaption > span { width: 30px; aspect-ratio: 1; flex-shrink: 0 }
 .specimen-gap {

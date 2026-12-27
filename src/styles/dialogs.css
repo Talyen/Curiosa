@@ -172,6 +172,7 @@ dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
   gap: 0.9rem;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), rgb(0 0 0 / 0.18));
 }
 
 

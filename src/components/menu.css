@@ -1,14 +1,14 @@
 /* Before a run: what will be played lies large on the left, what it does beside it, and the rack that chooses it
    runs along the bottom with the way forward at its end. */
 .setup-felt {
-  --rack: clamp(3.75rem, min(5.2vw, 11.5dvh), 5rem);
+  --rack: clamp(3.5rem, min(4.8vw, 10.5dvh), 4.65rem);
   flex: 1;
   display: grid;
   grid-template:
     'top top' auto
     'stack about' minmax(0, 1fr)
     'rack rack' auto / auto minmax(0, 1fr);
-  gap: clamp(0.8rem, 2.6dvh, 1.6rem) clamp(1.5rem, 5.5vw, 5.5rem);
+  gap: clamp(0.8rem, 2.2dvh, 1.4rem) clamp(1.5rem, 5vw, 4.75rem);
   width: min(100%, 90rem);
   min-height: 0;
   margin: 0 auto;
@@ -393,7 +393,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 
 /* Each row stands on a ledge of its own. */
 .cabinet-grid {
-  --piece: 5.6rem;
+  --piece: 6.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -428,12 +428,14 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet-curio { position: relative; display: grid; gap: 0.35rem; justify-items: center; width: 100%; padding: 0; border: none; background: none }
 .cabinet-tile-label {
   max-width: 100%;
-  font: var(--weight-medium) var(--text-xs)/1.15 var(--font-display);
+  font: var(--weight-medium) var(--text-xs)/1.18 var(--font-display);
   color: var(--text-muted);
   text-align: center;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cabinet-curio[aria-pressed=true] .cabinet-tile-label,
 .cabinet-curio:hover .cabinet-tile-label { color: var(--ivory) }
@@ -501,7 +503,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet-curio-art > img.reagent-art { position: absolute; inset: 0; border-radius: inherit }
 .cabinet[data-shelf=bestiary] .cabinet-curio-art { aspect-ratio: 4 / 3; background: var(--hud-inset) }
 
-.cabinet-held { grid-area: held; position: relative; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: clamp(3.6rem, 9dvh, 5.25rem) clamp(1.25rem, 3.2vw, 3.2rem) 1.5rem clamp(1.5rem, 3.4vw, 3.4rem); background: linear-gradient(90deg, transparent, rgb(var(--felt-deep-rgb) / 0.75) 18%) }
+.cabinet-held { grid-area: held; position: relative; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: clamp(1.5rem, 5.5dvh, 3.2rem) clamp(1.25rem, 3.2vw, 3.2rem) 1.5rem clamp(1.5rem, 3.4vw, 3.4rem); background: linear-gradient(90deg, transparent, rgb(var(--felt-deep-rgb) / 0.75) 18%) }
 .cabinet-held-piece > :not(.cabinet-held-art) { animation: detailRise 150ms var(--ease-out) backwards }
 .cabinet-held-art { width: min(100%, 33dvh); margin-bottom: clamp(0.9rem, 2.6dvh, 1.5rem); overflow: hidden }
 .cabinet[data-shelf=apothecary] .cabinet-held-art { width: min(80%, 24dvh) }
@@ -545,17 +547,18 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.3rem 0.65rem;
-  border: none;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgb(var(--parchment-rgb) / 0.24);
   border-radius: var(--radius-pill);
-  background: none;
-  color: var(--text-muted);
+  background: rgb(var(--felt-deep-rgb) / 0.38);
+  color: var(--text-light);
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
 }
-.setup-seed-toggle:hover { color: var(--text-light) }
+.setup-seed-toggle:hover { border-color: rgb(var(--parchment-rgb) / 0.5); background: rgb(var(--felt-deep-rgb) / 0.6) }
 
 .setup-seed-bar {
   display: inline-flex;
@@ -838,9 +841,9 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 }
 
 /* Role: moment. The one place the name is set this large. */
-.title-column > * { animation: titleSet 420ms var(--ease-out) backwards }
+.title-column > * { animation: titleSet 240ms var(--ease-out) backwards }
 .title-column > .menu-list { animation: none }
-.title-column .menu-list > * { animation: titleSet 340ms var(--ease-out) calc(var(--line, 0) * 28ms + 40ms) backwards }
+.title-column .menu-list > * { animation: titleSet 200ms var(--ease-out) calc(var(--line, 0) * 16ms + 20ms) backwards }
 :is(.title-column, .pause-dialog) .menu-list > :nth-child(2) { --line: 1 }
 :is(.title-column, .pause-dialog) .menu-list > :nth-child(3) { --line: 2 }
 :is(.title-column, .pause-dialog) .menu-list > :nth-child(4) { --line: 3 }
@@ -869,8 +872,8 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 /* Cards are held prominently on the right of the table, under warm lamplight. */
 .title-hand {
   position: absolute;
-  right: clamp(4.5rem, 17vw, 20rem);
-  bottom: clamp(1.75rem, 8dvh, 6rem);
+  right: clamp(3.5rem, 13vw, 15rem);
+  bottom: clamp(2.5rem, 11dvh, 7rem);
   width: var(--title-card);
   aspect-ratio: 3 / 4;
 }
@@ -932,7 +935,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .menu-item-note {
   font-size: var(--text-sm);
   font-weight: var(--weight-regular);
-  color: var(--text-muted);
+  color: color-mix(in srgb, var(--text-muted) 65%, var(--text-light));
   transition: transform 220ms var(--ease-out);
 }
 .menu-item-fresh {

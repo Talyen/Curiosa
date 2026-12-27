@@ -535,7 +535,7 @@ export function ShopPanel({
     : trade ? (due > 0 ? `Trade and Pay $${due}` : due < 0 ? `Trade and Get $${-due}` : 'Trade')
     : crateOpen && (relic || jar) ? 'Take'
     : crateOpen && tome ? 'Study'
-    : `${tome ? 'Study' : box ? 'Open' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
+    : `${tome ? 'Study' : box ? 'Open' : jar ? 'Pack' : 'Buy'}${offer.cost ? ` $${offer.cost}` : ''}`;
 
   const nextEnemy = opponents ? opponents[rivalChosen ? 1 : 0] : actBoss;
   const bossRates = actBoss && affinityRates(actBoss, bitterResistance);
@@ -697,6 +697,7 @@ export function ShopPanel({
                   data-short={gold < item.cost || undefined}
                   onClick={event => inspect(item.id, event.currentTarget)}>
                   <ReagentArt id={item.reagent} />
+                  <span className="offer-title">{name}</span>
                   <span className="offer-price">{item.purchased ? 'Bought' : `$${item.cost}`}</span>
                 </button>
               </Tooltip>
@@ -845,7 +846,7 @@ export function ShopPanel({
           {actBoss && (
             <Tooltip
               triggerMode="inspect"
-              preferred="left"
+              preferred="top"
               disabled={!actBoss.traits.length}
               content={
                 <TooltipText
@@ -918,9 +919,11 @@ export function ShopPanel({
                     <span className="shop-detail-foe-label">Boss</span>
                     <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} title={`Boss weak to ${ELEMENTS[actBoss.weakness].name}`}>
                       <ElementSvg element={actBoss.weakness} size={13} />
+                      <span>Weak</span>
                     </span>
                     <span className="shop-boss-affinity is-resist-mark" style={{ color: ELEMENTS[actBoss.resistance].color }} title={`Boss resists ${ELEMENTS[actBoss.resistance].name}`}>
                       <ElementSvg element={actBoss.resistance} size={13} />
+                      <span>Resists</span>
                     </span>
                   </span>
                 )}
@@ -1006,7 +1009,7 @@ export function ShopPanel({
                   setUsingJarId(jar.id);
                   setSampleTargets([]);
                 }}>
-                  {jar.cost ? `Use $${jar.cost}` : 'Use'}
+                  {jar.cost ? `Use Now $${jar.cost}` : 'Use Now'}
                 </button>
               )}
               {putDownButton}
