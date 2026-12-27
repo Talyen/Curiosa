@@ -26,13 +26,18 @@
   pointer-events: auto;
   background: linear-gradient(175deg, #fbf8ef 0%, #efe8d5 100%);
   color: var(--card-ink);
+  /* A browser can only blend shadows that line up, outer with outer and inset with inset. So the rings and the glow of a
+     chosen card are here already, unseen, and every state lists its outer shadows first. */
   box-shadow:
+    0 0 0 0 transparent,
+    0 0 0 0 transparent,
+    0 0 0 0 transparent,
     0 10px 22px rgba(0, 0, 0, 0.5),
     0 2px 0 rgb(var(--white-rgb) / 0.9) inset,
     0 -2px 0 rgba(138, 122, 92, 0.25) inset;
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
-  transition: transform 260ms var(--ease-bounce), box-shadow 220ms var(--ease-out),
-    filter 260ms var(--ease-out);
+  transition: transform var(--spring), box-shadow var(--tint),
+    filter var(--tint);
   flex-shrink: 0;
   overflow: hidden;
   will-change: transform;
@@ -68,13 +73,15 @@
   z-index: 20;
   box-shadow:
     0 0 0 2px rgba(255, 248, 225, 0.72),
+    0 0 0 0 transparent,
+    0 0 0 0 transparent,
     0 18px 30px rgba(0, 0, 0, 0.55),
     0 2px 0 rgb(var(--white-rgb) / 0.95) inset;
 }
 
 .p-card:active:not(:disabled) {
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(0.98);
-  transition-duration: 70ms;
+  transition-duration: var(--press-time);
 }
 
 .p-card.is-selected {

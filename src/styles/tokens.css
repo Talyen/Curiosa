@@ -163,4 +163,21 @@
   /* --- Motion --- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* --ease-out is half done in an eighth of its time, so under 300ms it looks like a jump. Keep it for longer moves.
+     An answer to the pointer starts softly instead, and an arrival spreads its distance over its time. */
+  --ease-glide: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-arrive: cubic-bezier(0.25, 0.6, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.5, 1);
+  /* What a hover, a press and a choice take. Use these whole: `transition: transform var(--lift), color var(--tint)`. */
+  --lift: 240ms var(--ease-glide);     /* something rises under the pointer, or lies back down */
+  --tint: 200ms var(--ease-glide);     /* its light, color or outline changes */
+  --spring: 340ms var(--ease-spring);  /* it is chosen, or let go of */
+  --press-time: 90ms;                  /* it gives under a finger */
+  --arrive: 300ms var(--ease-arrive);  /* words and small pieces are set down */
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  /* A real spring: it gathers speed, passes its mark by a hair and settles. */
+  :root {
+    --ease-spring: linear(0, 0.083, 0.262, 0.466, 0.651, 0.799, 0.906, 0.976, 1.016, 1.034, 1.038, 1.035, 1.028, 1.02, 1.013, 1.008, 1.003, 1.001, 1);
+  }
 }

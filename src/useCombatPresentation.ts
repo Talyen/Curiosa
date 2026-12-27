@@ -25,7 +25,7 @@ import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
 /** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
-export const LEAVE_MS = 170;
+export const LEAVE_MS = 220;
 
 export interface CombatAnswer {
   healed: number;

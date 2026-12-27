@@ -98,10 +98,11 @@
   padding: 0;
   border: none;
   background: none;
-  transition: transform 170ms var(--ease-out);
+  transition: transform var(--lift);
   animation: shelfDeal calc(240ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay) * var(--game-speed, 1)) backwards;
 }
 .deck-choice:hover { transform: translateY(-4px) }
+.deck-choice > :is(.deck-back, .setup-emblem) { transition: box-shadow var(--tint) }
 .deck-choice[aria-pressed=true] { transform: translateY(-5px) }
 .deck-choice[aria-pressed=true] > :is(.deck-back, .setup-emblem) { outline: 2px solid var(--select); outline-offset: 3px }
 
@@ -184,9 +185,10 @@
 }
 /* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
 .omen-row { display: flex; gap: 0.65rem }
-.omen-choice { position: relative; padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform 170ms var(--ease-out) }
-.omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; transition: opacity 170ms var(--ease-out) }
+.omen-choice { position: relative; padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform var(--lift) }
+.omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; transition: opacity var(--tint), box-shadow var(--tint) }
 .omen-choice-num {
+  transition: color var(--tint), opacity var(--tint);
   position: absolute;
   inset: auto 0 0;
   padding: 0.7rem 0 0.2rem;
@@ -209,7 +211,7 @@
 .setup-about:has(.omen-picker) { grid-template-rows: auto minmax(0, 1fr) }
 .setup-about .omen-picker { min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) }
 .setup-about .omen-rules { min-height: 0; align-content: start; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent }
-.omen-rule { display: grid; grid-template-columns: 10rem 1fr; gap: 0 0.75rem; align-items: baseline; animation: detailRise 200ms var(--ease-out) }
+.omen-rule { display: grid; grid-template-columns: 10rem 1fr; gap: 0 0.75rem; align-items: baseline; animation: detailRise var(--arrive) }
 .omen-rule dd { margin: 0 }
 /* Role: name */
 .omen-name { font-family: var(--font-display); font-weight: var(--weight-semibold); color: var(--ember-text) }
@@ -354,10 +356,10 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   padding: clamp(1.5rem, 5.5dvh, 3.2rem) 0.6rem 2rem 0.3rem;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
-  animation: screenAppear 180ms var(--ease-out);
+  animation: screenAppear var(--arrive);
 }
 /* A shelf fills from its first place, quickly enough that nobody waits. */
-.cabinet-item .cabinet-curio { animation: pieceSet 180ms var(--ease-out) calc(min(var(--i), 14) * 5ms) backwards }
+.cabinet-item .cabinet-curio { animation: pieceSet var(--arrive) calc(min(var(--i), 20) * 9ms + 60ms) backwards }
 @keyframes pieceSet { from { opacity: 0; translate: 0 10px } }
 .cabinet-shelf { display: grid; gap: 1rem }
 .cabinet-grid + .cabinet-shelf { margin-top: 1.4rem }
@@ -492,7 +494,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet[data-shelf=bestiary] .cabinet-curio-art { aspect-ratio: 4 / 3; background: var(--hud-inset) }
 
 .cabinet-held { grid-area: held; position: relative; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: clamp(1.5rem, 5.5dvh, 3.2rem) clamp(1.25rem, 3.2vw, 3.2rem) 1.5rem clamp(1.5rem, 3.4vw, 3.4rem); background: linear-gradient(90deg, transparent, rgb(var(--felt-deep-rgb) / 0.75) 18%) }
-.cabinet-held-piece > :not(.cabinet-held-art) { animation: detailRise 150ms var(--ease-out) backwards }
+.cabinet-held-piece > :not(.cabinet-held-art) { animation: detailRise var(--arrive) 80ms backwards }
 .cabinet-held-art { width: min(100%, 33dvh); margin-bottom: clamp(0.9rem, 2.6dvh, 1.5rem); overflow: hidden }
 .cabinet[data-shelf=apothecary] .cabinet-held-art { width: min(80%, 24dvh) }
 .cabinet[data-shelf=bestiary] .cabinet-held-art { width: min(100%, 44dvh) }
@@ -544,7 +546,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition: border-color var(--tint), background-color var(--tint);
 }
 .setup-seed-toggle:hover { border-color: rgb(var(--parchment-rgb) / 0.5); background: rgb(var(--felt-deep-rgb) / 0.6) }
 
@@ -751,7 +753,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
-  transition: color 140ms var(--ease-out);
+  transition: color var(--tint);
 }
 .dialog-tab:hover { color: var(--text-light) }
 .dialog-tab[aria-selected="true"],
@@ -790,7 +792,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   border-bottom: 1.5px solid currentColor;
   align-self: center;
   rotate: -45deg;
-  transition: rotate 140ms var(--ease-out);
+  transition: rotate var(--lift);
 }
 .cabinet-reference[open] > summary::after { rotate: 45deg }
 .cabinet-reference > .cabinet-glossary { margin-top: 0.6rem }
@@ -898,7 +900,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   font: var(--weight-medium) var(--menu-size, var(--text-xl))/1.15 var(--font-display);
   white-space: nowrap;
   letter-spacing: var(--tracking-display);
-  transition: transform 220ms var(--ease-out), color 140ms var(--ease-out);
+  transition: transform var(--lift), color var(--tint);
 }
 .menu-item.is-lead .menu-item-name { color: var(--gold-bright) }
 /* Role: text */
@@ -906,7 +908,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   color: color-mix(in srgb, var(--text-muted) 65%, var(--text-light));
-  transition: transform 220ms var(--ease-out);
+  transition: transform var(--lift);
 }
 .menu-item-fresh {
   align-self: center;
@@ -922,7 +924,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   .menu-item:hover .menu-item-note { transform: translateX(0.5rem) }
   .menu-item.is-lead:hover .menu-item-name { color: var(--gold-pale) }
 }
-.menu-item:active .menu-item-name { transform: translateX(0.25rem); transition-duration: 60ms }
+.menu-item:active .menu-item-name { transform: translateX(0.25rem); transition-duration: var(--press-time) }
 
 @media (max-width: 820px) and (orientation: portrait) {
   .title-screen {
@@ -968,13 +970,13 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 @keyframes freshTurn { from { transform: perspective(600px) rotateY(88deg) } }
 
 /* One shelf or page gives way to the next. */
-.guide-body[role=tabpanel] > * { animation: screenAppear 180ms var(--ease-out) }
-.cabinet-goal-mark { animation: goalMark 220ms var(--ease-out) }
+.guide-body[role=tabpanel] > * { animation: screenAppear var(--arrive) 90ms backwards }
+.cabinet-goal-mark { animation: goalMark var(--arrive) }
 @keyframes goalMark { from { transform: translateY(100%) } }
-.cabinet-reference[open] > .cabinet-glossary { animation: detailRise 220ms var(--ease-out) }
+.cabinet-reference[open] > .cabinet-glossary { animation: detailRise var(--arrive) }
 
-.setup-detail > *, .setup-seed-bar { animation: detailRise 200ms var(--ease-out) }
-@keyframes detailRise { from { opacity: 0; transform: translateY(5px) } }
+.setup-detail > *, .setup-seed-bar { animation: detailRise var(--arrive) 80ms backwards }
+@keyframes detailRise { from { opacity: 0; transform: translateY(8px) } }
 /* An Omen is a card, so choosing it turns it over. */
 .omen-choice[aria-pressed=true] .omen-art { animation: omenTurn 280ms var(--ease-out) }
 @keyframes omenTurn { from { transform: perspective(500px) rotateY(80deg) } }
@@ -1029,7 +1031,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
     border-radius: 18px 18px 0 0;
     background: var(--hud-bg);
     box-shadow: 0 -14px 34px rgb(var(--felt-deep-rgb) / 0.75), inset 0 1px 0 rgb(var(--parchment-rgb) / 0.2);
-    animation: sheetRise 240ms var(--ease-out);
+    animation: sheetRise 360ms var(--ease-arrive);
   }
   .cabinet-held .cabinet-held-art, .cabinet[data-shelf] .cabinet-held-art { float: left; width: 6.2rem; margin: 0 1rem 0.6rem 0; --card-radius: var(--radius-md) }
   .cabinet-held-art.is-silhouette > .card-illustration { filter: grayscale(1) brightness(0.45) blur(4px) }

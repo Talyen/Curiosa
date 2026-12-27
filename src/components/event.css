@@ -30,8 +30,11 @@
 .event-cards { display: flex; gap: 0.6rem }
 .event-card { position: relative; flex: 0 1 5rem; min-width: 0; aspect-ratio: 3 / 4 }
 .felt-table .event-card .p-card.event-face { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; border-radius: var(--radius-sm); --card-radius: var(--radius-sm); pointer-events: none }
-.event-felt[data-answered] .event-card .p-card { animation: eventTurn calc(420ms * var(--game-speed, 1)) var(--ease-out) calc(var(--i) * 70ms * var(--game-speed, 1)) backwards }
-@keyframes eventTurn { from { opacity: 0; rotate: y 90deg } }
+/* A card that changed turns over: its old face goes round to the edge, and the new one comes on from there. */
+.event-felt[data-answered] .event-card.is-changed .p-card { animation: eventTurn calc(260ms * var(--game-speed, 1)) var(--ease-out) calc((var(--i) * 70ms + 200ms) * var(--game-speed, 1)) backwards }
+.event-felt[data-answered] .event-card.is-changed .p-card.is-before { animation: eventAway calc(200ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.9, 0.6) calc(var(--i) * 70ms * var(--game-speed, 1)) both }
+@keyframes eventTurn { from { rotate: y 90deg } }
+@keyframes eventAway { to { rotate: y -90deg } }
 .event-felt[data-answered] .event-card.is-gone .p-card { animation: eventBurn calc(700ms * var(--game-speed, 1)) var(--ease-out) calc(var(--i) * 90ms * var(--game-speed, 1)) both }
 @keyframes eventBurn {
   30% { filter: brightness(1.7) sepia(0.8) saturate(2) }
@@ -48,7 +51,7 @@
   background: var(--hud-panel);
   color: var(--text-light);
   text-align: left;
-  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  transition: transform var(--lift), background-color var(--tint);
 }
 .event-choice:hover:enabled { transform: translateY(-2px); background: color-mix(in srgb, var(--hud-panel), var(--text-light) 8%) }
 .event-choice:active:enabled { transform: translateY(1px) }
@@ -104,9 +107,12 @@
   .event-felt { gap: 0.35rem; padding-top: 2.4rem }
 }
 @media (prefers-reduced-motion: reduce) {
-  .event-portrait, .event-words, .event-felt[data-answered] .event-card .p-card { animation: none }
+  .event-portrait, .event-words, .event-felt[data-answered] .event-card.is-changed .p-card { animation: none }
+  .event-card .p-card.is-before { visibility: hidden }
   .event-felt[data-answered] .event-card.is-gone .p-card { animation: none; opacity: 0.12 }
 }
+
+.event-said { display: inline-block }
 
 /* Role: number. Keep the old entry visible beside the correction. */
 .event-notes, .event-pockets { display: flex; align-items: center; gap: 0.65rem }

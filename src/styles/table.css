@@ -64,15 +64,15 @@
 }
 
 .screen-stage {
-  animation: screenFadeIn 220ms var(--ease-out);
+  animation: screenFadeIn var(--arrive);
 }
 
 /* One screen clears before the next is laid. The arena's parts only fade, since cards are measured as they are dealt,
    and the opponent is left out, since it comes in its own way. */
-.felt-arena > :not(.battle-center), .battle-center > :not(.enemy-card-stage), .shop-felt, .title-screen { animation: screenAppear 220ms var(--ease-out) }
-.felt-table > :is(.deck-pile, .table-utility-cluster), .run-progress-pill { animation: screenAppear 300ms var(--ease-out) }
+.felt-arena > :not(.battle-center), .battle-center > :not(.enemy-card-stage), .shop-felt, .title-screen { animation: screenAppear var(--arrive) }
+.felt-table > :is(.deck-pile, .table-utility-cluster), .run-progress-pill { animation: screenAppear var(--arrive) }
 @keyframes screenAppear { from { opacity: 0 } }
-.felt-table :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { transition: opacity calc(170ms * var(--game-speed, 1)) ease-in }
+.felt-table :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-glide) }
 .felt-table.is-leaving { pointer-events: none }
 .felt-table.is-leaving :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { opacity: 0 }
 
@@ -128,8 +128,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform 170ms var(--ease-out), border-color 170ms var(--ease-out),
-    box-shadow 170ms var(--ease-out);
+  transition: transform var(--lift), border-color var(--tint),
+    box-shadow var(--tint);
 }
 
 /* It takes no presses while a hand scores, but it must stay solid for the hit. */
@@ -316,7 +316,7 @@
   margin-bottom: 2.35rem;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  transition: opacity var(--tint), transform var(--lift);
   pointer-events: none;
 }
 

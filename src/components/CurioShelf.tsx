@@ -3,7 +3,7 @@ import { sfx } from '../audio';
 import { haptic } from '../haptics';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import type { Relic } from '../game/types';
-import { prefersReducedMotion } from '../motion';
+import { GLIDE, prefersReducedMotion } from '../motion';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -84,7 +84,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
         if (!from || drag.current?.id === id || (from.left === to.left && from.top === to.top)) return;
         seats.current.get(id)!.animate(
           [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
-          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: 280, easing: GLIDE }
         );
       });
     }
@@ -157,7 +157,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
       const from = el.style.translate;
       el.style.translate = '';
       if (!prefersReducedMotion()) {
-        el.animate([{ translate: from }, { translate: '0 0' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        el.animate([{ translate: from }, { translate: '0 0' }], { duration: 280, easing: GLIDE });
       }
     }
     suppressClick.current = true;

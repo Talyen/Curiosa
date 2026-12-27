@@ -98,8 +98,8 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
   color: var(--text-light);
-  transition: transform 130ms var(--ease-out), filter 130ms var(--ease-out),
-    background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  transition: transform var(--lift), filter var(--tint),
+    background-color var(--tint), box-shadow var(--tint);
   text-shadow: none;
 }
 
@@ -235,7 +235,7 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition: background-color var(--tint), color var(--tint);
 }
 
 .sort-seg-btn:hover:not(:disabled):not(.is-active) {

@@ -20,7 +20,7 @@
 
 /* Each screen leaves by the way its things came. */
 .felt-table.is-leaving :is(.title-hand, .title-column, .setup-rack, .setup-about, .shop-display, .fan-stage, .action-dock) {
-  transition: translate calc(170ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.4);
+  transition: translate calc(220ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.4);
 }
 .felt-table.is-leaving .title-hand { translate: 0 22% }
 .felt-table.is-leaving .title-column { translate: -1.5rem 0 }
@@ -44,7 +44,7 @@
 .sort-segmented > button.is-active::before { background: rgb(var(--parchment-rgb) / 0.14) }
 
 /* The run's progress fills in as a fight is won. */
-.run-pip { transition: background-color 420ms var(--ease-out), border-color 420ms var(--ease-out), transform 170ms var(--ease-out) }
+.run-pip { transition: background-color 420ms var(--ease-out), border-color 420ms var(--ease-out), transform var(--lift) }
 .run-pip.is-current { animation: pipLight 460ms var(--ease-bounce) }
 @keyframes pipLight { from { scale: 0.4 } }
 

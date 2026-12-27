@@ -89,9 +89,9 @@
   border: none;
   background: none;
   box-shadow: var(--shop-shadow);
-  transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out);
   user-select: none;
   -webkit-touch-callout: none;
+  transition: transform var(--lift), translate var(--lift), filter var(--tint), box-shadow var(--tint), opacity var(--tint);
   animation: shelfDeal calc(340ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay, 0ms) * var(--game-speed, 1)) backwards;
 }
 .shop-offer:hover:enabled { transform: translateY(-4px) }
@@ -298,9 +298,9 @@ button.sell-tag:active { scale: 0.94 }
   pointer-events: none;
 }
 .shop-ahead, .shop-detail { grid-area: 1 / 1; position: relative; min-width: 0 }
-.shop-ahead { display: flex; flex-direction: column; gap: var(--shop-gap); transition: opacity 150ms var(--ease-out); animation: aheadSlide calc(380ms * var(--game-speed, 1)) var(--ease-out) }
+.shop-ahead { display: flex; flex-direction: column; gap: var(--shop-gap); transition: opacity var(--tint) 80ms, visibility 280ms; animation: aheadSlide calc(380ms * var(--game-speed, 1)) var(--ease-out) }
 @keyframes aheadSlide { from { opacity: 0; translate: 1.6rem 0 } }
-.shop-felt[data-held] .shop-ahead { opacity: 0; visibility: hidden }
+.shop-felt[data-held] .shop-ahead { opacity: 0; visibility: hidden; transition: opacity 150ms var(--ease-glide), visibility 150ms }
 
 .shop-boss { display: grid; justify-items: start; width: 100%; padding: 0; border: none; background: none; color: var(--text-light); text-align: left }
 /* Role: label */
@@ -315,7 +315,7 @@ button.sell-tag:active { scale: 0.94 }
 
 /* The pair at a glance, where there is no room to lay it out. */
 .shop-peek { display: none; gap: 0.35rem; padding: 0; border: none; background: none }
-.shop-peek-one { position: relative; height: 3rem; aspect-ratio: 1; border-radius: var(--radius-sm); transition: filter 170ms var(--ease-out) }
+.shop-peek-one { position: relative; height: 3rem; aspect-ratio: 1; border-radius: var(--radius-sm); transition: filter var(--tint) }
 .shop-peek-one img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
 .shop-peek-one > span { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 1.2rem; aspect-ratio: 1; border-radius: 50%; background: var(--hud-inset) }
 .shop-peek-one[data-raised] { box-shadow: 0 0 0 1.5px var(--ember) }
@@ -348,21 +348,21 @@ button.sell-tag:active { scale: 0.94 }
   object-fit: cover;
   border-radius: var(--card-radius);
   box-shadow: var(--shop-shadow);
-  transition: filter 170ms var(--ease-out), box-shadow 170ms var(--ease-out);
+  transition: filter var(--tint), box-shadow var(--tint);
 }
 .rival[aria-checked=true] .rival-art { box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select), var(--shop-shadow) }
 .rival[aria-checked=false] .rival-art { filter: brightness(0.62) saturate(0.7) }
 .rival[aria-checked=false]:hover .rival-art { filter: brightness(0.85) saturate(0.9) }
 /* Role: name */
-.rival-name { font: var(--weight-semibold) var(--text-md)/1.2 var(--font-display); color: var(--ivory) }
+.rival-name { transition: color var(--tint); font: var(--weight-semibold) var(--text-md)/1.2 var(--font-display); color: var(--ivory) }
 .rival[aria-checked=false] .rival-name { color: var(--text-muted) }
 .rival-gold { font: var(--weight-bold) var(--text-md)/1.2 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
 .rival-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.35rem; margin-top: 0.15rem; color: var(--text-light) }
 .rival-prize { color: var(--text-light) }
 /* Its lines are kept, so choosing the other never moves what lies beneath. */
 .rival-rules { display: grid; margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
-.rival-rules > div { grid-area: 1 / 1; display: grid; align-content: start; gap: 0.35rem }
-.rival-rules > div:not([data-shown]) { visibility: hidden }
+.rival-rules > div { grid-area: 1 / 1; display: grid; align-content: start; gap: 0.35rem; transition: opacity var(--arrive) 90ms, visibility 0s }
+.rival-rules > div:not([data-shown]) { visibility: hidden; opacity: 0; transition: opacity 120ms var(--ease-glide), visibility 120ms }
 .rival-rules p { margin: 0 }
 .rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1.2 var(--font-display); color: var(--ember-text) }
 /* The boss makes room for them, and keeps to one line. */
@@ -416,7 +416,12 @@ button.sell-tag:active { scale: 0.94 }
   line-height: 1.45;
   color: var(--text-light);
 }
-.shop-detail > * { animation: detailRise 260ms var(--ease-out) backwards }
+/* What the pick says arrives line by line. */
+.shop-detail > * { animation: detailRise var(--arrive) var(--word-delay, 70ms) backwards }
+.shop-detail > .shop-detail-name { --word-delay: 105ms }
+.shop-detail > .shop-detail-rule { --word-delay: 140ms }
+.shop-detail > :is(.shop-detail-when, .shop-sample-cards, .rivals) { --word-delay: 180ms }
+.shop-detail > .shop-actions { --word-delay: 215ms }
 .shop-detail p { margin: 0 }
 /* Role: name */
 .shop-detail-name { margin: 0; font: var(--weight-semibold) var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }
@@ -438,7 +443,7 @@ button.sell-tag:active { scale: 0.94 }
   border: none;
   background: none;
   border-radius: var(--radius-sm);
-  transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
+  transition: transform var(--lift), opacity var(--tint), box-shadow var(--tint);
 }
 
 .crate-choice-card { overflow: hidden; background: var(--hud-panel) }
@@ -590,7 +595,7 @@ button.sell-tag:active { scale: 0.94 }
     border-radius: 18px 18px 0 0;
     background: var(--hud-bg);
     box-shadow: 0 -14px 34px rgb(var(--felt-deep-rgb) / 0.75), inset 0 1px 0 rgb(var(--parchment-rgb) / 0.2);
-    animation: sheetRise 240ms var(--ease-out);
+    animation: sheetRise 360ms var(--ease-arrive);
   }
   .shop-detail-name { font-size: var(--text-lg) }
   .shop-actions .arcade-btn { min-height: 3rem }

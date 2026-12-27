@@ -6,35 +6,35 @@
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row,
   .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ) {
-  transition: scale 200ms var(--ease-bounce), color 150ms var(--ease-out), background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out);
+  transition: scale var(--spring), color var(--tint), background-color var(--tint),
+    border-color var(--tint);
 }
 :is(
   .table-util-btn, .sort-seg-btn, .sort-toggle, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row,
   .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
-):active:not(:disabled) { scale: 0.94; transition-duration: 50ms }
+):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
 :is(.table-util-btn, .sort-toggle, .icon-close-btn):active:not(:disabled) { scale: 0.88 }
 
-.table-util-btn > svg, .icon-close-btn > svg { transition: transform 200ms var(--ease-bounce) }
+.table-util-btn > svg, .icon-close-btn > svg { transition: transform var(--spring) }
 /* The next way to sort turns into place. */
 .sort-toggle > svg { animation: sortTurn 240ms var(--ease-bounce) }
 @keyframes sortTurn { from { transform: rotate(-70deg) scale(0.6); opacity: 0 } }
 
-.arcade-btn:active:not(:disabled), .satchel-slot:active:enabled, .curio-seat:active .curio-seat-face { transition-duration: 50ms }
+.arcade-btn:active:not(:disabled), .satchel-slot:active:enabled, .curio-seat:active .curio-seat-face { transition-duration: var(--press-time) }
 .satchel-slot:active:enabled:not(.is-active) { transform: translateY(1px) scale(0.96) }
 .curio-seat:not(.is-dragging):active .curio-seat-face { transform: scale(0.96) }
-.monster-card.is-full-art:active { transform: scale(0.99); transition-duration: 60ms }
-.end-build-curio { transition: transform 150ms var(--ease-out), scale 200ms var(--ease-bounce) }
-.cabinet-reference > summary::after { transition: rotate 200ms var(--ease-out) }
-.deck-choice, .omen-choice { transition: transform 170ms var(--ease-out), filter 170ms var(--ease-out), scale 200ms var(--ease-bounce) }
+.monster-card.is-full-art:active { transform: scale(0.99); transition-duration: var(--press-time) }
+.end-build-curio { transition: transform var(--lift), scale var(--spring) }
+.cabinet-reference > summary::after { transition: rotate var(--lift) }
+.deck-choice, .omen-choice { transition: transform var(--lift), filter var(--tint), scale var(--spring) }
 .deck-choice:active, .omen-choice:active { scale: 0.96 }
 
 @media (hover: hover) {
   .confirm-yes-btn:hover { filter: brightness(1.08) }
   .confirm-cancel-btn:hover, .cabinet-reference > summary:hover { color: var(--text-light) }
-  .cabinet-curio-art, .end-unlock-art { transition: transform 170ms var(--ease-out) }
+  .cabinet-curio-art, .end-unlock-art { transition: transform var(--lift) }
   .cabinet-curio:hover .cabinet-curio-art, button.end-unlock-row:hover .end-unlock-art { transform: translateY(-3px) }
   .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }
   .sort-toggle:hover:not(:disabled) { color: var(--ivory) }

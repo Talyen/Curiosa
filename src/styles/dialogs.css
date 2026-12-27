@@ -9,7 +9,7 @@
   color: var(--text-light);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  transition: background-color 140ms var(--ease-out);
+  transition: background-color var(--tint);
 }
 .option-action:hover, .option-action[aria-expanded=true] { background: var(--hud-inset) }
 @media (pointer: coarse), (max-width: 650px) {
@@ -56,8 +56,8 @@ dialog.guide-dialog {
   box-shadow: 0 28px 68px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.1);
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 150ms;
-  transition-timing-function: var(--ease-out);
+  transition-duration: 190ms;
+  transition-timing-function: var(--ease-glide);
   transition-behavior: allow-discrete;
 }
 
@@ -70,7 +70,8 @@ dialog.guide-dialog {
 /* A sheet is laid with a little weight, and is out of the way at once when it goes. */
 dialog.guide-dialog[open]:where(:not([data-closing])) {
   opacity: 1;
-  transition-duration: 200ms, 340ms, 340ms, 340ms;
+  transition-duration: 240ms, 380ms, 380ms, 380ms;
+  transition-timing-function: var(--ease-arrive);
 }
 
 @starting-style {
@@ -100,13 +101,13 @@ dialog.guide-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   transition-property: background-color, display, overlay;
-  transition-duration: 150ms;
-  transition-timing-function: var(--ease-out);
+  transition-duration: 190ms;
+  transition-timing-function: var(--ease-glide);
   transition-behavior: allow-discrete;
 }
 
 dialog.guide-dialog[open]:where(:not([data-closing]))::backdrop {
-  transition-duration: 280ms;
+  transition-duration: 320ms;
   background: rgb(var(--felt-deep-rgb) / 0.75);
 }
 
@@ -239,7 +240,7 @@ dialog.options-dialog {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  transition: background-color var(--tint), color var(--tint);
 }
 
 .opt-seg-btn.is-active {
@@ -262,7 +263,7 @@ dialog.options-dialog {
   color: var(--mult-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition: background-color var(--tint), color var(--tint);
 }
 
 .danger-outline-btn:hover {

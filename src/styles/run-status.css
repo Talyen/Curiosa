@@ -137,7 +137,7 @@
   font-size: var(--text-md);
   font-weight: var(--weight-medium);
   color: var(--ivory);
-  transition: color 150ms var(--ease-out);
+  transition: color var(--tint);
 }
 .run-progress-pips {
   display: inline-flex;
@@ -203,7 +203,7 @@
   border-radius: var(--radius-md);
   background: none;
   color: rgb(var(--parchment-rgb) / 0.75);
-  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  transition: color var(--tint), background-color var(--tint);
 }
 .table-util-btn:hover {
   background: rgb(var(--felt-deep-rgb) / 0.4);
