@@ -5,6 +5,7 @@
 //   npm run layout -- --size=390x844,1440x900   only these sizes
 //   npm run layout -- --only=shop,end           only these scenes
 //   npm run layout -- --part=1/4                a quarter of the sizes, to share the work between machines
+//   npm run layout -- --tabs=3                  override concurrent viewport tabs (default: 3 local, 4 CI)
 //   npm run layout -- --large                  with Larger Text and High Contrast on
 //   npm run layout -- --shots=/tmp/shots        keep a picture of every step, to look at
 //
@@ -321,24 +322,40 @@ if (!CHROME) {
   process.exit(1);
 }
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+const fileCache = new Map();
 const server = http.createServer((req, res) => {
-  const file = path.join(DIST, req.url === '/' ? 'index.html' : decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(DIST) || !fs.existsSync(file)) return res.writeHead(404).end();
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
+  const pathname = req.url === '/' ? '/index.html' : decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = path.join(DIST, pathname);
+  if (!file.startsWith(DIST)) return res.writeHead(404).end();
+  let cached = fileCache.get(file);
+  if (!cached) {
+    if (!fs.existsSync(file)) return res.writeHead(404).end();
+    cached = { body: fs.readFileSync(file), type: TYPES[path.extname(file)] ?? 'application/octet-stream' };
+    fileCache.set(file, cached);
+  }
+  const headers = { 'content-type': cached.type, 'content-length': cached.body.length };
+  if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable';
+  res.writeHead(200, headers).end(cached.body);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 
+const activeChildren = new Set();
 async function launch() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-layout-'));
   const browser = spawn(CHROME, [
-    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--mute-audio', '--hide-scrollbars',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
+    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check',
+    '--mute-audio', '--hide-scrollbars', '--disable-extensions', '--disable-sync', '--disable-default-apps',
+    '--disable-background-networking', '--disable-component-update',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
   ], { stdio: 'ignore' });
+  const entry = { browser, home };
+  activeChildren.add(entry);
   const exited = new Promise((r) => browser.once('exit', r));
   const close = async () => {
-    browser.kill();
+    activeChildren.delete(entry);
+    if (!browser.killed) browser.kill();
     await exited;
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
@@ -350,6 +367,17 @@ async function launch() {
   }
 }
 
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    for (const { browser, home } of activeChildren) {
+      try { browser.kill('SIGKILL'); } catch {}
+      try { fs.rmSync(home, { recursive: true, force: true }); } catch {}
+    }
+    server.close();
+    process.exit(128 + (signal === 'SIGINT' ? 2 : 15));
+  });
+}
+
 async function connect(home) {
   const portFile = path.join(home, 'DevToolsActivePort');
   for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await wait(100);
@@ -358,19 +386,41 @@ async function connect(home) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}${address}`);
   await new Promise((r, fail) => { socket.onopen = r; socket.onerror = fail; });
   const waiting = new Map();
+  const listeners = new Map();
   let id = 0;
   socket.onmessage = ({ data }) => {
     const m = JSON.parse(data);
-    if (!m.id) return;
-    const { done, fail } = waiting.get(m.id);
+    if (!m.id) {
+      if (m.method) {
+        const key = `${m.sessionId ?? ''}:${m.method}`;
+        const list = listeners.get(key);
+        if (list) {
+          listeners.delete(key);
+          for (const fn of list) fn(m.params);
+        }
+      }
+      return;
+    }
+    const entry = waiting.get(m.id);
+    if (!entry) return;
     waiting.delete(m.id);
-    if (m.error) fail(new Error(m.error.message));
-    else done(m.result);
+    if (m.error) entry.fail(new Error(m.error.message));
+    else entry.done(m.result);
   };
-  return (method, params = {}, sessionId) => new Promise((done, fail) => {
+  const browse = (method, params = {}, sessionId) => new Promise((done, fail) => {
     waiting.set(++id, { done, fail });
     socket.send(JSON.stringify({ id, method, params, sessionId }));
   });
+  browse.once = (method, sessionId, timeoutMs = 15000) => new Promise((resolve) => {
+    const key = `${sessionId ?? ''}:${method}`;
+    let settled = false;
+    const finish = (val) => { if (!settled) { settled = true; clearTimeout(timer); resolve(val); } };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    const list = listeners.get(key) ?? [];
+    list.push(finish);
+    listeners.set(key, list);
+  });
+  return browse;
 }
 
 const found = [];
@@ -396,19 +446,21 @@ async function visit(browse, size, scenes) {
     return result.value;
   };
   const mouse = (type, at, more = {}) => send('Input.dispatchMouseEvent', { type, ...at, ...more });
-  const until = async (selector, text = '', tries = 200) => {
-    for (let i = 0; i < tries; i++) {
-      const at = await run(`(() => {
+  const until = async (selector, text = '', timeoutMs = 15000) => {
+    return run(`new Promise((resolve) => {
+      const deadline = performance.now() + ${timeoutMs};
+      const check = () => {
         const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => !el.disabled && el.checkVisibility({ visibilityProperty: true }) && el.textContent.includes(${JSON.stringify(text)}));
-        if (!el) return null;
-        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      })()`).catch(() => null);
-      if (at) return at;
-      if (i < tries - 1) await wait(100);
-    }
-    return null;
+        if (el) {
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          const r = el.getBoundingClientRect();
+          return resolve({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        }
+        if (performance.now() >= deadline) return resolve(null);
+        requestAnimationFrame(check);
+      };
+      check();
+    })`).catch(() => null);
   };
   const click = async (at) => {
     if (touch) {
@@ -418,7 +470,7 @@ async function visit(browse, size, scenes) {
       await mouse('mousePressed', at, { button: 'left', buttons: 1, clickCount: 1 });
       await mouse('mouseReleased', at, { button: 'left', clickCount: 1 });
     }
-    await wait(60);
+    await wait(24);
   };
   const press = async (selector, text) => {
     const at = await until(selector, text);
@@ -426,7 +478,7 @@ async function visit(browse, size, scenes) {
     await click(at);
   };
   press.maybe = async (selector) => {
-    const at = await until(selector, '', 3);
+    const at = await until(selector, '', 50);
     if (at) await click(at);
     return Boolean(at);
   };
@@ -445,21 +497,38 @@ async function visit(browse, size, scenes) {
     const code = k.length === 1 ? { text: k, windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) } : { windowsVirtualKeyCode: 27 };
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, ...code });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k });
-    await wait(60);
+    await wait(24);
   };
-  /** Two frames in a row alike, or two seconds: some things on the table never stop breathing. */
+  /** Waits until finite transitions finish and two consecutive frames agree, up to two seconds. */
   const still = async () => {
-    let last = '';
-    for (let i = 0; i < 14; i++) {
-      await wait(150);
-      const now = await run(`[...document.querySelectorAll('button, h1, h2')].map((el) => { const r = el.getBoundingClientRect(); return Math.round(r.x) + ',' + Math.round(r.y); }).join() + document.querySelectorAll('.is-leaving, [data-closing]').length`);
-      if (now === last) return;
-      last = now;
-    }
+    await run(`new Promise((resolve) => {
+      const deadline = performance.now() + 2000;
+      let last = '';
+      let calm = 0;
+      const snap = () => [...document.querySelectorAll('button, h1, h2')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.round(r.x) + ',' + Math.round(r.y);
+      }).join();
+      const step = () => {
+        const busy = document.querySelectorAll('.is-leaving, [data-closing]').length > 0;
+        const now = snap();
+        if (!busy && now === last) {
+          if (++calm >= 2) return resolve();
+        } else {
+          calm = 0;
+          last = now;
+        }
+        if (performance.now() >= deadline) return resolve();
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    })`);
   };
   const open = async () => {
+    const loaded = browse.once('Page.loadEventFired', sessionId, 15000);
     await send('Page.navigate', { url });
-    if (!await until('.menu-item', '', 1200)) throw new Error('the title screen never came');
+    await loaded;
+    if (!await until('.menu-item', '', 15000)) throw new Error('the title screen never came');
   };
   let scene = '';
   const shoot = async (what) => {
@@ -472,13 +541,20 @@ async function visit(browse, size, scenes) {
     /** As a player would: with its own button where there is one. */
     close: async () => {
       if (!await press.maybe('dialog[open] form[method=dialog] button')) await key('Escape');
-      await wait(350);
+      await run(`new Promise((resolve) => {
+        const deadline = performance.now() + 1000;
+        const check = () => {
+          if (!document.querySelector('dialog[open]') || performance.now() >= deadline) return resolve();
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      })`);
     },
     choose: async (count) => { for (let i = 1; i <= count; i++) await press(CARD(i)); },
     settle: async (selector) => { if (!await until(selector)) throw new Error(`never saw ${selector}`); await still(); },
     /** Checks the screen, once what it should show is there. */
     look: async (what, shows) => {
-      if (shows && !await until(shows, '', 50)) throw new Error(`${what} never showed ${shows}`);
+      if (shows && !await until(shows, '', 5000)) throw new Error(`${what} never showed ${shows}`);
       if (!touch) await mouse('mouseMoved', { x: 1, y: height - 1 });
       await still();
       looked++;
@@ -488,11 +564,10 @@ async function visit(browse, size, scenes) {
     },
   };
   try {
+    await until('svg', '', 5000);
     for (scene of scenes) {
       const { profile, run: start, play } = SCENES[scene];
       const held = start && saved(start());
-      await send('Page.navigate', { url: `${url}favicon.svg` });
-      await until('svg');
       await run(`localStorage.setItem('curiosa.preferences', ${JSON.stringify(JSON.stringify('large' in args ? { largeText: true, highContrast: true } : {}))});
         localStorage.setItem('curiosa.profile', ${JSON.stringify(JSON.stringify(profile))});
         ${held ? `localStorage.setItem('curiosa.run', ${JSON.stringify(held)})` : "localStorage.removeItem('curiosa.run')"}`);
@@ -516,11 +591,18 @@ try {
   const sizes = args.size?.split(',') ?? SIZES.filter((_, i) => i % parts === part - 1);
   const scenes = args.only?.split(',') ?? Object.keys(SCENES);
   const queue = [...sizes];
-  // One browser does much of its work in a single process, so several share it, each with a few windows.
-  const many = Math.min(Math.ceil(sizes.length / 2), Math.max(1, os.cpus().length >> 1));
-  browsers = await Promise.all(Array.from({ length: many }, launch));
-  await Promise.all([...browsers, ...browsers].map(async ({ browse }) => {
-    while (queue.length) await visit(browse, queue.shift(), scenes);
+  // One shared Chrome instance avoids duplicating GPU/network/storage processes and shares decoded asset caches.
+  const tabs = Math.min(sizes.length, Math.max(1, Number(args.tabs ?? (process.env.CI ? 4 : 3))));
+  let doneSizes = 0;
+  browsers = [await launch()];
+  const [{ browse }] = browsers;
+  await Promise.all(Array.from({ length: tabs }, async () => {
+    while (queue.length) {
+      const size = queue.shift();
+      await visit(browse, size, scenes);
+      doneSizes++;
+      if (!process.env.CI) process.stdout.write(`  [${doneSizes}/${sizes.length}] ${size}\n`);
+    }
   }));
   // The same fault at many sizes is one thing to fix.
   const faults = new Map();
