@@ -1,5 +1,7 @@
 // Plays whole runs with a simple bot and reports how far it gets.
 //
+//   npm run balance -- --paired --shape-first   try a targeted first-shop edit before buying Curios
+//   npm run balance -- --paired          same seeds per row and strategy, plus build and threat diagnostics
 //   npm run balance                      every deck at Omen 0 and V, plus a new player's first run
 //   npm run balance -- --runs=400        more runs per row (slower, steadier)
 //   npm run balance -- --decks=iron --omens=0,3
@@ -19,6 +21,7 @@
 // that build on cards it doesn't have. --reagents=off leaves the Apothecary
 // shut, to see what it adds. A careful player does better, so read its win rate as a floor and compare rows, not absolute numbers.
 
+import { createRng, seedToState } from '../src/game/rng.ts';
 import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS } from '../src/game/reagents.ts';
@@ -26,12 +29,16 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  answerEvent, applyFromSatchel, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, skipFight, startFight, startRun, studyTome,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
+const paired = 'paired' in args;
+let sample = Math.random;
+let counters;
+let firstEdit = new Set();
 const RUNS = Number(args.runs ?? 150);
 /** Skip the new player's run, or play only that. */
 const ONLY = args.only;
@@ -136,7 +143,7 @@ function likeliestDiscard(run, best) {
     let sum = 0;
     for (let i = 0; i < 5; i++) {
       const pile = [...run.drawPile];
-      const drawn = toss.flatMap(() => (pile.length ? pile.splice(Math.floor(Math.random() * pile.length), 1) : []));
+      const drawn = toss.flatMap(() => (pile.length ? pile.splice(Math.floor(sample() * pile.length), 1) : []));
       sum += bestPlay({ ...run, hand: [...held, ...drawn], discardsLeft: run.discardsLeft - 1 }).score.finalDamage;
     }
     return sum;
@@ -160,7 +167,17 @@ function playFight(run, played, note, hits) {
     }
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;
     hits.push(best.score.finalDamage / enemyOf(run).maxHp);
-    run = note(playCards(run, idsOf(best.cards)));
+    const move = playCards(run, idsOf(best.cards));
+    if (paired) {
+      counters.hands++;
+      if (run.hand.some(card => firstEdit.has(card.uid))) counters.available++;
+      if (move.cards.some(card => firstEdit.has(card.uid) && move.score.scoringIds.includes(card.id))) counters.used++;
+      if (run.threat) counters.threats++;
+      if (move.broke && run.threat) counters.interrupts++;
+      if (move.acted) counters.answered++;
+      if (move.cards.some(c => (c.treatment || c.pin || c.infused) && move.score.scoringIds.includes(c.id))) counters.edited++;
+    }
+    run = note(move);
   }
   return run;
 }
@@ -189,7 +206,7 @@ const NEEDS = {
 const sampleHands = (run, n = 5) => Array.from({ length: n }, () => {
   const deck = [...run.template];
   return Array.from({ length: 8 }, (_, i) => {
-    const [card] = deck.splice(Math.floor(Math.random() * deck.length), 1);
+    const [card] = deck.splice(Math.floor(sample() * deck.length), 1);
     return { ...card, id: `sample-${i}` };
   });
 });
@@ -278,10 +295,31 @@ function openBox(run, unlocked) {
 const missFight = (run, unlocked) => (SKIPS && run.skipReward ? openBox(skipFight(run, unlocked).run, unlocked) : run);
 
 function shop(run, unlocked, played) {
-  run = openShop(run, unlocked).run;
+  const payout = openShop(run, unlocked);
+  if (paired) {
+    counters.shops++;
+    counters.bank += run.gold;
+    counters.interest += payout.bounty.interest;
+    if (run.encounterIndex === 0 && !payout.run.shopRelics.some(r => r && r.cost <= payout.run.gold)) counters.pricedOut++;
+  }
+  run = payout.run;
   // It takes the first thing anyone offers, except what would leave it slower.
   if (run.event) run = MEETS && run.event !== 'philosophers-salt' ? answerEvent(run, 0, unlocked).run : run;
   if (run.event) run = passEvent(run).run;
+  if (APOTHECARY && 'shape-first' in args && run.encounterIndex === 0 && run.shopSample) {
+    for (const offer of run.apothecary) {
+      const reagent = REAGENTS[offer.reagent];
+      if (!['pin', 'treat', 'infuse'].includes(reagent.effect.kind)) continue;
+      const cards = reagentTargets({ ...run, hand: run.shopSample }, reagent).slice(0, reagent.targets);
+      const uids = cards.map(card => card.uid);
+      const edited = applyShopReagent(run, offer.id, uids).run;
+      if (edited === run) continue;
+      firstEdit = new Set(uids);
+      counters.shaped++;
+      run = edited;
+      break;
+    }
+  }
   run = openBox(buyCurios(run), unlocked);
   if (run.shopCharter && run.gold >= 9) run = buyCharter(run, run.shopCharter).run;
   if (slotsUsed(run.relics) < rulesOf(run).maxCurios && (run.freeRerollAvailable || run.gold >= run.rerollCost + 6)) {
@@ -294,21 +332,22 @@ function shop(run, unlocked, played) {
   return missFight(buySpecimen(run).run, unlocked);
 }
 
-function playRun({ deck, omen, start }) {
+function playRun({ deck, omen, start }, seed) {
   // Unlocks arrive during the run, as they do for a player.
   let profile = start();
   const note = ({ run, events }) => {
     for (const e of events) ({ profile } = applyEvent(profile, e));
     return run;
   };
+  firstEdit.clear();
   const played = {};
   const traitLog = [];
   const fights = [];
-  let run = startRun({ deck, omen, curios: profile.curios, traits: profile.mechanics.includes('traits') });
+  let run = startRun({ deck, omen, seed, curios: profile.curios, traits: profile.mechanics.includes('traits') });
   for (;;) {
     const hits = [];
     run = playFight(run, played, note, hits);
-    fights.push({ best: Math.max(...hits), lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
+    fights.push({ index: run.encounterIndex, best: Math.max(...hits), lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
@@ -340,21 +379,25 @@ function shopEndless(run, unlocked, played) {
 }
 
 function report(label, setup) {
+  counters = { shaped: 0, available: 0, used: 0, hands: 0, edited: 0, threats: 0, interrupts: 0, answered: 0, shops: 0, bank: 0, interest: 0, pricedOut: 0 };
   const ends = new Array(10).fill(0);
   const traits = {};
   let closeness = 0;
   const mix = { hands: {}, curios: {}, wins: 0 };
   const tension = SLOTS.map(() => ({ faced: 0, lost: 0, last: 0, first: 0, best: [] }));
   for (let i = 0; i < RUNS; i++) {
-    const r = playRun(setup);
+    const seed = paired ? `TABLE-${i + 1}` : undefined;
+    if (paired) sample = createRng(seedToState(`BOT-${i + 1}`)).next;
+    const r = playRun(setup, seed);
     ends[r.cleared]++;
     for (const [kind, n] of Object.entries(r.played)) mix.hands[kind] = (mix.hands[kind] ?? 0) + n;
     if (r.cleared >= 9) {
       mix.wins++;
       for (const id of r.curios) mix.curios[id] = (mix.curios[id] ?? 0) + 1;
     }
-    r.fights.slice(0, 9).forEach((f, slot) => {
-      const t = tension[slot];
+    r.fights.forEach(f => {
+      if (f.index >= tension.length) return;
+      const t = tension[f.index];
       t.faced++;
       t.best.push(f.best);
       if (f.lost) t.lost++;
@@ -373,6 +416,12 @@ function report(label, setup) {
   const losses = RUNS - ends[9];
   const close = losses ? `${Math.round((closeness / losses) * 100)}%` : '–';
   console.log(`${label.padEnd(26)} win ${pct(ends[9])}   losing fights ended ${close.padStart(4)} done   lost at: ${deaths}`);
+  if (paired) {
+    const c = counters;
+    if ('shape-first' in args) console.log(`    first-shop edits in ${c.shaped}/${RUNS} runs, targeted cards in hand on ${c.available} plays, scored on ${c.used}`);
+    const mean = n => (n / Math.max(1, c.shops)).toFixed(2);
+    console.log(`    edited card scored on ${c.edited}/${c.hands} plays, threats ${c.threats}, broken ${c.interrupts}, acted ${c.answered}, mean bank ${mean(c.bank)}, interest ${mean(c.interest)}, unaffordable first shelves ${c.pricedOut}`);
+  }
   if ('mix' in args) {
     const total = Object.values(mix.hands).reduce((a, b) => a + b, 0);
     const top = (counts, of, n) => Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, n)
