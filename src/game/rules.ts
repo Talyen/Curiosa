@@ -115,7 +115,7 @@ export function runRules(
       (deck === 'marginalia' || deck === 'porcelain' ? 1 : 0) +
       (challenge === 'hall-of-mirrors' ? 2 : 0) +
       (omen >= 3 ? 1 : 0),
-    tomeCost: Math.max(1, 4 - (deck === 'marginalia' ? 2 : 0) + (deck === 'porcelain' ? 1 : 0) - (charters.includes('deep-tomes') ? 1 : 0)),
+    tomeCost: Math.max(1, 4 - (deck === 'marginalia' ? 2 : 0) - (charters.includes('deep-tomes') ? 1 : 0)),
     tomeOffers: (deck === 'marginalia' ? 3 : 2) + (charters.includes('deep-tomes') ? 1 : 0),
     rerollCost: 2,
     satchelSize: SATCHEL_SIZE + (deck === 'porcelain' ? 1 : 0) + (charters.includes('extra-satchel') ? 1 : 0),

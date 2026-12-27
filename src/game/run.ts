@@ -3,7 +3,7 @@ import { CHARTERS, pickActCharter } from './charters.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, DECK_BY_ID, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, createEndlessAct, createRival, raiseStakes, RIVAL_GOLD } from './enemies.ts';
-import { CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, rareCurios } from './events.ts';
+import { ALCHEMIST_GILD_COST, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
 import { evaluatePokerScore, levelHand, levelOf, playsByLevel, POKER_HAND_DEFS, POKER_HAND_ORDER, raisedNames } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
@@ -310,8 +310,9 @@ export function startRun(
   }
 
   const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && curios.includes(r.id));
+  const uncommons = RELIC_POOL.filter((r) => r.rarity === 'uncommon' && curios.includes(r.id));
   const startRelics = challenge ? challengeCurios(challenge)
-    : deck === 'reliquary' ? shuffle(commons, random).slice(0, 1)
+    : deck === 'reliquary' ? shuffle(uncommons.length ? uncommons : commons, random).slice(0, 1)
     : [];
   const startSatchel: ReagentId[] =
     challenge === 'alchemists-gambit' ? shuffle(STARTING_REAGENTS, random).slice(0, 2) : [];
@@ -1430,57 +1431,94 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
 
   if (id === 'philosophers-salt') {
     const el = ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
-    const targetUids = new Set(
-      sample.filter((c) => c.treatment !== 'fossil' && c.treatment !== 'chimera').map((c) => c.uid)
-    );
+    const eligible = sample.filter((c) => c.treatment !== 'fossil' && c.treatment !== 'chimera');
+    const picked = choice === 1 ? shuffle(eligible, random).slice(0, 2) : eligible;
+    const targetUids = new Set(picked.map((c) => c.uid));
     template = template.map((c) => (targetUids.has(c.uid) ? { ...c, element: el, infused: true } : c));
     nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, element: el, infused: true } : c));
-    discardPenalty += 1;
-    outcome = `They come back ${ELEMENTS[el].name}. You feel a little slower.`;
+    if (choice === 1) {
+      gold -= SALT_PINCH_COST;
+      outcome = `${picked.length} cards come back ${ELEMENTS[el].name}.`;
+    } else {
+      discardPenalty += 1;
+      outcome = `They come back ${ELEMENTS[el].name}. You feel a little slower.`;
+    }
   } else if (id === 'aether-vellum') {
-    extraCurioSlots += 1;
-    handSizeMod -= 1;
-    outcome = 'The pocket fits. Your sleeves are shorter.';
+    if (choice === 1) {
+      gold -= TAILOR_SLEEVE_COST;
+      handSizeMod += 1;
+      outcome = 'Your sleeves hang loose. Your hand holds one more.';
+    } else {
+      extraCurioSlots += 1;
+      handSizeMod -= 1;
+      outcome = 'The pocket fits. Your sleeves are shorter.';
+    }
   } else if (id === 'crucible') {
-    const victims = shuffle(sample, random).slice(0, Math.min(3, Math.max(0, template.length - 1)));
+    const count = choice === 1 ? 1 : 3;
+    const pay = choice === 1 ? CINDER_GOLD : CRUCIBLE_GOLD;
+    const victims = shuffle(sample, random).slice(0, Math.min(count, Math.max(0, template.length - 1)));
     const victimUids = new Set(victims.map((c) => c.uid));
     template = template.filter((c) => !victimUids.has(c.uid));
     cardsLost += victimUids.size;
-    gold += CRUCIBLE_GOLD;
-    outcome = `${victims.length} cards are ash, and $${CRUCIBLE_GOLD} is yours.`;
+    gold += pay;
+    outcome = `${victims.length === 1 ? '1 card is' : `${victims.length} cards are`} ash, and $${pay} is yours.`;
     const kept = fullSample.filter((c) => !victimUids.has(c.uid));
     const keptSet = new Set(kept.map((c) => c.uid));
     const extras = shuffle(template.filter((c) => !keptSet.has(c.uid)), random).slice(0, Math.max(0, SHOP_SAMPLE_SIZE - kept.length));
     nextSample = [...kept, ...extras];
   } else if (id === 'transmutation') {
-    const eligible = sample.filter((c) => c.treatment !== 'fossil');
-    if (eligible.length > 0) {
-      const targetRank = eligible[Math.floor(random() * eligible.length)].rank;
-      const targetUids = new Set(eligible.map((c) => c.uid));
-      template = template.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
-      nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
+    if (choice === 1) {
+      const eligible = sample.filter((c) => c.treatment !== 'fossil');
+      const picked = shuffle(eligible, random).slice(0, 2);
+      const targetUids = new Set(picked.map((c) => c.uid));
+      template = template.map((c) => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: false } : c));
+      nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: false } : c));
+      gold -= ALCHEMIST_GILD_COST;
+      outcome = `${picked.length} cards leave the rim in gold leaf.`;
+    } else {
+      const eligible = sample.filter((c) => c.treatment !== 'fossil');
+      if (eligible.length > 0) {
+        const targetRank = eligible[Math.floor(random() * eligible.length)].rank;
+        const targetUids = new Set(eligible.map((c) => c.uid));
+        template = template.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
+        nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
+      }
+      gold = 0;
+      outcome = 'They come out alike. The purse comes out empty.';
     }
-    gold = 0;
-    outcome = 'They come out alike. The purse comes out empty.';
   } else if (id === 'dice-table') {
-    const stake = Math.floor(run.gold / 2);
+    const stake = choice === 1 ? SMALL_WAGER : Math.floor(run.gold / 2);
     const won = random() < 0.5;
     gold += won ? stake : -stake;
     outcome = won ? `The dice fall your way. You win $${stake}.` : `The dice fall badly. You lose $${stake}.`;
   } else if (id === 'collector') {
-    const given = givenCurio(run)!;
-    const rares = rareCurios(run, unlocked.curios);
-    const found = rares[Math.floor(random() * rares.length)];
-    // What the Egg had gained goes with it, as when it is sold.
-    if (given.id === 'gilded-egg') eggBonus = 0;
-    // With no rare one left to give, the Collector pays well instead.
-    if (!found) gold += CRUCIBLE_GOLD;
-    relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
-    outcome = found ? `${given.name} is gone. ${found.name} is yours.` : `The collector has nothing rare left, and pays $${CRUCIBLE_GOLD}.`;
+    if (choice === 1) {
+      const target = unpolishedCurio(run)!;
+      const finish = random() < 0.5 ? 'lustrous' : 'radiant';
+      gold -= POLISH_COST;
+      relics = run.relics.map((r) => (r === target ? { ...r, finish } : r));
+      outcome = `${target.name} takes a ${FINISHES[finish].name} sheen.`;
+    } else {
+      const given = givenCurio(run)!;
+      const rares = rareCurios(run, unlocked.curios);
+      const found = rares[Math.floor(random() * rares.length)];
+      // What the Egg had gained goes with it, as when it is sold.
+      if (given.id === 'gilded-egg') eggBonus = 0;
+      // With no rare one left to give, the Collector pays well instead.
+      if (!found) gold += CRUCIBLE_GOLD;
+      relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
+      outcome = found ? `${given.name} is gone. ${found.name} is yours.` : `The collector has nothing rare left, and pays $${CRUCIBLE_GOLD}.`;
+    }
   } else if (id === 'duelist') {
-    raise(2);
-    ({ encounters, rival } = warnNext(run));
-    outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}. Word goes ahead of you.`;
+    if (choice === 1) {
+      raise(1);
+      gold -= SPAR_COST;
+      outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}.`;
+    } else {
+      raise(2);
+      ({ encounters, rival } = warnNext(run));
+      outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}. Word goes ahead of you.`;
+    }
   } else if (id === 'library') {
     raise(choice === 0 ? 1 : -1);
     gold += choice === 0 ? -LESSON_COST : NOTES_GOLD;

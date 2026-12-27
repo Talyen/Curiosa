@@ -48,7 +48,7 @@ test('fight and run rules combine deck, traits and Omens', () => {
   const porcelain = runRules('porcelain', 0);
   assert.deepEqual(
     [porcelain.satchelSize, porcelain.reagentDiscount, porcelain.guaranteedSpecimen, porcelain.priceBump, porcelain.tomeCost],
-    [3, 1, true, 1, 5]
+    [3, 1, true, 1, 4]
   );
 });
 

@@ -27,6 +27,13 @@ export const DUEL_HEALTH = 1.4;
 export const LESSON_COST = 5;
 export const NOTES_GOLD = 9;
 export const CRUCIBLE_GOLD = 12;
+export const SALT_PINCH_COST = 4;
+export const TAILOR_SLEEVE_COST = 7;
+export const CINDER_GOLD = 5;
+export const ALCHEMIST_GILD_COST = 5;
+export const SMALL_WAGER = 3;
+export const POLISH_COST = 5;
+export const SPAR_COST = 4;
 
 /** The hand this run has leaned on most, a secret one counting as the hand it shares a level with, or a Pair before it has played any. */
 export function favoredHand(run: RunState): HandKind {
@@ -36,6 +43,8 @@ export function favoredHand(run: RunState): HandKind {
 /** The first Curio that could be given up. One that takes no slot would leave no room for what replaces it. */
 export const givenCurio = (run: RunState) =>
   run.relics.find((r) => r.rarity !== 'rare' && r.finish !== 'weightless' && !run.boundCurios?.includes(r.id));
+/** The first unfinished Curio the Collector can polish. */
+export const unpolishedCurio = (run: RunState) => run.relics.find((r) => !r.finish);
 
 const namesOf = (run: RunState) => raisedNames(favoredHand(run), run.runStats.hands);
 /** The favored hand, with any secret one that rises with it, and the verb that agrees. */
@@ -47,40 +56,61 @@ export const EVENTS: Record<EventId, EventDef> = {
   'philosophers-salt': {
     id: 'philosophers-salt', name: 'The Salt Merchant', boss: true, cards: true,
     scene: 'Five of your cards lie on the scales. “All of one element,” says the merchant, “but it takes a steady hand from you.”',
-    choices: () => [{ label: 'Salt the Cards', rule: 'All 5 become 1 random element. -1 {k:Discard} in every fight.' }],
+    choices: (run) => [
+      { label: 'Salt the Cards', rule: 'All 5 become 1 random element. -1 {k:Discard} in every fight.' },
+      { label: 'Take a Pinch', rule: run.gold < SALT_PINCH_COST ? `Needs $${SALT_PINCH_COST}. 2 of these cards become 1 random element.` : `{g:-$${SALT_PINCH_COST}}. 2 of these cards become 1 random element.`, closed: run.gold < SALT_PINCH_COST },
+    ],
   },
   'aether-vellum': {
     id: 'aether-vellum', name: 'The Pale Tailor', boss: true,
     scene: 'The tailor will sew another pocket into your coat. The cloth has to come from your sleeves.',
-    choices: () => [{ label: 'Have It Sewn', rule: '+1 {k:Curio} slot. -1 Hand size in every fight.' }],
+    choices: (run) => [
+      { label: 'Have It Sewn', rule: '+1 {k:Curio} slot. -1 Hand size in every fight.' },
+      { label: 'Let Out the Sleeves', rule: run.gold < TAILOR_SLEEVE_COST ? `Needs $${TAILOR_SLEEVE_COST}. +1 Hand size in every fight.` : `{g:-$${TAILOR_SLEEVE_COST}}. +1 Hand size in every fight.`, closed: run.gold < TAILOR_SLEEVE_COST },
+    ],
   },
   crucible: {
     id: 'crucible', name: 'The Furnace', boss: true, cards: true,
     scene: 'The keeper pays for what burns well, and won’t say which cards those are.',
-    choices: () => [{ label: 'Feed the Fire', rule: `{g:+$${CRUCIBLE_GOLD}}. {k:Burn} 3 of these cards at random.` }],
+    choices: () => [
+      { label: 'Feed the Fire', rule: `{g:+$${CRUCIBLE_GOLD}}. {k:Burn} 3 of these cards at random.` },
+      { label: 'Skim the Cinders', rule: `{g:+$${CINDER_GOLD}}. {k:Burn} 1 of these cards at random.` },
+    ],
   },
   transmutation: {
     id: 'transmutation', name: 'The Alchemist', boss: true, cards: true,
     scene: 'Five cards go into the flask and come out alike. Gold is what makes it boil.',
-    choices: (run) => [{ label: 'Light the Flask', rule: `All 5 take the rank of one of them. Lose all gold${run.gold > 0 ? ` ({g:$${run.gold}})` : ''}.` }],
+    choices: (run) => [
+      { label: 'Light the Flask', rule: `All 5 take the rank of one of them. Lose all gold${run.gold > 0 ? ` ({g:$${run.gold}})` : ''}.` },
+      { label: 'Gild the Rim', rule: run.gold < ALCHEMIST_GILD_COST ? `Needs $${ALCHEMIST_GILD_COST}. 2 of these cards become {k:Gilded}.` : `{g:-$${ALCHEMIST_GILD_COST}}. 2 of these cards become {k:Gilded}.`, closed: run.gold < ALCHEMIST_GILD_COST },
+    ],
   },
   'dice-table': {
     id: 'dice-table', name: 'The Dice Table',
     scene: 'Two dice and an empty chair. The stranger has been waiting for someone with coin.',
     able: (run) => run.gold >= 8,
-    choices: (run) => [{ label: 'Roll', rule: `Even odds to win or lose {g:$${Math.floor(run.gold / 2)}}.` }],
+    choices: (run) => [
+      { label: 'Roll', rule: `Even odds to win or lose {g:$${Math.floor(run.gold / 2)}}.` },
+      { label: 'Small Wager', rule: `Even odds to win or lose {g:$${SMALL_WAGER}}.`, closed: run.gold < SMALL_WAGER },
+    ],
   },
   collector: {
     id: 'collector', name: 'The Old Collector',
     scene: 'The collector looks past your best things and points at one.',
     able: (run) => Boolean(givenCurio(run)),
-    choices: (run) => [{ label: 'Trade Curio', rule: `Trade {k:${givenCurio(run)?.name ?? 'Curio'}} for a random rare {k:Curio}.`, closed: !givenCurio(run) }],
+    choices: (run) => [
+      { label: 'Trade Curio', rule: `Trade {k:${givenCurio(run)?.name ?? 'Curio'}} for a random rare {k:Curio}.`, closed: !givenCurio(run) },
+      { label: 'Appraise and Polish', rule: !unpolishedCurio(run) ? 'Needs an unfinished Curio.' : run.gold < POLISH_COST ? `Needs $${POLISH_COST}. Add Lustrous or Radiant to {k:${unpolishedCurio(run)!.name}}.` : `{g:-$${POLISH_COST}}. Add Lustrous or Radiant to {k:${unpolishedCurio(run)!.name}}.`, closed: run.gold < POLISH_COST || !unpolishedCurio(run) },
+    ],
   },
   duelist: {
     id: 'duelist', name: 'The Duelist',
     scene: 'The duelist will teach you a hand, then warn whoever you meet next.',
     able: (run) => Boolean(run.encounters[run.encounterIndex + 1] && !run.encounters[run.encounterIndex + 1].isBoss),
-    choices: (run) => [{ label: 'Learn the Hand', rule: `${levels(run, 2)} Your next opponent has +${Math.round((DUEL_HEALTH - 1) * 100)}% HP.` }],
+    choices: (run) => [
+      { label: 'Learn the Hand', rule: `${levels(run, 2)} Your next opponent has +${Math.round((DUEL_HEALTH - 1) * 100)}% HP.` },
+      { label: 'Spar Lightly', rule: run.gold < SPAR_COST ? `Needs $${SPAR_COST}. ${levels(run, 1)}` : `{g:-$${SPAR_COST}}. ${levels(run, 1)}`, closed: run.gold < SPAR_COST },
+    ],
   },
   library: {
     id: 'library', name: 'The Night Library',

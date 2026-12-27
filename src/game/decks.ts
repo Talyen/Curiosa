@@ -24,7 +24,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
-    rule: 'Start with 1 common Curio, $0. 4 Curio slots, -1 Shop Curio.',
+    rule: 'Start with 1 uncommon Curio, $0. 4 Curio slots, -1 Shop Curio.',
   },
   {
     id: 'marginalia',
@@ -44,7 +44,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'porcelain',
     name: 'Porcelain Deck',
-    rule: '3 Satchel slots, Reagents -$1, +1 Specimen. Curios and Tomes +$1.',
+    rule: '3 Satchel slots, Reagents -$1, +1 Specimen. Curios +$1.',
   },
 ];
 

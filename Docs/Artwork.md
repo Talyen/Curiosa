@@ -22,21 +22,26 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 Keep the original Google Flow art direction across the collection. Curios are full bleed on all four sides. Continue the scene to the bottom edge. Do not reserve space for names, prices, a caption strip or a border in the illustration. Check the whole portrait in the Cabinet and with the live shop name over it. Resolve legibility in the overlay. The playing card corner instruction applies to playing cards only.
 
 - **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
-- **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents), `Thinking level: Medium`.
-- **Describe the scene the way the first prompts did.** The December 16 and 17 pictures (`fire-6`, `nature-6`, `lone-wolf`, `elemental-chalice`, `pyre-heart`) are the standard. The prefix below already asks for facets, so what goes wrong is the scene added to it:
-  - Never ask for facets, gems, crystal, prisms or iridescence in the scene unless the subject is made of them. Say what fur, cloth, skin, wood and metal are like instead: matte, smooth, worn, one dark mass.
-  - Name two or three colors and where each one goes, such as a scarlet fox on a pale buttercream sky.
-  - Ask for room: an uncluttered silhouette, a plain sky, a spacious upper half. Name one or two things besides the subject, not five.
-  - Give it one strange idea, such as a campfire inside the wolf or a wave standing up in the cup.
-  - Set the finished picture beside the standard at thumbnail size before keeping it. If it looks busier, change the scene and paint it again.
+- **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents, `16:9` for Endings), `Thinking level: Medium`.
+- **Golden Anchors (the locked visual standard):** `fire-6`, `nature-6`, `lone-wolf`, `elemental-chalice`, and `pyre-heart`. Every new or repainted asset must sit cleanly beside these five at `96px` thumbnail width and pass `npm run audit:art <file>`.
+- **Never settle for the "best of 4":** If all four candidates from a Flow generation show ANY disqualifier below, discard all four, simplify the scene, and regenerate:
+  1. **Faceted or low-poly sky/background** (facets belong ONLY on the central hero subject; the sky and upper half must be a smooth, flat, quiet color field).
+  2. **Black ink outlines** or comic-book linework.
+  3. **Diorama bloat** (villages, bridges, canals, dense forests, multi-building backgrounds, or >3 competing visual elements).
+  4. **Full-spectrum muddy RPG rendering** or glowing magic smoke/sparkles.
+- **Describe the scene like a screenprint tarot plate:**
+  - Name **2 or 3 colors** and where each one goes (e.g., *deep plum sky, vermilion heart, warm antique gold halo*).
+  - Give it **one bold central object or creature** and **one quiet surreal twist** (e.g., a campfire inside the wolf, a wave standing up in the cup); never ask for a "world unto itself", villages, or crowded scenery.
+  - Keep the upper half spacious and quiet around a single flat sun/moon disc and fine gold line ring.
+  - Never ask for gems, crystal, prisms, or iridescence in the scene unless the subject itself is made of them. Describe matte surfaces (stone, cloth, wood, brass, fur) plainly.
 - **Still to repaint this way:** `alchemists-mortar`, `gamblers-mark`, `gilded-tray`, `lead-plummet`, `mourning-locket`, `null-prism`, `prism-shard`, `resonant-fork`, `silver-thimble`, `siphon-vial`, `tally-stick`, `twin-prism`, `unbroken-seal` and `wax-seal`. Their December 25 pictures are busier than the rest. Take each name off this list once it’s done.
-- **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`). Wrap every Curio’s surreal concept in this exact prefix and suffix:
+- **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`, and confirmed by `beggars-bowl`, `clockwork-key`, `courtly-bell`). Wrap every Curio’s ultra-simple 2–3 sentence scene in this exact prefix and suffix verbatim—never alter the prefix or suffix:
 
   **Prefix:**
   > Bold fantasy illustration built from interlocking planes of cut gemstone color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, long sharp facets beside large quiet curves. Refracted light splits into a second hue at the edge like a prism. Keep highlights contained within the facets. Graphic hand-painted 2D. Dreamlike magical realism.
 
-  **Middle (unique scene):**
-  > `[Curio Name].` A monumental, ceremonial magical-realism scene where the object *is* a passage, bridge, or world unto itself, with strong simplified color masses, a tiny solitary figure/animal/boat for scale, and a bold central silhouette filling almost the entire frame.
+  **Middle (unique scene, 2–3 sentences max):**
+  > `[Curio Name].` One bold central object with one quiet surreal twist on a plain, single-color sky and minimal ground (like `clockwork-key`, `courtly-bell`, or `beggars-bowl`). Name 2–3 colors and where each goes; describe plain matte materials (stone, brass, wood, cloth); at most one tiny figure/animal for scale. Never ask for villages, buildings, dense forests, clouds, or extra gems/facets.
 
   **Suffix:**
   > Portrait 3:4. An original illustrated tarot arcana. Full bleed, color right to every edge. Use fine antique gold lines for a single luminous disc and a pair of tiny four-point stars. A ceremonial composition with profound stillness and a sense of fate. Bold shapes legible in miniature. No words, letters, numerals, labels, blank margins, mockup or card title.
