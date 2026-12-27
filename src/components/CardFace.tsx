@@ -136,16 +136,13 @@ export function CardMarks({ card }: { card: CardSpec }) {
     case 'chimera':
       return (
         <span className="card-mark is-chimera" aria-hidden="true">
-          <span className="chimera-band">
-            {ELEMENT_LIST.map(element => <span key={element} style={{ background: ELEMENTS[element].color }} />)}
-          </span>
           {quartersOf(card).map(({ clip, element }, i) => (
             <span key={element} className="chimera-flash"
               style={{ clipPath: clip, '--i': i, '--quarter': ELEMENTS[element].color } as React.CSSProperties} />
           ))}
           <svg viewBox="0 0 100 133" preserveAspectRatio="none">
-            <path className="seam" d="M5 125H95" />
-            <path className="stitch" pathLength={1} d="M5 125H95" />
+            <path className="seam" d="M50 0V133M0 66.5H100" />
+            <path className="stitch" d="M50 2V131M2 66.5H98" />
           </svg>
         </span>
       );
@@ -190,7 +187,10 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   if (card.treatment === 'chimera') {
     return (
       <div className="p-card-front">
-        <img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />
+        {quartersOf(card).map(({ clip, element }) => (
+          <img key={element} className="card-illustration" style={{ clipPath: clip }} alt="" decoding="sync" draggable={false}
+            src={fronts[`../assets/cards/${element}-${card.rank}.webp`]} />
+        ))}
         <span className={`p-card-corner is-chimera ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
           <span className="p-card-rank">{getRankShort(card.rank)}</span>
           <span className="p-card-suit chimera-sigil">
