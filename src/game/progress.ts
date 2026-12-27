@@ -795,7 +795,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     if (event.dailyDate) {
       const clears = next.stats.dailyClears ?? [];
       if (!clears.includes(event.dailyDate)) {
-        next.stats.dailyClears = [event.dailyDate, ...clears].slice(0, 30);
+        next.stats.dailyClears = [event.dailyDate, ...clears];
       }
     }
     if (event.challenge) {
@@ -930,7 +930,7 @@ export function parseProfile(raw: unknown): Profile {
               })),
           }
         : {}),
-      ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: strings(p.stats.dailyClears).slice(0, 30) } : {}),
+      ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: Array.from(new Set(strings(p.stats.dailyClears))) } : {}),
       ...(Array.isArray(p.stats?.dailies)
         ? {
             dailies: p.stats.dailies

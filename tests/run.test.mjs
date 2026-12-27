@@ -613,6 +613,17 @@ test('the Daily Deal keeps the best of each day, and counts days cleared in a ro
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))).stats.dailies, profile.stats.dailies);
 });
 
+test('a Daily Deal streak outlasts the thirty detailed records, including after restore', () => {
+  let profile = newProfile();
+  for (let day = 1; day <= 31; day++) {
+    const dailyDate = `2027-01-${String(day).padStart(2, '0')}`;
+    profile = applyEvent(profile, { type: 'run-won', deck: 'vellum', omen: 0, dailyDate }).profile;
+  }
+  assert.equal(profile.stats.dailies.length, 30);
+  assert.equal(dailyStreak(profile, '2027-01-31'), 31);
+  assert.equal(dailyStreak(importProfileCode(exportProfileCode(profile)), '2027-02-01'), 31);
+});
+
 test('a Curio keeps the highest Omen it has been carried to a win at', () => {
   const pick = (id) => RELIC_POOL.find((r) => r.id === id);
   const carried = { ...begin(), omen: 2, encounterIndex: 8, relics: [pick('ember-signet'), pick('metronome')] };
