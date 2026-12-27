@@ -194,12 +194,12 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
           <ShopPanel
             purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} teachHold={false} onHold={nothing} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
             shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} shopCharter={shop.shopCharter ?? 'extra-hand'}
-            crate={scene === 'shop' ? { cost: 6, items: null } : null} skipFor={null} skipped={null} boundCurios={[]} shopBoundCurios={[]}
+            crate={scene === 'shop' ? { cost: 6, items: null } : null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}
             rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
-            maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" opponents={null} rivalChosen={false} actBoss={null} bounty={null}
-            onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onOpenCrate={nothing} onLeaveCrate={nothing} onSkip={nothing} onUseReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
-            onChooseRival={nothing} onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
+            maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} nextTier="normal" bounty={null}
+            onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onOpenCrate={nothing} onLeaveCrate={nothing} onUseReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
+            onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
           />
         ) : scene === 'meet' ? (
           <EventPanel key={take} id="crucible" before={opened} run={opened} outcome={null} purseSeat={null} onAnswer={nothing} onLeave={nothing} />

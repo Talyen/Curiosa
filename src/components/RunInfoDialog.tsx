@@ -6,8 +6,9 @@ import { Check, Copy } from 'lucide-react';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
+import { affinityRates, TRAITS } from '../game/traits';
 import type { ChallengeId, CharterId, DeckId, Enemy, HandKind } from '../game/types';
-import { RELIC_POOL } from '../game/data';
+import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { CHARTERS } from '../game/charters';
 import { EVENTS } from '../game/events';
 import { raisedNames } from '../game/pokerEngine';
@@ -15,6 +16,7 @@ import { type Unlock, unlockNote } from '../game/progress';
 import { DialogHeader, Fact } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { EventArt } from './EventArt';
+import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { CharterArt } from './ShopArt';
 import { useModalDialog } from './useModalDialog';
@@ -40,6 +42,9 @@ interface RunInfoDialogProps {
   dailyDate?: string;
   /** The Curio the player is trying for, or the one this run has already earned. */
   goal: Unlock | null;
+  /** The upcoming Boss of the current act, shown for planning. */
+  actBoss?: Enemy | null;
+  bitterResistance?: boolean;
 }
 
 export function RunInfoDialog({
@@ -61,6 +66,8 @@ export function RunInfoDialog({
   seed,
   dailyDate,
   goal,
+  actBoss,
+  bitterResistance = false,
 }: RunInfoDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const copyTimerRef = useRef<number>(0);
@@ -87,6 +94,8 @@ export function RunInfoDialog({
   const challengeInfo = challenge ? CHALLENGE_BY_ID[challenge] : null;
   const goalRelic = goal && RELIC_POOL.find((r) => r.id === goal.id);
   const activeOmens = OMENS.filter((o) => o.level <= omen);
+  const bossRates = actBoss && affinityRates(actBoss, bitterResistance);
+  const showBoss = Boolean(actBoss && (phase === 'playing' || phase === 'shop'));
 
   const bargains = [
     extraCurioSlots > 0 && { id: 'aether-vellum' as const, rule: `Carry ${extraCurioSlots} more Curio${extraCurioSlots === 1 ? '' : 's'}. Hand size −${-handSizeMod}.` },
@@ -147,6 +156,27 @@ export function RunInfoDialog({
               </li>
             ))}
           </ol>
+
+          {showBoss && actBoss && bossRates && (
+            <div className="run-boss">
+              <img className="run-boss-art" src={actBoss.art} alt="" decoding="sync" draggable={false} />
+              <div className="run-boss-copy">
+                <span className="run-act-label">{actName(actBoss.act)} Boss</span>
+                <strong className="run-boss-name">{actBoss.name}</strong>
+                <div className="run-boss-affinities">
+                  <span style={{ color: ELEMENTS[actBoss.weakness].ink }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}, ${bossRates.weak}`}>
+                    <ElementSvg element={actBoss.weakness} size={14} /> Weak to {ELEMENTS[actBoss.weakness].name}
+                  </span>
+                  <span style={{ color: ELEMENTS[actBoss.resistance].ink }} aria-label={`Resists ${ELEMENTS[actBoss.resistance].name}, ${bossRates.resist}`}>
+                    <ElementSvg element={actBoss.resistance} size={14} /> Resists {ELEMENTS[actBoss.resistance].name}
+                  </span>
+                </div>
+                {actBoss.traits.map((t) => (
+                  <p key={t} className="run-boss-trait"><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(actBoss)}</p>
+                ))}
+              </div>
+            </div>
+          )}
 
           <Fact
             art={<span className={`deck-back is-${deck} is-small`} aria-hidden="true" />}

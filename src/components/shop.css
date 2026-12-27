@@ -1,19 +1,19 @@
-/* The shop has two halves. The goods lie on the left and hold still. The right is one fixed place that shows
-   what lies ahead, or whatever has been picked up. On a phone that place is a sheet that rises from the bottom. */
+/* The shop has one focus: goods on the felt above, carried gear and the way forward below.
+   Using a carried reagent borrows the center of the table (or rises as a sheet on upright phones). */
 .shop-felt {
-  --side: clamp(18rem, 29vw, 26.25rem);
   --shop-gap: clamp(0.8rem, 2.2dvh, 1.4rem);
   flex: 1;
   display: grid;
   grid-template:
-    'head reroll side' auto
-    'goods goods side' 1fr
-    'carried carried side' auto / minmax(0, 1fr) auto var(--side);
-  column-gap: clamp(1rem, 3vw, 3rem);
+    'head reroll' auto
+    'goods goods' 1fr
+    'carried next' auto / minmax(0, 1fr) auto;
+  column-gap: clamp(1rem, 2.5vw, 2rem);
   row-gap: var(--shop-gap);
-  width: 100%;
+  width: min(100%, 62rem);
+  margin-inline: auto;
   min-height: 0;
-  padding: clamp(3.4rem, 9dvh, 5.25rem) 0 0.4rem clamp(0rem, 2.6vw, 2.5rem);
+  padding: clamp(3.4rem, 9dvh, 5.25rem) 0 0.4rem;
 }
 
 .shop-header {
@@ -52,12 +52,12 @@
 }
 .shop-bounty.is-visible { opacity: 1 }
 
-.arcade-btn.shop-reroll { grid-area: reroll; align-self: center; min-height: var(--touch-target); padding-block: 0.5rem }
+.arcade-btn.shop-reroll { grid-area: reroll; align-self: center; justify-self: end; min-height: var(--touch-target); padding-block: 0.5rem; padding-inline: 1.25rem; margin-right: 5.75rem }
 
 /* The goods lie on the act's own table, in a pool of lamplight, each with its price beneath. */
 .shop-display {
-  --curio: min(27cqi, 26dvh);
-  --goods: min(9cqi, 10.2dvh);
+  --curio: min(24cqi, 25dvh, 13.5rem);
+  --goods: min(9.5cqi, 10.2dvh, 6rem);
   --price-room: 2.1rem;
   grid-area: goods;
   position: relative;
@@ -65,7 +65,9 @@
   display: grid;
   align-content: start;
   row-gap: calc(var(--price-room) + var(--shop-gap));
+  transition: opacity var(--tint) 80ms, visibility 280ms;
 }
+.shop-felt[data-held] .shop-display { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms var(--ease-glide), visibility 150ms }
 .shop-display::before {
   content: '';
   position: absolute;
@@ -75,9 +77,9 @@
 }
 .shop-display > * { position: relative }
 
-.curio-row { display: flex; gap: min(5.5cqi, 5dvh); min-height: calc(var(--curio) * 4 / 3) }
+.curio-row { display: flex; gap: min(4.5cqi, 5dvh, 2.5rem); min-height: calc(var(--curio) * 4 / 3) }
 /* A first shop on a touch screen says what each Curio does under its price. Role: text */
-.curio-rules { display: flex; gap: min(5.5cqi, 5dvh) }
+.curio-rules { display: flex; gap: min(4.5cqi, 5dvh, 2.5rem) }
 .curio-rule { flex: none; width: var(--curio); margin: 0; font-size: var(--text-sm); line-height: 1.4; text-align: center; text-wrap: pretty; color: var(--text-light) }
 .curio-rules + .shop-note { margin-top: calc(var(--shop-gap) - var(--price-room)) }
 .goods-row { display: flex; flex-wrap: wrap; gap: calc(var(--price-room) + 0.6rem) min(3.4cqi, 2rem) }
@@ -296,130 +298,25 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   :root[data-large-text] .sell-word { display: block }
 }
 
-
-/* The place for what matters now. */
-.shop-side { grid-area: side; position: relative; display: grid; min-height: 0; padding-left: 0.5rem }
-.shop-side::before {
-  content: '';
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: calc(var(--side) + 4.5rem);
-  background: linear-gradient(90deg, transparent, rgb(var(--felt-deep-rgb) / 0.62) 22%);
-  pointer-events: none;
-}
-.shop-ahead, .shop-detail { grid-area: 1 / 1; position: relative; min-width: 0 }
-.shop-ahead { display: flex; flex-direction: column; gap: var(--shop-gap); transition: opacity var(--tint) 80ms, visibility 280ms; animation: aheadSlide calc(380ms * var(--game-speed, 1)) var(--ease-out) }
-@keyframes aheadSlide { from { opacity: 0; translate: 1.6rem 0 } }
-.shop-felt[data-held] .shop-ahead { opacity: 0; visibility: hidden; transition: opacity 150ms var(--ease-glide), visibility 150ms }
-
-.shop-boss { display: grid; justify-items: start; width: 100%; padding: 0; border: none; background: none; color: var(--text-light); text-align: left }
-/* Role: label */
-.shop-boss-when { margin-bottom: 0.6rem; font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
-.shop-boss-art { width: min(100%, 45dvh); aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--card-radius); box-shadow: var(--shop-shadow) }
-/* Role: name */
-.shop-boss-name { margin-top: 0.85rem; font: var(--weight-semibold) var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }
-.shop-boss-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin-top: 0.4rem; font-size: var(--text-base); font-weight: var(--weight-medium) }
-.shop-boss-affinity { display: inline-flex; align-items: center; gap: 0.35rem }
-.shop-boss-affinity > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
-.shop-boss-traits { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: 0.25rem; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--ember-text) }
-
-/* The pair at a glance, where there is no room to lay it out. */
-.shop-peek { display: none; gap: 0.35rem; padding: 0; border: none; background: none }
-.shop-peek-one { position: relative; height: 3rem; aspect-ratio: 1; border-radius: var(--radius-sm); transition: filter var(--tint) }
-.shop-peek-one img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
-.shop-peek-one > span { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 1.2rem; aspect-ratio: 1; border-radius: 50%; background: var(--hud-inset) }
-.shop-peek-one[data-raised] { box-shadow: 0 0 0 1.5px var(--ember) }
-.shop-peek-one[data-chosen] { box-shadow: 0 0 0 2px var(--select) }
-.shop-peek-one:not([data-chosen]) img { filter: brightness(0.7) }
-
-/* Two opponents for the next fight, side by side. The one chosen keeps the light. */
-.rivals-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem }
-.rival {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 0.2rem;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text-light);
-  text-align: left;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-.rival-frame { position: relative; width: 100%; margin-bottom: 0.45rem }
-/* Role: label */
-.rival-raised { position: absolute; left: 0.4rem; bottom: 0.4rem; padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-inset); color: var(--ember-text); font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display) }
-.rival-art {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--card-radius);
-  box-shadow: var(--shop-shadow);
-  transition: opacity var(--tint), transform var(--lift);
-}
-.rival[aria-checked=true] .rival-art { box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4.5px var(--select), var(--shop-shadow) }
-.rival[aria-checked=false] .rival-art { filter: brightness(0.62) saturate(0.7) }
-.rival[aria-checked=false]:hover .rival-art { filter: brightness(0.85) saturate(0.9) }
-/* Role: name */
-.rival-name { transition: color var(--tint); font: var(--weight-semibold) var(--text-md)/1.2 var(--font-display); color: var(--ivory) }
-.rival[aria-checked=false] .rival-name { color: var(--text-muted) }
-.rival-gold { font: var(--weight-bold) var(--text-md)/1.2 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
-.rival-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.35rem; margin-top: 0.15rem; color: var(--text-light) }
-.rival-prize { color: var(--text-light) }
-/* Its lines are kept, so choosing the other never moves what lies beneath. */
-.rival-rules { display: grid; margin-top: 0.7rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
-.rival-rules > div { grid-area: 1 / 1; display: grid; align-content: start; gap: 0.35rem; transition: opacity var(--arrive) 90ms, visibility 0s }
-.rival-rules > div:not([data-shown]) { visibility: hidden; opacity: 0; transition: opacity 120ms var(--ease-glide), visibility 120ms }
-.rival-rules p { margin: 0 }
-.rival-rules strong { margin-right: 0.25rem; font: italic var(--weight-medium) var(--text-base)/1.2 var(--font-display); color: var(--ember-text) }
-/* The boss makes room for them, and keeps to one line. */
-@media (min-width: 651px) and (min-height: 701px) {
-  .shop-ahead[data-choice] .shop-boss { grid-template-columns: auto 1fr; column-gap: 0.9rem; padding-top: var(--shop-gap); border-top: 1px solid rgb(var(--parchment-rgb) / 0.2) }
-  .shop-ahead[data-choice] .shop-boss-when { grid-column: 1 / -1 }
-  .shop-ahead[data-choice] .shop-boss-art { grid-row: 2 / span 3; width: 6.4rem; border-radius: var(--radius-sm) }
-  .shop-ahead[data-choice] .shop-boss-name { margin: 0; font-size: var(--text-md) }
-  .shop-ahead[data-choice] :is(.shop-boss-facts, .shop-boss-traits) { margin-top: 0.15rem; font-size: var(--text-sm) }
-}
-@media (min-width: 651px) and (max-height: 800px) {
-  .rival-art { aspect-ratio: 16 / 9; object-position: 50% 20% }
-  .shop-ahead { --shop-gap: 0.7rem }
-  .shop-ahead[data-choice] .shop-boss-facts { gap: 0.1rem 0.7rem; margin-right: 3.5rem }
-  .shop-boss-affinity { white-space: nowrap }
-  .shop-ahead[data-choice] .shop-boss-art { width: 5rem }
-  .shop-ahead[data-choice] .shop-boss-when { margin-bottom: 0.35rem }
-}
-@media (max-width: 650px), (max-height: 700px) {
-  .shop-peek { display: flex }
-  .shop-rivals { display: none }
-  .shop-detail .rivals { margin-top: 0.8rem }
-}
-@media (max-height: 560px) {
-  .rival-art { display: none }
-  .rival-frame { margin: 0 }
-  .rival-raised { position: static; padding: 0; background: none }
-}
-/* The shortest phones on their side: the traits by name, and the pair needs no heading. */
-@media (min-width: 651px) and (max-height: 400px), (max-height: 340px) {
-  .shop-detail:has(.rivals) .shop-detail-name { position: absolute; clip-path: inset(50%) }
-  .shop-detail .rivals { margin-top: 0 }
-  .shop-detail:has(.rivals) .shop-actions { margin-top: 0.4rem }
-  .rival { gap: 0.05rem; line-height: 1.25 }
-  .rival-name { font-size: var(--text-base) }
-  .rival-gold { font-size: var(--text-base) }
-  .rival-rules { margin-top: 0.25rem }
-  .rival-rules > div { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem }
-  .rival-rules p { font-size: 0 }
+/* The way forward sits beside carried gear, clear of the deck in its corner. */
+.arcade-btn.shop-next {
+  grid-area: next;
+  align-self: end;
+  min-height: 3.25rem;
+  padding-inline: 1.6rem;
+  margin: 0 5.75rem 0.65rem 0;
+  white-space: nowrap;
 }
 
-/* The way forward ends the panel, beside the deck in its corner. */
-.arcade-btn.shop-next { min-height: 3.25rem; margin: auto 6rem 1.1rem 0 }
-
+/* Using a carried reagent borrows the center of the table. */
 .shop-detail {
-  align-self: start;
-  max-height: calc(100dvh - 5.25rem);
+  grid-area: goods;
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 44rem);
+  max-height: 100%;
   overflow-y: auto;
   scrollbar-width: thin;
   font-size: var(--text-base);
@@ -430,22 +327,19 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 .shop-detail > * { animation: detailRise var(--arrive) var(--word-delay, 70ms) backwards }
 .shop-detail > .shop-detail-name { --word-delay: 105ms }
 .shop-detail > .shop-detail-rule { --word-delay: 140ms }
-.shop-detail > :is(.shop-detail-when, .shop-sample-cards, .rivals) { --word-delay: 180ms }
+.shop-detail > :is(.shop-detail-when, .shop-sample-cards) { --word-delay: 180ms }
 .shop-detail > .shop-actions { --word-delay: 215ms }
 .shop-detail p { margin: 0 }
 /* Role: name */
 .shop-detail-name { margin: 0; font: var(--weight-semibold) var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }
-.shop-detail-name .rarity-pill { display: inline-block; letter-spacing: 0 }
 .shop-detail p.shop-detail-rule { margin-top: 0.5rem }
 /* Role: label */
 .shop-detail p.shop-detail-when { margin-top: 0.45rem; font: italic var(--weight-medium) var(--text-sm)/1.3 var(--font-display); color: var(--text-muted) }
 .shop-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: var(--shop-gap) }
-.shop-actions .arcade-btn { min-height: var(--touch-target); padding-inline: 1.1rem; white-space: nowrap }
-.shop-actions .arcade-btn:first-child { flex: 1 }
+.shop-actions .arcade-btn { min-height: var(--touch-target); padding-inline: 1.25rem; white-space: nowrap }
 .shop-detail .shop-action-btn:disabled { color: var(--text-muted); border-color: var(--border-hud) }
 
-.shop-sample-cards { display: grid; grid-template-columns: repeat(7, minmax(0, 3.6rem)); gap: 0.45rem; margin-top: var(--shop-gap) }
-@media (min-width: 651px) and (min-height: 701px) { .shop-sample-cards { grid-template-columns: repeat(4, minmax(0, 5.2rem)); gap: 0.7rem } }
+.shop-sample-cards { display: grid; grid-template-columns: repeat(7, minmax(0, 5.4rem)); gap: 0.65rem; margin-top: var(--shop-gap) }
 .shop-sample-btn {
   position: relative;
   aspect-ratio: 3 / 4;
@@ -476,29 +370,37 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   pointer-events: none;
 }
 
-/* A narrower window: the goods wrap, and the boss's picture gives way first. */
+/* Portrait tablets and narrower desktop windows: carried gear gets its full row, actions share the foot. */
+@media (min-width: 651px) and (max-width: 920px) and (min-height: 561px) {
+  .shop-felt {
+    grid-template:
+      'head head' auto
+      'goods goods' 1fr
+      'carried carried' auto
+      'reroll next' auto / auto minmax(0, 1fr);
+  }
+  .shop-carried { margin-right: 4.5rem }
+  .arcade-btn.shop-next { justify-self: end; margin: 0 5.5rem 0.35rem 0 }
+  .arcade-btn.shop-reroll { justify-self: start; margin: 0 0 0.35rem }
+}
+
 @media (min-width: 651px) and (max-width: 1100px) {
-  .shop-display { --curio: min(28cqi, 21.5dvh); --goods: min(15cqi, 9.4dvh) }
-  .offer-title { font-size: clamp(var(--text-xs), 2.4cqi, var(--text-base)) }
-}
-@media (min-width: 651px) and (max-width: 1020px) {
-  .arcade-btn.shop-next { margin-right: 5.5rem }
-}
-@media (min-width: 651px) and (max-height: 680px) {
-  .shop-boss-art { display: none }
+  .shop-display { --curio: min(26cqi, 21.5dvh, 12.5rem); --goods: min(13cqi, 9.4dvh, 5.6rem) }
+  .offer-title { font-size: clamp(var(--text-xs), 2.2cqi, var(--text-base)) }
 }
 
 /* Short windows: smaller goods keep their prices, and a line below them, clear of what is carried. */
 @media (min-width: 651px) and (max-width: 1100px) and (max-height: 820px) {
-  .shop-display { --curio: min(28cqi, 17.5dvh); --goods: min(15cqi, 8.4dvh) }
+  .shop-display { --curio: min(26cqi, 18.5dvh, 11.5rem); --goods: min(13cqi, 8.6dvh, 5.2rem) }
 }
 @media (min-width: 1101px) and (max-height: 700px) {
-  .shop-display { --curio: min(27cqi, 20.5dvh) }
+  .shop-display { --curio: min(24cqi, 20.5dvh, 12rem) }
 }
+
 /* A phone on its side. */
 @media (min-width: 651px) and (max-height: 560px) {
-  .shop-felt { --side: clamp(15.5rem, 34vw, 20rem); --shop-gap: 0.5rem; row-gap: 0.4rem; padding: 0 }
-  .shop-display { --price-room: 1.45rem; --curio: min(17.5cqi, 23dvh); --goods: min(11cqi, 12.5dvh); row-gap: calc(var(--price-room) + 0.35rem) }
+  .shop-felt { --shop-gap: 0.45rem; row-gap: 0.4rem; padding: 0.25rem 0 0 }
+  .shop-display { --price-room: 1.45rem; --curio: min(15.5cqi, 23dvh); --goods: min(9.5cqi, 12.5dvh); row-gap: calc(var(--price-room) + 0.35rem) }
   .shop-heading { position: absolute; clip-path: inset(50%) }
   .curio .offer-title { padding: 0.9rem 0.15rem 0.3rem }
   .shop-bounty { margin-left: 11.5rem; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -514,62 +416,37 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .charter.shop-offer { width: calc(var(--goods) * 1.4); padding: 0.1rem 0.2rem 0.3rem }
   /* No room for the engraving as well as the name. */
   .charter.shop-offer .charter-emblem { display: none }
-  .shop-side { padding-top: 3rem }
-  .shop-detail { line-height: 1.3; max-height: calc(100dvh - 4.5rem); overflow-y: auto; scrollbar-width: thin }
-  .shop-detail .shop-actions { position: sticky; bottom: 0; z-index: 2; background: var(--hud-bg) }
-  .shop-actions { margin-top: 0.35rem }
-  .shop-boss-when { margin-bottom: 0 }
-  .shop-boss-name, .shop-detail-name { font-size: var(--text-lg) }
-  .shop-boss-name { margin-top: 0.15rem }
-  .shop-boss-facts, .shop-detail { font-size: var(--text-sm) }
-  /* The choices share one line, and a long one takes two within its button. */
-  .shop-actions { flex-wrap: nowrap; gap: 0.5rem }
-  .shop-actions .arcade-btn { flex: 1 1 auto; padding: 0.2rem 0.6rem; font-size: var(--text-sm); line-height: 1.15; white-space: normal }
-  .shop-actions > .arcade-btn.shop-put-back { flex: none; white-space: nowrap }
-  .arcade-btn.shop-next { min-height: var(--touch-target); margin-bottom: 0.2rem; padding-block: 0 }
+  .arcade-btn.shop-reroll { margin-right: 5.5rem; min-height: 2.25rem; padding: 0.2rem 0.85rem; font-size: var(--text-sm) }
+  .shop-detail { line-height: 1.3; font-size: var(--text-sm) }
+  .shop-detail-name { font-size: var(--text-lg) }
+  .shop-sample-cards { grid-template-columns: repeat(5, minmax(0, 4.2rem)); gap: 0.45rem; margin-top: 0.45rem }
+  .shop-actions { margin-top: 0.45rem; flex-wrap: nowrap; gap: 0.5rem }
+  .shop-actions .arcade-btn { min-height: 2.35rem; padding: 0.2rem 0.8rem; font-size: var(--text-sm) }
+  .arcade-btn.shop-next { min-height: var(--touch-target); margin: 0 4.5rem 0.2rem 0; padding: 0 1.1rem }
 }
 /* The shortest: smaller goods keep their prices and the line below clear of what is carried. */
 @media (min-width: 651px) and (max-height: 380px) {
-  .shop-display { --curio: min(17.5cqi, 19dvh); --goods: min(11cqi, 11.5dvh) }
+  .shop-display { --curio: min(14.5cqi, 19dvh); --goods: min(9cqi, 11.5dvh) }
 }
 
-@media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
-  .shop-felt { --side: 14.5rem; --shop-gap: 0.35rem }
-  .shop-display { --goods: min(9.6cqi, 12.5dvh) }
-  .goods-row { gap: 0.7rem }
-  .goods-shelf { gap: 0.25rem }
-  .shop-side { padding-top: 3.15rem }
-  .shop-actions .arcade-btn { padding-inline: 0.45rem }
-}
-
-/* On a phone the goods come first, the way forward stays along the bottom, and what is picked up rises over it. */
+/* On an upright phone the goods come first, the way forward stays along the bottom, and a reagent in use rises over it. */
 @media (max-width: 650px) {
   .shop-felt {
     --shop-gap: 0.75rem;
     grid-template:
-      'boss boss boss' auto
-      'head head head' auto
-      'goods goods goods' 1fr
-      'carried carried carried' auto
-      'reroll peek next' auto / auto auto minmax(0, 1fr);
+      'head head' auto
+      'goods goods' 1fr
+      'carried carried' auto
+      'reroll next' auto / auto minmax(0, 1fr);
     column-gap: 0.5rem;
     row-gap: 0.6rem;
-    padding: 0;
+    padding: 2.8rem 0 0;
   }
-  .shop-felt:not(:has(.shop-peek)) { grid-template-areas: 'boss boss boss' 'head head head' 'goods goods goods' 'carried carried carried' 'reroll next next' }
-  .shop-felt:not(:has(.shop-boss)) { grid-template-rows: 0 auto 1fr auto auto }
   .shop-heading { font-size: var(--text-lg) }
   .shop-header { position: relative; min-height: 1.5rem }
-  .shop-side, .shop-ahead { display: contents }
-  .shop-side::before, .shop-boss-when { display: none }
 
-  .shop-boss { grid-area: boss; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 0.75rem }
-  .shop-boss-art { grid-row: 1 / span 2; width: 3.6rem; border-radius: var(--radius-sm) }
-  .shop-boss-name { margin: 0; font-size: var(--text-base) }
-  .shop-boss-facts { grid-area: 2 / 2 / auto / span 2; gap: 0 0.8rem; margin: 0; font-size: var(--text-xs) }
-  .shop-boss-traits { grid-area: 1 / 3; justify-content: end; gap: 0 0.6rem; margin: 0; font-size: var(--text-xs) }
-
-  .shop-display { --curio: min(30.5cqi, 17.5dvh); --goods: min(18.6cqi, 9.2dvh); --price-room: 1.7rem; row-gap: calc(var(--price-room) + 0.35rem) }
+  .shop-display { --curio: min(30.5cqi, 19dvh); --goods: min(18.6cqi, 9.6dvh); --price-room: 1.7rem; row-gap: calc(var(--price-room) + 0.35rem) }
+  .shop-felt[data-held] .shop-display { opacity: 1; visibility: visible; pointer-events: auto }
   .shop-display::before { inset: -5% -10% }
   .curio-row, .curio-rules { justify-content: space-between; gap: 0 }
   .curio-row:not(:has(> :nth-child(3))) { justify-content: center; gap: 8cqi }
@@ -591,15 +468,14 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 
   .shop-felt .arcade-btn:is(.shop-reroll, .shop-next) { display: block; min-height: 3rem; margin: 0; padding: 0 0.85rem; white-space: nowrap }
   .shop-felt .arcade-btn.shop-reroll { font-size: var(--text-sm) }
-  .shop-peek { grid-area: peek }
   .shop-felt .arcade-btn.shop-next { grid-area: next; line-height: 1.1; white-space: normal; text-wrap: balance }
 
-  .shop-felt[data-held] .shop-ahead > * { opacity: 1; visibility: visible }
   .shop-detail {
     position: fixed;
     inset: auto 0 0;
     z-index: 40;
-    max-height: 72dvh;
+    width: 100%;
+    max-height: 76dvh;
     overflow-y: auto;
     padding: 1.1rem var(--mobile-gutter) calc(1rem + env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0;
@@ -608,23 +484,48 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
     animation: sheetRise 360ms var(--ease-arrive);
   }
   .shop-detail-name { font-size: var(--text-lg) }
-  .shop-actions .arcade-btn { min-height: 3rem }
+  .shop-sample-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem }
+  .shop-actions { position: sticky; bottom: 0; background: var(--hud-bg); padding-top: 0.35rem; z-index: 1 }
+  .shop-actions .arcade-btn { flex: 1; min-height: 3rem; white-space: normal }
 }
 @keyframes sheetRise { from { translate: 0 100% } }
 
 /* A small phone keeps everything on one screen. */
 @media (max-width: 650px) and (max-height: 760px) {
-  .shop-felt { row-gap: 0.4rem }
+  .shop-felt { row-gap: 0.4rem; padding-top: 2.2rem }
   .shop-header { min-height: 0; height: 0 }
   .shop-heading { position: absolute; clip-path: inset(50%) }
   .shop-bounty { position: absolute; right: 0; bottom: 100%; padding: 0.3rem 0.6rem; border-radius: var(--radius-sm); background: var(--hud-bg); pointer-events: none }
-  .shop-display { --curio: min(27cqi, 16.5dvh); --goods: min(16.5cqi, 9dvh); --price-room: 1.5rem; row-gap: calc(var(--price-room) + 0.2rem) }
+  .shop-display { --curio: min(27cqi, 17.5dvh); --goods: min(16.5cqi, 9.2dvh); --price-room: 1.5rem; row-gap: calc(var(--price-room) + 0.2rem) }
+  .shop-display:has(.curio-rules) { --curio: min(25cqi, 15.5dvh); row-gap: calc(var(--price-room) + 0.1rem) }
+  .curio-rule { font-size: var(--text-xs); line-height: 1.25 }
   .goods-row { row-gap: calc(var(--price-room) + 0.2rem) }
   .goods-label { margin-bottom: 0.25rem; font-size: var(--text-xs) }
-  .shop-boss-art { width: 2.9rem }
 }
+/* A narrow landscape phone (e.g. 568x320). */
+@media (max-width: 650px) and (max-height: 450px) {
+  .shop-felt {
+    grid-template:
+      'head reroll' auto
+      'goods goods' 1fr
+      'carried next' auto / minmax(0, 1fr) auto;
+    row-gap: 0.3rem;
+    padding-top: 0.15rem;
+  }
+  .shop-display { --curio: min(17cqi, 22dvh); --goods: min(10.5cqi, 12dvh); --price-room: 1.35rem; row-gap: calc(var(--price-room) + 0.2rem) }
+  .curio-row { justify-content: flex-start; gap: 3cqi }
+  .goods-row { flex-wrap: nowrap; gap: 0.65rem }
+  .goods-shelf { gap: 0.3rem }
+  .offer-price { top: calc(100% + 0.2rem); font-size: var(--text-sm) }
+  .shop-offer:disabled .offer-price { display: none }
+  .charter.shop-offer .charter-emblem { display: none }
+  .shop-carried { margin-right: 0 }
+  .shop-felt .arcade-btn.shop-reroll { min-height: 2.1rem; padding: 0 0.7rem; margin-right: 4.5rem }
+  .shop-felt .arcade-btn.shop-next { min-height: 2.4rem; padding: 0 0.85rem; margin-right: 3.2rem; white-space: nowrap }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .shop-offer, .shop-detail, .shop-detail > *, .shop-ahead { animation: none }
+  .shop-offer, .shop-detail, .shop-detail > * { animation: none }
 }
 
 /* The seal is broken before anyone sees what is inside, so the crate says nothing but its price. */
@@ -636,30 +537,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 /* What came out of it lies where the shop's own Curios were. */
 .curio-row[data-crate] .shop-offer { animation-name: crateOut }
 @keyframes crateOut { from { opacity: 0; translate: 0 34px; scale: 0.7 } }
-
-/* Passing by a fight stands under the two it would pass. */
-.rival-skip { display: flex; align-items: center; gap: 1rem; margin-top: 0.7rem }
-/* Role: text */
-.shop-detail .rival-skip p, .rival-skip p { flex: 1; margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
-.rival-skip .arcade-btn { flex: none; min-height: var(--touch-target); padding: 0.3rem 1.1rem; font-size: var(--text-sm) }
-@media (min-width: 651px) and (max-height: 400px) { .charter.shop-offer { width: calc(var(--goods) * 1.65) } }
-@media (max-height: 400px) {
-  .rivals-pair { gap: 0.45rem }
-  .rival-skip { gap: 0.45rem; flex-wrap: wrap; margin-top: 0.3rem }
-  .rival-skip .arcade-btn { padding: 0.25rem 0.65rem }
-  .shop-detail .rival-skip p { line-height: 1.25; font-size: var(--text-xs) }
-  .shop-boss-affinity { white-space: normal }
-  .shop-note { font-size: var(--text-xs); line-height: 1.2 }
-}
-
-.shop-matchup { color: var(--ember-text) }
-.shop-trade-name { text-wrap: pretty }
-@media (max-width: 650px) {
-  .shop-detail { max-height: 88dvh }
-  .shop-detail:has(.shop-matchup) .shop-detail-ahead { display: flex }
-  .shop-actions { position: sticky; bottom: 0; background: var(--hud-bg); padding-top: 0.35rem; z-index: 1 }
-  .shop-actions .arcade-btn { white-space: normal }
-}
 
 /* Role: action. When the shop heading folds away, keep the one-pick limit under the row. */
 @media (min-width: 651px) and (max-height: 560px), (max-width: 650px) and (max-height: 760px) {
@@ -673,10 +550,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   }
 }
 
-/* The two opponent portraits keep their touch targets even with larger lettering. */
 @media (max-width: 390px) {
   .shop-felt .arcade-btn.shop-reroll { padding-inline: 0.45rem }
-}
-@media (min-width: 651px) and (max-height: 850px) {
-  :root[data-large-text] .shop-detail:has(.shop-trade) .shop-held-art { display: none }
 }

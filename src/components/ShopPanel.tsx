@@ -6,22 +6,17 @@ import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, shake, sweepLater, swell } fr
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { CHARTERS } from '../game/charters';
-import { ELEMENTS } from '../game/data';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
-import { actName } from '../game/rules';
-import { affinityRates, TRAITS } from '../game/traits';
-import type { CardSpec, CharterId, DeckId, Enemy, EnemyTier, HandKind, Relic } from '../game/types';
+import type { CardSpec, CharterId, DeckId, EnemyTier, HandKind, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
-import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
 import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
-import { OpponentChoice } from './OpponentChoice';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { RichEffectText } from './RichEffectText';
@@ -33,7 +28,7 @@ import './shop.css';
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
-const tomeCoverOf = (kind: HandKind) => tomeCovers[`../assets/tomes/${kind}.webp`];
+export const tomeCoverOf = (kind: HandKind) => tomeCovers[`../assets/tomes/${kind}.webp`];
 
 /** A long word may break at its joint, so it stays on a small paper. */
 const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\u00AD');
@@ -54,9 +49,6 @@ interface ShopPanelProps {
   shopCharter: CharterId | null;
   /** A sealed crate, or what was in it once it is open. */
   crate: Crate | null;
-  /** What missing the next fight would bring, in words, and what the last one missed did. */
-  skipFor: string | null;
-  skipped: string | null;
   /** Owned Curio IDs that are Bound (Omen VI) and cannot be sold. */
   boundCurios: string[];
   /** Shop Curio IDs that are Bound (Omen VI). */
@@ -77,15 +69,8 @@ interface ShopPanelProps {
   sellPrice: (relic: Relic) => number;
   maxCurios: number;
   maxSatchel: number;
-  /** The tier of the next fight is known; only normal/elite opponents stay hidden. */
+  /** The tier of the next fight, so the exit button names a boss when one is next. */
   nextTier: EnemyTier;
-  /** The two opponents the next fight could be against, and which is chosen. A boss is never a choice. */
-  opponents: [Enemy, Enemy] | null;
-  rivalChosen: boolean;
-  /** The upcoming Boss of the next fight's act, telegraphed for preparation. */
-  actBoss: Enemy | null;
-  /** The fifth Omen doubles what a resisted card costs in the fights ahead. */
-  bitterResistance?: boolean;
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
@@ -94,20 +79,16 @@ interface ShopPanelProps {
   onHold: () => void;
   /** What a shelf that has just opened sells. */
   newShelf: string | null;
-  /** Whether any pin reagent is unlocked, so Raised Stakes Elites actually stock pinned Specimens. */
-  pinsUnlocked?: boolean;
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
   onBuyCharter: (id: CharterId) => void;
   onOpenCrate: () => void;
   onLeaveCrate: () => void;
-  onSkip: () => void;
   /** Uses a carried reagent on cards laid out from the deck. */
   onUseReagent: (slot: number, uids: string[], effect: ReagentEffect) => void;
   onBuySpecimen: () => void;
   onRerollShop: () => void;
-  onChooseRival: (chosen: boolean) => void;
   onMoveCurio: (id: string, to: number) => void;
   onSellCurio: (id: string) => void;
   onSellReagent: (slot: number) => void;
@@ -168,10 +149,10 @@ const watchRoom = (changed: () => void) => {
   return () => query.removeEventListener('change', changed);
 };
 
-type Press = MouseEvent<HTMLButtonElement>;
+export type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it. Resting on it says what it does, as holding it does on a touch screen. */
-function Offer({ title, rule, rarity, label, className, style, price, sold, short, onBuy, onHold, children }: {
+export function Offer({ title, rule, rarity, label, className, style, price, sold, short, onBuy, onHold, children }: {
   title: string;
   rule: string;
   rarity?: Relic['rarity'];
@@ -199,7 +180,7 @@ function Offer({ title, rule, rarity, label, className, style, price, sold, shor
 }
 
 /** Hangs under something carried. A press sells it. */
-function SellTag({ name, price, bound, onSell }: { name: string; price: number; bound?: boolean; onSell: (event: Press) => void }) {
+export function SellTag({ name, price, bound, onSell }: { name: string; price: number; bound?: boolean; onSell: (event: Press) => void }) {
   return bound ? <span className="sell-tag is-bound">Bound</span> : (
     <button type="button" className="sell-tag" aria-label={`Sell ${name}, $${price}`} onClick={onSell}>
       <span className="sell-word">Sell </span><span className="sell-gain">+</span>${price}
@@ -219,8 +200,6 @@ export function ShopPanel({
   specimen,
   shopCharter,
   crate,
-  skipFor,
-  skipped,
   boundCurios,
   shopBoundCurios,
   shopSample,
@@ -235,27 +214,20 @@ export function ShopPanel({
   maxCurios,
   maxSatchel,
   nextTier,
-  opponents,
-  rivalChosen,
-  actBoss,
-  bitterResistance = false,
   bounty,
   firstRun,
   teachHold,
   onHold,
   newShelf,
-  pinsUnlocked,
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
   onBuyCharter,
   onOpenCrate,
   onLeaveCrate,
-  onSkip,
   onUseReagent,
   onBuySpecimen,
   onRerollShop,
-  onChooseRival,
   onMoveCurio,
   onSellCurio,
   onSellReagent,
@@ -290,16 +262,9 @@ export function ShopPanel({
     const expected = bounty.from + bounty.reward + bounty.unusedPlays + bounty.interest + bounty.mintingBonus + bounty.wagerBonus;
     if (gold !== expected) setLedgerVisible(false);
   }, [gold, bounty]);
-  // What a missed fight brought is said where the bounty would have been.
-  useEffect(() => {
-    if (!skipped) return;
-    setLedgerVisible(true);
-    const t = window.setTimeout(() => setLedgerVisible(false), 4500);
-    return () => window.clearTimeout(t);
-  }, [skipped]);
 
-  /** What the side place holds instead of what lies ahead: a carried reagent in use, or, on a phone, the two opponents. */
-  const [open, setOpen] = useState<number | 'rivals' | null>(null);
+  /** A carried reagent currently laid out on the table for use. */
+  const [open, setOpen] = useState<number | null>(null);
   const [targets, setTargets] = useState<string[]>([]);
   /** Why the last press bought nothing. */
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -372,12 +337,11 @@ export function ShopPanel({
     sfx.goods(false);
     shut();
   };
-  const show = (what: number | 'rivals', button: HTMLButtonElement) => {
-    if (open === what) return putDown();
+  const show = (slot: number, button: HTMLButtonElement) => {
+    if (open === slot) return putDown();
     opener.current = button;
-    if (what === 'rivals') sfx.goods(true);
-    else sfx.jar(true);
-    setOpen(what);
+    sfx.jar(true);
+    setOpen(slot);
     setTargets([]);
     setLedgerVisible(false);
   };
@@ -518,17 +482,6 @@ export function ShopPanel({
       $<GoldCount gold={gold} bounty={bounty} purse={purse} />
     </span>
   );
-  const choice = opponents && (
-    <OpponentChoice opponents={opponents} chosen={rivalChosen ? 1 : 0} skipFor={skipFor}
-      skipDisabled={crateOpen} pinsUnlocked={pinsUnlocked} bitterResistance={bitterResistance}
-      onChoose={(i) => onChooseRival(i === 1)} onSkip={() => {
-        shut();
-        onSkip();
-      }} />
-  );
-  const nextEnemy = opponents ? opponents[rivalChosen ? 1 : 0] : actBoss;
-  const bossRates = actBoss && affinityRates(actBoss, bitterResistance);
-
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const heardDeal = useRef(false);
@@ -553,13 +506,11 @@ export function ShopPanel({
         event.preventDefault();
         putDown();
       }}>
-      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".goods-group, .curio-rule, .shop-note, .satchel, .satchel-slot, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .rivals, .rival, .rival-rules > div, .rival-skip, .shop-boss, .shop-next, .shop-reroll" />
+      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".goods-group, .curio-rule, .shop-note, .satchel, .satchel-slot, .sell-tag, .shop-refusal, .shop-detail, .shop-actions, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="shop-heading" id="shop-title">{crateOpen ? 'Take one' : 'Curio Shop'}</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}
-        {skipped ? (
-          <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} role="status">{skipped}</div>
-        ) : bounty && (
+        {bounty && (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
             <span>+${bounty.reward} bounty</span>
             {bounty.unusedPlays > 0 && <span>+${bounty.unusedPlays} unused plays</span>}
@@ -586,7 +537,7 @@ export function ShopPanel({
         </button>
       )}
 
-      <div className="shop-display">
+      <div className="shop-display" inert={open !== null}>
         <div className="curio-row" data-prompt="Take one" data-crate={crateOpen ? true : undefined} role="group" aria-label={crateOpen ? 'From the crate, take one' : 'Curios for sale'}>
           {unpackedReagents ? unpackedReagents.map((reagentId, i) => {
             const { name, rule } = REAGENTS[reagentId];
@@ -724,6 +675,38 @@ export function ShopPanel({
           )}
       </div>
 
+      {open !== null && using && (
+        <div className="shop-detail" key={open}>
+          <h2 className="shop-detail-name">{using.name}</h2>
+          <p className="shop-detail-rule" role="status">
+            {using.effect.kind === 'distil' && targets.length === 1
+              ? `${cardName(shopSample.find((c) => c.uid === targets[0])!)} becomes the next card you choose.`
+              : <RichEffectText text={using.rule} />}
+          </p>
+          {shopSample.length ? (
+            <div className="shop-sample-cards" role="group" aria-label={`Choose cards for ${using.name}`}>
+              {shopSample.map((card) => (
+                <button key={card.uid} type="button" className="shop-sample-btn" data-uid={card.uid} disabled={!canApply(using, card, deck)}
+                  aria-pressed={targets.includes(card.uid)} aria-label={cardName(card)} onClick={() => chooseCard(card.uid)}>
+                  <span className="p-card shop-sample-card" style={elementVars(card)} aria-hidden="true">
+                    <CardFace card={card} preview />
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : <p className="shop-detail-when">Use in a fight.</p>}
+          <div className="shop-actions">
+            {shopSample.length > 0 && using.targets > (using.needs ?? 1) && (
+              <button type="button" className="arcade-btn is-next" disabled={!ready} onClick={() => apply(targets)}>{using.verb}</button>
+            )}
+            <button type="button" className="arcade-btn shop-action-btn shop-put-back" onClick={() => {
+              putDown();
+              opener.current?.focus();
+            }}>Put Back</button>
+          </div>
+        </div>
+      )}
+
       <div className="shop-carried">
         {refusal && <p className="shop-refusal" role="status">{refusal}</p>}
         <CurioShelf
@@ -737,7 +720,7 @@ export function ShopPanel({
         />
         <Satchel
           reagents={satchel}
-          active={typeof open === 'number' ? open : null}
+          active={open}
           preferredPlacement="top"
           seats={apothecary.length ? maxSatchel : 0}
           onPick={(slot, button) => show(slot, button)}
@@ -746,100 +729,9 @@ export function ShopPanel({
         />
       </div>
 
-      {/* What lies ahead stays in sight while goods are bought. Only using a reagent borrows its place. */}
-      <aside className="shop-side">
-        <div className="shop-ahead" data-choice={opponents ? true : undefined} inert={open !== null}>
-          {choice && <div className="shop-rivals"><p className="shop-boss-when">Choose your next fight</p>{choice}</div>}
-          {actBoss && (
-            <Tooltip
-              triggerMode="inspect"
-              preferred="top"
-              disabled={!actBoss.traits.length}
-              content={
-                <TooltipText
-                  title={actBoss.name}
-                  rule={actBoss.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].rule(actBoss)}`).join(' ')}
-                />
-              }
-            >
-              <button type="button" className="shop-boss">
-                <span className="shop-boss-when">{nextIsBoss ? 'Next Boss' : `${actName(actBoss.act)} Boss`}</span>
-                <img className="shop-boss-art" data-keep={nextIsBoss ? `foe-${actBoss.id}` : undefined} src={actBoss.art} alt="" decoding="sync" draggable={false} />
-                <span className="shop-boss-name">{actBoss.name}</span>
-                <span className="shop-boss-facts">
-                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.weakness].color }} aria-label={`Weak to ${ELEMENTS[actBoss.weakness].name}, ${bossRates!.weak}`}>
-                    <ElementSvg element={actBoss.weakness} size={14} /> <span>Weak to {ELEMENTS[actBoss.weakness].name}</span>
-                  </span>
-                  <span className="shop-boss-affinity" style={{ color: ELEMENTS[actBoss.resistance].color }} aria-label={`Resists ${ELEMENTS[actBoss.resistance].name}, ${bossRates!.resist}`}>
-                    <ElementSvg element={actBoss.resistance} size={14} /> <span>Resists {ELEMENTS[actBoss.resistance].name}</span>
-                  </span>
-                </span>
-                {actBoss.traits.length > 0 && (
-                  <span className="shop-boss-traits">{actBoss.traits.map((t) => <span key={t}>{TRAITS[t].name}</span>)}</span>
-                )}
-              </button>
-            </Tooltip>
-          )}
-          {/* Where the pair has no room beside the goods, it is shown small, and opens. */}
-          {opponents && (
-            <button type="button" className="shop-peek" disabled={crateOpen} onClick={(event) => show('rivals', event.currentTarget)}
-              aria-label={`Choose your next fight: ${opponents.map((e) => `${e.name}, weak to ${ELEMENTS[e.weakness].name}${e.raised ? ', Raised Stakes' : ''}`).join(', or ')}`}>
-              {opponents.map((enemy, i) => (
-                <span key={enemy.id} className="shop-peek-one" data-chosen={(rivalChosen ? 1 : 0) === i || undefined} data-raised={enemy.raised || undefined} aria-hidden="true">
-                  <img src={enemy.art} alt="" decoding="sync" draggable={false} data-keep={(rivalChosen ? 1 : 0) === i ? `foe-${enemy.id}` : undefined} />
-                  <span style={{ color: ELEMENTS[enemy.weakness].color }}><ElementSvg element={enemy.weakness} size={13} /></span>
-                </span>
-              ))}
-            </button>
-          )}
-          <button type="button" className="arcade-btn is-next shop-next" disabled={crateOpen} onClick={onNextEncounter}>
-            {nextIsBoss ? 'Face the Boss' : opponents && nextEnemy ? `Fight ${nextEnemy.name}` : 'Next Fight'}
-          </button>
-        </div>
-
-        {open !== null && (
-          <div className="shop-detail" key={open}>
-            {using ? (
-              <>
-                <h2 className="shop-detail-name">{using.name}</h2>
-                <p className="shop-detail-rule" role="status">
-                  {using.effect.kind === 'distil' && targets.length === 1
-                    ? `${cardName(shopSample.find((c) => c.uid === targets[0])!)} becomes the next card you choose.`
-                    : <RichEffectText text={using.rule} />}
-                </p>
-                {shopSample.length ? (
-                  <div className="shop-sample-cards" role="group" aria-label={`Choose cards for ${using.name}`}>
-                    {shopSample.map((card) => (
-                      <button key={card.uid} type="button" className="shop-sample-btn" data-uid={card.uid} disabled={!canApply(using, card, deck)}
-                        aria-pressed={targets.includes(card.uid)} aria-label={cardName(card)} onClick={() => chooseCard(card.uid)}>
-                        <span className="p-card shop-sample-card" style={elementVars(card)} aria-hidden="true">
-                          <CardFace card={card} preview />
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : <p className="shop-detail-when">Use in a fight.</p>}
-              </>
-            ) : (
-              <>
-                <h2 className="shop-detail-name">Next Fight</h2>
-                {choice}
-              </>
-            )}
-            <div className="shop-actions">
-              {using ? shopSample.length > 0 && using.targets > (using.needs ?? 1) && (
-                <button type="button" className="arcade-btn is-next" disabled={!ready} onClick={() => apply(targets)}>{using.verb}</button>
-              ) : (
-                <button type="button" className="arcade-btn is-next" onClick={onNextEncounter}>Fight {nextEnemy?.name}</button>
-              )}
-              <button type="button" className="arcade-btn shop-action-btn shop-put-back" onClick={() => {
-                putDown();
-                opener.current?.focus();
-              }}>{using ? 'Put Back' : 'Back'}</button>
-            </div>
-          </div>
-        )}
-      </aside>
+      <button type="button" className="arcade-btn is-next shop-next" disabled={crateOpen} onClick={onNextEncounter}>
+        {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
+      </button>
     </section>
   );
 }

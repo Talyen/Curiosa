@@ -2,6 +2,7 @@ import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState 
 import { BookOpen, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
+import { ChooseFightPanel } from './components/ChooseFightPanel';
 import { DeckDialog } from './components/DeckDialog';
 import { DeckPile } from './components/DeckPile';
 import { EndScreen } from './components/EndScreen';
@@ -57,6 +58,7 @@ import {
   enemyOf,
   fightRulesOf,
   leaveCrate,
+  leaveShop,
   type Move,
   moveCard,
   moveCurio,
@@ -507,6 +509,7 @@ export function App() {
   const enemy = run ? enemyOf(run) : null;
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const spoils = !meeting && screen === 'run' && run?.phase === 'shop' ? won?.before.trophy ?? run.trophy : null;
+  const choosing = !meeting && !spoils && screen === 'run' && run?.phase === 'shop' && Boolean(run.choosingFight && run.rival);
   const rules = run ? rulesOf(run) : null;
   const earnsDiscard = run ? earnsStageDiscard(run) : false;
   const fight = run ? fightRulesOf(run) : null;
@@ -692,6 +695,19 @@ export function App() {
     showRun(commit(move));
   };
 
+  const handleLeaveShop = () => {
+    if (!run || leavingRef.current) return;
+    if (!run.rival) return handleNextFight();
+    const move = leaveShop(run);
+    if (move.run === run) return;
+    const next = commit(move);
+    leave(() => {
+      sfx.uiClick();
+      haptic.tap();
+      showRun(next);
+    }, runAssets(next));
+  };
+
   const handleNextFight = () => {
     if (!run || leavingRef.current) return;
     const next = commit({ run: startFight(run), events: [] });
@@ -760,9 +776,15 @@ export function App() {
 
   const handleSkipFight = () => {
     if (!run) return;
+    const reward = run.skipReward;
     const skip = skipFight(run, profileRef.current);
     if (skip.run === run) return;
     setSkipped(skip.outcome);
+    if (reward === 'crate' && skip.run.choosingFight && skip.run.crate) {
+      const opened = openCrate(skip.run, profileRef.current);
+      shopMove({ run: opened.run, events: [...skip.events, ...opened.events] }, sfx.crate);
+      return;
+    }
     shopMove(skip);
     sfx.unlock(2);
   };
@@ -1080,7 +1102,7 @@ export function App() {
           />
         )}
 
-        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && !spoils && (
+        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && !spoils && !choosing && (
           <ShopPanel
             purseSeat={purseSeat}
             speedScale={speedScale}
@@ -1097,8 +1119,6 @@ export function App() {
             specimen={run.specimen}
             shopCharter={run.shopCharter ?? null}
             crate={run.crate ?? null}
-            skipFor={skipOffer(run)}
-            skipped={skipped}
             boundCurios={run.boundCurios ?? []}
             shopBoundCurios={run.shopBoundCurios ?? []}
             shopSample={run.shopSample ?? []}
@@ -1113,27 +1133,55 @@ export function App() {
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
             nextTier={run.encounters[run.encounterIndex + 1]?.tier ?? 'normal'}
-            opponents={run.rival ? [run.encounters[run.encounterIndex + 1], run.rival] : null}
-            rivalChosen={Boolean(run.rivalChosen)}
-            actBoss={actBossOf(run)}
-            bitterResistance={bitterAhead(run)}
             bounty={bounty}
-            pinsUnlocked={Boolean(run.dailyPool) || profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
             onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
             onBuyReagent={(id) => shopMove(buyReagent(run, id))}
             onBuyCharter={(id) => shopMove(buyCharter(run, id), sfx.pageTurn)}
             onOpenCrate={() => shopMove(openCrate(run, profileRef.current), sfx.crate)}
             onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
-            onSkip={handleSkipFight}
             onUseReagent={(slot, uids, effect) => shopMove(applyShopReagent(run, slot, uids), () => sfx.reagentApply(effect))}
             onBuySpecimen={() => shopMove(buySpecimen(run))}
             onRerollShop={() => shopMove(rerollShop(run, profileRef.current), sfx.cardDeal)}
-            onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), () => sfx.goods(false))}
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id))}
             onSellReagent={(slot) => shopMove(sellReagent(run, slot))}
-            onNextEncounter={handleNextFight}
+            onNextEncounter={handleLeaveShop}
+          />
+        )}
+
+        {choosing && run && rules && run.rival && (
+          <ChooseFightPanel
+            purseSeat={purseSeat}
+            gold={run.gold}
+            opponents={[run.encounters[run.encounterIndex + 1], run.rival]}
+            rivalChosen={Boolean(run.rivalChosen)}
+            skipFor={skipOffer(run)}
+            skipped={skipped}
+            crate={run.crate ?? null}
+            relics={run.relics}
+            boundCurios={run.boundCurios ?? []}
+            satchel={run.satchel}
+            pokerLevels={run.pokerLevels}
+            handsPlayed={run.runStats.hands ?? {}}
+            multScale={rules.multScale}
+            standing={standing}
+            sellPrice={(r) => sellValue(r, run)}
+            maxCurios={rules.maxCurios}
+            maxSatchel={rules.satchelSize}
+            pinsUnlocked={Boolean(run.dailyPool) || profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
+            bitterResistance={bitterAhead(run)}
+            onHold={() => { if (!preferences.heldToRead) updatePreferences({ heldToRead: true }); }}
+            onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), () => sfx.goods(false))}
+            onSkip={handleSkipFight}
+            onStartFight={handleNextFight}
+            onBuyRelic={(id) => shopMove(buyCurio(run, id))}
+            onBuyReagent={(id) => shopMove(buyReagent(run, id))}
+            onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
+            onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
+            onMoveCurio={handleMoveCurio}
+            onSellCurio={(id) => shopMove(sellCurio(run, id))}
+            onSellReagent={(slot) => shopMove(sellReagent(run, slot))}
           />
         )}
 
@@ -1195,6 +1243,8 @@ export function App() {
           dailyDate={run.dailyDate}
           payout={bounty}
           goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}
+          actBoss={actBossOf(run)}
+          bitterResistance={bitterAhead(run)}
         />
       )}
 
@@ -1215,7 +1265,6 @@ export function App() {
         onClose={() => closeSheet('deck')}
         deck={run?.template ?? []}
         drawPile={phase === 'shop' ? undefined : run?.drawPile}
-        held={run?.hand}
         drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
         deckId={run?.deck}
         effects={run ? treatmentEffects(run.relics, run.hushed) : undefined}

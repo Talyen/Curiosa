@@ -182,6 +182,8 @@ export interface RunState {
   /** Another opponent that could be fought next in place of the one in the lineup, and whether it has been chosen. */
   rival?: Enemy | null;
   rivalChosen?: boolean;
+  /** True after leaving the shop, while choosing between the two opponents on offer. */
+  choosingFight?: boolean;
   /** What passing by the next fight, and the shop after it, would bring. */
   skipReward?: SkipReward | null;
   /** A sealed crate for sale. Once it is opened its Curios lie on the shelf, and one of them can be taken. */
@@ -411,6 +413,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     wagerNext: false,
     rival: null,
     rivalChosen: false,
+    choosingFight: false,
     skipReward: null,
     crate: null,
     event: null,
@@ -1172,6 +1175,12 @@ export function chooseRival(run: RunState, chosen: boolean): Move {
   return { run: { ...run, rivalChosen: chosen }, events: [] };
 }
 
+/** Leaves the shop for the opponent choice screen, clearing any unopened shop crate. */
+export function leaveShop(run: RunState): Move {
+  if (run.phase !== 'shop' || run.event || run.trophy || isCrateOpen(run.crate) || !run.rival) return refused(run);
+  return { run: { ...run, choosingFight: true, crate: null }, events: [] };
+}
+
 /** Raises a hand, along with any that shares its level. */
 const raiseHand = (run: RunState, kind: HandKind, by = 1): RunState['pokerLevels'] =>
   ({ ...run.pokerLevels, [levelHand(kind)]: levelOf(run.pokerLevels, kind) + by });
@@ -1346,6 +1355,7 @@ export function openShop(
     shopSample: drawShopSample(prepared.template, random),
     wagerNext: false,
     wageredFight: false,
+    choosingFight: false,
     freeRerollAvailable: rules.firstRerollFree || Boolean(beaten.freeReroll),
     rerollCost: rules.rerollCost,
     // A choice of opponent waits, as the Apothecary does, until an elite has been beaten.
