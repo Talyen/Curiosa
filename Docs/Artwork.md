@@ -34,17 +34,19 @@ Keep the original Google Flow art direction across the collection. Curios are fu
   - Give it **one bold central object or creature** and **one quiet surreal twist** (e.g., a campfire inside the wolf, a wave standing up in the cup); never ask for a "world unto itself", villages, or crowded scenery.
   - Keep the upper half spacious and quiet around a single flat sun/moon disc and fine gold line ring.
   - Never ask for gems, crystal, prisms, or iridescence in the scene unless the subject itself is made of them. Describe matte surfaces (stone, cloth, wood, brass, fur) plainly.
-- **Still to repaint this way:** `alchemists-mortar`, `gamblers-mark`, `gilded-tray`, `lead-plummet`, `mourning-locket`, `null-prism`, `prism-shard`, `resonant-fork`, `silver-thimble`, `siphon-vial`, `tally-stick`, `twin-prism`, `unbroken-seal` and `wax-seal`. Their December 25 pictures are busier than the rest. Take each name off this list once it’s done.
+- **Still to repaint this way:** `silver-thimble`, `siphon-vial`, `tally-stick`, `twin-prism` and `wax-seal` (plus revisiting `unbroken-seal`, `gilded-tray`, `lead-plummet` and `null-prism` with atmospheric backdrops and no floating gold ring). Take each name off this list once it’s done.
 - **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`, and confirmed by `beggars-bowl`, `clockwork-key`, `courtly-bell`). Wrap every Curio’s ultra-simple 2–3 sentence scene in this exact prefix and suffix verbatim—never alter the prefix or suffix:
 
   **Prefix:**
   > Bold fantasy illustration built from interlocking planes of cut gemstone color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, long sharp facets beside large quiet curves. Refracted light splits into a second hue at the edge like a prism. Keep highlights contained within the facets. Graphic hand-painted 2D. Dreamlike magical realism.
 
   **Middle (unique scene, 2–3 sentences max):**
-  > `[Curio Name].` One bold central object with one quiet surreal twist on a plain, single-color sky and minimal ground (like `clockwork-key`, `courtly-bell`, or `beggars-bowl`). Name 2–3 colors and where each goes; describe plain matte materials (stone, brass, wood, cloth); at most one tiny figure/animal for scale. Never ask for villages, buildings, dense forests, clouds, or extra gems/facets.
+  > `[Curio Name].` One bold central object with one quiet surreal twist set against a spacious, atmospheric backdrop (distant mountain ridges, canyon cliffs, a soft sunset/dusk horizon glow, calm reflective water, or a quiet arch—never a sterile blank void, and never cluttered villages, dense forests, or busy low-poly skies). Name 2–3 colors and where each goes; describe plain matte materials (stone, brass, wood, cloth); at most one tiny figure/animal for scale.
 
   **Suffix:**
-  > Portrait 3:4. An original illustrated tarot arcana. Full bleed, color right to every edge. Use fine antique gold lines for a single luminous disc and a pair of tiny four-point stars. A ceremonial composition with profound stillness and a sense of fate. Bold shapes legible in miniature. No words, letters, numerals, labels, blank margins, mockup or card title.
+  > Portrait 3:4. An original illustrated tarot arcana. Full bleed, color right to every edge. A ceremonial composition with profound stillness and a sense of fate. Bold shapes legible in miniature. No words, letters, numerals, labels, blank margins, mockup or card title.
+
+  *(Only include a fine antique gold astronomical ring or tiny four-point stars when the Curio's subject is itself celestial, like a sundial, astrolabe, or moonlit scene—never force a floating gold circle onto mundane objects.)*
 
 ## Sounds
 
