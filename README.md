@@ -47,7 +47,15 @@ The color audit checks the token pairs from `src/styles/tokens.css` for contrast
 npm run layout
 ```
 
-After a build, the layout check opens every screen in a hidden Chrome at 33 window sizes, from a small phone to an ultrawide monitor. It fails if the page scrolls, a control or a line of text is cut off, or one thing covers another. Add `-- --size=390x844,1440x900` or `-- --only=shop` to check less, and `-- --shots=review/layout` to keep a picture of every step. CI runs it on every push.
+After a build, the layout check plays through the game in headless Chrome at 33 sizes. It checks that actions reach the expected state, then looks for scrolling, clipping, overlaps, broken images and browser errors. Add new scenes to `scripts/layout.mjs`. The checks that run inside Chrome live in `scripts/layout-page.mjs`.
+
+- Use `npm run layout -- --size=390x844,1440x900 --only=shop,crate` for a focused pass.
+- Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
+- To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --part=1/4`.
+
+CI builds once. Four jobs cover the standard sizes and a fifth checks larger text on phones, a tablet and a desktop. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports for unchanged game rules, bot, workflow and runtime. The first-run row belongs to Omen 0. Trait summaries are per job.
+
+On main, CI publishes the tested build through the Pages workflow after all checks pass. To rerun everything with fresh balance reports and redeploy, run **CI** manually on main.
 
 `npm run perf` measures smoothness. After a build, it plays set scenes in a desktop window kept behind your other windows, and reports the slowest 1% of frames, late frames and dropped frames. Leave the machine otherwise idle while it runs. Add `-- --cold` to measure a first visit, with no compiled graphics to reuse, `-- --built` to list the graphics programs the loading screen missed, or `-- --uncapped` to run past the display's refresh rate.
 

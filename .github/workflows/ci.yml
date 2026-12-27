@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -14,6 +17,7 @@ jobs:
   checks:
     name: Build, Tests & Color Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,40 +27,86 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run audit:color
-      - run: npm run build
+      - run: npm run build -- --base=/Curiosa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
 
   layout:
-    name: Layout (${{ matrix.part }} of 4)
+    needs: checks
+    name: Layout (${{ matrix.selection }})
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        selection:
+          - --part=1/4
+          - --part=2/4
+          - --part=3/4
+          - --part=4/4
+          - --large --size=320x568,568x320,768x1024,1440x900
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run layout -- --part=${{ matrix.part }}/4
+      - uses: actions/download-artifact@v4
+        with:
+          name: production
+          path: dist
+      - run: node scripts/layout.mjs --base=/Curiosa/ --failures=review/layout ${{ matrix.selection }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: layout-failures-${{ strategy.job-index }}
+          path: review/layout
+          if-no-files-found: ignore
+          retention-days: 7
 
   balance:
-    name: Balance Simulation
+    name: Balance (Omen ${{ matrix.omen }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        omen: [0, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
+        id: node
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Run balance simulation (300 runs/row)
+      # Paired runs use the same seeds for every deck. Only reuse a complete report
+      # for identical rules, bot and runtime. Manual runs always recompute it.
+      - uses: actions/cache@v4
+        id: report
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          path: balance.txt
+          key: balance-${{ steps.node.outputs.node-version }}-${{ matrix.omen }}-${{ hashFiles('src/game/**', 'scripts/balance.mjs', '.github/workflows/ci.yml', 'package*.json') }}
+      - name: Simulate 300 paired runs per row
+        if: steps.report.outputs.cache-hit != 'true'
+        run: |
+          node scripts/balance.mjs --paired --runs=300 --omens=${{ matrix.omen }} ${{ matrix.omen == 5 && '--only=unlocked' || '' }} > balance.txt
+      - name: Publish report
         run: |
           {
-            echo "## Balance Report (300 runs/row)"
+            echo '## Balance Report (300 runs/row)'
             echo '```'
-            npm run balance -- --runs=300
+            cat balance.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [checks, layout, balance]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
