@@ -271,6 +271,15 @@ try {
 
     await waitFor('.menu-item');
     await setStage('title');
+    // Keep the HTML hints in sync with the actual title hand and Latin fonts.
+    const missing = await evalJs(`(() => {
+      const hints = new Set([...document.querySelectorAll('link[rel=preload]')].map(link => link.href));
+      const cards = [...document.querySelectorAll('.title-hand img')].map(img => img.src);
+      const fonts = performance.getEntriesByType('resource').map(r => r.name)
+        .filter(url => /-latin-(opsz|wght)-/.test(url) && url.endsWith('.woff2'));
+      return [...cards, ...fonts].filter(url => !hints.has(url));
+    })()`);
+    if (missing.length) throw new Error('Missing title preloads: ' + missing.join(', '));
     await play({ waitFor, click, setStage, evalJs });
 
     const violations = await evalJs('window.__foucViolations');

@@ -22,7 +22,7 @@ import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import type { ChallengeId, DeckId, Relic } from '../game/types';
-import { cabinetAllAssets, cabinetTabAssets, ensureImages, whenReady } from '../preload';
+import { cabinetTabAssets, ensureImages, whenReady } from '../preload';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
@@ -88,10 +88,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const [chosenTab, setTab] = useState<CabinetTab>(() => fresh.map(u => FRESH_TAB[u.kind]).find(Boolean) ?? 'curios');
   const pendingTabRef = useRef<(() => void) | null>(null);
 
-  // Once Cabinet opens, warm the remaining tabs in the background so switching feels instant.
   useEffect(() => {
     if (!open) return;
-    void ensureImages(cabinetAllAssets(), 0);
     return () => {
       pendingTabRef.current?.();
       pendingTabRef.current = null;

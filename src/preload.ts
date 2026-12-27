@@ -33,10 +33,6 @@ export function cabinetTabAssets(tab: CabinetSection): string[] {
   return [];
 }
 
-export function cabinetAllAssets(): string[] {
-  return [...curioUrls, ...deckUrls, ...reagentUrls, ...omenUrls, ...enemyUrls];
-}
-
 const cardByKey = import.meta.glob<string>('./assets/cards/*.webp', { eager: true, query: '?url', import: 'default' });
 const deckByKey = import.meta.glob<string>('./assets/decks/*.webp', { eager: true, query: '?url', import: 'default' });
 const omenByKey = import.meta.glob<string>('./assets/omens/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -60,78 +56,80 @@ const enemyUrls = Object.values(enemyByKey);
 /** Pictures for the rehearsal's swatches. */
 export const swatchArt = (i: number) => cardUrls[i];
 
+// Asset imports return paths, while new URL(...).href returns absolute URLs.
+// Share one request and decode even when different screens use different forms.
+const keyOf = (url: string) => new URL(url, import.meta.url).href;
 const decoded = new Set<string>();
 const pending = new Map<string, Promise<void>>();
-/** Retained Image references keep decoded bitmaps resident in browser memory. */
 const images = new Map<string, HTMLImageElement>();
 let activeBarriers = 0;
 
-export function isImageDecoded(url: string): boolean {
-  return !url || decoded.has(url);
+/** Keep distant artwork compressed until a screen or the next draw needs it. */
+function loadImage(key: string, priority: 'low' | 'high') {
+  const current = images.get(key);
+  if (current) {
+    if (priority === 'high') current.fetchPriority = priority;
+    return current;
+  }
+  const img = new Image();
+  img.fetchPriority = priority;
+  images.set(key, img);
+  img.onerror = () => images.delete(key);
+  img.src = key;
+  return img;
 }
 
-/** Fetches and decodes an image into a ready bitmap. Never rejects. */
-export function ensureImage(url: string): Promise<void> {
-  if (!url || decoded.has(url) || typeof Image === 'undefined') return Promise.resolve();
-  const inflight = pending.get(url);
-  if (inflight) return inflight;
-
-  const img = images.get(url) ?? new Image();
-  images.set(url, img);
-
-  const task = new Promise<void>((resolve) => {
+function loaded(img: HTMLImageElement): Promise<void> {
+  if (img.complete) return Promise.resolve();
+  return new Promise((resolve) => {
     const finish = () => {
-      decoded.add(url);
-      pending.delete(url);
+      img.removeEventListener('load', finish);
+      img.removeEventListener('error', finish);
       resolve();
     };
-    const decodeAndFinish = () => {
-      if (typeof img.decode === 'function') {
-        img.decode().then(finish, finish);
-      } else {
-        finish();
-      }
-    };
-    if (img.complete && img.naturalWidth > 0) {
-      decodeAndFinish();
-      return;
-    }
-    img.addEventListener('load', decodeAndFinish, { once: true });
-    img.addEventListener('error', finish, { once: true });
-    if (!img.src) img.src = url;
+    img.addEventListener('load', finish);
+    img.addEventListener('error', finish);
   });
-
-  pending.set(url, task);
-  return task;
 }
 
-/** Fire-and-forget wrapper for speculative preloading. */
-export function preloadImage(url: string) {
-  void ensureImage(url);
+/** A failed request lets the transition finish and can be retried later. */
+function ensureImage(key: string): Promise<void> {
+  const inflight = pending.get(key);
+  if (inflight) return inflight;
+
+  const img = loadImage(key, 'high');
+  const task = loaded(img).then(async () => {
+    if (!img.naturalWidth) return;
+    await img.decode?.();
+    decoded.add(key);
+  }).catch(() => {}).finally(() => pending.delete(key));
+  pending.set(key, task);
+  return task;
 }
 
 /** Resolves once every URL is decoded (or after timeoutMs as a safety ceiling). */
 export function ensureImages(urls: Iterable<string | undefined | null>, timeoutMs = 1500): Promise<void> {
-  const todo: Promise<void>[] = [];
-  const seen = new Set<string>();
+  const todo = new Set<Promise<void>>();
+  if (typeof Image === 'undefined') return Promise.resolve();
   for (const url of urls) {
-    if (!url || decoded.has(url) || seen.has(url)) continue;
-    seen.add(url);
-    todo.push(ensureImage(url));
+    if (!url) continue;
+    const key = keyOf(url);
+    if (!decoded.has(key)) todo.add(ensureImage(key));
   }
-  if (!todo.length) return Promise.resolve();
+  if (!todo.size) return Promise.resolve();
   const all = Promise.all(todo).then(() => {});
   activeBarriers += 1;
-  const done = (timeoutMs <= 0 || typeof window === 'undefined'
+  let timer: number | undefined;
+  return (timeoutMs <= 0 || typeof window === 'undefined'
     ? all
     : Promise.race([
         all,
-        new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs)),
+        new Promise<void>((resolve) => { timer = window.setTimeout(resolve, timeoutMs); }),
       ])
   ).finally(() => {
-    activeBarriers = Math.max(0, activeBarriers - 1);
+    if (timer !== undefined) window.clearTimeout(timer);
+    activeBarriers -= 1;
   });
-  return done;
 }
 
 /**
@@ -146,7 +144,7 @@ export function whenReady(
   let cancelled = false;
   const missing: string[] = [];
   for (const url of urls) {
-    if (url && !decoded.has(url)) missing.push(url);
+    if (url && !decoded.has(keyOf(url))) missing.push(url);
   }
   if (!missing.length) {
     fn();
@@ -282,26 +280,10 @@ export function warmGameAssets(run: RunState | null = null) {
   if (warmed || typeof window === 'undefined') return;
   warmed = true;
 
-  const seen = new Set<string>();
-  const queue: string[] = [];
-  const add = (list: Iterable<string>) => {
-    for (const url of list) {
-      if (!url || seen.has(url) || decoded.has(url)) continue;
-      seen.add(url);
-      queue.push(url);
-    }
-  };
-
-  // Immediate next screens first, then combat essentials (enemies + cards), then shop/endings.
-  add(runAssets(run));
-  add(setupAssets());
-  add(enemyUrls);
-  add(cardUrls);
-  add(curioUrls);
-  add(tomeUrls);
-  add(reagentUrls);
-  add(eventUrls);
-  add(endingUrls);
+  const queue = [...new Set([
+    ...runAssets(run), ...setupAssets(), ...enemyUrls, ...cardUrls, ...curioUrls,
+    ...tomeUrls, ...reagentUrls, ...eventUrls, ...endingUrls,
+  ].map(keyOf))];
 
   let idx = 0;
   const schedule = (fn: () => void) => {
@@ -311,13 +293,19 @@ export function warmGameAssets(run: RunState | null = null) {
     else window.setTimeout(fn, 120);
   };
 
-  const pump = () => {
+  const pump = async () => {
     if (activeBarriers > 0) {
-      schedule(pump);
+      window.setTimeout(() => schedule(pump), 120);
       return;
     }
-    const end = Math.min(idx + 6, queue.length);
-    for (; idx < end; idx++) void ensureImage(queue[idx]);
+    // Idle callbacks can run much faster than the network. Leave connections
+    // free for a press and wait for this batch before scheduling another.
+    const batch: Promise<void>[] = [];
+    while (idx < queue.length && batch.length < 3) {
+      const key = queue[idx++];
+      if (!images.has(key)) batch.push(loaded(loadImage(key, 'low')));
+    }
+    await Promise.all(batch);
     if (idx < queue.length) schedule(pump);
   };
 

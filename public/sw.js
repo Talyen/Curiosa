@@ -27,7 +27,9 @@ async function dropOldAssets(cache) {
   const html = await page.text();
   const bundles = await Promise.all(bundlesOf(html).map((url) => cache.match(url)));
   if (!bundles.length || bundles.some((bundle) => !bundle)) return;
-  const named = [html, ...(await Promise.all(bundles.map((bundle) => bundle.text())))].join('\n');
+  // Preloaded fonts and cards are named by the page itself. Only scripts and styles name more files.
+  const sources = bundles.filter((bundle) => /\.(js|css)$/.test(bundle.url));
+  const named = [html, ...(await Promise.all(sources.map((bundle) => bundle.text())))].join('\n');
   const stale = (await cache.keys()).filter(({ url }) => {
     const { pathname } = new URL(url);
     return pathname.includes('/assets/') && !named.includes(pathname.split('/').pop());
