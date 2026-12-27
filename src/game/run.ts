@@ -1242,7 +1242,8 @@ export function openShop(
   const nextEnemy = prepared.encounters[prepared.encounterIndex + 1];
   const shopAct = nextEnemy?.act ?? beaten.act;
   const interest = interestFor(prepared.gold, rules.interestCap);
-  const mintingBonus = prepared.relics.some((r) => r.id === 'minting-die') ? prepared.discardsLeft : 0;
+  const active = (id: string) => prepared.hushed !== id && prepared.relics.some((r) => r.id === id);
+  const mintingBonus = active('minting-die') ? prepared.discardsLeft : 0;
   const wagerBonus = prepared.wageredFight ? stakesGold({ ...beaten, raised: true }) : 0;
   const bounty: Bounty = {
     from: prepared.gold,
@@ -1253,7 +1254,7 @@ export function openShop(
     wagerBonus,
   };
   const totalPayout = bounty.reward + bounty.unusedPlays + interest + mintingBonus + wagerBonus;
-  const eggGrow = prepared.relics.some((r) => r.id === 'gilded-egg') ? 3 : 0;
+  const eggGrow = active('gilded-egg') ? 3 : 0;
   const cleared = { ...prepared, shopRelics: [] };
   const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
   const nextCharter = !chartersOpen
@@ -1269,6 +1270,7 @@ export function openShop(
   const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
   const next: RunState = save({
     ...cleared,
+    hushed: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

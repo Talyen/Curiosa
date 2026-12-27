@@ -1,8 +1,9 @@
+import { unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { discardCards, enemyOf, fightRulesOf, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { fitStages, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'THREATEN', ...extra });
@@ -120,4 +121,16 @@ test('a save from before stages and threats plays on as it was', () => {
   const next = playCards({ ...old, encounters }, one(run));
   assert.equal(next.broke, false);
   assert.equal(next.acted, null);
+});
+
+test('a winning play cannot collect a silenced Die or grow a silenced Egg', () => {
+  const relics = RELIC_POOL.filter(r => ['minting-die', 'gilded-egg'].includes(r.id));
+  const collect = hushed => {
+    const run = boss({ relics, hushed, enemyHp: 1 });
+    const shop = openShop(playCards(run, one(run)).run, unlocked);
+    return [shop.bounty.mintingBonus, shop.run.runStats.eggBonus ?? 0];
+  };
+  assert.deepEqual(collect(), [2, 3]);
+  assert.deepEqual(collect('minting-die'), [0, 3]);
+  assert.deepEqual(collect('gilded-egg'), [2, 0]);
 });
