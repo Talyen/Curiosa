@@ -602,8 +602,19 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inRun, screen, phase, preferences.audio.muted]);
 
+  /** The last selection cleared, which a second press puts back. */
+  const clearedRef = useRef<string[]>([]);
   const handleClear = () => {
-    if (!selectedIds.length) return;
+    if (!selectedIds.length) {
+      const back = applying === null ? clearedRef.current.filter((id) => run?.hand.some((c) => c.id === id)) : [];
+      clearedRef.current = [];
+      if (!back.length) return;
+      sfx.cardSelect(true);
+      haptic.tap();
+      setSelectedIds(back);
+      return;
+    }
+    clearedRef.current = applying === null ? selectedIds : [];
     sfx.cardSelect(false);
     haptic.tap();
     setSelectedIds([]);
@@ -641,6 +652,7 @@ export function App() {
       combat.applyReagent([...selectedIds, id]);
       return;
     }
+    clearedRef.current = [];
     sfx.cardSelect(!selectedIds.includes(id));
     haptic.tap();
     // A sweep can toggle several cards before the next render, so each builds on the last.

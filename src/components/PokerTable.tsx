@@ -117,6 +117,9 @@ function ActionCount({ remaining, isFinal = false }: { remaining: number; isFina
   );
 }
 
+/** How far outside a card a press can land and still have been meant for it. */
+const NEAR_MISS = 14;
+
 export function PokerTable({
   hand,
   relics,
@@ -485,6 +488,12 @@ export function PokerTable({
     }} onPointerDownCapture={event => { mouse.current = event.pointerType === 'mouse' }} onClick={event => {
       if (isAnimating || !(event.target instanceof Element) ||
           event.target.closest('button, .curiosa-tooltip, .card-fan, .curio-shelf')) return;
+      // A tilted card's corner is easy to miss. A press that close was meant for it, and never for the felt.
+      const { clientX: x, clientY: y } = event;
+      if ([...handNodeMap.current.values()].some((card) => {
+        const r = card.getBoundingClientRect();
+        return x > r.left - NEAR_MISS && x < r.right + NEAR_MISS && y > r.top - NEAR_MISS && y < r.bottom + NEAR_MISS;
+      })) return;
       onClear();
     }}>
       <div className="dock-left">
