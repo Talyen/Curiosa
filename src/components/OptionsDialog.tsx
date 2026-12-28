@@ -16,7 +16,7 @@ const OPTIONS_TABS: readonly { id: OptionsTab; label: string }[] = [
   { id: 'gameplay', label: 'Gameplay' },
   { id: 'audio', label: 'Audio' },
   { id: 'controls', label: 'Controls' },
-  { id: 'data', label: 'Save' },
+  { id: 'data', label: 'Data' },
 ];
 
 /** On or off, as one thing to press. The whole row answers. */
@@ -379,7 +379,7 @@ export function OptionsDialog({
               )}
               <p className="option-about-copy">
                 {unlockAll
-                  ? 'Sandbox saves its own run. Turn it off from the main menu to return to your cabinet and regular run.'
+                  ? 'Sandbox keeps its own run. Turn it off from the main menu to return to your cabinet and regular run.'
                   : 'A backup moves your cabinet and records to another browser. Your current run stays here.'}
               </p>
             </>
@@ -393,7 +393,7 @@ export function OptionsDialog({
                     {copiedBackup ? 'Copied' : 'Copy Code'}
                   </button>
                   <button type="button" className="option-action" onClick={handleDownloadBackup}>
-                    Save File
+                    Download
                   </button>
                 </div>
               </div>
@@ -486,7 +486,7 @@ export function OptionsDialog({
                           onClose();
                         }}
                       >
-                        Erase Save
+                        Erase All
                       </button>
                       <button
                         type="button"

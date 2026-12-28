@@ -40,8 +40,8 @@ export function PauseDialog({
           <MenuItem lead onSelect={onClose}>Resume</MenuItem>
           <MenuItem onSelect={() => leaveTo(onOpenRunInfo)}>This Run</MenuItem>
           <MenuItem onSelect={() => leaveTo(onOpenOptions)}>Options</MenuItem>
-          <MenuItem note={sessionOnly ? 'Session only' : 'On this device'} onSelect={() => leaveTo(onSaveAndExit)}>
-            {sessionOnly ? 'Return to Menu' : 'Save and Quit'}
+          <MenuItem note={sessionOnly ? 'Session only' : undefined} onSelect={() => leaveTo(onSaveAndExit)}>
+            Main Menu
           </MenuItem>
           {/* Last, away from what is pressed most, since it gives up the run. */}
           <MenuItem note="Starts again from Act I" onSelect={() => leaveTo(onRestartRun)}>Restart Run</MenuItem>

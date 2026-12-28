@@ -23,7 +23,7 @@ interface MainMenuProps {
   onOpenOptions: () => void;
 }
 
-const REPLACES = 'Replaces your saved run';
+const REPLACES = 'Replaces your current run';
 
 /** The hand on the title screen: the four Archmages and a Queen. */
 export const TITLE_HAND: CardSpec[] = ([

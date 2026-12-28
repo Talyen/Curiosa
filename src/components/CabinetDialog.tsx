@@ -290,7 +290,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
               </dl>
               {(profile.stats.history?.length ?? 0) > 0 && (
                 <>
-                {hasSavedRun && <p className="setup-replace">Replaying one replaces your saved run.</p>}
+                {hasSavedRun && <p className="setup-replace">Replaying one replaces your current run.</p>}
                 <ul className="cabinet-history">
                   {profile.stats.history!.map((entry, idx) => (
                     <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
@@ -312,7 +312,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                               replay(entry);
                             }}
                             aria-label={`Replay this ${entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name} run`}
-                            title={`${entry.dailyDate ? 'Replay Daily Deal' : 'Replay seed with current unlocks'}${hasSavedRun ? '. Replaces your saved run.' : ''}`}
+                            title={`${entry.dailyDate ? 'Replay Daily Deal' : 'Replay seed with current unlocks'}${hasSavedRun ? '. Replaces your current run.' : ''}`}
                           >
                             <RotateCcw size={13} />
                           </button>

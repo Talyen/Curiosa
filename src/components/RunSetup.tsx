@@ -357,7 +357,7 @@ export function RunSetup({
       </div>
 
       <footer className="setup-footer">
-        {hasActiveRun && <p className="setup-replace" id="setup-replace">Replaces your saved run</p>}
+        {hasActiveRun && <p className="setup-replace" id="setup-replace">Replaces your current run</p>}
         <button type="button" className="arcade-btn is-next setup-go" aria-describedby={hasActiveRun ? 'setup-replace' : undefined} onClick={begin}>
           Begin
         </button>
