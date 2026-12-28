@@ -31,31 +31,46 @@ dialog.deck-cards-dialog .guide-body { padding-bottom: 1.85rem; overflow-x: hidd
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--text-light);
 }
-.deck-row-cards { display: flex; padding-right: calc(var(--seat) * 0.72) }
-/* Seats share the width; the card in each is wider than its seat.
-   Hovering parts the cards to the right instead of snapping z-index. */
+.deck-row-cards { display: flex; padding-right: calc(var(--seat) * 0.38) }
+/* Seats stay stationary for hit-testing so moving across the row never fights the pointer.
+   Only the card face inside glides: hovering lifts it and parts cards to its right. */
 .deck-row-seat {
   flex: 1 1 0;
   min-width: 0;
   max-width: calc(var(--seat) * 0.8);
-  translate: 0 0;
-  transition: translate var(--lift);
 }
-.felt-table .deck-row-seat .p-card, .deck-row-seat .p-card { display: block; width: var(--seat); max-width: none }
+.deck-row-seat:last-child { flex: 0 0 var(--seat); max-width: var(--seat) }
+.deck-row-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.deck-row-trigger:focus-visible { outline: none }
+.deck-row-trigger:focus-visible .p-card { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+.felt-table .deck-row-seat .p-card, .deck-row-seat .p-card {
+  display: block;
+  width: var(--seat);
+  max-width: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 200ms var(--ease-arrive);
+}
 .deck-row-seat.is-spent .p-card { filter: brightness(0.34) saturate(0.4); box-shadow: none }
 @media (hover: hover) {
-  .deck-row-seat:hover { translate: 0 -5px }
-  .deck-row-seat:hover ~ .deck-row-seat { translate: calc(var(--seat) * 0.36) 0 }
+  .deck-row-seat:hover .p-card { transform: translate3d(0, -4px, 0) }
+  .deck-row-seat:hover ~ .deck-row-seat .p-card { transform: translate3d(calc(var(--seat) * 0.34), 0, 0) }
 }
-.deck-row-seat:focus-within { translate: 0 -5px }
-.deck-row-seat:focus-within ~ .deck-row-seat { translate: calc(var(--seat) * 0.36) 0 }
+.deck-row-seat:focus-within .p-card { transform: translate3d(0, -4px, 0) }
+.deck-row-seat:focus-within ~ .deck-row-seat .p-card { transform: translate3d(calc(var(--seat) * 0.34), 0, 0) }
 
 /* Each suit is spread from its first card as the deck is opened. */
 .deck-row-seat .p-card { animation: deckSpread 340ms var(--ease-out) }
 @keyframes deckSpread { from { translate: calc(var(--i) * -55%) 0 } }
 @media (prefers-reduced-motion: reduce) {
-  .deck-row-seat { transition: none }
-  .deck-row-seat .p-card { animation: none }
+  .deck-row-seat .p-card { animation: none; transition: none }
 }
 
 /* The deck on the felt. Cards are dealt from here. */

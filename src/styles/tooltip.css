@@ -17,6 +17,11 @@
 
 .tt-el { color: var(--el-color); font-weight: var(--weight-semibold) }
 
+.tt-kw {
+  color: var(--text-light);
+  font-weight: var(--weight-semibold);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -217,17 +222,5 @@
   transform: none;
   cursor: default;
   pointer-events: none;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
-}
-
-.p-card.is-deck-preview.is-inspectable {
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.p-card.is-deck-preview.is-inspectable:hover,
-.p-card.is-deck-preview.is-inspectable:active {
-  transform: none;
-  z-index: auto;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
 }

@@ -91,8 +91,10 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, effec
                             preferred="top"
                             content={<TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />}
                           >
-                            <button type="button" aria-label={label} className={`${className} is-inspectable`} style={seat}>
-                              <CardFace card={card} preview />
+                            <button type="button" aria-label={label} className="deck-row-trigger">
+                              <span className={className} style={seat}>
+                                <CardFace card={card} preview />
+                              </span>
                             </button>
                           </Tooltip>
                         ) : (
