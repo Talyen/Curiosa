@@ -4,7 +4,7 @@ import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ENEMY_POOLS } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
-import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
+import { actName, MAX_OMEN, OMENS, ROMAN } from './rules.ts';
 import type { ChallengeId, DeckId, EnemyTier, HandKind, TraitId } from './types.ts';
 
 /**
@@ -584,6 +584,17 @@ export function dailyStreak(profile: Profile, today: string): number {
   const from = back;
   while (cleared.has(key(back))) back++;
   return back - from;
+}
+
+/** How the day's deal stands, in the words the menu and its own screen share. Undefined until it has been tried. */
+export function dailyRecord(profile: Profile, date: string): string | undefined {
+  if (profile.stats.dailyClears?.includes(date)) {
+    const streak = dailyStreak(profile, date);
+    return streak > 1 ? `Cleared ${streak} days running` : 'Cleared today';
+  }
+  const tried = dailyOn(profile, date);
+  if (!tried) return undefined;
+  return `${tried.tries > 1 ? `Best of ${tried.tries} tries` : 'Your best today'}, ${actName(tried.act - 1)}`;
 }
 
 /** A finished try at the Daily Deal, kept beside the day's best. Playing on after a win is the same try. */

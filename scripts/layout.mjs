@@ -61,6 +61,8 @@ const { REAGENT_LIST } = await import('../src/game/reagents.ts');
 const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
+/** Has only just met the Daily Deal, on a day with the most to say: Lodestone, two Omens and tries already made. */
+const newcomer = { ...newProfile(), stats: { ...newProfile().stats, runs: 3, history: [{ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 90 }], dailies: [{ date: '2027-03-13', tries: 12, won: false, act: 2, bestDamage: 900 }] } };
 /** The longest descriptions, since those are what run out of room. */
 const longest = RELIC_POOL.toSorted((a, b) => b.description.length - a.description.length);
 const curios = longest.slice(0, 6)
@@ -130,6 +132,12 @@ const SCENES = {
     await look('challenge', '[aria-labelledby=setup-challenges] [aria-pressed=true]');
     await press('[aria-labelledby=setup-challenges] .deck-choice[aria-label="Royal Court"]');
     await look('Royal Court, replacing a run', '.setup-felt:has([aria-label="Royal Court"][aria-pressed=true]) .setup-go[aria-describedby=setup-replace]');
+  } },
+  daily: { profile: newcomer, run: () => fight(7), daily: () => fight(4, { dailyDate: '2026-01-01' }), date: '2027-03-13T12:00:00', async play({ look, press }) {
+    await press('.menu-item', 'Daily Deal');
+    await look('daily deal, everything to say', '.setup-felt.is-daily .setup-go[aria-describedby=daily-replace]');
+    await press('.setup-back');
+    await look('title after the daily deal', '.title-screen');
   } },
   cabinet: { profile: seeker, async play({ look, press }) {
     await press('.menu-item', 'Cabinet');
@@ -500,6 +508,7 @@ async function visit({ send, run, loaded }, size, scenes) {
     // every other measured screen, settles in look().
   };
   let scene = '';
+  let clock;
   const shoot = async (what, failed = false) => {
     const dir = args.shots || (failed && args.failures);
     if (!dir) return;
@@ -535,7 +544,7 @@ async function visit({ send, run, loaded }, size, scenes) {
     const errorsBefore = faults.length;
     const began = performance.now();
     try {
-      const { profile, run: start, daily, play } = SCENES[scene];
+      const { profile, run: start, daily, date, play } = SCENES[scene];
       const state = {
         'curiosa.preferences': JSON.stringify({
           ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
@@ -545,6 +554,8 @@ async function visit({ send, run, loaded }, size, scenes) {
         ...(start && { 'curiosa.run': serializeRun(start()) }),
         ...(daily && { 'curiosa.daily': serializeRun(daily()) }),
       };
+      // A scene that depends on the day sets the clock from the next page on.
+      clock = date && (await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const Now = Date, off = Now.parse('${date}') - Now.now(); Date = class extends Now { constructor(...a) { if (a.length) super(...a); else super(Now.now() + off); } static now() { return Now.now() + off; } }; }` })).identifier;
       await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
       await open();
       if ('large' in args) await show('html[data-large-text][data-high-contrast]');
@@ -555,6 +566,9 @@ async function visit({ send, run, loaded }, size, scenes) {
       faults.push({ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
       console.error(size, scene, error.message.split('\n')[0]);
       await shoot(`${scene}-stopped`, true).catch(() => {});
+    } finally {
+      if (clock) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock });
+      clock = undefined;
     }
     const ms = Math.round(performance.now() - began);
     samples.push({ scene, size, ms });

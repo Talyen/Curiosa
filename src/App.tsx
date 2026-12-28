@@ -18,6 +18,7 @@ import { PauseDialog } from './components/PauseDialog';
 import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunInfoDialog } from './components/RunInfoDialog';
 import { RunSetup } from './components/RunSetup';
+import { DailySetup } from './components/DailySetup';
 import { ShopPanel } from './components/ShopPanel';
 import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
@@ -37,6 +38,7 @@ import {
   type Unlock,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
+import type { DailyDeal } from './game/rng';
 import { actName, ROMAN } from './game/rules';
 import {
   actBossOf,
@@ -87,7 +89,7 @@ import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
-import { ensureImages, runAheadAssets, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
+import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
@@ -101,7 +103,7 @@ const OptionsSheet = whileOpen(OptionsDialog);
 const PauseSheet = whileOpen(PauseDialog);
 const RunInfoSheet = whileOpen(RunInfoDialog);
 
-type Screen = 'title' | 'setup' | 'run';
+type Screen = 'title' | 'setup' | 'daily' | 'run';
 
 type ActiveSheet =
   | { kind: 'guide'; tab: GuideTab }
@@ -178,6 +180,8 @@ export function App() {
   const mainRun = resumable(runs.main);
   const dailyRun = resumable(runs.daily);
   const [screen, setScreen] = useState<Screen>('title');
+  /** The Daily Deal being looked at. */
+  const [deal, setDeal] = useState<DailyDeal | null>(null);
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
@@ -491,6 +495,11 @@ export function App() {
     if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'), setupAssets());
     else handleBegin('vellum', 0);
   };
+
+  const openDaily = (today: DailyDeal) => leave(() => {
+    setDeal(today);
+    setScreen('daily');
+  }, dailyAssets(today));
 
   const startAfterEnd = () => {
     // After a Daily Deal, the player's own run may still be waiting. The setup says what starting over would end.
@@ -1004,7 +1013,7 @@ export function App() {
             hasNewUnlocks={newUnlocks.length > 0}
             onResume={handleResume}
             onOpenNewRun={openNewRun}
-            onStartDaily={handleBegin}
+            onOpenDaily={openDaily}
             onOpenCabinet={() => openSheet({ kind: 'cabinet' }, true)}
             onOpenHowToPlay={() => openSheet({ kind: 'guide', tab: 'rules' })}
             onOpenOptions={() => openSheet({ kind: 'options' })}
@@ -1024,6 +1033,16 @@ export function App() {
               setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
               handleBegin(deck, omen, seed, undefined, undefined, challenge);
             }}
+          />
+        )}
+
+        {screen === 'daily' && deal && (
+          <DailySetup
+            profile={profile}
+            deal={deal}
+            endsDeal={Boolean(dailyRun && dailyRun.phase !== 'victory')}
+            onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
+            onBegin={({ deck, omen, seed, dateKey }) => handleBegin(deck, omen, seed, dateKey)}
           />
         )}
 

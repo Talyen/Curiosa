@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { EVENTS, EVENT_LIST } from '../src/game/events.ts';
 import { withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { STARTING_CURIOS, applyEvent, completeProfile, dailyOn, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
+import { STARTING_CURIOS, applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
@@ -160,6 +160,7 @@ test('the Daily Deal keeps the best of each day, and counts days cleared in a ro
   end('run-lost', '2026-12-30', { bestDamage: 900 });
   assert.deepEqual(dailyOn(profile, '2026-12-30'), { date: '2026-12-30', tries: 2, won: false, act: 2, bestDamage: 900 });
   assert.equal(dailyStreak(profile, '2026-12-30'), 0);
+  assert.equal(dailyRecord(profile, '2026-12-30'), 'Best of 2 tries, Act II');
   end('run-won', '2026-12-30', { act: 3 });
   end('run-won', '2026-12-31', { act: 3 });
   assert.equal(dailyStreak(profile, '2027-01-01'), 2, 'today is still open');
@@ -167,6 +168,8 @@ test('the Daily Deal keeps the best of each day, and counts days cleared in a ro
   end('run-lost', '2027-01-01', { act: 5, endless: true });
   assert.equal(dailyStreak(profile, '2027-01-01'), 3);
   assert.equal(dailyOn(profile, '2027-01-01').tries, 1);
+  assert.equal(dailyRecord(profile, '2027-01-01'), 'Cleared 3 days running');
+  assert.equal(dailyRecord(profile, '2027-01-02'), undefined, 'nothing to say until it has been tried');
   assert.equal(dailyStreak(profile, '2027-01-03'), 0);
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))).stats.dailies, profile.stats.dailies);
 });

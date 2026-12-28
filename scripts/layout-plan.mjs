@@ -16,6 +16,8 @@ const routes = [
   ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
   ['OptionsDialog.tsx', 'title fight'],
   ['RunSetup.tsx', 'setup'],
+  ['DailySetup.tsx', 'daily'],
+  ['SetupParts.tsx', 'setup daily'],
   ['PauseDialog.tsx DeckDialog.tsx EnemyInspectDialog.tsx RunInfoDialog.tsx', 'fight'],
   ['EndScreen.tsx', 'end lost'],
 ];

@@ -10,7 +10,8 @@ import { ENEMY_POOLS, enemyArt } from './game/enemies';
 import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
-import { dailyDeal } from './game/rng';
+import { type DailyDeal, dailyDeal } from './game/rng';
+import { OMENS } from './game/rules';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
 export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
@@ -197,6 +198,11 @@ export function titleAssets(run: RunState | null): string[] {
     if (back) urls.push(back);
   }
   return urls;
+}
+
+export function dailyAssets({ deck, omen }: DailyDeal): string[] {
+  const back = deckArtOf(deck);
+  return [...(back ? [back] : []), ...OMENS.slice(0, omen).map((o) => omenByKey[`./assets/omens/${o.name.toLowerCase().replaceAll(' ', '-')}.webp`]).filter((u): u is string => Boolean(u))];
 }
 
 export function setupAssets(): string[] {

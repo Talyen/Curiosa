@@ -5,15 +5,15 @@ import { Check, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
 import { CHALLENGE_BY_ID } from '../game/challenges';
-import { ELEMENTS, RELIC_POOL } from '../game/data';
+import { RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
 import { challengeCurios, type RunState } from '../game/run';
 import { curioRule } from '../game/finishes';
 import { RichEffectText } from './RichEffectText';
 import { CurioArt } from './CurioArt';
-import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
+import { Attunement, DeckStack, OmenRules } from './SetupParts';
 import { Settle } from './Settle';
 import { hasChallenges, openChallenges, type Profile, type Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
@@ -71,7 +71,6 @@ export function RunSetup({
   const [drawnSeed] = useState(() => generateSeed());
   const seed = enteredSeed(seedInput) || drawnSeed;
   const attunement = seedAttunement(seed);
-  const attuned = ELEMENTS[attunement];
   const chosen = challenge ? CHALLENGE_BY_ID[challenge] : DECK_BY_ID[deck];
   const kit = challenge ? challengeCurios(challenge) : [];
   const showChallenges = hasChallenges(profile);
@@ -206,25 +205,15 @@ export function RunSetup({
 
       {/* What will be played, large. The rack below only chooses it, so nothing here changes place. */}
       <div ref={stack} className="setup-stack" key={challenge ?? deck} data-keep={challenge ? undefined : 'deck'} aria-hidden="true">
-        {challenge ? <span className="setup-emblem"><CurioArt relic={emblemOf(challenge)} /></span> : [0, 1, 2].map((layer) => (
-          <span
-            key={layer}
-            className={`deck-back is-${deck}`}
-            style={{ '--layer': layer } as React.CSSProperties}
-            data-element={deck === 'lodestone' ? attunement : undefined}
-          />
-        ))}
+        {challenge
+          ? <span className="setup-emblem"><CurioArt relic={emblemOf(challenge)} /></span>
+          : <DeckStack deck={deck} attunement={attunement} />}
       </div>
       <div className="setup-about">
         <div className="setup-detail" role="status" key={challenge ?? deck}>
           <h2 className="setup-name">{chosen.name}</h2>
           <p className="setup-detail-text">{chosen.rule}</p>
-          {!challenge && deck === 'lodestone' && (
-            <p className="setup-attunement" style={{ color: attuned.color }}>
-              <ElementSvg element={attunement} size={14} />
-              <span>This run: {attuned.name}</span>
-            </p>
-          )}
+          {!challenge && deck === 'lodestone' && <Attunement element={attunement} />}
           <p className="setup-record">{record}</p>
         </div>
 
@@ -263,14 +252,7 @@ export function RunSetup({
                 </button>
               ))}
             </div>
-            <dl ref={rules} className="omen-rules" aria-live="polite">
-              {OMENS.slice(0, omen).map((o) => (
-                <div key={o.level} className="omen-rule">
-                  <dt className="omen-name">{o.name}</dt>
-                  <dd>{o.rule}</dd>
-                </div>
-              ))}
-            </dl>
+            <OmenRules ref={rules} omen={omen} />
           </div>
         )}
       </div>

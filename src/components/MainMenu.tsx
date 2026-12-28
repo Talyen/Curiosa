@@ -1,10 +1,11 @@
 import type { CSSProperties } from 'react';
 import { DECK_BY_ID } from '../game/decks';
-import { dailyOn, dailyStreak, hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
-import { actName, ROMAN } from '../game/rules';
+import { dailyRecord, hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
+import type { DailyDeal } from '../game/rng';
+import { ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
-import type { CardSpec, DeckId } from '../game/types';
-import { cabinetTabAssets, ensureImages, runAssets, setupAssets, titleOpponent } from '../preload';
+import type { CardSpec } from '../game/types';
+import { cabinetTabAssets, dailyAssets, ensureImages, runAssets, setupAssets, titleOpponent } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
@@ -20,7 +21,7 @@ interface MainMenuProps {
   hasNewUnlocks: boolean;
   onResume: (run: RunState) => void;
   onOpenNewRun: () => void;
-  onStartDaily: (deck: DeckId, omen: number, seed: string, dailyDate: string) => void;
+  onOpenDaily: (deal: DailyDeal) => void;
   onOpenCabinet: () => void;
   onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
@@ -38,20 +39,14 @@ export function MainMenu({
   hasNewUnlocks,
   onResume,
   onOpenNewRun,
-  onStartDaily,
+  onOpenDaily,
   onOpenCabinet,
   onOpenHowToPlay,
   onOpenOptions,
 }: MainMenuProps) {
   const today = useToday();
-  const dailyCleared = profile.stats.dailyClears?.includes(today.dateKey) ?? false;
-  const tried = dailyOn(profile, today.dateKey);
-  const streak = dailyStreak(profile, today.dateKey);
+  const record = dailyRecord(profile, today.dateKey);
   const dailySetup = `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`;
-  const dailyNote = dailyCleared
-    ? streak > 1 ? `Cleared ${streak} days running` : 'Cleared today'
-    : tried ? `Your best today, ${actName(tried.act - 1)}`
-    : dailySetup;
 
   const todays = dailyRun?.dailyDate === today.dateKey ? dailyRun : null;
   // A deal can be played out after its day. Once won it has nothing left to finish.
@@ -102,14 +97,15 @@ export function MainMenu({
             <MenuItem
               onIntent={() => { void ensureImages(runAssets(todays)); }}
               onSelect={() => onResume(todays)}
-              note={todays.phase === 'victory' ? dailyNote : runPlace(todays)}
+              note={todays.phase === 'victory' ? record : runPlace(todays)}
             >
               Daily Deal
             </MenuItem>
           ) : hasFinishedRun(profile) && (
             <MenuItem
-              onSelect={() => onStartDaily(today.deck, today.omen, today.seed, today.dateKey)}
-              note={earlier ? 'Ends your unfinished deal' : dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
+              onIntent={() => { void ensureImages(dailyAssets(today)); }}
+              onSelect={() => onOpenDaily(today)}
+              note={record && !earlier ? `${dailySetup}. ${record}` : dailySetup}
             >
               Daily Deal
             </MenuItem>
