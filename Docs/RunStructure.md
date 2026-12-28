@@ -228,7 +228,7 @@ On December 27, 2026 seven builds got a full path, elites began to leave trophie
 
 A fourth act was tried again with these rules, at 1, 3, 8 and 20 times health. The careful bot fell to 55% and the plain one to 17%, and builds changed the cards played no more than in three acts. The run stays at nine fights.
 
-`--commit` is the careful bot leaning toward Curios that go with the ones it has. `--decisions` replays each hand without the build and says how often the same cards would have been played.
+`--offers` lists how often the bot takes each Curio it could buy, and how many wins carry it. `--commit` is the careful bot leaning toward Curios that go with the ones it has. `--decisions` replays each hand without the build and says how often the same cards would have been played.
 
 Reports from before `run.ts` can’t be compared with these. The old bot kept its own copy of the rules, which had drifted: rerolls could offer the Curios just shown, and first runs never got Tomes.
 

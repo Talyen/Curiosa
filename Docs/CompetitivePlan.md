@@ -199,6 +199,14 @@ On December 27, 2026 the owner approved the plan, and Steps 0 to 5 were worked t
 - **Runs rarely finish one.** The bot buys whatever helps its next hands, so it carries parts of several builds. A bot told to stick to a build changed its cards more, to 45%, and won less, 73%.
 - **A weak hand is often enough.** The bot plays the best-scoring cards it holds, so a Pair that wins is a Pair played. Making large hands reachable matters more here than making small ones worse.
 
+**Many Curios are rarely wanted.** `--offers` counts how often the bot takes a Curio it could buy. Over 400 careful runs (Vellum, no Omen, everything unlocked):
+
+- **Thirteen of 59 are taken 7% of the time or less,** among them Minting Die, Carving Knife, Siphon Vial, Wax Seal and Silver Thimble. Glazier’s Kiln was never taken in 69 chances.
+- **Glass has no way in.** Its common start, Obsidian Urn, is taken 7% of the time, Siphon Vial 5% and Prism Shard 23%.
+- **Collector’s Loupe is still taken 80% of the time,** the most of any, after the rework meant to make it a choice.
+
+The bot judges a Curio by its next few hands, so it undervalues gold, growth and planned discards. These say where to look, not what to cut.
+
 | Step | State |
 | --- | --- |
 | 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the sixth question is in the playtest. The five sessions haven’t happened. |

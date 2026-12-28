@@ -15,6 +15,7 @@
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
 //   npm run balance -- --commit          careful, and it leans to Curios that go with the ones it has
 //   npm run balance -- --decisions       whether the run's build changes which cards are played, act by act
+//   npm run balance -- --offers          how often the bot takes each Curio it could buy, and how many wins carry it
 //   npm run balance -- --jobs=1          one run at a time. Otherwise rows are shared among the processor's cores
 //
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
@@ -27,7 +28,7 @@
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { createRng, seedToState } from '../src/game/rng.ts';
-import { companions } from '../src/game/data.ts';
+import { companions, RELIC_POOL } from '../src/game/data.ts';
 import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS, trophyOf } from '../src/game/reagents.ts';
@@ -276,7 +277,21 @@ function buyCuriosCarefully(run) {
   }
 }
 
+/** Counts what the bot could have bought from this shelf, and what it left with. Crates and trophies aren't counted. */
 function buyCurios(run) {
+  const full = slotsUsed(run.relics) >= rulesOf(run).maxCurios;
+  const sales = CAREFUL ? run.relics.filter((r) => !(run.boundCurios ?? []).includes(r.id)).map((r) => sellValue(r)) : [];
+  const purse = full ? (sales.length ? run.gold + Math.max(...sales) : -1) : run.gold;
+  const within = run.shopRelics.filter((r) => r && r.cost <= purse);
+  const after = pickCurios(run);
+  for (const { id } of within) {
+    counters[`seen:${id}`] = (counters[`seen:${id}`] ?? 0) + 1;
+    if (after.relics.some((r) => r.id === id)) counters[`took:${id}`] = (counters[`took:${id}`] ?? 0) + 1;
+  }
+  return after;
+}
+
+function pickCurios(run) {
   if (CAREFUL) return buyCuriosCarefully(run);
   const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template, run) ?? true))
     .sort((a, b) => RARITY[b.rarity] - RARITY[a.rarity] || b.cost - a.cost);
@@ -484,6 +499,16 @@ function reportDecisions(results) {
     `   changed cards at the last boss ${mean(last, (b) => b.changed).toFixed(1)}`);
 }
 
+/** A Curio nobody takes isn't in the game. One in most wins is crowding out the rest. */
+function reportOffers(counted, mix) {
+  const rows = RELIC_POOL.map(({ id, name, rarity }) => ({ name, rarity, seen: counted[`seen:${id}`] ?? 0, took: counted[`took:${id}`] ?? 0, wins: mix.curios[id] ?? 0 }))
+    .sort((a, b) => a.took / Math.max(1, a.seen) - b.took / Math.max(1, b.seen));
+  console.log('    Curio                 rarity     taken when within reach   in wins');
+  for (const r of rows) {
+    console.log(`    ${r.name.padEnd(21)} ${r.rarity.padEnd(10)} ${(r.seen ? `${share(r.took, r.seen).padStart(5)} of ${r.seen}` : '    not offered').padEnd(24)} ${share(r.wins, mix.wins).padStart(6)}`);
+  }
+}
+
 async function report(label, setup) {
   const { results, counted } = await playRuns(setup);
   const ends = new Array(10).fill(0);
@@ -533,6 +558,7 @@ async function report(label, setup) {
     console.log(`    ${(total / RUNS).toFixed(1)} plays a run: ${top(mix.hands, total, 10)}`);
     if (mix.wins) console.log(`    carried to a win: ${top(mix.curios, mix.wins, 14)}`);
   }
+  if ('offers' in args) reportOffers(counted, mix);
   if ('tension' in args) {
     for (const [i, t] of tension.entries()) {
       if (!t.faced) continue;
