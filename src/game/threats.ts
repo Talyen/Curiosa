@@ -70,5 +70,5 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
 /** What an opponent's phases or stages mean, in one line. */
 export const stagesRule = (enemy: Enemy, earnsDiscard = true) =>
   enemy.isBoss
-    ? `Has ${stagesOf(enemy)} phases. Emptying its health bar flips it into the next phase, changing its resistance, stopping its move, and granting +1 Play${earnsDiscard ? ' and +1 Discard' : ''}.`
+    ? `Has ${stagesOf(enemy)} phases. Emptying its health bar flips it into the next phase, changing its resistance and stopping its move.${earnsDiscard ? ' You also gain a discard.' : ''}`
     : `Its health breaks in ${stagesOf(enemy)} stages, and no hand reaches past one. Breaking one stops what it was about to do and changes what it resists.${earnsDiscard ? ' You also gain a discard.' : ''}`;

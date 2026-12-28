@@ -430,9 +430,7 @@ export function EnemyStage({
           {impactTag && (
             <span className="enemy-impact-tag">
               {impactTag === 'Broken'
-                ? enemy.isBoss
-                  ? (earnsDiscard ? 'Phase broken. +1 Play, +1 Discard' : 'Phase broken. +1 Play')
-                  : (earnsDiscard ? 'Broken. +1 Discard' : 'Stage broken')
+                ? `${enemy.isBoss ? 'Phase' : 'Stage'} broken${earnsDiscard ? '. +1 Discard' : ''}`
                 : impactTag}
             </span>
           )}

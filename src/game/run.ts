@@ -697,8 +697,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const broke = !isLethal && hpAfter === floor;
   const healed = isLethal || broke ? 0 : Math.min(stageTop(enemy, hpAfter) - hpAfter, mendingHeal(enemy, elements));
   const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
-  // Breaking a boss phase grants +1 Play (and +1 Discard below) as the boss turns into its next phase.
-  const turnsLeft = run.turnsLeft - 1 + (broke && enemy.isBoss ? 1 : 0);
+  const turnsLeft = run.turnsLeft - 1;
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
   const isFlush = score.patternKey === 'flush' || score.patternKey === 'straight_flush';
   const bestDamage = Math.max(run.runStats.bestDamage ?? 0, dealt);
