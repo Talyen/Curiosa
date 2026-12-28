@@ -32,10 +32,12 @@
 .monster-omen-bar {
   position: absolute;
   top: -14px;
-  left: 50%;
-  translate: -50% 0;
+  /* Centered without translate, which a slide needs for itself. */
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
   z-index: 6;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.45rem;
   max-width: calc(var(--portrait) - 1rem);
