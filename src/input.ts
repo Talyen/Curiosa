@@ -24,8 +24,7 @@ function focus(el: HTMLElement | undefined) {
 }
 
 /** Where to start when nothing is focused: the hand, or else the way forward. */
-function focusFirst() {
-  const all = targets();
+function focusFirst(all: HTMLElement[]) {
   return focus(
     all.find((el) => el.matches('.card-fan .p-card')) ??
     all.find((el) => el.matches('.menu-item.is-lead, .is-next, [aria-selected="true"], [aria-pressed="true"]')) ??
@@ -36,7 +35,7 @@ function focusFirst() {
 function moveFocus(direction: Direction): boolean {
   const from = document.activeElement as HTMLElement | null;
   const all = targets();
-  if (!from || !all.includes(from)) return focusFirst();
+  if (!from || !all.includes(from)) return focusFirst(all);
 
   const a = from.getBoundingClientRect();
   const horizontal = direction === 'left' || direction === 'right';
@@ -84,9 +83,10 @@ function closeTop(): boolean {
 const BUTTONS: Record<number, () => void> = {
   0: () => {
     const el = document.activeElement as HTMLElement | null;
-    if (el && targets().includes(el)) el.click();
+    const all = targets();
+    if (el && all.includes(el)) el.click();
     else if (!topDialog() && document.querySelector('main')?.querySelector('.felt-arena.is-casting')) press('Enter');
-    else focusFirst();
+    else focusFirst(all);
   },
   1: () => {
     if (!closeTop()) press('Escape');
@@ -129,22 +129,40 @@ function steer(direction: Direction) {
 const REPEAT_AFTER = 380;
 const REPEAT_EVERY = 120;
 const held = new Map<number, number>();
+const down = new Set<number>();
 let polling = 0;
 
-function poll(now: number) {
-  const pads = navigator.getGamepads().filter((p): p is Gamepad => Boolean(p));
-  if (!pads.length) {
-    polling = 0;
-    held.clear();
-    return;
+// Embedded games can have a gamepad API that throws when permission is denied.
+function controllers() {
+  try {
+    return navigator.getGamepads?.() ?? [];
+  } catch {
+    return [];
   }
-  const down = new Set<number>();
-  for (const pad of pads) {
-    pad.buttons.forEach((b, i) => b.pressed && BUTTONS[i] && down.add(i));
+}
+
+export function hasConnectedController() {
+  return controllers().some(Boolean);
+}
+
+function poll(now: number) {
+  down.clear();
+  let connected = false;
+  for (const pad of controllers()) {
+    if (!pad) continue;
+    connected = true;
+    for (let i = 0; i < pad.buttons.length; i++) {
+      if (pad.buttons[i].pressed && BUTTONS[i]) down.add(i);
+    }
     const [x = 0, y = 0] = pad.axes;
     if (Math.max(Math.abs(x), Math.abs(y)) > 0.55) {
       down.add(Math.abs(x) > Math.abs(y) ? (x > 0 ? 15 : 14) : y > 0 ? 13 : 12);
     }
+  }
+  if (!connected) {
+    polling = 0;
+    held.clear();
+    return;
   }
   for (const i of held.keys()) if (!down.has(i)) held.delete(i);
   for (const i of down) {
@@ -179,5 +197,5 @@ export function listenForInput() {
     sfx.uiClick();
     start();
   });
-  if (navigator.getGamepads?.().some(Boolean)) start();
+  if (hasConnectedController()) start();
 }

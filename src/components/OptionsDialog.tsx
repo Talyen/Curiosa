@@ -1,3 +1,4 @@
+import { hasConnectedController } from '../input';
 import { hasMusic } from '../music';
 import { canVibrate, haptic, setVibration } from '../haptics';
 import { version } from '../../package.json';
@@ -91,7 +92,7 @@ export function OptionsDialog({
   const previewTimerRef = useRef<number>(0);
   const noticeTimersRef = useRef<{ copy?: number; backup?: number; defaults?: number }>({});
   const [tab, setTab] = useState<OptionsTab>('gameplay');
-  const hasController = open && (navigator.getGamepads?.().some(Boolean) ?? false);
+  const hasController = open && hasConnectedController();
   // Shortcuts are only worth listing to someone with keys or a controller to press.
   const hasKeys = hasController || (typeof window !== 'undefined' && window.matchMedia('(any-hover: hover)').matches);
   const tabs = OPTIONS_TABS.filter(({ id }) => id !== 'controls' || hasKeys);
