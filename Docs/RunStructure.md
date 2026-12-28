@@ -18,7 +18,7 @@ Before a run, the player chooses a **deck** and a **difficulty level**. While on
   | Boss | 600 | $10 | 2 |
 
   Health is multiplied by 1, 3 and 7 in acts I–III (with elites gaining a further 22–25% and normals 70–80% in acts II–III, and the elite and normal of a traitless first run adding +15% in act III) and rounded to 10. Gold rises by $1 per act. Every fight has 4 plays, and each play left unused pays $1. Winning a fight also pays **$1 interest per $5 held** (up to $4). A run starts with $4, except on the Reliquary Deck.
-- **Stages.** Elite and boss health falls in stages, marked by notches on the bar. A hand can’t carry past the end of a stage, so no single play wins these fights. Breaking a stage changes what the enemy resists and calls off whatever it was about to do. Elites have two stages from act II, and bosses two in act I and three after. In a first run, only bosses have them, and only two. Armored enemies have none, since their trait already caps a hit. A fight always leaves at least one play for its last stage.
+- **Phases and stages.** Bosses fight across phases, each filling the full visual health bar. Emptying a phase bar flips the boss card over into an awakened phase with a new resistance, stops what it was about to do, and grants +1 Play and +1 Discard (unless Clockwork Key locks discards to 0). Elites split their health into stages marked by notches on the bar, stopping a hit at the notch, changing resistance, cancelling the threat, and granting +1 Discard. Elites have two stages from act II, and bosses two phases in act I and three after. In a first run, only bosses have phases, and only two. Armored enemies have none, since their trait already caps a hit. A fight always leaves at least one play for its last phase or stage.
 - **Threats.** An opponent says what it will do after the next play: take a marked card, steal $2, take a discard, or brace so the hand after deals a quarter less. Bosses can also heal 10% or silence the first Curio for a hand. The player can break the stage to stop it, play the marked card, or accept it. It never threatens before the last play. Elites wait until traits are unlocked. So do normals, which threaten from act II, once, before the first play: a fight that ends in one hand never pays for it. `threats.ts` holds the rules, and threats are drawn from the seed apart from the deals.
 - **Bosses of acts 1 and 2 pay out** like other fights. Their shop has 3 reagents in the Apothecary and a sealed crate, free to open.
 - **An elite leaves a trophy.** Once the Apothecary has opened, beating an elite offers three changes to the deck, free, before the shop. Each is a reagent working on more cards than it does from a jar, and the player makes one of them to up to seven cards laid out from the deck. It isn’t a reagent used, so it earns nothing that counts those. Nobody else is met on the way to that shop.
@@ -68,7 +68,7 @@ A trait lives on the enemy. It is visible on inspection and stated in plain word
 ### Endless, seeds and the Daily Deal
 
 - **Endless.** After a win, the player can carry the same build into act IV and beyond. Each act multiplies health by a further 2.2, and in runs with traits, normal enemies have one and elites and bosses two. From act V, bosses have three. The win is already recorded, so losing here costs nothing.
-- **Seeds.** Every run has a seed. Pause Restart and holding R both reuse the original seed, deck, Omen, challenge and trait setting. Personal runs use current unlocks, so eligibility and later draws can change. The seed also sets Lodestone’s element, and a replay keeps whether the first run had enemy traits. Players can enter one before a run, replay a run’s seed, and share it with a summary that gives nothing else away.
+- **Seeds.** Every run has a seed. Pause Restart and holding R both reuse the original seed, deck, Omen, challenge and trait setting. Personal runs use current unlocks, so eligibility and later draws can change. The seed also sets Lodestone’s element, and a replay keeps whether the first run had enemy traits. Players can enter a seed before a run or copy one from This Run; Daily Deals can be replayed directly from the end screen and cabinet history.
 - **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. New deals use the complete version 1 catalogue for starting Curios, shops, rerolls, crates, meetings and skips regardless of profile. Awards are personal. Existing saves without `dailyPool` keep personal eligibility until restarted. The deal always uses enemy traits, and it can hand a player a deck they haven’t unlocked. It joins the menu once a run has been finished, won or lost. The profile keeps each day’s tries, furthest act and best hit, so the menu and the end of a run can measure a try against the ones before it, and it counts days cleared in a row. There is no shared leaderboard, since the game has no server.
 
 ## Decks
@@ -108,7 +108,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 ### Curio unlocks
 
-- **The pool starts smaller.** A new player finds 24 of the 59 current Curios in shops: enough to start five of the seven builds. Cinder Urn and Velvet Cord, which start the other two, arrive with the Apothecary, since those builds need treated cards to grow. The rest, and later additions, are unlocked.
+- **The pool starts smaller.** A new player finds 24 of the 59 current Curios in shops: enough to start five of the seven builds. Obsidian Urn and Velvet Cord, which start the other two, arrive with the Apothecary, since those builds need treated cards to grow. The rest, and later additions, are unlocked.
 - **Each condition teaches its Curio.** By the time the player meets it in a shop, they already know the play it rewards.
 
   | Curio | Condition |
@@ -126,12 +126,12 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
   | Velvet Cord | Defeat an elite. |
   | Lingering Censer | Discard 4 cards of one element at once. |
   | Scholar’s Quill | Study 3 Tomes in one run. |
-  | Cinder Urn | Defeat an elite. |
+  | Obsidian Urn | Defeat an elite. |
   | Mirror Frame | Trigger 4 Curios in a single play. |
   | Four-Pointed Star | Play both a Flush and a Straight in one run. |
-  | Gilded Tray | Play 5 cards that make only a Pair. |
+  | Offering Tray | Play 5 cards that make Two Pair. |
   | Twin Prism | Play 2 Flushes in one fight. |
-  | Minting Die | Win a fight without discarding. |
+  | Minting Die | Hold $20 or more at once. |
   | Gilded Egg | Sell a Curio in the shop. |
   | Brass Metronome | Score a card with an Echo Pin. |
   | Courtly Bell | Score 3 Face cards in a single hand. |

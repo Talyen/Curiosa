@@ -7,6 +7,8 @@ import type { Enemy, ThreatId } from './types.ts';
 
 interface ThreatDef {
   id: ThreatId;
+  /** Short thematic verb shown on the enemy's wax-sealed omen crest. */
+  short: string;
   /** Follows "Next:", in the words of what will happen. */
   tell: string;
   /** Said over it as it is done. */
@@ -20,13 +22,13 @@ interface ThreatDef {
 }
 
 export const THREATS: Record<ThreatId, ThreatDef> = {
-  snatch: { id: 'snatch', done: 'Card taken', tell: 'takes the marked card', rule: 'Discards the marked card if you still hold it after your next Play.' },
-  steal: { id: 'steal', done: 'Stole $2', tell: 'steals $2', rule: 'Steals $2 after your next Play.' },
-  sap: { id: 'sap', done: 'Took a discard', tell: 'takes a discard', rule: 'Takes 1 discard after your next play, if you have one left.' },
-  brace: { id: 'brace', done: 'Braced', tell: 'braces against the hand after', rule: 'The play after next deals 25% less.' },
-  mend: { id: 'mend', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% after your next Play, never past a broken stage.', boss: true },
-  hush: { id: 'hush', done: 'Silenced', tell: 'silences your first Curio', rule: 'Your first Curio does nothing on the Play after next. You can move another there.', boss: true },
-  petrify: { id: 'petrify', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Makes the marked card a Fossil for the rest of the run if you still hold it after your next Play.', boss: true, by: 'stone-titan' },
+  snatch: { id: 'snatch', short: 'Takes card', done: 'Card taken', tell: 'takes the marked card', rule: 'Discards marked card if Held after next Play.' },
+  steal: { id: 'steal', short: 'Steals $2', done: 'Stole $2', tell: 'steals $2', rule: 'Steals $2 after your next Play.' },
+  sap: { id: 'sap', short: 'Takes discard', done: 'Took a discard', tell: 'takes a discard', rule: 'Removes 1 Discard after your next Play.' },
+  brace: { id: 'brace', short: 'Braces', done: 'Braced', tell: 'braces against the hand after', rule: 'Play after next deals 25% less.' },
+  mend: { id: 'mend', short: 'Heals 10%', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% after next Play (within current phase).', boss: true },
+  hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'Silences your leftmost Curio on Play after next.', boss: true },
+  petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns marked card into a Fossil if still Held.', boss: true, by: 'stone-titan' },
 };
 
 export const THREAT_LIST = Object.values(THREATS);
@@ -44,10 +46,28 @@ export const stageFloor = (enemy: Enemy, hp: number) => stageMarks(enemy).find((
 /** The most it can heal back to. */
 export const stageTop = (enemy: Enemy, hp: number) => stageMarks(enemy).filter((mark) => mark >= hp).at(-1) ?? enemy.maxHp;
 
+/** Current 0-based phase index for a boss (or stage index for an elite) at the given total health. */
+export const phaseIndexOf = (enemy: Enemy, hp: number) => {
+  const marks = stageMarks(enemy);
+  if (marks.length === 0) return 0;
+  return Math.min(marks.length, marks.filter((mark) => hp <= mark).length);
+};
+
+/** Health bounds [floor, top] for a specific 0-based phase. */
+export const phaseBounds = (enemy: Enemy, phase: number) => {
+  const marks = stageMarks(enemy);
+  const idx = Math.max(0, Math.min(marks.length, phase));
+  const top = idx === 0 ? enemy.maxHp : marks[idx - 1];
+  const floor = idx < marks.length ? marks[idx] : 0;
+  return { floor, top, max: Math.max(1, top - floor) };
+};
+
 /** An elite's or boss's stages. A last play must always have a last stage to land on, whatever the deck allows. */
 export const fitStages = (enemy: Enemy, plays: number): Enemy =>
   stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
 
-/** What an opponent's stages mean, in one line. */
+/** What an opponent's phases or stages mean, in one line. */
 export const stagesRule = (enemy: Enemy, earnsDiscard = true) =>
-  `Its health breaks in ${stagesOf(enemy)} stages, and no hand reaches past one. Breaking one stops what it was about to do and changes what it resists.${earnsDiscard ? ' You also gain a discard.' : ''}`;
+  enemy.isBoss
+    ? `Has ${stagesOf(enemy)} phases. Emptying its health bar flips it into the next phase, changing its resistance, stopping its move, and granting +1 Play${earnsDiscard ? ' and +1 Discard' : ''}.`
+    : `Its health breaks in ${stagesOf(enemy)} stages, and no hand reaches past one. Breaking one stops what it was about to do and changes what it resists.${earnsDiscard ? ' You also gain a discard.' : ''}`;

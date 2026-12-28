@@ -104,6 +104,24 @@
 }
 
 
+.curiosa-tooltip-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.65rem;
+  margin-bottom: 0.4rem;
+  font-size: var(--text-sm);
+  color: var(--text-light);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.curiosa-tooltip-phase {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+  color: var(--gold-pale);
+}
+
 .curiosa-tooltip-chips {
   display: flex;
   flex-wrap: wrap;

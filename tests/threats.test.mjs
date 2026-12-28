@@ -5,7 +5,7 @@ import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { ENEMY_POOLS } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
-import { fitStages, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
+import { fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
@@ -16,11 +16,15 @@ const boss = (more = {}) => {
 };
 const one = (run) => [run.hand[0].id];
 
-test('stages divide health, and always leave a play for the last', () => {
+test('stages divide health, phases map to full bars, and always leave a play for the last', () => {
   const enemy = { maxHp: 1000, stages: 3 };
   assert.deepEqual(stageMarks(enemy), [667, 333]);
   assert.deepEqual([1000, 667, 500, 333, 1].map((hp) => stageFloor(enemy, hp)), [667, 333, 333, 0, 0]);
   assert.deepEqual([1000, 667, 500, 333, 1].map((hp) => stageTop(enemy, hp)), [1000, 667, 667, 333, 333]);
+  assert.deepEqual([1000, 668, 667, 334, 333, 0].map((hp) => phaseIndexOf(enemy, hp)), [0, 0, 1, 1, 2, 2]);
+  assert.deepEqual(phaseBounds(enemy, 0), { floor: 667, top: 1000, max: 333 });
+  assert.deepEqual(phaseBounds(enemy, 1), { floor: 333, top: 667, max: 334 });
+  assert.deepEqual(phaseBounds(enemy, 2), { floor: 0, top: 333, max: 333 });
   assert.equal(fitStages(enemy, 4).stages, 3);
   assert.equal(fitStages(enemy, 3).stages, 2);
   assert.equal(fitStages(enemy, 1).stages, 1);
@@ -41,17 +45,21 @@ test('stage limits and threat eligibility hold across the campaign', () => {
   }
 });
 
-test('a hand stops at the end of a stage, calls off the threat and changes the resistance', () => {
+test('a hand stops at the end of a phase, calls off the threat, grants +1 Play and +1 Discard on bosses, and changes resistance', () => {
   const run = boss({ enemyHp: 501, threat: 'steal' });
   const before = enemyOf(run);
   const play = playCards(run, one(run));
   assert.ok(play.broke && !play.isLethal && play.acted === null);
   assert.equal(play.run.enemyHp, 500);
   assert.equal(play.run.gold, 9);
-  assert.equal(play.run.discardsLeft, 3, 'breaking a stage grants +1 discard');
+  assert.equal(play.run.turnsLeft, 4, 'breaking a boss phase grants +1 Play');
+  assert.equal(play.run.discardsLeft, 3, 'breaking a boss phase grants +1 Discard');
+  const clutch = playCards(boss({ enemyHp: 501, turnsLeft: 1, threat: 'steal' }), one(run));
+  assert.equal(clutch.run.phase, 'playing', 'breaking a boss phase on the last play keeps the fight going');
+  assert.equal(clutch.run.turnsLeft, 1);
   const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
   const keyed = playCards(boss({ enemyHp: 501, discardsLeft: 0, relics: [key] }), one(run));
-  assert.equal(keyed.run.discardsLeft, 0, 'Clockwork Key keeps discards at 0 on stage break');
+  assert.equal(keyed.run.discardsLeft, 0, 'Clockwork Key keeps discards at 0 on phase break');
   const after = enemyOf(play.run);
   assert.equal(after.weakness, before.weakness);
   assert.ok(![before.weakness, before.resistance].includes(after.resistance));

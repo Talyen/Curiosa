@@ -1,9 +1,9 @@
 import { takeKept } from '../flight';
 import { prefersReducedMotion } from '../motion';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -14,6 +14,75 @@ import { TooltipText } from './TooltipText';
 
 /** How long a hand's total takes to reach the opponent, at normal speed. */
 export const STRIKE_FLIGHT_MS = 180;
+
+/** Engraved sigil stamped inside the enemy's wax omen seal. */
+function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
+  return (
+    <svg className="omen-sigil" viewBox="0 0 20 20" width={15} height={15} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {id === 'snatch' && (
+        <>
+          <path d="M4.5 14.5c2.2-1.5 3.6-4.2 3.8-8.2" />
+          <path d="M8.8 15.5c2.1-1.6 3.7-4.4 4.1-8.8" />
+          <path d="M13.2 14.2c1.4-1.3 2.3-3.4 2.6-6.2" />
+        </>
+      )}
+      {id === 'steal' && (
+        <>
+          <circle cx="10" cy="10" r="6.2" />
+          <path d="M10 6.4v7.2M12.2 8.2c0-.9-1-1.4-2.2-1.4s-2.2.5-2.2 1.4 1 1.4 2.2 1.6 2.2.7 2.2 1.6-1 1.4-2.2 1.4-2.2-.5-2.2-1.4" />
+        </>
+      )}
+      {id === 'sap' && (
+        <>
+          <rect x="4.5" y="3.5" width="11" height="13" rx="1.6" />
+          <path d="M7.5 12.5l5-5M7.5 7.5l5 5" />
+        </>
+      )}
+      {(id === 'brace' || id === 'braced') && (
+        <>
+          <path d="M10 3.2L15.8 5.6v4.6c0 3.5-2.4 5.7-5.8 6.8-3.4-1.1-5.8-3.3-5.8-6.8V5.6L10 3.2z" />
+          <path d="M10 6.5v6.8" />
+        </>
+      )}
+      {id === 'mend' && (
+        <>
+          <path d="M10 3.4c2.8 3.6 4.8 6.2 4.8 8.6a4.8 4.8 0 0 1-9.6 0c0-2.4 2-5 4.8-8.6z" />
+          <path d="M10 9.6v4.2M7.9 11.7h4.2" />
+        </>
+      )}
+      {id === 'hush' && (
+        <>
+          <path d="M2.8 10c1.9-3.1 4.4-4.6 7.2-4.6s5.3 1.5 7.2 4.6c-1.9 3.1-4.4 4.6-7.2 4.6S4.7 13.1 2.8 10z" />
+          <circle cx="10" cy="10" r="2.2" />
+          <path d="M4.2 15.8L15.8 4.2" />
+        </>
+      )}
+      {id === 'petrify' && (
+        <>
+          <polygon points="10,2.8 15.8,6.6 14.4,15.8 5.6,15.8 4.2,6.6" />
+          <path d="M10 2.8l-1.4 5.4 3.2 2.4-1.8 5.2" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Reverse face of a boss card, briefly revealed as the card flips into its next phase. */
+function BossCardBack() {
+  return (
+    <span className="monster-face is-back" aria-hidden="true">
+      <svg className="boss-back-filigree" viewBox="0 0 240 180" fill="none" preserveAspectRatio="xMidYMid slice">
+        <rect x="12" y="12" width="216" height="156" rx="10" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+        <rect x="20" y="20" width="200" height="140" rx="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" />
+        <circle cx="120" cy="90" r="44" stroke="currentColor" strokeOpacity="0.38" strokeWidth="1.25" />
+        <circle cx="120" cy="90" r="28" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1" />
+        <path d="M120 34L129 81L176 90L129 99L120 146L111 99L64 90L111 81Z" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.72" strokeWidth="1.35" />
+        <path d="M120 58L124.5 85.5L152 90L124.5 94.5L120 122L115.5 94.5L88 90L115.5 85.5Z" fill="currentColor" fillOpacity="0.35" />
+        <circle cx="120" cy="90" r="5" fill="currentColor" fillOpacity="0.85" />
+      </svg>
+    </span>
+  );
+}
 
 interface EnemyStageProps {
   enemy: Enemy;
@@ -69,6 +138,20 @@ export function EnemyStage({
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
+  const flipperRef = useRef<HTMLSpanElement>(null);
+
+  const totalPhases = stagesOf(enemy);
+  const bossPhased = enemy.isBoss && totalPhases > 1;
+  const actualPhase = bossPhased ? phaseIndexOf(enemy, currentHp) : 0;
+  const [displayPhase, setDisplayPhase] = useState(actualPhase);
+  const [flipping, setFlipping] = useState(false);
+
+  // Reset displayed phase whenever a fresh opponent arrives.
+  useEffect(() => {
+    setDisplayPhase(actualPhase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enemy.id, introKey]);
+
   // Every opponent is dealt onto the table. A boss looms over it first, then drops into place.
   // One already seen in the shop sets out from its picture there, so it is plainly the same one.
   useLayoutEffect(() => {
@@ -176,7 +259,9 @@ export function EnemyStage({
 
   // The hand's total flies from the felt, lands here, holds long enough to read, and lifts away.
   const burstRef = useRef<HTMLDivElement>(null);
-  const hitWeight = impactDamage === null ? 0 : Math.min(1, impactDamage / enemy.maxHp);
+  const bounds = bossPhased ? phaseBounds(enemy, displayPhase) : { floor: 0, top: enemy.maxHp, max: enemy.maxHp };
+  const phaseHp = bossPhased ? Math.max(0, Math.min(bounds.max, currentHp - bounds.floor)) : Math.max(0, currentHp);
+  const hitWeight = impactDamage === null ? 0 : Math.min(1, impactDamage / bounds.max);
   useLayoutEffect(() => {
     const burst = burstRef.current;
     if (!burst || prefersReducedMotion()) return;
@@ -269,15 +354,64 @@ export function EnemyStage({
     // Runs once for each hit, as it lands.
   }, [damageFlashKey]);
 
-  const hpPct = Math.max(0, Math.min(100, (currentHp / enemy.maxHp) * 100));
+  // When a boss phase bar empties, pause briefly at 0% then flip the boss card over into its awakened phase.
+  useEffect(() => {
+    if (!bossPhased || actualPhase === displayPhase) return;
+    if (actualPhase < displayPhase || vanquished) {
+      setDisplayPhase(actualPhase);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      if (!rehearsing) sfx.bossPhaseFlip();
+      setDisplayPhase(actualPhase);
+      return;
+    }
+    let flipAnim: Animation | undefined;
+    let swapTimer = 0;
+    let landTimer = 0;
+    let endTimer = 0;
+    const startTimer = window.setTimeout(() => {
+      if (!rehearsing) sfx.bossPhaseFlip();
+      setFlipping(true);
+      const dur = Math.round(760 * hitScale);
+      flipAnim = flipperRef.current?.animate(
+        [
+          { transform: 'rotateY(0deg) scale(1) translateY(0)', easing: 'cubic-bezier(0.45, 0, 0.8, 0.5)' },
+          { transform: 'rotateY(180deg) scale(1.08) translateY(-12px)', offset: 0.5, easing: 'cubic-bezier(0.2, 0.55, 0.3, 1)' },
+          { transform: 'rotateY(360deg) scale(1) translateY(0)' },
+        ],
+        { duration: dur }
+      );
+      swapTimer = window.setTimeout(() => setDisplayPhase(actualPhase), Math.round(dur * 0.5));
+      landTimer = window.setTimeout(() => {
+        ringRef.current?.animate(
+          [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.26)', opacity: 0 }],
+          { duration: Math.round(520 * hitScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      }, Math.round(dur * 0.92));
+      endTimer = window.setTimeout(() => setFlipping(false), dur + 20);
+    }, Math.round(340 * hitScale));
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearTimeout(swapTimer);
+      window.clearTimeout(landTimer);
+      window.clearTimeout(endTimer);
+      flipAnim?.cancel();
+      setFlipping(false);
+    };
+  }, [bossPhased, actualPhase, displayPhase, vanquished, hitScale, rehearsing]);
+
+  const hpPct = Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(enemy, bitterResistance);
+  const showOmen = casting ? Boolean(threat && impactTag === 'Broken') : Boolean(threat || braced);
 
   return (
     <section
       ref={stageRef}
-      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : enemy.tier === 'elite' ? 'is-elite' : ''} ${vanquished ? 'is-vanquished' : ''}`}
+      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : enemy.tier === 'elite' ? 'is-elite' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''}`}
+      data-boss-phase={bossPhased ? displayPhase : undefined}
       aria-label={`Enemy: ${enemy.name}`}
     >
       <span ref={ringRef} className="monster-ring" aria-hidden="true" />
@@ -290,13 +424,75 @@ export function EnemyStage({
           aria-live="polite"
         >
           <span>{impactDamage.toLocaleString()}</span>
-          {impactTag && <span className="enemy-impact-tag">{impactTag === 'Broken' ? (earnsDiscard ? 'Broken. +1 Discard' : 'Stage broken') : impactTag}</span>}
+          {impactTag && (
+            <span className="enemy-impact-tag">
+              {impactTag === 'Broken'
+                ? enemy.isBoss
+                  ? (earnsDiscard ? 'Phase broken. +1 Play, +1 Discard' : 'Phase broken. +1 Play')
+                  : (earnsDiscard ? 'Broken. +1 Discard' : 'Stage broken')
+                : impactTag}
+            </span>
+          )}
         </div>
       )}
       {answer && (
         <div key={`answer-${answer.key}`} className="enemy-impact-float is-heal" aria-live="polite">
           {answer.healed > 0 && <span>+{answer.healed.toLocaleString()}</span>}
           {answer.deed && answer.deed !== 'mend' && <span className="enemy-deed">{THREATS[answer.deed].done}</span>}
+        </div>
+      )}
+
+      {/* Thematic wax-sealed omen crest perched on the top frame edge, keeping the portrait unobstructed */}
+      <Settle host={stageRef} things=".monster-omen-bar" />
+      {showOmen && (
+        <div className="monster-omen-bar" data-stopped={casting || undefined}>
+          {threat && (
+            <Tooltip
+              preferred="top"
+              triggerMode="hover"
+              disabled={casting || vanquished}
+              content={
+                <TooltipText title={`Next: ${THREATS[threat].short}`} rule={THREATS[threat].rule} />
+              }
+            >
+              <button
+                type="button"
+                key={threat}
+                className="monster-omen-seal"
+                disabled={casting || vanquished}
+                onClick={onInspect}
+                aria-label={`Next enemy move: ${THREATS[threat].short}. ${THREATS[threat].rule}`}
+              >
+                <span className="omen-wax" aria-hidden="true">
+                  <ThreatSigil id={threat} />
+                </span>
+                <span className="omen-label">{THREATS[threat].short}</span>
+              </button>
+            </Tooltip>
+          )}
+          {braced && !casting && (
+            <Tooltip
+              preferred="top"
+              triggerMode="hover"
+              disabled={vanquished}
+              content={
+                <TooltipText title="Braced" rule="This play deals 25% less damage." />
+              }
+            >
+              <button
+                type="button"
+                className="monster-omen-seal is-braced"
+                disabled={vanquished}
+                onClick={onInspect}
+                aria-label="Braced. This play deals 25% less damage."
+              >
+                <span className="omen-wax" aria-hidden="true">
+                  <ThreatSigil id="braced" />
+                </span>
+                <span className="omen-label">Braced 25%</span>
+              </button>
+            </Tooltip>
+          )}
         </div>
       )}
 
@@ -307,6 +503,10 @@ export function EnemyStage({
         disabled={casting || vanquished}
         content={
           <TooltipText title={enemy.name}>
+            <div className="curiosa-tooltip-health">
+              {bossPhased && <span className="curiosa-tooltip-phase">Phase {displayPhase + 1} of {totalPhases}</span>}
+              <span>{Math.ceil(phaseHp).toLocaleString()} of {bounds.max.toLocaleString()} health</span>
+            </div>
             <div className="curiosa-tooltip-chips">
               <span
                 className="enemy-intro-chip is-weak"
@@ -320,7 +520,7 @@ export function EnemyStage({
                 <span>Resists {resist.name}, {rates.resist}</span>
               </span>
             </div>
-            {(enemy.traits.length > 0 || threat || stagesOf(enemy) > 1) && (
+            {(enemy.traits.length > 0 || threat || totalPhases > 1) && (
               <ul className="curiosa-tooltip-traits">
                 {enemy.traits.map((t) => (
                   <li key={t} className="curiosa-tooltip-trait">
@@ -328,7 +528,7 @@ export function EnemyStage({
                     <span>{TRAITS[t].rule(enemy)}</span>
                   </li>
                 ))}
-                {stagesOf(enemy) > 1 && <li className="curiosa-tooltip-trait"><strong>Stages</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
+                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{THREATS[threat].rule}</span></li>}
               </ul>
             )}
@@ -340,41 +540,56 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}, ${Math.ceil(Math.max(0, currentHp)).toLocaleString()} of ${enemy.maxHp.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${THREATS[threat].rule}` : ''}${braced ? '. This play deals 25% less' : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${THREATS[threat].rule}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
-          <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
-            <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+          <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
+            <span className="monster-face is-front">
+              <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
+                <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+              </span>
+              {enemy.isBoss && displayPhase > 0 && !vanquished && (
+                <span className="monster-phase-aura" aria-hidden="true" />
+              )}
+              <span className="monster-pall" aria-hidden="true" />
+              <span ref={flashRef} className="monster-flash" aria-hidden="true" />
+              {enemy.traits.length > 0 && (
+                <span className="monster-trait-marks" aria-hidden="true">
+                  {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
+                </span>
+              )}
+
+              {/* Embedded full-width HP bar flush on bottom of the frame (visual-only for bosses) */}
+              <div className={`monster-embedded-hp ${enemy.isBoss ? 'is-boss-bar' : ''} ${!enemy.isBoss && totalPhases === 2 ? 'is-halved' : ''}`} aria-hidden="true">
+                <div className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
+                <div className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
+                {!enemy.isBoss && stageMarks(enemy).map((mark) => (
+                  <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
+                ))}
+                {!enemy.isBoss && (
+                  <span className="monster-hp-count"><RollingNumber value={Math.max(0, Math.ceil(currentHp))} duration={Math.round(180 * hitScale)} /></span>
+                )}
+              </div>
+            </span>
+            {enemy.isBoss && flipping && <BossCardBack />}
           </span>
-          <span className="monster-pall" aria-hidden="true" />
-          <span ref={flashRef} className="monster-flash" aria-hidden="true" />
-          {enemy.traits.length > 0 && (
-            <span className="monster-trait-marks" aria-hidden="true">
-              {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
-            </span>
-          )}
-
-          <Settle host={stageRef} things=".monster-threat" />
-          {(casting ? threat && impactTag === 'Broken' : threat || braced) && (
-            <span key={threat ?? 'braced'} className="monster-threat" data-stopped={casting || undefined} aria-hidden="true">
-              {threat && <span>Next: {THREATS[threat].tell}</span>}
-              {braced && !casting && <span className="monster-braced">This play deals 25% less</span>}
-            </span>
-          )}
-
-          {/* Embedded full-width HP bar flush on bottom of the frame */}
-          <div className={`monster-embedded-hp ${stagesOf(enemy) === 2 ? 'is-halved' : ''}`} aria-hidden="true">
-            <div className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
-            <div className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
-            {stageMarks(enemy).map((mark) => (
-              <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
-            ))}
-            <span className="monster-hp-count"><RollingNumber value={Math.max(0, Math.ceil(currentHp))} duration={Math.round(180 * hitScale)} /></span>
-          </div>
         </button>
       </Tooltip>
 
       <div className={`enemy-intro ${casting ? '' : 'is-visible'}`} aria-hidden={casting}>
-        <div className="enemy-intro-name">{enemy.name}</div>
+        <div className="enemy-intro-name">
+          <span>{enemy.name}</span>
+          {bossPhased && (
+            <span className="boss-phase-pips" aria-label={`Phase ${displayPhase + 1} of ${totalPhases}`}>
+              {Array.from({ length: totalPhases }, (_, i) => (
+                <span
+                  key={i}
+                  className={`boss-phase-pip ${i < displayPhase ? 'is-spent' : i === displayPhase ? 'is-active' : ''}`}
+                  aria-hidden="true"
+                />
+              ))}
+            </span>
+          )}
+        </div>
         <div className="enemy-intro-affinities">
           <span
             className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`}

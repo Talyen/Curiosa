@@ -552,6 +552,17 @@ export const sfx = {
     }
   },
 
+  /** A boss card turns over into its next phase. */
+  bossPhaseFlip() {
+    duckAmbience(0.9);
+    playSample('card-draw', { gain: 0.34, rate: 0.62 });
+    playSample('rush', { gain: 0.24, rate: 0.72 });
+    window.setTimeout(() => {
+      playSample('boom', { gain: 0.24, rate: 1.1 });
+      playSample('book-shut', { gain: 0.32, rate: 0.72 });
+    }, 240);
+  },
+
   enemyHeal() {
     playSample('drop', { gain: 0.25, rate: 0.78 });
     if (!playSample('buff', { gain: 0.21, rate: 0.82, maxDuration: 0.45 })) {

@@ -284,8 +284,15 @@ export function useCombatPresentation({
       after(delay + (isBoss ? 520 + 1050 * 0.8 : 360 + 520 * 0.8), () => sfx.topple(isBoss));
     }
     const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
-    // A beaten boss closes an act, so the table holds on it before the shop opens.
-    const hold = isLethal && currentEnemy.isBoss ? 700 : broke ? Math.max(0, 430 / speedScale - 860) : 0;
+    // A beaten boss closes an act, and a boss phase break flips the card over before the hand returns.
+    const hold =
+      isLethal && currentEnemy.isBoss
+        ? 700
+        : broke && currentEnemy.isBoss
+          ? 560
+          : broke
+            ? Math.max(0, 430 / speedScale - 860)
+            : 0;
     after(delay + 480 + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {

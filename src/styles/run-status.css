@@ -28,23 +28,118 @@
 /* Role: action. What it did, over the opponent that did it. */
 .enemy-deed { font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-body); letter-spacing: 0; white-space: nowrap }
 
-/* Role: action. What it will do next, along the top of its card as its health runs along the bottom. */
-.monster-threat {
-  position: absolute; inset: 0 0 auto; z-index: 2;
-  display: grid; gap: 0.1rem;
-  padding: 0.5rem 0.75rem 1.4rem;
-  background: linear-gradient(rgb(var(--felt-deep-rgb) / 0.88) 40%, transparent);
-  font: var(--weight-semibold) var(--text-base)/1.25 var(--font-body);
-  text-align: left; text-wrap: balance;
-  color: var(--ember-text);
-  pointer-events: none;
-  animation: threatArrive calc(420ms * var(--game-speed, 1)) var(--ease-out);
+/* Thematic wax-sealed omen crest perched on the top frame edge, keeping the portrait art unobstructed. */
+.monster-omen-bar {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: calc(var(--portrait) - 1rem);
+  animation: omenArrive calc(380ms * var(--game-speed, 1)) var(--ease-out);
 }
-.monster-braced { color: var(--text-light); font-weight: var(--weight-medium) }
-@keyframes threatArrive { from { opacity: 0; transform: translateY(-8px) } }
-.is-vanquished .monster-threat { opacity: 0 }
+@keyframes omenArrive {
+  from { opacity: 0; transform: translateY(-6px) scale(0.94) }
+}
+.is-vanquished .monster-omen-bar { opacity: 0; pointer-events: none }
+.monster-omen-bar[data-stopped] {
+  opacity: 0.4;
+  transform: scale(0.92);
+  transition: opacity calc(240ms * var(--game-speed, 1)) var(--ease-out), transform calc(240ms * var(--game-speed, 1)) var(--ease-out);
+}
+.monster-omen-bar[data-stopped] .omen-label {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
 
-/* Where one stage of its health ends and the next begins. */
+.monster-omen-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 2px 0.65rem 2px 2px;
+  border: 1px solid rgb(var(--ember-rgb) / 0.58);
+  border-radius: var(--radius-pill);
+  background: rgb(var(--felt-deep-rgb) / 0.94);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgb(var(--parchment-rgb) / 0.14);
+  color: var(--ember-text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform var(--lift), border-color var(--tint);
+}
+.monster-omen-seal:hover:enabled {
+  transform: translateY(-1px);
+  border-color: var(--ember);
+}
+.monster-omen-seal:disabled { opacity: 1; cursor: default }
+.monster-omen-seal.is-braced {
+  border-color: rgb(var(--discard-rgb) / 0.58);
+  color: var(--discard-text);
+}
+
+.omen-wax {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--ember) 0%, var(--red-action) 62%, var(--hud-inset) 100%);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--gold-rgb) / 0.45), 0 1px 4px rgba(0, 0, 0, 0.55);
+  color: var(--ivory);
+  flex-shrink: 0;
+}
+.monster-omen-seal.is-braced .omen-wax {
+  background: radial-gradient(circle at 35% 30%, var(--discard-top) 0%, var(--discard-edge) 72%, var(--hud-inset) 100%);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--parchment-rgb) / 0.45), 0 1px 4px rgba(0, 0, 0, 0.55);
+  color: var(--discard-ink);
+}
+/* Role: label */
+.omen-label {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+  font-size: var(--text-sm);
+  line-height: 1.15;
+  letter-spacing: var(--tracking-name);
+}
+
+/* Boss phase diamond pips beside the boss name. */
+.enemy-intro-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+.boss-phase-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.boss-phase-pip {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--gold);
+  background: var(--gold);
+  box-shadow: 0 0 6px rgb(var(--gold-rgb) / 0.4);
+  transition: opacity var(--tint), transform var(--lift);
+}
+.boss-phase-pip.is-active {
+  background: var(--gold-pale);
+  border-color: var(--gold-bright);
+  transform: rotate(45deg) scale(1.18);
+  box-shadow: 0 0 10px rgb(var(--gold-rgb) / 0.72);
+}
+.boss-phase-pip.is-spent {
+  background: transparent;
+  border-color: rgb(var(--parchment-rgb) / 0.4);
+  box-shadow: none;
+  opacity: 0.35;
+}
+
+/* Where one stage of an elite's health ends and the next begins. */
 .hp-notch {
   position: absolute;
   inset-block: 0;
@@ -72,11 +167,34 @@
 .curio-seat.is-hushed .curio-seat-face::after {
   box-shadow: inset 0 0 0 2px var(--ember), 0 0 12px rgb(var(--ember-rgb) / 0.45);
 }
+.curio-seat.is-hush-target {
+  animation: hushTargetPulse 2.1s ease-in-out infinite alternate;
+}
+.curio-seat.is-hush-target .curio-seat-face::after {
+  box-shadow: inset 0 0 0 2px var(--ember), 0 0 12px rgb(var(--ember-rgb) / 0.5);
+}
+@keyframes hushTargetPulse {
+  from { transform: scale(1) }
+  to { transform: scale(1.035) }
+}
 @media (max-width: 650px) {
-  .monster-threat { padding: 0.35rem 0.5rem 1rem; font-size: var(--text-sm) }
+  .monster-omen-bar { top: -10px }
+  .monster-omen-seal { padding: 1px 0.55rem 1px 1px; gap: 0.32rem }
+  .omen-wax { width: 21px; height: 21px }
+  .omen-label { font-size: var(--text-xs) }
+}
+@media (max-width: 650px) and (max-height: 620px) {
+  /* On short upright phones the Curios sit tight above the portrait; keep the seal inside the top edge. */
+  .monster-omen-bar { top: 4px }
 }
 @media (max-height: 560px) {
-  .monster-threat { padding: 0.25rem 0.45rem 0.7rem; font-size: var(--text-sm) }
+  .monster-omen-bar { top: -8px }
+  .monster-omen-seal { padding: 1px 0.5rem 1px 1px; gap: 0.3rem }
+  .omen-wax { width: 20px; height: 20px }
+  .omen-label { font-size: var(--text-xs) }
+}
+@media (max-width: 650px) and (max-height: 560px) {
+  .monster-omen-bar { top: 4px }
 }
 
 /* Armored: cap notice rides under the reduced damage number. */

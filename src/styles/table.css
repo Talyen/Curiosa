@@ -107,16 +107,56 @@
   width: var(--portrait);
   aspect-ratio: 4 / 3;
   padding: 0;
+  border: 0;
   border-radius: var(--card-radius);
+  background: none;
+  display: block;
+  overflow: visible;
+  transition: transform var(--lift);
+}
+.monster-card:has(.is-flipping) {
+  perspective: 1100px;
+}
+
+.monster-flipper {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.monster-flipper.is-flipping {
+  transform-style: preserve-3d;
+}
+
+.monster-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: inherit;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   background: linear-gradient(165deg, var(--hud-panel) 0%, var(--hud-inset) 100%);
   border: 2px solid rgb(var(--parchment-rgb) / 0.28);
   box-shadow:
     0 20px 44px rgba(0, 0, 0, 0.58),
     inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: transform var(--lift), border-color var(--tint);
+  transition: border-color var(--tint);
+}
+
+.monster-face.is-back {
+  transform: rotateY(180deg);
+  background: radial-gradient(ellipse 75% 75% at 50% 45%, var(--hud-panel) 0%, var(--hud-inset) 100%);
+  border-color: rgb(var(--gold-rgb) / 0.85);
+  color: var(--gold-pale);
+}
+
+.boss-back-filigree {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 /* It takes no presses while a hand scores, but it must stay solid for the hit. */
@@ -124,6 +164,8 @@
 
 .monster-card.is-full-art:hover:enabled {
   transform: scale(1.02);
+}
+.monster-card.is-full-art:hover:enabled .monster-face.is-front {
   border-color: rgb(var(--parchment-rgb) / 0.45);
 }
 
@@ -133,6 +175,34 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Awakened boss phases: heightened breath and compositor-only ember aura + light sweep (no CSS filter paint cost). */
+.enemy-card-stage.is-boss[data-boss-phase="1"] .monster-full-art {
+  animation-duration: 4.8s;
+}
+.enemy-card-stage.is-boss[data-boss-phase="2"] .monster-full-art {
+  animation-duration: 3.8s;
+}
+.monster-phase-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse 92% 86% at 50% 48%, transparent 56%, rgb(var(--ember-rgb) / 0.44) 100%);
+  animation: phaseAuraPulse 2.8s ease-in-out 1.1s infinite alternate;
+}
+.enemy-card-stage.is-boss[data-boss-phase="2"] .monster-phase-aura {
+  background: radial-gradient(ellipse 88% 82% at 50% 48%, transparent 50%, rgb(var(--ember-rgb) / 0.58) 100%);
+  animation-duration: 2.1s;
+}
+@keyframes phaseAuraPulse {
+  from { opacity: 0.45 }
+  to { opacity: 0.95 }
+}
+.enemy-card-stage.is-vanquished .monster-phase-aura {
+  animation-play-state: paused;
+  opacity: 0;
 }
 
 /* What a finishing blow leaves: the light goes out of the picture, and a ring leaves the card. */
@@ -159,25 +229,42 @@
 
 .monster-flash { position: absolute; inset: 0; background: var(--card-paper-face); opacity: 0; pointer-events: none }
 
-.enemy-card-stage.is-elite .monster-card {
+.enemy-card-stage.is-elite .monster-face.is-front {
   border-color: rgb(var(--ember-rgb) / 0.55);
   box-shadow:
     0 0 22px rgb(var(--ember-rgb) / 0.14),
     0 20px 44px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
 }
-.enemy-card-stage.is-elite .monster-card.is-full-art:hover:enabled {
+.enemy-card-stage.is-elite .monster-card.is-full-art:hover:enabled .monster-face.is-front {
   border-color: rgb(var(--ember-rgb) / 0.78);
 }
 
-.enemy-card-stage.is-boss .monster-card {
+.enemy-card-stage.is-boss .monster-face.is-front {
   border-color: rgb(var(--gold-rgb) / 0.78);
   box-shadow:
     0 0 42px rgb(var(--gold-rgb) / 0.24),
     0 24px 50px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
 }
-.enemy-card-stage.is-boss .monster-card.is-full-art:hover:enabled {
+.enemy-card-stage.is-boss[data-boss-phase="1"] .monster-face.is-front {
+  border-color: var(--ember);
+  box-shadow:
+    0 0 42px rgb(var(--ember-rgb) / 0.34),
+    0 24px 50px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgb(var(--gold-rgb) / 0.4);
+}
+.enemy-card-stage.is-boss[data-boss-phase="2"] .monster-face.is-front {
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 42px rgb(var(--ember-rgb) / 0.45),
+    0 24px 50px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgb(var(--ember-rgb) / 0.55);
+}
+.enemy-card-stage.is-braced .monster-face.is-front {
+  border-color: rgb(var(--discard-rgb) / 0.78);
+}
+.enemy-card-stage.is-boss .monster-card.is-full-art:hover:enabled .monster-face.is-front {
   border-color: var(--gold-bright);
 }
 
@@ -190,6 +277,15 @@
   background: rgba(0, 0, 0, 0.68);
   border-top: 1px solid rgb(var(--parchment-rgb) / 0.14);
   overflow: hidden;
+}
+.monster-embedded-hp.is-boss-bar {
+  height: 11px;
+}
+.enemy-card-stage.is-boss[data-boss-phase="1"] .monster-embedded-hp .hud-hp-fill {
+  background: linear-gradient(90deg, var(--ember), var(--gold));
+}
+.enemy-card-stage.is-boss[data-boss-phase="2"] .monster-embedded-hp .hud-hp-fill {
+  background: linear-gradient(90deg, var(--red-action), var(--gold-bright), var(--gold-pale));
 }
 
 /* Role: number. How much is left, for the player to weigh a hand against. */
@@ -398,4 +494,3 @@
 }
 
 .whisper-start small { font: var(--weight-medium) var(--text-xs)/1 var(--font-body) }
-.monster-threat[data-stopped] { text-decoration: line-through; text-decoration-thickness: 2px }

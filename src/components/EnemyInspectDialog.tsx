@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
-import { stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -33,7 +33,12 @@ export function EnemyInspectDialog({
 
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
-  const health = Math.max(0, Math.ceil(currentHp));
+  const totalPhases = stagesOf(enemy);
+  const bossPhased = enemy.isBoss && totalPhases > 1;
+  const phaseIdx = bossPhased ? phaseIndexOf(enemy, currentHp) : 0;
+  const bounds = bossPhased ? phaseBounds(enemy, phaseIdx) : { floor: 0, top: enemy.maxHp, max: enemy.maxHp };
+  const health = Math.max(0, Math.ceil(bossPhased ? Math.min(bounds.max, currentHp - bounds.floor) : currentHp));
+  const barMax = bossPhased ? bounds.max : enemy.maxHp;
 
   const rates = affinityRates(enemy, bitterResistance);
 
@@ -54,14 +59,17 @@ export function EnemyInspectDialog({
         <div className="guide-body">
           <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
           <div className="plate-hp" aria-hidden="true">
-            <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / enemy.maxHp)})` }} />
-            {stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
+            <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / barMax)})` }} />
+            {!enemy.isBoss && stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
           </div>
           <div className="plate-caption">
             <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
             <span className="plate-tier">{actName(enemy.act)}{enemy.tier === 'normal' ? '' : `, ${TIER_NAMES[enemy.tier]}`}</span>
           </div>
-          <p className="plate-health"><strong>{health.toLocaleString()}</strong> of {enemy.maxHp.toLocaleString()} health</p>
+          <p className="plate-health">
+            {bossPhased && <span className="plate-phase">Phase {phaseIdx + 1} of {totalPhases}</span>}
+            <strong>{health.toLocaleString()}</strong> of {barMax.toLocaleString()} health
+          </p>
           <ul className="plate-facts">
             <li style={{ color: weak.ink }}>
               <ElementSvg element={enemy.weakness} size={15} />
@@ -76,7 +84,7 @@ export function EnemyInspectDialog({
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
             ))}
-            {stagesOf(enemy) > 1 && <li className="is-trait"><strong>Stages</strong>{stagesRule(enemy, earnsDiscard)}</li>}
+            {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy, earnsDiscard)}</li>}
             {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{THREATS[threat].rule}</li>}
           </ul>
         </div>

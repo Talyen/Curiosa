@@ -842,7 +842,7 @@ export function App() {
     run.discardsLeft === fight.discards
       ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) }))
       : [];
-  // Until a player has won a run, stages are said the same way. After that the notches in its health say enough.
+  // Until a player has won a run, phases and stages are said the same way.
   if (
     enemy &&
     fight &&
@@ -853,10 +853,17 @@ export function App() {
     run.turnsLeft === fight.plays &&
     run.discardsLeft === fight.discards
   ) {
-    arrivalNotes.push({
-      name: 'Stages',
-      rule: 'Hits stop at notches. Break one to stop its move.' + (earnsDiscard ? ' Gain 1 Discard.' : ''),
-    });
+    arrivalNotes.push(
+      enemy.isBoss
+        ? {
+            name: 'Phases',
+            rule: 'Emptying its bar flips it into a new phase, stopping its move and granting +1 Play' + (earnsDiscard ? ' and +1 Discard.' : '.'),
+          }
+        : {
+            name: 'Stages',
+            rule: 'Hits stop at notches. Break one to stop its move.' + (earnsDiscard ? ' Gain 1 Discard.' : ''),
+          }
+    );
   }
 
   const menace =
@@ -1043,6 +1050,7 @@ export function App() {
             }
             markedId={run.marked}
             hushedId={run.hushed}
+            hushTargetId={run.threat === 'hush' ? run.relics[0]?.id : undefined}
             relicFlare={combat.relicFlare}
             curioStanding={standing}
             scoreDisplay={scoreDisplay}

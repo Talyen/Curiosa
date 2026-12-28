@@ -24,6 +24,8 @@ interface CurioShelfProps {
   ready?: string[];
   /** A Curio the opponent has silenced for the next hand. */
   hushedId?: string;
+  /** A Curio the opponent is about to silence after the next play. */
+  hushTargetId?: string;
   /** Owned Curios that are Bound (Omen VI) and cannot be sold. */
   boundIds?: string[];
   /** Nothing can be moved while a hand scores. */
@@ -56,7 +58,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundIds = [], locked = false, foot, standing, seats: places = 0, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, boundIds = [], locked = false, foot, standing, seats: places = 0, onMove }: CurioShelfProps) {
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -233,7 +235,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               <TooltipText
                 title={relic.name}
                 rarity={relic.rarity}
-                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null].filter(Boolean).join(' ')}
+                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play. Drag another Curio here to shield it.' : null].filter(Boolean).join(' ')}
               />
             }
           >
@@ -245,8 +247,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, boundId
               type="button"
               data-curio={relic.id}
               data-keep={`curio-${relic.id}`}
-              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${relic.id === hushedId ? 'is-hushed' : ''} ${i === half ? 'is-across' : ''}`}
-              aria-label={`${relic.name}, ${relic.rarity}${relic.finish ? `, ${FINISHES[relic.finish].name}` : ''}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}`}
+              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${relic.id === hushedId ? 'is-hushed' : ''} ${!locked && relic.id === hushTargetId ? 'is-hush-target' : ''} ${i === half ? 'is-across' : ''}`}
+              aria-label={`${relic.name}, ${relic.rarity}${relic.finish ? `, ${FINISHES[relic.finish].name}` : ''}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}${relic.id === hushTargetId ? ', targeted for silence' : ''}`}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
               onKeyDown={(e) => {
                 if (!e.shiftKey || locked) return;
