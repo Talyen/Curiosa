@@ -17,6 +17,8 @@
 //   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, after play began
 //   npm run perf -- --trace=out.json     keep the trace, to open in Chrome's Performance panel
 //   npm run perf:gate -- --full=0.5      how much of the processor may be in use before a faulty scene is played again
+//   npm run perf -- --phone=budget       a phone's screen, with the main thread slowed to match (middling, budget, slowest)
+//   npm run perf -- --calibrate          how far to slow this machine to match a phone, measured as Chrome does it
 //   npm run motion                       faults in how things move, frame by frame, in a hidden Chrome (CI runs this)
 //   npm run motion -- --base=/Curiosa/   the same, for the Pages build
 //
@@ -44,6 +46,21 @@ import { startFight, startRun } from '../src/game/run.ts';
 import { STEPPER } from './perf-steps.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
+/**
+ * How far to slow this Mac's main thread to stand in for a phone (`--calibrate`). It is a base M5. Chrome's benchmark puts a
+ * Pixel 5 at 4.7 times and a Moto G Power 2022 at 17.5. Geekbench 6 puts a Galaxy A16, a budget phone of today, at 5.9.
+ * `spare` is the share of a frame that must be left over. Drawing and the graphics card run at the Mac's own speed.
+ */
+const PHONES = { middling: { slow: 4.7, spare: 0.25 }, budget: { slow: 6, spare: 0 }, slowest: { slow: 17.5, spare: 0 } };
+const phone = args.phone && PHONES[args.phone];
+if (args.phone && !phone) {
+  console.error(`Choose a phone: ${Object.keys(PHONES).join(', ')}.`);
+  process.exit(1);
+}
+if (phone) {
+  args.slow ??= phone.slow;
+  args.size ??= '390x844';
+}
 const ROUNDS = Number(args.rounds ?? 1);
 const [WIDTH, HEIGHT] = (args.size ?? '1440x860').split('x').map(Number);
 const DIST = args.dist ? path.resolve(args.dist) : fileURLToPath(new URL('../dist', import.meta.url));
@@ -296,6 +313,9 @@ const RECORDER = `(() => {
     const t0 = p.frames[0];
     const at = Math.round(now - t0);
 
+    // Looking for these takes long enough on a slowed thread to spoil its timing. The motion check covers them.
+    if (${Boolean(phone)}) return requestAnimationFrame(tick);
+
     // 1. Track card positions for single-frame teleports or sharp mid-flight reversals.
     for (const el of document.querySelectorAll('.card-flip-slot, .stage-cards .p-card')) {
       const r = el.getBoundingClientRect();
@@ -395,7 +415,7 @@ const RECORDER = `(() => {
   }).observe({ type: 'long-animation-frame' });
 })()`;
 
-const TRACE = ['cc,benchmark', 'blink.user_timing', 'disabled-by-default-devtools.timeline.frame'];
+const TRACE = ['cc,benchmark', 'blink.user_timing', 'disabled-by-default-devtools.timeline.frame', 'disabled-by-default-devtools.timeline'];
 /** Names each graphics program as it is built. A first launch stalls on every one of these. */
 if ('built' in args) TRACE.push('disabled-by-default-skia.shaders');
 const FULL_TRACE = [...TRACE, 'devtools.timeline', 'v8.execute', 'toplevel', 'gpu', 'viz', 'disabled-by-default-devtools.timeline', 'disabled-by-default-v8.cpu_profiler'];
@@ -445,6 +465,25 @@ const FULL = Number(args.full ?? 0.8);
 /** How often a scene plays before the gate gives up on a quiet moment. */
 const TRIES = 4;
 
+/** How long the page's main thread worked in each refresh, in milliseconds, from the start of the scene. */
+function workIn(events, refresh) {
+  const mark = events.find((e) => e.name === 'scene-start');
+  const end = events.find((e) => e.name === 'scene-end')?.ts ?? Infinity;
+  const each = [];
+  for (const e of events) {
+    if (e.name !== 'RunTask' || e.pid !== mark.pid || e.tid !== mark.tid || e.ts < mark.ts || e.ts > end) continue;
+    // One long task fills several refreshes.
+    for (let from = (e.ts - mark.ts) / 1000, left = e.dur / 1000; left > 0;) {
+      const at = Math.floor(from / refresh);
+      const part = Math.min(left, (at + 1) * refresh - from) || left;
+      each[at] = (each[at] ?? 0) + part;
+      from += part;
+      left -= part;
+    }
+  }
+  return Array.from(each, (ms) => ms ?? 0);
+}
+
 let failed = false;
 let unsure = false;
 try {
@@ -453,6 +492,10 @@ try {
   await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   // A headless window's own frame would take some of the height.
+  if (phone) {
+    await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 3, mobile: true });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  }
   if (motion) {
     await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STEPPER });
@@ -541,6 +584,42 @@ try {
     },
   };
 
+  if ('calibrate' in args) {
+    // As Chrome's own calibration does it: find how far to slow this machine until it scores what a real phone does.
+    // The scores are Chrome's, for a Moto G Power 2022 and a Pixel 5. The work is making strings and copying lists.
+    const PHONES = { budget: 264, middling: 1000 };
+    await send('Page.navigate', { url: 'about:blank' });
+    await wait(500);
+    await run(`window.score = () => {
+      const pace = (work) => { const from = Date.now(); let n = 0; while (n % 10 || Date.now() - from < 200) work(n++); return n / 10 / ((Date.now() - from) / 1000); };
+      const a = Array.from({ length: 100000 }, (_, i) => i), b = [...a];
+      const strings = pace(() => { let s = ''; for (let i = 0; i < 10000; i++) s += 'a'; if (s.length === 1) throw s; });
+      const copies = pace((n) => { const [from, to] = n % 2 ? [a, b] : [b, a]; for (let i = 0; i < from.length; i++) to[i] = from[i]; });
+      return (strings + copies) / 2;
+    }`);
+    const score = async (rate) => {
+      await send('Emulation.setCPUThrottlingRate', { rate });
+      return run('score()');
+    };
+    await score(1);
+    for (let look = 1; look <= Number(args.rounds ?? 3); look++) {
+      const own = await score(1);
+      const found = [];
+      for (const [phone, wanted] of Object.entries(PHONES)) {
+        let [low, high] = [1, own / wanted * 2];
+        for (let i = 0; i < 9; i++) {
+          const rate = (low + high) / 2;
+          if (await score(rate) < wanted) high = rate;
+          else low = rate;
+        }
+        found.push(`${phone} ${((low + high) / 2).toFixed(1)} times`);
+      }
+      console.log(`This machine scores ${own.toFixed(0)}. To match a phone, slow it: ${found.join(', ')}`);
+    }
+    await send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    names.length = 0;
+  }
+
   // Saves need a page of the game's address, but the game itself would start loading.
   await load('favicon.svg');
   const profile = JSON.stringify({ ...completeProfile(), stats: { ...completeProfile().stats, runs: 9 } });
@@ -622,8 +701,8 @@ try {
     names.length = 0;
   }
   if (motion && names.length) console.log('scene       frames  jumps  flash  confl  paint');
-  if (!motion) console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
-  if (!motion) console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint');
+  if (!motion && names.length) console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
+  if (!motion && names.length) console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint   busy');
   for (let round = 1; round <= ROUNDS; round++) {
     // A scene goes back on the list until it has been seen on a quiet machine. One that fails there gets another
     // look, since a fault of the game's own comes back.
@@ -657,6 +736,10 @@ try {
 
       const s = summarize(frames);
       const drops = droppedIn(events);
+      // "busy" is the main thread's share of a refresh in the busiest hundredth of them.
+      const refresh = 1000 / s.hz;
+      const work = workIn(events, refresh);
+      const busiest = [...work].sort((a, b) => b - a)[Math.floor(work.length / 100)] / refresh;
       everything.push(...frames.slice(1).map((t, i) => t - frames[i]));
       dropped += drops.length;
       totals.teleports += teleports.length;
@@ -664,17 +747,18 @@ try {
       totals.conflicts += conflicts.length;
       totals.nonComposited += nonComposited.length;
       totals.long += long.length;
-      console.log(`${name.padEnd(10)} ${String(s.frames).padStart(7)} ${s.hz.toFixed(1).padStart(6)} ${s.low.toFixed(1).padStart(8)} ${`${s.worst.toFixed(1)}ms`.padStart(8)} ${String(s.late.length).padStart(6)} ${String(drops.length).padStart(8)} ${String(teleports.length).padStart(6)} ${String(flipFlashes.length).padStart(6)} ${String(conflicts.length).padStart(6)} ${String(nonComposited.length).padStart(6)}`);
+      console.log(`${name.padEnd(10)} ${String(s.frames).padStart(7)} ${s.hz.toFixed(1).padStart(6)} ${s.low.toFixed(1).padStart(8)} ${`${s.worst.toFixed(1)}ms`.padStart(8)} ${String(s.late.length).padStart(6)} ${String(drops.length).padStart(8)} ${String(teleports.length).padStart(6)} ${String(flipFlashes.length).padStart(6)} ${String(conflicts.length).padStart(6)} ${String(nonComposited.length).padStart(6)} ${`${Math.round(busiest * 100)}%`.padStart(6)}`);
       if (gate) {
-        const minLow = args.slow ? s.hz * 0.8 : s.hz * 0.92;
+        const minLow = args.slow && !phone ? s.hz * 0.8 : s.hz * 0.92;
         const faults = [];
         if (s.low < minLow) faults.push(`1% low ${s.low.toFixed(1)} Hz < ${minLow.toFixed(1)} Hz`);
-        if (!args.slow && drops.length > 0) faults.push(`${drops.length} compositor-dropped frame(s)`);
-        if (args.slow && drops.length > Math.max(3, Math.ceil(s.frames * 0.01))) faults.push(`${drops.length} dropped frames under ${args.slow}x throttle`);
+        if ((!args.slow || phone) && drops.length > 0) faults.push(`${drops.length} compositor-dropped frame(s)`);
+        if (args.slow && !phone && drops.length > Math.max(3, Math.ceil(s.frames * 0.01))) faults.push(`${drops.length} dropped frames under ${args.slow}x throttle`);
         if (teleports.length > 0) faults.push(`${teleports.length} visual teleport(s)`);
         if (flipFlashes.length > 0) faults.push(`${flipFlashes.length} 3D flip flash(es)`);
         if (conflicts.length > 0) faults.push(`${conflicts.length} conflicting simultaneous animation(s)`);
         if (nonComposited.length > 0) faults.push(`${nonComposited.length} non-composited paint/layout animation(s)`);
+        if (phone?.spare && busiest > 1 - phone.spare) faults.push(`the main thread is ${Math.round(busiest * 100)}% busy in its busiest frames, over ${100 - phone.spare * 100}%`);
         turn.tries += 1;
         const after = await control();
         // Drawn without a fault is good news however busy the machine was, and clashing animations clash at any speed.
@@ -712,7 +796,7 @@ try {
     }
   }
   let clock = 0;
-  const all = motion ? null : summarize([0, ...everything.map((gap) => (clock += gap))]);
+  const all = motion || !everything.length ? null : summarize([0, ...everything.map((gap) => (clock += gap))]);
   if (all) console.log(`\nAll scenes: 1% low ${all.low.toFixed(1)} at ${all.hz.toFixed(1)} Hz, ${all.late.length} late and ${dropped} dropped of ${all.frames} frames`);
   if (all) console.log(`Continuity & compositor: ${totals.teleports} teleports, ${totals.flipFlashes} flip flashes, ${totals.conflicts} conflicts, ${totals.nonComposited} non-composited`);
   if ((gate || motion) && gateFailures.length > 0) {

@@ -39,7 +39,11 @@ The first context at each size entered New Run on both visits and played one car
 | 5 s | 767 / 150 ms | 113 / 78 |
 | 9 s | 700 / 100 to 216 ms | 84 / 8 to 29 |
 
-The change plays the first fight before the sheet of samples and lets the rehearsal go on after the pointer moves. It costs a little to someone who presses in its first second, and does nothing for someone who presses at once (933 ms). Continuing a late boss at once on a cold machine reached 1800 ms. Closing that gap means fewer different effects in the first fight, or a short wait behind the cloth, which would give up the immediate title.
+The change plays the first fight before the sheet of samples and lets the rehearsal go on after the pointer moves. It costs a little to someone who presses in its first second, and does nothing for someone who presses at once (933 ms). Continuing a late boss at once on a cold machine reached 1800 ms. Simpler effects are ruled out, since performance work never costs the game its looks. A short wait behind the cloth would give up the immediate title. What is left is drawing the same picture with fewer different graphics programs, or preparing them sooner.
+
+**Phone targets.** No phone is available to test on, so `npm run perf -- --phone=budget` plays at 390 × 844 and three times the pixels with the main thread slowed. `--calibrate` finds the slowdown as Chrome's own tools do. On the base M5 it gives 4.7 times for a Pixel 5 (`middling`) and 17.5 for a Moto G Power 2022 (`slowest`, for information only). Geekbench 6 puts a Galaxy A16 at 5.9, so `budget` is 6. Only the main thread is slowed. Drawing, the graphics card, heat and Safari are not covered, so a pass means the game's own work fits a phone, not that it is proven on one.
+
+The aim is no dropped frames on `budget`, and on `middling` none with a quarter of each frame to spare. On 27 December 2026 neither was met. `budget` dropped 17 of 3,672 frames, all in single moments: a table being laid, Play, and sheets opening or closing. `middling` dropped 1 to 4 a scene and only the victory scene passed. Building each new screen in slices then cut the worst hitch on entering a fight from about 83 ms to between 34 and 50 ms on `budget`. Opening a modal dialog restyles the whole page, which is the browser's own cost.
 
 ### Mechanical screening
 
