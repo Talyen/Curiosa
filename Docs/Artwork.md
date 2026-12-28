@@ -79,7 +79,7 @@ What earlier tests showed:
   2. `Nano Banana 3` at 1K. Its 1152 × 864 file is still larger than the game’s copy of a card, Curio or enemy. For a picture worth keeping, download the 2K upscale for Drive.
   3. `Nano Banana 2.1`, then `Nano Banana 2 Lite`, as a last resort. Tell the owner which pictures came from these, and repaint the keepers on Nano Banana 3 once it is back.
 - Images cost 0 credits but have daily caps, so spare credits don’t help. On the owner’s Pro plan, checked December 28, 2026, [Google lists](https://support.google.com/flow/answer/16729550?hl=en) 75 images at 2K, 150 at 1K, and 1,000 shared by 2.1 and 2 Lite. Four candidates count as four. Each cap resets 24 hours after the first image made with it. Start each session by going back to the top of the list, since Flow keeps the last setting.
-- Set the thinking level to `Medium` and ask for four candidates. `3:4` for cards, Curios, Omens and events, `4:3` for enemies, `1:1` for reagents and `16:9` for endings.
+- Set the thinking level to `Medium`. Ask for one image per prompt while testing broad ideas, and four only when refining a design the owner has picked. `3:4` for cards, Curios, Omens and events, `4:3` for enemies, `1:1` for reagents and `16:9` for endings.
 - Write text prompts only. Never attach or reference an image.
 - Keep to a few prompts per session, spaced out, to avoid Flow's rate checks.
 - Curios are full bleed. Continue the scene to the bottom edge and leave no space for names, prices or a border. Only playing cards need a quiet upper-left corner.
