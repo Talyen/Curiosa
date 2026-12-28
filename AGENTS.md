@@ -25,7 +25,7 @@ The game must never scroll. When a change adds, moves or resizes anything on scr
 Commit, merge and push finished work yourself. The owner has approved this for every task here, so don't ask, and don't end by offering it.
 
 1. Several sessions often work here at once, so make changes in a worktree of your own, not in the shared checkout: `git worktree add -b <task> <folder> origin/main`, with `node_modules` linked from the shared checkout. Push it straight to `main` with `git push origin HEAD:main`, then remove the worktree and its branch. Never touch another session's worktree or uncommitted files.
-2. Before committing, run `npm test`, `npm run audit:color` and `npm run build`, plus the layout, balance and play checks above that apply. Don't push if any fail.
+2. Before committing, run `npm run lint`, `npm test`, `npm run audit:color` and `npm run build`, plus the layout, balance and play checks above that apply. Don't push if any fail.
 3. Commit only the changes that belong to the task, one commit per idea, with a message that says what changed and why. Leave changes you didn't make alone and mention them.
 4. Fetch, rebase your unpushed commits if `origin/main` has moved, then push to `main`. **A push publishes the game** to GitHub Pages through `.github/workflows/deploy.yml`.
 5. Check that the CI and deploy runs for your commit pass. If one fails because of your change, fix it or revert the commit, then push again.

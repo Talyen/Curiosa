@@ -202,6 +202,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
 
   useEffect(() => {
     if (locked && drag.current) drop(false);
+    // Only as the shelf locks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locked]);
 
   const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !foot;

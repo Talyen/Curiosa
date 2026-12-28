@@ -435,6 +435,8 @@ export function ShopPanel({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+    // Putting it down depends only on what is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   /** Whether a press on something for sale goes through. */

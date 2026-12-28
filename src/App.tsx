@@ -642,6 +642,8 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+    // The deck only uses the run to load pictures early, and muting only reads whether sound is off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inRun, screen, phase, preferences.audio.muted]);
 
   /** The last selection cleared, which a second press puts back. */

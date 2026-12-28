@@ -511,7 +511,7 @@ function reportOffers(counted, mix) {
 
 async function report(label, setup) {
   const { results, counted } = await playRuns(setup);
-  const ends = new Array(10).fill(0);
+  const ends = Array.from({ length: 10 }, () => 0);
   const traits = {};
   let closeness = 0;
   const mix = { hands: {}, curios: {}, wins: 0 };

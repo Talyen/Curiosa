@@ -281,6 +281,8 @@ export function EnemyStage({
       ],
       { duration: total * hitScale, fill: 'forwards' }
     );
+    // Runs once as a number appears, and not as it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [impactDamage === null]);
 
   // Recoil and flash without remounting the opponent, so the health bar glides across every hit.
@@ -352,6 +354,7 @@ export function EnemyStage({
     );
     return () => recoil.cancel();
     // Runs once for each hit, as it lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [damageFlashKey]);
 
   // When a boss phase bar empties, pause briefly at 0% then flip the boss card over into its awakened phase.

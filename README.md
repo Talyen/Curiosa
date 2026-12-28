@@ -28,6 +28,12 @@ npm test
 The tests need Node 24, which runs the TypeScript game rules directly. They check the enemy roster and its artwork, the nine-fight run, traits, decks, Omens, unlocks, card treatments and reagents.
 
 ```bash
+npm run lint
+```
+
+Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc.json`.
+
+```bash
 npm run balance
 ```
 

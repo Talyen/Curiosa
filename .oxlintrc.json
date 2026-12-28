@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "no-constant-condition": ["error", { "checkLoops": false }],
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" , "destructuredArrayIgnorePattern": "^_", "ignoreRestSiblings": true }],
+    // These only matter to React Compiler, which the game doesn't use.
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/purity": "off",
+    "react/use-memo": "off"
+  },
+  "overrides": [
+    // Fixed samples for the graphics driver. Their order never changes.
+    { "files": ["src/components/Swatches.tsx"], "rules": { "react/jsx-key": "off", "unicorn/no-useless-spread": "off" } },
+    // Reading a style is what makes the browser apply it.
+    { "files": ["src/components/useModalDialog.ts"], "rules": { "no-unused-expressions": "off" } }
+  ]
+}

@@ -19,7 +19,8 @@
     "perf": "node scripts/perf.mjs",
     "perf:gate": "node scripts/perf.mjs --gate",
     "desktop": "npm run build && electron .",
-    "dev:desktop": "electron . --dev"
+    "dev:desktop": "electron . --dev",
+    "lint": "oxlint --deny-warnings src scripts tests desktop vite.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^6.0.1",
@@ -33,6 +34,7 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "oxlint": "^1.99.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.6"
   },

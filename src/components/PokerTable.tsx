@@ -402,6 +402,8 @@ export function PokerTable({
         { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)' }
       );
     });
+    // Only as cards move, with the speed and deck of that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hand, casting]);
 
   // True coordinate-to-coordinate flight from Hand to Center Stage on Play
