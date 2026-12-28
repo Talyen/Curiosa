@@ -1,0 +1,121 @@
+import { ELEMENTS } from './data.ts';
+import { DECK_BY_ID } from './decks.ts';
+import { POKER_HAND_DEFS } from './pokerEngine.ts';
+import { REAGENTS } from './reagents.ts';
+import { actName } from './rules.ts';
+import { enemyOf, type Move, type Play, type RunState } from './run.ts';
+import { THREATS } from './threats.ts';
+import type { CardSpec, Relic } from './types.ts';
+
+/**
+ * What a player did, in words, for whoever studies a playtest. It stays in the browser until the player copies it,
+ * and records choices with what else was on offer, since a pick means little without what it was picked over.
+ */
+
+export interface LoggedRun {
+  seed: string;
+  title: string;
+  lines: string[];
+}
+
+/** Runs kept, and lines in each. A long Endless run loses its middle, not its start or its end. */
+const RUNS_KEPT = 5;
+const LINES_KEPT = 400;
+
+const RANKS: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const card = (c: CardSpec) => c.treatment === 'fossil'
+  ? 'Fossil'
+  : [RANKS[c.rank] ?? c.rank, ELEMENTS[c.element].name, c.treatment, c.pin && `${c.pin} pin`].filter(Boolean).join(' ');
+const cards = (list: CardSpec[]) => list.map(card).join(', ') || 'nothing';
+const names = (relics: (Relic | null)[]) => relics.flatMap((r) => (r ? [r.name] : [])).join(', ') || 'none';
+const isPlay = (move: Move): move is Play => 'score' in move && 'dealt' in move;
+const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
+
+function meets(run: RunState): string {
+  const enemy = enemyOf(run);
+  return `${actName(enemy.act)}: ${enemy.name}, ${run.enemyHp} health, weak to ${ELEMENTS[enemy.weakness].name}, resists ${ELEMENTS[enemy.resistance].name}${enemy.traits.length ? `, ${enemy.traits.join(' and ')}` : ''}. Curios: ${names(run.relics)}.`;
+}
+
+function shelf(run: RunState): string {
+  const goods = [
+    ...run.shopRelics.flatMap((r) => (r ? [`${r.name} $${r.cost}`] : [])),
+    ...run.apothecary.map((o) => REAGENTS[o.reagent].name),
+    ...run.shrineOffers.map((o) => `Tome of ${POKER_HAND_DEFS[o.patternKey].name}`),
+  ];
+  return `Offered, with $${run.gold}: ${goods.join(', ') || 'nothing'}.`;
+}
+
+/** What one move changed, in the order a reader would want it. Nothing for a move that only rearranged things. */
+export function describeMove(before: RunState, move: Move): string[] {
+  const after = move.run;
+  const lines: string[] = [];
+  if (isPlay(move)) {
+    const held = before.hand.filter((c) => !has(move.cards, c.id));
+    const threat = before.threat ? ` It meant to: ${THREATS[before.threat].tell}.` : '';
+    lines.push(
+      `Played ${move.score.patternName}: ${cards(move.cards)}. Kept ${cards(held)}. Dealt ${move.dealt} of ${before.enemyHp}. Curios that acted: ${names(before.relics.filter((r) => move.score.scoringCurios.includes(r.id)))}.${threat}${move.acted ? ' It did.' : ''}`
+    );
+  } else if (before.phase === 'playing' && after.phase === 'playing' && after.discarded > before.discarded) {
+    lines.push(`Discarded ${cards(before.hand.filter((c) => !has(after.hand, c.id)))}. ${after.discardsLeft} left.`);
+  }
+  const used = before.satchel.length > after.satchel.length && (after.runStats.reagentsUsed ?? 0) > (before.runStats.reagentsUsed ?? 0);
+  if (used) {
+    const left = [...after.satchel];
+    const spent = before.satchel.find((id) => {
+      const at = left.indexOf(id);
+      if (at < 0) return true;
+      left.splice(at, 1);
+      return false;
+    });
+    if (spent) lines.push(`Used ${REAGENTS[spent].name}.`);
+  }
+  if (before.trophy && !after.trophy) {
+    const changed = after.template.filter((c) => !before.template.includes(c));
+    lines.push(`Trophies: ${before.trophy.map((id) => REAGENTS[id].name).join(', ')}. ${changed.length ? `Changed to ${cards(changed)}` : 'Took none'}.`);
+  }
+  if (before.phase === 'shop' && after.phase === 'shop') {
+    const bought = after.relics.filter((r) => !has(before.relics, r.id));
+    const passed = before.shopRelics.filter((r) => r && !has(bought, r.id) && r.cost <= before.gold);
+    if (bought.length) lines.push(`Took ${names(bought)}, with $${after.gold} left. Could also have bought: ${names(passed)}.`);
+    const gone = before.relics.filter((r) => !has(after.relics, r.id));
+    if (gone.length) lines.push(`Gave up ${names(gone)}.`);
+    if (after.satchel.length > before.satchel.length) lines.push(`Took ${REAGENTS[after.satchel.at(-1)!].name}.`);
+    if (after.runStats.tomes > before.runStats.tomes) {
+      const tome = before.shrineOffers.find((o) => !has(after.shrineOffers, o.id));
+      lines.push(`Studied ${tome ? POKER_HAND_DEFS[tome.patternKey].name : 'a hand'}.`);
+    }
+    const fresh = after.shopRelics.some((r) => r && !before.shopRelics.some((b) => b?.id === r.id));
+    if (fresh) lines.push(`Rerolled. ${shelf(after)}`);
+  }
+  if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`Won the fight. ${shelf(after)}`);
+  if (after.phase === 'playing' && (before.phase !== 'playing' || before.encounterIndex !== after.encounterIndex)) lines.push(meets(after));
+  if (after.phase !== before.phase && after.phase === 'victory') lines.push('Won the run.');
+  if (after.phase !== before.phase && after.phase === 'defeat') {
+    lines.push(`Lost to ${enemyOf(after).name} with ${after.enemyHp} health left and ${after.discardsLeft} discards unused.`);
+  }
+  return lines;
+}
+
+/** A new run's entry. */
+export const openLog = (run: RunState): LoggedRun => ({
+  seed: run.seed ?? '',
+  title: `${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
+  lines: [meets(run)],
+});
+
+/** Newest first. */
+export const addRun = (log: LoggedRun[], run: RunState): LoggedRun[] => [openLog(run), ...log].slice(0, RUNS_KEPT);
+
+/** Adds a move to the run it belongs to, which may not be the newest. */
+export function addMove(log: LoggedRun[], before: RunState, move: Move): LoggedRun[] {
+  const lines = before === move.run ? [] : describeMove(before, move);
+  const at = log.findIndex((r) => r.seed === (before.seed ?? ''));
+  if (!lines.length || at < 0) return log;
+  return log.map((entry, i) => {
+    if (i !== at) return entry;
+    const all = [...entry.lines, ...lines];
+    return { ...entry, lines: all.length > LINES_KEPT ? [all[0]!, ...all.slice(1 - LINES_KEPT)] : all };
+  });
+}
+
+export const logText = (log: LoggedRun[]) => log.map((r) => [r.title, ...r.lines].join('\n')).join('\n\n');

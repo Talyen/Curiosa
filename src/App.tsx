@@ -89,7 +89,7 @@ import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
 import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
-import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from './storage';
+import { clearLog, clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, saveProfile, saveRun } from './storage';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
 import { HURRY } from './useTimeline';
@@ -295,7 +295,10 @@ export function App() {
   };
 
   /** Records a move's progress and saves the run it led to. Refreshing can't take it back. */
-  const commit = ({ run: next, events }: Move): RunState => {
+  const commit = (move: Move): RunState => {
+    const { run: next, events } = move;
+    const before = pendingRunRef.current ?? run;
+    if (before) logMove(before, move);
     if (preferences.unlockAll) {
       pendingRunRef.current = next;
       saveRun(next, true);
@@ -388,6 +391,7 @@ export function App() {
       }),
       events: [],
     });
+    logRun(dealt);
     combat.clearTimers();
     closeRunSheets();
     leave(() => {
@@ -420,6 +424,7 @@ export function App() {
     setSheet(null);
     settleTable();
     for (const unlockAll of [false, true]) for (const daily of [false, true]) clearRun(unlockAll, daily);
+    clearLog();
     regular.reset();
     sandbox.reset();
     pendingRunRef.current = null;

@@ -5,6 +5,7 @@ import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
+import { playLogText } from '../storage';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import type { AnimSpeed, Preferences } from '../preferences';
 import { DialogHeader, DialogTabs, GlideRow } from './DialogParts';
@@ -90,7 +91,7 @@ export function OptionsDialog({
   const { speed: animSpeed, shake: screenShake, vibration, reducedMotion, largeText, highContrast, unlockAll, audio } = preferences;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previewTimerRef = useRef<number>(0);
-  const noticeTimersRef = useRef<{ copy?: number; backup?: number; defaults?: number }>({});
+  const noticeTimersRef = useRef<{ copy?: number; log?: number; backup?: number; defaults?: number }>({});
   const [tab, setTab] = useState<OptionsTab>('gameplay');
   const hasController = open && hasConnectedController();
   // Shortcuts are only worth listing to someone with keys or a controller to press.
@@ -98,6 +99,7 @@ export function OptionsDialog({
   const tabs = OPTIONS_TABS.filter(({ id }) => id !== 'controls' || hasKeys);
   const activeTab: OptionsTab = tabs.some((t) => t.id === tab) ? tab : 'gameplay';
   const [copiedBackup, setCopiedBackup] = useState(false);
+  const [copiedLog, setCopiedLog] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backupInput, setBackupInput] = useState('');
   const [backupStatus, setBackupStatus] = useState<'idle' | 'ok' | 'err'>('idle');
@@ -109,6 +111,7 @@ export function OptionsDialog({
 
   const clearNoticeTimers = () => {
     window.clearTimeout(noticeTimersRef.current.copy);
+    window.clearTimeout(noticeTimersRef.current.log);
     window.clearTimeout(noticeTimersRef.current.backup);
     window.clearTimeout(noticeTimersRef.current.defaults);
   };
@@ -126,6 +129,7 @@ export function OptionsDialog({
   const resetTransient = () => {
     clearNoticeTimers();
     setCopiedBackup(false);
+    setCopiedLog(false);
     setRestoring(false);
     setBackupInput('');
     setBackupStatus('idle');
@@ -149,6 +153,14 @@ export function OptionsDialog({
     setCopiedBackup(true);
     window.clearTimeout(noticeTimersRef.current.copy);
     noticeTimersRef.current.copy = window.setTimeout(() => setCopiedBackup(false), 1800);
+  };
+
+  const handleCopyLog = async () => {
+    sfx.uiClick();
+    if (!await copyText(playLogText())) return;
+    setCopiedLog(true);
+    window.clearTimeout(noticeTimersRef.current.log);
+    noticeTimersRef.current.log = window.setTimeout(() => setCopiedLog(false), 1800);
   };
 
   const handleDownloadBackup = () => {
@@ -384,6 +396,14 @@ export function OptionsDialog({
                   : 'A backup moves your cabinet and records to another browser. Your current run stays here.'}
               </p>
             </>
+          )}
+          {activeTab === 'data' && open && playLogText() && (
+            <div className="option-row">
+              <span className="option-label">Recent Runs</span>
+              <button type="button" className="option-action" onClick={handleCopyLog}>
+                {copiedLog ? 'Copied' : 'Copy Log'}
+              </button>
+            </div>
           )}
           {activeTab === 'data' && !unlockAll && (
             <>

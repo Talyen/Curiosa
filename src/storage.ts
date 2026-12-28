@@ -5,8 +5,9 @@ import { completeProfile, parseProfile, type Profile } from './game/progress.ts'
 import { EVENTS } from './game/events.ts';
 import { FINISHES } from './game/finishes.ts';
 import { levelHand, sharedLevels } from './game/pokerEngine.ts';
+import { addMove, addRun, logText, type LoggedRun } from './game/playLog.ts';
 import { REAGENTS } from './game/reagents.ts';
-import type { RunState } from './game/run.ts';
+import type { Move, RunState } from './game/run.ts';
 import type { Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
@@ -47,6 +48,36 @@ export function saveProfile(profile: Profile) {
     // Private browsing may disable storage. Keep progress for this session.
   }
 }
+
+const LOG_KEY = 'curiosa.log';
+
+function readLog(): LoggedRun[] {
+  try {
+    const log: unknown = JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]');
+    return Array.isArray(log) ? log.filter((r) => r && typeof r.seed === 'string' && typeof r.title === 'string' && Array.isArray(r.lines)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLog(log: LoggedRun[]) {
+  if (unlockAll) return;
+  try {
+    localStorage.setItem(LOG_KEY, JSON.stringify(log));
+  } catch {
+    // A play log is never worth interrupting a game for.
+  }
+}
+
+/** The last few runs, move by move, for studying a playtest. It never leaves the browser unless it is copied. */
+export const logRun = (run: RunState) => writeLog(addRun(readLog(), run));
+export const logMove = (before: RunState, move: Move) => {
+  const log = readLog();
+  const next = addMove(log, before, move);
+  if (next !== log) writeLog(next);
+};
+export const playLogText = () => logText(readLog());
+export const clearLog = () => writeLog([]);
 
 interface PricedId {
   id: string;

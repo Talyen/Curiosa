@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { addMove, addRun, describeMove, logText } from '../src/game/playLog.ts';
+import { buyCurio, discardCards, moveCard, openShop, playCards, startFight, startRun } from '../src/game/run.ts';
+import { STARTING_CURIOS } from '../src/game/progress.ts';
+import { first, unlocked, win } from './run-fixtures.mjs';
+
+const begin = () => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: false, seed: 'LOGGED' });
+
+test('the play log says what was chosen, and what it was chosen over', () => {
+  const run = { ...begin(), enemyHp: 9999 };
+  const play = playCards(run, first(run, 2));
+  assert.match(describeMove(run, play)[0], /^Played .+: .+\. Kept .+\. Dealt \d+ of 9999\./);
+  const tossed = discardCards(run, first(run, 3));
+  assert.match(describeMove(run, tossed)[0], /^Discarded (.+?, ){2}.+\. 2 left\.$/);
+
+  const won = win(begin());
+  const shop = openShop(won.run, unlocked);
+  assert.match(describeMove(won.run, shop)[0], /^Won the fight\. Offered, with \$\d+: /);
+  const rich = { ...shop.run, gold: 50 };
+  const [wanted, ...others] = rich.shopRelics.filter(Boolean);
+  const bought = describeMove(rich, buyCurio(rich, wanted.id));
+  assert.equal(bought.length, 1, 'an emptied place on the shelf is not a reroll');
+  assert.ok(bought[0].startsWith(`Took ${wanted.name}`));
+  for (const other of others) assert.ok(bought[0].includes(other.name));
+  assert.match(describeMove(rich, { run: startFight(rich), events: [] })[0], /^Act I: .+ health, weak to/);
+});
+
+test('moves join their own run, rearranging says nothing, and a loss is recorded', () => {
+  const run = begin();
+  let log = addRun(addRun([], run), { ...begin(), seed: 'OTHER' });
+  assert.equal(addMove(log, run, moveCard(run, run.hand[0].id, 3)), log);
+  const last = { ...run, turnsLeft: 1, enemyHp: 9999 };
+  log = addMove(log, last, playCards(last, first(last)));
+  assert.equal(log[0].lines.length, 1);
+  assert.match(log[1].lines.at(-1), /^Lost to .+ health left and 3 discards unused\.$/);
+  assert.match(logText(log), /Vellum Deck, Omen 0, seed LOGGED\n/);
+  for (let i = 0; i < 9; i++) log = addRun(log, run);
+  assert.equal(log.length, 5);
+});

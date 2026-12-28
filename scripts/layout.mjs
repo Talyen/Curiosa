@@ -572,7 +572,7 @@ async function visit({ send, run, loaded }, size, scenes) {
           ...('large' in args && { largeText: true, highContrast: true }),
         }),
         'curiosa.profile': JSON.stringify(profile),
-        ...(start && { 'curiosa.run': serializeRun(start()) }),
+        ...(start && { 'curiosa.run': serializeRun(start()), 'curiosa.log': JSON.stringify([{ seed: 'LAYOUT', title: 'A run', lines: ['A move'] }]) }),
         ...(daily && { 'curiosa.daily': serializeRun(daily()) }),
       };
       // A scene that depends on the day sets the clock from the next page on.
