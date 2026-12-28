@@ -1,15 +1,12 @@
-// Audits artwork in src/assets/ against Curiosa's Dec 16-17 Golden Anchors
-// (fire-6, nature-6, lone-wolf, elemental-chalice, pyre-heart) to catch style drift:
-//   - faceted / busy upper skies (high edge density in top 30%)
-//   - black-ink comic / RPG outlines (near-black pixels on strong edges)
-//   - diorama clutter (high overall edge density)
-//   - palette sprawl (high hue entropy across saturated pixels)
+// Catches artwork that has drifted into one object on an empty background.
+// It measures how much of a picture is flat, since that is what separated the
+// owner's favorite early pictures (about 18% flat) from the later repaints that
+// all looked alike (about 51%). It can't judge rings, facets, ink outlines or
+// originality: use --board and look, as Docs/Artwork.md describes.
 //
-// Usage:
-//   npm run audit:art                              audit all curios & endings
-//   npm run audit:art -- --all                     audit every category
-//   npm run audit:art -- src/assets/curios/foo.webp   check specific file(s)
-//   npm run audit:art -- --board                   also write review/art-board.html
+//   npm run audit:art                              every category
+//   npm run audit:art -- src/assets/enemies/foo.webp   chosen files; fails if any is too plain
+//   npm run audit:art -- --board [files]           also write review/art-board.html
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,188 +15,54 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASSETS = path.join(ROOT, 'src/assets');
+const MAX_FLAT = 40;
 
-const ANCHORS = [
-  'src/assets/cards/fire-6.webp',
-  'src/assets/cards/nature-6.webp',
-  'src/assets/curios/lone-wolf.webp',
-  'src/assets/curios/elemental-chalice.webp',
-  'src/assets/curios/pyre-heart.webp',
-];
+/** Pictures the owner marked as favorites in Google Flow. */
+const FAVORITES = ['arcane-7', 'arcane-10', 'arcane-14', 'fire-13', 'frost-14', 'nature-8', 'nature-11', 'nature-13', 'nature-14']
+  .map((name) => `src/assets/cards/${name}.webp`);
 
-const rawArgs = process.argv.slice(2);
-const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
-const explicit = rawArgs.filter((a) => !a.startsWith('--'));
-const includeAll = flags.has('--all');
-const writeBoard = flags.has('--board');
+const args = process.argv.slice(2);
+const explicit = args.filter((a) => !a.startsWith('--')).map((p) => path.relative(ROOT, path.resolve(p)));
+const list = (dir) => fs.readdirSync(path.join(ASSETS, dir)).filter((f) => f.endsWith('.webp')).sort().map((f) => `src/assets/${dir}/${f}`);
+const targets = explicit.length ? explicit : ['cards', 'curios', 'enemies', 'events', 'omens', 'reagents', 'tomes', 'endings'].flatMap(list);
 
-function listWebps(dir) {
-  const full = path.join(ASSETS, dir);
-  if (!fs.existsSync(full)) return [];
-  return fs
-    .readdirSync(full)
-    .filter((f) => f.endsWith('.webp'))
-    .sort()
-    .map((f) => path.join('src/assets', dir, f));
-}
-
-const targets = explicit.length
-  ? explicit.map((p) => (path.isAbsolute(p) ? path.relative(ROOT, p) : p))
-  : includeAll
-    ? ['curios', 'cards', 'endings', 'enemies', 'reagents', 'tomes', 'omens', 'events'].flatMap(listWebps)
-    : ['curios', 'endings'].flatMap(listWebps);
-
-const allFiles = [...new Set([...ANCHORS, ...targets])];
-
+// The share of 12-pixel blocks with almost no change in brightness, at a common size.
 const PY = `
-import json, math, sys
+import json, sys
 from PIL import Image
 
-def analyze(path):
-    img = Image.open(path).convert('RGB')
-    w = 200
-    h = max(1, round(img.height * w / img.width))
-    img = img.resize((w, h), Image.Resampling.BILINEAR)
+def flat(path):
+    img = Image.open(path).convert('L')
+    img = img.resize((192, round(192 * img.height / img.width)), Image.Resampling.BILINEAR)
+    w, h = img.size
     px = img.load()
-    lum = [[0.299*px[x,y][0] + 0.587*px[x,y][1] + 0.114*px[x,y][2] for x in range(w)] for y in range(h)]
+    blocks = [
+        sum(abs(px[x + 1, y] - px[x, y]) + abs(px[x, y + 1] - px[x, y])
+            for y in range(top, top + 12) for x in range(left, left + 12)) / 288
+        for top in range(0, h - 12, 12) for left in range(0, w - 12, 12)
+    ]
+    return round(100 * sum(b < 2.2 for b in blocks) / len(blocks))
 
-    sky_h = max(2, int(h * 0.30))
-    sky_grad = 0.0
-    sky_n = 0
-    total_grad = 0.0
-    total_n = 0
-    strong_edges = 0
-    dark_edges = 0
-    hue_bins = [0] * 12
-    sat_n = 0
-
-    for y in range(1, h - 1):
-        row = lum[y]
-        up = lum[y - 1]
-        dn = lum[y + 1]
-        for x in range(1, w - 1):
-            gx = abs(row[x + 1] - row[x - 1])
-            gy = abs(dn[x] - up[x])
-            g = (gx + gy) * 0.5
-            total_grad += g
-            total_n += 1
-            if y < sky_h:
-                sky_grad += g
-                sky_n += 1
-            if g > 28:
-                strong_edges += 1
-                if row[x] < 46:
-                    dark_edges += 1
-            r, gr, b = px[x, y]
-            mx = max(r, gr, b)
-            mn = min(r, gr, b)
-            d = mx - mn
-            if mx > 35 and d > 35:
-                if mx == r:
-                    hue = ((gr - b) / d) % 6
-                elif mx == gr:
-                    hue = (b - r) / d + 2
-                else:
-                    hue = (r - gr) / d + 4
-                hue_bins[int(hue * 2) % 12] += 1
-                sat_n += 1
-
-    entropy = 0.0
-    if sat_n > 0:
-        for c in hue_bins:
-            if c > 0:
-                p = c / sat_n
-                entropy -= p * math.log2(p)
-
-    return {
-        'sky': round(sky_grad / max(1, sky_n), 2),
-        'busy': round(total_grad / max(1, total_n), 2),
-        'ink': round((dark_edges / max(1, strong_edges)) * 100, 1),
-        'hues': round(entropy, 2),
-    }
-
-out = {}
-for rel in sys.argv[1:]:
-    try:
-        out[rel] = analyze(rel)
-    except Exception as e:
-        out[rel] = {'error': str(e)}
-print(json.dumps(out))
+print(json.dumps({p: flat(p) for p in sys.argv[1:]}))
 `;
 
-const raw = execFileSync('python3', ['-c', PY, ...allFiles], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-const stats = JSON.parse(raw);
+const files = [...new Set([...FAVORITES, ...targets])];
+const flat = JSON.parse(execFileSync('python3', ['-c', PY, ...files], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }));
+const median = (paths) => paths.map((p) => flat[p]).sort((a, b) => a - b)[paths.length >> 1];
+const plain = targets.filter((p) => flat[p] > MAX_FLAT).sort((a, b) => flat[b] - flat[a]);
 
-// Compute Golden Anchor baseline (max across the 5 canonical Dec 16-17 references).
-const anchorStats = ANCHORS.map((a) => stats[a]).filter((s) => s && !s.error);
-const base = {
-  sky: Math.max(...anchorStats.map((s) => s.sky)),
-  busy: Math.max(...anchorStats.map((s) => s.busy)),
-  ink: Math.max(...anchorStats.map((s) => s.ink)),
-  hues: Math.max(...anchorStats.map((s) => s.hues)),
-};
+console.log(`Flat area: favorites ${median(FAVORITES)}%, these ${median(targets)}%, limit ${MAX_FLAT}%\n`);
+for (const p of explicit.length ? targets : plain) console.log(`${flat[p] > MAX_FLAT ? 'PLAIN' : 'ok   '} ${String(flat[p]).padStart(3)}%  ${p}`);
+console.log(`\n${plain.length} of ${targets.length} too plain.`);
 
-function score(s) {
-  const flags = [];
-  let drift = 0;
-  if (s.sky > base.sky * 1.35) {
-    flags.push('busy-sky');
-    drift += (s.sky / base.sky - 1) * 35;
-  }
-  if (s.busy > base.busy * 1.25) {
-    flags.push('cluttered');
-    drift += (s.busy / base.busy - 1) * 40;
-  }
-  if (s.ink > base.ink * 1.45) {
-    flags.push('ink-outline');
-    drift += (s.ink / base.ink - 1) * 30;
-  }
-  if (s.hues > base.hues * 1.18) {
-    flags.push('hue-sprawl');
-    drift += (s.hues / base.hues - 1) * 25;
-  }
-  return { drift: Math.round(drift), flags };
-}
-
-console.log(`Golden Anchor ceilings (5 Dec 16-17 refs): sky<=${base.sky}  busy<=${base.busy}  ink<=${base.ink}%  hues<=${base.hues}\n`);
-
-const rows = targets
-  .map((rel) => {
-    const s = stats[rel];
-    if (!s || s.error) return { rel, error: s?.error ?? 'missing', drift: 999, flags: ['error'] };
-    return { rel, ...s, ...score(s) };
-  })
-  .sort((a, b) => b.drift - a.drift);
-
-const flagged = rows.filter((r) => r.flags.length > 0);
-const shown = explicit.length ? rows : flagged.slice(0, 35);
-
-for (const r of shown) {
-  const status = r.flags.length ? `DRIFT(${r.drift})` : 'OK';
-  console.log(
-    `${status.padEnd(11)} ${r.rel.padEnd(46)} sky=${String(r.sky ?? '-').padStart(5)} busy=${String(r.busy ?? '-').padStart(5)} ink=${String(r.ink ?? '-').padStart(4)}% hues=${String(r.hues ?? '-').padStart(4)}  ${r.flags.join(', ')}`
-  );
-}
-
-console.log(`\nAudited ${rows.length} image(s): ${flagged.length} flagged for drift, ${rows.length - flagged.length} within Golden Anchor bounds.`);
-
-if (writeBoard) {
-  const dir = path.join(ROOT, 'review');
-  fs.mkdirSync(dir, { recursive: true });
-  const tile = (rel, note = '') => `
-    <figure style="margin:0;width:110px;text-align:center;font:11px/1.3 system-ui;color:#f6f2e9">
-      <img src="../${rel}" style="width:96px;height:128px;object-fit:cover;border-radius:8px;display:block;margin:0 auto 4px;box-shadow:0 4px 12px #0008" />
-      <figcaption>${path.basename(rel, '.webp')}<br><span style="color:#ffb27d">${note}</span></figcaption>
-    </figure>`;
-  const html = `<!doctype html><meta charset="utf-8"><title>Curiosa Art Drift Board</title>
-<body style="background:#0c1714;color:#f6f2e9;font-family:system-ui;padding:24px">
-<h2>Golden Anchors (Dec 16-17 Standard)</h2>
-<div style="display:flex;flex-wrap:wrap;gap:14px;padding-bottom:20px;border-bottom:1px solid #ffffff22">${ANCHORS.map((a) => tile(a, 'anchor')).join('')}</div>
-<h2>Flagged for Drift (${flagged.length})</h2>
-<div style="display:flex;flex-wrap:wrap;gap:14px">${flagged.map((r) => tile(r.rel, `${r.drift}: ${r.flags.join(', ')}`)).join('')}</div>
-</body>`;
-  fs.writeFileSync(path.join(dir, 'art-board.html'), html);
+if (args.includes('--board')) {
+  const row = (title, paths) => `<h2>${title}</h2><div>${paths.map((p) => `<figure><img src="../${p}"><figcaption>${path.basename(p, '.webp')} ${flat[p]}%</figcaption></figure>`).join('')}</div>`;
+  const groups = Object.groupBy(targets, (p) => path.basename(path.dirname(p)));
+  fs.mkdirSync(path.join(ROOT, 'review'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'review/art-board.html'), `<!doctype html><meta charset="utf-8"><title>Curiosa art board</title>
+<style>body{background:#0c1714;color:#f6f2e9;font:12px/1.3 system-ui;padding:24px}div{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}img{height:150px;border-radius:8px;display:block}</style>
+${row('Favorites', FAVORITES)}${Object.entries(groups).map(([name, paths]) => row(name, paths)).join('')}`);
   console.log('Wrote review/art-board.html');
 }
 
-if (explicit.length && flagged.length) process.exit(1);
+if (explicit.length && plain.length) process.exit(1);

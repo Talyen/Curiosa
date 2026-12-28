@@ -6,7 +6,7 @@
 
 ## Implementation pass
 
-**Art direction decision.** Keep the original Google Flow illustrations. The visual standard is the [canonical prompt and full-bleed composition](Artwork.md#visual-style-and-google-flow-rules). The luminous disc, small stars and world inside an object are intentional. The earlier proposals for a new illustration style, neutral object grounds and replacement paintings are withdrawn. Do not paint a nameplate or reserve empty space below the scene. The game supplies its own label. This pass changes presentation and preserves the original source artwork, including all six Curios in the trial.
+**Art direction decision.** Keep the original Google Flow illustrations. The visual standard is the [art guide](Artwork.md#visual-style-and-google-flow-rules). The luminous disc and small stars in the early pictures were intentional, but later art overused them, so the guide now keeps them out of new work. The earlier proposals for a new illustration style, neutral object grounds and replacement paintings are withdrawn. Do not paint a nameplate or reserve empty space below the scene. The game supplies its own label. This pass changes presentation and preserves the original source artwork, including all six Curios in the trial.
 
 | Surface | What changed | Check that still needs a player |
 | --- | --- | --- |

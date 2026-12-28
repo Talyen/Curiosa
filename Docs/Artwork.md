@@ -19,35 +19,65 @@ For a new card or Curio, download the 2K upscale from Flow and keep that file in
 
 ## Visual style and Google Flow rules
 
-Keep the original Google Flow art direction across the collection. Curios are full bleed on all four sides. Continue the scene to the bottom edge. Do not reserve space for names, prices, a caption strip or a border in the illustration. Check the whole portrait in the Cabinet and with the live shop name over it. Resolve legibility in the overlay. The playing card corner instruction applies to playing cards only.
+Every picture should feel like the same painter visiting a different place. What holds the collection together is the hand: bold sculptural drawing, jewel-rich color, no ink outlines and one impossible idea. The place, camera, light, palette and materials should change from picture to picture.
 
-- **Never use specific image references in Google Flow.** Always generate from text prompts alone; do not attach or reference existing images in Flow.
-- **Pace Flow sessions gently:** Keep automated batches small (2–3 prompts per session, spaced out) or generate in Flow directly and hand off the 2K downloads for `cwebp` and `npm run audit:art`, so we avoid triggering Google Flow's unusual-activity / rate-limit checks.
-- **Settings:** `Nano Banana 3`, `3:4` portrait for Curios/Omens (`1:1` for Reagents, `16:9` for Endings), `Thinking level: Medium`.
-- **Golden Anchors (the locked visual standard):** `fire-6`, `nature-6`, `lone-wolf`, `elemental-chalice`, and `pyre-heart`. Every new or repainted asset must sit cleanly beside these five at `96px` thumbnail width and pass `npm run audit:art <file>`.
-- **Never settle for the "best of 4":** If all four candidates from a Flow generation show ANY disqualifier below, discard all four, simplify the scene, and regenerate:
-  1. **Faceted or low-poly sky/background** (facets belong ONLY on the central hero subject; the sky and upper half must be a smooth, flat, quiet color field).
-  2. **Black ink outlines** or comic-book linework.
-  3. **Diorama bloat** (villages, bridges, canals, dense forests, multi-building backgrounds, or >3 competing visual elements).
-  4. **Full-spectrum muddy RPG rendering** or glowing magic smoke/sparkles.
-- **Describe the scene like a screenprint tarot plate:**
-  - Name **2 or 3 colors** and where each one goes (e.g., *deep plum sky, vermilion heart, warm antique gold halo*).
-  - Give it **one bold central object or creature** and **one quiet surreal twist** (e.g., a campfire inside the wolf, a wave standing up in the cup); never ask for a "world unto itself", villages, or crowded scenery.
-  - Keep the upper half spacious and quiet around a single flat sun/moon disc and fine gold line ring.
-  - Never ask for gems, crystal, prisms, or iridescence in the scene unless the subject itself is made of them. Describe matte surfaces (stone, cloth, wood, brass, fur) plainly.
-- **Still to repaint this way:** None — all Curios and `src/assets/endings/victory.webp` have been brought in line with the Dec 16–17 style.
-- **Canonical Curio prompt template** (recovered verbatim from the original Dec 16–17 Curios: `pyre-heart`, `elemental-chalice`, `wayfarer-compass`, `hourglass`, `sundial`, and confirmed by `beggars-bowl`, `clockwork-key`, `courtly-bell`). Wrap every Curio’s ultra-simple 2–3 sentence scene in this exact prefix and suffix verbatim—never alter the prefix or suffix:
+### Why this section changed
 
-  **Prefix:**
-  > Bold fantasy illustration built from interlocking planes of cut gemstone color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, long sharp facets beside large quiet curves. Refracted light splits into a second hue at the edge like a prism. Keep highlights contained within the facets. Graphic hand-painted 2D. Dreamlike magical realism.
+On December 25 and 26 each repaint was judged against the same five pictures and given stricter rules: one object, an empty sky, a sun or moon disc, a gold ring. The old audit failed busy pictures and passed empty ones. The art became one faceted object on a flat background, over and over. The owner asked for the variety of the early work back. **Don't fix drift by adding another rule about how every picture should look.** Compare with the favorites below and change the scene.
 
-  **Middle (unique scene, 2–3 sentences max):**
-  > `[Curio Name].` One bold central object with one quiet surreal twist set against a spacious, atmospheric backdrop (distant mountain ridges, canyon cliffs, a soft sunset/dusk horizon glow, calm reflective water, or a quiet arch—never a sterile blank void, and never cluttered villages, dense forests, or busy low-poly skies). Name 2–3 colors and where each goes; describe plain matte materials (stone, brass, wood, cloth); at most one tiny figure/animal for scale.
+### What to aim for
 
-  **Suffix:**
-  > Portrait 3:4. An original illustrated tarot arcana. Full bleed, color right to every edge. A ceremonial composition with profound stillness and a sense of fate. Bold shapes legible in miniature. No words, letters, numerals, labels, blank margins, mockup or card title.
+The owner's favorites in Flow: the mouse on the piano (`arcane-7`), the dreaming ram under the hill (`arcane-10`), the unicorn (`arcane-14`), the candle-crowned king (`fire-13`), the orca (`frost-14`), the snake and frog (`nature-8`), the mantis violinist (`nature-11`), the river king (`nature-13`) and the dragon in a walnut (`nature-14`). The heart filter in the Curiosa project has more. They range from a room to a river to a face that fills the frame.
 
-  *(Only include a fine antique gold astronomical ring or tiny four-point stars when the Curio's subject is itself celestial, like a sundial, astrolabe, or moonlit scene—never force a floating gold circle onto mundane objects.)*
+### Plan the scene first
+
+Decide these before writing a prompt, and make at least three differ from the last few pictures in the same set:
+
+- **Idea:** one impossible transformation, clear at thumbnail size. A king is a melting candle. A goblin's coat is lined with stolen windows.
+- **Place:** somewhere particular that could be walked into. A staircase, a rooftop in rain, a birch wood in snow. Never a bare desert, plain or lake by default.
+- **Camera:** close, low, overhead, from inside, strongly foreshortened. Centered at eye level is one choice among many.
+- **Moment:** something is happening, not just standing there.
+- **Light and palette:** a time of day, weather, and two or three main colors.
+- **Materials:** name them, so bone is chalky and velvet is soft.
+
+Before starting a set, list the place, palette and time of day for each picture and change any that repeat.
+
+### Used up
+
+These have become habits. Leave them out unless the subject is about them, and never use one in more than one picture in ten:
+
+- a gold ring, halo or orbit
+- a large sun or moon disc behind the subject
+- cut-glass or low-poly surfaces on anything that isn't a gem
+- a single-color sky or backdrop
+- one object standing on a bare horizon, with or without a tiny figure for scale
+
+### Prompt
+
+Keep the opening and closing, and spend the words on the scene between them.
+
+**Opening:**
+> Bold fantasy illustration built from broad interlocking planes of jewel color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, a few long clean planes beside large sweeping curves. Edges are made by one color meeting another, never by a dark line. Graphic hand-painted 2D with fine detail simplified into big shapes. Dreamlike magical realism.
+
+**Scene:** the name, then the idea, place, camera, moment, light and materials in four to seven sentences. End with two or three words of mood.
+
+**Closing:**
+> Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible idea obvious at thumbnail size. Portrait 3:4. Full bleed to every edge. No sun or moon, halo, ring, stars, frame or decorative sky motifs. No text, labels, borders or mockup.
+
+Two wordings to avoid, both tested on December 27. The older opening, "cut gemstone color" with "long sharp facets" and "like a prism", turns skin and cloth into cut glass. Dropping the planes altogether gives inked stock fantasy art. If a scene comes back fussy, simplify the scene and bring the subject closer.
+
+### Working in Flow
+
+- Use `Nano Banana 3` at 2K, thinking level `Medium`, four candidates. `3:4` for cards, Curios, Omens and events, `4:3` for enemies, `1:1` for reagents and `16:9` for endings.
+- Write text prompts only. Never attach or reference an image.
+- Keep to a few prompts per session, spaced out, to avoid Flow's rate checks.
+- Curios are full bleed. Continue the scene to the bottom edge and leave no space for names, prices or a border. Only playing cards need a quiet upper-left corner.
+- Reject a candidate with ink outlines, a cut-glass sky, or an idea that is lost at `96px`. If all four fail, change the scene and try again.
+
+### Before keeping a picture
+
+1. Run `npm run audit:art -- <file>`. It fails a picture that is more than 40% flat. That is all it can judge.
+2. Run `npm run audit:art -- --board` and open `review/art-board.html`. Look at the new picture among its set and the favorites. If you could mistake it for its neighbor, change the place, camera or palette.
 
 ## Sounds
 
