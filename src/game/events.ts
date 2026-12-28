@@ -106,7 +106,7 @@ export const EVENTS: Record<EventId, EventDef> = {
   duelist: {
     id: 'duelist', name: 'The Duelist',
     scene: 'The duelist will teach you a hand, then warn whoever you meet next.',
-    able: (run) => Boolean(run.encounters[run.encounterIndex + 1] && !run.encounters[run.encounterIndex + 1].isBoss),
+    able: (run) => run.encounters[run.encounterIndex + 1]?.isBoss === false,
     choices: (run) => [
       { label: 'Learn the Hand', rule: `${levels(run, 2)} Your next opponent has ${Math.round((DUEL_HEALTH - 1) * 100)}% more health.` },
       { label: 'Spar Lightly', rule: run.gold < SPAR_COST ? `Needs $${SPAR_COST}. ${levels(run, 1)}` : `Pay {g:$${SPAR_COST}}. ${levels(run, 1)}`, closed: run.gold < SPAR_COST },

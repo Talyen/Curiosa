@@ -1,0 +1,6 @@
+{
+  // The rules hold every run and save, so an item that may be missing has to be handled there.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": true },
+  "include": ["src/game", "src/vite-env.d.ts"]
+}

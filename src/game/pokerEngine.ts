@@ -1,3 +1,4 @@
+import { at } from './list.ts';
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
@@ -295,7 +296,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   }
 
   const groups = Array.from(byRank.values()).sort(
-    (a, b) => b.length - a.length || b[0].rank - a[0].rank
+    (a, b) => b.length - a.length || at(b, 0).rank - at(a, 0).rank
   );
 
   const minLen = opts.shortHands ? 4 : 5;
@@ -310,26 +311,28 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
     }
   }
 
-  if (groups[0].length >= 5) {
-    const isFlush = flushGroups.some((g) => groups[0].every((c) => g.includes(c)));
-    return { kind: isFlush ? 'flush_five' : 'five_of_a_kind', scoringCards: groups[0] };
+  const largest = at(groups, 0);
+  const second = groups[1];
+  if (largest.length >= 5) {
+    const isFlush = flushGroups.some((g) => largest.every((c) => g.includes(c)));
+    return { kind: isFlush ? 'flush_five' : 'five_of_a_kind', scoringCards: largest };
   }
   if (straightFlushCards) return { kind: 'straight_flush', scoringCards: straightFlushCards };
-  if (groups[0].length === 4) return { kind: 'four_of_a_kind', scoringCards: groups[0] };
-  if (groups[0].length === 3 && groups[1]?.length === 2) {
-    const house = [...groups[0], ...groups[1]];
+  if (largest.length === 4) return { kind: 'four_of_a_kind', scoringCards: largest };
+  if (largest.length === 3 && second?.length === 2) {
+    const house = [...largest, ...second];
     const isFlush = flushGroups.some((g) => house.every((c) => g.includes(c)));
     return { kind: isFlush ? 'flush_house' : 'full_house', scoringCards: house };
   }
   if (flushCards) return { kind: 'flush', scoringCards: flushCards };
   if (straightCards) return { kind: 'straight', scoringCards: straightCards };
-  if (groups[0].length === 3) return { kind: 'three_of_a_kind', scoringCards: groups[0] };
-  if (groups[0].length === 2 && groups[1]?.length === 2) {
-    return { kind: 'two_pair', scoringCards: [...groups[0], ...groups[1]] };
+  if (largest.length === 3) return { kind: 'three_of_a_kind', scoringCards: largest };
+  if (largest.length === 2 && second?.length === 2) {
+    return { kind: 'two_pair', scoringCards: [...largest, ...second] };
   }
-  if (groups[0].length === 2) return { kind: 'pair', scoringCards: groups[0] };
+  if (largest.length === 2) return { kind: 'pair', scoringCards: largest };
 
-  const highest = [...cards].sort((a, b) => b.rank - a.rank)[0];
+  const highest = at([...cards].sort((a, b) => b.rank - a.rank), 0);
   return { kind: 'high_card', scoringCards: [highest] };
 }
 
@@ -350,7 +353,7 @@ function longestRun(cards: ArcanaCard[]): number {
 }
 
 export function scoringTarget(relics: Relic[], index: number, hushed?: string) {
-  const source = relics[index];
+  const source = at(relics, index);
   const target = source.id === 'mirror-frame' ? relics[index + 1] : source;
   if (source.id === hushed || !target || target.id === hushed) return;
   return target.evaluate || target.retrigger ? target : undefined;
@@ -417,9 +420,10 @@ export function evaluatePokerScore(params: {
   const { hasKiln, gildedGold } = treatmentEffects(relics, params.hushed);
   const scoringCurios = new Set<string>();
   const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
-  const retriggers = targets.flatMap((target, i) =>
-    target?.retrigger ? [{ id: relics[i].id, effect: target.retrigger }] : []
-  );
+  const retriggers = relics.flatMap(({ id }, i) => {
+    const effect = targets[i]?.retrigger;
+    return effect ? [{ id, effect }] : [];
+  });
   let remaining = params.deckSize ?? Infinity;
   let shattered = 0;
   let crystalHits = 0;
@@ -443,7 +447,7 @@ export function evaluatePokerScore(params: {
     const steps: CardStep[] = [];
     let cracked = c.cracked;
     for (let i = 0; i < intrinsic + echoes.length; i++) {
-      if (i >= intrinsic) scoringCurios.add(echoes[i - intrinsic].id);
+      if (i >= intrinsic) scoringCurios.add(at(echoes, i - intrinsic).id);
       if (step.gold > GILDED_GOLD) scoringCurios.add('assayers-scale');
       let crystal: CardStep['crystal'];
       if (step.treatment === 'crystal') {
@@ -472,7 +476,7 @@ export function evaluatePokerScore(params: {
     if (isCardSuppressed(c, enemy)) return [];
     const steps: CardStep[] = [];
     for (let i = 0; i <= thimbles.length; i++) {
-      if (i > 0) scoringCurios.add(thimbles[i - 1].id);
+      if (i > 0) scoringCurios.add(at(thimbles, i - 1).id);
       cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
       steps.push({ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true });
     }
@@ -548,8 +552,7 @@ export function evaluatePokerScore(params: {
   let totalMult = cardMult;
   const relicTriggers: RelicTriggerLog[] = [];
 
-  for (let i = 0; i < relics.length; i++) {
-    const relic = relics[i];
+  for (const [i, relic] of relics.entries()) {
     if (relic.id === params.hushed) continue;
     const acted: RelicEffectResult = targets[i]?.evaluate?.(ctx) ?? { triggered: false };
     // A finish is the Curio's own, so a mirror shines even with nothing to copy, and never as the next one does.

@@ -1,3 +1,4 @@
+import { at } from './list.ts';
 import type { FinishId, Relic } from './types.ts';
 
 export interface FinishDef {
@@ -27,7 +28,7 @@ export const CRATE_FINISH = 1 / 4;
 
 export function pickFinish(random: () => number): FinishId {
   let roll = random() * FINISH_LIST.reduce((sum, f) => sum + f.weight, 0);
-  return (FINISH_LIST.find((f) => (roll -= f.weight) < 0) ?? FINISH_LIST[0]).id;
+  return (FINISH_LIST.find((f) => (roll -= f.weight) < 0) ?? at(FINISH_LIST, 0)).id;
 }
 
 export const withFinish = (relic: Relic, finish: FinishId): Relic =>

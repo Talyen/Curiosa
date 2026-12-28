@@ -1,3 +1,4 @@
+import { at } from './list.ts';
 import type { Enemy, ThreatId } from './types.ts';
 
 /**
@@ -57,8 +58,8 @@ export const phaseIndexOf = (enemy: Enemy, hp: number) => {
 export const phaseBounds = (enemy: Enemy, phase: number) => {
   const marks = stageMarks(enemy);
   const idx = Math.max(0, Math.min(marks.length, phase));
-  const top = idx === 0 ? enemy.maxHp : marks[idx - 1];
-  const floor = idx < marks.length ? marks[idx] : 0;
+  const top = idx === 0 ? enemy.maxHp : at(marks, idx - 1);
+  const floor = marks[idx] ?? 0;
   return { floor, top, max: Math.max(1, top - floor) };
 };
 

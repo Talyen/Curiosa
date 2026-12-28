@@ -1,3 +1,4 @@
+import { at } from './list.ts';
 import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
@@ -575,7 +576,7 @@ export const dailyOn = (profile: Profile, date: string) => profile.stats.dailies
 /** Days in a row the Daily Deal has been cleared, up to today. Today still counts as open until it is over. */
 export function dailyStreak(profile: Profile, today: string): number {
   const cleared = new Set(profile.stats.dailyClears);
-  const [y, m, d] = today.split('-').map(Number);
+  const [y = NaN, m = NaN, d = NaN] = today.split('-').map(Number);
   const key = (back: number) => {
     const day = new Date(y, m - 1, d - back, 12);
     return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
@@ -723,7 +724,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     if (next.mechanics.includes('omens') && event.omen >= next.omen && next.omen < MAX_OMEN) {
       // Omens open one at a time, even when a Daily Deal rolls a higher Omen.
       next.omen = Math.min(MAX_OMEN, next.omen + 1);
-      const omen = OMENS[next.omen - 1];
+      const omen = at(OMENS, next.omen - 1);
       unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
     }
   }

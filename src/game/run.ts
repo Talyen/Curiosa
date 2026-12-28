@@ -1,3 +1,4 @@
+import { at, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, distinctElements, ELEMENT_LIST, ELEMENTS, isKindred, pickRandomShopRelics, RELIC_POOL } from './data.ts';
@@ -201,7 +202,7 @@ export interface Move {
 
 const refused = (run: RunState): Move => ({ run, events: [] });
 
-export const enemyOf = (run: RunState) => run.encounters[run.encounterIndex];
+export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
 /** The upcoming Boss of the next fight's act, so shops can telegraph what the player is preparing for. */
 export function actBossOf(run: RunState): Enemy | null {
   const next = run.phase === 'shop' ? run.encounters[run.encounterIndex + 1] : enemyOf(run);
@@ -371,7 +372,7 @@ export function startRun(
 export function startFight(run: RunState, encounterIndex = run.encounterIndex + 1, explicitRandom?: () => number): RunState {
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
-  let enemy = encounters[encounterIndex];
+  let enemy = at(encounters, encounterIndex);
   if (run.rival && run.rivalChosen && encounterIndex === run.encounterIndex + 1) {
     enemy = run.rival;
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
@@ -448,10 +449,11 @@ function announce(run: RunState, fallback: () => number): RunState {
   const able = own ? [own] : THREAT_LIST.filter((t) =>
     !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat &&
     (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || run.relics.length > 1));
-  const threat = able[Math.floor(sideRandom(run, 'THREAT', fallback)() * able.length)].id;
+  const threat = oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
   if (threat !== 'snatch' && threat !== 'petrify') return { ...quiet, threat };
   const highest = fresh.sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
-  return { ...quiet, threat, marked: highest.id };
+  // With nothing in hand there is no card to mark.
+  return highest ? { ...quiet, threat, marked: highest.id } : quiet;
 }
 
 /** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
@@ -460,7 +462,7 @@ function carryOut(run: RunState, random: () => number): RunState {
     case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
     case 'sap': return run.discardsLeft > 0 ? { ...run, discardsLeft: run.discardsLeft - 1 } : run;
     case 'brace': return { ...run, braced: true };
-    case 'hush': return run.relics.length ? { ...run, hushed: run.relics[0].id } : run;
+    case 'hush': return run.relics[0] ? { ...run, hushed: run.relics[0].id } : run;
     case 'mend': {
       const enemy = enemyOf(run);
       const enemyHp = Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * MEND_SHARE));
@@ -606,7 +608,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       discardsMade: run.runStats.discardsMade ?? 0,
       runHands: run.runStats.hands,
       ...best,
-      ...(WHEN_IT_ACTS[relic.id] ?? {}),
+      ...WHEN_IT_ACTS[relic.id],
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
     if (result.xMult) return `Now {r:×${result.xMult} Mult}${on}.`;
@@ -723,7 +725,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const changes: DeckChange[] = [...crystalResult.changes];
 
   // Carving Knife: the first scoring card of each Play permanently gains +4 Power.
-  if (owns('carving-knife') && scoring.length > 0) {
+  if (owns('carving-knife') && scoring[0]) {
     const targetUid = scoring[0].uid;
     const orig = template.find((c) => c.uid === targetUid);
     if (orig) {
@@ -750,7 +752,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   }
   // Wax Seal: on first play of a fight, playing a single card adds a copy to the deck.
   if (isFirstPlay && owns('wax-seal') && cards.length === 1) {
-    const orig = template.find((c) => c.uid === cards[0].uid);
+    const orig = template.find((c) => c.uid === cards[0]?.uid);
     if (orig) {
       const copy = { ...orig, uid: nextUid(template) };
       template = [...template, copy];
@@ -789,9 +791,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   }
   // Breaking a stage changes what it resists, so the hand that broke it may not break the next.
   if (broke) {
-    const now = encounters[run.encounterIndex];
+    const now = at(encounters, run.encounterIndex);
     const others = ELEMENT_LIST.filter((el) => el !== now.weakness && el !== now.resistance);
-    const resistance = others[Math.floor(sideRandom(run, 'BREAK', random)() * others.length)];
+    const resistance = oneOf(others, sideRandom(run, 'BREAK', random));
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance } : e));
   }
 
@@ -799,7 +801,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   let satchel = run.satchel;
   const maxSatchel = rulesOf(run).satchelSize;
   if (isLethal && owns('herbarium') && satchel.length < maxSatchel) {
-    const picked = STARTING_REAGENTS[Math.floor(random() * STARTING_REAGENTS.length)];
+    const picked = oneOf(STARTING_REAGENTS, random);
     satchel = [...satchel, picked];
   }
 
@@ -974,7 +976,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   if (!vaneUsed && run.relics.some((r) => r.id === 'weathervane')) {
     const enemy = enemyOf(run);
     const others = ELEMENT_LIST.filter((el) => el !== enemy.weakness && el !== enemy.resistance);
-    const nextRes = others[Math.floor(random() * others.length)];
+    const nextRes = oneOf(others, random);
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance: nextRes } : e));
     vaneUsed = true;
   }
@@ -1003,7 +1005,8 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
 /** Uses a carried reagent on cards in hand, in the order they were chosen. Burned cards aren't replaced until the next draw. */
 export function applyFromSatchel(run: RunState, slot: number, ids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
-  const reagent = REAGENTS[run.satchel[slot]];
+  const carried = run.satchel[slot];
+  const reagent = carried && REAGENTS[carried];
   if (!reagent || run.phase !== 'playing' || run.enemyHp <= 0) return refused(run);
   const uniqueIds = Array.from(new Set(ids));
   const cards = uniqueIds.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
@@ -1217,7 +1220,7 @@ function offerSkip(run: RunState, unlocked: ShopUnlocks, fallback: () => number)
   const able: SkipReward[] = ['lesson', 'crate'];
   if (hasPlaceFor(run, 'finish')) able.push('finish');
   if (unlocked.mechanics.includes('apothecary') && hasPlaceFor(run, 'reagents')) able.push('reagents');
-  return able[Math.floor(sideRandom(run, 'SKIP', fallback)() * able.length)];
+  return oneOf(able, sideRandom(run, 'SKIP', fallback));
 }
 
 /** The Duelist has sent word ahead, so both who could be fought next are ready. */
@@ -1262,7 +1265,7 @@ export function skipFight(run: RunState, unlocked: ShopUnlocks, fallback: () => 
   }
   if (reward === 'finish') {
     const plain = run.relics.filter((r) => !r.finish);
-    const lucky = plain[Math.floor(random() * plain.length)];
+    const lucky = oneOf(plain, random);
     const finish = pickFinish(random);
     next.relics = run.relics.map((r) => (r === lucky ? { ...r, finish } : r));
     outcome = `${lucky.name} is now ${FINISHES[finish].name}.`;
@@ -1476,7 +1479,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   let eggBonus = run.runStats.eggBonus;
 
   if (id === 'philosophers-salt') {
-    const el = ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
+    const el = oneOf(ELEMENT_LIST, random);
     const eligible = sample.filter((c) => c.treatment !== 'fossil' && c.treatment !== 'chimera');
     const picked = choice === 1 ? shuffle(eligible, random).slice(0, 2) : eligible;
     const targetUids = new Set(picked.map((c) => c.uid));
@@ -1524,7 +1527,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     } else {
       const eligible = sample.filter((c) => c.treatment !== 'fossil');
       if (eligible.length > 0) {
-        const targetRank = eligible[Math.floor(random() * eligible.length)].rank;
+        const targetRank = oneOf(eligible, random).rank;
         const targetUids = new Set(eligible.map((c) => c.uid));
         template = template.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
         nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));

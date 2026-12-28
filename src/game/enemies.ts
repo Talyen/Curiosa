@@ -1,3 +1,4 @@
+import { at, oneOf } from './list.ts';
 import { omenFalls } from './rules.ts';
 import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
@@ -84,9 +85,9 @@ const TIER_LATE_SCALE: Record<EnemyTier, number[]> = {
 export function actHealthMultiplier(act: number, tier: EnemyTier = 'boss'): number {
   const base =
     act < ACT_HEALTH.length
-      ? ACT_HEALTH[act]
-      : ACT_HEALTH[ACT_HEALTH.length - 1] * Math.pow(2.2, act - (ACT_HEALTH.length - 1));
-  const late = TIER_LATE_SCALE[tier][Math.min(act, ACTS - 1)];
+      ? at(ACT_HEALTH, act)
+      : at(ACT_HEALTH, ACT_HEALTH.length - 1) * Math.pow(2.2, act - (ACT_HEALTH.length - 1));
+  const late = at(TIER_LATE_SCALE[tier], Math.min(act, ACTS - 1));
   return base * late;
 }
 
@@ -105,7 +106,7 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
   const left = [...pool];
   const picked: T[] = [];
   for (let i = 0; i < count && left.length; i++) {
-    picked.push(left.splice(Math.floor(random() * left.length), 1)[0]);
+    picked.push(...left.splice(Math.floor(random() * left.length), 1));
   }
   return picked;
 }
@@ -130,7 +131,7 @@ function drawTraits(tier: EnemyTier, count: number, random: () => number, signat
     pool = pool.filter((t) => t !== signature && t !== rival);
   }
   while (traits.length < count && pool.length) {
-    const [trait] = draw(pool, 1, random);
+    const trait = oneOf(pool, random);
     traits.push(trait);
     const rival = trait === 'armored' ? 'fleeting' : trait === 'fleeting' ? 'armored' : null;
     pool = pool.filter((t) => t !== trait && t !== rival);
@@ -188,8 +189,8 @@ function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTie
 
 /** Nine fights: normal, elite and boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
-  const drawn = Object.fromEntries(tiers.map((tier) => [tier, draw(ENEMY_POOLS[tier], ACTS, random)]));
-  return Array.from({ length: ACTS }, (_, act) => tiers.map((tier) => stage(drawn[tier][act], tier, act, random, options))).flat();
+  const drawn = tiers.map((tier) => draw(ENEMY_POOLS[tier], ACTS, random));
+  return Array.from({ length: ACTS }, (_, act) => tiers.map((tier, i) => stage(at(at(drawn, i), act), tier, act, random, options))).flat();
 }
 
 /** Three escalated fights for an Endless act (Act IV and beyond), avoiding recent repeats when possible. */
@@ -201,7 +202,7 @@ export function createEndlessAct(
 ): Enemy[] {
   return tiers.map((tier) => {
     const fresh = ENEMY_POOLS[tier].filter((e) => !seenIds.has(e.id));
-    const [opponent] = draw(fresh.length ? fresh : ENEMY_POOLS[tier], 1, random);
+    const opponent = oneOf(fresh.length ? fresh : ENEMY_POOLS[tier], random);
     return stage(opponent, tier, act, random, options);
   });
 }
@@ -231,7 +232,7 @@ export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.ra
   const fresh = others.filter((e) => !seenIds.has(e.id));
   const pool = fresh.length ? fresh : others;
   const apart = pool.filter((e) => e.resistance !== enemy.resistance);
-  const [opponent] = draw(apart.length ? apart : pool, 1, random);
+  const opponent = oneOf(apart.length ? apart : pool, random);
   return stage(opponent, enemy.tier, enemy.act, random, options);
 }
 

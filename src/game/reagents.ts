@@ -1,3 +1,4 @@
+import { oneOf } from './list.ts';
 import { ELEMENT_LIST, ELEMENTS } from './data.ts';
 import { drawnCopy, nextUid, shuffle } from './decks.ts';
 import { PINS, TREATMENTS } from './treatments.ts';
@@ -365,7 +366,7 @@ export function stockSpecimen(
     id: `specimen-${random().toString(36).slice(2, 7)}`,
     card: {
       rank: (2 + Math.floor(random() * 13)) as CardRank,
-      element: pick(ELEMENT_LIST),
+      element: oneOf(ELEMENT_LIST, random),
       treatment,
       ...(pin && { pin }),
     },

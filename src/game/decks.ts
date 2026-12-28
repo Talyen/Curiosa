@@ -1,3 +1,4 @@
+import { oneOf } from './list.ts';
 import { ELEMENT_LIST } from './data.ts';
 import { hasTrait } from './traits.ts';
 import { isChanged } from './treatments.ts';
@@ -56,7 +57,7 @@ export function shuffle<T>(items: T[], random = Math.random): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
   }
   return arr;
 }
@@ -76,7 +77,7 @@ export function nextUid(template: CardSpec[]): string {
 }
 
 function randomElement(random = Math.random): ElementType {
-  return ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)];
+  return oneOf(ELEMENT_LIST, random);
 }
 
 /**
@@ -108,7 +109,7 @@ export function buildFightDeck(
 ): ArcanaCard[] {
   let cards = template.map((card) =>
     deck === 'nacre' && !card.infused
-      ? { ...card, element: ELEMENT_LIST[Math.floor(random() * ELEMENT_LIST.length)] }
+      ? { ...card, element: oneOf(ELEMENT_LIST, random) }
       : card
   );
   if (enemy && hasTrait(enemy, 'elusive')) {

@@ -1,3 +1,4 @@
+import { oneOf } from './list.ts';
 import { REAGENTS } from './reagents.ts';
 import type { CharterId } from './types.ts';
 
@@ -75,5 +76,5 @@ export function pickActCharter(
     (c.id !== 'pinned-specimens' || hasPins)
   );
   if (!pool.length) return null;
-  return pool[Math.floor(random() * pool.length)].id;
+  return oneOf(pool, random).id;
 }

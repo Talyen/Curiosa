@@ -1,3 +1,4 @@
+import { oneOf } from './list.ts';
 import { ELEMENT_LIST } from './data.ts';
 import type { DeckId, ElementType } from './types.ts';
 
@@ -53,7 +54,7 @@ const DAILY_DECKS: DeckId[] = ['vellum', 'lodestone', 'reliquary', 'marginalia',
 
 /** The Lodestone Deck's element belongs to the seed, so a replayed or shared seed deals the same deck. */
 export function seedAttunement(seed: string): ElementType {
-  return ELEMENT_LIST[Math.floor(createRng(seedToState(`${normalizeSeed(seed)}-LODESTONE`)).next() * ELEMENT_LIST.length)];
+  return oneOf(ELEMENT_LIST, createRng(seedToState(`${normalizeSeed(seed)}-LODESTONE`)).next);
 }
 
 export interface DailyDeal {
@@ -71,7 +72,7 @@ export function dailyDeal(date = new Date()): DailyDeal {
   const dateKey = `${y}-${m}-${d}`;
   const seed = `DAILY-${y}${m}${d}`;
   const rng = createRng(seedToState(seed));
-  const deck = DAILY_DECKS[Math.floor(rng.next() * DAILY_DECKS.length)];
+  const deck = oneOf(DAILY_DECKS, rng.next);
   const omen = Math.floor(rng.next() * 3); // Omen 0, I, or II
   return { dateKey, seed, deck, omen };
 }

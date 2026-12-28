@@ -135,7 +135,8 @@ export const TIER_NAMES = { normal: 'Normal', elite: 'Elite', boss: 'Boss' } as 
 
 /** Formats any 0-indexed act number (including Endless Act IV+) as "Act I", "Act IV", etc. */
 export function actName(act: number): string {
-  if (act >= 0 && act < ACT_NAMES.length) return ACT_NAMES[act];
+  const named = ACT_NAMES[act];
+  if (named) return named;
   let n = act + 1;
   const numerals: [number, string][] = [
     [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],

@@ -802,7 +802,7 @@ export function computeElementalMultiplier(
   return { mult, hitWeakness: weakHits > 0, hitResistance: resistHits > 0 };
 }
 
-const RARITY_WEIGHTS: Record<Relic['rarity'], number[]> = {
+const RARITY_WEIGHTS: Record<Relic['rarity'], [number, number, number]> = {
   common: [65, 55, 45],
   uncommon: [28, 33, 38],
   rare: [7, 12, 17],
@@ -832,7 +832,7 @@ export function pickRandomShopRelics(
   act = 0
 ): Relic[] {
   const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id));
-  const tierIdx = Math.min(2, Math.max(0, act));
+  const tierIdx = Math.min(2, Math.max(0, act)) as 0 | 1 | 2;
   const picked: Relic[] = [];
   while (picked.length < count && available.length) {
     const total = available.reduce((sum, r) => sum + RARITY_WEIGHTS[r.rarity][tierIdx], 0);
