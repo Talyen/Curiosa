@@ -1,19 +1,19 @@
 import { Fragment, type CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
-import { KEYWORD_GLOSSARY } from '../game/glossary';
+import { meaningOf } from '../game/glossary';
 import type { ElementType } from '../game/types';
 
 const TOKEN_RE = /(\{[brgek]:[^}]+\})/g;
 
-/** Returns unique glossary entries for any new keywords referenced in a rule string. */
+/** What each marked word in a rule means, once each. */
 export function extractGlossary(text: string): { term: string; note: string }[] {
   const seen = new Set<string>();
   const out: { term: string; note: string }[] = [];
   for (const match of text.matchAll(/\{k:([^}]+)\}/g)) {
-    const term = match[1];
-    if (term in KEYWORD_GLOSSARY && !seen.has(term)) {
-      seen.add(term);
-      out.push({ term, note: KEYWORD_GLOSSARY[term] });
+    const meaning = meaningOf(match[1]);
+    if (meaning && !seen.has(meaning.term)) {
+      seen.add(meaning.term);
+      out.push(meaning);
     }
   }
   return out;

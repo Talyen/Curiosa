@@ -28,7 +28,7 @@ export function TooltipText({ title, rule, rarity, tag, children }: TooltipTextP
         <ul className="curiosa-tooltip-traits curiosa-tooltip-glossary">
           {glossary.map(({ term, note }) => (
             <li key={term} className="curiosa-tooltip-trait">
-              <strong>{term}</strong>{note}
+              <strong>{term}</strong><RichEffectText text={note} />
             </li>
           ))}
         </ul>

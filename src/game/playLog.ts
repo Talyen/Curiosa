@@ -40,7 +40,7 @@ function shelf(run: RunState): string {
   const goods = [
     ...run.shopRelics.flatMap((r) => (r ? [`${r.name} $${r.cost}`] : [])),
     ...run.apothecary.map((o) => REAGENTS[o.reagent].name),
-    ...run.shrineOffers.map((o) => `Tome of ${POKER_HAND_DEFS[o.patternKey].name}`),
+    ...run.shrineOffers.filter((o) => !o.purchased).map((o) => `Tome of ${POKER_HAND_DEFS[o.patternKey].name}`),
   ];
   return `Offered, with $${run.gold}: ${goods.join(', ') || 'nothing'}.`;
 }
@@ -81,7 +81,7 @@ export function describeMove(before: RunState, move: Move): string[] {
     if (gone.length) lines.push(`Gave up ${names(gone)}.`);
     if (after.satchel.length > before.satchel.length) lines.push(`Took ${REAGENTS[after.satchel.at(-1)!].name}.`);
     if (after.runStats.tomes > before.runStats.tomes) {
-      const tome = before.shrineOffers.find((o) => !has(after.shrineOffers, o.id));
+      const tome = before.shrineOffers.find((o) => !o.purchased && !after.shrineOffers.some((x) => x.id === o.id && !x.purchased));
       lines.push(`Studied ${tome ? POKER_HAND_DEFS[tome.patternKey].name : 'a hand'}.`);
     }
     const fresh = after.shopRelics.some((r) => r && !before.shopRelics.some((b) => b?.id === r.id));
