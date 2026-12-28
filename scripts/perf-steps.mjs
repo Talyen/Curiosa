@@ -17,6 +17,9 @@ export const STEPPER = `(() => {
   const timers = new Map();
   let frames = new Map();
   performance.now = () => now;
+  // The same deal every time.
+  let luck = 20261227;
+  Math.random = () => (luck = luck * 48271 % 2147483647) / 2147483647;
   const later = (act, delay, every, rest) => {
     const wait = Math.max(0, Number(delay) || 0);
     timers.set(++id, { act: typeof act === 'function' ? () => act(...rest) : () => {}, due: now + wait, every: every ? Math.max(4, wait) : 0 });

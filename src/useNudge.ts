@@ -27,7 +27,8 @@ export function useNudge(host: RefObject<HTMLElement | null>, things: string, ho
         const { frames, duration } = MOVES[how];
         all.forEach((el, i) => el.animate(
           frames.map((translate) => ({ translate, easing: 'ease-in-out' })),
-          { duration, delay: i * STAGGER }
+          // Added to where each already is, since the cards beside one being reached for step aside.
+          { duration, delay: i * STAGGER, composite: 'add' }
         ));
       }
       if (again) timer = window.setTimeout(stir, REST);

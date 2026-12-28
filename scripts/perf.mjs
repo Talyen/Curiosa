@@ -101,10 +101,13 @@ const SCENES = {
     console.log(`  interrupted rehearsal and drew again in ${Date.now() - start}ms`);
   },
   // A new player, from the title to their first hit. Meant for --cold.
-  async first({ press, choose, idle, scored, laid }) {
+  async first({ press, move, choose, idle, scored, laid }) {
     await press('.menu-item', 'New Run');
     await laid();
-    await idle(1700);
+    // Reach for a card while the hand is stirring to show it can be lifted.
+    await idle(2000);
+    await move('.card-fan > :nth-child(3)');
+    await idle(900);
     await choose(2);
     await press('.arcade-btn.is-play');
     await scored();
@@ -181,7 +184,7 @@ const SCENES = {
   },
 };
 const SAVES = { boss: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 } };
-const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => !['idle', 'first'].includes(name));
+const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || name !== 'first'));
 
 /* ---- The browser ---- */
 
@@ -344,27 +347,30 @@ const RECORDER = `(() => {
       const target = anim.effect?.target;
       if (!target) continue;
       const kfs = anim.effect.getKeyframes?.() || [];
+      const name = anim.animationName || (anim.transitionProperty ? 'transition' : 'waapi');
       const props = new Set();
       for (const kf of kfs) {
         for (const k of Object.keys(kf)) {
           if (k === 'offset' || k === 'computedOffset' || k === 'easing' || k === 'composite') continue;
           props.add(k);
           if (BANNED_PROPS.has(k)) {
-            const key = labelOf(target) + ':' + k + ':' + (anim.animationName || 'waapi');
+            const key = labelOf(target) + ':' + k + ':' + name;
             if (!seenNonComp.has(key)) {
               seenNonComp.add(key);
-              p.nonComposited.push({ at, el: labelOf(target), prop: k, name: anim.animationName || 'waapi' });
+              p.nonComposited.push({ at, el: labelOf(target), prop: k, name });
             }
           }
         }
       }
       if (!byTarget.has(target)) byTarget.set(target, []);
-      byTarget.get(target).push({ name: anim.animationName || 'waapi', props });
+      byTarget.get(target).push({ name, props, adds: anim.effect.composite === 'add' });
     }
     for (const [target, anims] of byTarget) {
       if (anims.length < 2) continue;
       for (let i = 0; i < anims.length; i++) {
         for (let j = i + 1; j < anims.length; j++) {
+          // One that adds to the other moves with it, so neither is lost.
+          if (anims[i].adds || anims[j].adds) continue;
           for (const prop of anims[i].props) {
             if (anims[j].props.has(prop) && (prop === 'transform' || prop === 'translate' || prop === 'rotate')) {
               const key = labelOf(target) + ':' + prop + ':' + anims[i].name + '+' + anims[j].name;
