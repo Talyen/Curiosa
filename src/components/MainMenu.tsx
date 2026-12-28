@@ -8,22 +8,23 @@ import { cabinetTabAssets, ensureImages, runAssets, setupAssets, titleOpponent }
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
+import { endsRun, runPlace } from './runPlace';
 import { useToday } from './useToday';
 import './menu.css';
 
 interface MainMenuProps {
   profile: Profile;
-  activeRun: RunState | null;
+  /** The player's own run, and a Daily Deal beside it. */
+  mainRun: RunState | null;
+  dailyRun: RunState | null;
   hasNewUnlocks: boolean;
-  onContinueRun: () => void;
+  onResume: (run: RunState) => void;
   onOpenNewRun: () => void;
   onStartDaily: (deck: DeckId, omen: number, seed: string, dailyDate: string) => void;
   onOpenCabinet: () => void;
   onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
 }
-
-const REPLACES = 'Replaces your current run';
 
 /** The hand on the title screen: the four Archmages and a Queen. */
 export const TITLE_HAND: CardSpec[] = ([
@@ -32,9 +33,10 @@ export const TITLE_HAND: CardSpec[] = ([
 
 export function MainMenu({
   profile,
-  activeRun,
+  mainRun,
+  dailyRun,
   hasNewUnlocks,
-  onContinueRun,
+  onResume,
   onOpenNewRun,
   onStartDaily,
   onOpenCabinet,
@@ -51,14 +53,13 @@ export function MainMenu({
     : tried ? `Your best today, ${actName(tried.act - 1)}`
     : dailySetup;
 
-  const resumable =
-    activeRun && (activeRun.phase === 'playing' || activeRun.phase === 'shop' || activeRun.phase === 'victory')
-      ? activeRun
-      : null;
+  const todays = dailyRun?.dailyDate === today.dateKey ? dailyRun : null;
+  // A deal can be played out after its day. Once won it has nothing left to finish.
+  const earlier = dailyRun && !todays && dailyRun.phase !== 'victory' ? dailyRun : null;
 
   return (
     <section className="title-screen" aria-labelledby="main-menu-title">
-      <img className="title-opponent" src={titleOpponent(resumable, today.dateKey)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
+      <img className="title-opponent" src={titleOpponent(mainRun, today.dateKey)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="title-hand" aria-hidden="true">
         {TITLE_HAND.map((card, i) => (
           <span key={card.uid} className="title-card-seat" style={{ '--i': i - 2 } as CSSProperties}>
@@ -70,30 +71,45 @@ export function MainMenu({
       <div className="title-column">
         <h1 className="title-wordmark" id="main-menu-title">Curiosa</h1>
         <nav className="menu-list" aria-label="Main menu">
-          {resumable && (
+          {mainRun && (
             <MenuItem
               lead
-              onIntent={() => { void ensureImages(runAssets(resumable)); }}
-              onSelect={onContinueRun}
-              note={resumable.phase === 'victory' ? 'Victory' : `${actName(resumable.encounters[resumable.encounterIndex].act)}, ${
-                resumable.phase === 'shop' ? 'Curio Shop' : resumable.encounters[resumable.encounterIndex].name
-              }`}
+              onIntent={() => { void ensureImages(runAssets(mainRun)); }}
+              onSelect={() => onResume(mainRun)}
+              note={runPlace(mainRun)}
             >
               Continue
             </MenuItem>
           )}
           <MenuItem
-            lead={!resumable}
-            note={resumable && !hasRunChoices(profile) ? REPLACES : undefined}
+            lead={!mainRun}
+            note={mainRun && !hasRunChoices(profile) ? endsRun(mainRun) : undefined}
             onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets()); }}
             onSelect={onOpenNewRun}
           >
             New Run
           </MenuItem>
-          {hasFinishedRun(profile) && (
+          {earlier && (
+            <MenuItem
+              onIntent={() => { void ensureImages(runAssets(earlier)); }}
+              onSelect={() => onResume(earlier)}
+              note={runPlace(earlier)}
+            >
+              Unfinished Deal
+            </MenuItem>
+          )}
+          {todays ? (
+            <MenuItem
+              onIntent={() => { void ensureImages(runAssets(todays)); }}
+              onSelect={() => onResume(todays)}
+              note={todays.phase === 'victory' ? dailyNote : runPlace(todays)}
+            >
+              Daily Deal
+            </MenuItem>
+          ) : hasFinishedRun(profile) && (
             <MenuItem
               onSelect={() => onStartDaily(today.deck, today.omen, today.seed, today.dateKey)}
-              note={resumable ? `${dailySetup}. ${REPLACES}` : dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
+              note={earlier ? `${dailySetup}. Ends your unfinished deal` : dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
             >
               Daily Deal
             </MenuItem>

@@ -8,7 +8,7 @@ import { CHALLENGE_BY_ID } from '../game/challenges';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
-import { challengeCurios } from '../game/run';
+import { challengeCurios, type RunState } from '../game/run';
 import { curioRule } from '../game/finishes';
 import { RichEffectText } from './RichEffectText';
 import { CurioArt } from './CurioArt';
@@ -18,6 +18,7 @@ import { Settle } from './Settle';
 import { hasChallenges, openChallenges, type Profile, type Unlock } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import type { ChallengeId, DeckId } from '../game/types';
+import { endsRun } from './runPlace';
 import './menu.css';
 
 /** Each challenge is shown by the Curio that says most about it. */
@@ -44,7 +45,8 @@ interface RunSetupProps {
   fresh: Unlock[];
   initialDeck: DeckId;
   initialOmen: number;
-  hasActiveRun: boolean;
+  /** The run under way, which beginning another ends. */
+  replaces: RunState | null;
   onBack: () => void;
   onBegin: (deck: DeckId, omen: number, seed: string, challenge?: ChallengeId) => void;
 }
@@ -55,7 +57,7 @@ export function RunSetup({
   fresh,
   initialDeck,
   initialOmen,
-  hasActiveRun,
+  replaces,
   onBack,
   onBegin,
 }: RunSetupProps) {
@@ -357,8 +359,8 @@ export function RunSetup({
       </div>
 
       <footer className="setup-footer">
-        {hasActiveRun && <p className="setup-replace" id="setup-replace">Replaces your current run</p>}
-        <button type="button" className="arcade-btn is-next setup-go" aria-describedby={hasActiveRun ? 'setup-replace' : undefined} onClick={begin}>
+        {replaces && <p className="setup-replace" id="setup-replace">{endsRun(replaces)}</p>}
+        <button type="button" className="arcade-btn is-next setup-go" aria-describedby={replaces ? 'setup-replace' : undefined} onClick={begin}>
           Begin
         </button>
       </footer>

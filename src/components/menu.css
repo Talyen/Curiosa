@@ -914,8 +914,15 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 @media (max-width: 820px) and (max-height: 640px) and (orientation: portrait) {
   .title-screen { --title-card: min(35vw, 17dvh) }
 }
+/* An unfinished deal adds a seventh line, so the hand gives it room. */
+@media (max-width: 820px) and (max-height: 700px) and (orientation: portrait) {
+  .title-screen:has(.menu-item:nth-child(7)) { --title-card: min(28vw, 13dvh) }
+}
 @media (orientation: landscape) and (max-height: 480px) {
   .menu-item { min-height: 0 }
+  /* What today's deal would end has to stay clear of the cards. */
+  .title-screen:has(.menu-item:nth-child(7)) { --title-card: min(18vw, 28dvh) }
+  .title-screen:has(.menu-item:nth-child(7)) .menu-item-note { max-width: 11.5rem }
   .title-column { gap: 0.75rem }
 }
 

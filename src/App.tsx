@@ -86,6 +86,7 @@ import type { ChallengeId, DeckId, ElementType, EventId, Relic } from './game/ty
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
+import { resumable } from './components/runPlace';
 import { ensureImages, runAheadAssets, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from './storage';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
@@ -113,17 +114,37 @@ type ActiveSheet =
 
 const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
 
-// Keep both runs available even if the browser won't allow storage.
+type RunKind = 'main' | 'daily';
+const kindOf = (run: RunState): RunKind => (run.dailyDate ? 'daily' : 'main');
+
+// Keep every run available even if the browser won't allow storage.
 function useRunSlot(sandbox: boolean) {
-  const [run, setRun] = useState<RunState | null>(() => loadRun(sandbox));
+  const [runs, setRuns] = useState<Record<RunKind, RunState | null>>(() => ({
+    main: loadRun(sandbox),
+    daily: loadRun(sandbox, true),
+  }));
+  /** Which of the two is on the table, or was last. */
+  const [onTable, setOnTable] = useState<RunKind>('main');
+  /** Puts a run on the table in its own place, or clears the one that is there. */
+  const setRun = (next: RunState | null) => {
+    const kind = next ? kindOf(next) : onTable;
+    setRuns((held) => ({ ...held, [kind]: next }));
+    setOnTable(next ? kind : 'main');
+  };
   /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
-  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => run?.unlocks ?? []);
+  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => [...(runs.main?.unlocks ?? []), ...(runs.daily?.unlocks ?? [])]);
   /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
   const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
-    run && !run.dailyDate && !run.challenge ? { deck: run.deck, omen: run.omen } : { deck: 'vellum', omen: 0 }
+    runs.main && !runs.main.challenge ? { deck: runs.main.deck, omen: runs.main.omen } : { deck: 'vellum', omen: 0 }
   );
+  const reset = () => {
+    setRuns({ main: null, daily: null });
+    setOnTable('main');
+    setNewUnlocks([]);
+    setLastChoice({ deck: 'vellum', omen: 0 });
+  };
 
-  return { run, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice };
+  return { run: runs[onTable], runs, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice, reset };
 }
 
 /**
@@ -153,7 +174,9 @@ export function App() {
   profileRef.current = profile;
   const regular = useRunSlot(false);
   const sandbox = useRunSlot(true);
-  const { run, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
+  const { run, runs, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
+  const mainRun = resumable(runs.main);
+  const dailyRun = resumable(runs.daily);
   const [screen, setScreen] = useState<Screen>('title');
 
   // Choices that haven't changed the run yet.
@@ -320,22 +343,6 @@ export function App() {
     clearTableControls();
   };
 
-  // A save from before plays settled in one step can stop between the win and its shop.
-  useEffect(() => {
-    if (run?.phase === 'playing' && run.enemyHp <= 0) {
-      if (!run.endless && run.encounterIndex >= run.encounters.length - 1) {
-        const won = { ...run, phase: 'victory' as const };
-        saveRun(won, preferences.unlockAll);
-        setRun(won);
-      } else {
-        const shop = openShop(run, profileRef.current);
-        setBounty(shop.bounty);
-        showRun(commit(shop));
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const keepProfile = (next: Profile) => {
     if (preferences.unlockAll) return;
     profileRef.current = next;
@@ -399,16 +406,11 @@ export function App() {
     keepProfile(parseProfile(null));
     setSheet(null);
     settleTable();
-    clearRun(false);
-    clearRun(true);
-    sandbox.setRun(null);
-    sandbox.setLastChoice({ deck: 'vellum', omen: 0 });
-    sandbox.setNewUnlocks([]);
+    for (const unlockAll of [false, true]) for (const daily of [false, true]) clearRun(unlockAll, daily);
+    regular.reset();
+    sandbox.reset();
     pendingRunRef.current = null;
-    setRun(null);
-    setNewUnlocks([]);
     updatePreferences({ movedCurio: false, movedCard: false, heldToRead: false, unlockAll: false });
-    setLastChoice({ deck: 'vellum', omen: 0 });
     setBounty(null);
     setMet(null);
     setWon(null);
@@ -435,6 +437,7 @@ export function App() {
     combat.clearTimers();
     closeRunSheets();
     const pending = pendingRunRef.current;
+    const left = pending ?? run;
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
@@ -446,7 +449,29 @@ export function App() {
       setSkipped(null);
       setNewShelf(null);
       setScreen('title');
-    }, titleAssets(pending ? (pending.phase === 'defeat' ? null : pending) : run));
+    }, titleAssets(left && kindOf(left) === 'main' ? resumable(left) : mainRun));
+  };
+
+  /** Returns to a run left earlier. */
+  const handleResume = (kept: RunState | null) => {
+    if (!kept || leavingRef.current) return;
+    let next = kept;
+    let owed: Bounty | null = null;
+    // A save from before plays settled in one step can stop between the win and its shop.
+    if (kept.phase === 'playing' && kept.enemyHp <= 0) {
+      if (!kept.endless && kept.encounterIndex >= kept.encounters.length - 1) {
+        next = commit({ run: { ...kept, phase: 'victory' }, events: [] });
+      } else {
+        const shop = openShop(kept, profileRef.current);
+        owed = shop.bounty;
+        next = commit(shop);
+      }
+    }
+    leave(() => {
+      setBounty(owed);
+      showRun(next);
+      setScreen('run');
+    }, runAssets(next));
   };
 
   const handleAbandonRun = () => {
@@ -455,10 +480,10 @@ export function App() {
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
-      clearRun(preferences.unlockAll);
+      if (run) clearRun(preferences.unlockAll, kindOf(run) === 'daily');
       setRun(null);
       setScreen('title');
-    }, titleAssets(null));
+    }, titleAssets(run?.dailyDate ? mainRun : null));
   };
 
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
@@ -468,10 +493,11 @@ export function App() {
   };
 
   const startAfterEnd = () => {
-    if (!hasRunChoices(profileRef.current)) return openNewRun();
+    // After a Daily Deal, the player's own run may still be waiting. The setup says what starting over would end.
+    if (!hasRunChoices(profileRef.current) && !(run?.dailyDate && mainRun)) return openNewRun();
     leave(() => {
       settleTable();
-      clearRun(preferences.unlockAll);
+      if (run) clearRun(preferences.unlockAll, kindOf(run) === 'daily');
       setRun(null);
       setScreen('setup');
     }, setupAssets());
@@ -987,9 +1013,10 @@ export function App() {
         {screen === 'title' && (
           <MainMenu
             profile={profile}
-            activeRun={run}
+            mainRun={mainRun}
+            dailyRun={dailyRun}
             hasNewUnlocks={newUnlocks.length > 0}
-            onContinueRun={() => leave(() => setScreen('run'), runAssets(run))}
+            onResume={handleResume}
             onOpenNewRun={openNewRun}
             onStartDaily={handleBegin}
             onOpenCabinet={() => openSheet({ kind: 'cabinet' }, true)}
@@ -1004,8 +1031,8 @@ export function App() {
             fresh={newUnlocks}
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
-            hasActiveRun={Boolean(run && run.phase !== 'defeat')}
-            onBack={() => leave(() => setScreen('title'), titleAssets(run))}
+            replaces={mainRun}
+            onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             onBegin={(deck, omen, seed, challenge) => {
               // The rack has shown its new decks.
               setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
@@ -1220,7 +1247,7 @@ export function App() {
           onClose={() => closeSheet('pause')}
           onOpenRunInfo={() => setSheet({ kind: 'runInfo', returnToPause: true })}
           onOpenOptions={() => setSheet({ kind: 'options', returnToPause: true })}
-          sessionOnly={isSessionOnly(preferences.unlockAll)}
+          sessionOnly={isSessionOnly(preferences.unlockAll, Boolean(run.dailyDate))}
           onRestartRun={handleReplaySeed}
           onSaveAndExit={handleSaveAndExit}
         />
@@ -1292,7 +1319,7 @@ export function App() {
         }}
         profile={profile}
         fresh={newUnlocks}
-        hasSavedRun={Boolean(run)}
+        dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
         onReplayRun={handleBegin}
       />
     </div>

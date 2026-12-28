@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe, beforeEach } from 'node:test';
-import { isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from '../src/storage.ts';
+import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from '../src/storage.ts';
 import { newProfile } from '../src/game/progress.ts';
 import { continueEndless, discardCards, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
 import { begin, first, unlocked, win } from './run-fixtures.mjs';
@@ -64,6 +64,54 @@ describe('local storage', () => {
     saveRun(defeat, true);
     assert.equal(loadRun(true), null);
     assert.deepEqual(loadRun(false).hand, regular.hand);
+  });
+
+  test('a Daily Deal and the player\'s own run never end each other', () => {
+    const own = begin({ seed: 'OWN' });
+    const daily = begin({ seed: 'DAILY', dailyDate: '2026-12-27' });
+    for (const sandbox of [false, true]) {
+      saveRun(own, sandbox);
+      saveRun(daily, sandbox);
+      assert.equal(loadRun(sandbox).seed, 'OWN');
+      assert.equal(loadRun(sandbox, true).seed, 'DAILY');
+      saveRun({ ...daily, phase: 'defeat' }, sandbox);
+      assert.equal(loadRun(sandbox, true), null);
+      assert.equal(loadRun(sandbox).seed, 'OWN');
+      saveRun(daily, sandbox);
+      clearRun(sandbox);
+      assert.equal(loadRun(sandbox), null);
+      assert.equal(loadRun(sandbox, true).seed, 'DAILY');
+    }
+  });
+
+  test('a Daily Deal from the shared save moves to its own, and never over another', () => {
+    const daily = begin({ seed: 'OLD', dailyDate: '2026-12-26' });
+    saveRun(daily, false);
+    const raw = localStorage.getItem('curiosa.daily');
+    localStorage.removeItem('curiosa.daily');
+    localStorage.setItem('curiosa.run', raw);
+    assert.equal(loadRun(false), null);
+    assert.equal(loadRun(false, true).seed, 'OLD');
+    assert.equal(localStorage.getItem('curiosa.run'), null);
+
+    saveRun(begin({ seed: 'NEW', dailyDate: '2026-12-27' }), false);
+    localStorage.setItem('curiosa.run', raw);
+    assert.equal(loadRun(false), null);
+    assert.equal(loadRun(false, true).seed, 'NEW');
+  });
+
+  test('a Daily Deal that cannot be moved stays where it was', () => {
+    saveRun(begin({ seed: 'FULL', dailyDate: '2026-12-26' }), false);
+    const raw = localStorage.getItem('curiosa.daily');
+    localStorage.removeItem('curiosa.daily');
+    localStorage.setItem('curiosa.run', raw);
+    const set = localStorage.setItem;
+    localStorage.setItem = (key, value) => {
+      if (key === 'curiosa.daily') throw new Error('quota exceeded');
+      set(key, value);
+    };
+    loadRun(false, true);
+    assert.equal(localStorage.getItem('curiosa.run'), raw);
   });
 
   test('victory resumes into Endless, defeat clears only the run', () => {

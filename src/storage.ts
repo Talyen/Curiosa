@@ -10,7 +10,22 @@ import type { RunState } from './game/run.ts';
 import type { Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
-const runKey = (sandbox: boolean) => sandbox ? 'curiosa.sandbox.run' : 'curiosa.run';
+/** A Daily Deal is kept apart from the player's own run, so neither can end the other. */
+const runKey = (sandbox: boolean, daily = false) => `curiosa.${sandbox ? 'sandbox.' : ''}${daily ? 'daily' : 'run'}`;
+
+/** Daily Deals once shared the one place for a run. Moves one that is still there to its own. */
+function separateDaily(sandbox: boolean) {
+  const [from, to] = [runKey(sandbox), runKey(sandbox, true)];
+  const raw = localStorage.getItem(from);
+  if (!raw?.includes('"dailyDate"') || !JSON.parse(raw)?.dailyDate || localStorage.getItem(to)) return;
+  // Taken out first, so a nearly full browser never has to hold it twice.
+  localStorage.removeItem(from);
+  try {
+    localStorage.setItem(to, raw);
+  } catch {
+    localStorage.setItem(from, raw);
+  }
+}
 
 /** In development, `?unlock-all` opens the whole cabinet for this visit without saving it. */
 const unlockAll = import.meta.env?.DEV && new URLSearchParams(location.search).has('unlock-all');
@@ -61,13 +76,15 @@ function priced(item: PricedId | null): Relic | null {
   return relic ? { ...relic, cost: item.cost, ...(item.finish && item.finish in FINISHES && { finish: item.finish }) } : null;
 }
 
-export function loadRun(sandbox: boolean): RunState | null {
+export function loadRun(sandbox: boolean, daily = false): RunState | null {
   if (unlockAll) return null;
   try {
-    const run = JSON.parse(localStorage.getItem(runKey(sandbox)) ?? 'null') as SavedRun | null;
+    separateDaily(sandbox);
+    const run = JSON.parse(localStorage.getItem(runKey(sandbox, daily)) ?? 'null') as SavedRun | null;
     if (
       !run ||
       typeof run !== 'object' ||
+      Boolean(run.dailyDate) !== daily ||
       run.version !== 1 ||
       (run.phase !== 'playing' && run.phase !== 'shop' && run.phase !== 'victory') ||
       !(run.deck in DECK_BY_ID) ||
@@ -130,7 +147,7 @@ export function loadRun(sandbox: boolean): RunState | null {
 
 /** Stores a run in progress, or forgets it once it has ended (victory stays resumable until New Run so Endless can be chosen). */
 const sessionOnly = new Set<string>();
-export const isSessionOnly = (sandbox: boolean) => unlockAll || sessionOnly.has(runKey(sandbox));
+export const isSessionOnly = (sandbox: boolean, daily = false) => unlockAll || sessionOnly.has(runKey(sandbox, daily));
 
 export function serializeRun(run: RunState): string {
   const saved: SavedRun = {
@@ -155,19 +172,21 @@ export function serializeRun(run: RunState): string {
 
 export function saveRun(run: RunState, sandbox: boolean) {
   if (unlockAll) return;
-  if (run.phase === 'defeat') return clearRun(sandbox);
+  const daily = Boolean(run.dailyDate);
+  if (run.phase === 'defeat') return clearRun(sandbox, daily);
+  const key = runKey(sandbox, daily);
   try {
-    localStorage.setItem(runKey(sandbox), serializeRun(run));
-    sessionOnly.delete(runKey(sandbox));
+    localStorage.setItem(key, serializeRun(run));
+    sessionOnly.delete(key);
   } catch {
-    sessionOnly.add(runKey(sandbox));
+    sessionOnly.add(key);
   }
 }
 
-export function clearRun(sandbox: boolean) {
+export function clearRun(sandbox: boolean, daily = false) {
   if (unlockAll) return;
   try {
-    localStorage.removeItem(runKey(sandbox));
+    localStorage.removeItem(runKey(sandbox, daily));
   } catch {
     // Nothing to clear.
   }

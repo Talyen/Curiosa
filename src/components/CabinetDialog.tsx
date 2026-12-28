@@ -42,8 +42,8 @@ interface CabinetDialogProps {
   profile: Profile;
   /** Unlocked since the player last looked. */
   fresh: Unlock[];
-  /** A run is in progress, which a replay would replace. */
-  hasSavedRun: boolean;
+  /** A Daily Deal is under way, which replaying another would end. */
+  dailyUnderWay: boolean;
   onReplayRun: (deck: DeckId, omen: number, seed: string, dailyDate?: string, traits?: boolean, challenge?: ChallengeId) => void;
 }
 
@@ -80,7 +80,7 @@ interface Piece {
 const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
 
 /** Progress between runs: shelves of everything found so far, with room for what is still to find. */
-export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [chosenTab, setTab] = useState<CabinetTab>(() => fresh.map(u => FRESH_TAB[u.kind]).find(Boolean) ?? 'curios');
@@ -261,8 +261,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
               </dl>
               {(profile.stats.history?.length ?? 0) > 0 && (
                 <>
-                {hasSavedRun && profile.stats.history!.some((e) => e.dailyDate && e.seed) && (
-                  <p className="setup-replace">Replaying a Daily Deal replaces your current run.</p>
+                {dailyUnderWay && profile.stats.history!.some((e) => e.dailyDate && e.seed) && (
+                  <p className="setup-replace">Replaying a Daily Deal ends your unfinished one.</p>
                 )}
                 <ul className="cabinet-history">
                   {profile.stats.history!.map((entry, idx) => (
@@ -285,7 +285,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
                               replay(entry);
                             }}
                             aria-label="Replay this Daily Deal"
-                            title={`Replay Daily Deal${hasSavedRun ? '. Replaces your current run.' : ''}`}
+                            title={`Replay Daily Deal${dailyUnderWay ? '. Ends your unfinished one.' : ''}`}
                           >
                             <RotateCcw size={13} />
                           </button>

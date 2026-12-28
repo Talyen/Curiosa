@@ -104,6 +104,16 @@ const SCENES = {
     await close();
     await look('sandbox menu', '.title-screen .menu-item.is-lead:not(:has(.menu-item-note))');
   } },
+  dealt: { profile: { ...veteran, stats: { ...veteran.stats, history: [{ deck: 'vellum', omen: 0, won: true, act: 3, bestDamage: 9800, traits: true, seed: 'LAYOUT' }, { deck: 'iron', omen: 1, won: false, act: 2, bestDamage: 4120, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01' }] } }, run: () => fight(7), daily: () => ({ ...fight(4), dailyDate: '2026-01-01', dailyPool: 1 }), async play({ look, press, close }) {
+    // The longest menu: a run of the player's own, a deal from another day and today's.
+    await look('title, unfinished deal', '.menu-item', 'Unfinished Deal');
+    await press('.menu-item', 'Cabinet');
+    await press('.cabinet-tabs .dialog-tab', 'Ledger');
+    await look('ledger, deal under way', '.cabinet .setup-replace');
+    await close();
+    await press('.menu-item', 'Unfinished Deal');
+    await look('unfinished deal', '.card-fan .p-card');
+  } },
   setup: { profile: veteran, run: () => fight(7), async play({ look, press }) {
     await press('.menu-item', 'New Run');
     await look('new run', '.setup-felt');
@@ -503,7 +513,7 @@ async function visit(browse, size, scenes) {
     await find('svg');
     for (scene of scenes) {
       try {
-        const { profile, run: start, play } = SCENES[scene];
+        const { profile, run: start, daily, play } = SCENES[scene];
         const state = {
           'curiosa.preferences': JSON.stringify({
             ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
@@ -511,6 +521,7 @@ async function visit(browse, size, scenes) {
           }),
           'curiosa.profile': JSON.stringify(profile),
           ...(start && { 'curiosa.run': serializeRun(start()) }),
+          ...(daily && { 'curiosa.daily': serializeRun(daily()) }),
         };
         await run(`localStorage.clear(); Object.assign(localStorage, ${JSON.stringify(state)}); true`);
         await open();

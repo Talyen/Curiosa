@@ -70,6 +70,7 @@ A trait lives on the enemy. It is visible on inspection and stated in plain word
 - **Endless.** After a win, the player can carry the same build into act IV and beyond. Each act multiplies health by a further 2.2, and in runs with traits, normal enemies have one and elites and bosses two. From act V, bosses have three. The win is already recorded, so losing here costs nothing.
 - **Seeds.** Every run has a seed. Pause Restart and holding R both reuse the original seed, deck, Omen, challenge and trait setting. Personal runs use current unlocks, so eligibility and later draws can change. The seed also sets Lodestone’s element, and a replay keeps whether the first run had enemy traits. Players can enter a seed before a run or copy one from This Run; Daily Deals can be replayed directly from the end screen and cabinet history.
 - **Daily Deal.** The local date picks a seed, a deck and Omen 0, I or II, the same for everyone. New deals use the complete version 1 catalogue for starting Curios, shops, rerolls, crates, meetings and skips regardless of profile. Awards are personal. Existing saves without `dailyPool` keep personal eligibility until restarted. The deal always uses enemy traits, and it can hand a player a deck they haven’t unlocked. It joins the menu once a run has been finished, won or lost. The profile keeps each day’s tries, furthest act and best hit, so the menu and the end of a run can measure a try against the ones before it, and it counts days cleared in a row. There is no shared leaderboard, since the game has no server.
+- **A Daily Deal has its own place.** It’s kept apart from the player’s own run, so either can be left and picked up again. `Daily Deal` returns to today’s while it’s under way. One left past midnight stays on the menu as `Unfinished Deal` and still counts for its own date, until it’s finished or another deal is started. `Continue` always means the player’s own run.
 
 ## Decks
 
@@ -192,7 +193,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 ## Saved state
 
 - **Profile**, kept in local storage with a version number: unlocked Curios, reagents, decks and difficulty levels, simple stats such as wins per deck, and recent run history.
-- **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
+- **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop. The player’s own run and a Daily Deal are kept under separate keys, as are Sandbox’s. A Daily Deal found in the old shared key moves to its own when the game loads.
 - Preferences stay in their own key, as now.
 
 A finished run ends on its summary, which leads to a new run or the menu. To give one up, restart it from the pause menu, or save and quit and then start another.
