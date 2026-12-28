@@ -99,5 +99,5 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - [Runs, decks and progression](Docs/RunStructure.md): acts, enemy traits, decks, Omens, unlocks and balance
 - [Deck shaping](Docs/DeckShaping.md): card treatments, pins, reagents and specimens
 - [Enemies](Docs/Enemies.md): the roster, affinities and where the art came from
-- [First-run playtest](Docs/Playtest.md): what to watch for when someone new plays, with [notes from past sessions](Docs/PlaytestNotes.md)
+- [Playtesting](Docs/Playtest.md): what the bot, an AI player and the owner can each tell us, with [notes from past sessions](Docs/PlaytestNotes.md)
 - [Artwork](Docs/Artwork.md): how to add card, Curio, enemy and other art

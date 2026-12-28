@@ -118,4 +118,4 @@ One new object (the satchel), one new shelf, and a short list of materials whose
 
 ## Open question
 
-Playtest whether reagents feel good mid-fight, and whether a first run with the Apothecary is too easy.
+Do reagents feel good mid-fight? That is for the owner to say. Is a first run with the Apothecary too easy? The bot can answer that with `--only=first`, with and without `--reagents=off`.

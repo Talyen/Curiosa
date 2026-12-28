@@ -1,62 +1,85 @@
-# First-run playtest
+# Playtesting
 
-For watching three to five people play Curiosa for the first time. Allow 30 to 40 minutes each, one at a time, and mix phone and desktop. Find at least one person who doesn’t know poker.
+**There are no outside playtesters.** Don't plan around them, ask the owner to find them, or hold work for them. Curiosa is tested by the balance bot, by an AI player who hasn't seen the project, and by the owner.
 
-## Before they sit down
+## Who can answer what
 
-- Use a private browser window, so they start with nothing unlocked. The Daily Deal stays hidden until they finish a run.
-- Turn the sound on.
-- Say only this: “It’s a card game against monsters. Play it as if I weren’t here, and say what you’re thinking.”
-
-## While they play
-
-**Don’t explain anything.** If they ask, say “What would you try?” Help only if they are stuck for two minutes, and note where. Write down what they do and say, not what you think they meant.
-
-| Moment | Watch for | Trouble if |
+| Question | Ask | How far to trust it |
 | --- | --- | --- |
-| First hand | Do they pick several cards, or one? | They play single cards for a whole fight |
-| Weak and Resists | Do they change a selection because of the opponent’s element? | They never mention it by the elite |
-| Scoring | Can they say why a hand hit hard? Ask once, after the fight. | They say it’s random |
-| Discard | Do they use one before their last play? | They lose with every discard left |
-| Poker hands | Do they find the book at the top right? | They don’t know what beats a Pair and never look |
-| First shop | Do they read a Curio before buying it? Does the next fight change how they play? | They buy the art and forget the effect |
-| Apothecary, after the first elite | Do they use the reagent they bought? | It sits in the corner all run |
-| Harlequin Mask, Gambler’s Sleeve or Lingering Censer, if one turns up | Do they change which cards they play or discard because of it? | They buy it and play as before, or can’t say why it didn’t light |
-| Losing | Do they know why? Do they press New Run without being asked? | They blame the game, or stop |
+| Do builds, prices and difficulty hold up over many runs? | [The bot](RunStructure.md#balance) | Good for comparing two versions. It doesn't plan ahead or get bored. |
+| Can someone tell what happened from the screen alone? | A fresh AI player | Strong when it gets something wrong. Weak when it gets it right, since it already knows poker and games like this. |
+| Did a build change what a player tried to do? | A fresh AI player, checked against its own log | Fair. Its choices count for more than its opinions. |
+| Is it fun, tense, funny or worth another run? | The owner | The only answer we have. An AI saying it had fun is not evidence. |
+| Do touch, sound, music and vibration feel right? | The owner | The same. |
 
-Keep doubt apart from confusion. “I didn’t know I could discard” is ours to fix. “I wasn’t sure I should” is the game working.
+**What nobody here can tell us:** whether a person who has never seen Curiosa understands it, and whether strangers want a second run. Say so when it matters. It's an accepted risk, not a reason to wait. If a real player ever sends a comment, it outranks everything an AI said on the subject.
 
-## Afterward, six questions
+## The AI player
+
+Use it after a change to rules, a new opponent move, or anything a first-time player must read. Small visual changes don't need it.
+
+### Setting it up
+
+- **Start fresh.** Use a new subagent or session with no history. The session that built the change can't do this, because it already knows the answer.
+- **Keep it out of the project.** It gets the address of a production build and the prompt below. It must not read the code, the docs, the commit log or this page.
+- **Give it a new profile.** Use a clean browser context, so nothing is unlocked. For a late-game question, give it a prepared save instead and say only that it's partway through a run.
+- **Let it see only what a player sees.** It plays from screenshots with clicks, touches and keys. It must not read the page's text, labels or state through developer tools, since those can say more than the screen does.
+- **Use both sizes.** Play a first run at 1440 × 900 and another at 390 × 844.
+- **Match the seed** when comparing two versions.
+
+### What to tell it
+
+> This is a card game against monsters. Play it from what you can see on screen. Don't read its code, page text or files. Before each play, write down which cards will score, what you expect to happen and how sure you are. After it, write what did happen and why you think so. Before each purchase, say what you think the item does and what you passed up. If you don't understand something, say so and don't guess silently. Keep a log as you go. Play until the run ends.
+
+Don't tell it what is being tested, which build to try, or that anything changed.
+
+### What to look at
+
+**Trust predictions over explanations.** An AI can explain anything afterward. A wrong forecast made before the play shows what the screen failed to say.
+
+| Moment | Look for | Trouble if |
+| --- | --- | --- |
+| First hand | Several cards chosen, for a reason | It plays single cards for a whole fight |
+| Scoring | It named the scoring cards beforehand | It's wrong after the first fight |
+| Weak and Resists | A selection changes because of the element | It never mentions them by the elite |
+| Discard | One is used before the last play | It loses with every discard left |
+| Opponent's move | It says what is coming and what would stop it | It's surprised by something the table announced |
+| Shop | It describes the Curio correctly before buying | What it does next fight isn't what it expected |
+| Build | It keeps or breaks up cards for a Curio | It plays the same hands as without one |
+| Trophy or reagent | It says what will change for good | A permanent change surprises it |
+| Losing | It says why, and what it would change | It blames luck without a reason |
+
+Keep doubt apart from confusion. “I didn't know I could discard” is ours to fix. “I wasn't sure I should” is the game working. An AI asking for a damage preview is not a finding.
+
+### Afterward, five questions
 
 1. What were you trying to do in each fight?
-2. What makes a hand strong?
-3. Tell me about something you bought. What did it do?
-4. Why did your run end?
-5. Was there a moment you felt clever? One where you felt cheated?
-6. What was your build, and what did it make you do differently? Don’t explain the word. If they can’t name one, write that down.
+2. What was your build, and which hand did you pass up for it? Name the fight.
+3. Describe one opponent by what it did.
+4. Why did the run end?
+5. Which of your predictions were wrong, and what on screen misled you?
 
-## Reading the results
+Check the answers against the log. An answer the log doesn't support counts as no answer.
 
-[Earlier notes](PlaytestNotes.md) list what has been found and changed so far.
+### Reading the results
 
-- Fix anything that confused two or more people. Note what confused one.
-- Compare where runs end with `npm run balance`. The bot loses about a fifth of first runs in act I. If people lose there far more often, the game is teaching too late. If they breeze through, leave act I alone.
-- Reagents and traits are the open questions. Did using one mid-fight feel good? Did an opponent’s trait surprise anyone after they could have read it?
+- **One wrong prediction** is a note. Look at the screenshot, and fix it if the cause is plain.
+- **The same mistake in two separate runs** is a problem to fix.
+- **No mistakes** means no obvious fault. Don't write that newcomers understand it.
+- Run a second fresh player on the fixed version. Never reuse the first, since it has learned the game.
+- Runs are few, so take nothing about win rates from them. That is the bot's job.
 
-## Follow-up after the first unprompted run
+## The owner
 
-Use the same five people for three short tasks. Ask for explanations after the choice, then record exact words. Keep the answer key away from participants. A second observer can mark these without interrupting play.
+The owner's time is the scarcest thing here. Ask for it only when the answer needs a person, after the bot and the AI player have found what they can.
 
-1. Show the [desktop selection](DesignReviewImages/pair1366start.jpg) or [phone selection](DesignReviewImages/pair390start.jpg) on a device at its intended size. Ask which cards will leave, which will score, what the Fire mark will do, and how many plays remain. Do not ask them to predict damage. All five leave. The two Nines score. Only one Fire card contributes to weakness. There are four plays. Show the [near miss](DesignReviewImages/pair390lost.jpg). Ask what happened and what they would try differently.
-2. Give them a full shelf, enough gold to trade and a Bound offer. Ask them to compare two trades, back out of one and commit to their preference. Record whether they can identify the outgoing effect, net price, permanent restriction and opponent. At a stage break ask what the enemy was going to do and what changed. Check recognition without reading the explanation to them.
-3. On return ask them to find a challenge, put Omens back to zero, find their last discovery and explain the choice at victory. End without suggesting replay. Note whether they choose another run.
+- **Ask one question about one thing**, answerable in about ten minutes: “Does the Forge Golem's heat feel like a threat or a gift?”
+- **Set the moment up.** Give a link, seed or save that starts right there, and say what to look at.
+- **Don't wait.** Ship what is ready, say which part is a guess, and carry on. The owner can change it later.
+- **Record the answer in their words**, with the date.
 
-| Person and device | Five spent, two score | Fire explained | Four plays | Loss explained | Trade and Bound | Interrupted move | Found goal | Continued or replayed unaided |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | | | | | |
-| 2 | | | | | | | | | |
-| 3 | | | | | | | | | |
-| 4 | | | | | | | | | |
-| 5 | | | | | | | | | |
+The owner knows the game too well to say whether it teaches itself. Don't ask them that.
 
-Aim for four of five to understand the hand, loss and trade. Record first-use and repeat observations separately. A pass here says nothing about other inputs. Repeat a purchase, inspection, reorder and cancellation on a physical phone, keyboard, controller and screen reader. Check audio on speakers and headphones at matched levels. Compare ambience alone with an optional music pass in a quiet fight, a busy chain and a boss break.
+## Writing it up
+
+Add to [the playtest notes](PlaytestNotes.md): the date, build, seed, screen size and who played, then what happened and what changed. Label each finding **bot**, **AI player** or **owner**. Keep screenshots and full logs in `review/`, which git ignores.

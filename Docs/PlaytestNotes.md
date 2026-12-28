@@ -1,8 +1,10 @@
 # Playtest notes
 
+What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
+
 ## December 22, 2026: two full runs, played by Claude
 
-A first run on a new profile (Vellum Deck, desktop) and the run after it (Nacre Deck, phone, with enemy traits). Both were wins at normal speed, the first on its last play. The player already knew the rules and drove the page with scripts that listed what each likely hand would deal, so this finds friction and flat spots. It can’t show what a real newcomer would misread. That still needs [people](Playtest.md).
+A first run on a new profile (Vellum Deck, desktop) and the run after it (Nacre Deck, phone, with enemy traits). Both were wins at normal speed, the first on its last play. The player already knew the rules and drove the page with scripts that listed what each likely hand would deal, so this finds friction and flat spots. It can’t show what a newcomer would misread.
 
 ### What works, and deserves more
 
@@ -51,7 +53,7 @@ Normal fights in acts II and III were one decision long. The bot agreed: it won 
 
 - **Good builds still outgrow act III.** The second run reached 7,068 on an act III normal with about 1,600 health. A bot that shops with care wins 78% with no Omen, against 40% for one that doesn’t. Its worst habit was playing one Ace at a time, since Lone Wolf, Royal Decree and Archmage’s Signet all fired on a single card. Royal Decree now needs two Face cards for its ×2. For the careful bot, single cards fell from 53% to 39% of best act III hits, and hits worth over 2.5 times the opponent’s health from 17% to 12%. The plain bot’s win rate didn’t move. Bane Signet, Prismatic Lens and Archmage’s Signet are behind most of what remains.
 - **Act II elites** still fall in one hit about a third of the time.
-- **Power and Mult** are now named beneath the count during a first run, and the first two hands linger on it. No newcomer has confirmed that this is enough.
+- **Power and Mult** are now named beneath the count during a first run, and the first two hands linger on it. Whether this is enough is untested. A fresh AI player can check it.
 
 ## December 26, 2026: a first run after the shorthand pass, played by Claude
 
@@ -64,4 +66,4 @@ Normal fights in acts II and III were one decision long. The bot agreed: it won 
 | Rules cut to shorthand had lost conditions and how long they last. “Muted” was never explained. | Those are said again |
 | Ten challenges arrived with the first win. | Five, then five more with the Omens |
 
-A newcomer still hasn’t confirmed any of this.
+This player knew the rules, so none of it has been checked with fresh eyes.

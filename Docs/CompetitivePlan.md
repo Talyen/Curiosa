@@ -70,6 +70,8 @@ The title screen shows a fan of poker cards and nothing of the opponents, which 
 
 ### 8. No recorded player has tested it
 
+*There are no outside playtesters, as the owner confirmed on December 27, 2026. The gates below now use [the bot, an AI player and the owner](Playtest.md). This remains a known limit.*
+
 The [playtest notes](PlaytestNotes.md) come from Claude and end with "A newcomer still hasn't confirmed any of this." The project has made about sixty commits in two days without that answer. Everything above, including this plan, is weaker evidence than five people playing.
 
 ### A small one worth fixing now
@@ -82,11 +84,11 @@ Each step has a gate. Don't start the next until it passes.
 
 ### Step 0. Get a true baseline
 
-1. Run the [first-run playtest](Playtest.md) with five people on the current build. Add one question: "What was your build, and what did it make you do differently?"
+1. Have a fresh [AI player](Playtest.md#the-ai-player) play a first run on the current build, once on desktop and once at phone size.
 2. Add the comparison above to `npm run balance` as `--decisions`, so later steps are measured the same way.
 3. Ignore a click on felt within a few pixels of a card. Let one press restore a cleared selection.
 
-**Gate:** five sessions written up, and `--decisions` reproduces the table above.
+**Gate:** both runs written up, and `--decisions` reproduces the table above.
 
 ### Step 1. Make every build ask for something
 
@@ -121,7 +123,7 @@ This matters most. Rework Curios instead of adding them, and keep the total near
 | Most common Curio in careful wins | about 50% | 30% or less |
 | Normals ended in one hit, careful bot, act III | 61 to 65% | 40% or less |
 
-Then ask people. Four of five should be able to name their build and one hand they passed up for it. If the bot numbers move and people can't, the step has failed.
+Then watch it played. In four of five AI runs, the player should name its build and a hand it passed up for it, and its log should show that hand. If the bot numbers move and the log shows no such hand, the step has failed. The owner then says whether building felt worth it.
 
 ### Step 2. Move deck shaping out of the shop
 
@@ -129,7 +131,7 @@ Then ask people. Four of five should be able to name their build and one hand th
 - **Specimens and crates become rewards** for Raised Stakes and bosses, and leave the regular shelf.
 - **The shop keeps** Curios, two reagents, Tomes and the act's Charter.
 
-**Gate:** at least 10 changed cards by the last boss, up from about 5, and no more than eight goods in an ordinary shop. Newcomers can say what each shelf is for.
+**Gate:** at least 10 changed cards by the last boss, up from about 5, and no more than eight goods in an ordinary shop. An AI player on its first run can say what each shelf is for before buying from it.
 
 ### Step 3. Give every boss its own fight
 
@@ -139,9 +141,9 @@ Give each of the seven bosses one move nobody else has, tied to its signature tr
 - **The Forge Golem** heats one Curio. Set it off and the Golem takes more damage, but that Curio rests next play.
 - **The Blight Treant** roots a card in your hand. It can't be discarded until you break a stage.
 
-Build one first. Bring in the others only if people describe that boss by what it did.
+Build one first. Bring in the others only if an AI player describes that boss by what it did, and the owner likes fighting it.
 
-**Gate:** a day later, players can name a boss and how they beat it.
+**Gate:** AI players change a play because of each boss's move, and the owner can name a boss and how they beat it a day later.
 
 ### Step 4. Decide on a fourth act
 
@@ -155,7 +157,7 @@ I tried 12 fights with act health at 1, 3, 8 and 20 times, and again at 1, 3, 9 
 | Changed cards in the last act, careful | about 5 | 9 | 9 |
 | Same cards as with no build, last act, careful | 57% | 48% | 42% |
 
-A longer run gives a build room, and the careful bot still wins. It also adds about half again as many plays, punishes weaker play hard and leaves the weak hands on top. **So don't do this first.** If Step 1 works and people say runs end just as their build arrives, use the gentler curve, with extra gold and an easier act II. A run already in progress must finish on its nine fights.
+A longer run gives a build room, and the careful bot still wins. It also adds about half again as many plays, punishes weaker play hard and leaves the weak hands on top. **So don't do this first.** If Step 1 works and the owner finds that runs end just as a build arrives, use the gentler curve, with extra gold and an easier act II. A run already in progress must finish on its nine fights.
 
 ### Step 5. Open the first run and sharpen the pitch
 
@@ -164,23 +166,23 @@ A longer run gives a build room, and the careful bot still wins. It also adds ab
 - **Show growth on the Curio itself.** When a Compass goes from ×2 to ×2.25, its new number should appear on it for a moment, then fade.
 - **Add the owner's music** when it is ready. `src/music.ts` already picks up tracks for the title, acts and bosses.
 
-**Gate:** three of five new players start a second run without being asked, and can finish the sentence "It's like Balatro, but…"
+**Gate:** an AI player shown only the title and first fight can finish the sentence "It's like Balatro, but…" with something true, and the owner wants another run. Whether strangers do can't be tested here.
 
 ## What to stop until Step 1 passes
 
 - New Curios, decks, challenges, Omens, reagents or meetings.
-- Further passes on wording, tooltips and small motion, except for things that confused a player.
+- Further passes on wording, tooltips and small motion, except for things that misled an AI player or bothered the owner.
 - Raising late health to slow strong builds. [Earlier tests](RunStructure.md#balance) showed it mostly hurts weaker play.
 
 ## What the owner needs to decide
 
 1. **Change of priority.** The current priority is polish over balance. This plan puts the Curio rules first, because they limit how good the polish can make the game.
 2. **Rewriting familiar Curios.** Some favorites will change. Wins already recorded with them would stay.
-3. **Five players.** Only the owner can find them.
+3. **What feels good.** The bot and an AI player can't judge it.
 
 ## What happened
 
-On December 27, 2026 the owner approved the plan, and Steps 0 to 5 were worked through in one go. No one but the bots has played the result, so every gate that asks people is still open.
+On December 27, 2026 the owner approved the plan, and Steps 0 to 5 were worked through in one go. No one but the bots has played the result, so every gate that needs an AI player or the owner is still open.
 
 **The bot gates for Step 1 are not met.** These are paired runs on the Vellum Deck with no Omen. The first column replaces the "Now" figures above, whose sample of careful runs was too small: it gave 80% wins where larger ones give 90%.
 
@@ -209,11 +211,11 @@ The bot judges a Curio by its next few hands, so it undervalues gold, growth and
 
 | Step | State |
 | --- | --- |
-| 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the sixth question is in the playtest. The five sessions haven’t happened. |
+| 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the playtest asks for a build and the hand passed up for it. The two AI runs haven’t happened. |
 | 1. Builds | Seven builds have a common, an engine and a rare. Bot gates missed, as above. |
 | 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
-| 3. Bosses | The Stone Titan, then the Blight Treant and the Forge Golem, which the owner asked for as prototypes. The other four wait until players name these by what they did. |
+| 3. Bosses | The Stone Titan, then the Blight Treant and the Forge Golem, which the owner asked for as prototypes. The other four wait for an AI player to respond to these and the owner to like them. |
 | 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
 | 5. First run and pitch | 24 starting Curios and growth shown on the Curio. The music is the owner’s. |
 
-**Next:** run the [playtest](Playtest.md) before tuning any more. If people can name their build, the bot’s numbers matter less. If they can’t, start with how a run finds its second and third matching Curio.
+**Next:** run the [AI playtest](Playtest.md#the-ai-player) before tuning any more. If its logs show hands passed up for a build, the bot’s numbers matter less. If they don’t, start with how a run finds its second and third matching Curio.

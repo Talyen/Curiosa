@@ -32,8 +32,8 @@ Example: "+4 Mult on every hand" fails the first question. "Pure Discard: that e
 | It wins big after a long setup | Leave it alone | Trimming it because the hit looks silly |
 | It wins big on its own | Tie it to a choice | More enemy health |
 | Fights feel the same | An opponent that asks something new | More health |
-| People can't explain it | Change what the table shows, then the rule | A longer description |
-| People do sums or count cards | Decide whether that is suspense or bookkeeping | Showing the total |
+| An AI player predicts it wrongly | Change what the table shows, then the rule | A longer description |
+| Players would do sums or count cards | Decide whether that is suspense or bookkeeping | Showing the total |
 
 Change one thing at a time, by enough to notice. Discard it if it isn't clearly better.
 
@@ -49,10 +49,10 @@ Use at least 400 runs before believing the rate for a single Curio, and look at 
 
 **Know what the bot can't see.** It judges a Curio by its next few hands. It undervalues anything that grows, pays gold or needs a planned discard, and it never gets bored. A low rate there is a question to investigate. It is never enough to cut something.
 
-Then play it. Reach the moment from question 1 in the running game and check that the choice is real.
+Then play it. Reach the moment from question 1 in the running game and check that the choice is real. If the change is one a player has to read or plan around, run a fresh AI player as [the playtest guide](../../../Docs/Playtest.md) describes. You can't take that role yourself after building the change.
 
 ## Reporting
 
-Say what the player now does differently, what you measured, and what is still a guess. Keep three kinds of evidence apart: what a bot did, what you noticed while playing, and what a person did. Only the last can show that something is fun or understood. If no person has tried it, say so.
+Say what the player now does differently, what you measured, and what is still a guess. Keep three kinds of evidence apart: what the bot did, what an AI player did, and what the owner said. An AI player can show that something misleads. Only the owner can say it is fun. Never claim that newcomers understand it, and don't hold the work for outside testers.
 
 Record results that would change a later decision in `Docs/RunStructure.md` under Balance, or in the plan if they bear on one of its gates.

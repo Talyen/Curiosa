@@ -95,7 +95,7 @@ The last row is a design choice. Moving a spoiler into a tooltip still gives the
 
 ## How to judge an addition
 
-Start by naming the decision we want the player to make. Watch someone play without narrating the interface. Distinguish “I didn’t know I could discard” from “I wasn’t sure I should discard.” Fix the first. Protect the second.
+Start by naming the decision we want the player to make. Have [a fresh AI player](Playtest.md#the-ai-player) play it from the screen alone, without being told what changed. Distinguish “I didn’t know I could discard” from “I wasn’t sure I should discard.” Fix the first. Protect the second.
 
 Try removing something, changing its timing or making an existing object respond before adding another element. If a new element survives, explain what the player would misunderstand without it, where it belongs, and when it goes away.
 

@@ -62,7 +62,7 @@ Slay the Spire’s team watched two numbers above all: [how often a card is take
 
 Balatro had [about seven months of beta and demo](https://www.gameinformer.com/interview/2024/03/21/balatro-was-almost-called-joker-poker-and-other-details-from-its-creator), and its designer still wished he had involved testers sooner. He had barely any tooltips because he already knew every card.
 
-**For Curiosa:** `npm run balance -- --careful --offers` gives both numbers, for a bot. Slay the Spire’s came from people. We know every Curio too, so we have the same blind spot.
+**For Curiosa:** `npm run balance -- --careful --offers` gives both numbers, for a bot. Slay the Spire’s came from people. We know every Curio too, and have no outside testers, so we have the same blind spot. [An AI player](Playtest.md) who hasn’t seen the project covers part of it. The owner decides what is fun.
 
 ### 10. Throw work away
 
@@ -74,4 +74,4 @@ Balatro’s [timeline](https://localthunk.com/blog/balatro-timeline-3aarh) inclu
 
 - **Balatro’s blind spots.** Frank Lantz [argues](https://franklantz.substack.com/p/playing-balatro) that it ignores points beyond the target, never tracks win rate, and rewards players in ways that hide whether they chose well. Our count and loss screen should show what caused the result.
 - **Growth for its own sake.** Big numbers are exciting because the player built them. Raising both health and damage adds digits and no decisions.
-- **Success as proof.** LocalThunk himself [warns about survivorship bias](https://localthunk.com/blog/localthoughts) and says he describes what happened, not how to do it. He also designed by feel and for himself. A principle here is a reason to try something, and never a reason to skip watching someone play it.
+- **Success as proof.** LocalThunk himself [warns about survivorship bias](https://localthunk.com/blog/localthoughts) and says he describes what happened, not how to do it. He also designed by feel and for himself. A principle here is a reason to try something, and never a reason to skip playing it.
