@@ -48,7 +48,7 @@ These have become habits. Leave them out unless the subject is about them, and n
 
 - a gold ring, halo or orbit
 - a large sun or moon disc behind the subject
-- cut-glass or low-poly surfaces on anything that isn't a gem
+- cut-glass or low-poly skies, ground and backdrops. A few clean cut planes on the figure itself are welcome, as on the candle king, the river king and the unicorn
 - a single-color sky or backdrop
 - one object standing on a bare horizon, with or without a tiny figure for scale
 
@@ -57,14 +57,20 @@ These have become habits. Leave them out unless the subject is about them, and n
 Keep the opening and closing, and spend the words on the scene between them.
 
 **Opening:**
-> Bold fantasy illustration built from broad interlocking planes of jewel color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, a few long clean planes beside large sweeping curves. Edges are made by one color meeting another, never by a dark line. Graphic hand-painted 2D with fine detail simplified into big shapes. Dreamlike magical realism.
+> Bold hand-painted 2D fantasy illustration. The figure alone is sculpted from interlocking planes of rich color, long clean facets beside large quiet curves, with light splitting into a second hue along a few edges. Everything around the figure is soft, smooth and painterly, with no facets at all. Sculptural anime drawing with no outer ink outline, edges made by one color meeting another, deep colored shadow masses. Dreamlike magical realism.
 
 **Scene:** the name, then the idea, place, camera, moment, light and materials in four to seven sentences. End with two or three words of mood.
 
 **Closing:**
 > Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible idea obvious at thumbnail size. Portrait 3:4. Full bleed to every edge. No sun or moon, halo, ring, stars, frame or decorative sky motifs. No text, labels, borders or mockup.
 
-Two wordings to avoid, both tested on December 27. The older opening, "cut gemstone color" with "long sharp facets" and "like a prism", turns skin and cloth into cut glass. Dropping the planes altogether gives inked stock fantasy art. If a scene comes back fussy, simplify the scene and bring the subject closer.
+The owner chose cut planes on the figure and nowhere else on December 28. The opening above says so but hasn't been tested yet, because Flow was at its usage limit. Judge its first results closely.
+
+What earlier tests showed:
+
+- "Cut gemstone color" for the whole picture turns skin, cloth and sky into cut glass. Dropping the planes altogether gives inked stock fantasy art, or a smooth, rubbery figure.
+- For characters, make the whole figure from one material, such as soot, rust or wax. Add "No ordinary human in costume, no natural flesh tones" and "Let luminous pale tinted light breathe through the image against rich shadows" to the closing. Without them, the first Stoker and Blank came out as comic-book people.
+- If a scene comes back fussy, simplify it and bring the subject closer.
 
 ### Working in Flow
 
