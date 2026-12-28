@@ -14,7 +14,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
-import { fitStages, MEND_SHARE, ROOT_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
+import { fitStages, MEND_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
@@ -451,8 +451,13 @@ function announce(run: RunState, fallback: () => number): RunState {
   const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
   // Only a Curio that can go off is worth heating.
   const live = run.relics.filter((r) => r.id !== run.hushed && (r.evaluate || r.retrigger));
-  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat &&
-    (t.id !== 'petrify' || fresh.length > 0) && (t.id !== 'root' || loose.length > 0) && (t.id !== 'heat' || live.length > 0));
+  const alike = (c: CardSpec) => fresh.filter((x) => x.rank === c.rank).length;
+  // What each boss's own move could be done to. With nothing there, it does something else.
+  const prey: Partial<Record<ThreatId, unknown[]>> = {
+    petrify: fresh, root: loose, heat: live, maul: fresh,
+    thirst: run.hand.filter(isFaceCard), purify: run.hand.filter((c) => c.treatment),
+  };
+  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat && prey[t.id]?.length !== 0);
   const able = own ? [own] : THREAT_LIST.filter((t) =>
     !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat &&
     (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || (run.relics.length > 1 && !run.hushed)));
@@ -460,6 +465,9 @@ function announce(run: RunState, fallback: () => number): RunState {
   if (threat === 'heat') return { ...quiet, threat, marked: oneOf(live, sideRandom(run, 'HEAT', fallback)).id };
   // The Titan wants the best card, and the Treant the one hardest to be rid of.
   if (threat === 'root') return { ...quiet, threat, marked: at(loose.sort((a, b) => a.rank - b.rank), 0).id };
+  // The Bear breaks up the largest set, and the Seraph can't abide a changed card.
+  if (threat === 'maul') return { ...quiet, threat, marked: at([...fresh].sort((a, b) => alike(b) - alike(a) || b.rank - a.rank), 0).id };
+  if (threat === 'purify') return { ...quiet, threat, marked: at(run.hand.filter((c) => c.treatment).sort((a, b) => b.rank - a.rank), 0).id };
   if (threat !== 'snatch' && threat !== 'petrify') return { ...quiet, threat };
   const highest = (loose.length ? loose : fresh).sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
   // With nothing in hand there is no card to mark.
@@ -467,7 +475,7 @@ function announce(run: RunState, fallback: () => number): RunState {
 }
 
 /** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
-function carryOut(run: RunState, random: () => number, heated: boolean): RunState {
+function carryOut(run: RunState, random: () => number, { heated, played, kept }: { heated: boolean; played: ArcanaCard[]; kept: ArcanaCard[] }): RunState {
   switch (run.threat) {
     case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
     case 'sap': return run.discardsLeft > 0 ? { ...run, discardsLeft: run.discardsLeft - 1 } : run;
@@ -492,6 +500,31 @@ function carryOut(run: RunState, random: () => number, heated: boolean): RunStat
       return reviseCards(run, run.template.map((c) => (c === card ? stone : c)), [{ kind: 'revise', uid: card.uid, card: stone }], random);
     }
     case 'root': return run.hand.some((c) => c.id === run.marked) ? { ...run, rooted: [...(run.rooted ?? []), run.marked!] } : run;
+    case 'thirst': {
+      const enemy = enemyOf(run);
+      const enemyHp = Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * THIRST_SHARE) * kept.filter(isFaceCard).length);
+      return enemyHp > run.enemyHp ? { ...run, enemyHp } : run;
+    }
+    case 'freeze': {
+      const element = sharedElement(played);
+      const taken = kept.filter((c) => c.treatment !== 'fossil' && c.element === element).map((c) => c.id);
+      return taken.length
+        ? { ...run, hand: run.hand.filter((c) => !taken.includes(c.id)), discardPile: [...(run.discardPile ?? []), ...run.hand.filter((c) => taken.includes(c.id))] }
+        : run;
+    }
+    case 'maul': {
+      const held = run.hand.find((c) => c.id === run.marked);
+      if (!held || run.template.length <= 1) return run;
+      const torn = reviseCards(run, run.template.filter((c) => c.uid !== held.uid), [{ kind: 'remove', uid: held.uid }], random);
+      return { ...torn, runStats: { ...torn.runStats, cardsLost: (torn.runStats.cardsLost ?? 0) + 1 } };
+    }
+    case 'purify': {
+      const held = run.hand.find((c) => c.id === run.marked);
+      const card = held && run.template.find((c) => c.uid === held.uid);
+      if (!card?.treatment) return run;
+      const clean: CardSpec = { ...card, treatment: undefined, cracked: undefined };
+      return reviseCards(run, run.template.map((c) => (c === card ? clean : c)), [{ kind: 'revise', uid: card.uid, card: clean }], random);
+    }
     case 'heat': return heated ? { ...run, hushed: run.marked } : run;
     default: return run;
   }
@@ -901,7 +934,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   if (!isLethal && turnsLeft > 0) {
     next = refill(next, random);
     const fed = feed(next);
-    const after = broke ? next : carryOut(fed, random, score.heated);
+    const after = broke ? next : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand });
     if (after !== fed && !broke) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
     next = announce(after, random);

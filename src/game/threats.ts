@@ -33,6 +33,10 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns marked card into a Fossil if still Held.', boss: true, by: 'stone-titan' },
   root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if still Held. It then leaves only by scoring, and heals the Treant 5% after each Play.', boss: true, by: 'blight-treant' },
   heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If the marked Curio triggers, it gives ×${HEATED_X} Mult, then is silenced for a Play.`, boss: true, by: 'forge-golem' },
+  thirst: { id: 'thirst', short: 'Drinks nobles', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% for each Face card Held through your next Play.', boss: true, by: 'blood-countess' },
+  freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'If your next Play is all one element, discards your Held cards of that element.', boss: true, by: 'frostwarden' },
+  maul: { id: 'maul', short: 'Mauls card', done: 'Card torn up', tell: 'tears up the marked card', rule: 'Removes the marked card from your deck if still Held after next Play.', boss: true, by: 'iron-bear' },
+  purify: { id: 'purify', short: 'Purifies card', done: 'Purified', tell: 'purifies the marked card', rule: 'Strips the marked card of its treatment if still Held after next Play.', boss: true, by: 'seraph' },
 };
 
 /** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. */
@@ -42,6 +46,8 @@ export const threatRule = (id: ThreatId, enemy: Enemy) =>
 export const THREAT_LIST = Object.values(THREATS);
 export const STEAL_GOLD = 2;
 export const MEND_SHARE = 0.1;
+/** What each Face card kept back gives the Countess. */
+export const THIRST_SHARE = 0.05;
 /** What each rooted card gives back after a play. */
 export const ROOT_SHARE = 0.05;
 export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring. Heals the Treant 5% after each Play. Breaking a phase frees it.' };

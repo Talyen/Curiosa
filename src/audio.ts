@@ -526,6 +526,10 @@ export const sfx = {
       case 'petrify': playSample('freeze', { gain: 0.3, rate: 0.6, maxDuration: 0.6 }); break;
       case 'root': playSample('page-turn', { offset: 0.39, gain: 0.26, rate: 0.55 }); break;
       case 'heat': playSample('freeze', { gain: 0.2, rate: 1.4, maxDuration: 0.35 }); break;
+      case 'thirst': playSample('pour', { gain: 0.22, rate: 0.7 }); break;
+      case 'freeze': playSample('freeze', { gain: 0.3, rate: 0.85, maxDuration: 0.5 }); break;
+      case 'maul': playSample('snap', { gain: 0.5, rate: 0.55 }); break;
+      case 'purify': playSample('glass', { gain: 0.2, rate: 1.3 }); break;
       case 'hush': playSample('rush', { gain: 0.15, rate: 0.8 }); break;
       case 'mend': sfx.enemyHeal(); return;
     }

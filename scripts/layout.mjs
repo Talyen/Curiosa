@@ -199,6 +199,13 @@ const SCENES = {
     await press('.monster-card');
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
+  // The longest warning any opponent gives.
+  frostwarden: { profile: veteran, run: () => against('frostwarden'), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('a hand about to be frozen', '.card-fan .p-card');
+    await press('.monster-card');
+    await look('Frostwarden', 'dialog.enemy-plate[open]');
+  } },
   shop: { profile: veteran, run: shop, async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
     await look('shop', '.shop-offer');

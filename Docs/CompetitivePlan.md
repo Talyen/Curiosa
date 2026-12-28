@@ -141,7 +141,9 @@ Give each of the seven bosses one move nobody else has, tied to its signature tr
 - **The Forge Golem** heats one Curio. Set it off and the Golem takes more damage, but that Curio rests next play.
 - **The Blight Treant** roots a card in your hand. It can't be discarded until you break a stage.
 
-Build one first. Bring in the others only if an AI player describes that boss by what it did, and the owner likes fighting it.
+Each new move names one build it worries and one it spares: the Countess worries held Face cards and spares a Court, the Frostwarden worries Flushes and spares mixed hands, the Iron Bear worries Kindred and spares thin decks, and the Seraph worries Talismans and spares Crystals.
+
+The plan was to build one and wait for a playtest before the rest. On December 27, 2026 the owner asked for the rest without waiting, so the gate below now judges all seven.
 
 **Gate:** AI players change a play because of each boss's move, and the owner can name a boss and how they beat it a day later.
 
@@ -230,7 +232,7 @@ The bot judges a Curio by its next few hands, so it undervalues gold, growth and
 | 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the playtest asks for a build and the hand passed up for it. The two AI runs haven’t happened. |
 | 1. Builds | Seven builds have a common, an engine and a rare. Bot gates missed, as above. |
 | 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
-| 3. Bosses | The Stone Titan, then the Blight Treant and the Forge Golem, which the owner asked for as prototypes. The other four wait for an AI player to respond to these and the owner to like them. |
+| 3. Bosses | All seven have a move of their own. The last four left win rates where they were: careful 84% to 83% (300 runs) and plain 45% to 44% (500 runs). The gate is open until an AI player and the owner have fought them. |
 | 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
 | 5. First run and pitch | 24 starting Curios and growth shown on the Curio. The music is the owner’s. |
 

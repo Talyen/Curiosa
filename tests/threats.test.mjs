@@ -164,6 +164,60 @@ test('a heated Curio strengthens the hand that sets it off, then rests', () => {
   assert.deepEqual([damageDealt(golem, 5000), damageDealt(golem, 5000, true)], [400, 600]);
 });
 
+/** Puts these cards in this boss's opening hand, before it makes up its mind. */
+const holding = (id, list) => {
+  const met = meet(id);
+  const template = met.template.map((c) => {
+    const at = met.hand.findIndex((h) => h.uid === c.uid);
+    return list[at] ? { ...c, rank: list[at][0], element: list[at][1], treatment: list[at][2] } : c;
+  });
+  const hand = met.hand.map((c) => ({ ...template.find((t) => t.uid === c.uid), id: c.id }));
+  return { ...met, template, hand };
+};
+const hold = (run, i) => run.hand[i].id;
+const EIGHT = [[13, 'fire'], [12, 'fire'], [7, 'fire'], [7, 'frost'], [7, 'nature'], [4, 'arcane', 'runed'], [3, 'frost'], [2, 'nature']];
+
+test('the Countess drinks from Face cards kept back, and from nothing else', () => {
+  const run = { ...holding('blood-countess', EIGHT), threat: 'thirst', enemyHp: 800000 };
+  const left = playCards(run, [hold(run, 7)]);
+  assert.equal(left.healed, 100000, '5% for each of two');
+  assert.equal(left.acted, 'thirst');
+  const spent = playCards(run, [hold(run, 0), hold(run, 1)]);
+  assert.deepEqual([spent.acted, spent.healed], [null, 0], 'a Court gives it nothing, whatever is drawn next');
+});
+
+test('the Frostwarden takes the rest of an element played alone', () => {
+  const run = { ...holding('frostwarden', EIGHT), threat: 'freeze' };
+  const pure = playCards(run, [hold(run, 0), hold(run, 1)]);
+  assert.equal(pure.acted, 'freeze');
+  assert.ok(pure.run.discardPile.some((c) => c.id === hold(run, 2)));
+  assert.ok(pure.run.hand.some((c) => c.id === hold(run, 3)), 'other elements stay');
+  assert.equal(playCards(run, [hold(run, 0), hold(run, 3)]).acted, null, 'a mixed hand is an answer');
+});
+
+test('the Iron Bear tears a card from the largest set for good', () => {
+  const run = holding('iron-bear', EIGHT);
+  const marked = playCards({ ...run, threat: 'steal', gold: 9 }, [hold(run, 7)]).run;
+  assert.equal(marked.threat, 'maul');
+  assert.equal(marked.hand.find((c) => c.id === marked.marked).rank, 7);
+  const uid = marked.hand.find((c) => c.id === marked.marked).uid;
+  const torn = playCards(marked, [marked.hand.find((c) => c.rank !== 7).id]);
+  assert.equal(torn.acted, 'maul');
+  assert.ok(![...torn.run.template, ...torn.run.hand, ...torn.run.discardPile, ...torn.run.drawPile].some((c) => c.uid === uid));
+  assert.equal(playCards(marked, [marked.marked]).acted, null);
+});
+
+test('the Seraph strips a treated card still held, and has another move with none in hand', () => {
+  const run = holding('seraph', EIGHT);
+  const at = { ...run, threat: 'purify', marked: hold(run, 5) };
+  const clean = playCards(at, [hold(run, 7)]);
+  assert.equal(clean.acted, 'purify');
+  assert.equal(clean.run.template.find((c) => c.uid === run.hand[5].uid).treatment, undefined);
+  assert.equal(clean.run.hand.find((c) => c.id === hold(run, 5)).treatment, undefined);
+  assert.equal(playCards(at, [hold(run, 5)]).acted, null);
+  assert.notEqual(meet('seraph').threat, 'purify');
+});
+
 test('a normal opponent threatens from act III, and only once', () => {
   assert.equal(startFight(begin(), 3).threat, null, 'act II normals stay clean');
   const run = startFight(begin(), 6);
