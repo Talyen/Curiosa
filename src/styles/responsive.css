@@ -132,25 +132,17 @@
     justify-content: center;
     margin: 4px 0 2px;
   }
-  .felt-table.is-proportional .dock-left {
-    position: absolute;
-    top: auto;
-    right: auto;
-    left: var(--mobile-gutter);
-    bottom: 0;
-    z-index: 31;
-  }
   .felt-table.is-proportional .dock-buttons {
     grid-area: 1 / 2;
     margin: 0;
-    width: min(224px, 100vw - 168px); /* clear of the deck and its count on both sides */
+    width: 100%; /* as wide as the hand above it */
+    max-width: 27rem;
     gap: 8px;
   }
   .felt-table.is-proportional .dock-buttons .arcade-btn { padding-inline: 0; min-width: 0; min-height: var(--touch-target) }
   .felt-table.is-proportional .hand-name-whisper { margin:0 }
 }
 @media (max-width:370px) {
-  .felt-table.is-proportional .dock-left { left: 0 }
   .p-card-face-name { display:none }
   .card-fan .p-card-art svg { width: 26px; height: 26px }
 }

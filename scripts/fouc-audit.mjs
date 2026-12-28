@@ -299,7 +299,7 @@ try {
     await waitFor('.card-fan .p-card');
 
     await setStage('deck-dialog');
-    await click('.deck-pile');
+    await click('[data-deck]');
     await waitFor('dialog[open] .card-illustration');
     await click('dialog[open] form[method=dialog] button');
     await wait(250);

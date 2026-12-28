@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Skull } from 'lucide-react';
+import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Skull } from 'lucide-react';
 import { arriveFrom, pourCoins, sendTo, sweepLater } from '../flight';
 import { RELIC_POOL } from '../game/data';
 import { completeProfile, newProfile } from '../game/progress';
 import { enemyOf, openShop, playCards, rulesOf, scoreCards, startFight, startRun } from '../game/run';
 import type { ArcanaCard, FinishId, Pin, Treatment } from '../game/types';
 import { CardFace } from './CardFace';
-import { DeckPile } from './DeckPile';
 import { EndScreen } from './EndScreen';
 import { EnemyStage } from './EnemyStage';
 import { EventPanel } from './EventPanel';
@@ -194,8 +193,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
           <span className="run-progress-pips"><span className="run-pip is-cleared" /><span className="run-pip is-current" /><span className="run-pip is-boss"><Skull size={13} /></span></span>
           <span className="run-progress-gold">$8</span>
         </button>
-        <div className="table-utility-cluster"><span className="table-util-btn"><BookOpen size={23} /></span></div>
-        <DeckPile key={`pile-${scene === 'deal' ? take : ''}`} deckId={run.deck} count={42} of={52} onOpen={nothing} />
+        <div className="table-utility-cluster"><span className="table-util-btn"><ArrowDownWideNarrow size={23} /></span><span className="table-util-btn"><GalleryHorizontalEnd size={23} /></span><span className="table-util-btn"><BookOpen size={23} /></span></div>
         {scene === 'shop' || scene === 'buy' ? (
           <ShopPanel
             purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} teachHold={false} onHold={nothing} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
@@ -232,13 +230,13 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
               handName: preview.patternName, handLevel: 2, power: hit ? score.totalPower : preview.basePower, mult: preview.baseMult,
               elementalMult: 1.25, affinities: [enemy.weakness], totalDamage: null, isAnimating: true, pulseKey: 0,
             } : null}
-            preview={preview} casting={casting} sortMode="rank" speedScale={SPEED} deckId={run.deck} satchel={run.satchel}
+            preview={preview} casting={casting} speedScale={SPEED} deckId={run.deck} satchel={run.satchel}
             applying={null}
             cardFx={scene === 'apply' ? Object.fromEntries(hand.map((c, i) => [c.id, {
               kind: scoring ? EFFECTS[(i * scoring + scoring) % EFFECTS.length] : 'treat', before: hand[(i + 1) % hand.length],
             }])) : null} nudge={null}
             onClear={nothing} onToggleCard={nothing} onMoveCurio={nothing} onPlayHand={nothing} onDiscard={nothing}
-            onSetSortMode={nothing} onPickReagent={nothing} onCancelReagent={nothing} onApplyReagent={nothing} onHurry={nothing}
+            onSort={nothing} onPickReagent={nothing} onCancelReagent={nothing} onApplyReagent={nothing} onHurry={nothing}
           />
         )}
         {/* Everything one card can do, all at once. */}

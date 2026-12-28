@@ -36,11 +36,10 @@
 }
 
 /* The mark under a chosen segment, which slides from one to the next (useGlide.ts). It lies beneath every label. */
-.option-segmented, .sort-segmented { isolation: isolate }
-:is(.option-segmented, .sort-segmented) > button { position: relative }
-:is(.option-segmented, .sort-segmented) > button.is-active { background: none }
-:is(.option-segmented, .sort-segmented) > button.is-active::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ivory) }
-.sort-segmented > button.is-active::before { background: rgb(var(--parchment-rgb) / 0.14) }
+.option-segmented { isolation: isolate }
+.option-segmented > button { position: relative }
+.option-segmented > button.is-active { background: none }
+.option-segmented > button.is-active::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ivory) }
 
 /* The run's progress fills in as a fight is won. */
 .run-pip { transition: background-color 420ms var(--ease-out), border-color 420ms var(--ease-out), transform var(--lift) }

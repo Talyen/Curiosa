@@ -1,15 +1,9 @@
-/* The sort control, Play and Discard under the hand */
+/* Play and Discard under the hand */
 .action-dock {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: flex-end;
   gap: 1rem;
-}
-
-.dock-left {
-  display: flex;
-  align-items: center;
-  justify-self: start;
 }
 
 /* =========================================================
@@ -61,15 +55,6 @@
   justify-content: center;
   align-items: center;
   z-index: 30;
-}
-
-.felt-table.is-proportional .dock-left {
-  position: absolute;
-  bottom: 20px;
-  left: 1.5rem;
-  z-index: 35;
-  display: flex;
-  align-items: center;
 }
 
 .felt-table.is-proportional .dock-buttons {
@@ -280,38 +265,6 @@
     0 1px 0 rgb(var(--felt-deep-rgb) / 0.5),
     0 2px 6px rgb(var(--felt-deep-rgb) / 0.2);
 }
-.sort-toggle { display: none }
-
-.sort-segmented {
-  display: inline-flex;
-  align-items: center;
-  height: var(--options-size);
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: rgb(var(--felt-deep-rgb) / 0.55);
-  border: 1px solid rgb(var(--parchment-rgb) / 0.14);
-}
-
-.sort-seg-btn {
-  border: none;
-  background: transparent;
-  padding: 0.42rem 0.75rem;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  transition: background-color var(--tint), color var(--tint);
-}
-
-.sort-seg-btn:hover:not(:disabled):not(.is-active) {
-  color: var(--text-light);
-}
-
-.sort-seg-btn.is-active {
-  background: rgb(var(--parchment-rgb) / 0.14);
-  color: var(--text-light);
-}
-
 @keyframes impactFloat {
   0% {
     opacity: 0;

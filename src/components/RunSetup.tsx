@@ -204,7 +204,7 @@ export function RunSetup({
       </header>
 
       {/* What will be played, large. The rack below only chooses it, so nothing here changes place. */}
-      <div ref={stack} className="setup-stack" key={challenge ?? deck} data-keep={challenge ? undefined : 'deck'} aria-hidden="true">
+      <div ref={stack} className="setup-stack" key={challenge ?? deck} aria-hidden="true">
         {challenge
           ? <span className="setup-emblem"><CurioArt relic={emblemOf(challenge)} /></span>
           : <DeckStack deck={deck} attunement={attunement} />}

@@ -167,7 +167,7 @@ const SCENES = {
     await press('.monster-card');
     await look('opponent', 'dialog.enemy-plate[open]');
     await close();
-    await press('.deck-pile');
+    await press('[data-deck]');
     await look('deck', 'dialog.deck-cards-dialog[open]');
     await close();
     await show('.card-fan [aria-pressed=true]', 5);

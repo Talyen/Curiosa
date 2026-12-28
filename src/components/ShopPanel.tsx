@@ -388,7 +388,7 @@ export function ShopPanel({
   const apply = (uids: string[]) => {
     if (typeof open !== 'number' || !using) return;
     // The cards go back to the deck they were laid out from.
-    const pile = document.querySelector('[data-deck-pile] .deck-pile-stack');
+    const pile = document.querySelector('[data-deck]');
     shop.current?.querySelectorAll<HTMLElement>('.shop-sample-btn').forEach((card) => {
       if (!uids.includes(card.dataset.uid!)) return;
       sendTo(card, pile, speedScale);
@@ -619,7 +619,7 @@ export function ShopPanel({
                     style={dealt(shopRelics.length + shrineOffers.length + apothecary.length)}
                     price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
                     onHold={onHold} eager={teachHold}
-                    onBuy={(event) => buyFor(event, specimen.cost, '.specimen-card', '[data-deck-pile] .deck-pile-stack', () => sfx.cardSelect(false), onBuySpecimen)}>
+                    onBuy={(event) => buyFor(event, specimen.cost, '.specimen-card', '[data-deck]', () => sfx.cardSelect(false), onBuySpecimen)}>
                     <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={specimenCard!} preview /></span>
                   </Offer>
                 )}

@@ -57,7 +57,7 @@ export function DailySetup({ profile, deal, endsDeal, onBack, onBegin }: DailySe
         </button>
       </header>
 
-      <div className="setup-stack" data-keep="deck" aria-hidden="true">
+      <div className="setup-stack" aria-hidden="true">
         <DeckStack deck={deal.deck} attunement={attunement} />
       </div>
       <div className="setup-about">

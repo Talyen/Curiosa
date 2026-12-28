@@ -1,24 +1,23 @@
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
-import { FLIGHT_MS, swell, takeKept } from '../flight';
+import { dealIn, finishDeal } from '../deal';
+import { swell } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { useNudge } from '../useNudge';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { isCardSuppressed } from '../game/traits';
 import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
-import { GlideRow } from './DialogParts';
 import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
 import { Settle } from './Settle';
 import { Satchel } from './Satchel';
 import { CurioShelf, type RelicFlare } from './CurioShelf';
 import { RichEffectText } from './RichEffectText';
-import { Tooltip, dismissAllTooltips } from './Tooltip';
+import { dismissAllTooltips } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
 export interface LiveScoreDisplay {
@@ -76,7 +75,6 @@ interface PokerTableProps {
   scoreDisplay: LiveScoreDisplay | null;
   preview: ScoreBreakdown | null;
   casting: CastingState | null;
-  sortMode: 'rank' | 'element';
   speedScale: number;
   onClear: () => void;
   onToggleCard: (id: string) => void;
@@ -84,8 +82,10 @@ interface PokerTableProps {
   onMoveCurio: (id: string, to: number) => void;
   onPlayHand: (origins: Record<string, CardOriginRect>) => void;
   onDiscard: () => void;
-  onSetSortMode: (mode: 'rank' | 'element') => void;
+  onSort: () => void;
   deckId: DeckId;
+  /** Lodestone's element for this run, which tints the backs. */
+  deckElement?: ElementType;
   satchel: ReagentId[];
   /** The satchel slot being applied to the hand, if any. */
   applying: number | null;
@@ -141,7 +141,6 @@ export function PokerTable({
   scoreDisplay,
   preview,
   casting,
-  sortMode,
   speedScale,
   onClear,
   onToggleCard: toggleCard,
@@ -149,8 +148,9 @@ export function PokerTable({
   onMoveCurio,
   onPlayHand,
   onDiscard,
-  onSetSortMode,
+  onSort,
   deckId,
+  deckElement,
   satchel,
   applying,
   cardFx,
@@ -202,18 +202,6 @@ export function PokerTable({
   }, [revealingIds, speedScale]);
 
   const reagent = applying === null ? null : (REAGENTS[satchel[applying]] ?? null);
-  const nextSort = sortMode === 'rank' ? 'element' : 'rank';
-  const sortAction = nextSort === 'element' ? 'Sort by element' : 'Sort by rank';
-  const [sortNotice, setSortNotice] = useState(false);
-  const toggleSort = () => {
-    onSetSortMode(nextSort);
-    setSortNotice(true);
-  };
-  useEffect(() => {
-    if (!sortNotice) return;
-    const timer = window.setTimeout(() => setSortNotice(false), 1000);
-    return () => clearTimeout(timer);
-  }, [sortMode, sortNotice]);
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
@@ -314,7 +302,7 @@ export function PokerTable({
       return;
     }
     if (event.key === 's' || event.key === 'S') {
-      toggleSort();
+      onSort();
       return;
     }
     if (event.key === 'd' || event.key === 'D') {
@@ -362,6 +350,10 @@ export function PokerTable({
     ? `${cardName(chosen[0])} becomes a copy of the second.`
     : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
 
+  useLayoutEffect(() => {
+    // A hand can be played before the last card has settled.
+    if (casting) finishDeal();
+  }, [casting]);
   useEffect(() => {
     if (casting) dismissAllTooltips();
   }, [casting]);
@@ -373,39 +365,8 @@ export function PokerTable({
   const animatedCastRef = useRef<CastingState | null>(null);
   const lastAnimatedHandKeyRef = useRef<string>('');
 
-  /** Slides a drawn card off the deck and turns it over on the way to the hand. */
-  const dealFromPile = (el: HTMLElement | undefined, order: number, wait: number) => {
-    const pile = document.querySelector('[data-deck-pile] .deck-pile-stack')?.getBoundingClientRect();
-    if (!el || !pile) return;
-    const slot = el.closest<HTMLElement>('.card-flip-slot');
-    const mover = slot ?? el;
-    const to = mover.getBoundingClientRect();
-    const dx = pile.left + pile.width / 2 - to.left - to.width / 2;
-    const dy = pile.top + pile.height / 2 - to.top - to.height / 2;
-    const timing = {
-      duration: Math.round(460 * speedScale),
-      delay: Math.round((order * 55 + wait) * speedScale),
-      // Smooth glide curve so cards launch off the deck without a 1-frame jump.
-      easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)',
-      fill: 'backwards' as const,
-    };
-    mover.animate(
-      [
-        // Nothing lies on the pile before the pile itself is there.
-        { translate: `${dx}px ${dy}px`, scale: String(pile.width / mover.offsetWidth), opacity: wait ? 0 : 1, zIndex: 40 + order },
-        { opacity: 1, offset: 0.06 },
-        { translate: '0px 0px', scale: '1', zIndex: 40 + order },
-      ],
-      timing
-    );
-    slot?.querySelector('.flip-card-inner')?.animate(
-      [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }],
-      { ...timing, easing: 'cubic-bezier(0.32, 0.08, 0.22, 1)' }
-    );
-  };
-
   // Reflow the hand whenever its cards change: kept cards slide to their new places and drawn ones
-  // come off the deck. Seats are compared by layout position, which running animations don't move,
+  // come up from below. Seats are compared by layout position, which running animations don't move,
   // so a change that lands in the middle of a flourish still starts from the right place.
   useLayoutEffect(() => {
     const handKey = hand.map((c) => c.id).join(',');
@@ -423,12 +384,13 @@ export function PokerTable({
     lastAnimatedHandKeyRef.current = handKey;
     if (!changed || prefersReducedMotion()) return;
 
-    // A deck just chosen crosses to its corner first.
-    const wait = takeKept('deck', true) ? FLIGHT_MS * 0.8 : 0;
     // Cards with an Anchor Pin arrive ahead of the rest.
-    hand.filter((c) => !before.has(c.id))
+    dealIn(hand.filter((c) => !before.has(c.id))
       .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'))
-      .forEach((card, order) => dealFromPile(handNodeMap.current.get(card.id), order, wait));
+      .flatMap(({ id }) => {
+        const el = handNodeMap.current.get(id);
+        return el ? [{ el, deck: deckId, element: deckElement }] : [];
+      }), !hand.some((c) => before.has(c.id)), speedScale);
 
     hand.forEach((card) => {
       const from = before.get(card.id);
@@ -519,41 +481,6 @@ export function PokerTable({
       })) return;
       onClear();
     }}>
-      <div className="dock-left">
-        <GlideRow className="sort-segmented" label="Sort hand" chosen={sortMode}>
-          <button
-            type="button"
-            className={`sort-seg-btn ${sortMode === 'rank' ? 'is-active' : ''}`}
-            disabled={isAnimating}
-            aria-pressed={sortMode === 'rank'}
-            onClick={() => onSetSortMode('rank')}
-          >
-            Rank
-          </button>
-          <button
-            type="button"
-            className={`sort-seg-btn ${sortMode === 'element' ? 'is-active' : ''}`}
-            disabled={isAnimating}
-            aria-pressed={sortMode === 'element'}
-            onClick={() => onSetSortMode('element')}
-          >
-            Element
-          </button>
-          <Tooltip variant="compact" preferred="top" omitAriaDescription content={sortAction}>
-            <button
-              type="button"
-              className="sort-toggle"
-              aria-label={sortAction}
-              disabled={isAnimating}
-              onClick={toggleSort}
-            >
-              {sortNotice && <span className="sort-notice" role="status">{sortMode === 'rank' ? 'Rank' : 'Element'}</span>}
-              {nextSort === 'element' ? <Shapes key="element" size={19} /> : <ArrowDown10 key="rank" size={20} />}
-            </button>
-          </Tooltip>
-        </GlideRow>
-      </div>
-
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
         <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
@@ -913,7 +840,7 @@ export function PokerTable({
                         />
                         <span className="flip-sheen" aria-hidden="true" />
                       </div>
-                      <div className={`flip-face flip-back deck-back is-${deckId}`} aria-hidden="true">
+                      <div className={`flip-face flip-back deck-back is-${deckId}`} data-element={deckElement} aria-hidden="true">
                         <span className="flip-sheen" />
                       </div>
                     </div>

@@ -120,6 +120,9 @@
   -webkit-backface-visibility: hidden;
 }
 
+/* Both sides are drawn before they are seen. Otherwise each is painted as its card stands on edge, and costs a frame. */
+.flip-front, .flip-back { will-change: transform }
+
 .flip-front {
   transform: rotateY(0deg) translateZ(1px);
 }
@@ -140,6 +143,9 @@
   -webkit-backface-visibility: hidden;
   will-change: auto;
 }
+
+/* A back worn only while the card is dealt, where cards have no other side. */
+.deal-back { position: absolute; inset: 0; z-index: 5; pointer-events: none }
 
 .flip-sheen {
   position: absolute;

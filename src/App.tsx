@@ -1,10 +1,9 @@
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Menu, Skull } from 'lucide-react';
+import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
 import { CabinetDialog } from './components/CabinetDialog';
 import { ChooseFightPanel } from './components/ChooseFightPanel';
 import { DeckDialog } from './components/DeckDialog';
-import { DeckPile } from './components/DeckPile';
 import { EndScreen } from './components/EndScreen';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage } from './components/EnemyStage';
@@ -663,12 +662,12 @@ export function App() {
     setSelectedIds([]);
   };
 
-  const handleSort = (mode: 'rank' | 'element') => {
-    if (mode === sortMode && !customHandOrder) return;
+  const nextSort = sortMode === 'rank' ? 'element' : 'rank';
+  const handleSort = () => {
     sfx.sort();
     haptic.tap();
     setCustomHandOrder(false);
-    setSortMode(mode);
+    setSortMode(nextSort);
   };
 
   const handleMoveCard = (id: string, to: number) => {
@@ -963,6 +962,28 @@ export function App() {
         {inRun && run && (
           <>
             <div className="table-utility-cluster" data-linger="tools" role="toolbar" aria-label="Table tools">
+              {/* First, so the others hold still when there is no hand to sort. */}
+              {phase === 'playing' && (
+                <Tooltip variant="compact" preferred="bottom" omitAriaDescription content={`Sort by ${nextSort} (S)`}>
+                  <button type="button" className="table-util-btn" data-sort disabled={isBusy} onClick={handleSort} aria-label={`Sort by ${nextSort}`}>
+                    <ArrowDownWideNarrow size={23} />
+                  </button>
+                </Tooltip>
+              )}
+              <Tooltip variant="compact" preferred="bottom" omitAriaDescription content="Deck (V)">
+                <button
+                  type="button"
+                  className="table-util-btn"
+                  data-deck
+                  onClick={() => {
+                    sfx.uiClick();
+                    openDeck();
+                  }}
+                  aria-label={phase === 'shop' ? `Deck, ${deckCount} cards` : `Deck, ${deckCount} of ${deckSize} cards left to draw`}
+                >
+                  <GalleryHorizontalEnd size={23} />
+                </button>
+              </Tooltip>
               <Tooltip variant="compact" preferred="bottom" omitAriaDescription content="Poker hands (H)">
                 <button
                   type="button"
@@ -988,20 +1009,10 @@ export function App() {
                   }}
                   aria-label="Pause"
                 >
-                  <Menu size={24} />
+                  <Menu size={23} />
                 </button>
               </Tooltip>
             </div>
-            <DeckPile
-              deckId={run.deck}
-              element={lodestoneElement}
-              count={deckCount}
-              of={phase === 'shop' ? null : deckSize}
-              onOpen={() => {
-                sfx.uiClick();
-                openDeck();
-              }}
-            />
           </>
         )}
 
@@ -1088,7 +1099,6 @@ export function App() {
             scoreDisplay={scoreDisplay}
             preview={preview}
             casting={combat.casting}
-            sortMode={sortMode}
             speedScale={speedScale}
             onClear={handleClear}
             onToggleCard={handleToggleCard}
@@ -1096,8 +1106,9 @@ export function App() {
             onMoveCurio={handleMoveCurio}
             onPlayHand={combat.playHand}
             onDiscard={combat.discard}
-            onSetSortMode={handleSort}
+            onSort={handleSort}
             deckId={run.deck}
+            deckElement={lodestoneElement}
             satchel={run.satchel}
             applying={applying}
             cardFx={combat.reagentAct?.fx ?? null}
