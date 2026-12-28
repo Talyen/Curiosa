@@ -2,6 +2,8 @@
 
 Before changing or reviewing anything visible, use the `design-judgment` skill. This project's guides win where they differ.
 
+Before proposing, changing, balancing or cutting any rule or content, use the `game-design` skill in `.claude/skills/game-design/SKILL.md`. It works from [the design principles](Docs/GameDesign.md).
+
 Read [the interaction design guide](Docs/InteractionDesign.md) before changing the game loop, player-facing UI or feedback. Keep the table sparse. Never write instructions on it (“Pick up to 5 cards”, “Tap to buy”): teach through how objects look, move and respond. Favor direct manipulation and feedback through game objects. Reveal intended detail progressively and preserve uncertainty where the player should make a judgment. Read [the run structure design](Docs/RunStructure.md) before changing runs, decks, difficulty or unlocks, and keep unlocks free of raw power.
 
 Style with the tokens in `src/styles/tokens.css`, not literal values. Give new text a type role (moment, number, name, action, label or text) as described there instead of choosing a weight per element, and keep names in mixed case. Never use middle dots, inline bullets, em dashes, pipe-separated text strings, raw Unicode symbol/emoji hacks, `<Sparkles>` chrome icons, or generic AI marketing copy anywhere in `src/` (enforced by `npm run audit:style`, `npm test`, and `npm run build`); separate metadata with real layout spacing, subtle CSS dividers, or natural phrasing instead.
