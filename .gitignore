@@ -8,3 +8,5 @@ review/
 .playwright-mcp/
 .vercel/
 .vercel
+# Packaged desktop apps
+release/

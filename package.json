@@ -20,7 +20,8 @@
     "perf:gate": "node scripts/perf.mjs --gate",
     "desktop": "npm run build && electron .",
     "dev:desktop": "electron . --dev",
-    "lint": "oxlint --deny-warnings src scripts tests desktop vite.config.ts"
+    "lint": "oxlint --deny-warnings src scripts tests desktop vite.config.ts",
+    "package:desktop": "npm run build && npx --yes electron-builder@26.18.0"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^6.0.1",

@@ -15,6 +15,8 @@ Then open http://localhost:5173. `npm run build` type-checks and makes a product
 
 To play in its own window on macOS or Windows, run `npm run dev:desktop` for live reload or `npm run desktop` for the production build. Electron downloads itself on first use. The browser and each desktop command keep separate saves.
 
+`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It is unsigned, so macOS and Windows warn before opening it on another machine. Sign it before sharing it.
+
 ## Controls
 
 Everything works by mouse or touch. Options lists the keyboard shortcuts, and the controller layout once a controller is connected. Arrow keys and controllers move focus between whatever is on the table, so new buttons need no extra wiring (`src/input.ts`). Tapping the table, or pressing Enter, hurries a hand that is scoring.
