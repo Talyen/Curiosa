@@ -795,14 +795,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   }
 
   // Field Press: defeating any opponent puts a random Reagent in the satchel if there is room.
-  // Beggar's Bowl: winning with $4 or less (before payout) also puts a random Reagent in the satchel.
   let satchel = run.satchel;
   const maxSatchel = rulesOf(run).satchelSize;
   if (isLethal && owns('herbarium') && satchel.length < maxSatchel) {
-    const picked = STARTING_REAGENTS[Math.floor(random() * STARTING_REAGENTS.length)];
-    satchel = [...satchel, picked];
-  }
-  if (isLethal && owns('beggars-bowl') && run.gold + score.goldEarned <= 4 && satchel.length < maxSatchel) {
     const picked = STARTING_REAGENTS[Math.floor(random() * STARTING_REAGENTS.length)];
     satchel = [...satchel, picked];
   }
@@ -1303,7 +1298,7 @@ export function openShop(
   const shopAct = nextEnemy?.act ?? beaten.act;
   const interest = interestFor(prepared.gold, rules.interestCap);
   const active = (id: string) => prepared.hushed !== id && prepared.relics.some((r) => r.id === id);
-  const mintingBonus = active('minting-die') ? prepared.discardsLeft : 0;
+  const mintingBonus = active('minting-die') ? 1 + Math.floor(sideRandom(prepared, 'MINT', random)() * 6) : 0;
   const wagerBonus = prepared.wageredFight ? stakesGold({ ...beaten, raised: true }) : 0;
   const bounty: Bounty = {
     from: prepared.gold,

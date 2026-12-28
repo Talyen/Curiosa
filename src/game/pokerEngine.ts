@@ -333,10 +333,6 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   return { kind: 'high_card', scoringCards: [highest] };
 }
 
-/** Fossils have no rank, so they never count as high. */
-const highestRank = (cards: ArcanaCard[]) =>
-  Math.max(0, ...cards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank));
-
 /** Two or more cards, and every one a Face card. */
 export const isCourt = (cards: CardSpec[]) => cards.length > 1 && cards.every(isFaceCard);
 
@@ -526,7 +522,7 @@ export function evaluatePokerScore(params: {
     courtsHeld: params.courtsHeld ?? 0,
     fightHands: params.fightHands ?? [],
     heldBack: (params.heldCards ?? []).filter((c) =>
-      c.treatment === 'talisman' || (c.treatment !== 'fossil' && c.rank > highestRank(selectedCards))).length,
+      c.treatment === 'talisman' || (c.treatment !== 'fossil' && c.rank === 14)).length,
     allFaces: isCourt(selectedCards),
     oneElement: findFlushGroups(selectedCards.filter((c) => c.treatment !== 'fossil'), selectedCards.length, false).length > 0,
     playedRun: longestRun(selectedCards),

@@ -82,6 +82,6 @@ test('High Roller earns up to $8 interest and has two shop choices', () => {
   assert.equal(run.gold, 15);
   const shop = openShop(win({ ...run, gold: 60 }).run, unlocked, seeded());
   assert.equal(shop.bounty.interest, 8);
-  assert.equal(shop.bounty.mintingBonus, run.discardsLeft);
+  assert.ok(shop.bounty.mintingBonus >= 1 && shop.bounty.mintingBonus <= 6);
   assert.equal(shop.run.shopRelics.length, 2);
 });

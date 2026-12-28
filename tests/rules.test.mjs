@@ -100,8 +100,8 @@ test('new Curios read the run and fight from the scoring context', () => {
     selectedCards: pair,
     heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }],
   });
-  assert.equal(cord.totalPower - bare.totalPower, 5);
-  assert.equal(cord.totalMult - bare.totalMult, 1);
+  assert.equal(cord.totalPower - bare.totalPower, 8);
+  assert.equal(cord.totalMult - bare.totalMult, 2);
 });
 
 test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral traits work', () => {

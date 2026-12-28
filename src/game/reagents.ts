@@ -68,15 +68,15 @@ const upTo = (targets: number) => (targets === 1 ? 'a card' : `up to ${targets} 
 /** What a reagent does to this many cards. A trophy reaches more of them than the same reagent from a jar. */
 function ruleFor(effect: ReagentEffect, targets: number): string {
   switch (effect.kind) {
-    case 'infuse': return `Turns ${upTo(targets)} to {e:${effect.element}}.`;
-    case 'whet': return `Raises ${upTo(targets)} by one rank and adds {b:+4 Power}. An Ace can go no higher.`;
-    case 'burn': return `Removes ${upTo(targets)} from your deck for the rest of the run.`;
+    case 'infuse': return `Infuse ${upTo(targets)} with {e:${effect.element}}.`;
+    case 'whet': return `${targets === 1 ? '1 card' : `Up to ${targets} cards`}: +1 rank, {b:+4 Power} (no Aces).`;
+    case 'burn': return `{k:Burn} ${upTo(targets)} from your deck.`;
     case 'copy': return targets === 1
-      ? 'Splits a card into two identical copies. The new one is shuffled into your deck.'
-      : `Splits ${upTo(targets)} into two identical copies each. The new ones are shuffled into your deck.`;
-    case 'distil': return 'Choose two cards. The first becomes a copy of the second.';
-    case 'treat': return `Makes ${upTo(targets)} ${TREATMENTS[effect.treatment].name}: ${TREATMENTS[effect.treatment].rule}`;
-    case 'pin': return `Pins ${upTo(targets)}: ${PINS[effect.pin].rule}`;
+      ? 'Split 1 card into two {k:Copies}.'
+      : `Split ${upTo(targets)} into two {k:Copies} each.`;
+    case 'distil': return 'First card becomes a {k:Copy} of the second.';
+    case 'treat': return `Make ${upTo(targets)} ${TREATMENTS[effect.treatment].name}: ${TREATMENTS[effect.treatment].rule}`;
+    case 'pin': return `Pin ${upTo(targets)}: ${PINS[effect.pin].rule}`;
   }
 }
 

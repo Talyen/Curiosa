@@ -223,7 +223,7 @@ test('Velvet Cord counts held Talisman cards rather than Silver Thimble retrigge
   });
   assert.equal(withThimble.heldSteps.length, 2, 'Silver Thimble retriggers the held Talisman');
   const cordTrigger = withThimble.relicTriggers.find((t) => t.relicId === 'velvet-cord');
-  assert.deepEqual([cordTrigger.addPower, cordTrigger.addMult], [5, 1]);
+  assert.deepEqual([cordTrigger.addPower, cordTrigger.addMult], [8, 2]);
 });
 
 test('Mirror Frame copies the Curio immediately to its right', () => {
@@ -324,11 +324,13 @@ test('Mourning Locket rewards held faces and excludes Aces', () => {
   assert.deepEqual([locketTrig.addPower, locketTrig.addMult], [12, 4]);
 });
 
-test('Beggar’s Bowl gives a reagent on a low-gold win', () => {
+test('Beggar’s Bowl multiplies Mult when holding $4 or less', () => {
   const base = begin();
-  const bowlRun = { ...base, gold: 3, relics: [curio('beggars-bowl')], enemyHp: 1 };
-  const afterBowl = playCards(bowlRun, [bowlRun.hand[0].id], seeded(21)).run;
-  assert.equal(afterBowl.satchel.length, 1);
+  const bowl = curio('beggars-bowl');
+  const poor = scoreCards({ ...base, gold: 4, relics: [bowl] }, [base.hand[0]]);
+  assert.equal(poor.relicTriggers.find((t) => t.relicId === 'beggars-bowl')?.xMult, 1.75);
+  const rich = scoreCards({ ...base, gold: 5, relics: [bowl] }, [base.hand[0]]);
+  assert.equal(rich.relicTriggers.length, 0);
 });
 
 test('Mirror Frame copies card and held retriggers, respecting shatter, silence and finishes', () => {

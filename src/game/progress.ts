@@ -305,8 +305,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'gilded-tray',
-    condition: 'Play 5 cards that make only a Pair.',
-    test: (e) => e.type === 'play' && e.kind === 'pair' && e.cardsPlayed === 5,
+    condition: 'Play 5 cards that make Two Pair.',
+    test: (e) => e.type === 'play' && e.kind === 'two_pair' && e.cardsPlayed === 5,
   },
   {
     id: 'twin-prism',
@@ -315,8 +315,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'minting-die',
-    condition: 'Win a fight without discarding.',
-    test: (e) => e.type === 'fight-won' && e.discarded === 0,
+    condition: 'Hold $20 or more at once.',
+    test: (e) => e.type === 'holdings' && e.gold >= 20,
   },
   {
     id: 'gilded-egg',

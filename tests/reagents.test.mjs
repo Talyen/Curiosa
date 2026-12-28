@@ -230,7 +230,7 @@ test('Warded and Crownless stop held Talismans and their echoes, but Thick Hide 
     const hand = against(trait);
     assert.equal(hand.heldSteps.length, 0);
     assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
-    assert.equal(hand.totalMult, 3);
+    assert.equal(hand.totalMult, 4);
   }
   assert.equal(against('thick-hide').heldSteps.length, 2);
 });

@@ -33,32 +33,32 @@ export function treatmentEffects(relics: Relic[], hushed?: string) {
 const plain = treatmentEffects([]);
 
 export const TREATMENTS: Record<Treatment, TreatmentDef> = {
-  gilded: { id: 'gilded', name: 'Gilded', rule: `Earns {g:$${GILDED_GOLD}} when it scores.` },
-  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Power} when it scores.` },
-  runed: { id: 'runed', name: 'Runed', rule: `{r:+${RUNED_MULT} Mult} when it scores.` },
+  gilded: { id: 'gilded', name: 'Gilded', rule: `When scored: earn {g:$${GILDED_GOLD}}.` },
+  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Power} when scored.` },
+  runed: { id: 'runed', name: 'Runed', rule: `{r:+${RUNED_MULT} Mult} when scored.` },
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `{r:×${CRYSTAL_X} Mult} when it scores. The first time cracks it, the second shatters it.`,
+    rule: `{r:×${CRYSTAL_X} Mult} when scored. Cracks first, {k:Shatters} second.`,
   },
   fossil: {
     id: 'fossil',
     name: 'Fossil',
-    rule: `No rank or element. Scores with any hand for {b:+${FOSSIL_POWER} Power}.`,
+    rule: `{b:+${FOSSIL_POWER} Power}. Always scores; no rank or element.`,
   },
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as every element. Completes any Flush, strikes any weakness and is never resisted.',
+    rule: 'Counts as every element. Always {k:Weakness}, never {k:Resisted}.',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `{r:×${TALISMAN_X} Mult} while it stays in your hand.` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `{k:Held}: {r:×${TALISMAN_X} Mult}.` },
 };
 
 export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice.' },
-  copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when you discard it.` },
+  copper: { id: 'copper', name: 'Toll Pin', rule: `{k:Discard}: earn {g:$${COPPER_GOLD}}.` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always in your opening hand.' },
-  silver: { id: 'silver', name: "Scribe's Pin", rule: 'If you still hold it on your winning play, the hand you played gains a level.' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: '{k:Held} on winning {k:Play}: level up that hand.' },
 };
 
 /** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */

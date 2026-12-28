@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Relic } from '../game/types';
-import { RichEffectText } from './RichEffectText';
+import { extractGlossary, RichEffectText } from './RichEffectText';
 
 interface TooltipTextProps {
   title: string;
@@ -15,6 +15,7 @@ interface TooltipTextProps {
 
 /** What every rich tooltip says, in the same order: a name, then its rule. */
 export function TooltipText({ title, rule, rarity, tag, children }: TooltipTextProps) {
+  const glossary = rule ? extractGlossary(rule) : [];
   return (
     <>
       <div className="curiosa-tooltip-head">
@@ -23,6 +24,15 @@ export function TooltipText({ title, rule, rarity, tag, children }: TooltipTextP
         {tag && <span className="cabinet-tier-pill">{tag}</span>}
       </div>
       {rule && <p><RichEffectText text={rule} /></p>}
+      {glossary.length > 0 && (
+        <ul className="curiosa-tooltip-traits curiosa-tooltip-glossary">
+          {glossary.map(({ term, note }) => (
+            <li key={term} className="curiosa-tooltip-trait">
+              <strong>{term}</strong>{note}
+            </li>
+          ))}
+        </ul>
+      )}
       {children}
     </>
   );
