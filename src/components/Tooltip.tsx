@@ -1,7 +1,5 @@
 import { sfx } from '../audio';
-import { copyOf } from '../flight';
 import { haptic } from '../haptics';
-import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 import { createPortal } from 'react-dom';
 import {
   cloneElement,
@@ -60,50 +58,20 @@ const EDGE_PAD = 12;
 const DESKTOP_GAP = 10;
 const TOUCH_GAP = 18;
 const CARET_CLAMP = 14;
-const RICH_OPEN_DELAY = 220;
-const COMPACT_OPEN_DELAY = 320;
-const CLOSE_GRACE_MS = 85;
-const WARM_WINDOW_MS = 250;
-/** From one thing to its neighbor. Long enough that a pointer passing over a whole row doesn't open them all. */
-const WARM_OPEN_DELAY = 70;
-const LEAVE_MS = 150;
-const HANDOFF_MS = 280;
-/** Farther than this, a tooltip opens afresh and doesn't slide over. */
-const HANDOFF_REACH = 420;
+/** Long enough that a pointer passing over raises nothing. */
+const RICH_OPEN_DELAY = 120;
+const COMPACT_OPEN_DELAY = 250;
+/** This soon after one closes, the next opens at once and without an entrance. It covers the gap between neighbors. */
+const WARM_WINDOW_MS = 300;
 const LONG_PRESS_MS = 350;
 /** A press this long shows there is something to read. Let go before a long press, it still presses. */
 const GLIMPSE_MS = 130;
 const MOVE_CANCEL_PX = 8;
 
-// Single-active tooltip coordinator + warm-handoff timestamp
+// Only one is ever open
 let activeId: string | null = null;
 let activeClose: (() => void) | null = null;
 let lastClosedAt = 0;
-/** Where the last one lay, so the next can set out from there. */
-let lastPlace: { left: number; top: number } | null = null;
-
-/** A tooltip sinks back toward what it was about. A copy does so, since the real one is gone at once. */
-function sinkAway(tip: HTMLElement) {
-  const host = tip.parentElement;
-  if (!host || prefersReducedMotion()) return;
-  const at = tip.getBoundingClientRect();
-  if (!at.width) return;
-  const look = getComputedStyle(tip);
-  const start = { opacity: look.opacity, scale: look.scale, translate: look.translate };
-  const origin = look.transformOrigin;
-  const ghost = copyOf(tip, new DOMRect(tip.offsetLeft, tip.offsetTop, tip.offsetWidth, tip.offsetHeight), host);
-  ghost.removeAttribute('role');
-  ghost.style.left = tip.style.left;
-  ghost.style.top = tip.style.top;
-  ghost.style.transformOrigin = origin;
-  try {
-    ghost.showPopover?.();
-  } catch {
-    // It fades beneath whatever else is in the top layer.
-  }
-  const leave = ghost.animate([start, { opacity: 0, scale: '0.97', translate: start.translate }], { duration: LEAVE_MS, easing: GLIDE, fill: 'forwards' });
-  leave.onfinish = leave.oncancel = () => ghost.remove();
-}
 
 /** Immediately close any open tooltip across the app (e.g. on cast start or dialog open). */
 export function dismissAllTooltips() {
@@ -212,6 +180,8 @@ export function Tooltip({
 
   const [open, setOpen] = useState(false);
   const [touchPeek, setTouchPeek] = useState(false);
+  /** Follows straight on from another, so it is simply there. */
+  const [follows, setFollows] = useState(false);
   const [pos, setPos] = useState<ComputedPos>({
     left: 0,
     top: 0,
@@ -220,7 +190,6 @@ export function Tooltip({
   });
 
   const openTimer = useRef<number>(0);
-  const closeTimer = useRef<number>(0);
   const longPressTimer = useRef<number>(0);
   const glimpseTimer = useRef<number>(0);
   /** It rose under a press that isn't long yet. */
@@ -237,14 +206,11 @@ export function Tooltip({
   const lastPointerType = useRef<string>('mouse');
   /** Opened by resting the pointer on it, and not by asking for it. */
   const byHover = useRef(false);
-  /** Handed over from a neighbor, so it slides from there instead of growing in place. */
-  const handedFrom = useRef<{ left: number; top: number } | null>(null);
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
 
   const clearTimers = useCallback(() => {
     window.clearTimeout(openTimer.current);
-    window.clearTimeout(closeTimer.current);
     window.clearTimeout(longPressTimer.current);
     window.clearTimeout(glimpseTimer.current);
   }, []);
@@ -255,10 +221,6 @@ export function Tooltip({
       activeId = null;
       activeClose = null;
       lastClosedAt = performance.now();
-      if (tipRef.current) {
-        lastPlace = { left: tipRef.current.offsetLeft, top: tipRef.current.offsetTop };
-        sinkAway(tipRef.current);
-      }
     }
     setOpen(false);
     setTouchPeek(false);
@@ -271,7 +233,7 @@ export function Tooltip({
       if (activeId && activeId !== tipId) {
         activeClose?.();
       }
-      handedFrom.current = performance.now() - lastClosedAt < WARM_WINDOW_MS ? lastPlace : null;
+      setFollows(performance.now() - lastClosedAt < WARM_WINDOW_MS);
       activeId = tipId;
       activeClose = closeNow;
       setTouchPeek(isTouchPeek);
@@ -282,19 +244,14 @@ export function Tooltip({
 
   const scheduleOpen = useCallback(() => {
     if (disabled) return;
-    window.clearTimeout(closeTimer.current);
     window.clearTimeout(openTimer.current);
     byHover.current = true;
-    const isWarm = activeId !== null || performance.now() - lastClosedAt < WARM_WINDOW_MS;
-    const delay = isWarm ? WARM_OPEN_DELAY : variant === 'compact' ? COMPACT_OPEN_DELAY : RICH_OPEN_DELAY;
-    openTimer.current = window.setTimeout(() => openNow(false), delay);
+    if (activeId !== null || performance.now() - lastClosedAt < WARM_WINDOW_MS) {
+      openNow(false);
+      return;
+    }
+    openTimer.current = window.setTimeout(() => openNow(false), variant === 'compact' ? COMPACT_OPEN_DELAY : RICH_OPEN_DELAY);
   }, [disabled, variant, openNow]);
-
-  const scheduleClose = useCallback(() => {
-    window.clearTimeout(openTimer.current);
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(closeNow, CLOSE_GRACE_MS);
-  }, [closeNow]);
 
   // Close immediately when disabled turns true
   useEffect(() => {
@@ -328,7 +285,6 @@ export function Tooltip({
     const group = beside ? trigger.closest(beside)?.getBoundingClientRect() : undefined;
     const next = computePosition(tr, tipW, tipH, preferred, gap, group);
     setPos(next);
-    return next;
   }, [preferred, touchPeek, beside]);
 
   // Promote into top layer via native Popover API when available, and track position / dismissal.
@@ -342,17 +298,7 @@ export function Tooltip({
         // Ignore if element is detached or already open
       }
     }
-    const place = updatePosition();
-    const from = handedFrom.current;
-    handedFrom.current = null;
-    if (tip && place && from && !prefersReducedMotion() && Math.hypot(from.left - place.left, from.top - place.top) < HANDOFF_REACH) {
-      tip.style.animation = 'none';
-      tip.animate(
-        [{ translate: `${from.left - place.left}px ${from.top - place.top}px` }, { translate: '0 0' }],
-        { duration: HANDOFF_MS, easing: ARRIVE }
-      );
-      tip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LEAVE_MS, easing: 'ease-out' });
-    }
+    updatePosition();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -367,7 +313,7 @@ export function Tooltip({
     const onPointerDownOutside = (e: PointerEvent) => {
       const target = e.target as Node | null;
       if (!target) return;
-      if (triggerRef.current?.contains(target) || tipRef.current?.contains(target)) return;
+      if (triggerRef.current?.contains(target)) return;
       closeNow();
     };
 
@@ -429,7 +375,7 @@ export function Tooltip({
       childProps.onPointerLeave?.(e);
       if (e.pointerType === 'touch') return;
       stillPointer.current = false;
-      scheduleClose();
+      closeNow();
     },
     onPointerDown: (e) => {
       lastPointerType.current = e.pointerType;
@@ -544,7 +490,7 @@ export function Tooltip({
     onBlur: (e) => {
       childProps.onBlur?.(e);
       const related = e.relatedTarget as Node | null;
-      if (related && (triggerRef.current?.contains(related) || tipRef.current?.contains(related))) {
+      if (related && triggerRef.current?.contains(related)) {
         return;
       }
       closeNow();
@@ -576,7 +522,7 @@ export function Tooltip({
             role="tooltip"
             {...({ popover: 'manual' } as Record<string, string>)}
             data-placement={pos.placement}
-            className={`curiosa-tooltip is-${variant} ${touchPeek ? 'is-touch-peek' : ''} ${tooltipClassName}`}
+            className={`curiosa-tooltip is-${variant} ${follows ? 'is-following' : ''} ${tooltipClassName}`}
             style={
               {
                 left: `${pos.left}px`,
@@ -584,14 +530,6 @@ export function Tooltip({
                 '--caret-offset': `${pos.caretOffset}px`,
               } as React.CSSProperties
             }
-            onPointerEnter={(e) => {
-              if (e.pointerType === 'touch') return;
-              window.clearTimeout(closeTimer.current);
-            }}
-            onPointerLeave={(e) => {
-              if (e.pointerType === 'touch') return;
-              scheduleClose();
-            }}
           >
             {content}
           </div>,

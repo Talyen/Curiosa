@@ -12,6 +12,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 
 .satchel { display: flex; gap: 0.4rem }
 .satchel-slot {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--touch-target);
@@ -24,7 +25,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   -webkit-touch-callout: none;
   transition: transform var(--spring), border-color var(--tint), opacity var(--tint);
 }
-.satchel-slot:has(img.reagent-art) { padding: 0; overflow: hidden }
+.satchel-slot:has(img.reagent-art) { padding: 0 }
 .satchel-slot img.reagent-art { border-radius: inherit }
 .satchel-slot.is-free {
   background: rgb(var(--felt-deep-rgb) / 0.28);
@@ -33,6 +34,8 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   pointer-events: none;
 }
 .satchel-slot:hover:enabled { transform: translateY(-3px) }
+/* It still answers where it lay, so a pointer on its lower edge doesn't lose it as it lifts. */
+.satchel-slot:hover:enabled::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -5px }
 .satchel-slot.is-active {
   transform: translateY(-5px);
   border-color: transparent;

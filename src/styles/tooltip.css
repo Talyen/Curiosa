@@ -48,8 +48,8 @@
   text-align: left;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
   z-index: 9999;
-  pointer-events: auto;
-  animation: tipGrow 200ms var(--ease-arrive);
+  pointer-events: none; /* it never comes between the pointer and what lies beneath */
+  animation: tipGrow 120ms var(--ease-arrive);
 }
 
 .curiosa-tooltip.is-rich {
@@ -70,12 +70,9 @@
   font-weight: var(--weight-medium);
   line-height: 1.25;
   white-space: nowrap;
-  pointer-events: none;
 }
 
-.curiosa-tooltip.is-touch-peek {
-  pointer-events: none;
-}
+.curiosa-tooltip.is-following { animation: none }
 
 .curiosa-tooltip p {
   margin: 0;
@@ -176,7 +173,6 @@
   background: var(--hud-bg);
   border: 1px solid rgb(var(--parchment-rgb) / 0.28);
   transform: rotate(45deg);
-  pointer-events: none;
 }
 
 .curiosa-tooltip.is-rich[data-placement='top']::after {

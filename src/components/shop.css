@@ -100,6 +100,8 @@
   animation: shelfDeal calc(340ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay, 0ms) * var(--game-speed, 1)) backwards;
 }
 .shop-offer:hover:enabled { transform: translateY(-4px) }
+/* It still answers where it lay, so a pointer on its edge doesn't lose it as it lifts and leans. */
+.shop-offer:hover:enabled::before { content: ''; position: absolute; z-index: -1; inset: -4px -4px -12px }
 .shop-offer:active:enabled { transform: translateY(1px) }
 .shop-offer:disabled { opacity: 0.4; filter: grayscale(0.8) }
 
