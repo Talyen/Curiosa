@@ -108,7 +108,7 @@ This matters most. Rework Curios instead of adding them, and keep the total near
 
 **Remove rewards for playing normally.** First candidates:
 
-- **Collector's Loupe:** +Mult for each *other Curio this hand sets off*, instead of each one owned. The question becomes which hand wakes the shelf.
+- **Collector's Loupe:** +2 Mult for each Common Curio owned. It belongs to a cheap, wide shelf, and every upgrade to a rarer Curio costs it something. Counting the Curios a hand set off was tried first, and it still suited every build.
 - **Twin Fang:** drop the +10 Mult for three of a rank. It caused the 1,580.
 - **Lead Plummet, Dawn Dial and Tally Stick:** give each a condition the player can plan around.
 
@@ -207,7 +207,23 @@ On December 27, 2026 the owner approved the plan, and Steps 0 to 5 were worked t
 - **Glass has no way in.** Its common start, Obsidian Urn, is taken 7% of the time, Siphon Vial 5% and Prism Shard 23%.
 - **Collector’s Loupe is still taken 80% of the time,** the most of any, after the rework meant to make it a choice.
 
-The bot judges a Curio by its next few hands, so it undervalues gold, growth and planned discards. These say where to look, not what to cut.
+The bot judges a Curio by its next few hands, so it undervalues gold, growth and planned discards. These say where to look, not what to cut. `--start=<id>` starts every run with a Curio, which shows what it is worth once owned.
+
+**What changed because of it (2026-12-27).** Nothing was cut. Win rates are the plain bot's over 400 runs that start with the Curio, against 32 to 62% for the other commons.
+
+| Curio | Now | Win rate when started with | Taken when affordable |
+| --- | --- | --- | --- |
+| Obsidian Urn | Turns a card to Crystal on the first Play, before it scores | 66% to 71% | 5% to 36% |
+| Collector's Loupe | +2 Mult per Common Curio | 55% to 60% | 87% to 80% |
+| Silver Thimble | A win turns the highest Held card to a Talisman, where it used to need Talismans already | 44% to 54% | 9% to 5% |
+| Minting Die | $2 per unused Discard, in place of a die roll | 48% to 51% | 5% to 7% |
+| Brass Vane | The first Pure Discard sets the enemy's Weakness | 39%, no change | 5% to 6% |
+| Glazier's Kiln | Costs $7, not $8 | 42% to 44% | 0% to 2% |
+
+- **The Urn was never weak.** It was already the best common to start with. It looked weak because nothing happened until a win. It now costs $5, not $4. With Prism Shard it went from 75% to 83%, and with the Kiln from 69% to 81%.
+- **Siphon Vial left the Glass build,** since it strips the glass the others want.
+- **The bot can't judge Brass Vane.** It never plans a discard, so only an AI player or the owner can say whether the Vane is worth buying.
+- **Carving Knife, Wax Seal, Field Press, Gilded Egg, Lingering Censer, Gambler's Mark and Assayer's Scale** stay as they are. Each pays over several fights, which is what the bot misses.
 
 | Step | State |
 | --- | --- |

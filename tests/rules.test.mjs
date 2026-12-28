@@ -84,7 +84,8 @@ test('new Curios read the run and fight from the scoring context', () => {
     evaluatePokerScore({ ...base, relics, selectedCards: cards, ...extra }).totalMult;
   assert.equal(mult([curio('ward-breaker')]), 5);
   assert.equal(mult([curio('hunters-ledger')], { trophies: 2 }, [card(5, enemy().weakness)]), 5);
-  assert.equal(mult([curio('collectors-loupe'), curio('gamblers-sleeve')]), 6);
+  assert.equal(mult([curio('collectors-loupe'), curio('gilded-egg'), curio('minting-die')]), 5, 'Commons count whether or not they act');
+  assert.equal(mult([curio('collectors-loupe'), curio('mirror-frame')]), 1);
   const pair = [card(9, 'fire', 'a'), card(9, 'frost', 'b')];
   assert.equal(mult([curio('mimics-tooth')], {}, pair), 2);
   assert.equal(mult([curio('mimics-tooth')], {}, [...pair, card(9, 'nature', 'c')]), 10);
@@ -120,16 +121,6 @@ test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral tra
     selectedCards: [card(13, 'fire'), card(13, 'nature')],
   });
   assert.equal(bell.cardSteps.length, 4);
-
-  // Silver Thimble retriggers held Talismans.
-  const thimble = evaluatePokerScore({
-    ...base,
-    relics: [curio('silver-thimble')],
-    selectedCards: [card(5, 'fire')],
-    heldCards: [card(6, 'frost', { treatment: 'talisman' })],
-  });
-  assert.equal(thimble.heldSteps.length, 2);
-  assert.equal(thimble.totalMult, 2.25);
 
   // Scaling xMult Curios.
   assert.equal(evaluatePokerScore({ ...base, relics: [curio('prism-shard')], selectedCards: [card(5, 'fire')], crystalsTriggered: 4 }).totalMult, 2.4);

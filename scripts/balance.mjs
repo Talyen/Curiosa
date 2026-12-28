@@ -228,7 +228,6 @@ const NEEDS = {
   'prism-shard': (deck, run) => (run.runStats.crystalsTriggered ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
   'wager-coin': (_deck, run) => (run.runStats.wagersWon ?? 0) >= 1,
-  'silver-thimble': (deck) => deck.some((c) => c.treatment === 'talisman'),
   'siphon-vial': (deck) => deck.filter((c) => c.treatment && c.treatment !== 'fossil').length >= 3,
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,
@@ -413,6 +412,8 @@ function playRun({ deck, omen, start }, seed) {
   const traitLog = [];
   const fights = [];
   let run = startRun({ deck, omen, seed, curios: profile.curios, traits: profile.mechanics.includes('traits') });
+  // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
+  if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
   for (;;) {
     const hits = [];
     builds.push(buildOf(run));

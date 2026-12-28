@@ -132,7 +132,7 @@ test('interest, Minting Die, and Gilded Egg reward economic play', () => {
   const won = win({ ...begin(), gold: 15, discardsLeft: 3, relics: [die, egg] });
   const { run: shop, bounty } = openShop(won.run, unlocked, seeded());
   assert.equal(bounty.interest, 3);
-  assert.ok(bounty.mintingBonus >= 1 && bounty.mintingBonus <= 6);
+  assert.equal(bounty.mintingBonus, 6, '$2 for each discard left');
   assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3 + bounty.mintingBonus);
   assert.equal(sellValue(egg, shop), 5, 'Gilded Egg grows by +$3 after a win');
   assert.equal(curioStanding(shop, egg), 'Now sells for $5.');

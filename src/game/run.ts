@@ -156,7 +156,7 @@ export interface RunState {
   lingering?: ElementType;
   /** Whether the current fight was entered with Raised Stakes. */
   wageredFight?: boolean;
-  /** Whether Brass Vane has shifted resistance in this fight. */
+  /** Whether Brass Vane has turned the opponent's weakness in this fight. */
   vaneUsed?: boolean;
   /** Whether Mimic's Tooth has made its copy in this fight. */
   toothUsed?: boolean;
@@ -573,7 +573,7 @@ const holdings = (run: RunState): ProgressEvent => ({
 /** Curios whose worth grows with the run or the fight, and not with the cards played. */
 const RUN_COUNTERS = [
   'hunters-ledger', 'gilded-coinpurse', 'sovereign-crown',
-  'scholars-quill', 'unbroken-seal', 'prism-shard', 'alchemists-mortar', 'wager-coin',
+  'scholars-quill', 'unbroken-seal', 'collectors-loupe', 'prism-shard', 'alchemists-mortar', 'wager-coin',
   'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass', 'empty-quiver',
 ];
 /** What a growing Curio waits for, so it can say what it would score then. */
@@ -627,6 +627,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       playsMade: run.runStats.playsMade ?? 0,
       discardsMade: run.runStats.discardsMade ?? 0,
       runHands: run.runStats.hands,
+      commonCurios: run.relics.filter((r) => r.rarity === 'common' && r.id !== run.hushed).length,
       ...best,
       ...WHEN_IT_ACTS[relic.id],
     } as ScoringContext);
@@ -735,8 +736,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const owns = (id: string) => id !== run.hushed && run.relics.some((r) => r.id === id);
 
   // Crystals crack or shatter for good, including copies waiting in the draw pile.
+  const glassUid = cards.find((c) => c.id === score.glassed)?.uid;
   const crystalResult = crystalChanges(
-    run.template,
+    run.template.map((c) => (c.uid === glassUid ? { ...c, treatment: 'crystal' as const } : c)),
     score.cardSteps.flatMap((s) =>
       s.crystal ? [{ uid: cards.find((c) => c.id === s.id)!.uid, crystal: s.crystal }] : []
     )
@@ -792,14 +794,14 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       changes.push({ kind: 'add', card: copy, from: orig.uid });
     }
   }
-  // Cinder Urn: what wins a fight comes out of it as glass.
-  if (isLethal && owns('cinder-urn')) {
-    const plain = scoring.find((c) => !c.treatment);
-    const orig = template.find((c) => c.uid === plain?.uid);
+  // Silver Thimble: the best plain card kept back on the winning play becomes a Talisman.
+  if (isLethal && owns('silver-thimble')) {
+    const kept = run.hand.filter((c) => !cards.includes(c) && !c.treatment).sort((a, b) => b.rank - a.rank)[0];
+    const orig = template.find((c) => c.uid === kept?.uid);
     if (orig) {
-      const glass: CardSpec = { ...orig, treatment: 'crystal' };
-      template = template.map((c) => (c === orig ? glass : c));
-      changes.push({ kind: 'revise', uid: orig.uid, card: glass });
+      const charm: CardSpec = { ...orig, treatment: 'talisman' };
+      template = template.map((c) => (c === orig ? charm : c));
+      changes.push({ kind: 'revise', uid: orig.uid, card: charm });
     }
   }
 
@@ -1000,11 +1002,12 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   }
   let encounters = run.encounters;
   let vaneUsed = run.vaneUsed;
-  if (!vaneUsed && run.relics.some((r) => r.id === 'weathervane')) {
-    const enemy = enemyOf(run);
-    const others = ELEMENT_LIST.filter((el) => el !== enemy.weakness && el !== enemy.resistance);
-    const nextRes = oneOf(others, random);
-    encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance: nextRes } : e));
+  const discarded = sharedElement(cards);
+  if (!vaneUsed && discarded && run.relics.some((r) => r.id === 'weathervane')) {
+    const { weakness, resistance } = enemyOf(run);
+    // Turned against its own resistance, it takes on the old weakness, so the two never match.
+    const turned = { weakness: discarded, resistance: resistance === discarded ? weakness : resistance };
+    encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, ...turned } : e));
     vaneUsed = true;
   }
   const next = save(refill({
@@ -1015,7 +1018,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
     discardsLeft: run.discardsLeft - 1,
     discarded: run.discarded + cards.length,
-    lingering: sharedElement(cards),
+    lingering: discarded,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
     runStats: {
       ...run.runStats,
@@ -1056,6 +1059,9 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
 }
 
 /* ---- The shop ---- */
+
+/** What Minting Die strikes from each discard a won fight never needed. */
+const MINT_GOLD = 2;
 
 /** Draws 5 cards from the run's deck for applying a reagent directly in the shop. */
 const SHOP_SAMPLE_SIZE = 7;
@@ -1329,7 +1335,7 @@ export function openShop(
   const shopAct = nextEnemy?.act ?? beaten.act;
   const interest = interestFor(prepared.gold, rules.interestCap);
   const active = (id: string) => prepared.hushed !== id && prepared.relics.some((r) => r.id === id);
-  const mintingBonus = active('minting-die') ? 1 + Math.floor(sideRandom(prepared, 'MINT', random)() * 6) : 0;
+  const mintingBonus = active('minting-die') ? prepared.discardsLeft * MINT_GOLD : 0;
   const wagerBonus = prepared.wageredFight ? stakesGold({ ...beaten, raised: true }) : 0;
   const bounty: Bounty = {
     from: prepared.gold,

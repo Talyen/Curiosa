@@ -109,7 +109,7 @@ The deck view (the deck pile, or V) shows every card with its treatment at rest.
 - **Nacre Deck** redraws every element each fight, which would erase Infusions. Infused cards keep their element on the Nacre Deck, so its puzzle becomes deciding which cards to fix in place.
 - **Lodestone Deck** pairs naturally with Salts.
 - **Elusive** removes half the weakness cards for one fight. It never removes changed cards (treated, pinned or infused), so investment isn’t lost to a coin flip.
-- **Curios** build on the layer. Curator’s Seal gives Power and Mult for each treated or pinned card that scores, and Pincushion for each pinned one. Obsidian Urn makes a Crystal of a card after each win and pays when Crystals score. Assayer’s Scale makes Gilded cards pay $3, Glazier’s Kiln keeps cracked Crystals from shattering, Amber Matrix boosts Fossils, Chimera Crest rewards Chimeras, and Velvet Cord rewards held Talismans and Aces.
+- **Curios** build on the layer. Curator’s Seal gives Power and Mult for each treated or pinned card that scores, and Pincushion for each pinned one. Obsidian Urn turns the first plain scoring card of each fight to Crystal as it scores, so the glass pays at once. Silver Thimble makes a Talisman of the highest plain card kept back on a win. Assayer’s Scale makes Gilded cards pay $3, Glazier’s Kiln keeps cracked Crystals from shattering, Amber Matrix boosts Fossils, Chimera Crest rewards Chimeras, and Velvet Cord rewards held Talismans and Aces.
 - **Unlocks**: the Apothecary opens after the first elite is defeated. The Petrifying Draught, Chimera Blood, Warding Thread, Alembic and pins each have a condition that teaches what they are for. See [the run structure](RunStructure.md#curio-unlocks).
 
 ### What a player needs to learn

@@ -403,7 +403,7 @@ export function evaluatePokerScore(params: {
   if (selectedCards.length === 0) return null;
 
   const owns = (id: string) => relics.some((r) => r.id === id && id !== params.hushed);
-  const { kind, scoringCards } = detectPokerHand(selectedCards, {
+  const { kind, scoringCards: detected } = detectPokerHand(selectedCards, {
     shortHands: owns('four-pointed-star'),
     pairedSuits: owns('twin-prism'),
     allScore: owns('gilded-tray'),
@@ -416,11 +416,17 @@ export function evaluatePokerScore(params: {
 
   // Cards score left to right in the player's hand order, so dragging cards controls sequencing.
   let cardMult = baseMult;
-  const scoring = new Set(scoringCards.map((c) => c.id));
-  const inOrder = selectedCards.filter((c) => scoring.has(c.id));
+  const scoring = new Set(detected.map((c) => c.id));
+  // Obsidian Urn turns a card before anything scores, so the glass pays on the hand that made it.
+  const glassed = owns('cinder-urn') && turnsLeft === (params.playsTotal ?? 4)
+    ? selectedCards.find((c) => scoring.has(c.id) && !c.treatment)?.id
+    : undefined;
+  const asScored = (c: ArcanaCard): ArcanaCard => (c.id === glassed ? { ...c, treatment: 'crystal' } : c);
+  const scoringCards = detected.map(asScored);
+  const inOrder = selectedCards.filter((c) => scoring.has(c.id)).map(asScored);
   // A copied retrigger belongs to its card, before the shelf adds Power and Mult.
   const { hasKiln, gildedGold } = treatmentEffects(relics, params.hushed);
-  const scoringCurios = new Set<string>();
+  const scoringCurios = new Set<string>(glassed ? ['cinder-urn'] : []);
   const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
   const retriggers = relics.flatMap(({ id }, i) => {
     const effect = targets[i]?.retrigger;
@@ -473,16 +479,10 @@ export function evaluatePokerScore(params: {
   const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
 
   const heldTalismanCards = (params.heldCards ?? []).filter((c) => c.treatment === 'talisman');
-  const thimbles = retriggers.filter(({ effect }) => effect === 'talisman');
   const heldSteps: CardStep[] = heldTalismanCards.flatMap((c) => {
     if (isCardSuppressed(c, enemy)) return [];
-    const steps: CardStep[] = [];
-    for (let i = 0; i <= thimbles.length; i++) {
-      if (i > 0) scoringCurios.add(at(thimbles, i - 1).id);
-      cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
-      steps.push({ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true });
-    }
-    return steps;
+    cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
+    return [{ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true }];
   });
 
   // A Chimera strikes whatever the enemy is weak to, and nothing it resists.
@@ -532,7 +532,7 @@ export function evaluatePokerScore(params: {
     allFaces: isCourt(selectedCards),
     oneElement: findFlushGroups(selectedCards.filter((c) => c.treatment !== 'fossil'), selectedCards.length, false).length > 0,
     playedRun: longestRun(selectedCards),
-    curiosActing: 0,
+    commonCurios: relics.filter((r) => r.rarity === 'common' && r.id !== params.hushed).length,
     lingering: params.lingering,
     cardsLost: (params.cardsLost ?? 0) + shattered,
     cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
@@ -544,11 +544,6 @@ export function evaluatePokerScore(params: {
     discardsMade: params.discardsMade ?? 0,
     runHands: params.runHands,
   };
-
-  // What the rest of the shelf does is settled first, for a Curio that counts them.
-  const acts = relics.map((relic, i) => relic.id !== params.hushed && targets[i]?.id !== 'collectors-loupe' &&
-    (scoringCurios.has(relic.id) || Boolean(targets[i]?.evaluate?.(ctx).triggered)));
-  ctx.curiosActing = acts.filter(Boolean).length;
 
   let totalPower = basePower + cardPower;
   let totalMult = cardMult;
@@ -623,5 +618,6 @@ export function evaluatePokerScore(params: {
     scoringCurios: [...scoringCurios],
     relicTriggers,
     heated: Boolean(hot),
+    ...(glassed ? { glassed } : {}),
   };
 }

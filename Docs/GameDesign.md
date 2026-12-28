@@ -42,7 +42,7 @@ Slay the Spire uses [a wide range of enemies](https://www.gamedeveloper.com/disc
 
 Keith Burgun separates [luck that sets up a decision from luck that overrules it](https://gamedeveloper.com/design/randomness-and-game-design). A dealt hand is the first kind. A roll to see whether the hand works is the second.
 
-**For Curiosa:** deals, shelves and opponents can surprise. Once a hand is committed, it does what the table said it would. Chance after a choice needs to be the stated bargain, as with the Minting Die.
+**For Curiosa:** deals, shelves and opponents can surprise. Once a hand is committed, it does what the table said it would. Chance after a choice needs to be the stated bargain, as with a sealed crate.
 
 ### 7. Start from what people know
 

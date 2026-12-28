@@ -58,6 +58,10 @@ export interface CastingState {
   burstDamage: number | null;
 }
 
+/** A plain card that scores as a Crystal has just been turned to one, and shows it from that moment. */
+const asGlass = (card: ArcanaCard, casting: CastingState | null): ArcanaCard =>
+  casting?.broken[card.id] && !card.treatment ? { ...card, treatment: 'crystal' } : card;
+
 interface PokerTableProps {
   hand: ArcanaCard[];
   relics: Relic[];
@@ -517,7 +521,7 @@ export function PokerTable({
                   return (
                     <PlayingCard
                       key={card.id}
-                      card={card}
+                      card={asGlass(card, casting)}
                       cardRef={(el) => {
                         if (el) stageNodeMap.current.set(card.id, el);
                         else stageNodeMap.current.delete(card.id);
@@ -849,6 +853,7 @@ export function PokerTable({
                       <div className="flip-face flip-front">
                         <PlayingCard
                           {...cardProps}
+                          card={asGlass(card, casting)}
                           isScoring={isScoring}
                           affinity={affinityOf(card)}
                           isPopping={isPopping}

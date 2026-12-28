@@ -189,8 +189,8 @@ export interface ScoringContext {
   oneElement: boolean;
   /** The most cards of the play, scoring or not, whose ranks follow one another. */
   playedRun: number;
-  /** Other Curios that act on this hand. */
-  curiosActing: number;
+  /** Common Curios on the shelf, a silenced one aside. */
+  commonCurios: number;
   /** The one element of the last discard, if nothing has been played since. */
   lingering?: ElementType;
   /** Cards burned with Brimstone or shattered as Crystal this run. */
@@ -230,7 +230,7 @@ export interface Relic {
   accent: string;
   description: string;
   /** Mirror Frame copies these scoring effects. Passive rules and finishes stay with their owner. */
-  retrigger?: 'first' | 'face' | 'talisman';
+  retrigger?: 'first' | 'face';
   evaluate?: (ctx: ScoringContext) => RelicEffectResult;
   finish?: FinishId;
 }
@@ -260,6 +260,8 @@ export interface CardStep {
 }
 
 export interface ScoreBreakdown {
+  /** The plain card Obsidian Urn turned to Crystal as it scored. */
+  glassed?: string;
   patternKey: HandKind;
   patternName: string;
   patternLevel: number;

@@ -351,10 +351,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'loupe',
     accent: '#93c5fd',
-    description: '{b:+5 Power}, {r:+1 Mult} per other triggered {k:Curio}.',
+    description: '{r:+2 Mult} per Common {k:Curio} you own.',
     evaluate: (ctx) => {
-      if (ctx.curiosActing <= 0) return { triggered: false };
-      return { triggered: true, addPower: ctx.curiosActing * 5, addMult: ctx.curiosActing, badge: `+${ctx.curiosActing}` };
+      const mult = ctx.commonCurios * 2;
+      return mult ? { triggered: true, addMult: mult, badge: `+${mult}` } : { triggered: false };
     },
   },
   {
@@ -398,7 +398,7 @@ export const RELIC_POOL: Relic[] = [
     id: 'glaziers-kiln',
     name: "Glazier's Kiln",
     rarity: 'rare',
-    cost: 8,
+    cost: 7,
     icon: 'flame',
     accent: '#8fdcec',
     description: '{k:Crystal} cards crack, never {k:Shatter}.',
@@ -498,15 +498,11 @@ export const RELIC_POOL: Relic[] = [
     id: 'cinder-urn',
     name: 'Obsidian Urn',
     rarity: 'common',
-    cost: 4,
+    cost: 5,
     icon: 'flame',
     accent: '#f97316',
-    description: 'Win: turn 1 scoring card {k:Crystal}. {r:+6 Mult} per {k:Crystal}.',
-    evaluate: (ctx) => {
-      if (ctx.scoringCrystals === 0) return { triggered: false };
-      const mult = ctx.scoringCrystals * 6;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    // The card turns before it scores, in pokerEngine.ts, so the glass pays at once.
+    description: 'First {k:Play} each fight: your first scoring card turns {k:Crystal}.',
   },
   {
     id: 'unbroken-seal',
@@ -566,7 +562,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: 'Win: roll {g:$1} to {g:$6} Gold.',
+    description: 'Win: {g:$2} per unused {k:Discard}.',
   },
   {
     id: 'gilded-egg',
@@ -605,8 +601,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#cbd5e1',
-    description: '{k:Retrigger} all {k:Held} {k:Talismans}.',
-    retrigger: 'talisman',
+    description: 'Win: your highest {k:Held} card turns {k:Talisman}.',
   },
   // Scaling xMult Curios
   {
@@ -680,7 +675,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#8fb8a8',
-    description: 'First {k:Discard} each fight shifts enemy Resistance.',
+    description: 'First {k:Pure} {k:Discard} each fight: enemy turns {k:Weak} to it.',
   },
   // In-combat deck-feeding engines
   {
@@ -816,7 +811,7 @@ export const BUILDS: Record<BuildId, string[]> = {
   court: ['mourning-locket', 'sovereign-crown', 'court-mirror'],
   kindred: ['twin-fang-dagger', 'mimics-tooth', 'gilded-tray', 'tally-stick'],
   lone: ['gamblers-sleeve', 'carving-knife', 'lone-wolf', 'wax-seal'],
-  glass: ['cinder-urn', 'prism-shard', 'glaziers-kiln', 'siphon-vial'],
+  glass: ['cinder-urn', 'prism-shard', 'glaziers-kiln'],
   held: ['velvet-cord', 'silver-thimble', 'mourning-locket'],
 };
 /** Curios that go with any of these, and are not among them. */

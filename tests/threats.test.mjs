@@ -210,10 +210,10 @@ test('a save from before stages and threats plays on as it was', () => {
   assert.equal(next.acted, null);
 });
 
-test('a winning play cannot collect a silenced Die or grow a silenced Egg', () => {
+test('a winning play cannot collect from a silenced Die or grow a silenced Egg', () => {
   const relics = RELIC_POOL.filter(r => ['minting-die', 'gilded-egg'].includes(r.id));
   const collect = hushed => {
-    const run = boss({ relics, hushed, enemyHp: 1 });
+    const run = boss({ relics, hushed, enemyHp: 1, discardsLeft: 1 });
     const shop = openShop(playCards(run, one(run)).run, unlocked);
     return [shop.bounty.mintingBonus, shop.run.runStats.eggBonus ?? 0];
   };

@@ -212,18 +212,13 @@ test('Four-Pointed Star with Chimeras finds a Straight Flush regardless of card 
   assert.equal(score.scoringIds.length, 4);
 });
 
-test('Velvet Cord counts held Talisman cards rather than Silver Thimble retriggers', () => {
-  const enemy = enemyOf(begin());
-  const cord = curio('velvet-cord');
-  const thimble = curio('silver-thimble');
-  const played = [{ id: 'p', uid: 'p', element: 'fire', rank: 9 }, { id: 'q', uid: 'q', element: 'frost', rank: 9 }];
-  const held = [{ id: 'h', uid: 'h', element: 'frost', rank: 4, treatment: 'talisman' }];
-  const withThimble = evaluatePokerScore({
-    selectedCards: played, heldCards: held, relics: [thimble, cord], patternLevels: {}, enemy, discardsLeft: 3, turnsLeft: 4, gold: 4,
-  });
-  assert.equal(withThimble.heldSteps.length, 2, 'Silver Thimble retriggers the held Talisman');
-  const cordTrigger = withThimble.relicTriggers.find((t) => t.relicId === 'velvet-cord');
-  assert.deepEqual([cordTrigger.addPower, cordTrigger.addMult], [8, 2]);
+test('Silver Thimble makes a Talisman of the best plain card kept back on a win', () => {
+  const hand = cards([[5, 'fire'], [9, 'frost'], [13, 'nature', 'runed'], [11, 'arcane']]);
+  const run = { ...begin(), hand, template: hand, relics: [curio('silver-thimble')] };
+  const made = (r) => playCards(r, ['c0'], seeded()).run.template.filter((c) => c.treatment === 'talisman').map((c) => c.uid);
+  assert.deepEqual(made({ ...run, enemyHp: 1 }), ['u3'], 'a treated card keeps what it has');
+  assert.deepEqual(made({ ...run, enemyHp: 9999 }), []);
+  assert.deepEqual(made({ ...run, enemyHp: 1, hushed: 'silver-thimble' }), []);
 });
 
 test('Mirror Frame copies the Curio immediately to its right', () => {
@@ -262,13 +257,18 @@ test('Carving Knife hones the played card and Wax Seal copies it', () => {
   assert.equal(afterPlay.template.length, 53, 'Wax Seal adds a copy to the deck');
 });
 
-test('Brass Vane shifts resistance only on the first discard', () => {
-  const vaneRun = { ...begin(), relics: [curio('weathervane')] };
-  const oldRes = enemyOf(vaneRun).resistance;
-  const afterDiscard = discardCards(vaneRun, [vaneRun.hand[0].id], seeded(11)).run;
-  assert.notEqual(enemyOf(afterDiscard).resistance, oldRes);
-  const again = discardCards(afterDiscard, first(afterDiscard), seeded(12)).run;
-  assert.equal(enemyOf(again).resistance, enemyOf(afterDiscard).resistance);
+test("Brass Vane turns the weakness to the first discard of one element", () => {
+  const hand = cards([[5, 'fire'], [9, 'fire'], [12, 'nature'], [11, 'arcane'], [3, 'frost']]);
+  const run = { ...begin(), hand, template: hand, relics: [curio('weathervane')] };
+  const foe = { weakness: 'frost', resistance: 'arcane' };
+  run.encounters = run.encounters.map((e) => ({ ...e, ...foe }));
+  const after = (r, ids) => discardCards(r, ids, seeded()).run;
+  const sides = (r) => [enemyOf(r).weakness, enemyOf(r).resistance];
+  const mixed = after(run, ['c0', 'c2']);
+  assert.deepEqual(sides(mixed), ['frost', 'arcane'], 'a mixed discard leaves it waiting');
+  assert.deepEqual(sides(after(mixed, ['c1'])), ['fire', 'arcane']);
+  assert.deepEqual(sides(after(run, ['c3'])), ['arcane', 'frost'], 'turned against its own resistance, the two change places');
+  assert.deepEqual(sides(after(after(run, ['c0', 'c1']), ['c2'])), ['fire', 'arcane'], 'once a fight');
 });
 
 test('Field Press grants a reagent after an elite', () => {
@@ -333,7 +333,7 @@ test('Beggar’s Bowl multiplies Mult when holding $4 or less', () => {
   assert.equal(rich.relicTriggers.length, 0);
 });
 
-test('Mirror Frame copies card and held retriggers, respecting shatter, silence and finishes', () => {
+test('Mirror Frame copies retriggers, respecting shatter, silence and finishes', () => {
   const mirror = curio('mirror-frame');
   const bell = withFinish(curio('court-mirror'), 'radiant');
   const hand = cards([[12, 'fire', 'runed'], [3, 'nature', 'talisman']]);
@@ -348,7 +348,6 @@ test('Mirror Frame copies card and held retriggers, respecting shatter, silence 
   assert.equal(score(bell, mirror.id).cardSteps.length, 2);
   assert.equal(score(bell, bell.id).cardSteps.length, 1);
   assert.equal(score(curio('metronome')).cardSteps.length, 3);
-  assert.equal(score(curio('silver-thimble')).heldSteps.length, 3);
   const crystal = score(bell, undefined, { ...hand[0], treatment: 'crystal' });
   assert.deepEqual(crystal.cardSteps.map(s => s.crystal), ['crack', 'shatter']);
 });
@@ -366,17 +365,30 @@ test('Gilded Purse counts the gold paid by scoring cards before a theft', () => 
   assert.equal(play.events[0].curiosTriggered, 4);
 });
 
-test('Crystal scoring feeds Prism Shard and Cinder Urn before Curios act', () => {
+test('Crystal scoring feeds Prism Shard before Curios act', () => {
   const hand = cards([[8, 'fire', 'crystal'], [3, 'frost']]);
   hand[0].pin = 'brass';
-  const relics = ['cinder-urn', 'prism-shard'].map(curio);
-  const run = { ...begin(), hand, template: hand, relics, enemyHp: 5000 };
+  const run = { ...begin(), hand, template: hand, relics: [curio('prism-shard')], enemyHp: 5000 };
   const play = playCards(run, first(run), seeded());
-  assert.equal(play.score.totalMult, (4 + 6) * 1.7);
+  assert.equal(play.score.totalMult, 6.8);
   assert.equal(play.run.runStats.crystalsTriggered, 2);
   assert.equal(play.run.runStats.cardsLost, 1);
-  const safe = scoreCards({ ...run, relics: [...relics, curio('glaziers-kiln')] }, [hand[0]]);
-  assert.equal(safe.totalMult, (4 + 6) * 1.35);
+  const safe = scoreCards({ ...run, relics: [curio('prism-shard'), curio('glaziers-kiln')] }, [hand[0]]);
+  assert.equal(safe.totalMult, 5.4);
+});
+
+test("Obsidian Urn's glass pays on the hand that made it, once a fight", () => {
+  const hand = cards([[9, 'fire', 'runed'], [9, 'frost'], [3, 'nature']]);
+  const run = { ...begin(), hand, template: hand, relics: [curio('cinder-urn')], enemyHp: 5000 };
+  const play = playCards(run, ['c0', 'c1'], seeded());
+  assert.equal(play.score.glassed, 'c1', 'the first scoring card without a treatment');
+  assert.deepEqual(play.score.cardSteps.map((s) => s.crystal), [undefined, 'crack']);
+  assert.equal(play.score.totalMult, (2 + 4) * 2);
+  assert.ok(play.score.scoringCurios.includes('cinder-urn'));
+  const made = play.run.template.find((c) => c.uid === 'u1');
+  assert.deepEqual([made.treatment, made.cracked], ['crystal', true]);
+  assert.equal(scoreCards(play.run, [play.run.hand[0]]).glassed, undefined, 'only the first play');
+  assert.equal(scoreCards({ ...run, hushed: 'cinder-urn' }, hand.slice(0, 2)).glassed, undefined);
 });
 
 test('Wax Seal copies count toward collection milestones immediately', () => {

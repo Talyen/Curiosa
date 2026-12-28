@@ -222,9 +222,9 @@ test('Whetstone adds +4 permanent Power alongside +1 rank, and inspection lists 
   assert.ok(cardChanges(template[0]).some((c) => c.name === 'Honed'));
 });
 
-test('Warded and Crownless stop held Talismans and their echoes, but Thick Hide only affects played cards', () => {
+test('Warded and Crownless stop held Talismans, but Thick Hide only affects played cards', () => {
   const heldCards = [card(12, 'arcane', { treatment: 'talisman' })];
-  const relics = [curio('silver-thimble'), curio('velvet-cord')];
+  const relics = [curio('velvet-cord')];
   const against = trait => score([card(5, 'nature'), card(5, 'fire')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
   for (const trait of ['warded', 'dull']) {
     const hand = against(trait);
@@ -232,12 +232,12 @@ test('Warded and Crownless stop held Talismans and their echoes, but Thick Hide 
     assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
     assert.equal(hand.totalMult, 4);
   }
-  assert.equal(against('thick-hide').heldSteps.length, 2);
+  assert.equal(against('thick-hide').heldSteps.length, 1);
 });
 
 test('the last Crystal in a deck cannot feed shatter bonuses without being removed', () => {
   const last = card(5, 'fire', { treatment: 'crystal', cracked: true });
-  const result = score([last], { deckSize: 1, relics: [curio('prism-shard'), curio('cinder-urn')] });
+  const result = score([last], { deckSize: 1, relics: [curio('prism-shard')] });
   assert.equal(result.cardSteps[0].crystal, undefined);
-  assert.equal(result.totalMult, 2 + 6, 'Cinder Urn pays for the Crystal itself');
+  assert.equal(result.totalMult, 2);
 });
