@@ -2,6 +2,8 @@
 // line of text is cut off, or one control covers another. It runs in a hidden Chrome of its own.
 //
 //   npm run build && npm run layout
+//   npm run layout -- --quick                 all scenes at three representative sizes
+//   npm run layout -- --fresh                 replay even unchanged passing local checks
 //   npm run layout -- --size=390x844,1440x900   only these sizes
 //   npm run layout -- --only=shop,end           only these scenes
 //   npm run layout -- --part=1/4                a quarter of the sizes, to share the work between machines
@@ -19,6 +21,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { layoutCache } from './layout-cache.mjs';
 import { serializeRun } from '../src/storage.ts';
 import { locate, stable, inspect, MAY_SCROLL } from './layout-page.mjs';
 
@@ -391,6 +394,8 @@ const found = [];
 let looked = 0;
 /** One window size, with storage of its own, played through every scene. */
 async function visit(browse, size, scenes) {
+  let checks = 0;
+  const faults = [];
   const [width, height] = size.split('x').map(Number);
   const touch = Math.min(width, height) < 500 || width === 717;
   const { browserContextId } = await browse('Target.createBrowserContext');
@@ -399,6 +404,10 @@ async function visit(browse, size, scenes) {
   const send = (method, params) => browse(method, params, sessionId);
   await send('Page.enable');
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    // Chrome's mute flag still mixes audio. Skip that and the speculative
+    // idle artwork queue. Visible images still load and decode normally.
+    delete window.AudioContext;
+    window.requestIdleCallback = () => 0;
     window.layoutErrors = [];
     addEventListener('error', e => layoutErrors.push(e.message));
     addEventListener('unhandledrejection', e => layoutErrors.push(String(e.reason)));
@@ -456,7 +465,8 @@ async function visit(browse, size, scenes) {
     if (!await loaded) throw new Error('page load timed out');
     await find('.menu-item', { timeout: 15000 });
     await run('document.fonts.ready.then(() => true)');
-    await still();
+    // locate checks the hit target before pressing. The title itself, like
+    // every other measured screen, settles in look().
   };
   let scene = '';
   const shoot = async (what, failed = false) => {
@@ -483,9 +493,9 @@ async function visit(browse, size, scenes) {
       if (shows) await show(shows, undefined, text);
       if (!touch) await mouse('mouseMoved', { x: 1, y: height - 1 });
       await still();
-      looked++;
+      checks++;
       const problems = await run(`(${inspect})(${JSON.stringify(MAY_SCROLL)})`);
-      for (const problem of problems) found.push({ size, what, problem });
+      for (const problem of problems) faults.push({ size, what, problem });
       await shoot(what, problems.length > 0);
     },
   };
@@ -495,7 +505,10 @@ async function visit(browse, size, scenes) {
       try {
         const { profile, run: start, play } = SCENES[scene];
         const state = {
-          'curiosa.preferences': JSON.stringify('large' in args ? { largeText: true, highContrast: true } : {}),
+          'curiosa.preferences': JSON.stringify({
+            ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
+            ...('large' in args && { largeText: true, highContrast: true }),
+          }),
           'curiosa.profile': JSON.stringify(profile),
           ...(start && { 'curiosa.run': serializeRun(start()) }),
         };
@@ -506,7 +519,7 @@ async function visit(browse, size, scenes) {
         const errors = await run('window.layoutErrors');
         if (errors.length) throw new Error(errors.join(', '));
       } catch (error) {
-        found.push({ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
+        faults.push({ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
         console.error(size, scene, error.message.split('\n')[0]);
         await shoot(`${scene}-stopped`, true).catch(() => {});
       }
@@ -514,13 +527,15 @@ async function visit(browse, size, scenes) {
   } finally {
     await browse('Target.disposeBrowserContext', { browserContextId });
   }
+  return { checks, faults };
 }
 
 const began = Date.now();
 let failed = false;
 let browser;
 try {
-  if (args.part && args.size) throw new Error('Choose either --part or --size');
+  if ([args.part, args.size, 'quick' in args].filter(Boolean).length > 1) throw new Error('Choose one of --part, --size or --quick');
+  if ('quick' in args) args.size = '320x568,568x320,1440x900';
   const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
   const sizes = args.size?.split(',') ?? SIZES.filter((_, i) => i % parts === part - 1);
   const scenes = args.only?.split(',') ?? Object.keys(SCENES);
@@ -528,16 +543,27 @@ try {
       sizes.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) || scenes.some(scene => !Object.hasOwn(SCENES, scene))) {
     throw new Error('Invalid or empty selection. Check --part, --size and --only.');
   }
-  const queue = [...sizes];
+  const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, scenes, large: 'large' in args });
+  let cached = 0;
+  const queue = sizes.filter(size => {
+    const count = !('fresh' in args) && cache?.read(size);
+    if (!count) return true;
+    cached += count;
+    return false;
+  });
   // One shared Chrome instance avoids duplicating GPU/network/storage processes and shares decoded asset caches.
   const tabs = Math.min(sizes.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));
   if (!Number.isInteger(tabs) || tabs < 1) throw new Error('Invalid --tabs');
-  let doneSizes = 0;
-  browser = await launch();
+  let doneSizes = sizes.length - queue.length;
+  if (cached) console.log(`  Reused ${cached} passing screens at ${doneSizes} sizes (--fresh to replay)`);
+  if (queue.length) browser = await launch();
   await Promise.all(Array.from({ length: tabs }, async () => {
     while (queue.length) {
       const size = queue.shift();
-      await visit(browser.browse, size, scenes);
+      const { checks, faults } = await visit(browser.browse, size, scenes);
+      found.push(...faults);
+      looked += checks;
+      if (cache) cache.write(size, faults.length ? 0 : checks);
       doneSizes++;
       if (!process.env.CI) process.stdout.write(`  [${doneSizes}/${sizes.length}] ${size}\n`);
     }
@@ -549,8 +575,8 @@ try {
     faults.set(fault, [...(faults.get(fault) ?? []), `${size}${problem.match(/(?: at| by) ([-\d ]+(?:px)?)$/)?.[1].replace(/^/, ' (') ?? ''}${/(?: at| by) [-\d ]+(px)?$/.test(problem) ? ')' : ''}`]);
   }
   for (const [fault, where] of faults) console.log(`${fault}\n    ${where.join(', ')}`);
-  failed = found.length > 0 || !looked;
-  console.log(`${failed ? '\n' : ''}${looked} screens at ${sizes.length} sizes, ${faults.size || 'no'} ${faults.size === 1 ? 'fault' : 'faults'}, in ${Math.round((Date.now() - began) / 1000)}s`);
+  failed = found.length > 0 || !(looked + cached);
+  console.log(`${failed ? '\n' : ''}${looked + cached} screens at ${sizes.length} sizes, ${faults.size || 'no'} ${faults.size === 1 ? 'fault' : 'faults'}, in ${Math.round((Date.now() - began) / 1000)}s`);
 } catch (error) {
   failed = true;
   console.error(error);

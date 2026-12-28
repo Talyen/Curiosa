@@ -49,6 +49,8 @@ npm run layout
 
 After a build, the layout check plays through the game in headless Chrome at 33 sizes. It checks that actions reach the expected state, then looks for scrolling, clipping, overlaps, broken images and browser errors. Add new scenes to `scripts/layout.mjs`. The checks that run inside Chrome live in `scripts/layout-page.mjs`.
 
+- Use `npm run layout -- --quick` during iteration. It runs every scene at 320×568, 568×320 and 1440×900. Follow with the full check before shipping.
+- Local runs reuse passing sizes when the build, fixture sources, layout scripts, Chrome executable and scene selection match. Add `--fresh` to replay them, especially when investigating intermittent failures. CI and screenshot runs always replay.
 - Use `npm run layout -- --size=390x844,1440x900 --only=shop,crate` for a focused pass.
 - Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
 - To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --part=1/4`.
