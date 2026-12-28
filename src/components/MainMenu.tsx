@@ -109,7 +109,7 @@ export function MainMenu({
           ) : hasFinishedRun(profile) && (
             <MenuItem
               onSelect={() => onStartDaily(today.deck, today.omen, today.seed, today.dateKey)}
-              note={earlier ? `${dailySetup}. Ends your unfinished deal` : dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
+              note={earlier ? 'Ends your unfinished deal' : dailyNote === dailySetup ? dailyNote : `${dailySetup}. ${dailyNote}`}
             >
               Daily Deal
             </MenuItem>

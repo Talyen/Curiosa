@@ -922,7 +922,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   .menu-item { min-height: 0 }
   /* What today's deal would end has to stay clear of the cards. */
   .title-screen:has(.menu-item:nth-child(7)) { --title-card: min(18vw, 28dvh) }
-  .title-screen:has(.menu-item:nth-child(7)) .menu-item-note { max-width: 11.5rem }
   .title-column { gap: 0.75rem }
 }
 
