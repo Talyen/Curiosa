@@ -57,9 +57,11 @@ After a build, the layout check plays through the game in headless Chrome at 33 
 
 CI builds once. Four jobs cover the standard sizes and a fifth checks larger text on phones, a tablet and a desktop. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports for unchanged game rules, bot, workflow and runtime. The first-run row belongs to Omen 0. Trait summaries are per job.
 
+Two motion jobs play the game with `npm run motion` and fail if two animations move one element at once or an animation needs layout or paint. They ignore frame rate, which those machines can’t measure.
+
 On main, CI publishes the tested build through the Pages workflow after all checks pass. To rerun everything with fresh balance reports and redeploy, run **CI** manually on main.
 
-`npm run perf` measures smoothness. After a build, it plays set scenes in a desktop window kept behind your other windows, and reports the slowest 1% of frames, late frames and dropped frames. Leave the machine otherwise idle while it runs. Add `-- --cold` to measure a first visit, with no compiled graphics to reuse, `-- --built` to list the graphics programs the loading screen missed, or `-- --uncapped` to run past the display's refresh rate.
+`npm run perf` measures smoothness. After a build, it plays set scenes in a desktop window kept behind your other windows, and reports the slowest 1% of frames, late frames and dropped frames. Leave the machine otherwise idle while it runs, because its results mean nothing on a busy one. `npm run perf:gate` fails on any drop, jump or flip flash. Use it before a milestone or when chasing a stutter, not after every change. Add `-- --cold` to measure a first visit, with no compiled graphics to reuse, `-- --built` to list the graphics programs the loading screen missed, or `-- --uncapped` to run past the display's refresh rate.
 
 ## Where things are
 

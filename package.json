@@ -15,6 +15,7 @@
     "audit:fouc": "node scripts/fouc-audit.mjs",
     "balance": "node scripts/balance.mjs",
     "layout": "node scripts/layout.mjs",
+    "motion": "node scripts/perf.mjs --motion",
     "perf": "node scripts/perf.mjs",
     "perf:gate": "node scripts/perf.mjs --gate",
     "desktop": "npm run build && electron .",

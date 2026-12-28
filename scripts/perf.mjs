@@ -15,6 +15,12 @@
 //   npm run perf -- --settle=0           press the first button the moment there is one
 //   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, after play began
 //   npm run perf -- --trace=out.json     keep the trace, to open in Chrome's Performance panel
+//   npm run motion                       only the faults that don't depend on speed, in a hidden Chrome (CI runs this)
+//   npm run motion -- --base=/Curiosa/   the same, for the Pages build
+//
+// Timing means nothing on a busy machine, so run the rest on a quiet one. "npm run motion" plays the same scenes and
+// fails only when two animations move one element at once or an animation needs layout or paint. Jumps and flip
+// flashes are judged between frames, so they stay with the timed run.
 //
 // "1% low" is the average speed over the slowest hundredth of frames, in whole refreshes. A frame is late when it took more than
 // one and a half refreshes. "dropped" is what Chrome's compositor says it failed to show in time, which also
@@ -27,7 +33,6 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import electron from 'electron';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { completeProfile } from '../src/game/progress.ts';
 import { startFight, startRun } from '../src/game/run.ts';
@@ -36,6 +41,9 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 const ROUNDS = Number(args.rounds ?? 1);
 const [WIDTH, HEIGHT] = (args.size ?? '1440x860').split('x').map(Number);
 const DIST = args.dist ? path.resolve(args.dist) : fileURLToPath(new URL('../dist', import.meta.url));
+// Two running animations clash however slowly they are drawn, so this needs no graphics card, quiet machine or Electron.
+const motion = 'motion' in args;
+const base = args.base ?? '/';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
@@ -160,18 +168,29 @@ const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((nam
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
-  const file = path.join(DIST, req.url === '/' ? 'index.html' : decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (!route.startsWith(base)) return res.writeHead(404).end();
+  const file = path.join(DIST, route.slice(base.length) || 'index.html');
   if (!file.startsWith(DIST) || !fs.existsSync(file)) return res.writeHead(404).end();
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 });
 // Saves and caches belong to the address, so a kept home needs the same one each time.
 await new Promise((r) => server.listen(args.home ? 5177 : 0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`;
+const url = `http://127.0.0.1:${server.address().port}${base}`;
 
 const home = args.home ? path.resolve(args.home) : fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-perf-'));
 fs.mkdirSync(home, { recursive: true });
 fs.rmSync(path.join(home, 'DevToolsActivePort'), { force: true });
+const CHROME = [
+  process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+].find((p) => p && fs.existsSync(p));
+if (motion && !CHROME) {
+  console.error('This check needs Chrome. Set CHROME to its path.');
+  process.exit(1);
+}
+const electron = motion ? null : (await import('electron')).default;
 /** macOS keeps built graphics programs by app, so a copy under a new name has none. It shares its disk space. */
 const nickname = `curiosa.perf.${process.pid}`;
 function unknownBrowser() {
@@ -183,15 +202,20 @@ function unknownBrowser() {
   }
   return path.join(copy, 'Contents/MacOS/Electron');
 }
-const cold = 'cold' in args && process.platform === 'darwin';
-const browser = spawn(cold ? unknownBrowser() : electron, [
+const cold = !motion && 'cold' in args && process.platform === 'darwin';
+const browser = motion ? spawn(CHROME, [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, `--window-size=${WIDTH},${HEIGHT}`,
+  '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-extensions', '--disable-sync',
+  '--disable-background-networking', '--disable-component-update', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+  ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
+], { stdio: 'ignore' }) : spawn(cold ? unknownBrowser() : electron, [
   fileURLToPath(new URL('perf-window.mjs', import.meta.url)), String(WIDTH), String(HEIGHT), home, 'front' in args ? 'front' : 'behind', 'uncapped' in args ? 'uncapped' : 'capped',
 ], { stdio: 'ignore' });
 const exited = new Promise((r) => browser.once('exit', r));
 
 async function connect() {
   const portFile = path.join(home, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await wait(100);
+  for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await wait(100);
   await wait(600);
   const [port] = fs.readFileSync(portFile, 'utf8').split('\n');
   const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
@@ -376,6 +400,8 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  // A headless window's own frame would take some of the height.
+  if (motion) await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
   const run = async (expression) => {
     const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
@@ -464,8 +490,9 @@ try {
   const totals = { teleports: 0, flipFlashes: 0, conflicts: 0, nonComposited: 0, long: 0 };
   const gateFailures = [];
   const gate = 'gate' in args;
-  console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
-  console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint');
+  if (motion) console.log('scene       frames  conflicts  paint');
+  else console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
+  if (!motion) console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint');
   for (let round = 1; round <= ROUNDS; round++) {
     for (const name of names) {
       await run(`for (const key of ['profile', 'run', 'preferences']) localStorage.removeItem('curiosa.' + key);
@@ -477,6 +504,18 @@ try {
       if (args.slow) await send('Emulation.setCPUThrottlingRate', { rate: Number(args.slow) });
       await wait(Number(args.settle ?? 1200));
       const opened = Date.now() - opening;
+
+      if (motion) {
+        await run(RECORDER);
+        await SCENES[name](hands);
+        const { frames, conflicts, nonComposited } = await run('window.__perf');
+        console.log(`${name.padEnd(10)} ${String(frames.length).padStart(7)} ${String(conflicts.length).padStart(10)} ${String(nonComposited.length).padStart(6)}`);
+        // A scene that was hardly drawn proves nothing.
+        if (frames.length < 60) gateFailures.push(`${name}: drew only ${frames.length} frames, too few to judge`);
+        for (const c of conflicts) gateFailures.push(`${name}: ${c.a} and ${c.b} both animate ${c.prop} on ${c.el}, at ${c.at}ms`);
+        for (const n of nonComposited) gateFailures.push(`${name}: ${n.name} animates ${n.prop} on ${n.el}, at ${n.at}ms`);
+        continue;
+      }
 
       const events = [];
       on('Tracing.dataCollected', ({ value }) => { for (const e of value) events.push(e); });
@@ -533,12 +572,12 @@ try {
     }
   }
   let clock = 0;
-  const all = summarize([0, ...everything.map((gap) => (clock += gap))]);
-  console.log(`\nAll scenes: 1% low ${all.low.toFixed(1)} at ${all.hz.toFixed(1)} Hz, ${all.late.length} late and ${dropped} dropped of ${all.frames} frames`);
-  console.log(`Continuity & compositor: ${totals.teleports} teleports, ${totals.flipFlashes} flip flashes, ${totals.conflicts} conflicts, ${totals.nonComposited} non-composited`);
-  if (gate && gateFailures.length > 0) {
+  const all = motion ? null : summarize([0, ...everything.map((gap) => (clock += gap))]);
+  if (all) console.log(`\nAll scenes: 1% low ${all.low.toFixed(1)} at ${all.hz.toFixed(1)} Hz, ${all.late.length} late and ${dropped} dropped of ${all.frames} frames`);
+  if (all) console.log(`Continuity & compositor: ${totals.teleports} teleports, ${totals.flipFlashes} flip flashes, ${totals.conflicts} conflicts, ${totals.nonComposited} non-composited`);
+  if ((gate || motion) && gateFailures.length > 0) {
     failed = true;
-    console.error('\nSmoothness gate failed:');
+    console.error(motion ? '\nMotion check failed:' : '\nSmoothness gate failed:');
     for (const msg of gateFailures) console.error(`  - ${msg}`);
   }
 } catch (error) {

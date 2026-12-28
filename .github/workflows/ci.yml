@@ -68,6 +68,28 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Animation faults that don't depend on speed. These machines have no graphics card,
+  # so frame rate is measured by hand on a quiet computer with `npm run perf:gate`.
+  motion:
+    needs: checks
+    name: Motion (${{ matrix.scenes }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        scenes: ['menus,boss', 'reagents,shop,victory']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: production
+          path: dist
+      - run: node scripts/perf.mjs --motion --base=/Curiosa/ --only=${{ matrix.scenes }}
+
   balance:
     name: Balance (Omen ${{ matrix.omen }})
     runs-on: ubuntu-latest
@@ -103,7 +125,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    needs: [checks, layout, balance]
+    needs: [checks, layout, motion, balance]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       contents: read
