@@ -1,19 +1,9 @@
 import { Fragment, type CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
+import { KEYWORD_GLOSSARY } from '../game/glossary';
 import type { ElementType } from '../game/types';
 
 const TOKEN_RE = /(\{[brgek]:[^}]+\})/g;
-
-/** Short plain-English definitions for the 7 Curiosa keywords shown in tooltip footnotes. */
-export const KEYWORD_GLOSSARY: Record<string, string> = {
-  Solo: 'A Play of exactly 1 card.',
-  Court: 'A Play of 2+ Face cards (J, Q, K), no others.',
-  Kindred: '3+ scoring cards of one rank.',
-  Pure: 'Every card shares one element.',
-  Run: '3+ consecutive ranks played.',
-  Held: 'Cards kept in your hand when you Play.',
-  Streak: 'Consecutive Plays meeting the condition.',
-};
 
 /** Returns unique glossary entries for any new keywords referenced in a rule string. */
 export function extractGlossary(text: string): { term: string; note: string }[] {

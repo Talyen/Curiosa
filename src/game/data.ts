@@ -64,7 +64,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
-    description: '{e:fire} cards: {b:+8 Power}, {r:+2 Mult}. Quenched by {e:frost}.',
+    description: '{e:fire} cards: {b:+8 Power}, {r:+2 Mult}. None if {e:frost} scores.',
     evaluate: (ctx) => {
       if (ctx.scoringElements.includes('frost')) return { triggered: false };
       const count = countElement(ctx, 'fire');
@@ -327,7 +327,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
-    description: '{k:Run} (3+ cards): {b:+6 Power}, {r:+1 Mult} per card.',
+    description: '3+ ranks in a row: {b:+6 Power}, {r:+1 Mult} each.',
     evaluate: (ctx) => {
       if (ctx.playedRun < 3) return { triggered: false };
       const mult = ctx.playedRun;

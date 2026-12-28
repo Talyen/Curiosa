@@ -1,3 +1,4 @@
+import { KEYWORD_GLOSSARY } from '../src/game/glossary.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
@@ -186,4 +187,12 @@ test('every trait reads plainly for one enemy and for any', () => {
     for (const rule of [trait.rule(), trait.rule(enemy())]) assert.match(rule, /^[A-Z][^{}]+\.$/);
     assert.doesNotMatch(trait.rule(), /undefined|Fire|Frost|Nature|Arcane/);
   }
+});
+
+test('six special words are the limit, and every one is in use', () => {
+  const words = Object.keys(KEYWORD_GLOSSARY);
+  assert.ok(words.length <= 6, 'a new word has to take the place of an old one');
+  const rules = RELIC_POOL.map((r) => r.description).join(' ');
+  for (const word of words) assert.ok(rules.includes(`{k:${word}}`), `${word} is defined but no Curio uses it`);
+  assert.doesNotMatch(rules, /\bruns?\b|quenched/i, 'a run is the whole game');
 });
