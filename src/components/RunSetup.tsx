@@ -141,7 +141,7 @@ export function RunSetup({
 
   return (
     <section ref={setup} className="setup-felt screen-stage" aria-labelledby="setup-title">
-      <Settle host={setup} things=".setup-detail, .omen-picker, .omen-rule, .omen-note, .omen-none, .setup-seed-toggle, .setup-seed-bar" />
+      <Settle host={setup} things=".setup-detail, .omen-picker, .omen-rule, .omen-none, .setup-seed-toggle, .setup-seed-bar" />
       <header className="setup-header">
         <h1 className="setup-title" id="setup-title">New Run</h1>
         <div className="setup-seed">
@@ -242,7 +242,6 @@ export function RunSetup({
           <div className="omen-picker">
             <h3 className="omen-heading">
               {omen > 0 ? `Omen ${ROMAN[omen]}` : 'Omens'}
-              <span className="omen-note">Each adds to the ones before it.</span>
               <button type="button" className="text-link omen-none" onClick={() => { sfx.uiClick(); setOmen(0); }} aria-pressed={omen === 0}>None</button>
             </h3>
             <div className="omen-row" role="group" aria-label="Omens">

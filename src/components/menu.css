@@ -61,7 +61,7 @@
 /* Role: text */
 .setup-detail-text { margin: 0; max-width: 36rem; font-size: var(--text-md); font-weight: var(--weight-regular); line-height: 1.45; color: var(--text-light); text-wrap: balance }
 /* Role: label */
-.setup-record, .omen-note, .setup-shelf-name { margin: 0; font: italic var(--weight-medium) var(--text-sm)/1.3 var(--font-display); letter-spacing: 0; color: var(--text-muted) }
+.setup-record, .setup-shelf-name { margin: 0; font: italic var(--weight-medium) var(--text-sm)/1.3 var(--font-display); letter-spacing: 0; color: var(--text-muted) }
 
 .setup-rack {
   grid-area: rack;

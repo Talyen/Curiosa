@@ -174,7 +174,7 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('shop', '.shop-offer');
     await press('.curio-row .shop-offer');
-    await look('shop, no room for a Curio', '.shop-refusal');
+    await look('shop, no room for a Curio', '.shop-carried[data-full=shelf]');
     await press('.carried-spot button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
     await look('shop, a Curio sold');

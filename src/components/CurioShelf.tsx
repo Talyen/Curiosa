@@ -235,7 +235,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               <TooltipText
                 title={relic.name}
                 rarity={relic.rarity}
-                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play. Drag another Curio here to shield it.' : null].filter(Boolean).join(' ')}
+                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null].filter(Boolean).join(' ')}
               />
             }
           >

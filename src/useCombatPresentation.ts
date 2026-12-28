@@ -5,7 +5,7 @@ import { STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { type CardFx, FX_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { ELEMENTS } from './game/data';
-import { MECHANIC_CONDITIONS, type Profile } from './game/progress';
+import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
 import {
   applyFromSatchel,
@@ -18,7 +18,7 @@ import {
   playCards,
   type RunState,
 } from './game/run';
-import type { ArcanaCard, ElementType, ScoreBreakdown, ThreatId } from './game/types';
+import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from './game/types';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { ensureImages, runAssets } from './preload';
@@ -51,7 +51,7 @@ interface CombatPresentationOptions {
   onFightSettled: (result: {
     settled: RunState;
     payout: Bounty | null;
-    newShelf: string | null;
+    newShelf: NewShelf | null;
   }) => void;
 }
 
@@ -323,7 +323,7 @@ export function useCombatPresentation({
         const opened = settled.unlocks
           .slice(run.unlocks.length)
           .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
-        const newShelf = MECHANIC_CONDITIONS.find((c) => c.id === opened?.id)?.about ?? null;
+        const newShelf = (opened?.id as NewShelf | undefined) ?? null;
         onFightSettled({ settled, payout, newShelf });
         setImpactDamage(impactLeft);
         setImpactTag(tagLeft);

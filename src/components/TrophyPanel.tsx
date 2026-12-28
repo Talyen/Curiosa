@@ -1,9 +1,11 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio';
+import { shake } from '../flight';
 import { canApply, type ReagentId, trophyOf } from '../game/reagents';
 import type { RunState } from '../game/run';
 import type { CardSpec, Enemy } from '../game/types';
+import { haptic } from '../haptics';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
@@ -44,16 +46,21 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
     setChoice(i === choice ? null : i);
     setChosen([]);
   };
-  const press = (uid: string) => {
+  const press = (uid: string, card: Element) => {
     if (choice === null || !trophy) return;
     const next = chosen.includes(uid) ? chosen.filter((id) => id !== uid) : [...chosen, uid];
-    if (next.length > trophy.targets) return;
+    if (next.length > trophy.targets) {
+      sfx.refuse();
+      haptic.refuse();
+      shake(card);
+      return;
+    }
     sfx.cardSelect(next.length > chosen.length);
     setChosen(next);
   };
   const said = done
     ? trophy?.effect.kind === 'copy' ? 'The copies are in your deck.' : 'Your deck keeps the change.'
-    : trophy ? `Choose up to ${trophy.targets} cards.` : 'Choose one change to make to your deck.';
+    : '\u00A0';
 
   return (
     <section ref={felt} className="event-felt trophy-felt" aria-labelledby="trophy-name" data-answered={done || undefined}>
@@ -84,7 +91,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
                 aria-label={cardName(now)} aria-pressed={!done && chosen.includes(card.uid)}
                 data-idle={!done && !trophy || undefined}
                 data-done={done || undefined}
-                disabled={done || !trophy || !canApply(trophy, card, run.deck)} onClick={() => press(card.uid)}>
+                disabled={done || !trophy || !canApply(trophy, card, run.deck)} onClick={(event) => press(card.uid, event.currentTarget)}>
                 {changed && (
                   <span className="p-card event-face is-before" style={elementVars(card)} aria-hidden="true"><CardFace card={card} preview /></span>
                 )}

@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
-import { shake } from '../flight';
+import { shake, swell } from '../flight';
 import { haptic } from '../haptics';
 import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
@@ -14,7 +14,7 @@ import { OpponentChoice } from './OpponentChoice';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { Settle } from './Settle';
-import { Offer, type Press, SellTag, tomeCoverOf } from './ShopPanel';
+import { crateName, type Full, FullStatus, Offer, type Press, SellTag, tomeCoverOf } from './ShopPanel';
 import './choose-fight.css';
 
 interface ChooseFightPanelProps {
@@ -84,7 +84,7 @@ export function ChooseFightPanel({
   onSellReagent,
 }: ChooseFightPanelProps) {
   const host = useRef<HTMLElement>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Full | null>(null);
   const refusing = useRef(0);
   useEffect(() => () => window.clearTimeout(refusing.current), []);
 
@@ -96,10 +96,11 @@ export function ChooseFightPanel({
   const satchelFull = satchel.length >= maxSatchel;
   const nextEnemy = opponents[rivalChosen ? 1 : 0];
 
-  const refuse = (what: Element | null | undefined, why: string) => {
+  const refuse = (what: Element | null | undefined, why: Full) => {
     sfx.refuse();
     haptic.refuse();
     shake(what);
+    what?.querySelectorAll('button.sell-tag').forEach((tag, i) => swell(tag, 1.16, 120 + i * 50));
     window.clearTimeout(refusing.current);
     setRefusal(why);
     refusing.current = window.setTimeout(() => setRefusal(null), 3200);
@@ -122,7 +123,7 @@ export function ChooseFightPanel({
 
   const takeRelic = (_event: Press, item: Relic) => {
     if (slotsFull && item.finish !== 'weightless') {
-      refuse(host.current?.querySelector('.curio-shelf'), 'Your shelf is full. Sell a Curio first.');
+      refuse(host.current?.querySelector('.curio-shelf'), 'shelf');
       return;
     }
     setRefusal(null);
@@ -130,7 +131,7 @@ export function ChooseFightPanel({
   };
   const takeReagent = (_event: Press, id: string) => {
     if (satchelFull) {
-      refuse(host.current?.querySelector('.satchel'), 'Your satchel is full. Sell a reagent first.');
+      refuse(host.current?.querySelector('.satchel'), 'satchel');
       return;
     }
     setRefusal(null);
@@ -145,13 +146,13 @@ export function ChooseFightPanel({
       {purseSeat ? createPortal(coins, purseSeat) : coins}
 
       <header className="choose-header">
-        <h1 className="choose-heading" id="choose-title">{crateOpen ? 'Take one' : 'Choose Your Fight'}</h1>
+        <h1 className="choose-heading" id="choose-title">{crateOpen ? crateName(crate) : 'Choose Your Fight'}</h1>
         {skipped && !crateOpen && <p className="choose-outcome" role="status">{skipped}</p>}
       </header>
 
       {crateOpen ? (
         <div className="choose-crate">
-          <div className="curio-row" data-prompt="Take one" data-crate role="group" aria-label="From the crate, take one">
+          <div className="curio-row" data-crate role="group" aria-label="From the crate, take one">
             {unpackedReagents ? unpackedReagents.map((reagentId, i) => {
               const { name, rule } = REAGENTS[reagentId];
               return (
@@ -187,8 +188,8 @@ export function ChooseFightPanel({
           </div>
 
           {(unpacked || unpackedReagents) && (
-            <div className="choose-carried">
-              {refusal && <p className="shop-refusal" role="status">{refusal}</p>}
+            <div className="choose-carried" data-full={refusal ?? undefined}>
+              <FullStatus full={refusal} />
               {unpacked && (
                 <CurioShelf
                   relics={relics}

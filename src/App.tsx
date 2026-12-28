@@ -82,7 +82,7 @@ import {
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { stagesOf } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ChallengeId, DeckId, ElementType, EventId, Relic } from './game/types';
+import type { ChallengeId, DeckId, ElementType, EventId, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
@@ -157,7 +157,7 @@ export function App() {
   /** Where the shop shows the purse: beside the act, as in a fight. */
   const [purseSeat, setPurseSeat] = useState<HTMLElement | null>(null);
   /** A shelf the shop has just gained. It says what it sells, that once. */
-  const [newShelf, setNewShelf] = useState<string | null>(null);
+  const [newShelf, setNewShelf] = useState<NewShelf | null>(null);
   /** Who was met and what came of it, until the player walks on. */
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
   /** Which of an elite's changes was taken, until the player walks on. */
@@ -828,34 +828,20 @@ export function App() {
         }
       : null);
 
-  // On a first run, and until a player has won a fight, a line says the three things the table can't: how to
-  // begin, what a discard is for, and that a run ends when its plays do. The first two leave once done.
-  // The order Curios lie in can triple a hand, so the table says so once it matters, until they move one.
-  const firstRunHint =
-    !run || !fight || !beginner
+  // What a new player needs is shown by the cards and Curios themselves, and never written on the table. An untouched
+  // first hand stirs until a card is chosen. Curios and cards sway when their order matters, until one has been moved.
+  const nudge =
+    !run || !fight || run.phase !== 'playing' || applying !== null
       ? null
-      : run.turnsLeft === 1
-        ? 'Your last play must win the fight'
-        : run.encounterIndex > 0
-          ? null
-          : run.turnsLeft === fight.plays && run.discardsLeft === fight.discards
-            ? `Win in ${fight.plays} plays. Pick up to 5 cards`
-            : run.discardsLeft === fight.discards
-              ? 'Discard to trade cards for new ones'
-              : null;
-  const cardOrderMatters = Boolean(
-    run &&
-    !preferences.movedCard &&
-    (run.relics.some((r) => r.id === 'metronome' || r.id === 'carving-knife') ||
-      (hand.some((c) => c.treatment === 'runed') && hand.some((c) => c.treatment === 'crystal')))
-  );
-  const hint =
-    firstRunHint ??
-    (run && !run.threat && !preferences.movedCurio && orderMatters(run.relics)
-      ? 'Drag Curios. Add before multiplying.'
-      : cardOrderMatters
-        ? 'Drag a chosen card to reorder how cards score'
-        : null);
+      : beginner && run.encounterIndex === 0 && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards && !selectedIds.length
+        ? 'hand' as const
+        : !preferences.movedCurio && orderMatters(run.relics)
+          ? 'curios' as const
+          : !preferences.movedCard && selectedIds.length > 1 &&
+              (run.relics.some((r) => r.id === 'metronome' || r.id === 'carving-knife') ||
+                (hand.some((c) => c.treatment === 'runed') && hand.some((c) => c.treatment === 'crystal')))
+            ? 'cards' as const
+            : null;
 
   // A trait is a rule for this fight, so it is said once in full as the opponent arrives. After the first
   // move only its name stays, which opens the rule again. Three or more would fill the table.
@@ -887,7 +873,7 @@ export function App() {
           }
         : {
             name: 'Stages',
-            rule: 'Hits stop at notches. Break one to stop its move.' + (earnsDiscard ? ' Gain 1 Discard.' : ''),
+            rule: 'No hand reaches past a notch. Breaking one stops its next move' + (earnsDiscard ? ' and gains 1 Discard.' : '.'),
           }
     );
   }
@@ -1101,7 +1087,7 @@ export function App() {
             onApplyReagent={() => combat.applyReagent()}
             onOpenPause={() => setSheet({ kind: 'pause' })}
             onHurry={() => combat.casting && combat.hurry()}
-            hint={hint}
+            nudge={nudge}
             arrivalNotes={arrivalNotes}
           />
         )}

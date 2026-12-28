@@ -230,7 +230,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
             applying={null}
             cardFx={scene === 'apply' ? Object.fromEntries(hand.map((c, i) => [c.id, {
               kind: scoring ? EFFECTS[(i * scoring + scoring) % EFFECTS.length] : 'treat', before: hand[(i + 1) % hand.length],
-            }])) : null} hint={null}
+            }])) : null} nudge={null}
             onClear={nothing} onToggleCard={nothing} onMoveCurio={nothing} onPlayHand={nothing} onDiscard={nothing}
             onSetSortMode={nothing} onPickReagent={nothing} onCancelReagent={nothing} onApplyReagent={nothing} onHurry={nothing}
           />

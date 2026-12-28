@@ -99,6 +99,9 @@ export type FinishId = 'lustrous' | 'radiant' | 'weightless';
 /** What passing by a fight brings. */
 export type SkipReward = 'crate' | 'finish' | 'lesson' | 'reagents';
 
+/** A part of the shop that a won fight has just opened. */
+export type NewShelf = 'apothecary' | 'tomes';
+
 export type ChallengeId =
   | 'glass-menagerie'
   | 'gilded-cage'

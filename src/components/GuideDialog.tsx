@@ -114,9 +114,6 @@ export function GuideDialog({
               <section className="rules-block">
                 <h2 className="rules-title">Scoring a hand</h2>
                 <ScoringFigure />
-                <p className="rules-copy">
-                  Play up to 5. Lit cards score; extras are spent with the hand. Curios trigger left to right.
-                </p>
                 <RankFigure />
               </section>
               <section className="rules-block">

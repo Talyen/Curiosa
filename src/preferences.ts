@@ -12,11 +12,11 @@ export interface Preferences {
   largeText: boolean;
   highContrast: boolean;
   audio: AudioSettings;
-  /** The player has put a Curio in a new place, so the table needn't say they can. */
+  /** The player has put a Curio in a new place, so the Curios needn't sway to show they can. */
   movedCurio: boolean;
-  /** The player has reordered a card in hand, so the table needn't say they can. */
+  /** The player has reordered a card in hand, so the cards needn't sway to show they can. */
   movedCard: boolean;
-  /** The player has held something on a touch screen to read it, so the shop needn't say they can. */
+  /** The player has held something on a touch screen to read it, so goods needn't hurry to show they can. */
   heldToRead: boolean;
   /** Sandbox mode: play with every deck, Curio, reagent, and Omen open without changing saved progress. */
   unlockAll: boolean;

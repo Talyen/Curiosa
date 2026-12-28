@@ -81,7 +81,6 @@
 /* A first shop on a touch screen says what each Curio does under its price. Role: text */
 .curio-rules { display: flex; gap: min(4.5cqi, 5dvh, 2.5rem) }
 .curio-rule { flex: none; width: var(--curio); margin: 0; font-size: var(--text-sm); line-height: 1.4; text-align: center; text-wrap: pretty; color: var(--text-light) }
-.curio-rules + .shop-note { margin-top: calc(var(--shop-gap) - var(--price-room)) }
 .goods-row { display: flex; flex-wrap: wrap; gap: calc(var(--price-room) + 0.6rem) min(3.4cqi, 2rem) }
 .goods-shelf { display: flex; gap: min(1.5cqi, 0.9rem) }
 /* Role: label */
@@ -225,28 +224,11 @@
   font: italic var(--weight-medium) var(--text-xs)/1.2 var(--font-display);
 }
 
-/* Role: text */
-.shop-note { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--text-light); text-wrap: balance; transition: opacity var(--tint), visibility 280ms }
-.shop-new-shelf { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), visibility 320ms }
-.shop-new-shelf:not(.is-told) { opacity: 0; transform: translateY(6px) }
+/* A shelf that has just opened is laid out after the rest, with its own chime. */
+.goods-group[data-late] { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), visibility 320ms }
+.goods-group[data-late='waiting'] { opacity: 0; visibility: hidden; transform: translateY(14px) }
 
 .shop-carried { grid-area: carried; position: relative; display: flex; align-items: start; gap: 1.1rem; min-height: var(--touch-target) }
-
-/* Why a press was refused is told beside what stands in its way. Role: text */
-.shop-refusal {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  bottom: calc(100% + 0.25rem);
-  margin: 0;
-  color: var(--gold-pale);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: detailRise var(--arrive);
-}
-.shop-felt:has(.shop-refusal) .shop-note { visibility: hidden; opacity: 0 }
 
 /* What is carried hangs its own price under it, as the goods do, and a press on that sells it. */
 .carried-spot { flex: 0 1 auto; min-width: 0; display: grid; justify-items: center; align-content: start }
@@ -292,6 +274,16 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .sell-tag::after { content: ''; position: absolute; inset: 0 0 -0.5rem }
   .sell-word { display: none }
 }
+
+/* No room for more: the way to make some lights up. */
+[data-full='shelf'] .curio-shelf button.sell-tag, [data-full='satchel'] .satchel button.sell-tag {
+  border-radius: var(--radius-sm);
+  background: var(--gold-pale);
+  text-shadow: none;
+}
+[data-full='shelf'] .curio-shelf button.sell-tag, [data-full='shelf'] .curio-shelf .sell-word,
+[data-full='satchel'] .satchel button.sell-tag, [data-full='satchel'] .satchel .sell-word { color: rgb(var(--felt-deep-rgb)) }
+
 @media (min-width: 651px) and (min-height: 821px) { .sell-gain { display: none } }
 /* On a full tablet shelf the larger label and price need separate lines. */
 @media (min-width: 651px) and (max-width: 1020px) and (min-height: 821px) {
@@ -461,7 +453,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .offer-title { font-size: var(--text-xs) }
   .charter.shop-offer { padding: 0.15rem 0.2rem 0.4rem }
   .charter .offer-title { font-size: var(--text-xs) }
-  .shop-note { font-size: var(--text-sm) }
 
   .shop-carried { gap: 0.5rem; margin-right: 3.1rem }
   .shop-carried > * { min-width: 0 }
@@ -537,18 +528,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 /* What came out of it lies where the shop's own Curios were. */
 .curio-row[data-crate] .shop-offer { animation-name: crateOut }
 @keyframes crateOut { from { opacity: 0; translate: 0 34px; scale: 0.7 } }
-
-/* Role: action. When the shop heading folds away, keep the one-pick limit under the row. */
-@media (min-width: 651px) and (max-height: 560px), (max-width: 650px) and (max-height: 760px) {
-  .curio-row[data-crate]::after {
-    content: attr(data-prompt);
-    position: absolute;
-    inset: calc(100% + 0.25rem) 0 auto;
-    text-align: center;
-    color: var(--gold-pale);
-    font: var(--weight-medium) var(--text-sm)/1.1 var(--font-body);
-  }
-}
 
 @media (max-width: 390px) {
   .shop-felt .arcade-btn.shop-reroll { padding-inline: 0.45rem }

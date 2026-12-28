@@ -49,6 +49,8 @@ interface TooltipProps {
   onOpenChange?: (open: boolean) => void;
   /** Called when a touch long-press activates so parents (e.g. sweep-select) can cancel. */
   onLongPressStart?: () => void;
+  /** Begin to rise under any touch that lingers, well before a long press. It doesn't stop the press. */
+  eager?: boolean;
   tooltipClassName?: string;
   /** Stand to the side of the closest element matching this, not just of the trigger. */
   beside?: string;
@@ -69,6 +71,8 @@ const HANDOFF_MS = 280;
 /** Farther than this, a tooltip opens afresh and doesn't slide over. */
 const HANDOFF_REACH = 420;
 const LONG_PRESS_MS = 350;
+/** A press this long shows there is something to read. Let go before a long press, it still presses. */
+const GLIMPSE_MS = 130;
 const MOVE_CANCEL_PX = 8;
 
 // Single-active tooltip coordinator + warm-handoff timestamp
@@ -198,6 +202,7 @@ export function Tooltip({
   omitAriaDescription = false,
   onOpenChange,
   onLongPressStart,
+  eager = false,
   tooltipClassName = '',
   beside,
 }: TooltipProps) {
@@ -217,6 +222,14 @@ export function Tooltip({
   const openTimer = useRef<number>(0);
   const closeTimer = useRef<number>(0);
   const longPressTimer = useRef<number>(0);
+  const glimpseTimer = useRef<number>(0);
+  /** It rose under a press that isn't long yet. */
+  const glimpsed = useRef(false);
+  const endGlimpse = () => {
+    window.clearTimeout(glimpseTimer.current);
+    if (glimpsed.current) closeNow();
+    glimpsed.current = false;
+  };
   const pressOrigin = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didLongPress = useRef(false);
   const stillPointer = useRef(false);
@@ -233,6 +246,7 @@ export function Tooltip({
     window.clearTimeout(openTimer.current);
     window.clearTimeout(closeTimer.current);
     window.clearTimeout(longPressTimer.current);
+    window.clearTimeout(glimpseTimer.current);
   }, []);
 
   const closeNow = useCallback(() => {
@@ -425,14 +439,26 @@ export function Tooltip({
         didLongPress.current = false;
         pressOrigin.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
         window.clearTimeout(longPressTimer.current);
-        longPressTimer.current = window.setTimeout(() => {
+        window.clearTimeout(glimpseTimer.current);
+        glimpsed.current = false;
+        const hold = () => {
           didLongPress.current = true;
           haptic.tap();
           suppressClick.current = true;
           onLongPressStart?.();
           byHover.current = false;
-          openNow(true);
-        }, LONG_PRESS_MS);
+          if (!glimpsed.current) openNow(true);
+        };
+        longPressTimer.current = window.setTimeout(hold, LONG_PRESS_MS);
+        if (eager) {
+          glimpseTimer.current = window.setTimeout(() => {
+            glimpsed.current = true;
+            byHover.current = false;
+            // Opening clears every timer, so the long press is counted on from here.
+            openNow(true);
+            longPressTimer.current = window.setTimeout(hold, LONG_PRESS_MS - GLIMPSE_MS);
+          }, GLIMPSE_MS);
+        }
       }
     },
     onPointerMove: (e) => {
@@ -446,6 +472,7 @@ export function Tooltip({
         if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > MOVE_CANCEL_PX) {
           window.clearTimeout(longPressTimer.current);
           pressOrigin.current = null;
+          if (!didLongPress.current) endGlimpse();
         }
       }
     },
@@ -453,6 +480,7 @@ export function Tooltip({
       childProps.onPointerUp?.(e);
       window.clearTimeout(longPressTimer.current);
       pressOrigin.current = null;
+      if (!didLongPress.current) endGlimpse();
       if (didLongPress.current) {
         didLongPress.current = false;
         closeNow();
@@ -465,6 +493,7 @@ export function Tooltip({
       childProps.onPointerCancel?.(e);
       window.clearTimeout(longPressTimer.current);
       pressOrigin.current = null;
+      if (!didLongPress.current) endGlimpse();
       if (didLongPress.current) {
         didLongPress.current = false;
         suppressClick.current = false;

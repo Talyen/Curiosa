@@ -3,6 +3,7 @@ import { topDialog } from '../dialogs';
 import { FLIGHT_MS, swell, takeKept } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
+import { useNudge } from '../useNudge';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown10, Shapes } from 'lucide-react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
@@ -97,7 +98,8 @@ interface PokerTableProps {
   /** Speeds up the scoring being shown. */
   onHurry: () => void;
   /** A line for a first run, while nothing is selected. */
-  hint: string | null;
+  /** What stirs to show it can be moved. */
+  nudge: 'hand' | 'curios' | 'cards' | null;
   /** The opponent's traits, said in full until the player first acts against it. */
   arrivalNotes?: { name: string; rule: string }[];
   /** Out of sight, to prepare the effects. It leaves the keyboard alone. */
@@ -157,7 +159,7 @@ export function PokerTable({
   onApplyReagent,
   onOpenPause,
   onHurry,
-  hint,
+  nudge,
   arrivalNotes = [],
   rehearsing = false,
 }: PokerTableProps) {
@@ -261,6 +263,10 @@ export function PokerTable({
   }, [pattern]);
 
   const isAnimating = casting !== null || discardingIds.length > 0 || cardFx !== null;
+  const arena = useRef<HTMLDivElement>(null);
+  useNudge(arena, '.card-fan [data-card]', 'rise', nudge === 'hand' && !isAnimating, true);
+  useNudge(arena, '.curio-shelf .curio-seat-face', 'sway', nudge === 'curios' && !isAnimating);
+  useNudge(arena, '.card-fan [aria-pressed=true]', 'sway', nudge === 'cards' && !isAnimating);
   const sweep = useRef<{
     pointer: number;
     start: string;
@@ -353,7 +359,7 @@ export function PokerTable({
   const outcome = reagent?.effect.kind === 'distil' && chosen.length === 2
     ? `${cardName(chosen[0])} becomes ${cardName(chosen[1])}.`
     : reagent?.effect.kind === 'distil' && chosen.length === 1
-    ? `${cardName(chosen[0])} becomes the next card you choose.`
+    ? `${cardName(chosen[0])} becomes a copy of the second.`
     : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
 
   useEffect(() => {
@@ -496,7 +502,7 @@ export function PokerTable({
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
   return (
-    <div className={`felt-arena ${casting ? 'is-casting' : ''}`} onPointerDown={casting ? onHurry : undefined} onContextMenu={event => {
+    <div ref={arena} className={`felt-arena ${casting ? 'is-casting' : ''}`} onPointerDown={casting ? onHurry : undefined} onContextMenu={event => {
       // A right click puts everything back, wherever it lands. On touch the same event is a long press.
       event.preventDefault();
       if (isAnimating || !mouse.current) return;
@@ -612,8 +618,8 @@ export function PokerTable({
             <div
               ref={whisperRef}
               className={`hand-name-whisper ${
-                !casting && (reagent || hint || arrivalNotes.length || preview) ? 'is-visible' : ''
-              } ${(hint || arrivalNotes.length) && !preview && !reagent ? 'is-hint' : ''}`}
+                !casting && (reagent || arrivalNotes.length || preview) ? 'is-visible' : ''
+              } ${arrivalNotes.length && !preview && !reagent ? 'is-hint' : ''}`}
               role={reagent ? 'status' : undefined}
             >
               {reagent ? (
@@ -643,7 +649,7 @@ export function PokerTable({
                 <span className="arrival-notes">
                   {arrivalNotes.map((note) => <span key={note.name}><strong>{note.name}</strong> {note.rule}</span>)}
                 </span>
-              ) : hint ?? (lastHandNameRef.current || '\u00A0')}
+              ) : lastHandNameRef.current || '\u00A0'}
             </div>
           )}
         </div>
