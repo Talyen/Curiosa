@@ -1,7 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { markRehearsed, rehearsedBefore } from '../rehearsal';
 
-const Rehearsal = lazy(() => import('./Rehearsal').then(({ Rehearsal }) => ({ default: Rehearsal })));
+// An offline or superseded build may lack the optional chunk. Keep playing and retry next visit.
+const Rehearsal = lazy<typeof import('./Rehearsal').Rehearsal>(() => import('./Rehearsal').then(
+  ({ Rehearsal }) => ({ default: Rehearsal }),
+  () => ({ default: () => <></> }),
+));
 
 /** The title is usable immediately. Yield the GPU to the first interaction, even mid-rehearsal. */
 export function Launch({ children }: { children: ReactNode }) {

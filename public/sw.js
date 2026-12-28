@@ -1,20 +1,17 @@
 const CACHE = 'curiosa-v2';
 /** The page is kept once, as index.html. A second copy under './' would go stale and ask for assets long gone. */
-const CORE = ['./index.html', './favicon.svg', './manifest.webmanifest'];
+const PAGE = './index.html';
 
 /** The hashed JS and CSS that index.html asks for, under whatever base the build used. */
 const bundlesOf = (html) =>
   [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((match) => new URL(match[1], self.location.href).href);
 
-/** Stores a build's bundles with its page, so the game opens offline from the first visit. */
-async function precacheShell(cache) {
-  await cache.addAll(CORE);
-  try {
-    const page = await cache.match('./index.html');
-    await cache.addAll(bundlesOf(await page.text()));
-  } catch {
-    // Runtime caching still covers any asset missed during install.
-  }
+/** Hashed resources already in this cache survive a release without a network round trip. */
+async function cacheBundles(cache, html) {
+  const urls = [...new Set(bundlesOf(html))];
+  const hits = await Promise.all(urls.map((url) => cache.match(url)));
+  const missing = urls.filter((_, i) => !hits[i]);
+  if (missing.length) await cache.addAll(missing);
 }
 
 /**
@@ -22,7 +19,7 @@ async function precacheShell(cache) {
  * current one, so nothing is removed unless all of them are here to say so.
  */
 async function dropOldAssets(cache) {
-  const page = await cache.match('./index.html');
+  const page = await cache.match(PAGE);
   if (!page) return;
   const html = await page.text();
   const bundles = await Promise.all(bundlesOf(html).map((url) => cache.match(url)));
@@ -30,38 +27,41 @@ async function dropOldAssets(cache) {
   // Preloaded fonts and cards are named by the page itself. Only scripts and styles name more files.
   const sources = bundles.filter((bundle) => /\.(js|css)$/.test(bundle.url));
   const named = [html, ...(await Promise.all(sources.map((bundle) => bundle.text())))].join('\n');
+  // Scan the sources once instead of searching the whole game for each cached picture.
+  const files = new Set(Array.from(named.matchAll(/assets\/([\w.-]+)/g), (match) => match[1]));
   const stale = (await cache.keys()).filter(({ url }) => {
     const { pathname } = new URL(url);
-    return pathname.includes('/assets/') && !named.includes(pathname.split('/').pop());
+    return pathname.includes('/assets/') && !files.has(pathname.split('/').pop());
   });
   await Promise.all(stale.map((request) => cache.delete(request)));
 }
 
 /** Keeps the page just served. A new build brings its bundles with it and replaces the last one's assets. */
-async function keepPage(res) {
+async function keepPage(res, installing = false) {
   const cache = await caches.open(CACHE);
   const html = await res.clone().text();
-  const last = await cache.match('./index.html');
-  if (last && (await last.text()) === html) return;
+  const last = await cache.match(PAGE);
+  if (!installing && last && (await last.text()) === html) return;
   // Bundles first: until they are all here, the last build is the one that opens offline.
-  await cache.addAll(bundlesOf(html));
-  await cache.put('./index.html', res);
+  await cacheBundles(cache, html);
+  await cache.put(PAGE, res);
   await dropOldAssets(cache);
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then(precacheShell));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const page = await fetch(PAGE);
+    if (!page.ok) throw new Error('Could not load Curiosa');
+    await cache.addAll(['./favicon.svg', './manifest.webmanifest']);
+    await keepPage(page, true);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => caches.open(CACHE))
-      .then(dropOldAssets)
-      .catch(() => {})
-  );
+  // GitHub Pages can host several games on one origin.
+  event.waitUntil(caches.delete('curiosa-v1'));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -81,23 +81,24 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html').then((page) => page ?? Response.error()))
+        .catch(() => caches.match(PAGE, { cacheName: CACHE }).then((page) => page ?? Response.error()))
     );
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((hit) => {
-      if (hit) return hit;
-      return fetch(request)
-        .then((res) => {
-          if (res.ok && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return res;
-        })
-        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
-    })
-  );
+  event.respondWith((async () => {
+    // A disabled or full cache must never block network play.
+    const hit = await caches.match(request, { cacheName: CACHE }).catch(() => null);
+    if (hit) return hit;
+    try {
+      const res = await fetch(request);
+      if (res.ok && res.type === 'basic') {
+        const copy = res.clone();
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {}));
+      }
+      return res;
+    } catch {
+      return new Response('', { status: 503, statusText: 'Offline' });
+    }
+  })());
 });
