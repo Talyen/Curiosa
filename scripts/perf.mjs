@@ -39,10 +39,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { RELIC_POOL } from '../src/game/data.ts';
-import { completeProfile } from '../src/game/progress.ts';
-import { startFight, startRun } from '../src/game/run.ts';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { STEPPER } from './perf-steps.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
@@ -79,6 +76,13 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 const TREATMENTS = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
 const PINS = ['brass', 'copper', 'iron'];
 const CURIOS = ['ember-signet', 'glacial-prism', 'thornwood-idol', 'astral-astrolabe', 'elemental-chalice'];
+
+// Both builds in a comparison open the same save. The older one makes it, because it can't know what came after it,
+// while the newer one has to open what players already have.
+const theirs = args.against ? path.resolve(args.against, '../src/game') : '';
+const rules = fs.existsSync(theirs) ? theirs : fileURLToPath(new URL('../src/game', import.meta.url));
+const [{ RELIC_POOL }, { completeProfile }, { startFight, startRun }] = await Promise.all(
+  ['data', 'progress', 'run'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
 function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'] } = {}) {
   let run = startRun({ deck: 'vellum', omen: 0, curios: [], traits: true, seed: 'SMOOTH' });
