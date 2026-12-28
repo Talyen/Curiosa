@@ -104,7 +104,7 @@ Every Omen except Tarnished Coin spares act I, because a run has no build to ans
 
 ## The cabinet
 
-Progression between runs is a **cabinet of curiosities**: shelves holding every Curio, deck and difficulty level the player has found. Locked decks, Curios and reagents appear as silhouettes in their places on the shelf, and picking one out says how to find it. Shelves for the Apothecary, enemies, Omens and past runs appear with their first item, and only enemies already beaten and the next Omen are shown. The player can study the cabinet to choose a goal for the next run.
+Progression between runs is a **cabinet of curiosities**: shelves holding every Curio, deck and difficulty level the player has found. Locked decks, Curios and reagents appear as silhouettes in their places on the shelf, and picking one out says how to find it. Shelves for the Apothecary, enemies, Omens and past runs appear with their first item, and only enemies already beaten and the next Omen are shown.
 
 ### Curio unlocks
 
@@ -164,9 +164,7 @@ Progression between runs is a **cabinet of curiosities**: shelves holding every 
 
 - **Losses still make progress.** Some conditions are milestones reachable in a lost run, such as a first elite or first boss defeated.
 - **An unlock is announced once**, at the end of the run in which it was earned, with the item placed on its shelf and the deed that earned it. Don’t interrupt a fight for it. New items lead their shelf and keep a gold mark until the player closes the cabinet.
-- **A run that brings nothing back suggests one goal**: a silhouette and its condition, changing from run to run, and never one that needs a shelf the player hasn’t opened.
 - **A Curio remembers its best win.** Carrying one to the end of a won run puts a gold seal on it in the cabinet, with the highest Omen it has won against. It is a record to fill in and changes nothing in play. Wins from before December 25, 2026 aren’t counted, since they weren’t kept.
-- **The player can choose a goal.** Once a run has been finished, picking out a Curio’s silhouette in the cabinet and pressing Try for This, or pressing the suggestion after a run, makes it the one they’re trying for. There is one at a time and it’s never required. It stays from run to run until it’s found or put back. During a run it’s written under This Run in the pause menu and nowhere on the table, and it never says which hand would earn it. When a run earns it, it leads the summary.
 
 ### Mechanic unlocks
 
@@ -193,7 +191,7 @@ Nothing earned between runs changes a number in the player’s favor. An unlock 
 
 ## Saved state
 
-- **Profile**, kept in local storage with a version number: unlocked Curios, reagents, decks and difficulty levels, the chosen goal, simple stats such as wins per deck, and recent run history.
+- **Profile**, kept in local storage with a version number: unlocked Curios, reagents, decks and difficulty levels, simple stats such as wins per deck, and recent run history.
 - **Run in progress**, saved at each settled moment so a refresh resumes the run. A play or a reagent saves its outcome the moment it is committed, so refreshing during its animation can’t take it back. A run saved after a winning play resumes at that fight’s shop.
 - Preferences stay in their own key, as now.
 

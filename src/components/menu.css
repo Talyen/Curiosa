@@ -457,19 +457,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet-curio-art.is-silhouette > :is(.deck-back, .omen-art) { filter: none }
 .cabinet-curio[aria-pressed=true] .cabinet-curio-art { outline: 2px solid var(--select); outline-offset: 3px }
 .cabinet-curio[aria-pressed=true] .is-silhouette > .card-illustration { filter: grayscale(1) brightness(0.55) blur(2px) }
-/* Role: label. It lies on the picture, so choosing one never moves the others. */
-.cabinet-curio-art.is-silhouette > .cabinet-goal-mark {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0.3rem 0.2rem;
-  background: var(--shop-paper);
-  color: var(--shop-ink);
-  font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
-  filter: none;
-}
-.cabinet-curio-art.run-goal-art { width: 3rem; --card-radius: var(--radius-sm) }
-/* Small, a silhouette needs more light to look like something waiting. */
-.cabinet-curio-art.run-goal-art > .card-illustration { filter: grayscale(1) brightness(0.62) blur(1.5px) }
 /* Reagents are square, and an opponent keeps the shape of its portrait. */
 .cabinet[data-shelf=apothecary] .cabinet-curio-art { aspect-ratio: 1; overflow: hidden; background: linear-gradient(#3a2a20, #261a14) }
 .cabinet-curio-art > svg.reagent-art { width: 64%; height: 64% }
@@ -967,8 +954,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 
 /* One shelf or page gives way to the next. */
 .guide-body[role=tabpanel] > * { animation: screenAppear var(--arrive) 90ms backwards }
-.cabinet-goal-mark { animation: goalMark var(--arrive) }
-@keyframes goalMark { from { transform: translateY(100%) } }
 .cabinet-reference[open] > .cabinet-glossary { animation: detailRise var(--arrive) }
 
 .setup-detail > *, .setup-seed-bar { animation: detailRise var(--arrive) 80ms backwards }
@@ -979,7 +964,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 
 @media (prefers-reduced-motion: reduce) {
   .menu-item-fresh, .cabinet-item.is-fresh :is(.cabinet-curio-art, .deck-back), .guide-body[role=tabpanel] > *,
-  .cabinet-body, .cabinet-held-piece > *, .cabinet-item .cabinet-curio, .cabinet-goal-mark, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule,
+  .cabinet-body, .cabinet-held-piece > *, .cabinet-item .cabinet-curio, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule,
   .setup-stack, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
 }
 

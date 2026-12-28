@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import {
-  STARTING_CURIOS, applyEvent, chosenGoal, completeProfile, dailyStreak, exportProfileCode, hasFinishedRun,
-  hasRunChoices, importProfileCode, newProfile, nextGoal, openChallenges, parseProfile, toggleGoal,
+  STARTING_CURIOS, applyEvent, completeProfile, dailyStreak, exportProfileCode, hasFinishedRun,
+  hasRunChoices, importProfileCode, newProfile, openChallenges, parseProfile,
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
@@ -79,31 +79,10 @@ test('profile backup export and import round-trip cleanly and reject garbage', (
   assert.equal(importProfileCode('CURIOSA1:!!!invalid!!!'), null);
 });
 
-test('every unlock says how it was earned, and there is always a goal within reach', () => {
+test('every unlock says how it was earned', () => {
   const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0 });
   for (const u of won.unlocked) assert.ok(unlockNote(u), u.name);
   assert.equal(unlockNote({ kind: 'curio', id: 'lone-wolf' }), 'Finish a fight with a single card.');
-
-  assert.equal(nextGoal(completeProfile()), null);
-});
-
-test('a player tries for one Curio at a time, until it is found', () => {
-  const fresh = newProfile();
-  const seeking = toggleGoal(fresh, 'lone-wolf');
-  assert.equal(nextGoal({ ...seeking, stats: { ...seeking.stats, runs: 7 } }).id, 'lone-wolf', 'it stays from run to run');
-  assert.equal(toggleGoal(seeking, 'obsidian-hourglass').goal, 'obsidian-hourglass');
-  assert.deepEqual(toggleGoal(seeking, 'lone-wolf'), fresh);
-  assert.deepEqual(toggleGoal(fresh, STARTING_CURIOS[0]), fresh, 'nothing already found');
-  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(seeking))), seeking);
-  assert.equal(parseProfile({ ...seeking, curios: ['lone-wolf'] }).goal, undefined);
-  assert.equal(parseProfile({ ...fresh, goal: 'nonsense' }).goal, undefined);
-
-  const fight = { type: 'fight-won', tier: 'normal', lethalCards: 1, firstPlay: true, playsLeft: 0, discardsLeft: 3, allWeakness: false };
-  const { profile, unlocked } = applyEvent(seeking, fight);
-  assert.deepEqual(unlocked.filter((u) => u.sought).map((u) => u.id), ['lone-wolf']);
-  assert.ok(unlocked.length > 1, 'other finds are not marked');
-  assert.equal(chosenGoal(profile), null);
-  assert.equal(seeking.goal, 'lone-wolf', 'the profile passed in is untouched');
 });
 
 test('the title screen adds choices only once there are some', () => {
@@ -196,13 +175,8 @@ test('the ledger keeps which challenge a run was, so a replay deals the same one
   assert.equal(parseProfile(profile).stats.history[0].challenge, undefined);
 });
 
-test('nextGoal skips Curios whose mechanics are not yet unlocked, and reaching Act III opens run choices', () => {
+test('reaching Act III opens run choices', () => {
   const fresh = newProfile();
-  const forbidden = new Set(['glaziers-kiln', 'siphon-vial', 'wager-coin', 'scholars-quill', 'null-prism', 'weathervane', 'lead-plummet']);
-  for (let runs = 0; runs < RELIC_POOL.length; runs++) {
-    const goal = nextGoal({ ...fresh, stats: { ...fresh.stats, runs } });
-    assert.ok(!fresh.curios.includes(goal.id) && !forbidden.has(goal.id), `${goal.id} should not be suggested on a fresh profile`);
-  }
   const reachedAct3 = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
   assert.equal(hasRunChoices(reachedAct3), true, 'reaching Act III opens Challenges in New Run');
 });

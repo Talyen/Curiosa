@@ -41,8 +41,6 @@ interface CabinetDialogProps {
   profile: Profile;
   /** Unlocked since the player last looked. */
   fresh: Unlock[];
-  /** Chooses a Curio to try for, or puts it back. */
-  onToggleGoal: (id: string) => void;
   /** A run is in progress, which a replay would replace. */
   hasSavedRun: boolean;
   onReplayRun: (deck: DeckId, omen: number, seed: string, dailyDate?: string, traits?: boolean, challenge?: ChallengeId) => void;
@@ -75,14 +73,12 @@ interface Piece {
   fresh?: boolean;
   /** The highest Omen it has won with, or 0 for a win without one. */
   won?: number;
-  /** A Curio the player can choose to try for. */
-  seekable?: boolean;
 }
 
 const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
 
 /** Progress between runs: shelves of everything found so far, with room for what is still to find. */
-export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, hasSavedRun, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [chosenTab, setTab] = useState<CabinetTab>(() => fresh.map(u => FRESH_TAB[u.kind]).find(Boolean) ?? 'curios');
@@ -114,8 +110,6 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const isFresh = (kind: Unlock['kind'], id: string) => fresh.some((u) => u.kind === kind && u.id === id);
   const freshTabs = new Set(fresh.map((u) => FRESH_TAB[u.kind]));
-  // A goal means little before the player has seen a run through.
-  const canChoose = hasFinishedRun(profile);
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
   const shelves: Record<Exclude<CabinetTab, 'ledger'>, Piece[]> = {
     curios: RELIC_POOL.map((r) => {
@@ -123,7 +117,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
       const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
       return {
         id: r.id, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found, fresh: isFresh('curio', r.id),
-        rule: found ? r.description : curioCondition(r.id), seekable: !found && canChoose, won,
+        rule: found ? r.description : curioCondition(r.id), won,
         about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
       };
     }),
@@ -185,15 +179,13 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
   const [picked, setPicked] = useState<string | null>(null);
   const pieces = tab === 'ledger' ? [] : shelves[tab];
   const shown = pieces.find((p) => p.id === picked)
-    ?? pieces.find((p) => p.fresh) ?? pieces.find((p) => tab === 'curios' && p.id === profile.goal && !p.found) ?? pieces.find((p) => p.found) ?? pieces[0];
-  const sought = Boolean(shown && tab === 'curios' && profile.goal === shown.id && !shown.found);
+    ?? pieces.find((p) => p.fresh) ?? pieces.find((p) => p.found) ?? pieces[0];
 
   useEffect(() => {
     setPicked(null);
     if (open && bodyRef.current) {
       bodyRef.current.scrollTop = 0;
-      const target = bodyRef.current.querySelector('.is-fresh') ?? bodyRef.current.querySelector('.cabinet-goal-mark');
-      target?.scrollIntoView({ block: 'nearest' });
+      bodyRef.current.querySelector('.is-fresh')?.scrollIntoView({ block: 'nearest' });
     }
   }, [open, tab]);
 
@@ -344,7 +336,6 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
                   >
                     <span className={`cabinet-curio-art ${p.found ? '' : 'is-silhouette'}`} aria-hidden="true">
                       {p.art}
-                      {tab === 'curios' && !p.found && profile.goal === p.id && <span className="cabinet-goal-mark">Your goal</span>}
                       {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`}>{p.won > 0 ? ROMAN[p.won] : ''}</span>}
                     </span>
                     {p.found && <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>}
@@ -403,22 +394,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, onToggleGoal, has
               {shown.rule && <p className="cabinet-held-rule"><RichEffectText text={shown.rule} /></p>}
               {shown.facts}
               <div className="shop-actions">
-                {shown.seekable && (
-                  <button
-                    type="button"
-                    className={`arcade-btn ${sought ? 'shop-action-btn' : 'is-next'}`}
-                    aria-pressed={sought}
-                    onClick={() => {
-                      sfx.goods(!sought);
-                      onToggleGoal(shown.id);
-                    }}
-                  >
-                    {sought ? 'Stop Trying' : 'Try for This'}
-                  </button>
-                )}
                 <button type="button" className="arcade-btn shop-action-btn cabinet-put-back" onClick={putBack}>Put Back</button>
               </div>
-              {shown.seekable && <p className="cabinet-held-about">{sought ? 'This is your goal. It stays until you find it.' : 'A goal stays from run to run until you find it.'}</p>}
             </div>
           </aside>
         )}

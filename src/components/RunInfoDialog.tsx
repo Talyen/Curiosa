@@ -8,13 +8,11 @@ import { DECK_BY_ID } from '../game/decks';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ChallengeId, CharterId, DeckId, Enemy, HandKind } from '../game/types';
-import { ELEMENTS, RELIC_POOL } from '../game/data';
+import { ELEMENTS } from '../game/data';
 import { CHARTERS } from '../game/charters';
 import { EVENTS } from '../game/events';
 import { raisedNames } from '../game/pokerEngine';
-import { type Unlock, unlockNote } from '../game/progress';
 import { DialogHeader, Fact } from './DialogParts';
-import { CurioArt } from './CurioArt';
 import { EventArt } from './EventArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
@@ -40,8 +38,6 @@ interface RunInfoDialogProps {
   payout: Bounty | null;
   seed?: string;
   dailyDate?: string;
-  /** The Curio the player is trying for, or the one this run has already earned. */
-  goal: Unlock | null;
   /** The upcoming Boss of the current act, shown for planning. */
   actBoss?: Enemy | null;
   bitterResistance?: boolean;
@@ -65,7 +61,6 @@ export function RunInfoDialog({
   payout,
   seed,
   dailyDate,
-  goal,
   actBoss,
   bitterResistance = false,
 }: RunInfoDialogProps) {
@@ -92,7 +87,6 @@ export function RunInfoDialog({
 
   const deckInfo = DECK_BY_ID[deck];
   const challengeInfo = challenge ? CHALLENGE_BY_ID[challenge] : null;
-  const goalRelic = goal && RELIC_POOL.find((r) => r.id === goal.id);
   const activeOmens = OMENS.filter((o) => o.level <= omen);
   const bossRates = actBoss && affinityRates(actBoss, bitterResistance);
   const showBoss = Boolean(actBoss && (phase === 'playing' || phase === 'shop'));
@@ -209,14 +203,6 @@ export function RunInfoDialog({
           {activeOmens.map((o) => (
             <Fact key={o.level} art={<OmenArt omen={o} />} name={o.name} note={o.rule} />
           ))}
-
-          {goal && goalRelic && (
-            <Fact
-              art={<span className="cabinet-curio-art is-silhouette run-goal-art" aria-hidden="true"><CurioArt relic={goalRelic} /></span>}
-              name={goal.sought ? 'Goal met' : 'Your goal'}
-              note={unlockNote(goal)}
-            />
-          )}
 
           {seed && (
             <div className="run-seed">

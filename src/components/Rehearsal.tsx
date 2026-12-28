@@ -205,7 +205,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
           <EventPanel key={take} id="crucible" before={opened} run={opened} outcome={null} purseSeat={null} onAnswer={nothing} onLeave={nothing} />
         ) : scene === 'end' ? (
           <EndScreen key={`${scoring}-${take}`} rehearsing run={scoring ? { ...won, unlocks: [] } : won} profile={newcomer} enemy={enemy} enemyHp={0}
-            onToggleGoal={nothing} onMenu={nothing} onEndless={nothing} onReplay={nothing} onNewRun={nothing} />
+            onMenu={nothing} onEndless={nothing} onReplay={nothing} onNewRun={nothing} />
         ) : (
           <PokerTable
             rehearsing

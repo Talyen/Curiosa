@@ -29,13 +29,11 @@ import { treatmentEffects } from './game/treatments';
 import { DECK_BY_ID } from './game/decks';
 import {
   applyEvent,
-  chosenGoal,
   completeProfile,
   hasFinishedRun,
   hasRunChoices,
   parseProfile,
   type Profile,
-  toggleGoal,
   type Unlock,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
@@ -396,8 +394,6 @@ export function App() {
     // What was new to the old profile says nothing about this one.
     setNewUnlocks([]);
   };
-
-  const handleToggleGoal = (id: string) => keepProfile(toggleGoal(profileRef.current, id));
 
   const handleResetProfile = () => {
     keepProfile(parseProfile(null));
@@ -1191,7 +1187,6 @@ export function App() {
             profile={profile}
             enemy={enemy}
             enemyHp={enemyHp}
-            onToggleGoal={handleToggleGoal}
             onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
             onEndless={handleContinueEndless}
             onReplay={handleReplaySeed}
@@ -1242,7 +1237,6 @@ export function App() {
           seed={run.seed}
           dailyDate={run.dailyDate}
           payout={bounty}
-          goal={chosenGoal(profile) ?? run.unlocks.filter((u) => u.sought).at(-1) ?? null}
           actBoss={actBossOf(run)}
           bitterResistance={bitterAhead(run)}
         />
@@ -1290,7 +1284,6 @@ export function App() {
         }}
         profile={profile}
         fresh={newUnlocks}
-        onToggleGoal={handleToggleGoal}
         hasSavedRun={Boolean(run)}
         onReplayRun={handleBegin}
       />

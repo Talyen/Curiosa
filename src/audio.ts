@@ -728,12 +728,11 @@ export const sfx = {
     }
   },
 
-  /** Something new set on its shelf. A run of them climbs, and a goal the player chose rings fuller. */
-  unlock(index: number, sought = false) {
+  /** Something new set on its shelf. A run of them climbs. */
+  unlock(index: number) {
     nextPulse();
     playSample('goods', { gain: 0.16, rate: 1.1 });
-    ring(0.5 * rise(index), sought ? 0.42 : 0.3, 0.72);
-    if (sought) playSample('buff', { gain: 0.26, rate: 1.05, maxDuration: 0.9 });
+    ring(0.5 * rise(index), 0.3, 0.72);
   },
 
   victory() {

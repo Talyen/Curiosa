@@ -52,8 +52,6 @@ export interface Profile {
   mechanics: Mechanic[];
   /** Enemy IDs defeated at least once, for the Cabinet Bestiary. */
   enemies: string[];
-  /** A Curio still to find that the player has chosen to try for. */
-  goal?: string;
   stats: {
     runs: number;
     wins: number;
@@ -184,8 +182,6 @@ export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
   id: string;
   name: string;
-  /** The player had chosen to try for it. */
-  sought?: boolean;
 }
 
 interface Condition {
@@ -542,41 +538,7 @@ export function unlockNote({ kind, id }: Unlock): string {
   return conditions.find((c) => c.id === id)?.condition ?? '';
 }
 
-/** Curios whose deed needs cards or systems opened by the Apothecary. */
-const NEEDS_APOTHECARY = new Set([
-  'curators-seal', 'pincushion', 'assayers-scale', 'glaziers-kiln', 'amber-matrix', 'chimera-crest',
-  'metronome', 'silver-thimble', 'prism-shard', 'alchemists-mortar', 'carving-knife', 'wax-seal', 'herbarium',
-  'siphon-vial', 'wager-coin',
-]);
-const NEEDS_TOMES = new Set(['scholars-quill']);
-const NEEDS_TRAITS = new Set(['null-prism', 'weathervane', 'lead-plummet']);
-
 const curioUnlock = (id: string): Unlock => ({ kind: 'curio', id, name: RELIC_POOL.find((r) => r.id === id)?.name ?? id });
-
-const canSeek = (id: unknown, curios: string[]) => CURIO_CONDITIONS.some((c) => c.id === id) && !curios.includes(id as string);
-
-/** The Curio the player has chosen to try for. */
-export function chosenGoal({ goal }: Profile): Unlock | null {
-  return goal ? curioUnlock(goal) : null;
-}
-
-/** Chooses a Curio to try for in place of any other, or puts it back if it was already chosen. */
-export function toggleGoal(profile: Profile, id: string): Profile {
-  const { goal, ...rest } = profile;
-  return id !== goal && canSeek(id, profile.curios) ? { ...rest, goal: id } : rest;
-}
-
-/** The player's own goal or, without one, a Curio the next run could earn. The suggestion changes from run to run. */
-export function nextGoal(profile: Profile): Unlock | null {
-  if (profile.goal) return chosenGoal(profile);
-  const open = CURIO_CONDITIONS.filter((c) =>
-    !profile.curios.includes(c.id) &&
-    (profile.mechanics.includes('apothecary') || !NEEDS_APOTHECARY.has(c.id)) &&
-    (profile.mechanics.includes('tomes') || !NEEDS_TOMES.has(c.id)) &&
-    (profile.mechanics.includes('traits') || !NEEDS_TRAITS.has(c.id)));
-  if (!open.length) return null;
-  return curioUnlock(open[profile.stats.runs % open.length].id);
-}
 
 export function newProfile(): Profile {
   return {
@@ -678,8 +640,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   for (const c of CURIO_CONDITIONS) {
     if (!next.curios.includes(c.id) && c.test(event)) {
       next.curios.push(c.id);
-      unlocked.push({ ...curioUnlock(c.id), ...(next.goal === c.id ? { sought: true } : {}) });
-      if (next.goal === c.id) delete next.goal;
+      unlocked.push(curioUnlock(c.id));
     }
   }
   // The Apothecary comes first: a reagent means nothing to a player who has never seen its shelf.
@@ -787,7 +748,6 @@ export function parseProfile(raw: unknown): Profile {
   return {
     version: 1,
     curios,
-    ...(canSeek(p.goal, curios) ? { goal: p.goal } : {}),
     decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => id in DECK_BY_ID) as DeckId[],
     reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => id in REAGENTS),
     omen: Math.max(0, Math.min(MAX_OMEN, Math.floor(Number(p.omen) || 0))),

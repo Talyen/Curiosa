@@ -18,7 +18,7 @@ A card, a Curio and an unlock used to repeat the same multi-note chime. A single
 | Opponent | A heavy book lands on arrival. A boss adds low room resonance. Snatch pulls a card, Steal takes coins, Sap drags paper, Brace locks, Hush draws air away and Mend bubbles up. The fall lands separately when animated. |
 | Reagents | Vials clink. Burn catches fire, Whet scrapes, Pin clicks, Copy doubles, Distil pours and drops. Infuse pops the cork and sounds the element. Treatments finish in their own material. Shop samples and the satchel share these cues. |
 | Meeting and shop | A meeting turns a page. The choice acts on its materials. Dice tumble, the furnace burns and the flask pours. Gold sounds only when the purse changes. The bounty pours, goods ripple into place, a crate unlatches and purchased items sound at their destinations. |
-| Endings | A loss closes the book over a low decay. A win opens into resonant glass. Trophy cards and unlocks follow their own landings. A sought goal rings fuller. |
+| Endings | A loss closes the book over a low decay. A win opens into resonant glass. Trophy cards and unlocks follow their own landings. |
 
 Hover, idle tilt, passive lighting, size changes, automatic focus and empty felt stay quiet. Continuous effects and purely visual echoes share the sound of the action that started them. No preview announces damage, a kill, the next draw or the contents of a crate.
 

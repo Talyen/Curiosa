@@ -9,7 +9,7 @@ import { RELIC_POOL } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
-import { dailyOn, dailyStreak, nextGoal, type Profile, type Unlock, unlockNote } from '../game/progress';
+import { dailyOn, dailyStreak, type Profile, type Unlock, unlockNote } from '../game/progress';
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { actName, OMENS, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
@@ -64,9 +64,9 @@ function UnlockRow({ unlock, at, later = false }: { unlock: Unlock; at: number; 
       </span>
     </>
   );
-  const className = `end-unlock-row is-landing ${unlock.sought ? 'is-sought' : ''}`;
+  const className = 'end-unlock-row is-landing';
   const style = { '--at': `${at}ms` } as CSSProperties;
-  const earned = later ? undefined : unlock.sought ? 'sought' : 'found';
+  const earned = later ? undefined : 'found';
   if (!rule) return <div className={className} style={style} data-earned={earned}>{face}</div>;
   return (
     <Tooltip
@@ -84,8 +84,6 @@ interface EndScreenProps {
   profile: Profile;
   enemy: Enemy;
   enemyHp: number;
-  /** Chooses a Curio to try for, or puts it back. */
-  onToggleGoal: (id: string) => void;
   onMenu: () => void;
   onEndless: () => void;
   onReplay: () => void;
@@ -95,22 +93,16 @@ interface EndScreenProps {
 }
 
 /** How a run ended: what happened, how it was played, and what it added to the cabinet. */
-export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, onEndless, onReplay, onNewRun, rehearsing = false }: EndScreenProps) {
+export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun, rehearsing = false }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const [allUnlocks, setAllUnlocks] = useState(false);
   // The first Omen speaks for Omens as a whole.
   // A winner has been shopping from the shelves this run opened, so those go last.
   const rank = (u: Unlock) =>
     run.phase === 'victory' && (u.id === 'apothecary' || u.id === 'tomes') ? UNLOCK_ORDER.length : UNLOCK_ORDER.indexOf(u.kind);
-  const met = run.unlocks.filter((u) => u.sought);
-  const unlocks = run.unlocks.filter((u) => u.id !== 'omens' && !u.sought).sort((a, b) => rank(a) - rank(b));
+  const unlocks = run.unlocks.filter((u) => u.id !== 'omens').sort((a, b) => rank(a) - rank(b));
   // Folding away a single badge would save nothing.
   const folded = !allUnlocks && unlocks.length > UNLOCKS_SHOWN + 1;
-  // Something to try for, when the run itself brought nothing back.
-  // Held still, so putting a goal back doesn't swap it for another.
-  const [candidate] = useState(() => nextGoal(profile));
-  const goal = run.unlocks.length ? null : candidate;
-  const seeking = goal !== null && profile.goal === goal.id;
   const won = run.phase === 'victory';
   const trophy = won ? run.winningHand : undefined;
   const healthLeft = Math.ceil(enemyHp).toLocaleString();
@@ -154,22 +146,21 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
       heard.current.add(el);
       const row = rowsDown.current++;
       later(() => {
-        sfx.unlock(row, el.dataset.earned === 'sought');
+        sfx.unlock(row);
         haptic.tap();
       }, ROW_LANDS);
     }
   };
   // With motion reduced everything is there at once, so it is heard once.
   const earned = run.unlocks.length > 0;
-  const metGoal = met.length > 0;
   useEffect(() => {
     if (rehearsing || !earned || !prefersReducedMotion()) return;
     const timer = window.setTimeout(() => {
-      sfx.unlock(0, metGoal);
+      sfx.unlock(0);
       haptic.tap();
     }, UNLOCKS_AT.lost);
     return () => window.clearTimeout(timer);
-  }, [earned, metGoal, rehearsing]);
+  }, [earned, rehearsing]);
   const act = (go: () => void) => () => {
     sfx.uiClick();
     go();
@@ -245,13 +236,6 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
       </div>
 
       <div className="end-earned">
-        {met.length > 0 && (
-          <div className="end-unlocks">
-            <span className="end-unlocks-label">Goal met</span>
-            {met.map((u, i) => <UnlockRow key={u.id} unlock={u} at={firstAt + i * UNLOCK_GAP} />)}
-          </div>
-        )}
-
         {unlocks.length > 0 && (
           <div className="end-unlocks">
             <span className="end-unlocks-label">Added to your cabinet</span>
@@ -260,7 +244,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
                 key={`${u.kind}-${u.id}`}
                 unlock={u}
                 later={allUnlocks && i >= UNLOCKS_SHOWN}
-                at={allUnlocks && i >= UNLOCKS_SHOWN ? (i - UNLOCKS_SHOWN) * 45 : firstAt + (met.length + i) * UNLOCK_GAP}
+                at={allUnlocks && i >= UNLOCKS_SHOWN ? (i - UNLOCKS_SHOWN) * 45 : firstAt + i * UNLOCK_GAP}
               />
             ))}</div>
             {folded && (
@@ -271,24 +255,6 @@ export function EndScreen({ run, profile, enemy, enemyHp, onToggleGoal, onMenu, 
                 Show {unlocks.length - UNLOCKS_SHOWN} more
               </button>
             )}
-          </div>
-        )}
-
-        {goal && (
-          <div className="end-unlocks">
-            <span className="end-unlocks-label">Still to find</span>
-            <button type="button" className="end-unlock-row is-goal" aria-pressed={seeking} onClick={() => {
-              sfx.goods(!seeking);
-              onToggleGoal(goal.id);
-            }}>
-              <span className="cabinet-curio-art is-silhouette end-unlock-art is-curio" aria-hidden="true">
-                <CurioArt relic={RELIC_POOL.find((r) => r.id === goal.id)!} />
-              </span>
-              <span className="end-unlock-words">
-                <span className="end-unlock-note">{unlockNote(goal)}</span>
-                <span className="end-goal-action"><span key={String(seeking)} className="end-swap">{seeking ? 'Your goal' : 'Try for this'}</span></span>
-              </span>
-            </button>
           </div>
         )}
       </div>

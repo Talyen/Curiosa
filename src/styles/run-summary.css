@@ -39,7 +39,6 @@
   color: var(--text-light);
   text-align: left;
 }
-.end-unlock-row.is-goal { width: auto; max-width: min(100%, 20rem) }
 .end-unlock-art {
   position: relative;
   flex: none;
@@ -56,42 +55,25 @@
 .end-unlock-art img { width: 100%; height: 100%; object-fit: cover }
 .end-unlock-art :is(.end-unlock-deck-art, .omen-art) { width: 100% }
 .end-unlock-words { display: grid; gap: 0.1rem }
-.end-unlock-name, .end-goal-action { transition: color var(--tint) }
+.end-unlock-name { transition: color var(--tint) }
 /* Role: name */
 .end-unlock-name { font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display); letter-spacing: var(--tracking-name) }
 button.end-unlock-row:hover .end-unlock-name { color: var(--gold-pale) }
 /* Role: text */
 .end-unlock-note { font-size: var(--text-sm); line-height: 1.3; color: var(--text-muted) }
-/* Small, a silhouette needs more light to look like something waiting. */
-.end-unlock-row.is-goal .end-unlock-art { width: 44px }
-.end-unlock-row.is-goal .end-unlock-art > .card-illustration { filter: grayscale(1) brightness(0.62) blur(1.5px) }
-/* Role: action */
-.end-goal-action { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-light) }
-.end-unlock-row.is-goal:hover .end-goal-action { color: var(--gold-pale) }
-.end-unlock-row.is-goal[aria-pressed=true] .end-unlock-art { outline: 2px solid var(--select); outline-offset: 2px }
 /* Each thing earned is set down in its turn, and EndScreen.tsx sounds it as it lands. */
 .end-unlock-row.is-landing { animation: unlockRise 420ms var(--ease-out) var(--at) backwards }
 .end-unlock-row.is-landing .end-unlock-art { animation: unlockLand 420ms var(--ease-out) var(--at) backwards }
-/* A goal the player chose comes from higher, and catches the light once it is down. */
-.end-unlock-row.is-sought .end-unlock-art {
-  box-shadow: 0 0 0 2px var(--gold-pale), 0 0 18px 2px rgb(var(--gold-rgb) / 0.65);
-  animation: unlockLand 420ms var(--ease-out) var(--at) backwards, soughtGlow 900ms ease-in-out calc(var(--at) + 160ms);
-}
 @keyframes unlockRise { from { opacity: 0 } }
 @keyframes unlockLand { from { translate: 0 -26px; scale: 1.5; rotate: -7deg } }
-@keyframes soughtGlow { 35% { scale: 1.1 } }
 .end-swap { display: inline-block; animation: tipFadeIn var(--arrive) }
 @media (prefers-reduced-motion: reduce) {
   .end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .end-swap { animation: none }
 }
 /* The in-game setting shortens motion but not its delay, and nothing should be kept waiting unseen. */
 :root[data-reduced-motion="true"] :is(.end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .felt-table.is-proportional .end-hand .p-card) { animation: none }
-/* Beside the painting there is room to see what is still to find. */
+/* Beside the painting there is room for larger unlock cards. */
 @media (min-width: 961px) and (min-height: 561px) {
   .end-unlocks-grid { gap: 0.7rem }
   .end-unlock-art { width: 46px }
-  .end-unlock-row.is-goal { display: grid; justify-items: start; gap: 0.9rem }
-  .end-unlock-row.is-goal .end-unlock-art { width: min(11rem, 28dvh); --card-radius: var(--radius-md) }
-  .end-unlock-row.is-goal .end-unlock-art > .card-illustration { filter: grayscale(1) brightness(0.5) blur(6px); transform: scale(1.08) }
-  .end-unlock-row.is-goal .end-unlock-note { font-size: var(--text-base); color: var(--text-light) }
 }

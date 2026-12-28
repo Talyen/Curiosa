@@ -78,7 +78,7 @@ function ended(phase) {
     ...run,
     runStats: { ...run.runStats, bestDamage: 128400, hands: { full_house: 9 } },
     winningHand: phase === 'victory' ? { kind: 'full_house', damage: 128400, cards: run.hand.slice(0, 5) } : undefined,
-    unlocks: phase === 'victory' ? RELIC_POOL.slice(20, 28).map((r, i) => ({ kind: 'curio', id: r.id, name: r.name, sought: i === 0 })) : [],
+    unlocks: phase === 'victory' ? RELIC_POOL.slice(20, 28).map((r) => ({ kind: 'curio', id: r.id, name: r.name })) : [],
   };
 }
 
@@ -245,7 +245,7 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('victory', '.is-victory .end-way');
     await press('.end-unlocks .text-link');
-    await show('.end-earned .end-unlock-row:not(.is-goal)', 8);
+    await show('.end-earned .end-unlock-row', 8);
     await look('victory, all unlocks');
   } },
   lost: { profile: seeker, run: () => fight(4, { turnsLeft: 1, enemyHp: 1e6 }), async play({ look, press, choose }) {
