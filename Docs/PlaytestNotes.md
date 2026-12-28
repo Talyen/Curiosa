@@ -2,6 +2,30 @@
 
 What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
 
+## December 27, 2026: three fresh AI players
+
+Each played from screenshots only, with no code, docs or hint of what had changed. One played a first run at desktop size. Two joined prepared runs at the act II boss: one with Obsidian Urn, Twin Fang and Collector's Loupe against the Iron Bear and the Frostwarden, one on a phone-sized screen with Velvet Cord, Silver Thimble and Brass Vane against the Blood Countess and the Seraph. The game's own log backs their accounts. All three worked out damage by hand before most plays, which few people do, so their wins say little about difficulty for a person.
+
+**All three won, and no boss move landed in any of the runs.** Every hand against a boss broke a phase, which cancels the move. Late hands dealt 5 to 15 times what a phase held. One called the last boss the easiest fight.
+
+- **Signature traits changed plays, and moves barely did.** Fickle made a player choose a Straight over a third Flush. Exacting made one always play five cards. The new moves were read, understood and never felt.
+- **Obsidian Urn did its job.** Its player cracked Crystals from the first hand, then sold it for a Prism Shard already at ×2.05. That was the biggest jump of the run.
+- **Silver Thimble and Brass Vane were sold** without being used on purpose. The Vane is still unproven.
+
+| What happened | Change |
+| --- | --- |
+| Three Curios were passed over or sold because Talisman, Chimera and Crystal weren't explained. | A tooltip says what each treatment does |
+| All three saw one item's tooltip stay up over the next. | Fixed. Chrome was skipping an event |
+| Fickle didn't say whether it meant the last hand or any in the fight. | Reworded |
+
+**Still open:**
+
+- Should a strong build be able to skip every boss move? The choices are more health late in the run, moves that a broken phase only delays, or leaving it as the reward for a good build. This is the owner's call.
+- “Specimen” on the choice of opponent isn't explained, and the choice shows added health without a total.
+- Some pins and reagents act on the last tap and others wait for a button. Brimstone burned two cards that way.
+- An Echo Pin put on a pinned card replaces the old pin without saying so.
+- A copy made mid-fight goes to the draw pile, and nothing shows it.
+
 ## December 22, 2026: two full runs, played by Claude
 
 A first run on a new profile (Vellum Deck, desktop) and the run after it (Nacre Deck, phone, with enemy traits). Both were wins at normal speed, the first on its last play. The player already knew the rules and drove the page with scripts that listed what each likely hand would deal, so this finds friction and flat spots. It can’t show what a newcomer would misread.

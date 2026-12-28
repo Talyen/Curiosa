@@ -215,12 +215,12 @@ The bot judges a Curio by its next few hands, so it undervalues gold, growth and
 
 | Curio | Now | Win rate when started with | Taken when affordable |
 | --- | --- | --- | --- |
-| Obsidian Urn | Turns a card to Crystal on the first Play, before it scores | 66% to 71% | 5% to 36% |
+| Obsidian Urn | Turns a card to Crystal on the first Play, before it scores | 66% to 71% | 5% to 35% |
 | Collector's Loupe | +2 Mult per Common Curio | 55% to 60% | 87% to 80% |
-| Silver Thimble | A win turns the highest Held card to a Talisman, where it used to need Talismans already | 44% to 54% | 9% to 5% |
-| Minting Die | $2 per unused Discard, in place of a die roll | 48% to 51% | 5% to 7% |
-| Brass Vane | The first Pure Discard sets the enemy's Weakness | 39%, no change | 5% to 6% |
-| Glazier's Kiln | Costs $7, not $8 | 42% to 44% | 0% to 2% |
+| Silver Thimble | A win turns the highest Held card to a Talisman, where it used to need Talismans already | 44% to 57% | 9% to 5% |
+| Minting Die | $2 per unused Discard, in place of a die roll | 48% to 51% | 5% to 8% |
+| Brass Vane | The first Pure Discard sets the enemy's Weakness | 39% to 38% | 5% to 6% |
+| Glazier's Kiln | Costs $7, not $8 | 42% to 50% | 0% to 6% |
 
 - **The Urn was never weak.** It was already the best common to start with. It looked weak because nothing happened until a win. It now costs $5, not $4. With Prism Shard it went from 75% to 83%, and with the Kiln from 69% to 81%.
 - **Siphon Vial left the Glass build,** since it strips the glass the others want.
@@ -229,11 +229,11 @@ The bot judges a Curio by its next few hands, so it undervalues gold, growth and
 
 | Step | State |
 | --- | --- |
-| 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the playtest asks for a build and the hand passed up for it. The two AI runs haven’t happened. |
+| 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the playtest asks for a build and the hand passed up for it. Three AI runs happened on December 27, 2026. |
 | 1. Builds | Seven builds have a common, an engine and a rare. Bot gates missed, as above. |
 | 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
-| 3. Bosses | All seven have a move of their own. The last four left win rates where they were: careful 84% to 83% (300 runs) and plain 45% to 44% (500 runs). The gate is open until an AI player and the owner have fought them. |
+| 3. Bosses | All seven have a move of their own. The last four left win rates where they were: careful 84% to 83% (300 runs) and plain 45% to 44% (500 runs). Three AI players then won without one of the new moves landing, because every hand broke a phase ([notes](PlaytestNotes.md)). The gate isn't met. |
 | 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
 | 5. First run and pitch | 24 starting Curios and growth shown on the Curio. The music is the owner’s. |
 
-**Next:** run the [AI playtest](Playtest.md#the-ai-player) before tuning any more. If its logs show hands passed up for a build, the bot’s numbers matter less. If they don’t, start with how a run finds its second and third matching Curio.
+**Next:** decide whether a strong build should be able to skip every boss move. All three AI players passed up a higher hand for their build at least once, so builds are doing their work.

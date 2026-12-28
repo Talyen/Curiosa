@@ -82,7 +82,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'fickle',
     name: 'Fickle',
     tiers: ['boss'],
-    rule: () => 'Repeated hand types deal half damage.',
+    rule: () => 'Hand types already played this fight deal half damage.',
   },
   exacting: {
     id: 'exacting',
