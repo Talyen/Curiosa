@@ -18,6 +18,13 @@ export async function locate({ selector, text, count, press, timeout }) {
     if (count === undefined ? matches.length > 0 : matches.length === count) {
       if (!press) return true;
       const el = matches[0];
+      // The first shop press is guarded against input from the previous screen.
+      const ready = Number(el.closest('[data-accepts-at]')?.dataset.acceptsAt);
+      if (performance.now() < ready) {
+        if (ready > deadline) throw new Error(`${selector} not ready for input`);
+        await new Promise(requestAnimationFrame);
+        continue;
+      }
       el.scrollIntoView({ block: el.closest('.end-body') ? 'center' : 'nearest', inline: 'nearest', behavior: 'instant' });
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2;

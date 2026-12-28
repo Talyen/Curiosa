@@ -349,12 +349,12 @@ export function ShopPanel({
   // One press is one deal. A double press, a held key or the end of a press on the last screen must not spend again
   // on whatever has just slid beneath it.
   const pressed = useRef({ x: -1, y: -1, at: 0 });
-  const [openedAt] = useState(() => performance.now());
+  const [acceptsAt] = useState(() => performance.now() + 300);
   const again = (event: Press) => {
     const now = performance.now();
     const last = pressed.current;
     pressed.current = { x: event.clientX, y: event.clientY, at: now };
-    return now - openedAt < 300 || (now - last.at < 350 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24);
+    return now < acceptsAt || (now - last.at < 350 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24);
   };
 
   /** Shakes what stands in the way, and says so when it isn't the price. */
@@ -491,7 +491,7 @@ export function ShopPanel({
   }) as CSSProperties;
 
   return (
-    <section ref={shop} className="shop-felt" aria-labelledby="shop-title" data-held={open !== null || undefined}
+    <section ref={shop} className="shop-felt" data-accepts-at={acceptsAt} aria-labelledby="shop-title" data-held={open !== null || undefined}
       onAnimationStart={event => {
         if (!bounty || heardDeal.current || event.animationName !== 'shelfDeal') return;
         heardDeal.current = true;

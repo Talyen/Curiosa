@@ -47,10 +47,18 @@ The color audit checks the token pairs from `src/styles/tokens.css` for contrast
 npm run layout
 ```
 
-After a build, the layout check plays through the game in headless Chrome at 33 sizes. It checks that actions reach the expected state, then looks for scrolling, clipping, overlaps, broken images and browser errors. Add new scenes to `scripts/layout.mjs`. The checks that run inside Chrome live in `scripts/layout-page.mjs`.
+Build first. The layout check plays the production game in headless Chrome. It checks that actions reach the expected state, then looks for scrolling, clipping, overlaps, broken images and browser errors. Add new scenes to `scripts/layout.mjs`. The checks that run inside Chrome live in `scripts/layout-page.mjs`.
 
-- Use `npm run layout -- --quick` during iteration. It runs every scene at 320×568, 568×320 and 1440×900. Follow with the full check before shipping.
-- Local runs reuse passing sizes when the build, fixture sources, layout scripts, Chrome executable and scene selection match. Add `--fresh` to replay them, especially when investigating intermittent failures. CI and screenshot runs always replay.
+| When | Command | Coverage |
+| --- | --- | --- |
+| Iterating | `npm run layout` | Affected scenes at 320×568, 568×320 and 1440×900 |
+| Before committing layout changes | `npm run layout -- --check` | Every scene at those sizes plus 390×844, 768×1024 and 960×540 |
+| Investigating across devices | `npm run layout -- --full` | All 33 sizes |
+
+Local runs take turns using Chrome across worktrees. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
+
+- Passing scenes carry over between passes for matching builds, source fixtures, runner, browser, day and text mode. Add `--fresh` to force a replay. CI and screenshot runs always replay.
+- Add `--timings` for all measured scenes. Local timings in `review/layout-timings/` include startup, interaction and inspection. A warning means the same scene averaged over 50% and 250 ms longer across the measured sizes than in previous runs. Check machine load before drawing conclusions.
 - Use `npm run layout -- --size=390x844,1440x900 --only=shop,crate` for a focused pass.
 - Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
 - To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --part=1/4`.

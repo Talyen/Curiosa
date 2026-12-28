@@ -15,21 +15,24 @@ test('layout reuse requires a passing viewport with identical build, fixtures, b
     fs.writeFileSync(path.join(root, file), 'original');
   }
   const cache = (options = {}) => layoutCache(path.join(root, 'chrome'),
-    { base: '/', scenes: ['shop'], large: false, ...options }, root);
+    { base: '/', large: false, ...options }, root);
   const size = '390x844';
-  assert.equal(cache().read(size), 0);
-  cache().write(size, 7);
-  assert.equal(cache().read(size), 7);
-  assert.equal(cache().read('844x390'), 0);
-  for (const options of [{ large: true }, { scenes: ['shop', 'fight'] }, { base: '/Curiosa/' }]) {
-    assert.equal(cache(options).read(size), 0);
+  assert.equal(cache().read(size, 'shop'), 0);
+  cache().write(size, { shop: 7 });
+  assert.equal(cache().read(size, 'shop'), 7);
+  assert.equal(cache().read(size, 'fight'), 0);
+  cache().write(size, { fight: 6 });
+  assert.equal(cache().read(size, 'shop'), 7);
+  assert.equal(cache().read('844x390', 'shop'), 0);
+  for (const options of [{ large: true }, { base: '/Curiosa/' }]) {
+    assert.equal(cache(options).read(size, 'shop'), 0);
   }
   for (const file of files) {
     fs.appendFileSync(path.join(root, file), ' changed');
-    assert.equal(cache().read(size), 0, file);
+    assert.equal(cache().read(size, 'shop'), 0, file);
     fs.writeFileSync(path.join(root, file), 'original');
   }
-  cache().write(size, 7);
-  cache().write(size, 0);
-  assert.equal(cache().read(size), 0);
+  cache().write(size, { shop: 7 });
+  cache().write(size, { shop: 0 });
+  assert.equal(cache().read(size, 'shop'), 0);
 });

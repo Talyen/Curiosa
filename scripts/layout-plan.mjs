@@ -1,0 +1,64 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const quick = ['320x568', '568x320', '1440x900'];
+const check = [...quick, '390x844', '768x1024', '960x540'];
+
+// Only narrow iteration for components with known consumers. Shared styles,
+// game rules, new files and incomplete Git history all get every scene.
+const routes = [
+  ['ShopPanel.tsx shop.css', 'shop first_shop crate choice'],
+  ['ShopArt.tsx', 'shop first_shop crate choice fight'],
+  ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
+  ['TrophyPanel.tsx trophy.css', 'trophy'],
+  ['ChooseFightPanel.tsx OpponentChoice.tsx choose-fight.css', 'choice'],
+  ['CabinetDialog.tsx', 'cabinet dealt'],
+  ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
+  ['OptionsDialog.tsx', 'title fight'],
+  ['RunSetup.tsx', 'setup'],
+  ['PauseDialog.tsx DeckDialog.tsx EnemyInspectDialog.tsx RunInfoDialog.tsx', 'fight'],
+  ['EndScreen.tsx', 'end lost'],
+];
+const consumers = new Map(routes.flatMap(([files, scenes]) =>
+  files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
+consumers.set('src/styles/end-screen.css', ['end', 'lost']);
+
+export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  try {
+    const base = git('merge-base', 'HEAD', 'origin/main').trim();
+    const diff = rev => git('diff', '--name-only', '--no-renames', '-z', rev, '--');
+    // Include branch commits even when checking an otherwise clean worktree.
+    return [...new Set([diff(base), diff('HEAD'), git('ls-files', '-o', '--exclude-standard', '-z')]
+      .flatMap(list => list.split('\0')).filter(Boolean))];
+  } catch {
+    return [];
+  }
+}
+
+export function affected(files, all) {
+  const wanted = new Set();
+  for (const file of files) {
+    if (/^(\.claude\/worktrees\/|node_modules$|Docs\/|tests\/|README\.md$|AGENTS\.md$)/.test(file)) continue;
+    const scenes = consumers.get(file);
+    if (!scenes || scenes.some(scene => !all.includes(scene))) return all;
+    for (const scene of scenes) wanted.add(scene);
+  }
+  return wanted.size ? all.filter(scene => wanted.has(scene)) : all;
+}
+
+export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = changedFiles) {
+  const modes = ['quick', 'check', 'full', 'size', 'part'].filter(key => key in args);
+  if (modes.length > 1 || ('check' in args && 'only' in args)) throw new Error('Choose one layout mode. --check must cover all scenes.');
+  const mode = modes[0] ?? (ci ? 'full' : 'quick');
+  if (ci && (mode === 'quick' || mode === 'check' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
+  const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
+  if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length)) throw new Error('Invalid --part');
+  const selected = mode === 'size' ? args.size?.split(',') :
+    mode === 'quick' ? quick : mode === 'check' ? check : sizes.filter((_, i) => i % parts === part - 1);
+  const scenes = 'only' in args ? args.only?.split(',') :
+    mode === 'quick' && !ci ? affected(changes(), all) : all;
+  if (!selected?.length || selected.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) ||
+      !scenes?.length || scenes.some(scene => !all.includes(scene))) throw new Error('Invalid or empty layout selection.');
+  return { mode, sizes: selected, scenes };
+}

@@ -6,17 +6,16 @@ import { fileURLToPath } from 'node:url';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 
-/** One last passing result per viewport and text mode. Never trust a timestamp
+/** One last passing result per scene, viewport and text mode. Never trust a timestamp
  * for the build: Vite rewrites identical files and developers switch branches. */
 export function layoutCache(chrome, selection, root = project) {
   const directory = path.join(root, 'node_modules/.cache/curiosa-layout');
   const browser = fs.realpathSync(chrome);
   const { size, mtimeMs } = fs.statSync(browser);
   const hash = createHash('sha256');
-  hash.update(JSON.stringify([browser, size, mtimeMs, os.release(), process.version, selection]));
+  hash.update(JSON.stringify([browser, size, mtimeMs, os.release(), process.version, new Date().toDateString(), selection]));
   // The page runs dist, but fixture generation imports TypeScript directly.
-  const files = ['scripts/layout.mjs', 'scripts/layout-page.mjs', 'scripts/layout-cache.mjs',
-    ...fs.globSync(['dist/**/*', 'src/**/*.ts'], { cwd: root })];
+  const files = fs.globSync(['scripts/layout*.mjs', 'dist/**/*', 'src/**/*.ts'], { cwd: root });
   for (const file of files.sort()) {
     const full = path.join(root, file);
     if (!fs.statSync(full).isFile()) continue;
@@ -25,18 +24,28 @@ export function layoutCache(chrome, selection, root = project) {
   }
   const key = hash.digest('hex');
   const result = viewport => path.join(directory, (selection.large ? 'large-' : '') + viewport);
-  return {
-    read(viewport) {
+  const entries = new Map();
+  function counts(viewport) {
+    if (!entries.has(viewport)) {
+      let counts = {};
       try {
         const data = JSON.parse(fs.readFileSync(result(viewport), 'utf8'));
-        if (data.key === key && Number.isSafeInteger(data.count) && data.count > 0) return data.count;
+        if (data.key === key && data.counts && typeof data.counts === 'object') counts = data.counts;
       } catch { /* A missing or incomplete entry needs a fresh run. */ }
-      return 0;
+      entries.set(viewport, counts);
+    }
+    return entries.get(viewport);
+  }
+  return {
+    read(viewport, scene) {
+      const n = counts(viewport)[scene];
+      return Number.isSafeInteger(n) && n > 0 ? n : 0;
     },
-    write(viewport, count) {
+    write(viewport, results) {
+      const updated = Object.assign(counts(viewport), results);
       try {
         fs.mkdirSync(directory, { recursive: true });
-        fs.writeFileSync(result(viewport), JSON.stringify({ key, count }));
+        fs.writeFileSync(result(viewport), JSON.stringify({ key, counts: updated }));
       } catch { /* Read-only checkouts can still run the suite. */ }
     },
   };
