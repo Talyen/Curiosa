@@ -64,7 +64,7 @@ Keep the opening and closing, and spend the words on the scene between them.
 **Closing:**
 > Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible idea obvious at thumbnail size. Portrait 3:4. Full bleed to every edge. No sun or moon, halo, ring, stars, frame or decorative sky motifs. No text, labels, borders or mockup.
 
-The owner chose cut planes on the figure and nowhere else on December 28. The opening above says so but hasn't been tested yet, because Flow was at its usage limit. Judge its first results closely.
+The owner chose cut planes on the figure and nowhere else on December 28. The first test suited metal, shields and feathers. On a human shape it turned into comic-book armor, so ask for fewer planes there.
 
 What earlier tests showed:
 
@@ -74,7 +74,12 @@ What earlier tests showed:
 
 ### Working in Flow
 
-- Use `Nano Banana 3` at 2K, thinking level `Medium`, four candidates. `3:4` for cards, Curios, Omens and events, `4:3` for enemies, `1:1` for reagents and `16:9` for endings.
+- Use the best image setting that still has room today, in this order. Move down only when Flow says “You’ve reached your usage limit”:
+  1. `Nano Banana 3` at 2K.
+  2. `Nano Banana 3` at 1K. Its 1152 × 864 file is still larger than the game’s copy of a card, Curio or enemy. For a picture worth keeping, download the 2K upscale for Drive.
+  3. `Nano Banana 2.1`, then `Nano Banana 2 Lite`, as a last resort. Tell the owner which pictures came from these, and repaint the keepers on Nano Banana 3 once it is back.
+- Images cost 0 credits but have daily caps, so spare credits don’t help. On the owner’s Pro plan, checked December 28, 2026, [Google lists](https://support.google.com/flow/answer/16729550?hl=en) 75 images at 2K, 150 at 1K, and 1,000 shared by 2.1 and 2 Lite. Four candidates count as four. Each cap resets 24 hours after the first image made with it. Start each session by going back to the top of the list, since Flow keeps the last setting.
+- Set the thinking level to `Medium` and ask for four candidates. `3:4` for cards, Curios, Omens and events, `4:3` for enemies, `1:1` for reagents and `16:9` for endings.
 - Write text prompts only. Never attach or reference an image.
 - Keep to a few prompts per session, spaced out, to avoid Flow's rate checks.
 - Curios are full bleed. Continue the scene to the bottom edge and leave no space for names, prices or a border. Only playing cards need a quiet upper-left corner.
