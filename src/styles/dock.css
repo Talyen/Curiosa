@@ -91,19 +91,19 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: 0.78rem 1.7rem;
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
   color: var(--text-light);
-  transition: transform var(--lift), background-color var(--tint);
+  transition: transform var(--lift), background-color var(--tint), border-color var(--tint), color var(--tint);
   text-shadow: none;
 }
 
 .arcade-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
   transform: translateY(-2px);
 }
 
@@ -115,11 +115,6 @@
   position: relative;
   display: grid;
   justify-items: stretch;
-}
-
-/* Reserve the border in both states so selecting a card never moves the dock. */
-.dock-buttons .arcade-btn {
-  border: 1px solid transparent;
 }
 
 .action-count-badge {
@@ -142,8 +137,8 @@
 }
 
 .arcade-btn.is-play:disabled .action-count-badge {
-  background: rgb(var(--parchment-rgb) / 0.12);
-  color: rgb(var(--parchment-rgb) / 0.82);
+  background: rgb(var(--gold-rgb) / 0.22);
+  color: var(--gold-pale);
 }
 
 .arcade-btn.is-play .action-count-badge.is-final {
@@ -153,66 +148,138 @@
 }
 
 .arcade-btn.is-play:disabled .action-count-badge.is-final {
-  background: rgb(var(--ember-rgb) / 0.28);
+  background: rgb(var(--ember-rgb) / 0.3);
   color: var(--ember-text);
   box-shadow: none;
 }
 
 .arcade-btn.is-discard .action-count-badge {
-  background: rgb(var(--parchment-rgb) / 0.14);
+  background: rgb(17 25 32 / 0.16);
   color: inherit;
 }
 
 .arcade-btn.is-discard:disabled .action-count-badge {
-  background: rgb(var(--parchment-rgb) / 0.12);
-  color: rgb(var(--parchment-rgb) / 0.85);
+  background: rgb(var(--discard-rgb) / 0.2);
+  color: var(--discard-text);
 }
+
 /* The button rests, but what is left to spend stays readable until it is spent. */
 .arcade-btn[data-spent]:disabled .action-count-badge {
-  background: rgb(var(--parchment-rgb) / 0.08);
-  color: rgb(var(--parchment-rgb) / 0.4);
+  background: rgb(var(--parchment-rgb) / 0.07);
+  color: rgb(var(--parchment-rgb) / 0.38);
   box-shadow: none;
 }
 
+/* Co-equal solid metallic plaques: burnished gold for Play/Next, burnished pewter for Discard. */
 .arcade-btn.is-play,
 .arcade-btn.is-next {
   background: linear-gradient(180deg, var(--cta-top) 0%, var(--cta) 100%);
   color: var(--cta-ink);
-  border-radius: var(--radius-sm);
+  border-color: rgb(var(--white-rgb) / 0.24);
   box-shadow:
     inset 0 1px 0 rgb(var(--white-rgb) / 0.42),
-    0 2px 0 var(--cta-edge),
-    var(--shop-shadow);
+    0 3px 0 var(--cta-edge),
+    0 8px 16px rgb(var(--felt-deep-rgb) / 0.5);
 }
 .arcade-btn:is(.is-play, .is-next):active:not(:disabled) {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.35),
     0 1px 0 var(--cta-edge),
-    0 4px 10px rgba(0, 0, 0, 0.35);
-}
-
-.arcade-btn.is-discard, .arcade-btn.shop-action-btn {
-  background: linear-gradient(180deg, rgb(var(--felt-deep-rgb) / 0.68), rgb(var(--felt-deep-rgb) / 0.86));
-  color: var(--text-light);
-  text-shadow: none;
-  border: 1px solid var(--border-control);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--parchment-rgb) / 0.16),
-    0 3px 0 rgba(0, 0, 0, 0.45),
-    0 8px 16px rgba(0, 0, 0, 0.32);
+    0 3px 8px rgb(var(--felt-deep-rgb) / 0.35);
 }
 
 .arcade-btn.is-discard {
+  background: linear-gradient(180deg, var(--discard-top) 0%, var(--discard) 100%);
+  color: var(--discard-ink);
+  border-color: rgb(var(--white-rgb) / 0.28);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.48),
+    0 3px 0 var(--discard-edge),
+    0 8px 16px rgb(var(--felt-deep-rgb) / 0.5);
+}
+.arcade-btn.is-discard:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.38),
+    0 1px 0 var(--discard-edge),
+    0 3px 8px rgb(var(--felt-deep-rgb) / 0.35);
+}
+
+/* Secondary actions on the felt: Reroll / Skip (gold-rimmed) and Put Back / Cancel (parchment-rimmed). */
+.arcade-btn.is-reroll {
+  background: linear-gradient(180deg, rgb(var(--felt-deep-rgb) / 0.7), rgb(var(--felt-deep-rgb) / 0.88));
+  color: var(--gold);
+  border-color: rgb(var(--gold-rgb) / 0.45);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--gold-rgb) / 0.14),
+    0 3px 0 rgb(var(--felt-deep-rgb) / 0.9),
+    0 8px 16px rgb(var(--felt-deep-rgb) / 0.36);
+}
+.arcade-btn.shop-action-btn {
+  background: linear-gradient(180deg, rgb(var(--felt-deep-rgb) / 0.68), rgb(var(--felt-deep-rgb) / 0.86));
+  color: var(--text-light);
+  border-color: var(--border-control);
   box-shadow:
     inset 0 1px 0 rgb(var(--parchment-rgb) / 0.16),
-    0 4px 0 rgb(var(--felt-deep-rgb) / 0.92),
-    0 8px 16px rgb(var(--felt-deep-rgb) / 0.42);
+    0 3px 0 rgb(var(--felt-deep-rgb) / 0.9),
+    0 8px 16px rgb(var(--felt-deep-rgb) / 0.36);
 }
-.arcade-btn:is(.is-discard, .shop-action-btn):active:not(:disabled) {
+.arcade-btn:is(.is-reroll, .shop-action-btn):active:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgb(var(--parchment-rgb) / 0.1),
     0 1px 0 rgb(var(--felt-deep-rgb) / 0.9),
-    0 3px 8px rgba(0, 0, 0, 0.3);
+    0 3px 8px rgb(var(--felt-deep-rgb) / 0.3);
+}
+
+/* Resting / disabled states preserve each button's own material identity while sitting recessed on the felt. */
+.arcade-btn:disabled {
+  opacity: 1;
+  background: rgb(var(--felt-deep-rgb) / 0.68);
+  color: rgb(var(--parchment-rgb) / 0.45);
+  border-color: rgb(var(--parchment-rgb) / 0.16);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.08),
+    0 2px 0 rgb(var(--felt-deep-rgb) / 0.65),
+    0 4px 10px rgb(var(--felt-deep-rgb) / 0.24);
+}
+.arcade-btn:is(.is-play, .is-next):disabled {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cta) 22%, var(--hud-bg)),
+    color-mix(in srgb, var(--cta) 13%, var(--hud-bg))
+  );
+  color: var(--gold-pale);
+  border-color: rgb(var(--gold-rgb) / 0.48);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--gold-rgb) / 0.18),
+    0 2px 0 rgb(var(--felt-deep-rgb) / 0.7),
+    0 4px 10px rgb(var(--felt-deep-rgb) / 0.26);
+}
+.arcade-btn.is-discard:disabled {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--discard) 19%, var(--hud-bg)),
+    color-mix(in srgb, var(--discard) 11%, var(--hud-bg))
+  );
+  color: var(--discard-text);
+  border-color: rgb(var(--discard-rgb) / 0.44);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--discard-rgb) / 0.18),
+    0 2px 0 rgb(var(--felt-deep-rgb) / 0.7),
+    0 4px 10px rgb(var(--felt-deep-rgb) / 0.26);
+}
+.arcade-btn.is-reroll:disabled {
+  color: rgb(var(--gold-rgb) / 0.45);
+  border-color: rgb(var(--gold-rgb) / 0.18);
+}
+/* Once all uses are spent (0 remaining), the plate drops to quiet recessed felt. */
+.arcade-btn[data-spent]:disabled {
+  background: rgb(var(--felt-deep-rgb) / 0.58);
+  color: rgb(var(--parchment-rgb) / 0.36);
+  border-color: rgb(var(--parchment-rgb) / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--white-rgb) / 0.05),
+    0 1px 0 rgb(var(--felt-deep-rgb) / 0.5),
+    0 2px 6px rgb(var(--felt-deep-rgb) / 0.2);
 }
 .sort-toggle { display: none }
 

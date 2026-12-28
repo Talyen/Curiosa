@@ -929,7 +929,7 @@ export function PokerTable({
                 </button>
               </div>
               <div className="dock-action">
-                <button type="button" className="arcade-btn is-discard" onClick={onCancelReagent}>Cancel</button>
+                <button type="button" className="arcade-btn shop-action-btn" onClick={onCancelReagent}>Cancel</button>
               </div>
             </div>
           ) : (

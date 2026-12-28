@@ -111,17 +111,23 @@
   --mult-text: #ff94b0;
 
   /* --- Color meanings ---
-     Gold   the theme accent: the one primary action per screen (Play,
-            Continue, Play Again, Buy once something is picked up) and value (money, prices, rarity, bosses,
-            the damage payoff). Everything else stays off gold.
-     Dark   secondary actions (Discard, Sell, Reroll).
-     Ivory  selection and active toggles.
+     Gold    the theme accent: Play, Continue, Play Again, and value (money, prices, rarity, bosses,
+             the damage payoff). Everything else stays off gold.
+     Pewter  Discard: the co-equal tactical table action beside Play.
+     Dark    secondary actions (Cancel, Put Back, Skip, Reroll).
+     Ivory   selection and active toggles.
      Indigo / rose  chips and mult only. Buttons never borrow them, and they stay clear of Frost's cyan and Fire's orange.
-     Ember  the final play, and hostile modifiers. */
+     Ember   the final play, and hostile modifiers. */
   --cta-top: #f6c85a;
   --cta: #e4ad38;
   --cta-edge: #a87a1f;
   --cta-ink: #1c1305;
+  --discard-top: #d7e0e6;
+  --discard: #b5c3cd;
+  --discard-rgb: 181 195 205;
+  --discard-edge: #748490;
+  --discard-ink: #111920;
+  --discard-text: #c6d6e2;
   --shop-paper: #f3e5c4;
   --shop-edge: #c4a275;
   --shop-ink: #31221b;
