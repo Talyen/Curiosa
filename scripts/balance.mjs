@@ -207,7 +207,7 @@ function playFight(run, played, note, hits, weighed) {
       if (run.hand.some(card => firstEdit.has(card.uid))) counters.available++;
       if (move.cards.some(card => firstEdit.has(card.uid) && move.score.scoringIds.includes(card.id))) counters.used++;
       if (run.threat) counters.threats++;
-      if (move.broke && run.threat) counters.interrupts++;
+      if (move.broke && run.threat && !run.overdue) counters.interrupts++;
       if (move.acted) counters.answered++;
       if (move.cards.some(c => (c.treatment || c.pin || c.infused) && move.score.scoringIds.includes(c.id))) counters.edited++;
     }

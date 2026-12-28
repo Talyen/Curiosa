@@ -160,9 +160,11 @@ export interface RunState {
   vaneUsed?: boolean;
   /** Whether Mimic's Tooth has made its copy in this fight. */
   toothUsed?: boolean;
-  /** What the opponent will do after the next play that breaks no stage, and the card or Curio it has its eye on. */
+  /** What the opponent will do after the next play, and the card or Curio it has its eye on. */
   threat?: ThreatId | null;
   marked?: string;
+  /** A broken phase has put a boss's move off already, and won't again. */
+  overdue?: boolean;
   /** What it did last. It lasts for one play. */
   braced?: boolean;
   hushed?: string;
@@ -425,6 +427,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     toothUsed: false,
     threat: null,
     marked: undefined,
+    overdue: undefined,
     braced: false,
     hushed: undefined,
     rooted: undefined,
@@ -440,10 +443,14 @@ function sideRandom(run: RunState, what: string, fallback: () => number) {
   return () => rng.next();
 }
 
-/** The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one. */
-function announce(run: RunState, fallback: () => number): RunState {
+/**
+ * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
+ * A boss whose move was put off means to do the same again, if there is still something to do it to. A heal is not
+ * put off, since the next break would leave it nothing to mend, so something else takes its place.
+ */
+function announce(run: RunState, fallback: () => number, putOff = false): RunState {
   const enemy = enemyOf(run);
-  const quiet = { ...run, threat: null, marked: undefined };
+  const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined };
   // A first run meets this at its bosses. The rest join in along with traits, and a normal only from act III, and only once.
   if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
   if (enemy.tier === 'normal' && (enemy.act < 2 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
@@ -457,11 +464,17 @@ function announce(run: RunState, fallback: () => number): RunState {
     petrify: fresh, root: loose, heat: live, maul: fresh,
     thirst: run.hand.filter(isFaceCard), purify: run.hand.filter((c) => c.treatment),
   };
-  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat && prey[t.id]?.length !== 0);
-  const able = own ? [own] : THREAT_LIST.filter((t) =>
-    !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat &&
-    (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || (run.relics.length > 1 && !run.hushed)));
-  const threat = oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
+  const can = (id: ThreatId) => prey[id]?.length !== 0 && !(putOff && (id === 'mend' || id === 'thirst')) &&
+    (id !== 'steal' || run.gold > 0) && (id !== 'sap' || run.discardsLeft > 0) && (id !== 'hush' || (run.relics.length > 1 && !run.hushed));
+  if (putOff) quiet.overdue = true;
+  const again = putOff && run.threat && can(run.threat) ? run.threat : null;
+  // It keeps its eye on the same thing while that is still there.
+  if (again && run.marked && (again === 'heat' ? live : again === 'purify' ? run.hand.filter((c) => c.treatment) : fresh).some((x) => x.id === run.marked)) {
+    return { ...quiet, threat: again, marked: run.marked };
+  }
+  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat && can(t.id));
+  const able = own ? [own] : THREAT_LIST.filter((t) => !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat && can(t.id));
+  const threat = again ?? oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
   if (threat === 'heat') return { ...quiet, threat, marked: oneOf(live, sideRandom(run, 'HEAT', fallback)).id };
   // The Titan wants the best card, and the Treant the one hardest to be rid of.
   if (threat === 'root') return { ...quiet, threat, marked: at(loose.sort((a, b) => a.rank - b.rank), 0).id };
@@ -722,7 +735,7 @@ export interface Play extends Move {
   /** Health it left. */
   hpAfter: number;
   healed: number;
-  /** It ended a stage, which stops what the opponent was about to do. */
+  /** It ended a stage, which stops what an elite was about to do and puts a boss's move off once. */
   broke: boolean;
   /** What the opponent did once the hand had landed. */
   acted: ThreatId | null;
@@ -934,12 +947,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   if (!isLethal && turnsLeft > 0) {
     next = refill(next, random);
     const fed = feed(next);
-    const after = broke ? next : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand });
-    if (after !== fed && !broke) acted = run.threat ?? null;
+    const stopped = broke && !run.overdue;
+    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand });
+    if (after !== fed) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
-    next = announce(after, random);
+    next = announce(after, random, stopped && Boolean(enemy.isBoss && run.threat));
   } else {
-    next = { ...next, threat: null, marked: undefined };
+    next = { ...next, threat: null, marked: undefined, overdue: undefined };
   }
   next = save(next);
 

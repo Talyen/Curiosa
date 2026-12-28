@@ -110,6 +110,30 @@ const meet = (id, more = {}, traits = []) => {
   return startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits, maxHp: 1e6, stages: 2 } : e)) }, 2);
 };
 
+test('a broken phase puts a boss off once, and then it acts whatever breaks', () => {
+  const base = meet('iron-bear', { gold: 9 });
+  const run = { ...base, encounters: base.encounters.map((e) => ({ ...e, maxHp: 900000, stages: 3 })), enemyHp: 600001 };
+  assert.equal(run.threat, 'maul');
+  const spare = (r) => r.hand.find((c) => c.id !== r.marked).id;
+  const first = playCards(run, [spare(run)]);
+  assert.deepEqual([first.broke, first.acted], [true, null]);
+  assert.deepEqual([first.run.threat, first.run.marked, first.run.overdue], ['maul', run.marked, true]);
+  const near = { ...first.run, enemyHp: 300001 };
+  const second = playCards(near, [spare(near)]);
+  assert.deepEqual([second.broke, second.acted], [true, 'maul']);
+  assert.ok(second.run.threat !== 'maul' && !second.run.overdue, 'the next move starts fresh');
+  const spent = playCards(run, [run.marked]).run;
+  assert.ok(spent.threat === 'maul' && spent.hand.some((c) => c.id === spent.marked), 'with its card gone it finds another');
+  assert.equal(playCards({ ...run, turnsLeft: 2 }, [spare(run)]).run.threat, null, 'nothing is owed before a last play');
+  for (const threat of ['mend', 'thirst']) {
+    const other = playCards({ ...run, threat, marked: undefined }, [run.hand[0].id]).run;
+    assert.ok(other.overdue && !['mend', 'thirst'].includes(other.threat), 'a heal gives way to a move a break can’t empty');
+  }
+  const elite = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'elite' })), traits: true, threat: 'steal', marked: undefined };
+  const stopped = playCards(elite, [elite.hand[0].id]);
+  assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'an elite is stopped for good');
+});
+
 test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {
   const met = meet('blight-treant');
   assert.equal(met.threat, 'root');

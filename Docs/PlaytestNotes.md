@@ -16,11 +16,11 @@ Each played from screenshots only, with no code, docs or hint of what had change
 | --- | --- |
 | Three Curios were passed over or sold because Talisman, Chimera and Crystal weren't explained. | A tooltip says what each treatment does |
 | All three saw one item's tooltip stay up over the next. | Fixed. Chrome was skipping an event |
+| No boss move landed on a build that broke a phase with every hand. | The owner chose a delay: a broken phase puts the move off once, and then it lands |
 | Fickle didn't say whether it meant the last hand or any in the fight. | Reworded |
 
 **Still open:**
 
-- Should a strong build be able to skip every boss move? The choices are more health late in the run, moves that a broken phase only delays, or leaving it as the reward for a good build. This is the owner's call.
 - “Specimen” on the choice of opponent isn't explained, and the choice shows added health without a total.
 - Some pins and reagents act on the last tap and others wait for a button. Brimstone burned two cards that way.
 - An Echo Pin put on a pinned card replaces the old pin without saying so.

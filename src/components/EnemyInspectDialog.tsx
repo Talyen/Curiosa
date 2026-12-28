@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, threatRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -17,6 +17,8 @@ interface EnemyInspectDialogProps {
   bitterResistance?: boolean;
   earnsDiscard?: boolean;
   threat?: ThreatId | null;
+  /** A broken phase has put it off already. */
+  overdue?: boolean;
 }
 
 export function EnemyInspectDialog({
@@ -27,6 +29,7 @@ export function EnemyInspectDialog({
   bitterResistance = false,
   earnsDiscard = true,
   threat = null,
+  overdue = false,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
@@ -85,7 +88,7 @@ export function EnemyInspectDialog({
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
             ))}
             {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy, earnsDiscard)}</li>}
-            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{threatRule(threat, enemy)}</li>}
+            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{threatRule(threat, enemy)}{overdue && ` ${OVERDUE}`}</li>}
           </ul>
         </div>
       </div>

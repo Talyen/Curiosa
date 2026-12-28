@@ -51,7 +51,7 @@ export function describeMove(before: RunState, move: Move): string[] {
   const lines: string[] = [];
   if (isPlay(move)) {
     const held = before.hand.filter((c) => !has(move.cards, c.id));
-    const threat = before.threat ? ` It meant to: ${THREATS[before.threat].tell}.` : '';
+    const threat = before.threat ? ` It meant to: ${THREATS[before.threat].tell}${before.overdue ? ', already delayed' : ''}.` : '';
     lines.push(
       `Played ${move.score.patternName}: ${cards(move.cards)}. Kept ${cards(held)}. Dealt ${move.dealt} of ${before.enemyHp}. Curios that acted: ${names(before.relics.filter((r) => move.score.scoringCurios.includes(r.id)))}.${threat}${move.acted ? ' It did.' : ''}`
     );

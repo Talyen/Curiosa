@@ -1108,6 +1108,7 @@ export function App() {
                 answer={combat.answer}
                 earnsDiscard={earnsDiscard}
                 threat={run.threat}
+                overdue={run.overdue}
                 braced={run.braced}
                 bitterResistance={fight?.bitterResistance ?? false}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
@@ -1349,6 +1350,7 @@ export function App() {
           bitterResistance={fight?.bitterResistance ?? false}
           earnsDiscard={earnsDiscard}
           threat={run?.threat}
+          overdue={run?.overdue}
         />
       )}
 

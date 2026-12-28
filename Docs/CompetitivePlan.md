@@ -232,8 +232,8 @@ The bot judges a Curio by its next few hands, so it undervalues gold, growth and
 | 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the playtest asks for a build and the hand passed up for it. Three AI runs happened on December 27, 2026. |
 | 1. Builds | Seven builds have a common, an engine and a rare. Bot gates missed, as above. |
 | 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
-| 3. Bosses | All seven have a move of their own. The last four left win rates where they were: careful 84% to 83% (300 runs) and plain 45% to 44% (500 runs). Three AI players then won without one of the new moves landing, because every hand broke a phase ([notes](PlaytestNotes.md)). The gate isn't met. |
+| 3. Bosses | All seven have a move of their own. The last four left win rates where they were: careful 84% to 83% (300 runs) and plain 45% to 44% (500 runs). Three AI players then won without one of the new moves landing, because every hand broke a phase ([notes](PlaytestNotes.md)). The owner then chose that a broken phase puts a boss's move off once and doesn't cancel it. When every hand breaks one of three phases, the boss now acts in 85 to 100% of fights, up from none. Win rates held on the same seeds: first run 65% to 65% (1,200 runs), Lodestone 48% to 47% (1,000), careful 83% to 82% (300). No AI player has met it yet, so the gate is still open. |
 | 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
 | 5. First run and pitch | 24 starting Curios and growth shown on the Curio. The music is the owner’s. |
 
-**Next:** decide whether a strong build should be able to skip every boss move. All three AI players passed up a higher hand for their build at least once, so builds are doing their work.
+**Next:** have a fresh AI player fight a boss under the delayed moves, and see whether they change a play. All three AI players passed up a higher hand for their build at least once, so builds are doing their work.

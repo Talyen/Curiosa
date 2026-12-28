@@ -3,7 +3,7 @@ import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, threatRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -137,6 +137,8 @@ interface EnemyStageProps {
   earnsDiscard?: boolean;
   /** What it will do after the next play, and whether it is braced against that play. */
   threat?: ThreatId | null;
+  /** A broken phase has put it off already, so the next won't. */
+  overdue?: boolean;
   braced?: boolean;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
@@ -163,6 +165,7 @@ export function EnemyStage({
   answer,
   earnsDiscard = true,
   threat = null,
+  overdue = false,
   braced = false,
   bitterResistance = false,
   meets,
@@ -440,7 +443,10 @@ export function EnemyStage({
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(enemy, bitterResistance);
-  const showOmen = casting ? Boolean(threat && impactTag === 'Broken') : Boolean(threat || braced);
+  // An elite's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
+  const putOff = casting && impactTag === 'Broken' && enemy.isBoss;
+  const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? ` ${OVERDUE}` : ''}`;
+  const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue) : Boolean(threat || braced);
 
   return (
     <section
@@ -478,23 +484,23 @@ export function EnemyStage({
       {/* Thematic wax-sealed omen crest perched on the top frame edge, keeping the portrait unobstructed */}
       <Settle host={stageRef} things=".monster-omen-bar" />
       {showOmen && (
-        <div className="monster-omen-bar" data-stopped={casting || undefined}>
+        <div className="monster-omen-bar" data-stopped={(casting && !putOff) || undefined}>
           {threat && (
             <Tooltip
               preferred="top"
               triggerMode="hover"
               disabled={casting || vanquished}
               content={
-                <TooltipText title={`Next: ${THREATS[threat].short}`} rule={threatRule(threat, enemy)} />
+                <TooltipText title={`Next: ${THREATS[threat].short}`} rule={deedRule!} />
               }
             >
               <button
                 type="button"
                 key={threat}
-                className="monster-omen-seal"
+                className={`monster-omen-seal ${overdue || putOff ? 'is-overdue' : ''}`}
                 disabled={casting || vanquished}
                 onClick={onInspect}
-                aria-label={`Next enemy move: ${THREATS[threat].short}. ${threatRule(threat, enemy)}`}
+                aria-label={`Next enemy move: ${THREATS[threat].short}. ${deedRule}`}
               >
                 <span className="omen-wax" aria-hidden="true">
                   <ThreatSigil id={threat} />
@@ -562,7 +568,7 @@ export function EnemyStage({
                   </li>
                 ))}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
-                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{threatRule(threat, enemy)}</span></li>}
+                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{deedRule}</span></li>}
               </ul>
             )}
           </TooltipText>
