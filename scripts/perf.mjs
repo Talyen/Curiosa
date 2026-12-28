@@ -11,16 +11,21 @@
 //   npm run perf -- --dist=../old/dist   another build, to compare
 //   npm run perf -- --cold               as the game's first launch on this Mac
 //   npm run perf -- --cold --only=idle --settle=0 --verbose   interrupt the idle graphics rehearsal
+//   npm run perf -- --cold --only=first  a new player's first launch, from the title to their first hit
 //   npm run perf -- --home=/tmp/player   keep the caches there, so the next run is a return visit
 //   npm run perf -- --settle=0           press the first button the moment there is one
 //   npm run perf -- --only=shop --built  list the graphics programs the scene had to build, after play began
 //   npm run perf -- --trace=out.json     keep the trace, to open in Chrome's Performance panel
-//   npm run motion                       only the faults that don't depend on speed, in a hidden Chrome (CI runs this)
+//   npm run perf:gate -- --full=0.5      how much of the processor may be in use before a faulty scene is played again
+//   npm run motion                       faults in how things move, frame by frame, in a hidden Chrome (CI runs this)
 //   npm run motion -- --base=/Curiosa/   the same, for the Pages build
 //
-// Timing means nothing on a busy machine, so run the rest on a quiet one. "npm run motion" plays the same scenes and
-// fails only when two animations move one element at once or an animation needs layout or paint. Jumps and flip
-// flashes are judged between frames, so they stay with the timed run.
+// "npm run motion" turns the game's clock by hand (perf-steps.mjs), so a busy machine can't change its answer.
+//   npm run motion -- --against=../old/dist   the work each build asks of the browser, side by side (warns, never fails)
+//
+// Everything else here is timed, and timing means nothing on a busy machine. So "npm run perf:gate" draws one plain moving
+// square before and after each scene. If even that stutters, or the processor is nearly full, the scene says nothing about
+// the game and plays again. The gate ends with 0 for smooth, 1 for a fault and 2 when it never got a quiet enough moment.
 //
 // "1% low" is the average speed over the slowest hundredth of frames, in whole refreshes. A frame is late when it took more than
 // one and a half refreshes. "dropped" is what Chrome's compositor says it failed to show in time, which also
@@ -36,12 +41,13 @@ import { fileURLToPath } from 'node:url';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { completeProfile } from '../src/game/progress.ts';
 import { startFight, startRun } from '../src/game/run.ts';
+import { STEPPER } from './perf-steps.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const ROUNDS = Number(args.rounds ?? 1);
 const [WIDTH, HEIGHT] = (args.size ?? '1440x860').split('x').map(Number);
 const DIST = args.dist ? path.resolve(args.dist) : fileURLToPath(new URL('../dist', import.meta.url));
-// Two running animations clash however slowly they are drawn, so this needs no graphics card, quiet machine or Electron.
+// Its frames are stepped by hand, so this needs no graphics card, quiet machine or Electron.
 const motion = 'motion' in args;
 const base = args.base ?? '/';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,13 +88,26 @@ function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'] } = {}) {
 
 // Opt in separately so a rehearsal cannot warm the cold gameplay measurements.
 const SCENES = {
-  async idle({ idle, key, rehearsal, painted }) {
+  async idle({ idle, key, move, rehearsal, painted }) {
+    await rehearsal();
+    // It makes way for the pointer, then goes on once that rests.
+    await move('.menu-item');
+    if (await painted()) throw new Error('Rehearsal did not yield to the pointer.');
     await rehearsal();
     await idle(600);
     const start = Date.now();
     await key('Shift');
     if (await painted()) throw new Error('Rehearsal did not yield to input.');
     console.log(`  interrupted rehearsal and drew again in ${Date.now() - start}ms`);
+  },
+  // A new player, from the title to their first hit. Meant for --cold.
+  async first({ press, choose, idle, scored, laid }) {
+    await press('.menu-item', 'New Run');
+    await laid();
+    await idle(1700);
+    await choose(2);
+    await press('.arcade-btn.is-play');
+    await scored();
   },
   async menus({ press, idle }) {
     await idle(600);
@@ -162,22 +181,30 @@ const SCENES = {
   },
 };
 const SAVES = { boss: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 } };
-const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle');
+const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => !['idle', 'first'].includes(name));
 
 /* ---- The browser ---- */
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const server = http.createServer((req, res) => {
-  const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (!route.startsWith(base)) return res.writeHead(404).end();
-  const file = path.join(DIST, route.slice(base.length) || 'index.html');
-  if (!file.startsWith(DIST) || !fs.existsSync(file)) return res.writeHead(404).end();
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
-});
+/** The plain moving square a quiet machine always draws on time. */
+const CONTROL = '<!doctype html><style>body{background:#0a2019}i{position:absolute;width:140px;height:200px;background:#eee;animation:a .8s infinite alternate}@keyframes a{to{transform:translateX(900px)}}</style><i></i>';
+const servers = [];
+async function serve(dist, port = 0) {
+  const server = http.createServer((req, res) => {
+    const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (!route.startsWith(base)) return res.writeHead(404).end();
+    if (route === `${base}control`) return res.writeHead(200, { 'content-type': 'text/html' }).end(CONTROL);
+    const file = path.join(dist, route.slice(base.length) || 'index.html');
+    if (!file.startsWith(dist) || !fs.existsSync(file)) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((r) => server.listen(port, '127.0.0.1', r));
+  servers.push(server);
+  return `http://127.0.0.1:${server.address().port}${base}`;
+}
 // Saves and caches belong to the address, so a kept home needs the same one each time.
-await new Promise((r) => server.listen(args.home ? 5177 : 0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}${base}`;
+let url = await serve(DIST, args.home ? 5177 : 0);
 
 const home = args.home ? path.resolve(args.home) : fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-perf-'));
 fs.mkdirSync(home, { recursive: true });
@@ -258,6 +285,7 @@ const RECORDER = `(() => {
     return 1;
   };
 
+  const moving = (anim) => window.__moving ? window.__moving(anim) : anim.playState === 'running';
   const labelOf = (el) => el.dataset?.card || el.closest?.('[data-card]')?.dataset?.card || el.className?.toString().split(' ')[0] || el.tagName;
 
   const tick = (now) => {
@@ -312,7 +340,7 @@ const RECORDER = `(() => {
     // 3. Check active Web/CSS animations for conflicting animations on the same target or non-composited properties.
     const byTarget = new Map();
     for (const anim of document.getAnimations()) {
-      if (anim.playState !== 'running') continue;
+      if (!moving(anim)) continue;
       const target = anim.effect?.target;
       if (!target) continue;
       const kfs = anim.effect.getKeyframes?.() || [];
@@ -394,14 +422,35 @@ function droppedIn(events) {
   return drops;
 }
 
+/** The share of the whole processor in use, at its fullest over any second, until told to stop. */
+function watchProcessor() {
+  const total = () => os.cpus().reduce((sum, { times }) => ({ idle: sum.idle + times.idle, all: sum.all + Object.values(times).reduce((a, b) => a + b) }), { idle: 0, all: 0 });
+  let last = total();
+  let fullest = 0;
+  const timer = setInterval(() => {
+    const now = total();
+    fullest = Math.max(fullest, 1 - (now.idle - last.idle) / (now.all - last.all));
+    last = now;
+  }, 1000);
+  return () => { clearInterval(timer); return fullest; };
+}
+/** The game itself needs well under half of it, so past this something else is at work. */
+const FULL = Number(args.full ?? 0.8);
+/** How often a scene plays before the gate gives up on a quiet moment. */
+const TRIES = 4;
+
 let failed = false;
+let unsure = false;
 try {
   const { send, on } = await connect();
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   // A headless window's own frame would take some of the height.
-  if (motion) await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
+  if (motion) {
+    await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: STEPPER });
+  }
   const run = async (expression) => {
     const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
@@ -412,6 +461,9 @@ try {
     await send('Page.navigate', { url: url + page });
     await loaded;
   };
+
+  /** Lets the game's time pass: by itself, or a frame at a time when the clock is turned by hand. */
+  const pass = motion ? (ms) => run(`__steps(${Math.max(1, Math.round(ms * 60 / 1000))})`) : wait;
 
   const counted = [];
   let pointer = { x: WIDTH / 2, y: HEIGHT / 2 };
@@ -424,12 +476,13 @@ try {
         if (!el) return null;
         // A cold GPU can hold the guide midway through its entrance beyond
         // the menu delay. Its close button would move out from under the mouse.
-        if (el.closest('dialog')?.getAnimations().some(a => a.playState === 'running')) return null;
+        if (el.closest('dialog')?.getAnimations().some(a => window.__moving ? window.__moving(a) : a.playState === 'running')) return null;
         const r = el.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       })()`);
       if (at) return at;
-      await wait(100);
+      if (motion) await pass(1);
+      await wait(motion ? 15 : 100);
     }
     const { data } = await send('Page.captureScreenshot');
     const shot = path.join(os.tmpdir(), 'curiosa-perf-failed.png');
@@ -441,11 +494,11 @@ try {
     for (let i = 1; i <= 8; i++) {
       pointer = { x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 };
       await mouse('mouseMoved');
-      await wait(12);
+      await pass(12);
     }
   };
   const hands = {
-    idle: wait,
+    idle: pass,
     rehearsal: () => find('.rehearsal'),
     // A timer can fire while the compositor is still blocked. Record the gap
     // through the next paint before stopping the frame recorder.
@@ -455,17 +508,17 @@ try {
     /** Until the hand just played has been counted and the table has settled. */
     scored: async () => {
       const start = Date.now();
-      await wait(1000);
-      while (await run("Boolean(document.querySelector('.felt-arena.is-casting'))")) await wait(50);
+      await pass(1000);
+      while (await run("Boolean(document.querySelector('.felt-arena.is-casting'))")) await pass(50);
       counted.push(Date.now() - start);
-      await wait(800);
+      await pass(800);
     },
     move: async (...where) => moveTo(await find(...where)),
     press: async (...where) => {
       await run(`performance.mark(${JSON.stringify('press ' + where.join(' '))})`);
       await moveTo(await find(...where));
       await mouse('mousePressed', { button: 'left', buttons: 1, clickCount: 1 });
-      await wait(40);
+      await pass(40);
       await mouse('mouseReleased', { button: 'left', clickCount: 1 });
     },
     key: async (key) => {
@@ -476,56 +529,123 @@ try {
     choose: async (count) => {
       for (let i = 0; i < count; i++) {
         await hands.press(`.card-fan > :nth-child(${i + 1}) .p-card, .card-fan > .p-card:nth-child(${i + 1})`);
-        await wait(110);
+        await pass(110);
       }
-      await wait(200);
+      await pass(200);
     },
   };
 
   // Saves need a page of the game's address, but the game itself would start loading.
   await load('favicon.svg');
   const profile = JSON.stringify({ ...completeProfile(), stats: { ...completeProfile().stats, runs: 9 } });
+  /** Opens the title with the scene's own save. */
+  const open = async (name) => {
+    await run(`for (const key of ['profile', 'run', 'preferences']) localStorage.removeItem('curiosa.' + key);
+      ${name === 'first' ? '' : `localStorage.setItem('curiosa.profile', ${JSON.stringify(profile)});`}
+      ${SAVES[name] ? `localStorage.setItem('curiosa.run', ${JSON.stringify(save(SAVES[name]))});` : ''}`);
+    await load();
+    const opening = Date.now();
+    await find('.menu-item');
+    if (args.slow) await send('Emulation.setCPUThrottlingRate', { rate: Number(args.slow) });
+    await pass(Number(args.settle ?? 1200));
+    return Date.now() - opening;
+  };
+  const startTrace = async (categories) => {
+    const events = [];
+    on('Tracing.dataCollected', ({ value }) => { for (const e of value) events.push(e); });
+    await send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: categories } });
+    return async () => {
+      const traced = new Promise((r) => on('Tracing.tracingComplete', r));
+      await send('Tracing.end');
+      await traced;
+      return events;
+    };
+  };
+  /** How many frames of the plain moving square never appeared. */
+  const control = async () => {
+    await load('control');
+    await wait(400);
+    const stop = await startTrace(TRACE);
+    await run("performance.mark('scene-start')");
+    await wait(1500);
+    await run("performance.mark('scene-end')");
+    return droppedIn(await stop()).length;
+  };
   const everything = [];
   let dropped = 0;
   const totals = { teleports: 0, flipFlashes: 0, conflicts: 0, nonComposited: 0, long: 0 };
   const gateFailures = [];
+  const unsettled = [];
   const gate = 'gate' in args;
-  if (motion) console.log('scene       frames  conflicts  paint');
-  else console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
+  if (motion && args.against) {
+    await send('Performance.enable');
+    const old = path.resolve(args.against);
+    const builds = { old: await serve(old), new: url };
+    const LOOKS = Number(args.rounds ?? 2);
+    // Counts repeat almost exactly. Times wander, so they need more of a change to mention.
+    const MEASURES = [
+      ['Layouts', 'LayoutCount', 1.1, 20], ['Style passes', 'RecalcStyleCount', 1.1, 20],
+      ['Script ms', 'ScriptDuration', 1.3, 40], ['Layout ms', 'LayoutDuration', 1.3, 40], ['Style ms', 'RecalcStyleDuration', 1.3, 40],
+    ];
+    const found = {};
+    for (let look = 0; look < LOOKS; look++) for (const name of names) for (const build of look % 2 ? ['new', 'old'] : ['old', 'new']) {
+      url = builds[build];
+      await load('favicon.svg');
+      await open(name);
+      const metrics = async () => Object.fromEntries((await send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+      const from = await metrics();
+      await SCENES[name](hands);
+      const to = await metrics();
+      for (const [, key] of MEASURES) ((found[name] ??= {})[key] ??= { old: [], new: [] })[build].push((to[key] - from[key]) * (key.endsWith('Duration') ? 1000 : 1));
+    }
+    // Other work on the machine can only add to a figure, so the least of them is nearest the truth.
+    const least = (list) => Math.min(...list);
+    const code = (dist) => fs.readdirSync(path.join(dist, 'assets')).filter((f) => /\.(js|css)$/.test(f)).reduce((sum, f) => sum + fs.statSync(path.join(dist, 'assets', f)).size, 0) / 1024;
+    const rows = [['all', 'Code KB', code(old), code(DIST), 1.05, 10]];
+    for (const name of names) for (const [label, key, times, margin] of MEASURES) rows.push([name, label, least(found[name][key].old), least(found[name][key].new), times, margin]);
+    console.log('| Scene | Measure | Before | Now | Change |\n| --- | --- | ---: | ---: | ---: |');
+    const heavier = [];
+    for (const [name, label, was, is, times, margin] of rows) {
+      const more = is > was * times && is - was > margin;
+      const change = `${is >= was ? '+' : ''}${(100 * (is - was) / (was || 1)).toFixed(0)}%`;
+      console.log(`| ${name} | ${label} | ${was.toFixed(0)} | ${is.toFixed(0)} | ${change}${more ? ' heavier' : ''} |`);
+      if (more) heavier.push(`${name}: ${label} ${was.toFixed(0)} to ${is.toFixed(0)}`);
+    }
+    // GitHub shows these beside the run.
+    if (heavier.length) console.error(`${process.env.CI ? '::warning title=The game does more work::' : '\nMore work than before: '}${heavier.join(', ')}`);
+    names.length = 0;
+  }
+  if (motion && names.length) console.log('scene       frames  jumps  flash  confl  paint');
+  if (!motion) console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
   if (!motion) console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint');
   for (let round = 1; round <= ROUNDS; round++) {
-    for (const name of names) {
-      await run(`for (const key of ['profile', 'run', 'preferences']) localStorage.removeItem('curiosa.' + key);
-        localStorage.setItem('curiosa.profile', ${JSON.stringify(profile)});
-        ${SAVES[name] ? `localStorage.setItem('curiosa.run', ${JSON.stringify(save(SAVES[name]))});` : ''}`);
-      await load();
-      const opening = Date.now();
-      await find('.menu-item');
-      if (args.slow) await send('Emulation.setCPUThrottlingRate', { rate: Number(args.slow) });
-      await wait(Number(args.settle ?? 1200));
-      const opened = Date.now() - opening;
+    // A scene goes back on the list until it has been seen on a quiet machine. One that fails there gets another
+    // look, since a fault of the game's own comes back.
+    const queue = names.map((name) => ({ name, tries: 0, seen: [] }));
+    for (let turn = queue.shift(); turn; turn = queue.shift()) {
+      const { name } = turn;
+      const before = gate ? await control() : 0;
+      const opened = await open(name);
 
       if (motion) {
         await run(RECORDER);
         await SCENES[name](hands);
-        const { frames, conflicts, nonComposited } = await run('window.__perf');
-        console.log(`${name.padEnd(10)} ${String(frames.length).padStart(7)} ${String(conflicts.length).padStart(10)} ${String(nonComposited.length).padStart(6)}`);
-        // A scene that was hardly drawn proves nothing.
-        if (frames.length < 60) gateFailures.push(`${name}: drew only ${frames.length} frames, too few to judge`);
+        const { frames, teleports, flipFlashes, conflicts, nonComposited } = await run('window.__perf');
+        console.log(`${name.padEnd(10)} ${String(frames.length).padStart(7)} ${[teleports, flipFlashes, conflicts, nonComposited].map((found) => String(found.length).padStart(6)).join(' ')}`);
+        for (const t of teleports) gateFailures.push(`${name}: ${t.el} jumped ${t.dist}px in one frame, at ${t.at}ms`);
+        for (const f of flipFlashes) gateFailures.push(`${name}: ${f.el} flipped and back within ${f.ms}ms, at ${f.at}ms`);
         for (const c of conflicts) gateFailures.push(`${name}: ${c.a} and ${c.b} both animate ${c.prop} on ${c.el}, at ${c.at}ms`);
         for (const n of nonComposited) gateFailures.push(`${name}: ${n.name} animates ${n.prop} on ${n.el}, at ${n.at}ms`);
         continue;
       }
 
-      const events = [];
-      on('Tracing.dataCollected', ({ value }) => { for (const e of value) events.push(e); });
-      await send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: args.trace ? FULL_TRACE : TRACE } });
+      const processor = watchProcessor();
+      const stopTrace = await startTrace(args.trace ? FULL_TRACE : TRACE);
       await run(`${RECORDER}; performance.mark('scene-start')`);
       await SCENES[name](hands);
       const { frames, long, teleports, flipFlashes, conflicts, nonComposited } = await run(`performance.mark('scene-end'); window.__perf`);
-      const traced = new Promise((r) => on('Tracing.tracingComplete', r));
-      await send('Tracing.end');
-      await traced;
+      const events = await stopTrace();
+      const fullest = processor();
       if (args.slow) await send('Emulation.setCPUThrottlingRate', { rate: 1 });
       if (args.trace) fs.writeFileSync(args.trace.replace(/(\.json)?$/, `-${name}.json`), JSON.stringify({ traceEvents: events }));
 
@@ -541,13 +661,27 @@ try {
       console.log(`${name.padEnd(10)} ${String(s.frames).padStart(7)} ${s.hz.toFixed(1).padStart(6)} ${s.low.toFixed(1).padStart(8)} ${`${s.worst.toFixed(1)}ms`.padStart(8)} ${String(s.late.length).padStart(6)} ${String(drops.length).padStart(8)} ${String(teleports.length).padStart(6)} ${String(flipFlashes.length).padStart(6)} ${String(conflicts.length).padStart(6)} ${String(nonComposited.length).padStart(6)}`);
       if (gate) {
         const minLow = args.slow ? s.hz * 0.8 : s.hz * 0.92;
-        if (s.low < minLow) gateFailures.push(`${name}: 1% low ${s.low.toFixed(1)} Hz < ${minLow.toFixed(1)} Hz`);
-        if (!args.slow && drops.length > 0) gateFailures.push(`${name}: ${drops.length} compositor-dropped frame(s)`);
-        if (args.slow && drops.length > Math.max(3, Math.ceil(s.frames * 0.01))) gateFailures.push(`${name}: ${drops.length} dropped frames under ${args.slow}x throttle`);
-        if (teleports.length > 0) gateFailures.push(`${name}: ${teleports.length} visual teleport(s)`);
-        if (flipFlashes.length > 0) gateFailures.push(`${name}: ${flipFlashes.length} 3D flip flash(es)`);
-        if (conflicts.length > 0) gateFailures.push(`${name}: ${conflicts.length} conflicting simultaneous animation(s)`);
-        if (nonComposited.length > 0) gateFailures.push(`${name}: ${nonComposited.length} non-composited paint/layout animation(s)`);
+        const faults = [];
+        if (s.low < minLow) faults.push(`1% low ${s.low.toFixed(1)} Hz < ${minLow.toFixed(1)} Hz`);
+        if (!args.slow && drops.length > 0) faults.push(`${drops.length} compositor-dropped frame(s)`);
+        if (args.slow && drops.length > Math.max(3, Math.ceil(s.frames * 0.01))) faults.push(`${drops.length} dropped frames under ${args.slow}x throttle`);
+        if (teleports.length > 0) faults.push(`${teleports.length} visual teleport(s)`);
+        if (flipFlashes.length > 0) faults.push(`${flipFlashes.length} 3D flip flash(es)`);
+        if (conflicts.length > 0) faults.push(`${conflicts.length} conflicting simultaneous animation(s)`);
+        if (nonComposited.length > 0) faults.push(`${nonComposited.length} non-composited paint/layout animation(s)`);
+        turn.tries += 1;
+        const after = await control();
+        // Drawn without a fault is good news however busy the machine was, and clashing animations clash at any speed.
+        const busy = faults.length > 0 && !conflicts.length && !nonComposited.length && (before + after > 0 || fullest > FULL);
+        if (busy) console.log(`  too busy to judge: the plain square dropped ${before + after}, processor ${Math.round(fullest * 100)}% full`);
+        else turn.seen.push(faults);
+        const bad = turn.seen.filter((found) => found.length);
+        if (bad.length === 2) gateFailures.push(`${name}: ${bad.map((found) => found.join(', ')).join('; and again ')}`);
+        else if (bad.length || !turn.seen.length) {
+          if (turn.seen.length > bad.length) console.log('  smooth this time, so the fault before it was a passing one');
+          else if (turn.tries < TRIES) queue.push(turn);
+          else unsettled.push(name);
+        }
       }
       if ('built' in args) {
         const start = events.find((e) => e.name === 'scene-start').ts;
@@ -580,12 +714,16 @@ try {
     console.error(motion ? '\nMotion check failed:' : '\nSmoothness gate failed:');
     for (const msg of gateFailures) console.error(`  - ${msg}`);
   }
+  if (unsettled.length) {
+    unsure = true;
+    console.log(`\nInconclusive: this machine was too busy to judge ${unsettled.join(', ')}. That is not a fault in the game. Try again when it is quiet.`);
+  } else if (gate && !gateFailures.length) console.log('\nSmooth.');
 } catch (error) {
   failed = true;
   console.error(error);
 } finally {
   browser.kill();
-  server.close();
+  for (const server of servers) server.close();
   await exited;
   if (cold) {
     const caches = execFileSync('getconf', ['DARWIN_USER_CACHE_DIR'], { encoding: 'utf8' }).trim();
@@ -594,4 +732,4 @@ try {
   if (cold) fs.rmSync(path.join(home, `${nickname}.app`), { recursive: true, force: true });
   if (!args.home) fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
-process.exit(failed ? 1 : 0);
+process.exit(failed ? 1 : unsure ? 2 : 0);

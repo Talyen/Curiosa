@@ -1,0 +1,92 @@
+// A clock scripts/perf.mjs turns by hand, so a motion check draws the same frames on any machine, busy or not.
+// It stands in for the page's timers, frames and animations. Each step is one sixtieth of a second to the game,
+// however long it really took. Images, fonts and sound still arrive in their own time.
+
+/** Runs in the page before anything else does. */
+export const STEPPER = `(() => {
+  const FRAME = 1000 / 60;
+  const realFrame = window.requestAnimationFrame.bind(window);
+  const port = new MessageChannel();
+  const turns = [];
+  port.port1.onmessage = () => turns.shift()?.();
+  /** Lets everything already queued, React's own work included, run first. */
+  const turn = () => new Promise((r) => { turns.push(r); port.port2.postMessage(0); });
+
+  let now = 0;
+  let id = 0;
+  const timers = new Map();
+  let frames = new Map();
+  performance.now = () => now;
+  const later = (act, delay, every, rest) => {
+    const wait = Math.max(0, Number(delay) || 0);
+    timers.set(++id, { act: typeof act === 'function' ? () => act(...rest) : () => {}, due: now + wait, every: every ? Math.max(4, wait) : 0 });
+    return id;
+  };
+  window.setTimeout = (act, delay, ...rest) => later(act, delay, false, rest);
+  window.setInterval = (act, delay, ...rest) => later(act, delay, true, rest);
+  window.clearTimeout = window.clearInterval = (timer) => { timers.delete(timer); };
+  window.requestAnimationFrame = (act) => { frames.set(++id, act); return id; };
+  window.cancelAnimationFrame = (frame) => { frames.delete(frame); };
+  window.requestIdleCallback = (act) => later(() => act({ didTimeout: false, timeRemaining: () => 10 }), 1, false, []);
+  window.cancelIdleCallback = window.clearTimeout;
+
+  /** Animations this clock moves, by where each has got to. The browser sees them as paused. */
+  const held = new Map();
+  const moveAnimations = () => {
+    let ended = false;
+    const seen = new Set();
+    for (const a of document.getAnimations()) {
+      // Some follow a scroll position, not the time.
+      if (a.timeline !== document.timeline) continue;
+      seen.add(a);
+      if (!held.has(a)) {
+        // One the game itself paused stays put until it plays.
+        if (a.playState !== 'running') continue;
+        const at = Number(a.currentTime) || 0;
+        a.pause();
+        // A new one has already run for however long this machine took to get here.
+        held.set(a, at < 200 ? 0 : at);
+        a.currentTime = held.get(a);
+        continue;
+      }
+      if (a.playState !== 'paused') { held.delete(a); continue; }
+      const at = held.get(a) + FRAME * a.playbackRate;
+      const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
+      if (at >= end || at < 0) {
+        held.delete(a);
+        a.finish();
+        ended = true;
+      } else {
+        held.set(a, at);
+        a.currentTime = at;
+      }
+    }
+    for (const a of held.keys()) if (!seen.has(a)) held.delete(a);
+    return ended;
+  };
+
+  const step = async () => {
+    const until = now + FRAME;
+    for (;;) {
+      let next = null;
+      for (const [key, t] of timers) if (t.due <= until && (!next || t.due < next[1].due)) next = [key, t];
+      if (!next) break;
+      const [key, t] = next;
+      now = Math.max(now, t.due);
+      if (t.every) t.due += t.every;
+      else timers.delete(key);
+      try { t.act(); } catch (error) { reportError(error); }
+      await turn();
+    }
+    now = until;
+    // Endings are announced on the browser's own next frame, so wait for it before going on.
+    if (moveAnimations()) await new Promise((r) => realFrame(r));
+    await turn();
+    const due = frames;
+    frames = new Map();
+    for (const act of due.values()) try { act(now); } catch (error) { reportError(error); }
+    await turn();
+  };
+  window.__steps = async (count) => { for (let i = 0; i < count; i++) await step(); };
+  window.__moving = (a) => held.has(a);
+})()`;

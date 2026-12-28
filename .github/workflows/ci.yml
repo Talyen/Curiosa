@@ -68,17 +68,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Animation faults that don't depend on speed. These machines have no graphics card,
-  # so frame rate is measured by hand on a quiet computer with `npm run perf:gate`.
+  # Faults in how things move, with the game's clock turned a frame at a time. These machines have no
+  # graphics card, so frame rate is measured by hand on a quiet computer with `npm run perf:gate`.
   motion:
     needs: checks
-    name: Motion (${{ matrix.scenes }})
+    name: Motion
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        scenes: ['menus,boss', 'reagents,shop,victory']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -88,7 +84,41 @@ jobs:
         with:
           name: production
           path: dist
-      - run: node scripts/perf.mjs --motion --base=/Curiosa/ --only=${{ matrix.scenes }}
+      - run: node scripts/perf.mjs --motion --base=/Curiosa/
+
+  # Warns when a change makes the browser do more work than the build before it. It never holds a deploy.
+  work:
+    needs: checks
+    name: Work compared with the last build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: production
+          path: dist
+      - name: Build the last version
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD^
+          git worktree add ../before "$BEFORE"
+          cd ../before
+          npm ci
+          npm run build -- --base=/Curiosa/
+      - name: Compare
+        shell: bash
+        run: |
+          echo '## Work compared with the last build' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
   balance:
     name: Balance (Omen ${{ matrix.omen }})
