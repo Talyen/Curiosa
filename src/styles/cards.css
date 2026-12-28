@@ -38,10 +38,28 @@
     0 2px 0 rgb(var(--white-rgb) / 0.9) inset,
     0 -2px 0 rgba(138, 122, 92, 0.25) inset;
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
-  transition: transform var(--spring);
+  translate: 0 0;
+  transition: transform var(--spring), translate 200ms var(--ease-arrive);
   flex-shrink: 0;
   overflow: hidden;
   will-change: transform;
+}
+
+/* Gently part neighboring cards in the hand on hover so the focused card breathes cleanly. */
+@media (hover: hover) and (min-width: 651px) {
+  .card-fan:not(.is-casting) .card-flip-slot:has(~ .card-flip-slot:hover) .p-card {
+    translate: -8px 0;
+  }
+  .card-fan:not(.is-casting) .card-flip-slot:hover ~ .card-flip-slot .p-card {
+    translate: 8px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-fan .p-card { transition: transform var(--spring) }
+  .card-fan:not(.is-casting) .card-flip-slot:has(~ .card-flip-slot:hover) .p-card,
+  .card-fan:not(.is-casting) .card-flip-slot:hover ~ .card-flip-slot .p-card {
+    translate: 0 0;
+  }
 }
 
 .card-fan.is-casting .p-card:not(.is-popping):not(.is-strikes):not(.is-resisted):not(.is-dimmed) {
@@ -75,7 +93,6 @@
 .p-card:hover:not(:disabled) {
   transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(1.06);
   z-index: 20;
-  --card-ring: 0 0 0 2px rgba(255, 248, 225, 0.72);
 }
 
 .p-card:active:not(:disabled) {
@@ -92,7 +109,6 @@
 .p-card.is-selected:hover:not(:disabled) {
   transform: translateY(calc(-1 * var(--card-lift))) scale(1.02);
   z-index: 22;
-  --card-ring: 0 0 0 2.5px var(--text-light);
 }
 
 /* All selected cards stay lifted in full color; scoring cards carry an illuminated frame. */
@@ -101,17 +117,8 @@
   --card-glow: 0 0 18px rgb(var(--gold-rgb) / 0.4);
 }
 
-.p-card.is-selected.is-scores:hover:not(:disabled) {
-  --card-ring: 0 0 0 2.5px var(--gold-bright);
-  --card-glow: 0 0 18px rgb(var(--gold-rgb) / 0.55);
-}
-
 .p-card.is-selected.is-extra {
   --card-ring: 0 0 0 2px rgb(var(--ivory-rgb) / 0.7);
-}
-
-.p-card.is-selected.is-extra:hover:not(:disabled) {
-  --card-ring: 0 0 0 2px var(--select);
 }
 
 .p-card.is-scoring:not(.is-selected) {
