@@ -176,7 +176,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
     <section ref={screen} className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`} aria-labelledby="end-title" onAnimationStart={hearLanding}>
       <Settle host={screen} things=".end-main, .end-unlocks, .end-unlocks-label, .end-unlock-row, .end-unlocks > .text-link, .end-actions, .end-links" />
       <img className="end-art" src={won ? victoryArt : defeatArt} alt="" decoding="sync" draggable={false} />
-      <div className="end-main">
+      <div className="end-body">
+        <div className="end-main">
         {trophy && (
           <div className="end-hand" role="img" aria-label={`Winning hand: ${POKER_HAND_DEFS[trophy.kind].name}, ${trophy.damage.toLocaleString()} damage`}>
             {trophy.cards.map((card, i) => (
@@ -235,8 +236,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
         )}
       </div>
 
-      <div className="end-earned">
-        {unlocks.length > 0 && (
+      {unlocks.length > 0 && (
+        <div className="end-earned">
           <div className="end-unlocks">
             <span className="end-unlocks-label">Added to your cabinet</span>
             <div className="end-unlocks-grid">{(folded ? unlocks.slice(0, UNLOCKS_SHOWN) : unlocks).map((u, i) => (
@@ -256,7 +257,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
               </button>
             )}
           </div>
-        )}
+        </div>
+      )}
       </div>
 
       <div className="end-way">
@@ -269,7 +271,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
           <button type="button" className="arcade-btn is-next" onClick={act(onNewRun)}>New Run</button>
         </div>
         <div className="end-links">
-          {!won && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>{run.dailyDate ? 'Replay this deal' : 'Replay seed with current unlocks'}</button>}
+          {!won && run.dailyDate && run.seed && <button type="button" className="text-link" onClick={act(onReplay)}>Replay this deal</button>}
           {(won || run.dailyDate) && (
             <button type="button" className="text-link" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
           )}

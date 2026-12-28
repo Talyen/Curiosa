@@ -1,5 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { arriveOver } from '../flight';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { sfx } from '../audio';
 import { CHALLENGE_BY_ID } from '../game/challenges';
@@ -30,6 +29,8 @@ import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import { Settle } from './Settle';
+import { Tooltip } from './Tooltip';
+import { TooltipText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
 import './menu.css';
 
@@ -57,14 +58,15 @@ const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
   curio: 'curios', deck: 'decks', reagent: 'apothecary', omen: 'omens',
 };
 
-/** One thing on a shelf, and what is said about it when it is picked out. */
+/** One thing on a shelf, and what is shown in its tooltip on hover or tap. */
 interface Piece {
   id: string;
   art: ReactNode;
-  /** Hidden until it is found. */
   name: string;
   rarity?: Relic['rarity'];
-  /** A word on what kind of thing it is, or how it has done. */
+  /** A quiet tag beside the title (tier or Omen numeral). */
+  tag?: string;
+  /** How it has done across past runs. */
   about?: string;
   /** What it does, or how to find it. */
   rule: string;
@@ -126,7 +128,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
       const wins = profile.stats.deckWins[d.id] ?? 0;
       const bestOmen = profile.stats.deckBestOmen?.[d.id] ?? 0;
       return {
-        id: d.id, art: <span className={`deck-back ${found ? `is-${d.id}` : ''}`} />, name: d.name, found, fresh: isFresh('deck', d.id),
+        id: d.id, art: <span className={`deck-back is-${d.id}`} />, name: d.name, found, fresh: isFresh('deck', d.id),
         rule: found ? d.rule : deckCondition(d.id),
         about: !found ? undefined : [
           wins ? `${wins} ${wins === 1 ? 'win' : 'wins'}` : 'Not yet won', bestOmen ? `best with Omen ${ROMAN[bestOmen]}` : '',
@@ -142,7 +144,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
     }),
     bestiary: met.map((e) => ({
       id: e.id, art: <img className="card-illustration" src={e.art} alt="" decoding="sync" draggable={false} />, name: e.name, found: true,
-      about: TIER_NAMES[e.tier], rule: '',
+      tag: TIER_NAMES[e.tier], rule: '',
       facts: (
         <p className="shop-boss-facts">
           {([['Weak to', e.weakness], ['Resists', e.resistance]] as const).map(([word, element]) => (
@@ -156,8 +158,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
     omens: OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => {
       const found = o.level <= profile.omen;
       return {
-        id: String(o.level), art: found ? <OmenArt omen={o} /> : <span className="omen-art is-unseen" />, name: o.name, found, fresh: isFresh('omen', String(o.level)),
-        about: `Omen ${ROMAN[o.level]}`, rule: found ? o.rule : omenCondition(o.level),
+        id: String(o.level), art: <OmenArt omen={o} />, name: o.name, found, fresh: isFresh('omen', String(o.level)),
+        tag: `Omen ${ROMAN[o.level]}`, rule: found ? o.rule : omenCondition(o.level),
       };
     }),
   };
@@ -175,36 +177,14 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
   // Resetting progress can empty the shelf that was last open.
   const tab = tabs.some((t) => t.id === chosenTab) ? chosenTab : 'curios';
 
-  /** What the player picked out on this shelf. A phone has room to show it only once they have. */
-  const [picked, setPicked] = useState<string | null>(null);
   const pieces = tab === 'ledger' ? [] : shelves[tab];
-  const shown = pieces.find((p) => p.id === picked)
-    ?? pieces.find((p) => p.fresh) ?? pieces.find((p) => p.found) ?? pieces[0];
 
   useEffect(() => {
-    setPicked(null);
     if (open && bodyRef.current) {
       bodyRef.current.scrollTop = 0;
       bodyRef.current.querySelector('.is-fresh')?.scrollIntoView({ block: 'nearest' });
     }
   }, [open, tab]);
-
-  // What is picked out grows from its place on the shelf.
-  const pickedFrom = useRef<DOMRect | null>(null);
-  useLayoutEffect(() => {
-    const from = pickedFrom.current;
-    pickedFrom.current = null;
-    const room = bodyRef.current?.closest('.cabinet');
-    const art = room?.querySelector('.cabinet-held-art');
-    // On a phone it rises with its sheet instead.
-    if (from && room && art && getComputedStyle(art.closest('.cabinet-held')!).position !== 'absolute') arriveOver(art, from, room, 0.85);
-  }, [picked]);
-
-  const putBack = () => {
-    if (picked === null) return;
-    sfx.goods(false);
-    setPicked(null);
-  };
 
   return (
     <dialog
@@ -213,9 +193,9 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
       aria-labelledby="cabinet-title"
       {...dialogProps}
     >
-      <div className="cabinet" data-picked={picked !== null || undefined} data-shelf={tab}>
+      <div className="cabinet" data-shelf={tab}>
         <div className="felt-layer" aria-hidden="true" />
-        <Settle host={dialogRef} things=".cabinet-body, .cabinet-held, .cabinet-held-piece" />
+        <Settle host={dialogRef} things=".cabinet-body" />
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
         <DialogTabs
@@ -242,7 +222,6 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
           role="tabpanel"
           aria-labelledby={`cab-tab-${tab}`}
           key={tab}
-          onClick={(e) => { if (!(e.target as Element).closest('button, summary')) putBack(); }}
         >
           {tab === 'ledger' ? (
             <section className="cabinet-shelf" aria-labelledby="shelf-ledger">
@@ -282,7 +261,9 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
               </dl>
               {(profile.stats.history?.length ?? 0) > 0 && (
                 <>
-                {hasSavedRun && <p className="setup-replace">Replaying one replaces your current run.</p>}
+                {hasSavedRun && profile.stats.history!.some((e) => e.dailyDate && e.seed) && (
+                  <p className="setup-replace">Replaying a Daily Deal replaces your current run.</p>
+                )}
                 <ul className="cabinet-history">
                   {profile.stats.history!.map((entry, idx) => (
                     <li key={`${entry.seed ?? idx}-${idx}`} className="cabinet-history-row">
@@ -295,7 +276,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
                       {entry.finalHand && <span className="cabinet-history-daily">{entry.won ? 'Won with' : 'Last hand'} {POKER_HAND_DEFS[entry.finalHand].name}</span>}
                       <span className="cabinet-history-meta">
                         {entry.bestDamage > 0 ? `Best ${entry.bestDamage.toLocaleString()}` : ''}
-                        {entry.seed && (
+                        {entry.dailyDate && entry.seed && (
                           <button
                             type="button"
                             className="cabinet-history-replay"
@@ -303,8 +284,8 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
                               sfx.uiClick();
                               replay(entry);
                             }}
-                            aria-label={`Replay this ${entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name} run`}
-                            title={`${entry.dailyDate ? 'Replay Daily Deal' : 'Replay seed with current unlocks'}${hasSavedRun ? '. Replaces your current run.' : ''}`}
+                            aria-label="Replay this Daily Deal"
+                            title={`Replay Daily Deal${hasSavedRun ? '. Replaces your current run.' : ''}`}
                           >
                             <RotateCcw size={13} />
                           </button>
@@ -320,27 +301,34 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
             <ul className="cabinet-grid">
               {pieces.map((p, i) => (
                 <li key={p.id} className={`cabinet-item ${p.found ? '' : 'is-locked'} ${p.fresh ? 'is-fresh' : ''}`} style={{ '--i': Math.min(i, 34) } as CSSProperties}>
-                  <button
-                    type="button"
-                    className="cabinet-curio"
-                    aria-pressed={shown?.id === p.id}
-                    aria-label={p.found ? `${p.name}${p.fresh ? ', new' : ''}${p.won === undefined ? '' : `, ${p.about}`}` : `Not yet found. ${p.rule}`}
-                    onClick={(e) => {
-                      sfx.goods(true);
-                      if (shown?.id !== p.id) pickedFrom.current = e.currentTarget.querySelector('.cabinet-curio-art')!.getBoundingClientRect();
-                      setPicked(p.id);
-                      const seat = e.currentTarget;
-                      // Once a sheet has risen, it stays clear of it.
-                      requestAnimationFrame(() => seat.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-                    }}
+                  <Tooltip
+                    triggerMode="inspect"
+                    preferred="top"
+                    content={
+                      <TooltipText
+                        title={p.name}
+                        rarity={p.found ? p.rarity : undefined}
+                        tag={!p.found ? 'Not yet found' : p.tag}
+                        rule={p.rule || undefined}
+                      >
+                        {p.found && p.about && <p className="cabinet-tip-about">{p.about}</p>}
+                        {p.facts}
+                      </TooltipText>
+                    }
                   >
-                    <span className={`cabinet-curio-art ${p.found ? '' : 'is-silhouette'}`} aria-hidden="true">
-                      {p.art}
-                      {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`}>{p.won > 0 ? ROMAN[p.won] : ''}</span>}
-                    </span>
-                    {p.found && <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>}
-                    {p.fresh && <FreshMark />}
-                  </button>
+                    <button
+                      type="button"
+                      className="cabinet-curio"
+                      aria-label={p.found ? `${p.name}${p.fresh ? ', new' : ''}${p.won === undefined ? '' : `, ${p.about}`}` : `${p.name}, not yet found. ${p.rule}`}
+                    >
+                      <span className={`cabinet-curio-art ${p.found ? '' : 'is-uncollected'}`} aria-hidden="true">
+                        {p.art}
+                        {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`}>{p.won > 0 ? ROMAN[p.won] : ''}</span>}
+                      </span>
+                      <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>
+                      {p.fresh && <FreshMark />}
+                    </button>
+                  </Tooltip>
                 </li>
               ))}
             </ul>
@@ -380,25 +368,6 @@ export function CabinetDialog({ open, onClose, profile, fresh, hasSavedRun, onRe
             </>
           )}
         </div>
-
-        {/* The same fixed place as in the shop: whatever is picked out is shown here, large. */}
-        {shown && (
-          <aside className="cabinet-held" aria-live="polite">
-            <div className="cabinet-held-piece" key={`${tab}-${shown.id}`}>
-              <div className={`cabinet-held-art cabinet-curio-art ${shown.found ? '' : 'is-silhouette'}`} aria-hidden="true">{shown.art}</div>
-              <h2 className="shop-detail-name">
-                {shown.found ? shown.name : 'Not yet found'}{' '}
-                {shown.found && shown.rarity && <span className={`rarity-pill rarity-${shown.rarity}`}>{shown.rarity}</span>}
-              </h2>
-              {shown.about && <p className="cabinet-held-about">{shown.about}</p>}
-              {shown.rule && <p className="cabinet-held-rule"><RichEffectText text={shown.rule} /></p>}
-              {shown.facts}
-              <div className="shop-actions">
-                <button type="button" className="arcade-btn shop-action-btn cabinet-put-back" onClick={putBack}>Put Back</button>
-              </div>
-            </div>
-          </aside>
-        )}
       </div>
     </dialog>
   );

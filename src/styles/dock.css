@@ -28,7 +28,6 @@
   place-items: center;
 }
 .relic-art-frame svg { width: min(44px, 62%); height: auto }
-.is-silhouette > .relic-art-frame { background: none }
 
 /* The table: 3:4 cards and a 4:3 opponent. */
 .felt-table.is-proportional .p-card {

@@ -120,7 +120,7 @@ const SCENES = {
     for await (const tab of press.each('.cabinet-tabs .dialog-tab')) await look(`cabinet ${tab}`);
     await press('.cabinet-tabs .dialog-tab');
     await press('.cabinet-item.is-locked button');
-    await look('cabinet, not yet found', '.cabinet[data-picked]');
+    await look('cabinet, not yet found', '.cabinet-item.is-locked .cabinet-tile-label');
   } },
   first: { profile: newProfile(), async play({ look, press, choose, show }) {
     await press('.menu-item', 'New Run');

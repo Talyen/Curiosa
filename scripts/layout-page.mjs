@@ -1,11 +1,9 @@
 /** The only places that may scroll, which way, below what width if it matters, and why. Everything else has to fit. */
 export const MAY_SCROLL = {
   '.cabinet-body': 'y', // 59 Curios, and more to come
-  '.cabinet-held': 'y', // the longest rules, beside a short window's shelves
   '.guide-body': 'y', // sheets the player reads: rules, options, the deck
   '.omen-rules': 'y<960', // up to six Omens in force, on a phone or a small tablet
-  '.end-earned': 'y', // a first win can add two dozen things
-  '.end-overlay': 'y', // the same, on a phone, where they come after the result
+  '.end-body': 'y', // a first win can add two dozen things
   '.shop-detail': 'y', // a picked-out thing's choices, on a phone
   '.setup-rack': 'x', // decks and challenges slide past under a thumb
   '.dialog-tabs': 'x', // section names, on a phone
@@ -20,7 +18,7 @@ export async function locate({ selector, text, count, press, timeout }) {
     if (count === undefined ? matches.length > 0 : matches.length === count) {
       if (!press) return true;
       const el = matches[0];
-      el.scrollIntoView({ block: el.closest('.end-earned') ? 'center' : 'nearest', inline: 'nearest', behavior: 'instant' });
+      el.scrollIntoView({ block: el.closest('.end-body') ? 'center' : 'nearest', inline: 'nearest', behavior: 'instant' });
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;
@@ -96,7 +94,7 @@ export function inspect(allowed) {
     else if ((el.scrollTop || el.scrollLeft) && el.tagName !== 'INPUT') problems.push(`${name(el)} was moved out of place`);
   }
   /** These rise over the table on purpose, and leave when they are put back. */
-  const risen = (el) => el.closest('.shop-detail, .cabinet-held, .shop-bounty');
+  const risen = (el) => el.closest('.shop-detail, .shop-bounty');
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
   const outside = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;
