@@ -30,7 +30,16 @@ Local production build, headless Chrome on one Mac. For each viewport, ten fresh
 
 The first context at each size entered New Run on both visits and played one card. The hit timing includes the deliberate teaching pauses. The old two-run 19–20 second observation used the blocking path. Neither measurement is a hosted performance guarantee.
 
-**Open performance issue.** Starting a prepared late boss immediately with `npm run perf -- --cold --settle=0 --only=boss,shop` on the desktop shell recorded an 883 ms worst boss frame and a 232 ms worst shop frame, with 339 dropped frames across 2,032. This demanding cold path interrupts rehearsal. Profile individual first-use graphics effects before expanding them. Retain the fast path to a playable title and test quick Continue separately from idle warmup.
+**Open performance issue.** A first launch still has to build its graphics programs. On 27 December 2026, on a quiet M5 Mac, the warm game dropped 1 frame in 3,637. A new player's first launch (`npm run perf -- --cold --only=first`) did worse, and depended on how long they read the title. Each figure is one run.
+
+| Time on the title | Worst frame, before / after | Dropped, before / after |
+| --- | --- | --- |
+| 2.6 s | 883 / 983 ms | 140 / 138 |
+| 3.2 s | 817 / 1017 ms | 148 / 195 |
+| 5 s | 767 / 150 ms | 113 / 78 |
+| 9 s | 700 / 100 ms | 84 / 8 |
+
+The change plays the first fight before the sheet of samples and lets the rehearsal go on after the pointer moves. It costs a little to someone who presses in its first second, and does nothing for someone who presses at once (933 ms). Continuing a late boss at once on a cold machine reached 1800 ms. Closing that gap means fewer different effects in the first fight, or a short wait behind the cloth, which would give up the immediate title.
 
 ### Mechanical screening
 

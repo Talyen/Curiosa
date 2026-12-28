@@ -62,11 +62,12 @@ function stage() {
 type Scene = 'swatches' | 'deal' | 'flip' | 'score' | 'element' | 'strike' | 'sweep' | 'reveal' | 'gather' | 'shop' | 'buy' | 'open' | 'close' | 'meet' | 'end' | 'apply' | 'choose';
 interface Beat { scene: Scene; /** Played with treated cards. */ treated?: boolean; /** Which card is scoring. */ card?: number }
 
-// A plain fight comes first, since that is what a new player meets first.
+// A plain fight comes first, since that is what a new player meets first. The sheet of samples behind it takes many
+// seconds on a new machine, and few people read the title for that long.
 const HAND: Scene[] = ['deal', 'flip', 'score', 'element', 'strike', 'sweep', 'reveal', 'gather'];
 const BEATS: Beat[] = [
-  ...Array.from({ length: SWATCH_PAGES }, (_, card): Beat => ({ scene: 'swatches', card })),
   ...HAND.map((scene) => ({ scene })),
+  ...Array.from({ length: SWATCH_PAGES }, (_, card): Beat => ({ scene: 'swatches', card })),
   { scene: 'shop' }, { scene: 'buy' }, { scene: 'open' }, { scene: 'close' }, { scene: 'meet' }, { scene: 'end' }, { scene: 'end', card: 1 },
   // Cards are picked one by one, twice over, since each pick patches the table around it.
   ...[1, 2, 3, 0, 5, 0, -1, -2, -3, -5].map((card): Beat => ({ scene: 'choose', treated: true, card })),
@@ -80,6 +81,9 @@ const BEATS: Beat[] = [
 const lengthOf = ({ scene, treated, card = 0 }: Beat) => (
   scene === 'swatches' ? swatchTime(card) : ['apply', 'end', 'open', 'choose'].includes(scene) || (treated && (scene === 'score' || scene === 'strike')) ? SCENE_MS * 2 : SCENE_MS
 );
+
+/** How many beats have played, so a rehearsal that made way for the pointer goes on from there. */
+let played = 0;
 
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
@@ -111,7 +115,7 @@ async function watch(length: number, calm = false) {
  */
 export function Rehearsal({ onDone }: { onDone: () => void }) {
   const { run, changed, library, ids, play, changedPlay, shop: opened, emptied, won } = useMemo(stage, []);
-  const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>({ ...BEATS[0], take: 0 });
+  const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>(() => ({ ...BEATS[played], take: 0 }));
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -120,7 +124,8 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
       await document.fonts.ready;
       let spent = 0;
       if (stopped) return;
-      for (const beat of BEATS) {
+      while (played < BEATS.length) {
+        const beat = BEATS[played];
         for (let take = 0; take < TAKES; take++) {
           setShown({ ...beat, take });
           const { smooth, took } = await watch(lengthOf(beat), beat.scene === 'swatches');
@@ -128,6 +133,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
           spent += took;
           if (smooth || beat.scene === 'swatches' || spent > PATIENCE_MS) break;
         }
+        played += 1;
       }
       onDone();
     })();

@@ -7,18 +7,17 @@ const Rehearsal = lazy<typeof import('./Rehearsal').Rehearsal>(() => import('./R
   () => ({ default: () => <></> }),
 ));
 
-/** The title is usable immediately. Yield the GPU to the first interaction, even mid-rehearsal. */
+/** The title is usable immediately. Yield the GPU to any movement, even mid-rehearsal, and for good to a press. */
 export function Launch({ children }: { children: ReactNode }) {
   const [idle, setIdle] = useState(false);
   const finish = useCallback(() => { setIdle(false); void markRehearsed(); }, []);
   useEffect(() => {
     const inputs = new AbortController();
     let timer: number;
-    let started = false;
     let frame: number;
     const begin = async () => {
-      started = true;
-      if (await rehearsedBefore() || inputs.signal.aborted || document.hidden) return;
+      const mine = timer;
+      if (await rehearsedBefore() || inputs.signal.aborted || document.hidden || mine !== timer) return;
       // A timer can expire while the driver is still drawing the title. Wait
       // for a short stretch of steady frames before adding any more work.
       let last = 0;
@@ -42,8 +41,10 @@ export function Launch({ children }: { children: ReactNode }) {
     };
     // Give the title time to paint. Moving toward a button is already intent:
     // a press cannot recall graphics work that has reached the driver.
+    // So it makes way, and goes on from where it was once the pointer rests.
     const schedule = () => {
-      if (started) return stop();
+      setIdle(false);
+      cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       timer = window.setTimeout(begin, 2200);
     };
