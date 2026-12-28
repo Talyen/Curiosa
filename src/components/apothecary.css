@@ -140,3 +140,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 .held-cards .p-card { --fan-rot: 0deg; --fan-y: 0px; margin: 0; animation: heldRise calc(300ms * var(--game-speed, 1)) var(--ease-out) both }
 @keyframes heldRise { from { opacity: 0; translate: 0 34px } }
 .held-cards:is(.phase-strike, .phase-sweep) { opacity: 0; transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-out) }
+/* A narrow phone on its side: the opponent's traits end where the satchel began, so it drops below them. */
+@media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
+  .hand-section > .satchel { translate: 0 2.75rem }
+}

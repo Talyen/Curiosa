@@ -131,6 +131,15 @@ export function inspect(allowed) {
     if (hit && getComputedStyle(el).pointerEvents !== 'none' && !el.contains(hit) && !hit.contains(el) && (!risen(hit) || risen(el))) problems.push(`the words ${name(el)} are covered by ${name(hit)}`);
     lines.push({ el, r });
   }
+  // The opponent's introduction floats beside the controls, so one can hide the end of a word and leave its middle clear.
+  const controls = [...top.querySelectorAll('.satchel-slot, .curio-seat')].filter(seen).map((el) => ({ el, r: el.getBoundingClientRect() }));
+  for (const { el, r } of lines.filter((line) => line.el.closest('.enemy-intro'))) {
+    for (const c of controls) {
+      const across = Math.min(r.right, c.r.right) - Math.max(r.left, c.r.left);
+      const down = Math.min(r.bottom, c.r.bottom) - Math.max(r.top, c.r.top);
+      if (across > 3 && down > 5) problems.push(`the words ${name(el)} run into ${name(c.el)}`);
+    }
+  }
   lines.sort((a, b) => a.r.top - b.r.top);
   for (const [i, a] of lines.entries()) {
     for (let j = i + 1; j < lines.length; j++) {
