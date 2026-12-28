@@ -113,6 +113,9 @@ type ActiveSheet =
   | { kind: 'enemyInspect' }
   | { kind: 'cabinet' };
 
+/** What `leavingRef` holds once the last screen has cleared and the next is being made. */
+const BUILDING = -2;
+
 const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
 
 type RunKind = 'main' | 'daily';
@@ -196,12 +199,16 @@ export function App() {
 
   // One screen clears before the next is laid. Nothing else can be pressed on the way.
   const [leaving, setLeaving] = useState(false);
+  /** The timer until the next screen, or BUILDING while that is being made. */
   const leavingRef = useRef(0);
   /** What the player keeps crosses from one screen to the next. This runs after the new screen's own effects. */
   const table = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (leaving) holdKept(table.current);
-    else releaseKept(table.current, speedScale);
+    else {
+      if (leavingRef.current === BUILDING) leavingRef.current = 0;
+      releaseKept(table.current, speedScale);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
@@ -244,9 +251,12 @@ export function App() {
     leavingRef.current = window.setTimeout(() => {
       void ready.then(() => {
         if (!leavingRef.current) return;
-        leavingRef.current = 0;
-        setLeaving(false);
-        next();
+        leavingRef.current = BUILDING;
+        // A whole screen can take more than one frame to build, so the cloth keeps moving meanwhile.
+        startTransition(() => {
+          setLeaving(false);
+          next();
+        });
       });
     }, LEAVE_MS * speedScale);
   };

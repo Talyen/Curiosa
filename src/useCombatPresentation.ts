@@ -1,4 +1,4 @@
-import { type MutableRefObject, useMemo, useRef, useState } from 'react';
+import { type MutableRefObject, startTransition, useMemo, useRef, useState } from 'react';
 import { sfx } from './audio';
 import type { RelicFlare } from './components/CurioShelf';
 import { STRIKE_FLIGHT_MS } from './components/EnemyStage';
@@ -309,31 +309,36 @@ export function useCombatPresentation({
     after(settleAt, () => {
       void nextArtReady.then(() => {
         if (runGenRef.current !== gen) return;
-        const impactLeft = isLethal ? null : dealt;
-        const tagLeft = isLethal ? null : stopped;
-        settle();
-        setLeaving(false);
-        onClearTableControls();
-        if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
-        if (settled.phase === 'victory') sfx.victory();
-        else if (settled.phase === 'defeat') sfx.defeat();
-        else if (!isLethal) {
-          sfx.cardBookendUnfold(speedScale);
-          if (!prefersReducedMotion()) sfx.approach(settled.turnsLeft === 1);
-        } else if (settled.event) sfx.pageTurn();
-        const opened = settled.unlocks
-          .slice(run.unlocks.length)
-          .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
-        const newShelf = (opened?.id as NewShelf | undefined) ?? null;
-        onFightSettled({ settled, payout, newShelf });
-        setImpactDamage(impactLeft);
-        setImpactTag(tagLeft);
-        setAnswer(reply);
-        after(40, () => {
-          setImpactDamage(null);
-          setImpactTag(null);
-        });
-        after(520, () => setAnswer(null));
+        const show = () => {
+          const impactLeft = isLethal ? null : dealt;
+          const tagLeft = isLethal ? null : stopped;
+          settle();
+          setLeaving(false);
+          onClearTableControls();
+          if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
+          if (settled.phase === 'victory') sfx.victory();
+          else if (settled.phase === 'defeat') sfx.defeat();
+          else if (!isLethal) {
+            sfx.cardBookendUnfold(speedScale);
+            if (!prefersReducedMotion()) sfx.approach(settled.turnsLeft === 1);
+          } else if (settled.event) sfx.pageTurn();
+          const opened = settled.unlocks
+            .slice(run.unlocks.length)
+            .find((u) => u.kind === 'mechanic' && (u.id === 'apothecary' || u.id === 'tomes'));
+          const newShelf = (opened?.id as NewShelf | undefined) ?? null;
+          onFightSettled({ settled, payout, newShelf });
+          setImpactDamage(impactLeft);
+          setImpactTag(tagLeft);
+          setAnswer(reply);
+          after(40, () => {
+            setImpactDamage(null);
+            setImpactTag(null);
+          });
+          after(520, () => setAnswer(null));
+        };
+        // Another screen can take more than one frame to build. The table has cleared by then, and its cloth keeps moving.
+        if (settled.phase === 'playing') show();
+        else startTransition(show);
       });
     });
   };
