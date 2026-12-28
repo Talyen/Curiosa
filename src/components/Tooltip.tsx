@@ -148,8 +148,6 @@ type TriggerElementProps = {
   ref?: Ref<HTMLElement>;
   'aria-describedby'?: string;
   'aria-expanded'?: boolean;
-  onPointerEnter?: (e: React.PointerEvent<HTMLElement>) => void;
-  onPointerLeave?: (e: React.PointerEvent<HTMLElement>) => void;
   onPointerDown?: (e: React.PointerEvent<HTMLElement>) => void;
   onPointerMove?: (e: React.PointerEvent<HTMLElement>) => void;
   onPointerUp?: (e: React.PointerEvent<HTMLElement>) => void;
@@ -352,6 +350,31 @@ export function Tooltip({
     };
   }, [open, updatePosition, closeNow]);
 
+  // Heard from the element itself. React works these out from pointerout, which Chrome can leave out once the thing
+  // under the pointer has lifted, and then one tooltip stays up while the next never opens.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const enter = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || activeId === tipId) return;
+      lastPointerType.current = e.pointerType;
+      // Something laid beneath a pointer that never moved hasn't been asked about, so it waits for the pointer to move.
+      stillPointer.current = e.clientX === pointerAt.x && e.clientY === pointerAt.y;
+      if (!stillPointer.current) scheduleOpen();
+    };
+    const leave = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      stillPointer.current = false;
+      closeNow();
+    };
+    trigger.addEventListener('pointerenter', enter);
+    trigger.addEventListener('pointerleave', leave);
+    return () => {
+      trigger.removeEventListener('pointerenter', enter);
+      trigger.removeEventListener('pointerleave', leave);
+    };
+  });
+
   if (!isValidElement(children)) {
     return children;
   }
@@ -362,20 +385,6 @@ export function Tooltip({
     ref: (node: HTMLElement | null) => {
       triggerRef.current = node;
       assignRef(childProps.ref, node);
-    },
-    onPointerEnter: (e) => {
-      childProps.onPointerEnter?.(e);
-      if (e.pointerType === 'touch') return;
-      lastPointerType.current = e.pointerType;
-      // Something laid beneath a pointer that never moved hasn't been asked about, so it waits for the pointer to move.
-      stillPointer.current = e.clientX === pointerAt.x && e.clientY === pointerAt.y;
-      if (!stillPointer.current) scheduleOpen();
-    },
-    onPointerLeave: (e) => {
-      childProps.onPointerLeave?.(e);
-      if (e.pointerType === 'touch') return;
-      stillPointer.current = false;
-      closeNow();
     },
     onPointerDown: (e) => {
       lastPointerType.current = e.pointerType;
