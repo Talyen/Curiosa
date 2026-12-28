@@ -807,18 +807,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   color: var(--ivory);
 }
 
-/* Whoever waits across the table, seen over the hand. */
-.title-opponent {
-  position: absolute;
-  right: clamp(3rem, 15vw, 21rem);
-  top: 7dvh;
-  width: calc(var(--title-card) * 1.05);
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: var(--card-radius);
-  box-shadow: 0 18px 40px rgb(var(--felt-deep-rgb) / 0.7);
-  animation: titleSet 420ms var(--ease-out) backwards;
-}
 /* Cards are held from below the table's edge, like a hand. */
 .title-hand {
   position: absolute;
@@ -905,7 +893,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
     padding-inline: 1rem;
     padding-block: 0 1rem;
   }
-  .title-opponent { display: none }
   .title-hand {
     position: relative;
     inset: auto;

@@ -6,11 +6,10 @@
 import { curioArtOf } from './components/CurioArt';
 import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
 import { ELEMENT_LIST } from './game/data';
-import { ENEMY_POOLS, enemyArt } from './game/enemies';
 import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
-import { type DailyDeal, dailyDeal } from './game/rng';
+import type { DailyDeal } from './game/rng';
 import { OMENS } from './game/rules';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
@@ -183,15 +182,8 @@ const TITLE_CARD_SPECS: ReadonlyArray<Pick<CardSpec, 'element' | 'rank'>> = [
   { element: 'nature', rank: 14 },
 ];
 
-/** Who waits across the table: whoever is being fought, or else a boss, another each day. */
-export function titleOpponent(run: RunState | null, dateKey: string): string {
-  if (run?.phase === 'playing') return run.encounters[run.encounterIndex].art;
-  const day = Math.floor(Date.parse(dateKey) / 86_400_000);
-  return enemyArt(ENEMY_POOLS.boss[day % ENEMY_POOLS.boss.length].id);
-}
-
 export function titleAssets(run: RunState | null): string[] {
-  const urls: string[] = [titleOpponent(run, dailyDeal(new Date()).dateKey)];
+  const urls: string[] = [];
   for (const card of TITLE_CARD_SPECS) urls.push(...cardArtOf(card));
   if (run && (run.phase === 'playing' || run.phase === 'shop' || run.phase === 'victory')) {
     const back = deckArtOf(run.deck);

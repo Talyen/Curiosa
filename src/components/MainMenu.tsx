@@ -5,11 +5,11 @@ import type { DailyDeal } from '../game/rng';
 import { ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec } from '../game/types';
-import { cabinetTabAssets, dailyAssets, ensureImages, runAssets, setupAssets, titleOpponent } from '../preload';
+import { cabinetTabAssets, dailyAssets, ensureImages, runAssets, setupAssets } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
-import { endsRun, runPlace } from './runPlace';
+import { runPlace } from './runPlace';
 import { useToday } from './useToday';
 import './menu.css';
 
@@ -54,7 +54,6 @@ export function MainMenu({
 
   return (
     <section className="title-screen" aria-labelledby="main-menu-title">
-      <img className="title-opponent" src={titleOpponent(mainRun, today.dateKey)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="title-hand" aria-hidden="true">
         {TITLE_HAND.map((card, i) => (
           <span key={card.uid} className="title-card-seat" style={{ '--i': i - 2 } as CSSProperties}>
@@ -71,14 +70,12 @@ export function MainMenu({
               lead
               onIntent={() => { void ensureImages(runAssets(mainRun)); }}
               onSelect={() => onResume(mainRun)}
-              note={runPlace(mainRun)}
             >
               Continue
             </MenuItem>
           )}
           <MenuItem
             lead={!mainRun}
-            note={mainRun && !hasRunChoices(profile) ? endsRun(mainRun) : undefined}
             onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets()); }}
             onSelect={onOpenNewRun}
           >

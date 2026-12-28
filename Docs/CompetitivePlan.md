@@ -160,7 +160,7 @@ A longer run gives a build room, and the careful bot still wins. It also adds ab
 ### Step 5. Open the first run and sharpen the pitch
 
 - **Start with about 24 Curios**, including every build's common and one engine each. Keep rares and oddities as finds. This adds options without raw power, so it fits the unlock rule.
-- **Put an opponent on the title screen**, across the table from the fan. The illustrations stay as they are. That is already decided.
+- **Keep the title to the name, the menu and the fan.** An opponent stood across from it for a while, and the owner took it off on 27 December 2026.
 - **Show growth on the Curio itself.** When a Compass goes from ×2 to ×2.25, its new number should appear on it for a moment, then fade.
 - **Add the owner's music** when it is ready. `src/music.ts` already picks up tracks for the title, acts and bosses.
 
@@ -206,6 +206,6 @@ On December 27, 2026 the owner approved the plan, and Steps 0 to 5 were worked t
 | 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
 | 3. Bosses | The Stone Titan only, on purpose. The rest wait until players name it by what it did. |
 | 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
-| 5. First run and pitch | 24 starting Curios, an opponent on the title screen and growth shown on the Curio. The music is the owner’s. |
+| 5. First run and pitch | 24 starting Curios and growth shown on the Curio. The music is the owner’s. |
 
 **Next:** run the [playtest](Playtest.md) before tuning any more. If people can name their build, the bot’s numbers matter less. If they can’t, start with how a run finds its second and third matching Curio.

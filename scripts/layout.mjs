@@ -107,7 +107,7 @@ const SCENES = {
     await press('.option-switch', 'Sandbox');
     await look('sandbox', '.option-switch[aria-checked=true]', 'Sandbox');
     await close();
-    await look('sandbox menu', '.title-screen .menu-item.is-lead:not(:has(.menu-item-note))');
+    await look('sandbox menu', '.title-screen .menu-item.is-lead', 'New Run');
   } },
   dealt: { profile: { ...veteran, stats: { ...veteran.stats, history: [{ deck: 'vellum', omen: 0, won: true, act: 3, bestDamage: 9800, traits: true, seed: 'LAYOUT' }, { deck: 'iron', omen: 1, won: false, act: 2, bestDamage: 4120, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01' }] } }, run: () => fight(7), daily: () => ({ ...fight(4), dailyDate: '2026-01-01', dailyPool: 1 }), async play({ look, press, close }) {
     // The longest menu: a run of the player's own, a deal from another day and today's.
