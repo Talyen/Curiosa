@@ -160,6 +160,7 @@ export function useCombatPresentation({
       origins,
       scoringIds: score.scoringIds,
       held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
+      stuck: cards.filter((c) => settled.hand.some((h) => h.id === c.id)).map((c) => c.id),
       active: null,
       broken: {},
       phase: 'enter',
@@ -361,7 +362,7 @@ export function useCombatPresentation({
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
     setEarned(settled.gold - run.gold);
-    setDiscardingIds(selectedIds);
+    setDiscardingIds(selectedIds.filter((id) => !run.rooted?.includes(id)));
     onClearSelection();
     after(370, () => {
       void nextArtReady.then(() => {

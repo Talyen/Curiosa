@@ -53,6 +53,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 
 /* ---- Saves ---- */
 
+const { ENEMY_POOLS } = await import('../src/game/enemies.ts');
 const { RELIC_POOL } = await import('../src/game/data.ts');
 const { completeProfile, newProfile } = await import('../src/game/progress.ts');
 const { openShop, startFight, startRun } = await import('../src/game/run.ts');
@@ -75,6 +76,13 @@ function fight(index, more = {}) {
   // A secret hand is named wherever the hand it shares a level with is.
   run.runStats.hands = { full_house: 2, flush_house: 1 };
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
+}
+/** The last boss, as this one. */
+function against(id) {
+  const run = fight(8);
+  const foe = ENEMY_POOLS.boss.find((e) => e.id === id);
+  const encounters = run.encounters.map((e, i) => (i === 8 ? { ...e, ...foe, traits: [foe.signatureTrait], stages: id === 'forge-golem' ? 1 : 3 } : e));
+  return startFight({ ...run, relics: [...curios.slice(1), RELIC_POOL.find((r) => r.id === 'gilded-coinpurse')], encounters }, 8);
 }
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
@@ -177,6 +185,19 @@ const SCENES = {
   boss: { profile: veteran, run: () => fight(8), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look('boss', '.card-fan .p-card');
+  } },
+  // Two bosses at their busiest: roots in the hand with another card marked, and a heated Curio.
+  treant: { profile: veteran, run: () => { const run = against('blight-treant'); return { ...run, turnsLeft: 2, rooted: run.hand.slice(0, 2).map((c) => c.id) }; }, async play({ look, press, choose }) {
+    await press('.menu-item', 'Continue');
+    await look('roots', '.p-card.is-rooted');
+    await choose(1);
+    await look('a card chosen among roots', '.hand-name-whisper.is-visible');
+  } },
+  golem: { profile: veteran, run: () => against('forge-golem'), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('heated Curio', '.curio-seat.is-heated');
+    await press('.monster-card');
+    await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
   shop: { profile: veteran, run: shop, async play({ look, press, show }) {
     await press('.menu-item', 'Continue');

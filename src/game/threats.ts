@@ -1,4 +1,5 @@
 import { at } from './list.ts';
+import { ARMOR_CAP, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
 import type { Enemy, ThreatId } from './types.ts';
 
 /**
@@ -30,11 +31,20 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   mend: { id: 'mend', short: 'Heals 10%', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% after next Play (within current phase).', boss: true },
   hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'Silences your leftmost Curio on Play after next.', boss: true },
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns marked card into a Fossil if still Held.', boss: true, by: 'stone-titan' },
+  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if still Held. It then leaves only by scoring, and heals the Treant 5% after each Play.', boss: true, by: 'blight-treant' },
+  heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If the marked Curio triggers, it gives ×${HEATED_X} Mult, then is silenced for a Play.`, boss: true, by: 'forge-golem' },
 };
+
+/** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. */
+export const threatRule = (id: ThreatId, enemy: Enemy) =>
+  THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? ` That hit can take ${HEATED_CAP * 100}% of its health, not ${ARMOR_CAP * 100}%.` : '');
 
 export const THREAT_LIST = Object.values(THREATS);
 export const STEAL_GOLD = 2;
 export const MEND_SHARE = 0.1;
+/** What each rooted card gives back after a play. */
+export const ROOT_SHARE = 0.05;
+export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring. Heals the Treant 5% after each Play. Breaking a phase frees it.' };
 /** What a braced opponent takes of a hand. */
 export const BRACED = 0.75;
 

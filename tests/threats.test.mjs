@@ -5,6 +5,7 @@ import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { ENEMY_POOLS } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { damageDealt } from '../src/game/traits.ts';
 import { fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'THREATEN', ...extra });
@@ -100,6 +101,67 @@ test('the Stone Titan opens with its own move, and makes a held card a Fossil fo
   assert.ok(played.run.template.every((c) => c.treatment !== 'fossil'));
   const plain = startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, id: 'iron-bear' } : e)) }, 2);
   assert.notEqual(plain.threat, 'petrify', 'nobody else does it');
+});
+
+/** Meets this boss in act I, with health to spare. */
+const meet = (id, more = {}, traits = []) => {
+  const base = { ...begin(), ...more };
+  const foe = ENEMY_POOLS.boss.find((e) => e.id === id);
+  return startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits, maxHp: 1e6, stages: 2 } : e)) }, 2);
+};
+
+test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {
+  const met = meet('blight-treant');
+  assert.equal(met.threat, 'root');
+  assert.equal(met.hand.find((c) => c.id === met.marked).rank, Math.min(...met.hand.map((c) => c.rank)));
+  const [top] = met.hand.toSorted((a, b) => b.rank - a.rank);
+  const taken = playCards(met, [top.id]);
+  assert.equal(taken.acted, 'root');
+  assert.deepEqual(taken.run.rooted, [met.marked]);
+  assert.equal(taken.healed, 0, 'it feeds from the next play on');
+  assert.equal(playCards(met, [top.id, met.marked]).acted, null, 'spending the card first is an answer');
+  assert.equal(playCards(discardCards(met, [met.marked]).run, [top.id]).acted, null, 'and so is discarding it');
+
+  const run = { ...taken.run, enemyHp: 800000, threat: null, marked: undefined };
+  const root = run.hand.find((c) => c.id === met.marked);
+  const over = run.hand.filter((c) => c.rank > root.rank).toSorted((a, b) => b.rank - a.rank)[0];
+  assert.equal(discardCards(run, [root.id]).run, run, 'roots hold against a discard');
+  const tossed = discardCards(run, [root.id, over.id]).run;
+  assert.ok(tossed.hand.some((c) => c.id === root.id) && tossed.discarded === run.discarded + 1);
+  const filler = playCards(run, [root.id, over.id]);
+  assert.ok(filler.run.hand.some((c) => c.id === root.id), 'a card that scores nothing is pulled back');
+  assert.ok(!filler.run.discardPile.some((c) => c.id === root.id));
+  assert.equal(filler.healed, 50000);
+  const scored = playCards(run, [root.id]);
+  assert.equal(scored.run.rooted, undefined);
+  assert.equal(scored.healed, 0);
+  const broke = playCards({ ...run, enemyHp: 500001 }, [over.id]);
+  assert.ok(broke.broke && broke.healed === 0 && broke.run.rooted === undefined, 'a broken phase tears the roots out');
+  assert.equal(playCards({ ...run, enemyHp: 499999 }, [over.id]).run.enemyHp, 500000, 'never past a broken phase');
+});
+
+test('a heated Curio strengthens the hand that sets it off, then rests', () => {
+  const purse = RELIC_POOL.find((r) => r.id === 'gilded-coinpurse');
+  const met = meet('forge-golem', { relics: [purse], gold: 9 });
+  assert.equal(met.threat, 'heat');
+  assert.equal(met.marked, purse.id);
+  const hot = playCards(met, one(met));
+  const cold = playCards({ ...met, threat: null, marked: undefined }, one(met));
+  assert.ok(Math.abs(hot.dealt - cold.dealt * 1.5) <= 1);
+  assert.equal(hot.acted, 'heat');
+  assert.equal(hot.run.hushed, purse.id);
+  for (let i = 0; i < 20; i++) {
+    const two = meet('forge-golem', { relics: RELIC_POOL.filter((r) => ['gilded-coinpurse', 'gamblers-sleeve'].includes(r.id)), gold: 9, seed: `REST${i}` });
+    assert.notEqual(playCards(two, one(two)).run.threat, 'hush', 'a Curio is never silenced twice running');
+  }
+  const spared = playCards({ ...met, gold: 0 }, one(met));
+  assert.equal(spared.acted, null, 'left alone, it stays');
+  assert.equal(spared.run.hushed, undefined);
+  assert.notEqual(meet('forge-golem', { relics: [] }).threat, 'heat', 'nothing to heat');
+  assert.ok(playCards({ ...met, enemyHp: 500001 }, one(met)).run.hushed === undefined, 'breaking a phase spares it');
+
+  const golem = { ...enemyOf(met), traits: ['armored'], maxHp: 1000, stages: 1 };
+  assert.deepEqual([damageDealt(golem, 5000), damageDealt(golem, 5000, true)], [400, 600]);
 });
 
 test('a normal opponent threatens from act III, and only once', () => {

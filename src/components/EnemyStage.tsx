@@ -3,7 +3,7 @@ import { prefersReducedMotion } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -56,6 +56,17 @@ function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
           <circle cx="10" cy="10" r="2.2" />
           <path d="M4.2 15.8L15.8 4.2" />
         </>
+      )}
+      {id === 'root' && (
+        <>
+          <path d="M10 3v5.5" />
+          <path d="M10 8.5c0 3.4-1.2 5.2-5.2 7.8" />
+          <path d="M10 8.5c0 3.4 1.2 5.2 5.2 7.8" />
+          <path d="M10 8.5v8.3M7.6 13.2l-3.4-.6M12.4 13.2l3.4-.6" />
+        </>
+      )}
+      {id === 'heat' && (
+        <path d="M10 2.8c.6 3 4.8 4.8 4.8 9a4.8 4.8 0 0 1-9.6 0c0-2 1-3.3 2.2-4.4.2 1.5.9 2.2 1.6 2.5C8.7 7.200 8.900 4.800 10 2.800z" />
       )}
       {id === 'petrify' && (
         <>
@@ -453,7 +464,7 @@ export function EnemyStage({
               triggerMode="hover"
               disabled={casting || vanquished}
               content={
-                <TooltipText title={`Next: ${THREATS[threat].short}`} rule={THREATS[threat].rule} />
+                <TooltipText title={`Next: ${THREATS[threat].short}`} rule={threatRule(threat, enemy)} />
               }
             >
               <button
@@ -462,7 +473,7 @@ export function EnemyStage({
                 className="monster-omen-seal"
                 disabled={casting || vanquished}
                 onClick={onInspect}
-                aria-label={`Next enemy move: ${THREATS[threat].short}. ${THREATS[threat].rule}`}
+                aria-label={`Next enemy move: ${THREATS[threat].short}. ${threatRule(threat, enemy)}`}
               >
                 <span className="omen-wax" aria-hidden="true">
                   <ThreatSigil id={threat} />
@@ -530,7 +541,7 @@ export function EnemyStage({
                   </li>
                 ))}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
-                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{THREATS[threat].rule}</span></li>}
+                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{threatRule(threat, enemy)}</span></li>}
               </ul>
             )}
           </TooltipText>
@@ -541,7 +552,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${THREATS[threat].rule}` : ''}${braced ? '. This play deals 25% less' : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${threatRule(threat, enemy)}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">

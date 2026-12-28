@@ -14,7 +14,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { actName, fightRules, omenFalls, ROMAN, runRules } from './rules.ts';
-import { fitStages, MEND_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
+import { fitStages, MEND_SHARE, ROOT_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
@@ -160,12 +160,14 @@ export interface RunState {
   vaneUsed?: boolean;
   /** Whether Mimic's Tooth has made its copy in this fight. */
   toothUsed?: boolean;
-  /** What the opponent will do after the next play that breaks no stage, and the card it has its eye on. */
+  /** What the opponent will do after the next play that breaks no stage, and the card or Curio it has its eye on. */
   threat?: ThreatId | null;
   marked?: string;
   /** What it did last. It lasts for one play. */
   braced?: boolean;
   hushed?: string;
+  /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
+  rooted?: string[];
 
   /* The shop */
   shopRelics: (Relic | null)[];
@@ -425,6 +427,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     marked: undefined,
     braced: false,
     hushed: undefined,
+    rooted: undefined,
   }, random));
 }
 
@@ -445,19 +448,26 @@ function announce(run: RunState, fallback: () => number): RunState {
   if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
   if (enemy.tier === 'normal' && (enemy.act < 2 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
   const fresh = run.hand.filter((c) => c.treatment !== 'fossil');
-  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat && (t.id !== 'petrify' || fresh.length > 0));
+  const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
+  // Only a Curio that can go off is worth heating.
+  const live = run.relics.filter((r) => r.id !== run.hushed && (r.evaluate || r.retrigger));
+  const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat &&
+    (t.id !== 'petrify' || fresh.length > 0) && (t.id !== 'root' || loose.length > 0) && (t.id !== 'heat' || live.length > 0));
   const able = own ? [own] : THREAT_LIST.filter((t) =>
     !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat &&
-    (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || run.relics.length > 1));
+    (t.id !== 'steal' || run.gold > 0) && (t.id !== 'sap' || run.discardsLeft > 0) && (t.id !== 'hush' || (run.relics.length > 1 && !run.hushed)));
   const threat = oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
+  if (threat === 'heat') return { ...quiet, threat, marked: oneOf(live, sideRandom(run, 'HEAT', fallback)).id };
+  // The Titan wants the best card, and the Treant the one hardest to be rid of.
+  if (threat === 'root') return { ...quiet, threat, marked: at(loose.sort((a, b) => a.rank - b.rank), 0).id };
   if (threat !== 'snatch' && threat !== 'petrify') return { ...quiet, threat };
-  const highest = fresh.sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
+  const highest = (loose.length ? loose : fresh).sort((a, b) => b.rank - a.rank)[0] ?? run.hand[0];
   // With nothing in hand there is no card to mark.
   return highest ? { ...quiet, threat, marked: highest.id } : quiet;
 }
 
 /** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
-function carryOut(run: RunState, random: () => number): RunState {
+function carryOut(run: RunState, random: () => number, heated: boolean): RunState {
   switch (run.threat) {
     case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
     case 'sap': return run.discardsLeft > 0 ? { ...run, discardsLeft: run.discardsLeft - 1 } : run;
@@ -481,8 +491,18 @@ function carryOut(run: RunState, random: () => number): RunState {
       const stone: CardSpec = { ...card, treatment: 'fossil' };
       return reviseCards(run, run.template.map((c) => (c === card ? stone : c)), [{ kind: 'revise', uid: card.uid, card: stone }], random);
     }
+    case 'root': return run.hand.some((c) => c.id === run.marked) ? { ...run, rooted: [...(run.rooted ?? []), run.marked!] } : run;
+    case 'heat': return heated ? { ...run, hushed: run.marked } : run;
     default: return run;
   }
+}
+
+/** Every card still rooted feeds the Treant, but never past a phase already broken. */
+function feed(run: RunState): RunState {
+  const held = run.rooted?.length ?? 0;
+  if (!held) return run;
+  const enemy = enemyOf(run);
+  return { ...run, enemyHp: Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * ROOT_SHARE) * held) };
 }
 
 /** Fills the hand, reshuffling played/discarded cards from this fight under the pile if it runs short. */
@@ -656,6 +676,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     runHands: run.runStats.hands,
     braced: run.braced,
     hushed: run.hushed,
+    heated: run.threat === 'heat' ? run.marked : undefined,
   });
 }
 
@@ -690,7 +711,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const scoring = cards.filter((c) => score.scoringIds.includes(c.id));
   const { elements, chimeras } = elementsOf(scoring);
 
-  const dealt = damageDealt(enemy, score.finalDamage);
+  const dealt = damageDealt(enemy, score.finalDamage, score.heated);
   const floor = stageFloor(enemy, run.enemyHp);
   const hpAfter = Math.max(floor, run.enemyHp - dealt);
   const isLethal = hpAfter === 0;
@@ -805,7 +826,10 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   }
 
   // Scribe's Pin: if held in hand on your winning play, levels up that hand by 1 per pin.
-  const remainingHand = run.hand.filter((c) => !cards.includes(c));
+  // A rooted card that didn't score is pulled back, unless this hand tore the roots out.
+  const stuck = broke || isLethal ? [] : cards.filter((c) => run.rooted?.includes(c.id) && !score.scoringIds.includes(c.id));
+  const spent = cards.filter((c) => !stuck.includes(c));
+  const remainingHand = run.hand.filter((c) => !spent.includes(c));
   const scribePins = isLethal ? remainingHand.filter((c) => c.pin === 'silver').length : 0;
   const pokerLevels = scribePins > 0
     ? raiseHand(run, score.patternKey, scribePins)
@@ -821,7 +845,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       satchel,
       pokerLevels,
       hand: remainingHand,
-      ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
+      ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...spent] } : {}),
     },
     template,
     changes,
@@ -868,11 +892,15 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   }
   let acted: ThreatId | null = null;
   let mended = 0;
-  if (!isLethal) next = { ...next, braced: false, hushed: undefined };
+  if (!isLethal) {
+    const rooted = broke ? [] : (run.rooted ?? []).filter((id) => next.hand.some((c) => c.id === id));
+    next = { ...next, braced: false, hushed: undefined, rooted: rooted.length ? rooted : undefined };
+  }
   if (!isLethal && turnsLeft > 0) {
     next = refill(next, random);
-    const after = broke ? next : carryOut(next, random);
-    if (after !== next) acted = run.threat ?? null;
+    const fed = feed(next);
+    const after = broke ? next : carryOut(fed, random, score.heated);
+    if (after !== fed && !broke) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
     next = announce(after, random);
   } else {
@@ -966,7 +994,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
 
 export function discardCards(run: RunState, ids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
-  const cards = pick(run, ids);
+  const cards = pick(run, ids).filter((c) => !run.rooted?.includes(c.id));
   if (!cards.length || cards.length > 5 || run.discardsLeft <= 0 || run.phase !== 'playing' || run.enemyHp <= 0) {
     return refused(run);
   }
@@ -1330,6 +1358,7 @@ export function openShop(
   const next: RunState = save({
     ...cleared,
     hushed: undefined,
+    rooted: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

@@ -212,7 +212,7 @@ The bot judges a Curio by its next few hands, so it undervalues gold, growth and
 | 0. Baseline | `--decisions` is in, stray clicks no longer clear a hand, and the sixth question is in the playtest. The five sessions haven’t happened. |
 | 1. Builds | Seven builds have a common, an engine and a rare. Bot gates missed, as above. |
 | 2. Trophies | Built. 10.6 changed cards, and at most eight goods in an ordinary shop. |
-| 3. Bosses | The Stone Titan only, on purpose. The rest wait until players name it by what it did. |
+| 3. Bosses | The Stone Titan, then the Blight Treant and the Forge Golem, which the owner asked for as prototypes. The other four wait until players name these by what they did. |
 | 4. Fourth act | Tried again and turned down. The careful bot fell to 55% and the plain one to 17%. |
 | 5. First run and pitch | 24 starting Curios and growth shown on the Curio. The music is the owner’s. |
 

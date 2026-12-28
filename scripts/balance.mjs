@@ -193,7 +193,7 @@ function playFight(run, played, note, hits, weighed) {
       run.discardsLeft > 0 && WEAK_HANDS.has(best.score.patternKey) &&
       best.score.finalDamage * run.turnsLeft < run.enemyHp
     ) {
-      const toss = CAREFUL ? likeliestDiscard(run, best) : looseCards(run, best);
+      const toss = (CAREFUL ? likeliestDiscard(run, best) : looseCards(run, best)).filter((c) => !run.rooted?.includes(c.id));
       if (!toss.length) break;
       run = note(discardCards(run, idsOf(toss)));
       best = bestPlay(run);

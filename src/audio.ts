@@ -524,6 +524,8 @@ export const sfx = {
       case 'brace': playSample('block', { gain: 0.22, rate: 0.7 }); break;
       case 'sap': playSample('page-turn', { offset: 0.39, gain: 0.22, rate: 0.86 }); break;
       case 'petrify': playSample('freeze', { gain: 0.3, rate: 0.6, maxDuration: 0.6 }); break;
+      case 'root': playSample('page-turn', { offset: 0.39, gain: 0.26, rate: 0.55 }); break;
+      case 'heat': playSample('freeze', { gain: 0.2, rate: 1.4, maxDuration: 0.35 }); break;
       case 'hush': playSample('rush', { gain: 0.15, rate: 0.8 }); break;
       case 'mend': sfx.enemyHeal(); return;
     }

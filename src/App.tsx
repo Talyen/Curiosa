@@ -81,7 +81,7 @@ import {
   studyTome,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
-import { stagesOf } from './game/threats';
+import { stagesOf, threatRule, THREATS } from './game/threats';
 import { TRAITS } from './game/traits';
 import type { ChallengeId, DeckId, ElementType, EventId, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
@@ -888,6 +888,12 @@ export function App() {
     );
   }
 
+  // A boss's own move is unlike anything met before, so it is said as its traits are while there is room.
+  if (enemy && fight && run?.phase === 'playing' && run.threat && THREATS[run.threat].by && arrivalNotes.length < 2 &&
+      run.turnsLeft === fight.plays && run.discardsLeft === fight.discards) {
+    arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy) });
+  }
+
   const menace =
     run?.phase === 'playing' && fight && fight.plays > 1
       ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
@@ -1093,7 +1099,9 @@ export function App() {
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
-            markedId={run.marked}
+            markedId={run.threat === 'heat' ? undefined : run.marked}
+            rootedIds={run.rooted}
+            heatedId={run.threat === 'heat' ? run.marked : undefined}
             hushedId={run.hushed}
             hushTargetId={run.threat === 'hush' ? run.relics[0]?.id : undefined}
             relicFlare={combat.relicFlare}

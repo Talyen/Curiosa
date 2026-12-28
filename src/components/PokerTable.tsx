@@ -7,6 +7,7 @@ import { prefersReducedMotion } from '../motion';
 import { useNudge } from '../useNudge';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
+import { ROOTED } from '../game/threats';
 import { isCardSuppressed } from '../game/traits';
 import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
@@ -47,6 +48,8 @@ export interface CastingState {
   scoringIds: string[];
   /** Talismans kept in hand. They stay in view, since they act from there. */
   held: ArcanaCard[];
+  /** Rooted cards that scored nothing. They go back to the hand as the rest are swept away. */
+  stuck: string[];
   /** What the card acting now adds. */
   active: CardStep | null;
   /** Crystals that have scored, and how that left them. */
@@ -69,6 +72,9 @@ interface PokerTableProps {
   markedId?: string;
   hushedId?: string;
   hushTargetId?: string;
+  heatedId?: string;
+  /** Cards that leave the hand only by scoring. */
+  rootedIds?: string[];
   relicFlare: RelicFlare | null;
   /** Where a Curio that keeps count stands now. */
   curioStanding: (relic: Relic) => string | null;
@@ -136,6 +142,8 @@ export function PokerTable({
   markedId,
   hushedId,
   hushTargetId,
+  heatedId,
+  rootedIds = [],
   relicFlare,
   curioStanding,
   scoreDisplay,
@@ -147,7 +155,7 @@ export function PokerTable({
   onMoveCard,
   onMoveCurio,
   onPlayHand,
-  onDiscard,
+  onDiscard: discardChosen,
   onSort,
   deckId,
   deckElement,
@@ -240,6 +248,11 @@ export function PokerTable({
       return;
     }
     toggleCard(id);
+  };
+  // Rooted cards stay behind, and tug if they are all that was chosen.
+  const onDiscard = () => {
+    if (selectedIds.length && selectedIds.every((id) => rootedIds.includes(id))) refuseCard(selectedIds[0]);
+    else discardChosen();
   };
   // The hand's name answers when a card changes what the selection makes.
   const whisperRef = useRef<HTMLDivElement>(null);
@@ -335,7 +348,11 @@ export function PokerTable({
   // Picking up a single changed card is how you read what was done to it.
   const effects = treatmentEffects(relics, hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
-  const inspected = chosen.length === 1 && cardChanges(chosen[0], deckId, effects).length ? chosen[0] : undefined;
+  const changesOf = (card: ArcanaCard) => [
+    ...(rootedIds.includes(card.id) ? [ROOTED] : []),
+    ...cardChanges(card, deckId, effects),
+  ];
+  const inspected = chosen.length === 1 && changesOf(chosen[0]).length ? chosen[0] : undefined;
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
@@ -485,7 +502,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 
@@ -509,6 +526,8 @@ export function PokerTable({
                       affinity={affinityOf(card)}
                       isPopping={isPopping}
                       isDimmed={!isScoring && casting.phase !== 'enter'}
+                      isRooted={rootedIds.includes(card.id)}
+                      isStuck={casting.stuck.includes(card.id)}
                       popTilt={idx % 2 === 0 ? -5 : 5}
                       staggerMs={staggerMs}
                       step={isPopping ? casting.active : null}
@@ -570,7 +589,7 @@ export function PokerTable({
                   </span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
-                      <RichEffectText text={cardChanges(inspected, deckId, effects).map((c) => c.rule).join(' ')} />
+                      <RichEffectText text={changesOf(inspected).map((c) => c.rule).join(' ')} />
                     </span>
                   )}
                 </>
@@ -709,7 +728,7 @@ export function PokerTable({
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;
 
-                const changes = cardChanges(card, deckId, effects);
+                const changes = changesOf(card);
                 const cardTooltip =
                   changes.length > 0
                     ? <TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />
@@ -729,6 +748,7 @@ export function PokerTable({
                   isDiscarding,
                   isRefused: refusedId === card.id,
                   isMarked: markedId === card.id && !casting,
+                  isRooted: rootedIds.includes(card.id),
                   isMuted,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id],
@@ -752,7 +772,7 @@ export function PokerTable({
                       {...cardProps}
                       isPopping={Boolean(casting?.active?.held && casting.active.id === card.id)}
                       step={casting?.active?.held && casting.active.id === card.id ? casting.active : null}
-                      isHiddenSlot={isHiddenSlot}
+                      isHiddenSlot={isHiddenSlot && !(casting?.phase === 'sweep' && casting.stuck.includes(card.id))}
                       fanAngle={fanAngle}
                       fanLift={fanLift}
                       tooltipDisabled={isAnimating || isHiddenSlot}
@@ -807,7 +827,7 @@ export function PokerTable({
                   <div
                     key={card.id}
                     className={`card-flip-slot ${isPlayed ? 'is-played' : 'is-unplayed'} ${
-                      casting?.phase === 'sweep' && isPlayed ? 'is-sweeping' : ''
+                      casting?.phase === 'sweep' && isPlayed && !casting.stuck.includes(card.id) ? 'is-sweeping' : ''
                     } ${casting?.phase === 'strike' && isScoring ? 'is-strike-pulse' : ''}`}
                     style={
                       {

@@ -463,6 +463,13 @@
     var(--stagger, 0ms) forwards;
 }
 
+.stage-cards-wrap.phase-sweep .p-card.is-stuck {
+  animation: rootsPull calc(240ms * var(--game-speed, 1)) ease-in forwards;
+}
+@keyframes rootsPull {
+  to { transform: translateY(60%) scale(0.9); opacity: 0 }
+}
+
 @keyframes sweepPulse {
   0% {
     scale: 1;

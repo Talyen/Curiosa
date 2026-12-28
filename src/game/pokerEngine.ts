@@ -3,7 +3,7 @@ import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
-import { hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
+import { HEATED_X, hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
   CardRank,
@@ -394,6 +394,8 @@ export function evaluatePokerScore(params: {
   braced?: boolean;
   /** A Curio the opponent silenced for this hand. */
   hushed?: string;
+  /** A Curio the opponent heated. Setting it off strengthens this hand. */
+  heated?: string;
 }): ScoreBreakdown | null {
   const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
     params;
@@ -581,6 +583,13 @@ export function evaluatePokerScore(params: {
     });
   }
 
+  // Heat goes on last, whatever the Curio did and wherever it lies.
+  const hot = relics.find((r) => r.id === params.heated && scoringCurios.has(r.id));
+  if (hot) {
+    totalMult = Math.round(totalMult * HEATED_X * 100) / 100;
+    relicTriggers.push({ relicId: hot.id, relicName: hot.name, badge: `×${HEATED_X}`, kind: 'xmult', xMult: HEATED_X });
+  }
+
   const ficklePenalty = hasTrait(enemy, 'fickle') && (params.fightHands ?? []).includes(kind) ? 0.5 : 1;
   const exactingPenalty = hasTrait(enemy, 'exacting') && selectedCards.length < 5 ? 0.5 : 1;
   const crescendoMult = hasTrait(enemy, 'crescendo')
@@ -613,5 +622,6 @@ export function evaluatePokerScore(params: {
     goldEarned,
     scoringCurios: [...scoringCurios],
     relicTriggers,
+    heated: Boolean(hot),
   };
 }

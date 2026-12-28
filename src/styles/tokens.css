@@ -151,6 +151,10 @@
   --ember: #e8743b;
   --ember-rgb: 232 116 59;
   --ember-text: #ffb27d;
+  /* Bark of the Blight Treant's roots, over a card. */
+  --root: #4a2f1d;
+  --root-edge: #1c110b;
+  --root-grain: #8a6242;
 
   /* Destructive confirmation only (End Run, Sell): deeper than mult red
      so white labels pass 4.5:1. */

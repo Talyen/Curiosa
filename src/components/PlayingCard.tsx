@@ -69,6 +69,10 @@ interface PlayingCardProps {
   isRefused?: boolean;
   /** The opponent will take this card if it is still held after the next play. */
   isMarked?: boolean;
+  /** Held by the Blight Treant until it scores. */
+  isRooted?: boolean;
+  /** Played without scoring, and pulled back to the hand. */
+  isStuck?: boolean;
   /** Suppressed by an enemy trait (Warded, Crownless, Thick Hide). */
   isMuted?: boolean;
   isHiddenSlot?: boolean;
@@ -92,6 +96,14 @@ interface PlayingCardProps {
   onLongPressStart?: () => void;
 }
 
+/** Filled, so each root thins to a point as it climbs and crosses the others. */
+const ROOTS = [
+  'M-3 143L-3 116C10 112 20 104 31 95S50 74 68 71C56 77 48 86 39 98S24 124 26 143Z',
+  'M103 143L103 108C90 104 84 92 72 88S42 90 26 72C44 82 60 78 76 81S96 90 103 94Z',
+  'M36 143C42 128 56 124 64 114S72 92 88 84C82 94 80 108 72 120S60 134 62 143Z',
+  'M-3 104C8 98 10 84 9 72S12 50 20 42C16 54 18 64 17 76S12 102 -3 112Z',
+].join('');
+
 export function PlayingCard({
   card,
   cardRef,
@@ -104,6 +116,8 @@ export function PlayingCard({
   isDiscarding = false,
   isRefused = false,
   isMarked = false,
+  isRooted = false,
+  isStuck = false,
   isMuted = false,
   isHiddenSlot = false,
   isIneligible = false,
@@ -143,6 +157,8 @@ export function PlayingCard({
     isDiscarding && 'is-discarding',
     isRefused && 'is-refused',
     isMarked && 'is-marked',
+    isRooted && 'is-rooted',
+    isStuck && 'is-stuck',
     isMuted && 'is-muted',
     isHiddenSlot && 'is-hidden-slot',
     isIneligible && 'is-ineligible',
@@ -169,7 +185,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
@@ -187,6 +203,12 @@ export function PlayingCard({
         <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
       )}
       <CardFace card={card} />
+      {isRooted && (
+        <svg className="card-roots" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+          <path d={ROOTS} className="is-bark" />
+          <path d={ROOTS} className="is-grain" />
+        </svg>
+      )}
       {fx?.kind === 'treat' && fx.before.treatment && (
         <span className="fx-peel" aria-hidden="true"><CardMarks card={fx.before} /></span>
       )}

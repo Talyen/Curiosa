@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -85,7 +85,7 @@ export function EnemyInspectDialog({
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
             ))}
             {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy, earnsDiscard)}</li>}
-            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{THREATS[threat].rule}</li>}
+            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{threatRule(threat, enemy)}</li>}
           </ul>
         </div>
       </div>

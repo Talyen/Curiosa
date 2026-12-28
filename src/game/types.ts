@@ -115,7 +115,7 @@ export type ChallengeId =
   | 'high-roller';
 
 /** What an opponent says it will do after the next play. */
-export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 'petrify';
+export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 'petrify' | 'root' | 'heat';
 
 export interface Enemy {
   id: string;
@@ -282,4 +282,6 @@ export interface ScoreBreakdown {
   /** Distinct Curios that acted, including those that scored through cards. */
   scoringCurios: string[];
   relicTriggers: RelicTriggerLog[];
+  /** The Curio the opponent heated went off, so this hand gets past more of its armor. */
+  heated: boolean;
 }

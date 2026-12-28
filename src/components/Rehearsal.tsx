@@ -165,7 +165,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
   const preview = useMemo(() => (chosen.length ? scoreCards(treated ? changed : run, chosen) : null), [scene, scoring, treated, changed, run]); // eslint-disable-line react-hooks/exhaustive-deps
   const hit = scene === 'strike' || scene === 'sweep';
   const casting: CastingState | null = !onStage ? null : {
-    playedCards: cards, origins, scoringIds: ids, held: hand.slice(5),
+    playedCards: cards, origins, scoringIds: ids, held: hand.slice(5), stuck: [],
     broken: treated && scene === 'score' && scoring >= 3 ? { [hand[3].id]: 'crack' } : treated && hit ? { [hand[3].id]: 'shatter' } : {},
     active: scene === 'score' ? acting(hand[scoring]) : null,
     phase: scene === 'strike' || scene === 'sweep' ? scene : scene === 'flip' ? 'enter' : scene === 'score' ? 'scoring' : scene === 'element' ? 'total' : 'elemental',
