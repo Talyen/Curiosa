@@ -152,6 +152,8 @@
   width: 100%;
   height: 100%;
   opacity: 0.82;
+  background-position: center;
+  background-size: cover;
   /* The artwork is 16:9. Keep the carved ends at their native proportions.
      Only the continuous grain, cloth and straight lengths of rail flex. */
   border-image-slice: 7% 32% fill;

@@ -212,7 +212,7 @@ test('tables credit previous milestones, survive backups and never equip a locke
   assert.equal(profile.table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'wyrm' }).table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
-  for (const table of ['felt', 'fox', 'stag', 'walnut', 'wyrm', 'jade']) {
+  for (const table of ['felt', 'velvet', 'fox', 'stag', 'walnut', 'hide', 'wyrm', 'jade']) {
     assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
   }
   const restored = importProfileCode(exportProfileCode({ ...profile, table: 'fox' }));
@@ -220,4 +220,17 @@ test('tables credit previous milestones, survive backups and never equip a locke
   const again = applyEvent(restored, lost);
   assert.equal(again.profile.table, 'fox');
   assert.ok(!again.unlocked.some(u => u.kind === 'table'));
+});
+
+test('plain tables recognize a first defeat of an enemy and a collection of 30 Curios', () => {
+  const first = newProfile();
+  const event = { type: 'fight-won', tier: 'normal', enemyId: completeProfile().enemies[0] };
+  const { profile, unlocked } = applyEvent(first, event);
+  assert.ok(unlocked.some(u => u.kind === 'table' && u.id === 'velvet'));
+  assert.ok(!applyEvent(profile, event).unlocked.some(u => u.kind === 'table'));
+  const rest = completeProfile().curios.filter(id => !first.curios.includes(id) && id !== 'minting-die');
+  const almost = { ...profile, curios: [...first.curios, ...rest].slice(0, 29) };
+  assert.equal(parseProfile({ ...almost, table: 'hide' }).table, undefined);
+  const earned = applyEvent(almost, { type: 'holdings', curios: 0, gold: 20, tomes: 0 });
+  assert.ok(earned.unlocked.some(u => u.kind === 'table' && u.id === 'hide'));
 });

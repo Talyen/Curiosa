@@ -71,7 +71,7 @@ import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
-import { tableArt, dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
+import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearLog, clearRun, isSessionOnly, loadProfile, logMove, logRun, saveProfile, saveRun } from './storage';
 import { useBetweenFights } from './useBetweenFights';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
@@ -771,7 +771,7 @@ export function App() {
       <main ref={table} className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}
         onClickCapture={(event) => { if (pendingShopRef.current) event.stopPropagation(); }}>
         <FeltCloth
-          surface={tableArt(activeTable)}
+          surface={activeTable}
           act={screen === 'run' && enemy ? enemy.act + 1 : 1}
           boss={screen === 'run' && phase === 'playing' && enemy?.isBoss ? enemy : null}
           dread={screen === 'run' ? menace * menace : 0}

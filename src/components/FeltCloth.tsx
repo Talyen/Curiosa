@@ -1,5 +1,15 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Enemy } from '../game/types';
+import { tableArt } from '../preload';
+
+/** Plain fabric can crop at any edge. Preserve the carved ends of framed tables. */
+export function TableSurface({ id }: { id?: string }) {
+  const art = tableArt(id);
+  if (!art) return null;
+  const image = `url("${art}")`;
+  const texture = id === 'velvet' || id === 'hide';
+  return <span className="table-surface" style={texture ? { backgroundImage: image } : { borderImageSource: image }} />;
+}
 
 interface FeltClothProps {
   /** The current act. Every act is played on its own cloth; past the third, on slate. */
@@ -35,7 +45,7 @@ export function FeltCloth({ surface, act, boss, dread }: FeltClothProps) {
       {layers.map((layer) => (
         <div key={layer.key} className="felt-fold" data-drawn={layer.drawn || undefined}>
           <div className={`felt-layer ${layer.art ? 'is-boss' : ''}`} data-cloth={layer.room}>
-            {surface && <span className="table-surface" style={{ borderImageSource: `url("${surface}")` }} />}
+            <TableSurface id={surface} />
             {layer.art && <img className="felt-glow" src={layer.art} alt="" decoding="sync" />}
           </div>
         </div>

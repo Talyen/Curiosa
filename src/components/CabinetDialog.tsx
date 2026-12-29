@@ -24,6 +24,7 @@ import { PINS, TREATMENTS } from '../game/treatments';
 import type { ChallengeId, DeckId, Relic } from '../game/types';
 import { type CabinetSection as CabinetTab, FRESH_CABINET_TAB, cabinetInitialTab, tableArt, cabinetTabAssets, ensureImages, whenReady } from '../preload';
 import { DialogHeader, DialogTabs } from './DialogParts';
+import { TableSurface } from './FeltCloth';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
@@ -109,7 +110,6 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, fr
   const freshTabs = new Set(fresh.map((u) => FRESH_CABINET_TAB[u.kind]));
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
   const tables = TABLES.filter(t => t.earned(profile));
-  const surface = tableArt(activeTable);
   const shelves: Record<Exclude<CabinetTab, 'ledger' | 'tables'>, Piece[]> = {
     curios: RELIC_POOL.map((r) => {
       const found = profile.curios.includes(r.id);
@@ -193,7 +193,7 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, fr
     >
       <div className="cabinet" data-shelf={tab}>
         <div className="felt-layer" aria-hidden="true">
-          {surface && <span className="table-surface" style={{ borderImageSource: `url("${surface}")` }} />}
+          <TableSurface id={activeTable} />
         </div>
         <Settle host={dialogRef} things=".cabinet-body" />
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
