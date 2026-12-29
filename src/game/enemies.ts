@@ -66,6 +66,14 @@ export const ENEMY_POOLS = {
  * Enemies who belong to one boss. They fill both fights before it and appear in no other act. A boss without a family is still led up to by the shared pools.
  */
 export const BOSS_FAMILIES: Record<string, Opponent[]> = {
+  'blight-treant': [
+    opponent('spore-cap', 'Spore Cap', 'fire', 'nature'),
+    opponent('blight-heron', 'Blight Heron', 'frost', 'nature'),
+    opponent('wicker-sentinel', 'Wicker Sentinel', 'fire', 'arcane'),
+    opponent('mire-toad', 'Mire Toad', 'frost', 'nature'),
+    opponent('blight-beetle', 'Blight Beetle', 'arcane', 'fire'),
+    opponent('fen-ferryman', 'Fen Ferryman', 'nature', 'frost'),
+  ],
   'blood-countess': [
     opponent('blood-serpent', 'Blood Serpent', 'frost', 'arcane'),
     opponent('stone-angel', 'Stone Angel', 'nature', 'fire'),
@@ -220,9 +228,10 @@ function gather([first, second, boss]: Opponent[], seenIds?: Set<string>): Oppon
   const all = boss && BOSS_FAMILIES[boss.id];
   if (!first || !second || !all) return [first, second, boss].filter((e) => e !== undefined);
   const fresh = all.filter((e) => !seenIds?.has(e.id));
-  const family = fresh.length > 1 ? fresh : all;
-  const opener = at(family, ENEMY_POOLS.normal.indexOf(first) % family.length);
-  const rest = family.filter((e) => e !== opener);
+  const openerPool = fresh.length ? fresh : all;
+  const opener = at(openerPool, ENEMY_POOLS.normal.indexOf(first) % openerPool.length);
+  const secondFresh = fresh.filter((e) => e !== opener);
+  const rest = secondFresh.length ? secondFresh : all.filter((e) => e !== opener);
   return [opener, at(rest, ENEMY_POOLS.normal.indexOf(second) % rest.length), boss];
 }
 

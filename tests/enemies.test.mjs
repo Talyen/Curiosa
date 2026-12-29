@@ -73,8 +73,9 @@ test('Doubled Shadow adds a second trait to the last two fights of every act wit
 });
 
 test('Endless avoids recent enemies until there are none left, then still deals a fight', () => {
-  const recent = new Set(Object.values(ENEMY_POOLS).flat().map(e => e.id));
-  const remaining = ENEMY_POOLS.normal.at(-1).id;
+  const recent = new Set(ROSTER.map(e => e.id));
+  const boss = ENEMY_POOLS.boss[0];
+  const remaining = (BOSS_FAMILIES[boss.id] ?? ENEMY_POOLS.normal).at(-1).id;
   recent.delete(remaining);
   const act = createEndlessAct(3, recent, () => 0, { traits: true });
   assert.deepEqual(act.map(e => e.tier), ['normal', 'normal', 'boss']);
