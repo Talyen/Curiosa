@@ -36,21 +36,19 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns the marked card into a Fossil if still Held', boss: true, by: 'stone-titan' },
   root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if Held, leaving only by scoring and healing 5% each Play', boss: true, by: 'blight-treant' },
   heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If triggered, gives ×${HEATED_X} Mult then is silenced for 1 Play`, boss: true, answers: true, by: 'forge-golem' },
-  thirst: { id: 'thirst', short: 'Drinks nobles', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% HP for each Face card Held on your next Play', boss: true, answers: true, by: 'blood-countess' },
+  thirst: { id: 'thirst', short: 'Drinks nobles', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% HP per Face card Held on your next Play', boss: true, answers: true, by: 'blood-countess' },
   freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'If your next Play is one element, discards Held cards of it', boss: true, answers: true, by: 'frostwarden' },
   maul: { id: 'maul', short: 'Mauls card', done: 'Card torn up', tell: 'tears up the marked card', rule: 'Removes the marked card from your deck if still Held', boss: true, by: 'iron-bear' },
   purify: { id: 'purify', short: 'Purifies card', done: 'Purified', tell: 'purifies the marked card', rule: "Strips the marked card's treatment if still Held", boss: true, by: 'seraph' },
 };
 
-const UNSTOPPED = 'Breaking a phase will not stop it';
-
-/** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. */
-export const threatRule = (id: ThreatId, enemy: Enemy) =>
+/** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. In brief, it leaves out what a broken phase changes. */
+export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
   THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `, capping at ${HEATED_CAP * 100}% HP instead of ${ARMOR_CAP * 100}%` : '')
-  + (THREATS[id].answers && stagesOf(enemy) > 1 ? `\n${id === 'thirst' ? 'Breaking a phase discards them instead' : UNSTOPPED}` : '');
+  + (!brief && THREATS[id].answers && stagesOf(enemy) > 1 ? (id === 'thirst' ? ', or on a phase break discards them' : ', phase break or not') : '');
 
 /** Said with the rule once a broken phase has put the move off. */
-export const OVERDUE = `Already delayed\n${UNSTOPPED}`;
+export const OVERDUE = 'Already delayed\nBreaking a phase will not stop it';
 
 export const THREAT_LIST = Object.values(THREATS);
 export const STEAL_GOLD = 2;

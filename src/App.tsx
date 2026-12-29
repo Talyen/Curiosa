@@ -729,7 +729,7 @@ export function App() {
       enemy.isBoss
         ? {
             name: 'Phases',
-            rule: 'Emptying its bar flips it into a new phase, delaying most moves' + (earnsDiscard ? ' and granting +1 Discard.' : '.'),
+            rule: 'Breaks delay most moves' + (earnsDiscard ? ', +1 Discard' : ''),
           }
         : {
             name: 'Stages',
@@ -741,7 +741,7 @@ export function App() {
   // A boss's own move is unlike anything met before, so it is said as its traits are while there is room.
   if (enemy && fight && run?.phase === 'playing' && run.threat && THREATS[run.threat].by && arrivalNotes.length < 2 &&
       !run.lastFightHand && run.discardsLeft === fight.discards) {
-    arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy) });
+    arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy, true) });
   }
 
   const menace =

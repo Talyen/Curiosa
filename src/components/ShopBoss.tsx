@@ -21,7 +21,7 @@ export function ShopBoss({ boss, onInspect }: { boss: Enemy; onInspect: () => vo
         content={
           <TooltipText title={boss.name}>
             <ul className="curiosa-tooltip-traits">
-              {move && <li className="curiosa-tooltip-trait"><strong>{move.short}</strong><span>{threatRule(move.id, boss)}</span></li>}
+              {move && <li className="curiosa-tooltip-trait"><strong>{move.short}</strong><span><RichEffectText text={threatRule(move.id, boss)} /></span></li>}
               {boss.traits.map((t) => (
                 <li key={t} className="curiosa-tooltip-trait"><strong>{TRAITS[t].name}</strong><span><RichEffectText text={TRAITS[t].rule(boss)} /></span></li>
               ))}

@@ -239,6 +239,14 @@ const SCENES = {
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
   // The longest warning any opponent gives.
+  first_boss: { profile: newProfile(), run: () => {
+    const run = startRun({ deck: 'vellum', omen: 0, curios: newProfile().curios, traits: false, seed: 'LAYOUT' });
+    const foe = ENEMY_POOLS.boss.find((e) => e.id === 'blood-countess');
+    return { ...startFight({ ...run, encounters: run.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits: [], stages: 2 } : e)) }, 2), threat: 'thirst' };
+  }, async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('a first boss, with its phases and its move said', '.card-fan .p-card');
+  } },
   frostwarden: { profile: veteran, run: () => against('frostwarden'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look('a hand about to be frozen', '.card-fan .p-card');
