@@ -7,6 +7,7 @@ import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { useModalDialog } from './useModalDialog';
+import { RichEffectText } from './RichEffectText';
 
 interface EnemyInspectDialogProps {
   open: boolean;
@@ -85,7 +86,7 @@ export function EnemyInspectDialog({
               <span className="plate-rate">{rates.resist} per card</span>
             </li>
             {enemy.traits.map((t) => (
-              <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong>{TRAITS[t].rule(enemy)}</li>
+              <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
             {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy, earnsDiscard)}</li>}
             {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{threatRule(threat, enemy)}{overdue && ` ${OVERDUE}`}</li>}

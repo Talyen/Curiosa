@@ -570,7 +570,7 @@ export function ShopPanel({
               <Offer key={`crate-${i}`} className="curio crate-choice-card" title={`Tome of ${name}`} rule={tomeRule(kind)} label={`Study Tome of ${name}`}
                 style={dealt(i)} onHold={onHold} eager={teachHold} onBuy={(event) => study(event, `crate-tome-${i}`, 0)}>
                 <img className="tome-cover" src={tomeCoverOf(kind)} alt="" decoding="sync" draggable={false} />
-                <span className="offer-title">{name}</span>
+                <span className="offer-title"><RichEffectText text={name} /></span>
               </Offer>
             );
           }) : shopRelics.map((item, i) => {
@@ -641,7 +641,7 @@ export function ShopPanel({
                       price={item.purchased ? 'Studied' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
                       onHold={onHold} eager={teachHold} onBuy={(event) => study(event, item.id, item.cost)}>
                       <img className="tome-cover" src={tomeCoverOf(item.patternKey)} alt="" decoding="sync" draggable={false} />
-                      <span className="offer-title">{name}</span>
+                      <span className="offer-title"><RichEffectText text={name} /></span>
                     </Offer>
                   );
                 })}

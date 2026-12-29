@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
-import { meaningOf } from '../game/glossary';
+import { meaningOf, splitAtHands } from '../game/glossary';
 import type { ElementType } from '../game/types';
 
 const TOKEN_RE = /(\{[brgek]:[^}]+\})/g;
@@ -27,6 +27,10 @@ export function stripEffectMarkup(text: string): string {
   });
 }
 
+/** Words with any poker hand among them in the hand color. */
+const withHands = (text: string) => splitAtHands(text).map((piece, i) =>
+  i % 2 ? <span key={i} className="tt-hand">{piece}</span> : piece);
+
 /**
  * Renders inline color-coded visual tokens:
  *   {b:+18 Power} -> indigo Power
@@ -34,6 +38,7 @@ export function stripEffectMarkup(text: string): string {
  *   {g:$3}        -> gold currency
  *   {e:fire}      -> the element's name in its own color
  *   {k:Solo}      -> highlighted keyword
+ * A poker hand's name takes the hand color wherever it stands, marked or not.
  */
 export function RichEffectText({ text }: { text: string }) {
   const parts = text.split(TOKEN_RE);
@@ -46,7 +51,7 @@ export function RichEffectText({ text }: { text: string }) {
           if (kind === 'b') return <strong key={idx} className="tt-blue">{val}</strong>;
           if (kind === 'r') return <strong key={idx} className="tt-red">{val}</strong>;
           if (kind === 'g') return <strong key={idx} className="tt-gold">{val}</strong>;
-          if (kind === 'k') return <span key={idx} className="tt-kw">{val}</span>;
+          if (kind === 'k') return <span key={idx} className="tt-kw">{withHands(val)}</span>;
           if (kind === 'e' && val in ELEMENTS) {
             const el = ELEMENTS[val as ElementType];
             return (
@@ -54,7 +59,7 @@ export function RichEffectText({ text }: { text: string }) {
             );
           }
         }
-        return <Fragment key={idx}>{part}</Fragment>;
+        return <Fragment key={idx}>{withHands(part)}</Fragment>;
       })}
     </>
   );

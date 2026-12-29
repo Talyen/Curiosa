@@ -34,7 +34,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 **Things you play lie on the felt. Things you read are paper.**
 
 - **Felt:** Cards, Curios, the satchel, opponents, the score, the deck viewer, the pause menu, and the Cabinet (`.is-felt`). No boxes or panels around played objects. Each act recuts the felt tokens (`room.css`): emerald, midnight blue, oxblood, then slate for Endless, with bosses lighting the room in their portrait's palette.
-- **Paper:** The guide, Options, run summaries, and enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange).
+- **Paper:** The guide, Options, run summaries, and enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
 - **Cabinet as a room:** Shelves run as top categories with completion counts; items fill the full width beneath. Unfound items stay in place softly desaturated without heavy blur, showing unlock hints on hover or tap without a side panel.
 - **Guide shows before it tells (`GuideFigures.tsx`):** Illustrate poker hands with five small cards (fading non-scoring ones) and walk through one Pair to its hit. Keep sentences only for what pictures cannot show.
 

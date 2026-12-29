@@ -7,6 +7,7 @@ import { ElementSvg } from './FantasyArt';
 import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
 import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
+import { RichEffectText } from './RichEffectText';
 
 export type GuideTab = 'rules' | 'hands';
 const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
@@ -94,7 +95,7 @@ export function GuideDialog({
                   return (
                     <div key={key} className="guide-row">
                       <div>
-                        <span className="guide-row-title">{def.name}</span>
+                        <span className="guide-row-title"><RichEffectText text={def.name} /></span>
                         {lvl > 1 && <span className="guide-row-level">Level {lvl}</span>}
                         {times > 0 && <span className="guide-row-played">Played {times === 1 ? 'once' : `${times} times`}</span>}
                       </div>

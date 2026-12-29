@@ -15,7 +15,7 @@
                    75 for paragraphs. APCA models dark themes better
                    than WCAG 2, which overrates dark-on-dark pairs.
    - Text on a hue: on dark surfaces use the lighter text tint
-     (--chip-text, --mult-text, element names lifted toward white),
+     (--chip-text, --mult-text, --hand-text, element names lifted toward white),
      never the fill color itself.
    - Text on gold: always the dark ink. White fails at every gold.
    - Outlines that define a control: 3:1 against the felt
@@ -109,6 +109,7 @@
   /* Text tints: chip and mult as small text on dark surfaces (APCA Lc 60+) */
   --chip-text: #a9b8ff;
   --mult-text: #ff94b0;
+  --hand-text: #dcec8c;
 
   /* --- Color meanings ---
      Gold    the theme accent: Play, Continue, Play Again, and value (money, prices, rarity, bosses,
@@ -117,6 +118,7 @@
      Dark    secondary actions (Cancel, Put Back, Skip, Reroll).
      Ivory   selection and active toggles.
      Indigo / rose  chips and mult only. Buttons never borrow them, and they stay clear of Frost's cyan and Fire's orange.
+     Citrine  the name of a poker hand, wherever it is said.
      Ember   the final play, and hostile modifiers. */
   --cta-top: #f6c85a;
   --cta: #e4ad38;
@@ -142,6 +144,7 @@
   --paper-gold: #7a4e00;
   --paper-chip: #3d3f9e;
   --paper-mult: #a01f55;
+  --paper-hand: #4c5a00;
   --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
   --shop-title: clamp(var(--text-xl), 5vw, var(--text-display));
   --pip-offset: 16px;

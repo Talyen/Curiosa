@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../motion';
 import { ElementSvg } from './FantasyArt';
 import type { CastingState, LiveScoreDisplay } from './PokerTable';
 import { RollingNumber } from './RollingNumber';
+import { RichEffectText } from './RichEffectText';
 import './scoring.css';
 
 /** Swells once each time the value changes, without remounting. */
@@ -44,7 +45,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
   return (
     <div className={`spell-equation phase-${casting.phase} ${summed ? 'is-summed' : ''} ${leaving ? 'is-leaving' : ''}`}>
       <span className="eq-hand">
-        {score.handName}
+        <RichEffectText text={score.handName} />
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
       </span>
       <div className="eq-math">

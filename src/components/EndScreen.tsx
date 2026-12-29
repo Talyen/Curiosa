@@ -23,6 +23,7 @@ import { ReagentArt } from './ReagentArt';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
+import { RichEffectText } from './RichEffectText';
 
 /** A first win can add two dozen things. What changes the next run comes first, and the rest folds away. */
 const UNLOCKS_SHOWN = 4;
@@ -60,7 +61,7 @@ function UnlockRow({ unlock, at, later = false }: { unlock: Unlock; at: number; 
       {art && <span className={`end-unlock-art is-${unlock.kind}`}>{art}</span>}
       <span className="end-unlock-words">
         <span className="end-unlock-name">{unlock.name}</span>
-        <span className="end-unlock-note">{unlockNote(unlock)}</span>
+        <span className="end-unlock-note"><RichEffectText text={unlockNote(unlock)} /></span>
       </span>
     </>
   );
@@ -197,7 +198,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
           </h1>
           {trophy && (
             <p className="end-winning-hand">
-              {POKER_HAND_DEFS[trophy.kind].name} <span>{trophy.damage.toLocaleString()}</span>
+              <RichEffectText text={POKER_HAND_DEFS[trophy.kind].name} /> <span className="end-winning-damage">{trophy.damage.toLocaleString()}</span>
             </p>
           )}
           <p className="end-line">
@@ -215,7 +216,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
         {!trophy && stats.length > 0 && (
           <dl className="end-stats">
             {stats.map(([label, value]) => (
-              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+              <div key={label}><dt>{label}</dt><dd><RichEffectText text={value} /></dd></div>
             ))}
           </dl>
         )}

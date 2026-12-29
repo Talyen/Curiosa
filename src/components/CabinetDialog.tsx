@@ -240,7 +240,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
                     <dd className="cabinet-stat-value">
                       {profile.stats.bestHand.damage.toLocaleString()}
                       <span className="cabinet-stat-sub">
-                        {POKER_HAND_DEFS[profile.stats.bestHand.kind].name}
+                        <RichEffectText text={POKER_HAND_DEFS[profile.stats.bestHand.kind].name} />
                       </span>
                     </dd>
                   </div>
@@ -272,7 +272,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
                       <span className="cabinet-item-name">{entry.challenge ? CHALLENGE_BY_ID[entry.challenge].name : DECK_BY_ID[entry.deck].name.replace(' Deck', '')}</span>
                       {entry.omen > 0 && <span className="cabinet-omen-numeral">Omen {ROMAN[entry.omen]}</span>}
                       {entry.dailyDate && <span className="cabinet-history-daily">Daily</span>}
-                      {entry.finalHand && <span className="cabinet-history-daily">{entry.won ? 'Won with' : 'Last hand'} {POKER_HAND_DEFS[entry.finalHand].name}</span>}
+                      {entry.finalHand && <span className="cabinet-history-daily">{entry.won ? 'Won with' : 'Last hand'} <RichEffectText text={POKER_HAND_DEFS[entry.finalHand].name} /></span>}
                       <span className="cabinet-history-meta">
                         {entry.bestDamage > 0 ? `Best ${entry.bestDamage.toLocaleString()}` : ''}
                         {entry.dailyDate && entry.seed && (
@@ -358,7 +358,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
                           {t.name}{' '}
                           {t.tiers.length === 1 && <span className="cabinet-tier-pill">Bosses</span>}
                         </dt>
-                        <dd className="cabinet-item-note">{t.rule()}</dd>
+                        <dd className="cabinet-item-note"><RichEffectText text={t.rule()} /></dd>
                       </div>
                     ))}
                   </dl>

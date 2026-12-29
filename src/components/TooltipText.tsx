@@ -19,7 +19,7 @@ export function TooltipText({ title, rule, rarity, tag, children }: TooltipTextP
   return (
     <>
       <div className="curiosa-tooltip-head">
-        <strong className="curiosa-tooltip-title">{title}</strong>
+        <strong className="curiosa-tooltip-title"><RichEffectText text={title} /></strong>
         {rarity && <span className={`rarity-pill rarity-${rarity}`}>{rarity}</span>}
         {tag && <span className="cabinet-tier-pill">{tag}</span>}
       </div>

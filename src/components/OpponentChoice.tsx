@@ -4,6 +4,7 @@ import { stakesGold } from '../game/run';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { RichEffectText } from './RichEffectText';
 
 const pay = (enemy: Enemy) => enemy.rewardGold + stakesGold(enemy);
 /** What beating it brings besides gold. */
@@ -68,14 +69,14 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
           {opponents.map((enemy, i) => (
             // An opponent passed by can be offered again next, and its old rules must not fade out over the new ones.
             <div key={`${opponents[0].id}-${enemy.id}`} data-shown={chosen === i || undefined} aria-hidden={chosen !== i || undefined}>
-              {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
+              {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> <RichEffectText text={TRAITS[t].rule(enemy)} /></p>)}
             </div>
           ))}
         </div>
       )}
       {skipFor && (
         <div className="rival-skip">
-          <p>Skip this fight and its shop for {skipFor}</p>
+          <p>Skip this fight and its shop for <RichEffectText text={skipFor} /></p>
           <button type="button" className="arcade-btn is-reroll" disabled={skipDisabled} onClick={onSkip}>Skip</button>
         </div>
       )}

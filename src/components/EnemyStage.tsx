@@ -11,6 +11,7 @@ import { RollingNumber } from './RollingNumber';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
+import { RichEffectText } from './RichEffectText';
 
 /** How long a hand's total takes to reach the opponent, at normal speed. */
 export const STRIKE_FLIGHT_MS = 180;
@@ -564,7 +565,7 @@ export function EnemyStage({
                 {enemy.traits.map((t) => (
                   <li key={t} className="curiosa-tooltip-trait">
                     <strong>{TRAITS[t].name}</strong>
-                    <span>{TRAITS[t].rule(enemy)}</span>
+                    <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
                   </li>
                 ))}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}

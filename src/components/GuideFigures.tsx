@@ -3,6 +3,7 @@ import { getRankShort, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { rankPower } from '../game/traits';
 import type { CardRank, ElementType, HandKind } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { RichEffectText } from './RichEffectText';
 import './guide-figures.css';
 
 type Example = [rank: CardRank, element: ElementType, idle?: boolean];
@@ -48,7 +49,7 @@ export function ScoringFigure() {
   const dmg = basePower + each * 2;
   return (
     <div className="scoring-figure" role="img" aria-label={`The extra Ace does not score. A Pair starts at ${basePower} Power. Each seven adds ${each}, totaling ${dmg} Power times ${baseMult} Mult for ${dmg * baseMult}.`}>
-      <span className="scoring-figure-term val-power">{basePower}<small>Pair</small></span>
+      <span className="scoring-figure-term val-power">{basePower}<small><RichEffectText text={POKER_HAND_DEFS.pair.name} /></small></span>
       <span className="scoring-figure-sign">+</span>
       <span className="scoring-figure-cards">
         {(['fire', 'frost'] as const).map((el) => (

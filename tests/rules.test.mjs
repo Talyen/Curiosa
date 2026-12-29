@@ -1,9 +1,9 @@
-import { KEYWORD_GLOSSARY, meaningOf } from '../src/game/glossary.ts';
+import { KEYWORD_GLOSSARY, meaningOf, splitAtHands } from '../src/game/glossary.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { buildFightDeck, createDeckTemplate, DECKS } from '../src/game/decks.ts';
-import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
+import { evaluatePokerScore, POKER_HAND_DEFS } from '../src/game/pokerEngine.ts';
 import {
   applyEvent, CURIO_CONDITIONS, DECK_CONDITIONS, newProfile, parseProfile, STARTING_CURIOS,
 } from '../src/game/progress.ts';
@@ -188,4 +188,13 @@ test('six special words are the limit, and every one is in use', () => {
   assert.equal(meaningOf('Talismans').term, 'Talisman');
   assert.equal(meaningOf('Curio'), undefined);
   assert.doesNotMatch(rules, /\bruns?\b|quenched/i, 'a run is the whole game');
+});
+
+test('a poker hand is known by name wherever a rule says it', () => {
+  const hands = (text) => splitAtHands(text).filter((_, i) => i % 2);
+  for (const { name } of Object.values(POKER_HAND_DEFS)) assert.deepEqual(hands(`Tome of ${name}.`), [name]);
+  assert.deepEqual(hands('Flushes and Straights need only 4 cards.'), ['Flushes', 'Straights']);
+  assert.deepEqual(hands('High Card and Pair lose card Power.'), ['High Card', 'Pair']);
+  assert.deepEqual(hands('Fire pairs with Frost. Secret hand.'), []);
+  assert.deepEqual(RELIC_POOL.flatMap((r) => hands(r.name)), [], 'a Curio must not be taken for a hand');
 });

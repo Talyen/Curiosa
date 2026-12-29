@@ -59,7 +59,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
           </div>
         )}
         {/* Below the cards, where the choices were, so the answer moves nothing above it. */}
-        <p className="event-outcome" role="status">{outcome !== null && <span className="event-said">{outcome}</span>}</p>
+        <p className="event-outcome" role="status">{outcome !== null && <span className="event-said"><RichEffectText text={outcome} /></span>}</p>
         {learned && (
           <div className="event-notes" aria-hidden="true">
             <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>

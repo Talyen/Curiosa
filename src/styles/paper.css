@@ -18,6 +18,7 @@ dialog.guide-dialog:not(.is-felt) {
   --gold-rgb: 122 78 0;
   --chip-text: var(--paper-chip);
   --mult-text: var(--paper-mult);
+  --hand-text: var(--paper-hand);
   --ember-text: var(--paper-mult);
   --hud-bg: var(--paper);
   --hud-panel: rgb(var(--paper-ink-rgb) / 0.07);

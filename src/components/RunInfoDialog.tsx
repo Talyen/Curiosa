@@ -18,6 +18,7 @@ import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { CharterArt } from './ShopArt';
 import { useModalDialog } from './useModalDialog';
+import { RichEffectText } from './RichEffectText';
 
 interface RunInfoDialogProps {
   open: boolean;
@@ -166,7 +167,7 @@ export function RunInfoDialog({
                   </span>
                 </div>
                 {actBoss.traits.map((t) => (
-                  <p key={t} className="run-boss-trait"><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(actBoss)}</p>
+                  <p key={t} className="run-boss-trait"><strong>{TRAITS[t].name}</strong> <RichEffectText text={TRAITS[t].rule(actBoss)} /></p>
                 ))}
               </div>
             </div>
@@ -195,7 +196,7 @@ export function RunInfoDialog({
           {raisedHands.length > 0 && (
             <ul className="run-hands" aria-label="Hand levels">
               {raisedHands.map(([kind, level]) => (
-                <li key={kind}><span>{raisedNames(kind, handsPlayed).join(' and ')}</span> <span className="run-hand-level">Level {level}</span></li>
+                <li key={kind}><span><RichEffectText text={raisedNames(kind, handsPlayed).join(' and ')} /></span> <span className="run-hand-level">Level {level}</span></li>
               ))}
             </ul>
           )}

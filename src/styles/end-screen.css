@@ -112,7 +112,7 @@
 }
 /* Role: name, then number */
 .end-winning-hand { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-display); color: var(--text-light) }
-.end-winning-hand span { margin-left: 0.4rem; font-family: var(--font-num); font-weight: var(--weight-bold); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
+.end-winning-damage { margin-left: 0.4rem; font-family: var(--font-num); font-weight: var(--weight-bold); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
 
 .end-heading { display: grid; gap: 0.5rem }
 /* Role: moment */

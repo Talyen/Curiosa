@@ -15,6 +15,7 @@ import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { Settle } from './Settle';
 import { crateName, type Full, FullStatus, Offer, type Press, SellTag, tomeCoverOf } from './ShopPanel';
+import { RichEffectText } from './RichEffectText';
 import './choose-fight.css';
 
 interface ChooseFightPanelProps {
@@ -147,7 +148,7 @@ export function ChooseFightPanel({
 
       <header className="choose-header">
         <h1 className="choose-heading" id="choose-title">{crateOpen ? crateName(crate) : 'Choose Your Fight'}</h1>
-        {skipped && !crateOpen && <p className="choose-outcome" role="status">{skipped}</p>}
+        {skipped && !crateOpen && <p className="choose-outcome" role="status"><RichEffectText text={skipped} /></p>}
       </header>
 
       {crateOpen ? (
@@ -168,7 +169,7 @@ export function ChooseFightPanel({
                 <Offer key={`crate-${i}`} className="curio crate-choice-card" title={`Tome of ${name}`} rule={tomeRule(kind)} label={`Study Tome of ${name}`}
                   onHold={onHold} onBuy={() => onBuyShrine(`crate-tome-${i}`)}>
                   <img className="tome-cover" src={tomeCoverOf(kind)} alt="" decoding="sync" draggable={false} />
-                  <span className="offer-title">{name}</span>
+                  <span className="offer-title"><RichEffectText text={name} /></span>
                 </Offer>
               );
             }) : unpacked?.map((item) => (

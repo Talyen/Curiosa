@@ -584,7 +584,7 @@ export function PokerTable({
               ) : preview && !casting ? (
                 <>
                   <span key={showInspectedWhisper && inspected ? inspected.id : preview.patternName} className="whisper-name">
-                    {showInspectedWhisper && inspected ? cardName(inspected) : preview.patternName}
+                    {showInspectedWhisper && inspected ? cardName(inspected) : <RichEffectText text={preview.patternName} />}
                   </span>
                   {!(showInspectedWhisper && inspected) && preview.patternLevel > 1 && <span className="eq-level">Level {preview.patternLevel}</span>}
                   {/* Where the hand starts. What the cards and Curios add is for the player to judge. */}
@@ -601,9 +601,9 @@ export function PokerTable({
                 </>
               ) : arrivalNotes.length ? (
                 <span className="arrival-notes">
-                  {arrivalNotes.map((note) => <span key={note.name}><strong>{note.name}</strong> {note.rule}</span>)}
+                  {arrivalNotes.map((note) => <span key={note.name}><strong>{note.name}</strong> <RichEffectText text={note.rule} /></span>)}
                 </span>
-              ) : lastHandNameRef.current || '\u00A0'}
+              ) : <RichEffectText text={lastHandNameRef.current || '\u00A0'} />}
             </div>
           )}
         </div>

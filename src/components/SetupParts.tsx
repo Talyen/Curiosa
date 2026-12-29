@@ -3,6 +3,7 @@ import { ELEMENTS } from '../game/data';
 import { OMENS } from '../game/rules';
 import type { DeckId, ElementType } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { RichEffectText } from './RichEffectText';
 
 /** The chosen deck, three backs deep. The Lodestone Deck's veins take the color of its element. */
 export function DeckStack({ deck, attunement }: { deck: DeckId; attunement: ElementType }) {
@@ -33,7 +34,7 @@ export function OmenRules({ omen, ref }: { omen: number; ref?: Ref<HTMLDListElem
       {OMENS.slice(0, omen).map((o) => (
         <div key={o.level} className="omen-rule">
           <dt className="omen-name">{o.name}</dt>
-          <dd>{o.rule}</dd>
+          <dd><RichEffectText text={o.rule} /></dd>
         </div>
       ))}
     </dl>

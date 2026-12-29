@@ -1,4 +1,11 @@
+import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { TREATMENTS } from './treatments.ts';
+
+/** Every poker hand by name, one or several of them. Longer names come first, so a Straight Flush is one hand and not two. */
+const HAND_NAME = new RegExp(`\\b((?:${Object.values(POKER_HAND_DEFS).map((d) => d.name).sort((a, b) => b.length - a.length).join('|')})(?:e?s)?)\\b`);
+
+/** Copy cut at its poker hands. Every second piece is a hand's name, so rules never have to mark one. */
+export const splitAtHands = (text: string): string[] => text.split(HAND_NAME);
 
 /** Words a rule uses that nothing on the table explains, defined under the rule. Each is one more thing to learn, so a new one takes another's place. */
 export const KEYWORD_GLOSSARY: Record<string, string> = {

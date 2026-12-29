@@ -7,6 +7,7 @@ import { type DailyDeal, seedAttunement } from '../game/rng';
 import { OMENS, ROMAN } from '../game/rules';
 import { OmenArt } from './OmenArt';
 import { Attunement, DeckStack, OmenRules } from './SetupParts';
+import { RichEffectText } from './RichEffectText';
 import './menu.css';
 
 interface DailySetupProps {
@@ -63,7 +64,7 @@ export function DailySetup({ profile, deal, endsDeal, onBack, onBegin }: DailySe
       <div className="setup-about">
         <div className="setup-detail">
           <h2 className="setup-name">{deck.name}</h2>
-          <p className="setup-detail-text">{deck.rule}</p>
+          <p className="setup-detail-text"><RichEffectText text={deck.rule} /></p>
           {deal.deck === 'lodestone' && <Attunement element={attunement} />}
           {/* A deal always has traits, so it can be where a player first meets them. */}
           {!profile.mechanics.includes('traits') && (

@@ -212,7 +212,7 @@ export function RunSetup({
       <div className="setup-about">
         <div className="setup-detail" role="status" key={challenge ?? deck}>
           <h2 className="setup-name">{chosen.name}</h2>
-          <p className="setup-detail-text">{chosen.rule}</p>
+          <p className="setup-detail-text"><RichEffectText text={chosen.rule} /></p>
           {!challenge && deck === 'lodestone' && <Attunement element={attunement} />}
           <p className="setup-record">{record}</p>
         </div>
@@ -222,7 +222,7 @@ export function RunSetup({
             <h3 className="omen-heading">Starting rules</h3>
             <dl className="omen-rules">
               <div className="omen-rule"><dt className="omen-name">Deck</dt><dd>{challenge === 'minimalist' || challenge === 'royal-court' ? 'Only the ranks listed above.' : DECK_BY_ID[CHALLENGE_BY_ID[challenge].deck].rule}</dd></div>
-              {challenge === 'royal-court' && <div className="omen-rule"><dt className="omen-name">Iron</dt><dd>{DECK_BY_ID.iron.rule}</dd></div>}
+              {challenge === 'royal-court' && <div className="omen-rule"><dt className="omen-name">Iron</dt><dd><RichEffectText text={DECK_BY_ID.iron.rule} /></dd></div>}
               {kit.map(r => <div className="omen-rule" key={r.id}><dt className="omen-name">{r.name}</dt><dd><RichEffectText text={curioRule(r)} /></dd></div>)}
             </dl>
           </section>

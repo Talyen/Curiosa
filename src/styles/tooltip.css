@@ -22,6 +22,15 @@
   font-weight: var(--weight-semibold);
 }
 
+/* A poker hand, in or out of a sentence. */
+.tt-hand {
+  color: var(--hand-text);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+/* A Tome's cover is narrower than the longest names. */
+.offer-title .tt-hand { white-space: normal }
+
 .sr-only {
   position: absolute;
   width: 1px;
