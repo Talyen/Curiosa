@@ -305,6 +305,7 @@ export function OptionsDialog({
 
               <Switch label="Larger Text" on={largeText} onChange={(on) => onPreferencesChange({ largeText: on })} />
               <Switch label="High Contrast" on={highContrast} onChange={(on) => onPreferencesChange({ highContrast: on })} />
+              <Switch label="Keyword Reminders" on={preferences.keywordReminders} onChange={(on) => onPreferencesChange({ keywordReminders: on })} />
 
               {canFullscreen && (
                 <Switch label="Fullscreen" on={isFullscreen} onChange={toggleFullscreen} />

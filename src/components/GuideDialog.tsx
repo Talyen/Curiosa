@@ -4,15 +4,16 @@ import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_OR
 import { HandKind } from '../game/types';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
-import { HandFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
+import { HandFigure, KeywordFigures, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
 import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 import { RichEffectText } from './RichEffectText';
 
-export type GuideTab = 'rules' | 'hands';
+export type GuideTab = 'rules' | 'hands' | 'keywords';
 const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
   { id: 'rules', label: 'Rules' },
   { id: 'hands', label: 'Poker Hands' },
+  { id: 'keywords', label: 'Keywords' },
 ];
 
 interface GuideDialogProps {
@@ -76,7 +77,7 @@ export function GuideDialog({
         <DialogTabs prefix="guide" label="Reference sections" tabs={GUIDE_TABS} active={tab} onSelect={setTab} />
 
         <div key={tab} className="guide-body" role="tabpanel" aria-labelledby={`guide-tab-${tab}`}>
-          {tab === 'hands' ? (
+          {tab === 'keywords' ? <KeywordFigures /> : tab === 'hands' ? (
             <>
               <div>
                 <div className="guide-row guide-head" aria-hidden="true">

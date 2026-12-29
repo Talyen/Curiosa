@@ -97,14 +97,15 @@ function computePosition(
   tipH: number,
   preferred: TooltipPlacement,
   gap: number,
-  side: { left: number; right: number } = tr
+  side: { left: number; right: number } = tr,
+  bottom = tr.bottom
 ): ComputedPos {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
 
   const fits = (place: TooltipPlacement): boolean => {
     if (place === 'top') return tr.top - tipH - gap >= EDGE_PAD;
-    if (place === 'bottom') return tr.bottom + tipH + gap <= vh - EDGE_PAD;
+    if (place === 'bottom') return bottom + tipH + gap <= vh - EDGE_PAD;
     if (place === 'right') return side.right + tipW + gap <= vw - EDGE_PAD;
     return side.left - tipW - gap >= EDGE_PAD;
   };
@@ -124,7 +125,7 @@ function computePosition(
   if (placement === 'top' || placement === 'bottom') {
     left = tr.left + tr.width / 2 - tipW / 2;
     left = Math.max(EDGE_PAD, Math.min(vw - tipW - EDGE_PAD, left));
-    top = placement === 'top' ? tr.top - tipH - gap : tr.bottom + gap;
+    top = placement === 'top' ? tr.top - tipH - gap : bottom + gap;
     top = Math.max(EDGE_PAD, Math.min(vh - tipH - EDGE_PAD, top));
     const caretOffset = Math.max(
       CARET_CLAMP,
@@ -277,11 +278,14 @@ export function Tooltip({
     const tip = tipRef.current;
     if (!trigger || !tip) return;
     const tr = trigger.getBoundingClientRect();
+    // A price can hang below the button. Leave it visible when opening underneath.
+    const foot = trigger.querySelector('[data-tooltip-foot]');
+    const bottom = foot?.getBoundingClientRect().bottom;
     const tipW = tip.offsetWidth || 224;
     const tipH = tip.offsetHeight || 72;
     const gap = touchPeek ? TOUCH_GAP : DESKTOP_GAP;
     const group = beside ? trigger.closest(beside)?.getBoundingClientRect() : undefined;
-    const next = computePosition(tr, tipW, tipH, preferred, gap, group);
+    const next = computePosition(tr, tipW, tipH, preferred, gap, group, bottom);
     setPos(next);
   }, [preferred, touchPeek, beside]);
 

@@ -173,8 +173,8 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 .pause-dialog .guide-title { font-size: var(--moment-size); line-height: 1; padding-bottom: 0.4rem }
 
 /* A sheet keeps its size from one section to the next. */
-.options-dialog .guide-dialog-inner { height: min(86dvh, 27rem) }
-@media (pointer: coarse), (max-width: 650px) { .options-dialog .guide-dialog-inner { height: min(86dvh, 33rem) } }
+.options-dialog .guide-dialog-inner { height: min(86dvh, 32rem) }
+@media (pointer: coarse), (max-width: 650px) { .options-dialog .guide-dialog-inner { height: min(86dvh, 40rem) } }
 .guide-dialog:not(.is-felt) .rarity-uncommon { color: var(--paper-chip) }
 .guide-dialog:not(.is-felt) .tt-el { color: var(--el-ink) }
 

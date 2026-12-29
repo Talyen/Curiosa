@@ -18,7 +18,8 @@ export function usePreferences() {
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute('data-large-text', preferences.largeText);
     document.documentElement.toggleAttribute('data-high-contrast', preferences.highContrast);
-  }, [preferences.largeText, preferences.highContrast]);
+    document.documentElement.toggleAttribute('data-hide-reminders', !preferences.keywordReminders);
+  }, [preferences.largeText, preferences.highContrast, preferences.keywordReminders]);
 
   const updatePreferences = (patch: Partial<Preferences>) =>
     setPreferences((prev) => ({ ...prev, ...patch }));

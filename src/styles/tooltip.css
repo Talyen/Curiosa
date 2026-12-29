@@ -92,6 +92,21 @@
   line-height: 1.4;
 }
 
+/* Role: text. Keep rule colors out of the reference line. */
+.curiosa-tooltip .curiosa-tooltip-effect {
+  font-size: var(--text-md);
+  color: var(--text-light);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.curiosa-tooltip-glossary {
+  font: var(--weight-regular) var(--text-xs)/1.35 var(--font-body);
+  color: var(--text-muted);
+}
+
+[data-hide-reminders] .curiosa-tooltip-glossary { display: none }
+
 .curiosa-tooltip-head {
   display: flex;
   align-items: center;

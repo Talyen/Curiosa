@@ -272,7 +272,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: '{k:Solo}: {b:+15 Power}, {r:×2 Mult}.',
+    description: 'Play exactly 1 card for {b:+15 Power}, {r:×2 Mult}.',
     evaluate: (ctx) => {
       if (ctx.cardsPlayed !== 1) return { triggered: false };
       return { triggered: true, addPower: 15, xMult: 2, badge: '×2' };
@@ -401,7 +401,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flame',
     accent: '#8fdcec',
-    description: '{k:Crystal} cards crack, never {k:Shatter}.',
+    description: 'Crystal cards crack, never {k:Shatter}.',
   },
   {
     id: 'amber-matrix',
@@ -464,7 +464,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
-    description: '{k:Solo}: {b:+12 Power}, {r:+4 Mult}.',
+    description: 'Play exactly 1 card for {b:+12 Power}, {r:+4 Mult}.',
     evaluate: (ctx) => (ctx.cardsPlayed === 1 ? { triggered: true, addPower: 12, addMult: 4, badge: '+4' } : { triggered: false }),
   },
   {
@@ -611,7 +611,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
-    description: '{k:Grows} {r:×0.35} per {k:Crystal} cracked or {k:Shattered}.',
+    description: '{k:Grows} {r:×0.35} per Crystal cracked or {k:Shattered}.',
     evaluate: (ctx) => {
       const hits = ctx.crystalsTriggered ?? 0;
       if (hits <= 0) return { triggered: false };

@@ -11,6 +11,7 @@ export interface Preferences {
   reducedMotion: boolean;
   largeText: boolean;
   highContrast: boolean;
+  keywordReminders: boolean;
   audio: AudioSettings;
   /** The player has put a Curio in a new place, so the Curios needn't sway to show they can. */
   movedCurio: boolean;
@@ -29,6 +30,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reducedMotion: false,
   largeText: false,
   highContrast: false,
+  keywordReminders: true,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
   movedCurio: false,
   movedCard: false,
@@ -64,6 +66,7 @@ export function loadPreferences(): Preferences {
       reducedMotion: Boolean(saved?.reducedMotion),
       largeText: Boolean(saved?.largeText),
       highContrast: Boolean(saved?.highContrast),
+      keywordReminders: saved?.keywordReminders !== false,
       audio,
       movedCurio: Boolean(saved?.movedCurio),
       movedCard: Boolean(saved?.movedCard),

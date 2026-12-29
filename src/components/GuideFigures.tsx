@@ -1,3 +1,4 @@
+import { KEYWORD_GLOSSARY, type Keyword } from '../game/glossary';
 import { ELEMENTS } from '../game/data';
 import { getRankShort, POKER_HAND_DEFS } from '../game/pokerEngine';
 import { rankPower } from '../game/traits';
@@ -39,6 +40,42 @@ export function HandFigure({ kind, label }: { kind: HandKind; label: string }) {
     <span className="hand-figure" role="img" aria-label={label}>
       {EXAMPLES[kind].map(([rank, element, idle], i) => <MiniCard key={i} rank={rank} element={element} idle={idle} />)}
     </span>
+  );
+}
+
+/** Separate groups show cards played and kept, or successive plays. */
+const KEYWORD_EXAMPLES: Record<Keyword, Example[][]> = {
+  Solo: [[[14, 'arcane']]],
+  Court: [[[11, 'fire'], [12, 'nature'], [13, 'frost']]],
+  Kindred: [[[9, 'fire'], [9, 'frost'], [9, 'arcane']]],
+  Pure: [[[3, 'frost'], [7, 'frost'], [12, 'frost']]],
+  Held: [[[7, 'fire', true], [7, 'nature', true]], [[14, 'arcane'], [8, 'frost']]],
+  Streak: [[[4, 'fire'], [4, 'nature']], [[8, 'arcane'], [8, 'frost']]],
+};
+
+export function KeywordFigures() {
+  return (
+    <div>
+      {(Object.keys(KEYWORD_EXAMPLES) as Keyword[]).map((term) => (
+        <div key={term} className="guide-row keyword-row">
+          <div>
+            <span className="guide-row-title">{term}</span>
+            <div>{KEYWORD_GLOSSARY[term]}</div>
+          </div>
+          <div className="keyword-example">
+            {KEYWORD_EXAMPLES[term].map((group, i) => (
+              <div className="keyword-group" key={i}>
+                <span className="hand-figure" aria-hidden="true">
+                  {group.map(([rank, element, idle], j) => <MiniCard key={j} rank={rank} element={element} idle={idle} />)}
+                </span>
+                {term === 'Held' && (i ? 'Kept' : 'Played')}
+                {term === 'Streak' && (i ? 'Next play' : 'First play')}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

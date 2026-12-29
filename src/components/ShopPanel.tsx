@@ -175,7 +175,7 @@ export function Offer({ title, rule, rarity, label, className, style, price, sol
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
         disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} onClick={onBuy}>
         {children}
-        {price && <span className="offer-price">{price}</span>}
+        {price && <span className="offer-price" data-tooltip-foot="">{price}</span>}
       </button>
     </Tooltip>
   );

@@ -190,6 +190,18 @@ test('six special words are the limit, and every one is in use', () => {
   assert.doesNotMatch(rules, /\bruns?\b|quenched/i, 'a run is the whole game');
 });
 
+test('reminders explain new treatments without repeating unrelated scoring rules', () => {
+  assert.match(meaningOf('Talisman').note, /red.thread.*on that play/);
+  assert.match(meaningOf('Crystal').note, /Shatters/);
+  assert.equal(meaningOf('Gilded'), undefined);
+  assert.equal(meaningOf('Fossil'), undefined);
+  for (const relic of RELIC_POOL) {
+    const terms = new Set([...relic.description.matchAll(/\{k:([^}]+)\}/g)]
+      .map((match) => meaningOf(match[1])?.term).filter(Boolean));
+    assert.ok(terms.size <= 1, relic.name);
+  }
+});
+
 test('a poker hand is known by name wherever a rule says it', () => {
   const hands = (text) => splitAtHands(text).filter((_, i) => i % 2);
   for (const { name } of Object.values(POKER_HAND_DEFS)) assert.deepEqual(hands(`Tome of ${name}.`), [name]);
