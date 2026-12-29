@@ -210,9 +210,9 @@ test('tables credit previous milestones, survive backups and never equip a locke
   const { profile, unlocked } = applyEvent(newProfile(), lost);
   assert.deepEqual(unlocked.filter(u => u.kind === 'table').map(u => u.id), ['midnight']);
   assert.equal(profile.table, undefined);
-  assert.equal(parseProfile({ ...profile, table: 'mulberry' }).table, undefined);
+  assert.equal(parseProfile({ ...profile, table: 'moth' }).table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
-  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'hearth', 'chestnut', 'moss', 'mulberry']) {
+  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'hearth', 'oak', 'forest', 'birds', 'moth']) {
     assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
   }
   const restored = importProfileCode(exportProfileCode({ ...profile, table: 'midnight' }));
@@ -244,19 +244,36 @@ test('retired tables fall back to Green Felt without losing the saved collection
   }
 });
 
-test('warm cloths reward Act III, ten distinct enemies and forty Curios', () => {
+test('decorated cloths reward Act III, ten distinct enemies and forty Curios', () => {
   const all = completeProfile();
   const profile = { ...newProfile(), enemies: all.enemies.slice(0, 9) };
-  for (const table of ['hearth', 'chestnut', 'moss']) {
+  for (const table of ['hearth', 'oak', 'forest']) {
     assert.equal(parseProfile({ ...profile, table }).table, undefined);
   }
   const fight = { type: 'fight-won', tier: 'normal', act: 3, enemyId: all.enemies[9] };
   const result = applyEvent(profile, fight);
-  assert.deepEqual(result.unlocked.filter(u => u.kind === 'table').map(u => u.id), ['hearth', 'chestnut']);
+  assert.deepEqual(result.unlocked.filter(u => u.kind === 'table').map(u => u.id), ['hearth', 'oak']);
   assert.ok(!applyEvent(result.profile, fight).unlocked.some(u => u.kind === 'table'));
   for (const count of [39, 40]) {
     const curios = [...new Set([...profile.curios, ...all.curios])].slice(0, count);
-    const restored = parseProfile({ ...profile, curios, table: 'moss' });
-    assert.equal(restored.table, count === 40 ? 'moss' : undefined);
+    const restored = parseProfile({ ...profile, curios, table: 'forest' });
+    assert.equal(restored.table, count === 40 ? 'forest' : undefined);
   }
+});
+
+test('decorated tables inherit equipped fabrics on restore and still require the original deed', () => {
+  for (const [table, current] of [['chestnut', 'oak'], ['moss', 'forest'], ['mulberry', 'moth']]) {
+    assert.equal(importProfileCode(exportProfileCode({ ...completeProfile(), table })).table, current);
+    assert.equal(parseProfile({ ...newProfile(), table }).table, undefined);
+  }
+});
+
+test('a fourth deck earns Swallow Cloth once', () => {
+  const profile = { ...newProfile(), decks: ['vellum', 'iron', 'nacre'] };
+  assert.equal(parseProfile({ ...profile, table: 'birds' }).table, undefined);
+  const win = { type: 'run-won', deck: 'vellum', omen: 0 };
+  const result = applyEvent(profile, win);
+  assert.ok(result.unlocked.some(u => u.kind === 'table' && u.id === 'birds'));
+  assert.equal(parseProfile({ ...result.profile, table: 'birds' }).table, 'birds');
+  assert.ok(!applyEvent(result.profile, win).unlocked.some(u => u.id === 'birds'));
 });

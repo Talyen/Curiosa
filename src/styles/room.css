@@ -181,7 +181,7 @@
 @media (orientation: portrait) {
   .table-surface { width: 100dvh; height: 100vw; inset: 50% auto auto 50%; translate: -50% -50%; rotate: 90deg }
 }
-.felt-layer:not(.is-boss):has(.table-surface)::before {
+.felt-layer:not(.is-boss):has(.table-surface, .table-clearance)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -190,4 +190,39 @@
     radial-gradient(ellipse 62% 58% at 50% 56%, rgb(var(--gold-rgb) / 0.13), transparent 72%),
     radial-gradient(ellipse 72% 76% at 50% 54%, transparent 42%, rgb(var(--felt-deep-rgb) / 0.58)),
     linear-gradient(rgb(var(--felt-deep-rgb) / 0.65), transparent 16%, transparent 86%, rgb(var(--felt-deep-rgb) / 0.4));
+}
+
+/* The left satchel sets the clearance for BOTH corners. Use the maximum
+   dealt hand so playing a card never resizes the cloth beneath it. */
+.table-clearance {
+  position: absolute;
+  inset: 0 auto 0 0;
+  container: corners / inline-size;
+  width: max(0px, min(25vw, 30dvh, 50vw - max(19.5rem, 4 * var(--hand-card)) - 1rem));
+}
+[data-wide-hand] .table-clearance {
+  width: max(0px, min(4vw, 4rem, 50vw - max(19.5rem, 4 * var(--hand-card)) - 1rem));
+}
+/* With little room show just the unbroken middle of the same painting. */
+[data-weave] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100vw;
+  opacity: 0.82;
+  background: var(--painting) center top / max(200vw, 178dvh) auto no-repeat;
+}
+@container corners (min-width: 48px) {
+  [data-weave] {
+    background: none;
+    border-image-source: var(--painting);
+    border-image-width: 0 100cqw 100cqw;
+    border-image-slice: 0 24% 42.67% fill;
+  }
+  /* Square slices of the 16:9 original, just beyond its last thread. */
+  [data-weave="oak"] { border-image-slice: 0 14% 24.89% fill }
+  [data-weave="forest"] { border-image-slice: 0 19% 33.78% fill }
+  [data-weave="birds"] { border-image-slice: 0 17.5% 31.12% fill }
+}
+.felt-layer:has(.table-clearance)::before {
+  mask-image: linear-gradient(to bottom, black 65%, rgb(0 0 0 / 0.42) 98%);
 }

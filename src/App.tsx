@@ -769,6 +769,7 @@ export function App() {
       style={{ '--game-speed': speedScale * (combat.hurried ? HURRY : 1) } as React.CSSProperties}
     >
       <main ref={table} className={`felt-table is-proportional ${leaving ? 'is-leaving' : ''}`}
+        data-wide-hand={(screen === 'run' && phase === 'playing' && fight && fight.handSize > 8) || undefined}
         onClickCapture={(event) => { if (pendingShopRef.current) event.stopPropagation(); }}>
         <FeltCloth
           surface={activeTable}

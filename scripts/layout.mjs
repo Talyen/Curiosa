@@ -195,7 +195,7 @@ const SCENES = {
     await show('.card-fan [data-card]:enabled[aria-pressed=false]', 8);
     await look('first discard refilled');
   } },
-  fight: { profile: veteran, run: () => fight(7, lasting), async play({ look, press, choose, close, show }) {
+  fight: { profile: { ...veteran, table: 'moth' }, run: () => fight(7, lasting), async play({ look, press, choose, close, show }) {
     await press('.menu-item', 'Continue');
     await look('fight', '.card-fan .p-card');
     await choose(5);
@@ -213,10 +213,10 @@ const SCENES = {
     await press('[data-pause]');
     await look('paused', 'dialog.pause-dialog[open]');
   } },
-  satchel: { profile: veteran, run: () => {
+  satchel: { profile: { ...veteran, table: 'forest' }, run: () => {
     const relics = ['alchemist-flask', 'winnowing-fan', 'mourning-locket', 'clockwork-key', 'herbarium']
       .map(id => RELIC_POOL.find(r => r.id === id));
-    return startFight({ ...fight(0), relics, charters: ['extra-hand', 'extra-discard'] }, 0);
+    return startFight({ ...fight(0), relics, satchel: REAGENT_LIST.slice(0, 3).map(r => r.id), charters: ['extra-hand', 'extra-discard'] }, 0);
   }, async play({ look, press, choose }) {
     await press('.menu-item', 'Continue');
     await look('expanded hand', '.card-fan[data-expanded]');

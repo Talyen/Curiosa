@@ -539,9 +539,10 @@ export const TABLES = [
   { id: 'walnut', name: 'Copperleaf', condition: 'Defeat 5 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 5 },
   { id: 'peacock', name: 'Peacock Baize', condition: 'Collect 30 Curios.', earned: (p: Profile) => p.curios.length >= 30 },
   { id: 'hearth', name: 'Hearth Velvet', condition: 'Reach Act III.', earned: hasChallenges },
-  { id: 'chestnut', name: 'Chestnut Suede', condition: 'Defeat 10 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 10 },
-  { id: 'moss', name: 'Moss Baize', condition: 'Collect 40 Curios.', earned: (p: Profile) => p.curios.length >= 40 },
-  { id: 'mulberry', name: 'Mulberry Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
+  { id: 'oak', name: 'Autumn Press', condition: 'Defeat 10 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 10 },
+  { id: 'forest', name: 'Under the Oaks', condition: 'Collect 40 Curios.', earned: (p: Profile) => p.curios.length >= 40 },
+  { id: 'birds', name: 'Swallow Cloth', condition: 'Collect 4 decks.', earned: (p: Profile) => p.decks.length >= 4 },
+  { id: 'moth', name: 'Briar Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
 ];
 
 /** One line for an unlock: the deed that earned it or, for a new system, what it brings. */
@@ -884,7 +885,9 @@ export function parseProfile(raw: unknown): Profile {
         : {}),
     },
   };
-  if (p.table && TABLES.some(t => t.id === p.table && t.earned(parsed))) parsed.table = p.table;
+  // Keep equipped cloths through the switch to their decorated editions.
+  const table = p.table === 'chestnut' ? 'oak' : p.table === 'moss' ? 'forest' : p.table === 'mulberry' ? 'moth' : p.table;
+  if (table && TABLES.some(t => t.id === table && t.earned(parsed))) parsed.table = table;
   return parsed;
 }
 

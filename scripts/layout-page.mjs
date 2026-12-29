@@ -131,6 +131,17 @@ export function inspect(allowed) {
     if (hit && getComputedStyle(el).pointerEvents !== 'none' && !el.contains(hit) && !hit.contains(el) && (!risen(hit) || risen(el))) problems.push(`the words ${name(el)} are covered by ${name(hit)}`);
     lines.push({ el, r });
   }
+  // Both motifs fit inside the square reserved on the more crowded side.
+  const weave = top.querySelector('.felt-cloth [data-weave]');
+  if (weave && getComputedStyle(weave).borderImageSource !== 'none') {
+    const side = weave.parentElement.getBoundingClientRect().width;
+    for (const el of top.querySelectorAll('.satchel-slot, .card-fan .p-card, .dock-buttons')) {
+      const r = el.getBoundingClientRect();
+      if (seen(el) && innerHeight - r.bottom < side && Math.min(r.left, innerWidth - r.right) < side) {
+        problems.push(`${name(el)} covers a table corner`);
+      }
+    }
+  }
   // The opponent's introduction floats beside the controls, so one can hide the end of a word and leave its middle clear.
   const controls = [...top.querySelectorAll('.satchel-slot, .curio-seat')].filter(seen).map((el) => ({ el, r: el.getBoundingClientRect() }));
   for (const { el, r } of lines.filter((line) => line.el.closest('.enemy-intro'))) {
