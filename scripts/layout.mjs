@@ -340,7 +340,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}${base}`;
 
 const activeChildren = new Set();
-async function launch() {
+async function launchOnce() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-layout-'));
   const browser = spawn(CHROME, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check',
@@ -363,6 +363,14 @@ async function launch() {
   } catch (error) {
     await close();
     throw error;
+  }
+}
+
+async function launch() {
+  try {
+    return await launchOnce();
+  } catch {
+    return await launchOnce();
   }
 }
 
