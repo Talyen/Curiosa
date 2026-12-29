@@ -507,9 +507,9 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: border-color var(--tint), background-color var(--tint);
+  transition: background-color var(--tint);
 }
-.setup-seed-toggle:hover { border-color: rgb(var(--parchment-rgb) / 0.5); background: rgb(var(--felt-deep-rgb) / 0.6) }
+.setup-seed-toggle:hover { background: rgb(var(--felt-deep-rgb) / 0.6) }
 
 .setup-seed-bar {
   display: inline-flex;

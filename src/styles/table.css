@@ -165,9 +165,6 @@
 .monster-card.is-full-art:hover:enabled {
   transform: scale(1.02);
 }
-.monster-card.is-full-art:hover:enabled .monster-face.is-front {
-  border-color: rgb(var(--parchment-rgb) / 0.45);
-}
 
 .monster-full-art {
   position: absolute;
@@ -252,9 +249,6 @@
 }
 .enemy-card-stage.is-braced .monster-face.is-front {
   border-color: rgb(var(--discard-rgb) / 0.78);
-}
-.enemy-card-stage.is-boss .monster-card.is-full-art:hover:enabled .monster-face.is-front {
-  border-color: var(--gold-bright);
 }
 
 .monster-embedded-hp {

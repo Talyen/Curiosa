@@ -73,7 +73,6 @@
 }
 .monster-omen-seal:hover:enabled {
   transform: translateY(-1px);
-  border-color: var(--ember);
 }
 .monster-omen-seal:disabled { opacity: 1; cursor: default }
 /* Put off once, and owed. The wax has spread over the whole seal. */
