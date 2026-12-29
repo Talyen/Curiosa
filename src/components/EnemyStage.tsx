@@ -5,8 +5,9 @@ import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
-import type { Enemy, ThreatId } from '../game/types';
+import type { ElementType, Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { ElementScar } from './ElementScar';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -14,6 +15,10 @@ import { RichEffectText } from './RichEffectText';
 
 /** How long a hand's total takes to reach the opponent, at normal speed. */
 export const STRIKE_FLIGHT_MS = 180;
+
+/** How far a hit went past the health in front of it: nothing at an even kill, and all of it at eight times over. */
+export const overkill = (damage: number, enemy: Enemy) =>
+  Math.max(0, Math.min(1, Math.log2(Math.max(1, damage * stagesOf(enemy) / enemy.maxHp)) / 3));
 
 /** Engraved sigil stamped inside the enemy's wax omen seal. */
 export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
@@ -123,6 +128,10 @@ interface EnemyStageProps {
   impactDamage: number | null;
   /** What stopped the hit short: Armored, or the end of a stage. */
   impactTag?: 'Armored' | 'Broken' | null;
+  /** The element the hit leaves its mark in, if most of the hand shared one. */
+  impactElement?: ElementType | null;
+  /** What the count on the felt has come to so far, which the opponent bristles at. */
+  count?: number;
   damageFlashKey: number;
   screenShake: boolean;
   speedScale: number;
@@ -155,6 +164,8 @@ export function EnemyStage({
   casting,
   impactDamage,
   impactTag = null,
+  impactElement = null,
+  count = 0,
   damageFlashKey,
   screenShake,
   speedScale,
@@ -321,10 +332,36 @@ export function EnemyStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [impactDamage === null]);
 
+  // It bristles as the count climbs. This follows the numbers on the felt and never its own health, so it says nothing about the outcome.
+  const braceRef = useRef<HTMLSpanElement>(null);
+  const shudder = useRef<Animation>(undefined);
+  const tension = count > 0 ? Math.max(0, Math.min(1, (Math.log10(count) - 1.5) / 2.5)) : 0;
+  useEffect(() => {
+    // One at a time: a fast count would cut the last one short, and the picture would jump.
+    if (tension < 0.12 || impactDamage !== null || shudder.current || prefersReducedMotion()) return;
+    const swell = 1 + 0.09 * tension;
+    const shiver = 1.6 * tension;
+    const shake = braceRef.current?.animate(
+      [
+        { transform: 'scale(1)', easing: 'ease-in-out' },
+        { transform: `scale(${swell}) translateX(${-shiver}%)`, offset: 0.2, easing: 'ease-in-out' },
+        { transform: `scale(${swell}) translateX(${shiver}%)`, offset: 0.4, easing: 'ease-in-out' },
+        { transform: `scale(${swell}) translateX(${-shiver * 0.5}%)`, offset: 0.6, easing: 'ease-in-out' },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 300 * hitScale }
+    );
+    if (!shake) return;
+    shudder.current = shake;
+    shake.onfinish = shake.oncancel = () => { shudder.current = undefined; };
+  }, [tension, impactDamage, hitScale]);
+
   // Recoil and flash without remounting the opponent, so the health bar glides across every hit.
   // Heavier hits throw it further.
   const flashRef = useRef<HTMLSpanElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
+  const scarRef = useRef<HTMLSpanElement>(null);
+  const over = impactDamage === null ? 0 : overkill(impactDamage, enemy);
   useEffect(() => {
     if (impactDamage === null || prefersReducedMotion()) return;
     flashRef.current?.animate(
@@ -333,25 +370,36 @@ export function EnemyStage({
         : [{ opacity: 0.35 + hitWeight * 0.35 }, { opacity: 0 }],
       { duration: (vanquished ? 380 : 240) * hitScale, easing: 'ease-out' }
     );
+    // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
+    const bite = Math.min(1, 0.4 + hitWeight * 1.2);
+    scarRef.current?.animate(
+      [
+        { opacity: 0, transform: 'scale(0.55)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        { opacity: bite, transform: 'scale(1)', offset: 0.18, easing: 'linear' },
+        { opacity: bite, transform: 'scale(1.02)', offset: 0.6, easing: 'ease-in' },
+        { opacity: 0, transform: 'scale(1.05)' },
+      ],
+      { duration: 700 * hitScale }
+    );
     if (vanquished) {
       // The finishing blow: the number punches, and a ring of light leaves the card.
       burstRef.current?.animate(
-        [{ scale: '1' }, { scale: '1.3', offset: 0.25 }, { scale: '1' }],
+        [{ scale: '1' }, { scale: String(1.3 + 0.2 * over), offset: 0.25 }, { scale: '1' }],
         { duration: 420 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
       ringRef.current?.animate(
-        [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${enemy.isBoss ? 1.5 : 1.3})`, opacity: 0 }],
+        [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${(enemy.isBoss ? 1.5 : 1.3) + 0.35 * over})`, opacity: 0 }],
         { duration: (enemy.isBoss ? 760 : 520) * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
     } else if (impactTag === 'Broken') {
       ringRef.current?.animate(
-        [{ transform: 'scale(1)', opacity: 0.8 }, { transform: 'scale(1.18)', opacity: 0 }],
+        [{ transform: 'scale(1)', opacity: 0.8 }, { transform: `scale(${1.18 + 0.22 * over})`, opacity: 0 }],
         { duration: 460 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
     }
     if (!stageRef.current) return;
     // Only a heavy hit or the last one is felt through the whole table.
-    const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) : hitWeight >= 0.4 ? 1 + hitWeight * 3 : 0) : 0;
+    const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) + 7 * over : hitWeight >= 0.4 ? 1 + hitWeight * 3 + 4 * over : 0) : 0;
     if (jolt) {
       stageRef.current.closest('.felt-arena')?.animate(
         [
@@ -364,12 +412,13 @@ export function EnemyStage({
       );
     }
     if (vanquished) {
+      const blown = `translate(${-6 - 6 * over}px, ${-16 - 18 * over}px) scale(${0.95 - 0.04 * over}) rotate(${1.5 + 3 * over}deg)`;
       // Struck, it hangs for a moment at the far end of the blow before it gives way.
       const blow = stageRef.current.animate(
         [
           { transform: 'translate(0, 0) scale(1)' },
-          { transform: 'translate(-6px, -16px) scale(0.95) rotate(1.5deg)', offset: 0.14 },
-          { transform: 'translate(-6px, -16px) scale(0.95) rotate(1.5deg)', offset: 0.5 },
+          { transform: blown, offset: 0.14 },
+          { transform: blown, offset: 0.5 },
           { transform: 'translate(4px, 3px) scale(1)', offset: 0.8 },
           { transform: 'translate(0, 0) scale(1)' },
         ],
@@ -377,7 +426,7 @@ export function EnemyStage({
       );
       return () => blow.cancel();
     }
-    const k = 0.5 + hitWeight * 1.5;
+    const k = 0.5 + hitWeight * 1.5 + over * 0.8;
     const recoil = stageRef.current.animate(
       [
         { transform: 'translate(0, 0) scale(1)' },
@@ -456,6 +505,8 @@ export function EnemyStage({
       ref={stageRef}
       className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''}`}
       data-boss-phase={bossPhased ? displayPhase : undefined}
+      data-struck={impactElement ?? undefined}
+      style={{ '--over': over, ...(impactElement && { '--struck': ELEMENTS[impactElement].color }) } as React.CSSProperties}
       aria-label={`Enemy: ${enemy.name}`}
     >
       <span ref={ringRef} className="monster-ring" aria-hidden="true" />
@@ -588,13 +639,16 @@ export function EnemyStage({
             <span className="monster-face is-front">
               <span className="monster-art-window">
                 <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
-                  <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+                  <span ref={braceRef} className="monster-brace">
+                    <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+                  </span>
                 </span>
                 {enemy.isBoss && displayPhase > 0 && !vanquished && (
                   <span className="monster-phase-aura" aria-hidden="true" />
                 )}
                 <span className="monster-pall" aria-hidden="true" />
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
+                <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement && <ElementScar element={impactElement} />}</span>
                 {enemy.traits.length > 0 && (
                   <span className="monster-trait-marks" aria-hidden="true">
                     {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}

@@ -932,6 +932,8 @@ export function App() {
                 casting={Boolean(combat.casting)}
                 impactDamage={combat.impactDamage}
                 impactTag={combat.impactTag}
+                impactElement={combat.impactElement}
+                count={combat.casting && combat.animScore ? combat.animScore.power * combat.animScore.mult : 0}
                 damageFlashKey={combat.damageFlashKey}
                 screenShake={preferences.shake}
                 speedScale={speedScale}

@@ -193,8 +193,8 @@
 }
 @keyframes enemyVanquish {
   20% { transform: translateY(-5px) rotate(1deg) }
-  80% { transform: translateY(40px) rotate(-8deg) scale(0.88); opacity: 0.85 }
-  to { transform: translateY(43px) rotate(-8.5deg) scale(0.87); opacity: 0 }
+  80% { transform: translateY(calc(40px + 22px * var(--over, 0))) rotate(calc(-8deg - 10deg * var(--over, 0))) scale(calc(0.88 - 0.08 * var(--over, 0))); opacity: 0.85 }
+  to { transform: translateY(calc(43px + 24px * var(--over, 0))) rotate(calc(-8.5deg - 11deg * var(--over, 0))) scale(calc(0.87 - 0.09 * var(--over, 0))); opacity: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .enemy-card-stage.is-vanquished .monster-card { animation: none; opacity: 0 }

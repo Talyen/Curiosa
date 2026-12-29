@@ -219,6 +219,8 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
             enemyBanner={
               <EnemyStage
                 enemy={enemy} currentHp={hit ? (treated ? enemy.maxHp * 0.613 : 0) : enemy.maxHp} casting={onStage} impactDamage={hit ? score.finalDamage : null}
+                impactElement={hit ? (['fire', 'frost', 'nature', 'arcane'] as const)[scene === 'strike' ? (treated ? 1 : 0) : (treated ? 3 : 2)]! : null}
+                count={onStage && !hit ? 400 + scoring : 0}
                 damageFlashKey={hit ? 1 : 0} screenShake rehearsing speedScale={SPEED} hitScale={SPEED} vanquished={hit && !treated} introKey={0}
                 menace={0.5} answer={scene === 'gather' ? { healed: 1, deed: 'steal', key: 1 } : null} threat="steal" braced onInspect={nothing}
                 meets={scene === 'choose' ? { weakness: scoring === 2 || scoring === 5, resistance: scoring > 2 } : undefined}

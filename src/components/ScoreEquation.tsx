@@ -7,19 +7,37 @@ import { RollingNumber } from './RollingNumber';
 import { RichEffectText } from './RichEffectText';
 import './scoring.css';
 
-/** Swells once each time the value changes, without remounting. */
-function useSwell(value: number, duration: number) {
+/** Swells once each time the value changes, without remounting. A multiplication swells by how much it multiplies. */
+function useSwell(value: number, duration: number, times = 1) {
   const ref = useRef<HTMLDivElement>(null);
   const previous = useRef(value);
+  const swelling = useRef<Animation>(undefined);
   useEffect(() => {
     if (previous.current === value) return;
     previous.current = value;
     if (prefersReducedMotion()) return;
-    ref.current?.animate(
-      [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
+    // The next change takes over from the size this one had reached.
+    const from = swelling.current && swelling.current.playState !== 'finished' && ref.current ? getComputedStyle(ref.current).transform : 'scale(1)';
+    swelling.current?.cancel();
+    if (times > 1) {
+      const leap = Math.min(1.75, 1.2 + 0.2 * Math.log2(times));
+      swelling.current = ref.current?.animate(
+        [
+          { transform: from, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          { transform: `scale(${leap})`, offset: 0.3, easing: 'linear' },
+          { transform: `scale(${leap})`, offset: 0.48, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+          { transform: 'scale(0.94)', offset: 0.8, easing: 'ease-out' },
+          { transform: 'scale(1)' },
+        ],
+        { duration: duration * 2 }
+      );
+      return;
+    }
+    swelling.current = ref.current?.animate(
+      [{ transform: from }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
       { duration, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
     );
-  }, [value, duration]);
+  }, [value, duration, times]);
   return ref;
 }
 
@@ -35,7 +53,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
   const roll = Math.round(240 * speedScale);
   const swell = Math.round(220 * speedScale);
   const power = useSwell(score.power, swell);
-  const mult = useSwell(score.mult, swell);
+  const mult = useSwell(score.mult, swell, score.times);
   // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
   const total = casting.burstDamage ?? 0;
   const damage = total.toLocaleString();

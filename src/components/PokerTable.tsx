@@ -27,6 +27,8 @@ export interface LiveScoreDisplay {
   power: number;
   mult: number;
   elementalMult: number;
+  /** What the latest step multiplied Mult by, or 1 if it added. */
+  times?: number;
   /** Names the two numbers for a new player: Power and Mult are what Curios and Tomes go on to raise. */
   named?: boolean;
   /** The weakness and resistance this hand meets, which explain `elementalMult`. */

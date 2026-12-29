@@ -458,7 +458,7 @@ export const sfx = {
     }
   },
 
-  curioFlare(index: number, kind: RelicTriggerLog['kind'] = 'mult') {
+  curioFlare(index: number, kind: RelicTriggerLog['kind'] = 'mult', times = 1.5) {
     nextPulse();
     const rate = rise(index) * 0.5;
     ring(rate, 0.34, 0.5);
@@ -468,7 +468,9 @@ export const sfx = {
       ring(rate * 0.75, 0.24);
       if (kind === 'xmult') {
         playSample('gleam', { gain: 0.24, rate: 1.25, maxDuration: 0.52, count: true });
-        playSample('thud', { gain: 0.16, rate: 1.16 });
+        // A larger multiplier lands lower and harder.
+        const heft = Math.min(1, Math.max(0, times - 1) / 3);
+        playSample('thud', { gain: 0.14 + heft * 0.14, rate: 1.2 - heft * 0.3 });
       }
     }
   },
@@ -490,7 +492,7 @@ export const sfx = {
     playSample('rush', { gain: 0.16, rate: 1.8, maxDuration: 0.18, count: true });
   },
 
-  enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean; broke?: boolean }) {
+  enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean; broke?: boolean; over?: number }) {
     nextPulse();
     // Weight is the share of the opponent's full health. The ear hears small hits best told apart.
     const heft = opts.lethal ? 1 : Math.sqrt(Math.min(1, opts.weight));
@@ -508,7 +510,7 @@ export const sfx = {
     }
     // Give even a light hit some body under the crack.
     playSample('thud', { gain: 0.08 + heft * 0.25, rate: 1.25 - heft * 0.4 });
-    if (opts.lethal) playSample('boom', { gain: 0.27 });
+    if (opts.lethal) playSample('boom', { gain: 0.27 + (opts.over ?? 0) * 0.1, rate: 1 - (opts.over ?? 0) * 0.18 });
     // A stage gives way: something cracks, a step short of the end.
     if (opts.broke) {
       playSample('freeze', { gain: 0.3, rate: 0.8, maxDuration: 0.5 });

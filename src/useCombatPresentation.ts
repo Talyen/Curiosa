@@ -1,7 +1,7 @@
 import { type MutableRefObject, startTransition, useMemo, useRef, useState } from 'react';
 import { sfx } from './audio';
 import type { RelicFlare } from './components/CurioShelf';
-import { STRIKE_FLIGHT_MS } from './components/EnemyStage';
+import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { type CardFx, FX_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { ELEMENTS } from './game/data';
@@ -26,6 +26,14 @@ import { useTimeline } from './useTimeline';
 
 /** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
 export const LEAVE_MS = 220;
+
+/** The element most of these cards share. A mixed hand leaves no mark of its own. */
+function leadingElement(cards: ArcanaCard[]): ElementType | null {
+  const counts = new Map<ElementType, number>();
+  for (const c of cards) if (c.treatment !== 'fossil' && c.treatment !== 'chimera') counts.set(c.element, (counts.get(c.element) ?? 0) + 1);
+  const [lead] = [...counts].sort((a, b) => b[1] - a[1]);
+  return lead && lead[1] * 2 > cards.length ? lead[0] : null;
+}
 
 export interface CombatAnswer {
   healed: number;
@@ -86,6 +94,8 @@ export function useCombatPresentation({
   const [shownHp, setShownHp] = useState<number | null>(null);
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
   const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | null>(null);
+  /** The element most of the scoring cards shared, which the hit leaves on the opponent. */
+  const [impactElement, setImpactElement] = useState<ElementType | null>(null);
   const [damageFlashKey, setDamageFlashKey] = useState(0);
   const [vanquished, setVanquished] = useState(false);
   const [answer, setAnswer] = useState<CombatAnswer | null>(null);
@@ -114,6 +124,7 @@ export function useCombatPresentation({
     setShownHp(null);
     setImpactDamage(null);
     setImpactTag(null);
+    setImpactElement(null);
     setVanquished(false);
     setAnswer(null);
     setEarned(0);
@@ -124,6 +135,7 @@ export function useCombatPresentation({
     setRelicFlare(null);
     setImpactDamage(null);
     setImpactTag(null);
+    setImpactElement(null);
     setAnswer(null);
   };
 
@@ -170,7 +182,7 @@ export function useCombatPresentation({
     let power = score.basePower;
     let mult = score.baseMult;
     let pulseKey = 0;
-    const showScore = (shown: { power: number; mult: number }, totalDamage: number | null = null) =>
+    const showScore = (shown: { power: number; mult: number; times?: number }, totalDamage: number | null = null) =>
       setAnimScore({
         handName: score.patternName,
         handLevel: score.patternLevel,
@@ -200,7 +212,7 @@ export function useCombatPresentation({
       previous = step.id;
       power += step.power;
       mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
-      const shown = { power, mult };
+      const shown = { power, mult, times: step.xMult };
       const idx = stepIndex++;
       after(delay, () => {
         sfx.cardScore(idx, step, echo);
@@ -222,12 +234,12 @@ export function useCombatPresentation({
       mult = Math.round((mult + (trigger.addMult ?? 0)) * (trigger.xMult ?? 1) * 100) / 100;
       const relic = run.relics.find((r) => r.id === trigger.relicId);
       if (!relic) continue;
-      const shown = { power, mult };
+      const shown = { power, mult, times: trigger.xMult };
       const idx = flareIndex++;
       const comboStep = stepIndex + idx;
       const isXMult = Boolean(trigger.xMult);
       after(delay, () => {
-        sfx.curioFlare(comboStep, trigger.kind);
+        sfx.curioFlare(comboStep, trigger.kind, trigger.xMult);
         changeCasting(() => ({ active: null }));
         setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
         showScore(shown);
@@ -263,6 +275,7 @@ export function useCombatPresentation({
       changeCasting(() => ({ phase: 'strike' }));
       setImpactDamage(dealt);
       setImpactTag(stopped);
+      setImpactElement(leadingElement(cards.filter((c) => score.scoringIds.includes(c.id))));
     });
     delay += STRIKE_FLIGHT_MS;
     after(delay, () => {
@@ -270,6 +283,7 @@ export function useCombatPresentation({
       sfx.enemyHit({
         weight: dealt / currentEnemy.maxHp,
         lethal: isLethal,
+        over: overkill(dealt, currentEnemy),
         armored: stopped === 'Armored',
         broke,
         weakness: score.elementalMult > 1,
@@ -333,6 +347,7 @@ export function useCombatPresentation({
           after(40, () => {
             setImpactDamage(null);
             setImpactTag(null);
+            setImpactElement(null);
           });
           after(520, () => setAnswer(null));
         };
@@ -427,6 +442,7 @@ export function useCombatPresentation({
     shownHp,
     impactDamage,
     impactTag,
+    impactElement,
     damageFlashKey,
     vanquished,
     answer,

@@ -25,7 +25,8 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .eq-num.is-power { color: var(--chip-text) }
-.eq-num.is-mult { color: var(--mult-text) }
+/* A multiplication swells away from the sum beside it. */
+.eq-num.is-mult { color: var(--mult-text); transform-origin: 0 70% }
 /* Role: label. Beside its number, clear of the cards that rise from below as they score. */
 .eq-name { margin-left: 0.3rem; font: italic var(--weight-medium) var(--text-sm)/1 var(--font-display) }
 .eq-sign { font: var(--weight-regular) var(--text-lg)/1 var(--font-num); color: rgb(var(--parchment-rgb) / 0.7) }
