@@ -62,3 +62,10 @@
 @media (min-width: 821px) and (min-height: 761px) {
   .whisper-stage-slot .hand-name-whisper { translate: 0 0.75rem }
 }
+
+/* The first hands spell out Power and Mult. Keep each label with its number
+   so a long hand name cannot push the score into the enemy's affinities. */
+@media (max-width: 430px) {
+  .hand-name-whisper:has(.whisper-start small) { font-size: var(--text-md); gap: 0.4rem; line-height: 1.1 }
+  .whisper-start:has(small) { font-size: var(--text-md); white-space: nowrap }
+}

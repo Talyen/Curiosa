@@ -165,6 +165,14 @@ const SCENES = {
     await press('.cabinet-item.is-locked button');
     await look('cabinet, not yet found', '.cabinet-item.is-locked .cabinet-tile-label');
   } },
+  // A first hand with a long name and both Power and Mult labels.
+  first_triple: { profile: newProfile(), run: () => startFight(startRun({
+    deck: 'vellum', omen: 0, curios: newProfile().curios, traits: false, seed: 'THREE3583',
+  }), 0), async play({ press, choose, look }) {
+    await press('.menu-item', 'Continue');
+    await choose(5);
+    await look('first triple', '.hand-name-whisper .whisper-name', 'Three of a Kind');
+  } },
   first: { profile: newProfile(), async play({ look, press, choose, show }) {
     await press('.menu-item', 'Cabinet');
     await press('.cabinet-tabs .dialog-tab', 'Tables');
