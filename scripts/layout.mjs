@@ -96,7 +96,10 @@ function ended(phase) {
     ...run,
     runStats: { ...run.runStats, bestDamage: 128400, hands: { full_house: 9 } },
     winningHand: phase === 'victory' ? { kind: 'full_house', damage: 128400, cards: run.hand.slice(0, 5) } : undefined,
-    unlocks: phase === 'victory' ? RELIC_POOL.slice(20, 28).map((r) => ({ kind: 'curio', id: r.id, name: r.name })) : [],
+    unlocks: phase === 'victory' ? [
+      ...RELIC_POOL.slice(20, 28).map((r) => ({ kind: 'curio', id: r.id, name: r.name })),
+      { kind: 'table', id: 'fox', name: 'Fox and Flame' },
+    ] : [],
   };
 }
 
@@ -154,11 +157,19 @@ const SCENES = {
   cabinet: { profile: seeker, async play({ look, press }) {
     await press('.menu-item', 'Cabinet');
     for await (const tab of press.each('.cabinet-tabs .dialog-tab')) await look(`cabinet ${tab}`);
+    await press('.cabinet-tabs .dialog-tab', 'Tables');
+    await press('.table-grid button[aria-pressed=false]:enabled');
+    await look('cabinet, changed table', '.table-grid button[aria-pressed=true]');
+    await press('.table-grid button', 'Green Felt');
     await press('.cabinet-tabs .dialog-tab');
     await press('.cabinet-item.is-locked button');
     await look('cabinet, not yet found', '.cabinet-item.is-locked .cabinet-tile-label');
   } },
   first: { profile: newProfile(), async play({ look, press, choose, show }) {
+    await press('.menu-item', 'Cabinet');
+    await press('.cabinet-tabs .dialog-tab', 'Tables');
+    await look('tables, first visit', '.table-grid button:disabled');
+    await press('.cabinet .icon-close-btn');
     await press('.menu-item', 'New Run');
     await look('first fight', '.card-fan .p-card');
     await choose(5);
@@ -300,7 +311,7 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('victory', '.is-victory .end-way');
     await press('.end-unlocks .text-link');
-    await show('.end-earned .end-unlock-row', 8);
+    await show('.end-earned .end-unlock-row', 9);
     await look('victory, all unlocks');
   } },
   lost: { profile: seeker, run: () => fight(4, { turnsLeft: 1, enemyHp: 1e6 }), async play({ look, press, choose }) {

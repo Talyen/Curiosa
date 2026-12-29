@@ -144,3 +144,36 @@
   .monster-lean .monster-full-art, .felt-fold, .felt-fold > .felt-layer, .felt-fold::after { animation: none !important }
   .monster-lean, .felt-dread { transition: none }
 }
+
+/* Keep both rails visible, including when the board turns to fit a phone. */
+.table-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.82;
+  /* The artwork is 16:9. Keep the carved ends at their native proportions.
+     Only the continuous grain, cloth and straight lengths of rail flex. */
+  border-image-slice: 7% 32% fill;
+  border-image-width: 7dvmin calc(32dvmin * 16 / 9);
+}
+/* A near-square foldable leaves less room between the two carved ends. */
+@media (4/5 < aspect-ratio < 5/4) {
+  .table-surface {
+    border-image-slice: 7% 22% fill;
+    border-image-width: 7dvmin calc(22dvmin * 16 / 9);
+  }
+}
+@media (orientation: portrait) {
+  .table-surface { width: 100dvh; height: 100vw; inset: 50% auto auto 50%; translate: -50% -50%; rotate: 90deg }
+}
+.felt-layer:not(.is-boss):has(.table-surface)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 56%, rgb(var(--gold-rgb) / 0.13), transparent 72%),
+    radial-gradient(ellipse 72% 76% at 50% 54%, transparent 42%, rgb(var(--felt-deep-rgb) / 0.58)),
+    linear-gradient(rgb(var(--felt-deep-rgb) / 0.65), transparent 16%, transparent 86%, rgb(var(--felt-deep-rgb) / 0.4));
+}

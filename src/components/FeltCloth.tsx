@@ -4,6 +4,7 @@ import type { Enemy } from '../game/types';
 interface FeltClothProps {
   /** The current act. Every act is played on its own cloth; past the third, on slate. */
   act: number;
+  surface?: string;
   /** A boss brings its own light: the room takes the colors of its portrait. */
   boss: Enemy | null;
   /** How close the player is to running out of plays, 0 to 1. The room darkens with it. */
@@ -16,7 +17,7 @@ interface Layer { key: string; room: number; art?: string; /** A further act's c
  * The table itself. The next act's cloth is drawn over the last one: its frame and the cloth in it move against each
  * other, so the pattern holds still while its edge crosses. Any other change, and a boss's light, fades in.
  */
-export function FeltCloth({ act, boss, dread }: FeltClothProps) {
+export function FeltCloth({ surface, act, boss, dread }: FeltClothProps) {
   const room = Math.min(4, Math.max(1, act));
   const key = `${room}-${boss?.id ?? ''}`;
   const [layers, setLayers] = useState<Layer[]>([{ key, room, art: boss?.art }]);
@@ -34,6 +35,7 @@ export function FeltCloth({ act, boss, dread }: FeltClothProps) {
       {layers.map((layer) => (
         <div key={layer.key} className="felt-fold" data-drawn={layer.drawn || undefined}>
           <div className={`felt-layer ${layer.art ? 'is-boss' : ''}`} data-cloth={layer.room}>
+            {surface && <span className="table-surface" style={{ borderImageSource: `url("${surface}")` }} />}
             {layer.art && <img className="felt-glow" src={layer.art} alt="" decoding="sync" />}
           </div>
         </div>

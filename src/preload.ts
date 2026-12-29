@@ -13,9 +13,10 @@ import type { DailyDeal } from './game/rng';
 import { OMENS } from './game/rules';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
-export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
+export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens' | 'tables';
 
-const FRESH_CABINET_TAB: Partial<Record<Unlock['kind'], CabinetSection>> = {
+export const FRESH_CABINET_TAB: Partial<Record<Unlock['kind'], CabinetSection>> = {
+  table: 'tables',
   curio: 'curios',
   deck: 'decks',
   reagent: 'apothecary',
@@ -26,7 +27,11 @@ export function cabinetInitialTab(fresh: readonly Unlock[] = []): CabinetSection
   return fresh.map((u) => FRESH_CABINET_TAB[u.kind]).find(Boolean) ?? 'curios';
 }
 
+const boards = import.meta.glob<string>('./assets/tables/*.webp', { eager: true, query: '?url', import: 'default' });
+export const tableArt = (id?: string) => boards[`./assets/tables/${id}.webp`];
+
 export function cabinetTabAssets(tab: CabinetSection): string[] {
+  if (tab === 'tables') return Object.values(boards);
   if (tab === 'curios') return curioUrls;
   if (tab === 'decks') return deckUrls;
   if (tab === 'apothecary') return reagentUrls;
@@ -182,8 +187,9 @@ const TITLE_CARD_SPECS: ReadonlyArray<Pick<CardSpec, 'element' | 'rank'>> = [
   { element: 'nature', rank: 14 },
 ];
 
-export function titleAssets(run: RunState | null): string[] {
-  const urls: string[] = [];
+export function titleAssets(run: RunState | null, table?: string): string[] {
+  const surface = tableArt(table);
+  const urls: string[] = surface ? [surface] : [];
   for (const card of TITLE_CARD_SPECS) urls.push(...cardArtOf(card));
   if (run && (run.phase === 'playing' || run.phase === 'shop' || run.phase === 'victory')) {
     const back = deckArtOf(run.deck);
@@ -234,6 +240,7 @@ export function runAssets(run: RunState | null): string[] {
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {
     push(endingArtOf(run.phase));
+    for (const unlock of run.unlocks) if (unlock.kind === 'table') push(tableArt(unlock.id));
     for (const card of run.winningHand?.cards ?? []) urls.push(...cardArtOf(card));
   }
 

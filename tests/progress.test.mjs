@@ -204,3 +204,20 @@ test('the ledger preserves a final hand across backups and reads older entries',
     assert.equal(older.stats.history[0].seed, record.seed);
   }
 });
+
+test('tables credit previous milestones, survive backups and never equip a locked board', () => {
+  const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
+  const { profile, unlocked } = applyEvent(newProfile(), lost);
+  assert.deepEqual(unlocked.filter(u => u.kind === 'table').map(u => u.id), ['fox']);
+  assert.equal(profile.table, undefined);
+  assert.equal(parseProfile({ ...profile, table: 'wyrm' }).table, undefined);
+  assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
+  for (const table of ['felt', 'fox', 'stag', 'walnut', 'wyrm', 'jade']) {
+    assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
+  }
+  const restored = importProfileCode(exportProfileCode({ ...profile, table: 'fox' }));
+  assert.equal(restored.table, 'fox');
+  const again = applyEvent(restored, lost);
+  assert.equal(again.profile.table, 'fox');
+  assert.ok(!again.unlocked.some(u => u.kind === 'table'));
+});

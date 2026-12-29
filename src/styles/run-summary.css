@@ -81,3 +81,4 @@ button.end-unlock-row:hover .end-unlock-name { color: var(--gold-pale) }
   .end-unlocks-grid { gap: 0.65rem 1.75rem }
   .end-unlock-art { width: 40px }
 }
+.end-unlock-art.is-table { aspect-ratio: 16 / 9 }

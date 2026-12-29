@@ -7,6 +7,7 @@ import { DECK_BY_ID, DECKS } from '../game/decks';
 import { BOSS_FAMILIES, ENEMY_POOLS } from '../game/enemies';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import {
+  TABLES,
   CURIO_CONDITIONS,
   DECK_CONDITIONS,
   hasFinishedRun,
@@ -21,7 +22,7 @@ import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import type { ChallengeId, DeckId, Relic } from '../game/types';
-import { cabinetTabAssets, ensureImages, whenReady } from '../preload';
+import { type CabinetSection as CabinetTab, FRESH_CABINET_TAB, cabinetInitialTab, tableArt, cabinetTabAssets, ensureImages, whenReady } from '../preload';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
@@ -34,12 +35,12 @@ import { TooltipText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
 import './menu.css';
 
-type CabinetTab = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens';
-
 interface CabinetDialogProps {
   open: boolean;
   onClose: () => void;
   profile: Profile;
+  activeTable: string;
+  onTable: (id: string) => void;
   /** Unlocked since the player last looked. */
   fresh: Unlock[];
   /** A Daily Deal is under way, which replaying another would end. */
@@ -51,11 +52,6 @@ const BESTIARY_LIST = [
   ...[ENEMY_POOLS.normal, ...Object.values(BOSS_FAMILIES)].flat().map((e) => ({ ...e, tier: 'normal' as const })),
   ...ENEMY_POOLS.boss.map((e) => ({ ...e, tier: 'boss' as const })),
 ];
-
-/** The shelf each kind of unlock is put on. */
-const FRESH_TAB: Partial<Record<Unlock['kind'], CabinetTab>> = {
-  curio: 'curios', deck: 'decks', reagent: 'apothecary', omen: 'omens',
-};
 
 /** One thing on a shelf, and what is shown in its tooltip on hover or tap. */
 interface Piece {
@@ -79,10 +75,10 @@ interface Piece {
 const FreshMark = () => <span className="menu-item-fresh cabinet-fresh" role="img" aria-label="New" />;
 
 /** Progress between runs: shelves of everything found so far, with room for what is still to find. */
-export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ activeTable, onTable, open, onClose, profile, fresh, dailyUnderWay, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [chosenTab, setTab] = useState<CabinetTab>(() => fresh.map(u => FRESH_TAB[u.kind]).find(Boolean) ?? 'curios');
+  const [chosenTab, setTab] = useState<CabinetTab>(() => cabinetInitialTab(fresh));
   const pendingTabRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -110,9 +106,11 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
   const isFresh = (kind: Unlock['kind'], id: string) => fresh.some((u) => u.kind === kind && u.id === id);
-  const freshTabs = new Set(fresh.map((u) => FRESH_TAB[u.kind]));
+  const freshTabs = new Set(fresh.map((u) => FRESH_CABINET_TAB[u.kind]));
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
-  const shelves: Record<Exclude<CabinetTab, 'ledger'>, Piece[]> = {
+  const tables = TABLES.filter(t => t.earned(profile));
+  const surface = tableArt(activeTable);
+  const shelves: Record<Exclude<CabinetTab, 'ledger' | 'tables'>, Piece[]> = {
     curios: RELIC_POOL.map((r) => {
       const found = profile.curios.includes(r.id);
       const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
@@ -168,6 +166,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
   const tabs = ([
     ['curios', 'Curios', countOf(shelves.curios), true],
     ['decks', 'Decks', countOf(shelves.decks), true],
+    ['tables', 'Tables', `${tables.length} of ${TABLES.length}`, true],
     ['apothecary', 'Apothecary', countOf(shelves.apothecary), profile.mechanics.includes('apothecary')],
     ['bestiary', 'Bestiary', `${met.length} beaten`, met.length > 0],
     ['omens', 'Omens', `Reached ${ROMAN[profile.omen]}`, profile.omen > 0],
@@ -176,7 +175,7 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
   // Resetting progress can empty the shelf that was last open.
   const tab = tabs.some((t) => t.id === chosenTab) ? chosenTab : 'curios';
 
-  const pieces = tab === 'ledger' ? [] : shelves[tab];
+  const pieces = tab === 'tables' || tab === 'ledger' ? [] : shelves[tab];
 
   useEffect(() => {
     if (open && bodyRef.current) {
@@ -193,7 +192,9 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
       {...dialogProps}
     >
       <div className="cabinet" data-shelf={tab}>
-        <div className="felt-layer" aria-hidden="true" />
+        <div className="felt-layer" aria-hidden="true">
+          {surface && <span className="table-surface" style={{ borderImageSource: `url("${surface}")` }} />}
+        </div>
         <Settle host={dialogRef} things=".cabinet-body" />
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
@@ -222,7 +223,33 @@ export function CabinetDialog({ open, onClose, profile, fresh, dailyUnderWay, on
           aria-labelledby={`cab-tab-${tab}`}
           key={tab}
         >
-          {tab === 'ledger' ? (
+          {tab === 'tables' ? (
+            <ul className="cabinet-grid table-grid">
+              {TABLES.map(t => {
+                const found = tables.includes(t);
+                const selected = activeTable === t.id;
+                const art = tableArt(t.id);
+                return (
+                  <li key={t.id} className={`cabinet-item${found ? '' : ' is-locked'}`}>
+                    <button
+                      type="button"
+                      className="cabinet-curio"
+                      disabled={!found}
+                      aria-pressed={selected}
+                      onClick={() => { sfx.uiClick(); onTable(t.id); }}
+                    >
+                      <span className="table-sample">
+                        {art ? <img src={art} alt="" draggable={false} /> : <span className="felt-layer" />}
+                      </span>
+                      <span className="cabinet-item-name">{t.name}</span>
+                      <span className="cabinet-item-note">{selected ? 'In use' : found ? 'Use table' : t.condition}</span>
+                      {isFresh('table', t.id) && <FreshMark />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : tab === 'ledger' ? (
             <section className="cabinet-shelf" aria-labelledby="shelf-ledger">
               <h2 className="sr-only" id="shelf-ledger">Ledger</h2>
               <dl className="cabinet-ledger-stats">

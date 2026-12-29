@@ -90,6 +90,10 @@ Secondary systems unlock one per run so early runs stay clean and readable. Neve
 
 A newly opened shop shelf introduces itself once in that shop and again on the run summary.
 
+### Tables
+
+Green Felt keeps the original act colors. Cabinet tables are cosmetic. The profile stores the active table and derives ownership from existing milestones, so old profiles receive credit and restoring a backup cannot equip an unearned table. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
+
 ### Curio unlocks
 
 New players start with **24 of 59 Curios** (Glassbreaker and Vessel of Ashes join with the Apothecary). The remaining Curios and 8 rare reagents unlock through specific deeds defined in `src/game/progress.ts`.

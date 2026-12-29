@@ -1033,3 +1033,22 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   .setup-shelf-name .jump-rack { display: none }
 }
 }
+
+.cabinet-grid.table-grid { --piece: clamp(10rem, 24vw, 18rem) }
+.table-sample {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  transition: transform var(--lift);
+}
+.table-sample img { width: 100%; height: 100% }
+.table-sample .felt-layer { box-shadow: none }
+.table-grid button:disabled { opacity: 1 }
+.table-grid .is-locked .table-sample { filter: saturate(0.45); opacity: 0.8 }
+.table-grid [aria-pressed=true] .table-sample { outline: 2px solid var(--gold-bright) }
+.table-grid [aria-pressed=true] .cabinet-item-note { color: var(--gold-bright) }
+@media (hover: hover) {
+  .table-grid button:enabled:hover .table-sample { transform: translateY(-3px) }
+}

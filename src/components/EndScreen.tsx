@@ -1,3 +1,4 @@
+import { tableArt } from '../preload';
 import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import victoryArt from '../assets/endings/victory.webp';
 import defeatArt from '../assets/endings/defeat.webp';
@@ -33,10 +34,11 @@ const UNLOCK_GAP = 170;
 /** How far into its fall a row or a trophy card touches down. */
 const ROW_LANDS = 150;
 const TROPHY_LANDS = 190;
-const UNLOCK_ORDER: Unlock['kind'][] = ['mechanic', 'omen', 'deck', 'curio', 'reagent'];
+const UNLOCK_ORDER: Unlock['kind'][] = ['mechanic', 'omen', 'deck', 'curio', 'reagent', 'table'];
 
 /** What an unlock looks like, and what it does once the player asks. */
 function describe(u: Unlock): { art?: ReactNode; rule?: string } {
+  if (u.kind === 'table') return { art: <img src={tableArt(u.id)} alt="" />, rule: 'A new table in the Cabinet.' };
   if (u.kind === 'curio') {
     const relic = RELIC_POOL.find((r) => r.id === u.id);
     return relic ? { art: <CurioArt relic={relic} />, rule: relic.description } : {};

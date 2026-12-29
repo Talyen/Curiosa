@@ -16,6 +16,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Omens** | `omens/` | `<name-kebab>.webp` | 3:4, 480x640 | Shared by run setup and Cabinet. |
 | **Events** | `events/` | `<id>.webp` (`events.ts`) | 3:4, 480x640 | Show person and trade object clearly at thumbnail size; leave any cards in the art blank. `npm test` requires every event to have art. |
 | **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and `#enemies` below. `npm test` checks every roster slot. |
+| **Tables** | `tables/` | `<id>.webp` | 16:9, at least 1920x1080 | Keep the field dark and clear. Fit ornaments within the outer 32% on either side. Avoid figures that must stay upright. |
 | **Endings** | `endings/` | `victory.webp`, `defeat.webp` | 16:9, 1200x675 | UI overlays result, run summary, and unlocks below the art. |
 
 Charters and sealed crates have no image files; they are drawn in `src/components/ShopArt.tsx`. Missing card, Curio, or reagent art falls back to drawn emblems.
@@ -89,6 +90,12 @@ Enemies use a distinct graphic style from cards: bold silhouettes, strong dark s
 - **Audit before keeping:**
   1. `npm run audit:art -- <file>` — rejects images that are >40% flat.
   2. `npm run audit:art -- --board` — inspect `review/art-board.html` beside its set and the favorites. If it blends into a neighbor, change the place, camera, or palette.
+
+### Tables
+
+For tables, use Nano Banana 3 and the illustration prompt with landscape 16:9. If capped, check the other resolution (1K or 2K). Keep the playing surface quiet, with a physical material and the decoration worked into the edges. The owner chose the fox, stag, walnut, dragon and basilisk boards and soft center lighting. The game adds the light, turns the board in portrait and stretches straight rails and the middle independently of the ends. Review the same hand on a phone, a nearly square screen and an ultrawide desktop.
+
+The illustration flatness limit would penalize the space kept clear for cards. For tables, the audit reports that score and checks dimensions and the central field instead. Keep the brightest sample in the middle third below or at 100 out of 255 before lighting. Check contrast again in play.
 
 ## Sounds
 

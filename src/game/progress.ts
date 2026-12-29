@@ -44,6 +44,7 @@ export interface DailyRecord {
 }
 
 export interface Profile {
+  table?: string;
   version: 1;
   curios: string[];
   decks: DeckId[];
@@ -180,7 +181,7 @@ export type ProgressEvent =
   | { type: 'run-lost'; finalHand?: HandKind; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
 
 export interface Unlock {
-  kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic';
+  kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic' | 'table';
   id: string;
   name: string;
 }
@@ -529,8 +530,19 @@ export function omenCondition(level: number) {
   return level === 1 ? 'Win a run with enemy traits.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
 }
 
+/** Existing milestones also credit players who earned a table before the shelf opened. */
+export const TABLES = [
+  { id: 'felt', name: 'Green Felt', condition: '', earned: () => true },
+  { id: 'fox', name: 'Fox and Flame', condition: 'Finish a run.', earned: hasFinishedRun },
+  { id: 'stag', name: 'Winter Stag', condition: 'Defeat a boss.', earned: (p: Profile) => p.mechanics.includes('tomes') },
+  { id: 'walnut', name: 'Copperleaf', condition: 'Defeat 5 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 5 },
+  { id: 'wyrm', name: 'Wyrmwood', condition: 'Reach Act III.', earned: hasChallenges },
+  { id: 'jade', name: 'Jade Basilisk', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
+];
+
 /** One line for an unlock: the deed that earned it or, for a new system, what it brings. */
 export function unlockNote({ kind, id }: Unlock): string {
+  if (kind === 'table') return TABLES.find(t => t.id === id)?.condition ?? '';
   // The first Omen introduces them all.
   if (kind === 'omen' && id === '1') return unlockNote({ kind: 'mechanic', id: 'omens', name: '' });
   if (kind === 'mechanic') return MECHANIC_CONDITIONS.find((c) => c.id === id)?.about ?? '';
@@ -744,6 +756,11 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
     }
   }
+  for (const table of TABLES) {
+    if (table.earned(next) && !table.earned(profile)) {
+      unlocked.push({ kind: 'table', id: table.id, name: table.name });
+    }
+  }
   return { profile: next, unlocked };
 }
 
@@ -757,7 +774,7 @@ export function parseProfile(raw: unknown): Profile {
   // Anyone who has beaten a boss won the fight before it, which opens the Apothecary.
   if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');
   const curios = Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) => RELIC_POOL.some((r) => r.id === id));
-  return {
+  const parsed: Profile = {
     version: 1,
     curios,
     decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => id in DECK_BY_ID) as DeckId[],
@@ -863,6 +880,8 @@ export function parseProfile(raw: unknown): Profile {
         : {}),
     },
   };
+  if (p.table && TABLES.some(t => t.id === p.table && t.earned(parsed))) parsed.table = p.table;
+  return parsed;
 }
 
 const BACKUP_PREFIX = 'CURIOSA1:';
