@@ -33,7 +33,7 @@ The tests need Node 24, which runs the TypeScript game rules directly. They chec
 npm run lint
 ```
 
-Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc.json`. The build also holds `src/game/` to a stricter type check (`tsconfig.game.json`): anything read from a list may be missing, so handle that or use `at` and `oneOf` from `src/game/list.ts`.
+Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc.json`. The build holds `src/` to `noUncheckedIndexedAccess` and `erasableSyntaxOnly` (`tsconfig.json`): anything read from a list may be missing, so handle that or use `at` and `oneOf` from `src/game/list.ts`.
 
 ```bash
 npm run balance
