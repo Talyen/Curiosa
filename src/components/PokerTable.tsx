@@ -58,6 +58,8 @@ export interface CastingState {
   broken: Record<string, CardStep['crystal']>;
   phase: 'enter' | 'scoring' | 'elemental' | 'total' | 'strike' | 'sweep';
   burstDamage: number | null;
+  /** The played cards turn over as the total gets ready to leave. */
+  folding?: boolean;
 }
 
 /** A plain card that scores as a Crystal has just been turned to one, and shows it from that moment. */
@@ -88,6 +90,8 @@ interface PokerTableProps {
   preview: ScoreBreakdown | null;
   casting: CastingState | null;
   speedScale: number;
+  /** The speed as it is now, with any hurry. */
+  pace?: number;
   onClear: () => void;
   onToggleCard: (id: string) => void;
   onMoveCard?: (id: string, to: number) => void;
@@ -156,6 +160,7 @@ export function PokerTable({
   preview,
   casting,
   speedScale,
+  pace = speedScale,
   onClear,
   onToggleCard: toggleCard,
   onMoveCard,
@@ -494,7 +499,7 @@ export function PokerTable({
   };
 
   // Start on the total and keep the same animation through flight, impact and enemy replies.
-  const folding = casting && (casting.phase === 'total' || casting.phase === 'strike' || casting.phase === 'sweep');
+  const folding = casting && (casting.folding || casting.phase === 'strike' || casting.phase === 'sweep');
   const foldStyle = (index: number) => {
     const offset = index - ((casting?.playedCards.length ?? 1) - 1) / 2;
     return { '--seat': offset, '--distance': Math.abs(offset) } as React.CSSProperties;
@@ -569,7 +574,7 @@ export function PokerTable({
           ) : null}
 
           {casting && scoreDisplay ? (
-            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} />
+            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} pace={pace} />
           ) : null}
         </div>}
       </div>
@@ -589,7 +594,7 @@ export function PokerTable({
         )}
         <div className="whisper-stage-slot">
           {isDesktop && casting && scoreDisplay ? (
-            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} />
+            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} pace={pace} />
           ) : (
             <div
               ref={whisperRef}

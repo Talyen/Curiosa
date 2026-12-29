@@ -1,10 +1,11 @@
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ELEMENTS } from '../game/data';
 import { prefersReducedMotion } from '../motion';
 import { ElementSvg } from './FantasyArt';
 import type { CastingState, LiveScoreDisplay } from './PokerTable';
 import { RollingNumber } from './RollingNumber';
 import { RichEffectText } from './RichEffectText';
+import { ScoreClimb } from './ScoreClimb';
 import './scoring.css';
 
 /** Swells once each time the value changes, without remounting. A multiplication swells by how much it multiplies. */
@@ -42,10 +43,12 @@ function useSwell(value: number, duration: number, times = 1) {
 }
 
 /** The hand's name and its running score, shown while a play resolves. */
-export function ScoreEquation({ casting, score, speedScale }: {
+export function ScoreEquation({ casting, score, speedScale, pace }: {
   casting: CastingState;
   score: LiveScoreDisplay;
   speedScale: number;
+  /** The speed as it is now, with any hurry. */
+  pace: number;
 }) {
   const leaving = casting.phase === 'strike' || casting.phase === 'sweep';
   const summed = leaving || casting.phase === 'total';
@@ -56,10 +59,6 @@ export function ScoreEquation({ casting, score, speedScale }: {
   const mult = useSwell(score.mult, swell, score.times);
   // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
   const total = casting.burstDamage ?? 0;
-  const damage = total.toLocaleString();
-
-  /** A bigger hit stands taller: once at tens, up to half again as tall at ten thousands. */
-  const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, total)) - 1.5) / 2.5));
 
   return (
     <div className={`spell-equation phase-${casting.phase} ${summed ? 'is-summed' : ''} ${leaving ? 'is-leaving' : ''}`}>
@@ -68,9 +67,9 @@ export function ScoreEquation({ casting, score, speedScale }: {
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
       </span>
       <div className="eq-math">
-        <div ref={power} className="eq-num is-power"><RollingNumber value={score.power} duration={roll} />{score.named && <span className="eq-name">Power</span>}</div>
+        <div ref={power} className="eq-num is-power"><span className="eq-value"><RollingNumber value={score.power} duration={roll} /></span>{score.named && <span className="eq-name">Power</span>}</div>
         <span className="eq-sign" aria-hidden="true">×</span>
-        <div ref={mult} className="eq-num is-mult"><RollingNumber value={score.mult} duration={roll} />{score.named && <span className="eq-name">Mult</span>}</div>
+        <div ref={mult} className="eq-num is-mult"><span className="eq-value"><RollingNumber value={score.mult} duration={roll} /></span>{score.named && <span className="eq-name">Mult</span>}</div>
         {score.elementalMult !== 1 && showElement && (
           <span className={`eq-num eq-element ${score.elementalMult > 1 ? 'is-weak' : 'is-resist'}`}>
             {score.affinities.map((el) => (
@@ -81,7 +80,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
         )}
       </div>
       {/* The enemy's hit takes off from here, so the total is gone from the felt as it leaves. */}
-      {summed && <span className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2), '--digits': damage.length } as CSSProperties}>{damage}</span>}
+      {summed && <ScoreClimb power={score.power} mult={score.mult} elementalMult={score.elementalMult} total={total} pace={pace} />}
     </div>
   );
 }

@@ -963,6 +963,7 @@ export function App() {
             preview={preview}
             casting={combat.casting}
             speedScale={speedScale}
+            pace={speedScale * (combat.hurried ? HURRY : 1)}
             onClear={handleClear}
             onToggleCard={handleToggleCard}
             onMoveCard={handleMoveCard}

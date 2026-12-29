@@ -170,6 +170,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
     active: scene === 'score' ? acting(hand[scoring]!) : null,
     phase: scene === 'strike' || scene === 'sweep' ? scene : scene === 'flip' ? 'enter' : scene === 'score' ? 'scoring' : scene === 'element' ? 'total' : 'elemental',
     burstDamage: hit || scene === 'element' ? score.finalDamage : null,
+    folding: scene === 'element',
   };
 
   // A sample page must be the only new work in its frame. Drawing the fight

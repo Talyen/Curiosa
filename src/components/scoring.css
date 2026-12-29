@@ -39,30 +39,38 @@
 .eq-sigil { display: inline-block; vertical-align: -0.12em; margin-right: 0.2rem }
 .eq-sigil svg { display: block }
 @keyframes eqElement { 0% { opacity: 0; transform: translateY(-10px) scale(1.5) } 60% { opacity: 1 } }
-/* The two numbers close on each other and what they come to stands in their place. */
+/* Power itself climbs to the total, struck by each multiplier in turn. ScoreClimb.tsx moves it. */
+.eq-value { display: inline-block }
 .eq-total {
   position: absolute;
   top: 50%;
   left: 50%;
   translate: -50% -50%;
+  display: grid;
+  justify-items: center;
   font-size: min(2.5rem * (1 + 0.65 * var(--reach, 0)), 125vw / var(--digits), var(--total-limit, 5rem));
   line-height: 1;
   letter-spacing: var(--tracking-display);
+}
+.eq-total > span { grid-area: 1 / 1 }
+.eq-total > .is-power { color: var(--chip-text); opacity: 0 }
+.eq-total > .is-mult { color: var(--mult-text); opacity: 0 }
+.eq-total > .is-gold {
   color: var(--gold);
   text-shadow:
     0 2px 10px rgb(var(--felt-deep-rgb) / 0.8),
     0 0 calc(26px * var(--reach, 0)) rgb(var(--gold-rgb) / calc(0.55 * var(--reach, 0)));
-  animation: eqTotal calc(210ms * var(--game-speed, 1)) var(--ease-bounce);
 }
-@keyframes eqTotal { from { opacity: 0; transform: scale(0.56) } }
 
-/* The total leaves for the opponent, and the working clears behind it. */
-.spell-equation.is-leaving .eq-total { visibility: hidden }
-.spell-equation.is-summed :is(.eq-hand, .eq-math) {
+/* The climbing number stands in for Power, and the words around the count make way. */
+.spell-equation.is-summed .is-power > .eq-value { visibility: hidden }
+.spell-equation.is-summed :is(.is-mult > .eq-value, .eq-element) { opacity: 0 }
+.spell-equation.is-summed :is(.eq-hand, .eq-sign, .eq-name) {
   opacity: 0;
-  transform: scale(0.8);
-  transition: opacity calc(130ms * var(--game-speed, 1)) var(--ease-out), transform calc(130ms * var(--game-speed, 1)) var(--ease-out);
+  transition: opacity calc(130ms * var(--game-speed, 1)) var(--ease-out);
 }
+/* The total leaves for the opponent. */
+.spell-equation.is-leaving :is(.eq-total, .eq-math) { visibility: hidden }
 
 /* The hit. Its size follows how much of the opponent it takes. */
 /* Role: number */
@@ -114,6 +122,6 @@
   .felt-table .p-card.is-popping, .felt-table .p-card.is-strikes { transform: translateY(4px) scale(1.08); transform-origin: top }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spell-equation, .eq-element, .eq-total { animation: none }
+  .spell-equation, .eq-element { animation: none }
 }
 }

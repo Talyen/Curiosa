@@ -482,10 +482,12 @@ export const sfx = {
     else synthTone(200, 0.25, 'sine', 0.12, 92);
   },
 
-  scoreTotal(reach: number) {
+  /** A multiplier drives into the climbing total, and a tone rises with the figures. A resisted one falls. */
+  scoreHit(index: number, ms: number, reach: number, falls = false) {
     nextPulse();
-    playSample('peg', { gain: 0.18, rate: 0.78 });
-    synthTone(220, 0.25, 'sine', 0.09 + reach * 0.06, 330 + reach * 150);
+    playSample('peg', { gain: 0.18 + index * 0.04, rate: falls ? 0.66 : 0.78 + index * 0.14 });
+    const from = 220 * (1 + index * 0.4);
+    synthTone(from, ms / 1000, 'sine', 0.09 + reach * 0.06, falls ? from * 0.7 : from * (1.5 + reach * 0.7));
   },
 
   strike() {

@@ -1,5 +1,6 @@
 import { type MutableRefObject, startTransition, useMemo, useRef, useState } from 'react';
 import { sfx } from './audio';
+import { climbOf, FOLD_LEAD_MS, STILL_MS } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { type CardFx, FX_MS } from './components/PlayingCard';
@@ -263,14 +264,22 @@ export function useCombatPresentation({
 
     delay += linger;
     const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, score.finalDamage)) - 1.5) / 2.5));
-    // What the count comes to is said once it has closed, and not before.
+    // What the count comes to is said once it has closed, and not before. Power climbs to it, a hit at a time.
     after(delay, () => {
-      sfx.scoreTotal(reach);
       setRelicFlare(null);
       changeCasting(() => ({ phase: 'total', active: null, burstDamage: score.finalDamage }));
       showScore({ power: score.totalPower, mult: score.totalMult }, score.finalDamage);
     });
-    delay += 340;
+    if (prefersReducedMotion()) {
+      after(delay, () => sfx.scoreHit(0, 250, reach));
+      delay += STILL_MS;
+    } else {
+      const { hits, end } = climbOf(score.elementalMult);
+      const falls = score.finalDamage < score.totalPower * score.totalMult;
+      hits.forEach(({ at, count }, i) => after(delay + at, () => sfx.scoreHit(i, count * speedScale, reach, i > 0 && falls)));
+      delay += end;
+    }
+    after(delay - FOLD_LEAD_MS, () => changeCasting(() => ({ folding: true })));
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
       sfx.strike();
