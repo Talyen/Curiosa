@@ -296,6 +296,7 @@ export function EnemyStage({
   const burstRef = useRef<HTMLDivElement>(null);
   const bounds = bossPhased ? phaseBounds(enemy, displayPhase) : { floor: 0, top: enemy.maxHp, max: enemy.maxHp };
   const phaseHp = bossPhased ? Math.max(0, Math.min(bounds.max, currentHp - bounds.floor)) : Math.max(0, currentHp);
+  const damage = impactDamage?.toLocaleString();
   const hitWeight = impactDamage === null ? 0 : Math.min(1, impactDamage / bounds.max);
   useLayoutEffect(() => {
     const burst = burstRef.current;
@@ -461,10 +462,10 @@ export function EnemyStage({
         <div
           ref={burstRef}
           className={`enemy-impact ${impactTag ? 'is-stopped' : ''}`}
-          style={{ '--hit': hitWeight } as React.CSSProperties}
+          style={{ '--hit': hitWeight, '--digits': damage?.length } as React.CSSProperties}
           aria-live="polite"
         >
-          <span>{impactDamage.toLocaleString()}</span>
+          <span>{damage}</span>
           {impactTag && (
             <span className="enemy-impact-tag">
               {impactTag === 'Broken'

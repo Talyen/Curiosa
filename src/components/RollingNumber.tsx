@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../motion';
-
-const format = (n: number, whole: boolean) =>
-  (whole ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString();
+import { formatScoreFactor as format } from '../scoreFormat';
 
 /**
  * Counts to a new value by writing straight to its own text node. The table around it doesn't
@@ -35,5 +33,5 @@ export function RollingNumber({ value, duration = 220 }: { value: number; durati
     return () => cancelAnimationFrame(raf);
   }, [value, duration]);
 
-  return <span ref={ref}>{initial}</span>;
+  return <span ref={ref} title={value >= 1000 ? value.toLocaleString() : undefined}>{initial}</span>;
 }

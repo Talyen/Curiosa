@@ -38,6 +38,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
   const mult = useSwell(score.mult, swell);
   // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
   const total = casting.burstDamage ?? 0;
+  const damage = total.toLocaleString();
 
   /** A bigger hit stands taller: once at tens, up to half again as tall at ten thousands. */
   const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, total)) - 1.5) / 2.5));
@@ -62,7 +63,7 @@ export function ScoreEquation({ casting, score, speedScale }: {
         )}
       </div>
       {/* The enemy's hit takes off from here, so the total is gone from the felt as it leaves. */}
-      {summed && <span className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2) } as CSSProperties}>{total.toLocaleString()}</span>}
+      {summed && <span className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2), '--digits': damage.length } as CSSProperties}>{damage}</span>}
     </div>
   );
 }
