@@ -1,6 +1,8 @@
+import { Coins, CopyPlus, Crown, HeartPlus, Link2, ShieldMinus } from 'lucide-react';
+import { at } from '../game/list';
 import type { CSSProperties, Ref } from 'react';
 import { ELEMENTS } from '../game/data';
-import { OMENS } from '../game/rules';
+import { OMENS, type OmenDef } from '../game/rules';
 import type { DeckId, ElementType } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { RichEffectText } from './RichEffectText';
@@ -27,13 +29,21 @@ export function Attunement({ element }: { element: ElementType }) {
   );
 }
 
+const omenIcons = [Crown, CopyPlus, Coins, HeartPlus, ShieldMinus, Link2].map((Icon) => (
+  <Icon key={Icon.displayName} className="omen-icon" size="1.15em" aria-hidden="true" />
+));
+
+export function OmenIcon({ omen }: { omen: OmenDef }) {
+  return at(omenIcons, omen.level - 1);
+}
+
 /** Every Omen rule in force, since each Omen brings the ones before it. */
 export function OmenRules({ omen, ref }: { omen: number; ref?: Ref<HTMLDListElement> }) {
   return (
     <dl ref={ref} className="omen-rules" aria-live="polite">
       {OMENS.slice(0, omen).map((o) => (
         <div key={o.level} className="omen-rule">
-          <dt className="omen-name">{o.name}</dt>
+          <dt className="omen-name"><OmenIcon omen={o} />{o.name}</dt>
           <dd><RichEffectText text={o.rule} /></dd>
         </div>
       ))}

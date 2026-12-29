@@ -2,32 +2,24 @@ import { useEffect } from 'react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
 import { DECK_BY_ID } from '../game/decks';
-import { dailyRecord, type Profile } from '../game/progress';
 import { type DailyDeal, seedAttunement } from '../game/rng';
-import { OMENS, ROMAN } from '../game/rules';
+import { OMENS } from '../game/rules';
 import { OmenArt } from './OmenArt';
-import { Attunement, DeckStack, OmenRules } from './SetupParts';
+import { DeckStack, OmenIcon } from './SetupParts';
 import { RichEffectText } from './RichEffectText';
 import './menu.css';
 
 interface DailySetupProps {
-  profile: Profile;
   /** Fixed when the screen opens, so midnight can't change what is being read. */
   deal: DailyDeal;
-  /** A deal from another day is unfinished, and beginning this one ends it. */
-  endsDeal: boolean;
   onBack: () => void;
   onBegin: (deal: DailyDeal) => void;
 }
 
-const dayName = (dateKey: string) => {
-  const [y = 2026, m = 1, d = 1] = dateKey.split('-').map(Number);
-  return new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-};
-
 /** Before a Daily Deal: the deck and rules the day has picked, on the same felt as New Run, with nothing to choose. */
-export function DailySetup({ profile, deal, endsDeal, onBack, onBegin }: DailySetupProps) {
+export function DailySetup({ deal, onBack, onBegin }: DailySetupProps) {
   const deck = DECK_BY_ID[deal.deck];
+  const omens = OMENS.slice(0, deal.omen);
   const attunement = seedAttunement(deal.seed);
 
   useEffect(() => {
@@ -45,7 +37,6 @@ export function DailySetup({ profile, deal, endsDeal, onBack, onBegin }: DailySe
     <section className="setup-felt is-daily screen-stage" aria-labelledby="daily-title">
       <header className="setup-header">
         <h1 className="setup-title" id="daily-title">Daily Deal</h1>
-        <p className="setup-date"><time dateTime={deal.dateKey}>{dayName(deal.dateKey)}</time></p>
         <button
           type="button"
           className="arcade-btn shop-action-btn setup-back"
@@ -58,40 +49,34 @@ export function DailySetup({ profile, deal, endsDeal, onBack, onBegin }: DailySe
         </button>
       </header>
 
-      <div className="setup-stack" aria-hidden="true">
-        <DeckStack deck={deal.deck} attunement={attunement} />
-      </div>
-      <div className="setup-about">
-        <div className="setup-detail">
-          <h2 className="setup-name">{deck.name}</h2>
-          <p className="setup-detail-text"><RichEffectText text={deck.rule} /></p>
-          {deal.deck === 'lodestone' && <Attunement element={attunement} />}
-          {/* A deal always has traits, so it can be where a player first meets them. */}
-          {!profile.mechanics.includes('traits') && (
-            <p className="setup-detail-text">Tougher enemies have traits, each a special rule.</p>
-          )}
-          <p className="setup-record">{dailyRecord(profile, deal.dateKey) ?? 'Not yet tried'}</p>
+      <div className="daily-offer">
+        <div className="daily-fan" aria-hidden="true">
+          {omens.map((o) => <OmenArt key={o.level} omen={o} />)}
+          <div className="setup-stack">
+            <DeckStack deck={deal.deck} attunement={attunement} />
+          </div>
         </div>
-
-        {deal.omen > 0 && (
-          <section className="omen-picker setup-kit" aria-labelledby="daily-omen">
-            <h3 className="omen-heading" id="daily-omen">Omen {ROMAN[deal.omen]}</h3>
-            <div className="daily-omens">
-              <div className="omen-row" aria-hidden="true">
-                {OMENS.slice(0, deal.omen).map((o) => <OmenArt key={o.level} omen={o} />)}
-              </div>
-              <OmenRules omen={deal.omen} />
-            </div>
-          </section>
-        )}
+        <div className="daily-copy">
+          <h2 className="setup-name">{deck.name}</h2>
+          <p className="setup-detail-text">
+            <RichEffectText text={deck.id === 'lodestone' ? `18 of 52 cards are {e:${attunement}}.` : deck.rule} />
+          </p>
+          {omens.length > 0 && (
+            <ul className="daily-rules" aria-label="Omens">
+              {omens.map((o) => (
+                <li key={o.level}>
+                  <OmenIcon omen={o} />
+                  <span><RichEffectText text={o.rule} /></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
-      <footer className="setup-footer">
-        {endsDeal && <p className="setup-replace" id="daily-replace">Ends your unfinished deal</p>}
-        <button type="button" className="arcade-btn is-next setup-go" aria-describedby={endsDeal ? 'daily-replace' : undefined} onClick={() => onBegin(deal)}>
-          Begin
-        </button>
-      </footer>
+      <button type="button" className="arcade-btn is-next setup-go" onClick={() => onBegin(deal)}>
+        Begin
+      </button>
     </section>
   );
 }

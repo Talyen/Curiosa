@@ -143,9 +143,13 @@ const SCENES = {
   } },
   daily: { profile: newcomer, run: () => fight(7), daily: () => fight(4, { dailyDate: '2026-01-01' }), date: '2027-03-13T12:00:00', async play({ look, press }) {
     await press('.menu-item', 'Daily Deal');
-    await look('daily deal, everything to say', '.setup-felt.is-daily .setup-go[aria-describedby=daily-replace]');
+    await look('daily deal, two omens', '.daily-rules li:nth-child(2)');
     await press('.setup-back');
     await look('title after the daily deal', '.title-screen');
+  } },
+  daily_long: { profile: newcomer, date: '2027-04-14T12:00:00', async play({ look, press }) {
+    await press('.menu-item', 'Daily Deal');
+    await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
   } },
   cabinet: { profile: seeker, async play({ look, press }) {
     await press('.menu-item', 'Cabinet');

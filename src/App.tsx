@@ -906,9 +906,7 @@ export function App() {
 
         {screen === 'daily' && deal && (
           <DailySetup
-            profile={profile}
             deal={deal}
-            endsDeal={Boolean(dailyRun && dailyRun.phase !== 'victory')}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             onBegin={({ deck, omen, seed, dateKey }) => handleBegin(deck, omen, seed, dateKey)}
           />
