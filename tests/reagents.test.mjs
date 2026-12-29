@@ -155,6 +155,12 @@ test('Red Thread counts each held match once, after the Talisman multiplier', ()
   assert.equal(cord.totalMult, 2 * 1.5 + 4);
 });
 
+test('a Curio counts an Echo-pinned card once', () => {
+  const pyre = (pin) => score([card(5, 'fire', { pin })], { relics: [curio('ember-signet')] });
+  assert.equal(pyre('brass').totalMult, pyre().totalMult);
+  assert.equal(pyre('brass').cardSteps.length, 2);
+});
+
 test('an Echo Pin scores its card twice', () => {
   const runed = score([card(5, 'fire', { treatment: 'runed', pin: 'brass' })]);
   assert.deepEqual([runed.totalPower, runed.totalMult, runed.cardSteps.length], [3 + 10, 9, 2]);

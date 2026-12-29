@@ -210,7 +210,7 @@ test('six special words are the limit, and every one is in use', () => {
 });
 
 test('reminders explain new treatments without repeating unrelated scoring rules', () => {
-  assert.match(meaningOf('Talisman').note, /red.thread.*on that play/);
+  assert.match(meaningOf('Talisman').note, /red.thread.*on that play, before Curios/);
   assert.match(meaningOf('Crystal').note, /Shatters/);
   assert.equal(meaningOf('Gilded'), undefined);
   assert.equal(meaningOf('Fossil'), undefined);

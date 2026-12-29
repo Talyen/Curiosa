@@ -225,7 +225,9 @@ export function useCombatPresentation({
         if (step.gold) setEarned((sum) => sum + step.gold);
       });
       // Long retrigger chains accelerate slightly so runaway engines feel snappy and electric.
-      delay += Math.max(185, 310 - Math.max(0, idx - 3) * 24);
+      // A Crystal or a held Talisman multiplies what the count has come to by then, so it gets longer to read.
+      const [beat, least] = step.xMult > 1 ? [440, 260] : [310, 185];
+      delay += Math.max(least, beat - Math.max(0, idx - 3) * 24);
     }
 
     let flareIndex = 0;

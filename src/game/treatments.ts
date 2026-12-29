@@ -51,11 +51,11 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
     name: 'Chimera',
     rule: 'Counts as every element, always {k:Weakness} and never {k:Resisted}',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}, before Curios` },
 };
 
 export const PINS: Record<Pin, PinDef> = {
-  brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice' },
+  brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice, though Curios count it once' },
   copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when discarded` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always starts in your opening hand' },
   silver: { id: 'silver', name: "Scribe's Pin", rule: 'Levels up your winning hand while {k:Held}' },

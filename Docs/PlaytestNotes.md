@@ -9,7 +9,7 @@ A new profile at 1440 × 900, played from screenshots. It won in one run: a Fire
 - **The shop's boss changed a purchase.** Before the Forge Golem it read “Resists Fire”, sold Red Thread and bought Ward Breaker. It called this the best shop moment of the run.
 - **It read the elemental hits as flavor**, unprompted, but couldn't confirm it. That is all they need to say.
 - **Normal fights became one routine.** It spent every discard digging for a flush and won each in one play. Only bosses changed its plan. It never met Freeze or Thirst with a hand that set them off, so those rules are still untested by a player.
-- **Its wrong forecasts had two causes.** It expected an Echo Pin to count its card twice for Pyre Heart, and expected a held Talisman to multiply Mult that Curios add later. Nothing on screen states that order. It spent two reagents on the second mistake.
+- **Its wrong forecasts had two causes.** It expected an Echo Pin to count its card twice for Pyre Heart, and expected a held Talisman to multiply Mult that Curios add later. Nothing on screen states that order. It spent two reagents on the second mistake. **Changed:** held Talismans stacked on desktop, so the one acting was hidden behind the next with its ×1.5. Each now steps up the stack. The Talisman and Echo Pin rules say how they meet Curios, a multiplying card holds the count longer, and How to Play lists the order. Not yet tried by a fresh player.
 - **Etched cards and a silenced Curio are both gray**, so one look means better on a card and off on a Curio.
 - It thought Etching Acid missed one of three picked cards in the last fight. It may have misclicked. Not reproduced.
 

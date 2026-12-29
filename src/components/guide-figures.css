@@ -48,6 +48,11 @@
 .rank-figure dt { font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display) }
 .rank-figure dd { margin: 0; font: var(--weight-bold) var(--text-base)/1.2 var(--font-num); font-variant-numeric: lining-nums }
 
+.order-figure { padding-left: 0; list-style: none }
+/* Role: name, after its number */
+.order-figure li { display: flex; align-items: baseline; gap: 0.4rem; font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display) }
+.order-figure-place { font: var(--weight-bold) var(--text-base)/1.2 var(--font-num); font-variant-numeric: lining-nums; color: var(--text-muted) }
+
 .element-figure { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0.2rem 0; list-style: none }
 /* Role: name */
 .element-figure li { display: grid; justify-items: center; gap: 0.35rem; font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display) }

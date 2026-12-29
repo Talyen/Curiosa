@@ -39,7 +39,7 @@ Cards score left to right in the order they lie in your hand, so dragging a sele
 | **Crystal** | ×2 Mult when it scores. It cracks; a cracked Crystal shatters the next time it scores. | Glass is strong and fragile. | Translucent glassy sheen; a visible crack once used | A bright ring, then a crack spreads across it, or it bursts into shards and leaves the deck |
 | **Fossil** | No rank or element. Scores with any hand, for +50 power. | A petrified specimen: solid, but no longer itself. | Grey stone with an ammonite imprint; rank and sigil erased | Lands with a heavy thud; dust shakes loose |
 | **Chimera** | Counts as every element: completes any flush, strikes any weakness and is never resisted. | A creature stitched from all four. | The four elements’ pictures of its rank, stitched together, with a four-color sigil | The quarters flash in turn |
-| **Talisman** | ×1.5 Mult while it stays in your hand. Played, it scores as a plain card. | A charm works by being kept close. | Red thread wound around the card, holding a charm | Stays in view below the hand being scored, then glows and pulses |
+| **Talisman** | ×1.5 Mult while it stays in your hand, before Curios act. Played, it scores as a plain card. | A charm works by being kept close. | Red thread wound around the card, holding a charm | Stays in view below the hand being scored, then glows and pulses |
 
 Fossil and Chimera are rare because they change how hands form.
 
@@ -52,7 +52,7 @@ A specimen is pinned to its board. At most one pin per card, shown as a pin head
 
 | Pin | Rule | Theme | When it acts |
 | --- | --- | --- | --- |
-| **Echo Pin** | Scores twice. A fresh Crystal cracks, then shatters. | Rings twice over, it counts twice. | The card pops, settles, then pops again while the pin glints |
+| **Echo Pin** | Its Power and treatment score twice. Curios count the card once. A fresh Crystal cracks, then shatters. | Rings twice over, it counts twice. | The card pops, settles, then pops again while the pin glints |
 | **Toll Pin** | +$2 when you discard it. | A copper coin paid as a toll when you cast the card away. | A coin flips from the pin as the card leaves |
 | **Anchor Pin** | Always in your opening hand. | Anchored at the front of the cabinet. | Dealt first, sliding in ahead of the rest |
 | **Scribe’s Pin** | If held in hand on your winning play, levels up that hand by 1. | A silver bookmark recording the winning hand. | Kept in hand as the final blow lands |

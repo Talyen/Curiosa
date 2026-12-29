@@ -120,6 +120,17 @@ export function RankFigure() {
   );
 }
 
+/** Who scores when. A multiplier acts only on what came before it. */
+export function OrderFigure() {
+  return (
+    <ol className="rank-figure order-figure">
+      {['Played cards', 'Held Talismans', 'Curios, left to right'].map((who, i) => (
+        <li key={who}><span className="order-figure-place" aria-hidden="true">{i + 1}</span>{who}</li>
+      ))}
+    </ol>
+  );
+}
+
 /** Three acts of three fights, each ending in a boss. */
 export function RunFigure() {
   return (

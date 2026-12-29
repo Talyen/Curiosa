@@ -4,7 +4,7 @@ import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_OR
 import { HandKind } from '../game/types';
 import { DialogHeader, DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
-import { HandFigure, KeywordFigures, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
+import { HandFigure, KeywordFigures, OrderFigure, RankFigure, RunFigure, ScoringFigure } from './GuideFigures';
 import { Settle } from './Settle';
 import { useModalDialog } from './useModalDialog';
 import { RichEffectText } from './RichEffectText';
@@ -117,6 +117,7 @@ export function GuideDialog({
                 <h2 className="rules-title">Scoring a hand</h2>
                 <ScoringFigure />
                 <RankFigure />
+                <OrderFigure />
               </section>
               <section className="rules-block">
                 <h2 className="rules-title">Elements</h2>

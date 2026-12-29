@@ -798,8 +798,6 @@ export function PokerTable({
                     <PlayingCard
                       key={card.id}
                       {...cardProps}
-                      isPopping={Boolean(casting?.active?.held && casting.active.id === card.id)}
-                      step={casting?.active?.held && casting.active.id === card.id ? casting.active : null}
                       isHiddenSlot={isHiddenSlot && !(casting?.phase === 'sweep' && casting.stuck.includes(card.id))}
                       fanAngle={fanAngle}
                       fanLift={(offset * spread) ** 2 * 1.1}
@@ -837,9 +835,12 @@ export function PokerTable({
                     const sideIdx = isLeft ? uIdx : uIdx - leftCount;
                     const side = isLeft ? -1 : 1;
                     const dx = `calc(var(--stack-side) * ${side} + ${-side * sideIdx * 4}px - var(--hand-pitch) * ${offset})`;
-                    const dy = Math.round(8 - sideIdx * 1.5);
+                    // Held Talismans step up the stack, so each shows its corner and what it adds as it acts.
+                    const pile = isLeft ? unplayed.slice(0, leftCount) : unplayed.slice(leftCount);
+                    const inFront = isHeldTalisman ? pile.slice(sideIdx + 1).filter((c) => casting.held.some((h) => h.id === c.id)).length : 0;
+                    const dy = `calc(${Math.round(8 - sideIdx * 1.5)}px - var(--hand-pitch) * ${inFront * 0.27})`;
                     const rot = isLeft ? -4 + sideIdx * 1.2 : 4 - sideIdx * 1.2;
-                    posTransform = `translate3d(${dx}, ${dy}px, 0px) rotate(${rot}deg) scale(0.88)`;
+                    posTransform = `translate3d(${dx}, ${dy}, 0px) rotate(${rot}deg) scale(0.88)`;
                     slotZ = isHeldTalisman ? 22 + sideIdx : 5 + sideIdx;
                     if (!isHeldTalisman) {
                       flipState = 'to-back';
