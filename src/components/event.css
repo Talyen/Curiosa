@@ -25,8 +25,9 @@
 
 /* Role: name */
 .event-name { margin: 0; font: var(--weight-semibold) clamp(var(--text-xl), 3.2vw, var(--text-display))/1.1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }
-/* Role: text. Its lines are kept, so the answer never moves what lies beneath. */
-.event-scene { margin: 0; min-height: calc(3 * 1.5em); font-size: var(--text-md); line-height: 1.5; color: var(--text-light); text-wrap: pretty }
+/* Role: text. Until there is an answer it takes no space, but stays in place to be announced. */
+.event-outcome { margin: 0; font-size: var(--text-md); line-height: 1.5; color: var(--text-light); text-wrap: pretty }
+.event-outcome:empty { position: absolute }
 
 .event-cards { display: flex; gap: 0.6rem }
 .event-card { position: relative; flex: 0 1 5rem; min-width: 0; aspect-ratio: 3 / 4 }
@@ -54,9 +55,8 @@
   text-align: left;
   transition: transform var(--lift), background-color var(--tint);
 }
-.event-choice:hover:enabled { transform: translateY(-2px); background: color-mix(in srgb, var(--hud-panel), var(--text-light) 8%) }
-.event-choice:active:enabled { transform: translateY(1px) }
-.event-choice:disabled { border-color: var(--border-hud); color: var(--text-muted) }
+.event-choice:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--hud-panel), var(--text-light) 8%) }
+.event-choice:active { transform: translateY(1px) }
 /* Role: name */
 .event-choice-name { font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
 /* Role: text */
@@ -67,14 +67,14 @@
   .event-felt { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 1.1rem; padding: 3.2rem 0 1rem }
   .event-portrait { width: min(48vw, 25dvh) }
   .event-words { width: 100% }
-  .event-scene { font-size: var(--text-base) }
+  .event-outcome { font-size: var(--text-base) }
   .arcade-btn.event-leave { justify-self: stretch; min-height: 3rem; margin-right: 4rem }
 }
 /* A phone on its side, and the smallest upright. */
 @media (max-height: 600px) {
   .event-felt { padding-top: 2.9rem; padding-bottom: 0.4rem }
   .event-words { gap: 0.5rem; padding-top: 0 }
-  .event-scene { min-height: 0; font-size: var(--text-sm); line-height: 1.4 }
+  .event-outcome { font-size: var(--text-sm); line-height: 1.4 }
   .event-name { font-size: var(--text-lg) }
   .event-card { flex-basis: 3rem }
   .event-cards { gap: 0.4rem }
@@ -95,7 +95,7 @@
 @media (max-width: 650px) and (max-height: 680px) {
   .event-portrait { width: 4.5rem; height: 6rem }
   .event-felt { gap: 0.45rem; padding-top: 2.7rem }
-  .event-scene { min-height: 0; font-size: var(--text-sm); line-height: 1.35 }
+  .event-outcome { font-size: var(--text-sm); line-height: 1.35 }
   .event-name { font-size: var(--text-lg) }
   .event-card { flex-basis: 3rem }
   .event-choices { gap: 0.4rem }

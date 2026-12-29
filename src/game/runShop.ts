@@ -447,6 +447,8 @@ export function moveCard(run: RunState, id: string, to: number): Move {
 export const passEvent = (run: RunState): Move =>
   run.phase === 'shop' && run.event ? { run: { ...run, event: null }, events: [] } : refused(run);
 
+const countOf = (cards: unknown[]) => (cards.length === 1 ? '1 card is' : `${cards.length} cards are`);
+
 /** Takes one of the choices someone offers. `outcome` says what came of it. */
 export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks, explicitRandom?: () => number): Move & { outcome: string } {
   unlocked = catalogue(run, unlocked);
@@ -457,7 +459,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   const hand = favoredHand(run);
   let pokerLevels = run.pokerLevels;
   const raise = (by: number) => { pokerLevels = raiseHand(run, hand, by); };
-  let outcome = '';
+  let outcome = 'Nothing changed.';
   let { relics, encounters, rival } = run;
   const fullSample = run.shopSample ?? [];
   const sample = fullSample.slice(0, 5);
@@ -479,20 +481,20 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, element: el, infused: true } : c));
     if (choice === 1) {
       gold -= SALT_PINCH_COST;
-      outcome = `${picked.length} cards come back ${ELEMENTS[el].name}.`;
+      outcome = `${countOf(picked)} now ${ELEMENTS[el].name}.`;
     } else {
       discardPenalty += 1;
-      outcome = `They come back ${ELEMENTS[el].name}. You feel a little slower.`;
+      outcome = `${countOf(picked)} now ${ELEMENTS[el].name}. You have 1 fewer discard in every fight.`;
     }
   } else if (id === 'aether-vellum') {
     if (choice === 1) {
       gold -= TAILOR_SLEEVE_COST;
       handSizeMod += 1;
-      outcome = 'Your sleeves hang loose. Your hand holds one more.';
+      outcome = '+1 Hand size in every fight.';
     } else {
       extraCurioSlots += 1;
       handSizeMod -= 1;
-      outcome = 'The pocket fits. Your sleeves are shorter.';
+      outcome = 'You can carry 1 more Curio. Hand size −1 in every fight.';
     }
   } else if (id === 'crucible') {
     const count = choice === 1 ? 1 : 3;
@@ -502,7 +504,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     template = template.filter((c) => !victimUids.has(c.uid));
     cardsLost += victimUids.size;
     gold += pay;
-    outcome = `${victims.length === 1 ? '1 card is' : `${victims.length} cards are`} ash, and $${pay} is yours.`;
+    outcome = `${countOf(victims)} burned. You gain $${pay}.`;
     const kept = fullSample.filter((c) => !victimUids.has(c.uid));
     const keptSet = new Set(kept.map((c) => c.uid));
     const extras = shuffle(template.filter((c) => !keptSet.has(c.uid)), random).slice(0, Math.max(0, SHOP_SAMPLE_SIZE - kept.length));
@@ -515,30 +517,31 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
       template = template.map((c) => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: false } : c));
       nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: false } : c));
       gold -= ALCHEMIST_GILD_COST;
-      outcome = `${picked.length} cards leave the rim in gold leaf.`;
+      outcome = `${countOf(picked)} now Gilded.`;
     } else {
       const eligible = sample.filter((c) => c.treatment !== 'fossil');
       if (eligible.length > 0) {
         const targetRank = oneOf(eligible, random).rank;
         const targetUids = new Set(eligible.map((c) => c.uid));
+        outcome = `${countOf(eligible)} now one rank.`;
         template = template.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
         nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
       }
       gold = 0;
-      outcome = 'They come out alike. The purse comes out empty.';
+      if (run.gold > 0) outcome = `${outcome} You lose $${run.gold}.`.trim();
     }
   } else if (id === 'dice-table') {
     const stake = choice === 1 ? SMALL_WAGER : Math.floor(run.gold / 2);
     const won = random() < 0.5;
     gold += won ? stake : -stake;
-    outcome = won ? `The dice fall your way. You win $${stake}.` : `The dice fall badly. You lose $${stake}.`;
+    outcome = won ? `You win $${stake}.` : `You lose $${stake}.`;
   } else if (id === 'collector') {
     if (choice === 1) {
       const target = unpolishedCurio(run)!;
       const finish = random() < 0.5 ? 'lustrous' : 'radiant';
       gold -= POLISH_COST;
       relics = run.relics.map((r) => (r === target ? { ...r, finish } : r));
-      outcome = `${target.name} takes a ${FINISHES[finish].name} sheen.`;
+      outcome = `${target.name} is now ${FINISHES[finish].name}.`;
     } else {
       const given = givenCurio(run)!;
       const rares = rareCurios(run, unlocked.curios);
@@ -548,7 +551,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
       // With no rare one left to give, the Collector pays well instead.
       if (!found) gold += CRUCIBLE_GOLD;
       relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
-      outcome = found ? `${given.name} is gone. ${found.name} is yours.` : `The collector has nothing rare left, and pays $${CRUCIBLE_GOLD}.`;
+      outcome = found ? `You gave up ${given.name} and got ${found.name}.` : `You gave up ${given.name}. No rare Curios are left, so you gain $${CRUCIBLE_GOLD}.`;
     }
   } else if (id === 'duelist') {
     if (choice === 1) {
@@ -558,7 +561,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     } else {
       raise(2);
       ({ encounters, rival } = warnNext(run));
-      outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}. Word goes ahead of you.`;
+      outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}. Your next opponent has ${Math.round((DUEL_HEALTH - 1) * 100)}% more health.`;
     }
   } else if (id === 'library') {
     raise(choice === 0 ? 1 : -1);

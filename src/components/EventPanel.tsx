@@ -39,20 +39,6 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
       <div className="event-portrait" aria-hidden="true"><EventArt id={id} /></div>
       <div className="event-words">
         <h1 className="event-name" id="event-name">{event.name}</h1>
-        <p className="event-scene" role="status">
-          <span key={outcome === null ? 'asked' : 'answered'} className="event-said">{outcome ?? event.scene}</span>
-        </p>
-        {learned && (
-          <div className="event-notes" aria-hidden="true">
-            <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>
-            <strong>Level {levelOf(run.pokerLevels, favoredHand(before))}</strong>
-          </div>
-        )}
-        {tailored && (
-          <div className="event-pockets" role="img" aria-label={`${rulesOf(run).maxCurios} Curio slots`}>
-            {Array.from({ length: rulesOf(run).maxCurios }, (_, i) => <span key={i} />)}
-          </div>
-        )}
         {event.cards && (
           <div className="event-cards" role="group" aria-label="The cards laid out">
             {(before.shopSample ?? []).slice(0, 5).map((card, i) => {
@@ -72,9 +58,22 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
             })}
           </div>
         )}
+        {/* Below the cards, where the choices were, so the answer moves nothing above it. */}
+        <p className="event-outcome" role="status">{outcome !== null && <span className="event-said">{outcome}</span>}</p>
+        {learned && (
+          <div className="event-notes" aria-hidden="true">
+            <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>
+            <strong>Level {levelOf(run.pokerLevels, favoredHand(before))}</strong>
+          </div>
+        )}
+        {tailored && (
+          <div className="event-pockets" role="img" aria-label={`${rulesOf(run).maxCurios} Curio slots`}>
+            {Array.from({ length: rulesOf(run).maxCurios }, (_, i) => <span key={i} />)}
+          </div>
+        )}
         <div className="event-choices">
-          {outcome === null && event.choices(run).map((choice, i) => (
-            <button key={choice.label} type="button" className="event-choice" disabled={choice.closed} onClick={() => onAnswer(i)}>
+          {outcome === null && event.choices(run).map((choice, i) => !choice.closed && (
+            <button key={choice.label} type="button" className="event-choice" onClick={() => onAnswer(i)}>
               <span className="event-choice-name">{choice.label}</span>
               <span className="event-choice-rule"><RichEffectText text={choice.rule} /></span>
             </button>

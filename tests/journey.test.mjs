@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { EVENTS, EVENT_LIST } from '../src/game/events.ts';
+import { EVENTS, EVENT_LIST, favoredHand, pickEvent } from '../src/game/events.ts';
 import { withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { STARTING_CURIOS, applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
@@ -219,6 +219,16 @@ test('everyone met asks for something, says what came of it, and can be passed',
   assert.ok(duel.encounters[duel.encounterIndex + 1].maxHp > shop.encounters[shop.encounterIndex + 1].maxHp);
   assert.equal(duel.pokerLevels.pair, 5);
   assert.equal(answerEvent({ ...shop, event: 'library', gold: 4 }, 0, unlocked).outcome, '', 'a lesson has to be paid for');
+});
+
+test('nobody is met who has nothing to offer', () => {
+  const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(33)).run;
+  const broke = { ...beaten, event: null, met: [], gold: 4, relics: [], pokerLevels: {} };
+  assert.ok(EVENTS.library.choices(broke).every((c) => c.closed));
+  const picks = (run) => Array.from({ length: 50 }, (_, i) => pickEvent(run, false, () => i / 50));
+  assert.ok(!picks(broke).includes('library'));
+  assert.ok(picks({ ...broke, gold: 5 }).includes('library'));
+  assert.ok(picks({ ...broke, pokerLevels: { [favoredHand(broke)]: 2 } }).includes('library'));
 });
 
 test('every event has a portrait of its own', () => {
