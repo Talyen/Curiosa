@@ -68,6 +68,8 @@ Enemies use a distinct graphic style from cards: bold silhouettes, strong dark s
 - **Each act belongs to its boss.** Normals share the boss's world (materials, light, motifs) without sharing its silhouette or armor — only the boss should look like the boss.
 - **Instant read:** Pick immediately legible concepts (smoke wraith, haunted cage, hook hunter). Skip heavy symbolism, cute animals, gross detail, and open mouths.
 - **Don't over-specify backgrounds:** A simple glowing backdrop can beat a busy room. Keep approved art as-is rather than repainting for uniformity.
+- **Each boss has its own appeal.** The hidden face and hunched pose are the Golem's. The Blood Countess must be beautiful and seductive, with her face in full view, and frightens through glamour.
+- **Leave the songs out.** Never take props from a boss's lyrics, such as the Countess's crowns and wine.
 - **Guardrail:** Never prompt for a tall pointed hood with a pale mask.
 
 **Opening:**
