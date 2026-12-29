@@ -104,22 +104,24 @@ export function dealIn(cards: DealtCard[], whole: boolean, speedScale: number) {
     /** To the middle of the table, and to just under its edge. */
     const dx = middle - box.left - box.width / 2;
     const dy = window.innerHeight - box.top + box.height * 0.25;
-    const zIndex = 40 + order;
+    // Fan slots own their overlap throughout the flight. Only the phone grid needs
+    // its incoming cards above the lower row on the way to the upper one.
+    const layer = mover === card.el ? { zIndex: 40 + order } : {};
 
     if (whole) {
       const wait = (cards.length - 1 - order) * 6;
       move(mover, [
-        { translate: `${dx}px ${dy}px`, scale: '0.94', zIndex, easing: GLIDE },
-        { translate: `${dx + order * 2}px ${-order}px`, scale: '0.94', zIndex, offset: 0.46, easing: 'cubic-bezier(0.45, 0, 0.15, 1)' },
-        { translate: '0px 0px', scale: '1', zIndex },
+        { translate: `${dx}px ${dy}px`, scale: '0.94', ...layer, easing: GLIDE },
+        { translate: `${dx + order * 2}px ${-order}px`, scale: '0.94', ...layer, offset: 0.46, easing: 'cubic-bezier(0.45, 0, 0.15, 1)' },
+        { translate: '0px 0px', scale: '1', ...layer },
       ], { delay: time(wait), duration: time(640) });
       turnOver(card, time(560 + reading.indexOf(seat) * 38), time(360), 60);
     } else {
       // It goes over once in the air, and its climb slows as a thrown thing's does.
       move(mover, [
-        { translate: `${dx}px ${dy}px`, scale: '0.86', zIndex, easing: 'cubic-bezier(0.3, 0.2, 0.45, 1)' },
-        { translate: `${dx * 0.12}px ${-box.height * 0.2}px`, scale: '1.05', zIndex, offset: 0.66, easing: 'cubic-bezier(0.5, 0, 0.6, 1)' },
-        { translate: '0px 0px', scale: '1', zIndex },
+        { translate: `${dx}px ${dy}px`, scale: '0.86', ...layer, easing: 'cubic-bezier(0.3, 0.2, 0.45, 1)' },
+        { translate: `${dx * 0.12}px ${-box.height * 0.2}px`, scale: '1.05', ...layer, offset: 0.66, easing: 'cubic-bezier(0.5, 0, 0.6, 1)' },
+        { translate: '0px 0px', scale: '1', ...layer },
       ], { delay: time(order * 52), duration: time(560) });
       turnOver(card, time(order * 52 + 90), time(400), 50);
     }
