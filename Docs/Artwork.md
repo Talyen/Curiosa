@@ -15,7 +15,7 @@ The private Curiosa folder in My Drive holds the original artwork. The game ship
 - **Endings** holds the 2K masters for `victory.jpg` and `defeat.jpg`. Save the wide 1200 × 675 WebPs in `src/assets/endings/`. The game adds the result, run details and unlocks below the illustration.
 - **Enemies** holds the source illustrations described in [the enemy notes](Enemies.md).
 
-For a new card or Curio, download the 2K upscale from Flow and keep that file in Drive. Generate the 480 × 640 game copy with `cwebp -q 88 -m 6 -resize 480 0 master.jpg -o name.webp`. Check that the card’s corner or the Curio label reads clearly at phone size before shipping.
+For a new picture, download the 2K file from Flow, which is an upscale if it was painted at 1K, and keep that file in Drive. Generate the 480 × 640 game copy with `cwebp -q 88 -m 6 -resize 480 0 master.jpg -o name.webp`. An enemy’s is 720 × 540, so use `-resize 720 0`. Check that the card’s corner or the Curio label reads clearly at phone size before shipping.
 
 ## Visual style and Google Flow rules
 
@@ -74,7 +74,7 @@ What earlier tests showed:
 
 ### Enemies
 
-Enemies have their own look, which the owner approved on December 28, 2026. It doesn't follow the card prompt above. The approved test pictures are in `Curiosa/Enemies/Forge Golem act` in Drive. They aren't in the game yet.
+Enemies have their own look, which the owner approved on December 28, 2026. It doesn't follow the card prompt above. The Forge Golem and his six normals are the first in the game. Their masters are in `Curiosa/Enemies/Forge Golem act/Masters 2K` in Drive.
 
 - **Each act belongs to one of the seven bosses.** Its normal enemies come from that boss's world and lead up to it. Design the boss first.
 - **Every enemy is clear at once.** A smoke wraith, a haunted cage or a hunter with a hook needs no explanation. Skip symbolism, an animal or person with one part swapped, cute animals, and gross detail such as tongues or slime.
@@ -95,7 +95,7 @@ Never ask for a tall pointed hood with a pale mask. It comes out looking like Kl
 
 - Use the best image setting that still has room today, in this order. Move down only when Flow says “You’ve reached your usage limit”:
   1. `Nano Banana 3` at 2K.
-  2. `Nano Banana 3` at 1K. Its 1152 × 864 file is still larger than the game’s copy of a card, Curio or enemy. For a picture worth keeping, download the 2K upscale for Drive.
+  2. `Nano Banana 3` at 1K. **Always finish a keeper with Flow’s upscale:** open the picture’s More menu, choose Download, then 2K. A 4:3 picture goes from 1152 × 864 to 2304 × 1728. It works while the 2K limit is spent and doesn’t change the drawing. Save that file to Drive as the master and make the game’s copy from it, not from the 1K file. “Move to trash” is in the same menu, and the menu opens in a different place on each row, so look before clicking.
   3. `Nano Banana 2.1`, then `Nano Banana 2 Lite`, as a last resort. Tell the owner which pictures came from these, and repaint the keepers on Nano Banana 3 once it is back.
 - Images cost 0 credits but have daily caps, so spare credits don’t help. On the owner’s Pro plan, checked December 28, 2026, [Google lists](https://support.google.com/flow/answer/16729550?hl=en) 75 images at 2K, 150 at 1K, and 1,000 shared by 2.1 and 2 Lite. Four candidates count as four. Each cap resets 24 hours after the first image made with it. Start each session by going back to the top of the list, since Flow keeps the last setting.
 - Set the thinking level to `Medium`. Ask for one image per prompt while testing broad ideas, and four only when refining a design the owner has picked. `3:4` for cards, Curios, Omens and events, `4:3` for enemies, `1:1` for reagents and `16:9` for endings.
