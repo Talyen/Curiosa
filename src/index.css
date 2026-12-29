@@ -1,22 +1,22 @@
-/* Shared styles. The order matters: later files adjust earlier ones, so keep it when adding to the list.
-   Styles that belong to one component sit beside it in components/. */
-@import './styles/tokens.css';
-@import './styles/sight.css';
-@import './styles/base.css';
-@import './styles/table.css';
-@import './styles/cards.css';
-@import './styles/dock.css';
-@import './styles/card-motion.css';
-@import './styles/tooltip.css';
-@import './styles/deck.css';
-@import './styles/end-screen.css';
-@import './styles/dialogs.css';
-@import './styles/responsive.css';
-@import './styles/run-status.css';
-@import './styles/menus.css';
-@import './styles/run-summary.css';
-@import './styles/short-windows.css';
-@import './styles/press.css';
-@import './styles/room.css';
-@import './styles/paper.css';
-@import './styles/travel.css';
+/* Shared styles. Cascade layers are declared in styles/layers.css;
+   component stylesheets live in components/ inside @layer app. */
+@import './styles/tokens.css' layer(tokens);
+@import './styles/sight.css' layer(tokens);
+@import './styles/base.css' layer(base);
+@import './styles/table.css' layer(app);
+@import './styles/cards.css' layer(app);
+@import './styles/dock.css' layer(app);
+@import './styles/card-motion.css' layer(app);
+@import './styles/tooltip.css' layer(app);
+@import './styles/deck.css' layer(app);
+@import './styles/end-screen.css' layer(app);
+@import './styles/dialogs.css' layer(app);
+@import './styles/responsive.css' layer(app);
+@import './styles/run-status.css' layer(app);
+@import './styles/menus.css' layer(app);
+@import './styles/run-summary.css' layer(app);
+@import './styles/short-windows.css' layer(app);
+@import './styles/press.css' layer(app);
+@import './styles/room.css' layer(app);
+@import './styles/paper.css' layer(app);
+@import './styles/travel.css' layer(app);

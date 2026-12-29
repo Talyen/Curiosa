@@ -1,3 +1,4 @@
+@layer app {
 /* Reagents, the satchel and the Apothecary shelf. */
 .reagent-art { display: block; width: 100%; height: 100%; overflow: visible }
 /* Clipped, because a picture left visible past its box ignores its rounded corners. */
@@ -143,4 +144,5 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 /* A narrow phone on its side: the opponent's traits end where the satchel began, so it drops below them. */
 @media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
   .hand-section > .satchel { translate: 0 2.75rem }
+}
 }

@@ -1,3 +1,4 @@
+@layer app {
 /* The guide shows hands and sums as small cards on the page. */
 .mini-card {
   display: inline-grid;
@@ -60,4 +61,5 @@
   .guide-dialog .guide-row { grid-template-columns: 1fr auto; row-gap: 0.4rem }
   .guide-row > .hand-figure { grid-area: 2 / 1 / auto / -1; justify-self: start }
   .guide-row > .guide-row-score { grid-area: 1 / 2 }
+}
 }

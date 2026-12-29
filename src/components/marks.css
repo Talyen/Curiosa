@@ -1,3 +1,4 @@
+@layer app {
 /* Card treatments, how they act, and what reagents do to a card.
    Colors here are materials (gold leaf, glass, ink), so they stay literal.
    Review them all at /?specimens during development. */
@@ -529,3 +530,4 @@
   .p-card, .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }
 }
 .card-mark.is-cracked .crystal-crack path { stroke-width: 2; filter: drop-shadow(1px 1px 0 var(--hud-inset)) }
+}

@@ -1,3 +1,4 @@
+@layer app {
 /* The hand's score, set straight on the felt. */
 .spell-equation {
   position: relative;
@@ -95,4 +96,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .spell-equation, .eq-element, .eq-total { animation: none }
+}
 }

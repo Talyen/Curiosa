@@ -1,3 +1,4 @@
+@layer app {
 /* Hidden warmup while the title is idle. */
 .rehearsal { position: fixed; inset: 0; z-index: 0; pointer-events: none }
 .game-viewport:has(+ .rehearsal) { position: relative; z-index: 1 }
@@ -29,3 +30,4 @@
 .swatch-strips u { inset: 0 13px }
 .swatches .swatch-strips .is-turned { rotate: 0.6deg }
 @media (max-width: 820px) { .swatches > span { margin-bottom: -15px } }
+}

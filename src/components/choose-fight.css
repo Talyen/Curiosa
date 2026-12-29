@@ -1,3 +1,4 @@
+@layer app {
 /* Choosing the next opponent gets the table to itself. */
 .choose-felt {
   --choose-gap: clamp(0.8rem, 2.2dvh, 1.5rem);
@@ -194,4 +195,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .choose-stage, .choose-outcome { animation: none }
+}
 }

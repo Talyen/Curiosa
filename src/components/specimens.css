@@ -1,3 +1,4 @@
+@layer app {
 .specimens { padding: 1.5rem; overflow: auto; height: 100dvh }
 .specimens header { display: flex; align-items: center; gap: 1.5rem }
 .specimens h1 { margin: 0; font: var(--weight-semibold) var(--text-xl) var(--font-display) }
@@ -13,4 +14,5 @@
   border-radius: var(--card-radius);
   border: 1px dashed rgb(var(--parchment-rgb) / 0.22);
   background: rgb(var(--felt-deep-rgb) / 0.35);
+}
 }

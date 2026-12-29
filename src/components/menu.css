@@ -1,3 +1,4 @@
+@layer app {
 /* Before a run: what will be played lies large on the left, what it does beside it, and the rack that chooses it
    runs along the bottom with the way forward at its end. */
 .setup-felt {
@@ -992,4 +993,5 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .setup-shelf-name .jump-rack { margin-left: 1.5rem }
 @media (min-width: 651px) and (min-height: 561px) {
   .setup-shelf-name .jump-rack { display: none }
+}
 }

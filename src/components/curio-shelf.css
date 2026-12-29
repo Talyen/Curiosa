@@ -1,3 +1,4 @@
+@layer app {
 /* The Curios you carry. They lie beside the opponent, in the order they trigger. */
 .curio-shelf {
   --curio-w: 5.5rem;
@@ -188,3 +189,4 @@
 }
 @keyframes finishSheen { from { translate: -60% 0 } 45%, to { translate: 60% 0 } }
 @media (prefers-reduced-motion: reduce) { .curio-finish::after { animation: none; translate: 12% 0 } }
+}

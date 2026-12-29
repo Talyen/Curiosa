@@ -1,0 +1,2 @@
+/* Cascade order for the whole app: tokens and base reset stay strictly below app rules. */
+@layer tokens, base, app;

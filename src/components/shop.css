@@ -1,3 +1,4 @@
+@layer app {
 /* The shop has one focus: goods on the felt above, carried gear and the way forward below.
    Using a carried reagent borrows the center of the table (or rises as a sheet on upright phones). */
 .shop-felt {
@@ -532,4 +533,5 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 
 @media (max-width: 390px) {
   .shop-felt .arcade-btn.shop-reroll { padding-inline: 0.45rem }
+}
 }
