@@ -100,7 +100,6 @@
     --card-glow: 0 0 14px rgb(var(--gold-rgb) / 0.4);
   }
 
-  .card-pop-badge { right: 6%; padding: 0.1rem 0.25rem; font-size: var(--text-xs) }
   .stage-cards .p-card-inner { inset: 3px; padding: 2px }
   .stage-cards .p-card-face-name { display: none }
   .stage-cards .p-card-art svg { width: min(7vw, 30px); height: min(7vw, 30px) }

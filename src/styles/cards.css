@@ -270,20 +270,18 @@
   font-style: italic;
 }
 
+/* Role: number */
 .card-pop-badge {
-  position: absolute;
-  top: 7%;
-  right: 8%;
   background: var(--blue-chip-dark);
   color: var(--text-light);
-  font-size: var(--text-sm);
+  font-size: max(var(--text-base), var(--card-score));
   font-weight: var(--weight-bold);
-  padding: 0.16rem 0.5rem;
+  line-height: 1.2;
+  padding: 0.06em 0.34em;
   border-radius: var(--radius-sm);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   font-variant-numeric: tabular-nums;
   animation: chipArrive calc(135ms * var(--game-speed, 1)) var(--ease-out);
-  z-index: 30;
   pointer-events: none;
   font-family: var(--font-num);
 }

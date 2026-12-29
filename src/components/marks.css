@@ -296,17 +296,19 @@
   to { opacity: 0; translate: calc(var(--dx) * 1.5) calc(var(--dy) * 1.5 + 20px); rotate: var(--dr) }
 }
 
+/* What a card adds, in the corner across from its rank and sized from the card's width as the rank is. */
 .card-pop-badges {
   position: absolute;
   z-index: 30;
-  top: 7%;
-  right: 8%;
+  inset: 0;
+  container-type: inline-size;
+  padding: 3.5%;
   display: grid;
+  align-content: start;
   justify-items: end;
   gap: 4px;
   pointer-events: none;
 }
-.card-pop-badges .card-pop-badge { position: static }
 .card-pop-badge.is-mult { background: color-mix(in srgb, var(--red-mult) 76%, var(--hud-inset)) }
 .card-pop-badge.is-gold { background: var(--cta); color: var(--cta-ink) }
 

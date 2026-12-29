@@ -56,6 +56,7 @@
 
   /* Card-internal type scales with the card, so it has its own sizes */
   --card-rank: 23cqw;      /* a share of the card's width */
+  --card-score: 17cqw;     /* what a card adds as it scores */
   --card-label: 0.7rem;
   --card-label-compact: 9px;
 
