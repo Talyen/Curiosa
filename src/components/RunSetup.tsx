@@ -221,7 +221,7 @@ export function RunSetup({
           <section key={`kit-${challenge}`} className="omen-picker setup-kit" aria-label="Starting rules">
             <h3 className="omen-heading">Starting rules</h3>
             <dl className="omen-rules">
-              <div className="omen-rule"><dt className="omen-name">Deck</dt><dd>{challenge === 'minimalist' || challenge === 'royal-court' ? 'Only the ranks listed above.' : DECK_BY_ID[CHALLENGE_BY_ID[challenge].deck].rule}</dd></div>
+              <div className="omen-rule"><dt className="omen-name">Deck</dt><dd><RichEffectText text={challenge === 'minimalist' || challenge === 'royal-court' ? 'Only the ranks listed above' : DECK_BY_ID[CHALLENGE_BY_ID[challenge].deck].rule} /></dd></div>
               {challenge === 'royal-court' && <div className="omen-rule"><dt className="omen-name">Iron</dt><dd><RichEffectText text={DECK_BY_ID.iron.rule} /></dd></div>}
               {kit.map(r => <div className="omen-rule" key={r.id}><dt className="omen-name">{r.name}</dt><dd><RichEffectText text={curioRule(r)} /></dd></div>)}
             </dl>

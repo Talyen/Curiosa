@@ -59,7 +59,7 @@ export function DailySetup({ deal, onBack, onBegin }: DailySetupProps) {
         <div className="daily-copy">
           <h2 className="setup-name">{deck.name}</h2>
           <p className="setup-detail-text">
-            <RichEffectText text={deck.id === 'lodestone' ? `18 of 52 cards are {e:${attunement}}.` : deck.rule} />
+            <RichEffectText text={deck.id === 'lodestone' ? `18 cards are {e:${attunement}}` : deck.rule} />
           </p>
           {omens.length > 0 && (
             <ul className="daily-rules" aria-label="Omens">

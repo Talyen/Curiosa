@@ -15,37 +15,37 @@ export const DECKS: DeckDef[] = [
   {
     id: 'vellum',
     name: 'Vellum Deck',
-    rule: 'Standard 52 cards.',
+    rule: 'Standard 52-card deck',
   },
   {
     id: 'lodestone',
     name: 'Lodestone Deck',
-    rule: '18 of 52 cards share one random element.',
+    rule: '18 cards share one random element',
   },
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
-    rule: 'Start with 1 Uncommon Curio and $0. Max 4 Curios, −1 shop offer.',
+    rule: 'Start with an Uncommon Curio and $0\nHold at most 4 Curios, 1 fewer shop offer',
   },
   {
     id: 'marginalia',
     name: 'Marginalia Deck',
-    rule: 'Tomes cost $2 less, +1 per shop. Curios cost $1 more.',
+    rule: 'Tomes cost $2 less and shops offer 1 extra\nCurios cost $1 more',
   },
   {
     id: 'nacre',
     name: 'Nacre Deck',
-    rule: 'Card elements redraw each fight (Salts lock them).',
+    rule: 'Card elements shift each fight\nSalts lock them in place',
   },
   {
     id: 'iron',
     name: 'Iron Deck',
-    rule: '3 Plays per fight. Starting Mult ×1.5.',
+    rule: 'Starting Mult is ×1.5\nOnly 3 Plays per fight',
   },
   {
     id: 'porcelain',
     name: 'Porcelain Deck',
-    rule: '3 Satchel slots, Reagents cost $1 less, +1 Specimen. Curios cost $1 more.',
+    rule: '3 Satchel slots, cheaper Reagents, and a shop Specimen\nCurios cost $1 more',
   },
 ];
 
