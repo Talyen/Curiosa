@@ -83,7 +83,7 @@ test('new Curios read the run and fight from the scoring context', () => {
   const mult = (relics, extra = {}, cards = [card(5, 'arcane')]) =>
     evaluatePokerScore({ ...base, relics, selectedCards: cards, ...extra }).totalMult;
   assert.equal(mult([curio('ward-breaker')]), 5);
-  assert.equal(mult([curio('hunters-ledger')], { trophies: 2 }, [card(5, enemy().weakness)]), 5);
+  assert.equal(mult([curio('hunters-ledger')], { bossesBeaten: 1 }, [card(5, enemy().weakness)]), 6);
   assert.equal(mult([curio('collectors-loupe'), curio('gilded-egg'), curio('minting-die')]), 5, 'Commons count whether or not they act');
   assert.equal(mult([curio('collectors-loupe'), curio('mirror-frame')]), 1);
   const pair = [card(9, 'fire', 'a'), card(9, 'frost', 'b')];
@@ -142,13 +142,13 @@ test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral tra
 });
 
 test('unlocks add options only, and Omens open one at a time', () => {
-  const elite = { type: 'fight-won', tier: 'elite', lethalCards: 2, playsLeft: 1, discardsLeft: 1, allWeakness: false };
-  let p = applyEvent(newProfile(), elite).profile;
+  const second = { type: 'fight-won', tier: 'normal', second: true, lethalCards: 2, playsLeft: 1, discardsLeft: 1, allWeakness: false };
+  let p = applyEvent(newProfile(), second).profile;
   assert.deepEqual(p.mechanics, ['apothecary']);
   let r = applyEvent(p, { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 2, discardsLeft: 1, allWeakness: false });
   assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['iron', 'lone-wolf', 'tomes']);
-  assert.ok(!applyEvent(p, { ...elite, tier: 'normal', allWeakness: true }).profile.decks.includes('nacre'), 'an opening fight brings no deck');
-  assert.ok(applyEvent(p, { ...elite, tier: 'boss', allWeakness: true }).profile.decks.includes('nacre'));
+  assert.ok(!applyEvent(p, { ...second, second: false, allWeakness: true }).profile.decks.includes('nacre'), 'an opening fight brings no deck');
+  assert.ok(applyEvent(p, { ...second, second: false, tier: 'boss', allWeakness: true }).profile.decks.includes('nacre'));
   p = r.profile;
   r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
   assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone'], 'a first win brings one new thing');

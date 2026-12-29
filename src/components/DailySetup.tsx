@@ -67,7 +67,7 @@ export function DailySetup({ profile, deal, endsDeal, onBack, onBegin }: DailySe
           {deal.deck === 'lodestone' && <Attunement element={attunement} />}
           {/* A deal always has traits, so it can be where a player first meets them. */}
           {!profile.mechanics.includes('traits') && (
-            <p className="setup-detail-text">Elites and bosses have traits, each a special rule.</p>
+            <p className="setup-detail-text">Tougher enemies have traits, each a special rule.</p>
           )}
           <p className="setup-record">{dailyRecord(profile, deal.dateKey) ?? 'Not yet tried'}</p>
         </div>

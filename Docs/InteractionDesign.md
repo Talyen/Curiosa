@@ -51,7 +51,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
   - As plays run down, the opponent edges closer and the table darkens.
   - A trait's full rule appears once on arrival until the first action; afterward its name stays and opens the full rule on inspection.
   - Threats sit in a wax-sealed crest on the portrait's top edge (never covering the art) and mark affected cards or Curios in place. Stopped threats cross out on hit; delayed boss threats keep their mark with a red-filled seal.
-  - Boss health bars are visual-only (numbers live in tooltips/inspection) and empty fully before the card flips into its next phase. Elite bars mark stages with notches.
+  - Boss health bars are visual-only (numbers live in tooltips/inspection) and empty fully before the card flips into its next phase. Normal bars mark stages with notches.
 
 ## Shop, routes, and rewards
 
@@ -60,7 +60,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 - **Tomes, crates, and reagents:** Tomes show current and next hand values plus times played this run. Opening a crate replaces the shop shelf with three choices ("Take one") while leaving the way forward waiting. Using a carried reagent mid-shop borrows the center table (or a phone sheet) to lay out 7 deck cards.
 - **Dedicated decision screens:**
   - **Opponent choice:** Two opponents side by side showing affinities, payouts, Raised Stakes bonuses/health/traits (never hover-only), and the skip-fight line beneath.
-  - **Elite trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.
+  - **Trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.
   - **Meetings:** Portrait, full terms, and Walk On; touched cards transform in place.
 - **This Run:** Always accessible from the top-left pill to check the act boss, Charters, bargains, and leveled hands.
 - **Run end:** Full-bleed ending art with the winning hand, Curios, unlocks landing in turn, and the next action pinned at the foot (never scrolled away).

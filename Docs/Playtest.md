@@ -42,7 +42,7 @@ Don't tell it what is being tested, which build to try, or that anything changed
 | --- | --- | --- |
 | First hand | Several cards chosen, for a reason | It plays single cards for a whole fight |
 | Scoring | It named the scoring cards beforehand | It's wrong after the first fight |
-| Weak and Resists | A selection changes because of the element | It never mentions them by the elite |
+| Weak and Resists | A selection changes because of the element | It never mentions them by the second fight |
 | Discard | One is used before the last play | It loses with every discard left |
 | Opponent's move | It says what is coming and what would stop it | It's surprised by something the table announced |
 | Shop | It describes the Curio correctly before buying | What it does next fight isn't what it expected |

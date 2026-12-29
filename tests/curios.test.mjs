@@ -271,10 +271,10 @@ test("Brass Vane turns the weakness to the first discard of one element", () => 
   assert.deepEqual(sides(after(after(run, ['c0', 'c1']), ['c2'])), ['fire', 'arcane'], 'once a fight');
 });
 
-test('Field Press grants a reagent after an elite', () => {
+test('Field Press grants a reagent after a win', () => {
   const pressRun = { ...begin(), encounterIndex: 1, relics: [curio('herbarium')], enemyHp: 1 };
-  const afterElite = playCards(pressRun, [pressRun.hand[0].id], seeded(12)).run;
-  assert.equal(afterElite.satchel.length, 1);
+  const afterWin = playCards(pressRun, [pressRun.hand[0].id], seeded(12)).run;
+  assert.equal(afterWin.satchel.length, 1);
 });
 
 test('Clockwork Key and Lead Plummet trade discards and hand size for plays and power', () => {

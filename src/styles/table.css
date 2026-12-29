@@ -229,17 +229,6 @@
 
 .monster-flash { position: absolute; inset: 0; background: var(--card-paper-face); opacity: 0; pointer-events: none }
 
-.enemy-card-stage.is-elite .monster-face.is-front {
-  border-color: rgb(var(--ember-rgb) / 0.55);
-  box-shadow:
-    0 0 22px rgb(var(--ember-rgb) / 0.14),
-    0 20px 44px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
-}
-.enemy-card-stage.is-elite .monster-card.is-full-art:hover:enabled .monster-face.is-front {
-  border-color: rgb(var(--ember-rgb) / 0.78);
-}
-
 .enemy-card-stage.is-boss .monster-face.is-front {
   border-color: rgb(var(--gold-rgb) / 0.78);
   box-shadow:

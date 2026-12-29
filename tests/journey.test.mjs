@@ -9,7 +9,7 @@ import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  WAGER_ELITE_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, chooseRival, continueEndless, discardCards,
+  WAGER_SECOND_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, chooseRival, continueEndless, discardCards,
   enemyOf, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf, skipFight,
   skipOffer, startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
@@ -119,7 +119,7 @@ test('a seed deals the same Lodestone Deck every time, and a replay keeps its tr
   assert.ok(applyEvent(ready, { ...won, traits: true }).profile.mechanics.includes('omens'));
 });
 
-test('the next normal or elite is a choice of two, and the seed deals the same either way', () => {
+test('the next fight before a boss is a choice of two, and the seed deals the same either way', () => {
   const won = win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'RIVALS' }));
   assert.equal(openShop(won.run, { ...unlocked, mechanics: [] }).run.rival, null, 'a first shop offers no choice yet');
   const { run: shop } = openShop(won.run, unlocked);
@@ -127,7 +127,7 @@ test('the next normal or elite is a choice of two, and the seed deals the same e
   assert.equal(shop.rngState === undefined, false);
   assert.deepEqual(plain.rival, shop.rival, 'the pair belongs to the seed');
   const next = shop.encounters[1];
-  assert.equal(shop.rival.tier, 'elite');
+  assert.ok(shop.rival.tier === 'normal' && shop.rival.second);
   assert.ok(shop.rival.raised && !next.raised, 'the second has the stakes raised');
   assert.equal(shop.rival.maxHp, Math.round((next.maxHp * 1.35) / 10) * 10);
   assert.equal(shop.rival.traits.length, next.traits.length + 1);
@@ -182,7 +182,7 @@ test('a seed copied by hand deals the same run with or without its hyphen', () =
   assert.equal(enteredSeed('  '), '');
 });
 
-test('a normal fight can be missed for its reward, and an elite follows', () => {
+test('an act\'s first fight can be missed for its reward, and its second follows', () => {
   const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(32)).run;
   assert.ok(beaten.skipReward);
   const shop = { ...beaten, event: null, relics: [RELIC_POOL[0]] };
@@ -190,7 +190,7 @@ test('a normal fight can be missed for its reward, and an elite follows', () => 
   for (const reward of ['crate', 'finish', 'lesson', 'reagents']) {
     const { run, outcome } = skipFight({ ...shop, skipReward: reward }, unlocked, seeded());
     assert.equal(run.encounterIndex, shop.encounterIndex + 1);
-    assert.equal(run.encounters[run.encounterIndex + 1].tier, 'elite');
+    assert.ok(run.encounters[run.encounterIndex + 1].second);
     assert.equal(run.skipReward, null);
     assert.equal(run.gold, shop.gold);
     assert.ok(outcome);
@@ -327,21 +327,21 @@ test('Raised Stakes pay extra and guarantee a specimen even on legacy wagers', (
   assert.equal(enemyOf(older).maxHp, enemyOf(fight).maxHp);
   assert.equal(enemyOf(startFight({ ...chooseRival(beforeAct2Normal, true).run, wagerNext: true }, undefined, seeded(4))).maxHp, enemyOf(fight).maxHp);
 
-  // encounterIndex 0, so next is the act I elite at index 1.
-  const beforeElite = openShop(win(begin({ traits: true })).run, unlocked, seeded()).run;
-  const eliteHp = beforeElite.encounters[1].maxHp;
-  const eliteWager = startFight(chooseRival(beforeElite, true).run, undefined, seeded(7));
-  assert.equal(eliteWager.wageredFight, true);
-  assert.equal(enemyOf(eliteWager).maxHp, Math.round((eliteHp * 1.35) / 10) * 10);
-  const wonElite = openShop(win(eliteWager).run, unlocked, seeded(8));
-  assert.equal(wonElite.bounty.wagerBonus, WAGER_ELITE_GOLD_BONUS);
-  assert.ok(wonElite.run.specimen, 'winning a raised elite guarantees a Specimen');
+  // encounterIndex 0, so next is the act I second fight at index 1.
+  const beforeSecond = openShop(win(begin({ traits: true })).run, unlocked, seeded()).run;
+  const secondHp = beforeSecond.encounters[1].maxHp;
+  const secondWager = startFight(chooseRival(beforeSecond, true).run, undefined, seeded(7));
+  assert.equal(secondWager.wageredFight, true);
+  assert.equal(enemyOf(secondWager).maxHp, Math.round((secondHp * 1.35) / 10) * 10);
+  const wonSecond = openShop(win(secondWager).run, unlocked, seeded(8));
+  assert.equal(wonSecond.bounty.wagerBonus, WAGER_SECOND_GOLD_BONUS);
+  assert.ok(wonSecond.run.specimen, 'winning a raised second fight guarantees a Specimen');
 });
 
-test('an elite leaves three changes, and one can be made to the deck', () => {
+test('an act\'s second fight leaves three changes, and one can be made to the deck', () => {
   const beaten = win({ ...begin(), encounterIndex: 1 }).run;
   assert.equal(openShop(beaten, { ...unlocked, mechanics: [] }).run.trophy, null, 'not before the Apothecary');
-  assert.equal(openShop(win(begin()).run, unlocked).run.trophy, null, 'a normal opponent leaves nothing');
+  assert.equal(openShop(win(begin()).run, unlocked).run.trophy, null, 'the first leaves nothing');
   const shop = openShop(beaten, unlocked).run;
   assert.equal(shop.trophy.length, 3);
   assert.equal(new Set(shop.trophy).size, 3);

@@ -100,6 +100,10 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics'
 const named = ({ id, cost, finish }: Relic): PricedId => ({ id, cost, finish });
 const isRelic = (r: Relic | null): r is Relic => Boolean(r);
 
+/** An act's second fight was once a tier of its own, and saved as one. */
+const placed = <T extends Omit<Enemy, 'art'>>(e: T): T =>
+  (e.tier as string) === 'elite' ? { ...e, tier: 'normal', second: true } : e;
+
 const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 
 function priced(item: PricedId | null): Relic | null {
@@ -140,7 +144,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
     }
     // Runs saved before cards had lasting uids can't take deck changes; start fresh.
     if (!run.template.every((c) => c && typeof c === 'object' && typeof c.uid === 'string' && c.uid)) return null;
-    const encounters = run.encounters.map((e) => ({ ...e, art: enemyArt(e.id) }));
+    const encounters = run.encounters.map((e) => ({ ...placed(e), art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     const rivalArt = run.rival ? enemyArt(run.rival.id) : '';
     const { version: _version, shopPreparation, ...state } = run;
@@ -156,7 +160,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       shrineOffers: run.shrineOffers.map((o) => ({ ...o, patternKey: levelHand(o.patternKey) })),
       discarded: run.discarded ?? 0,
       encounters,
-      rival: run.rival && rivalArt ? { ...run.rival, art: rivalArt } : null,
+      rival: run.rival && rivalArt ? { ...placed(run.rival), art: rivalArt } : null,
       relics: run.relics.map(priced).filter(isRelic),
       event: event && event in EVENTS ? event : null,
       trophy: run.trophy?.filter((id) => id in REAGENTS) ?? null,

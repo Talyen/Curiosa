@@ -12,7 +12,7 @@ import { begin, first, seeded, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
 test('play unlocks the Apothecary and the reagents it teaches', () => {
-  const fight = { type: 'fight-won', tier: 'elite', lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
+  const fight = { type: 'fight-won', tier: 'normal', second: true, lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
   const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
   assert.deepEqual(won.map((u) => u.id), ['velvet-cord', 'cinder-urn', 'apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
   assert.ok(applyEvent(newProfile(), { type: 'holdings', curios: 0, gold: 20, tomes: 0 }).profile.curios.includes('minting-die'));

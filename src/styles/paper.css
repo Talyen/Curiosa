@@ -141,7 +141,6 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
   border: 1.5px solid var(--text-light);
   background: var(--card-paper-face);
 }
-.run-path-node.is-elite { border-radius: 0; rotate: 45deg }
 .run-path-node.is-boss { width: 1.15rem; border-width: 2.5px }
 .run-path-node.is-cleared { background: var(--text-light) }
 .run-path-node.is-here { background: var(--red-action); border-color: var(--red-action); box-shadow: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.28) }

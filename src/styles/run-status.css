@@ -147,7 +147,7 @@
   opacity: 0.35;
 }
 
-/* Where one stage of an elite's health ends and the next begins. */
+/* Where one stage of an enemy's health ends and the next begins. */
 .hp-notch {
   position: absolute;
   inset-block: 0;

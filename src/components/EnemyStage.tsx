@@ -207,10 +207,9 @@ export function EnemyStage({
       const [fx, fy] = middle(seen);
       const start = `translate(${fx - sx - size * (cx - sx)}px, ${fy - sy - size * (cy - sy)}px) scale(${size})`;
       const { isBoss } = enemy;
-      const elite = enemy.tier === 'elite';
-      const [length, lands] = isBoss ? [1000, 0.8] : elite ? [620, 0.76] : [540, 0.76];
+      const [length, lands] = isBoss ? [1000, 0.8] : [540, 0.76];
       // It swells no wider than the window, which it nearly fills on a phone.
-      const loom = Math.min(isBoss ? 1.3 : elite ? 1.13 : 1.07, Math.max(1, (window.innerWidth - 8) / card.width));
+      const loom = Math.min(isBoss ? 1.3 : 1.07, Math.max(1, (window.innerWidth - 8) / card.width));
       const crossing = stageRef.current!.animate(
         [
           { transform: start, zIndex: 40, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
@@ -221,23 +220,22 @@ export function EnemyStage({
         { duration: length * speedScale }
       );
       nameAfter(length * lands);
-      const landing = window.setTimeout(() => (isBoss ? sfx.bossArrive() : sfx.opponentArrive(elite)), length * lands * speedScale);
+      const landing = window.setTimeout(() => (isBoss ? sfx.bossArrive() : sfx.opponentArrive()), length * lands * speedScale);
       return () => {
         crossing.cancel();
         window.clearTimeout(landing);
       };
     }
     if (!enemy.isBoss) {
-      const elite = enemy.tier === 'elite';
       const arrival = stageRef.current?.animate(
         [
-          { transform: `translateY(-26px) scale(${elite ? 1.14 : 1.06})`, opacity: 0, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
+          { transform: 'translateY(-26px) scale(1.06)', opacity: 0, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
           { transform: 'translateY(2px) scale(0.99)', opacity: 1, offset: 0.62, easing: 'ease-out' },
           { transform: 'none' },
         ],
-        { duration: (elite ? 560 : 440) * speedScale }
+        { duration: 440 * speedScale }
       );
-      const landing = window.setTimeout(() => !rehearsing && sfx.opponentArrive(elite), (elite ? 340 : 265) * speedScale);
+      const landing = window.setTimeout(() => !rehearsing && sfx.opponentArrive(), 265 * speedScale);
       return () => {
         arrival?.cancel();
         window.clearTimeout(landing);
@@ -445,7 +443,7 @@ export function EnemyStage({
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(enemy, bitterResistance);
-  // An elite's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
+  // A normal enemy's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
   const putOff = casting && impactTag === 'Broken' && enemy.isBoss;
   const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? ` ${OVERDUE}` : ''}`;
   const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue) : Boolean(threat || braced);
@@ -453,7 +451,7 @@ export function EnemyStage({
   return (
     <section
       ref={stageRef}
-      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : enemy.tier === 'elite' ? 'is-elite' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''}`}
+      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''}`}
       data-boss-phase={bossPhased ? displayPhase : undefined}
       aria-label={`Enemy: ${enemy.name}`}
     >

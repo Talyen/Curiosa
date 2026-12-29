@@ -51,7 +51,7 @@ export type HandKind =
   | 'flush_house'
   | 'flush_five';
 
-export type EnemyTier = 'normal' | 'elite' | 'boss';
+export type EnemyTier = 'normal' | 'boss';
 
 export type TraitId =
   | 'warded'
@@ -121,6 +121,8 @@ export interface Enemy {
   id: string;
   name: string;
   tier: EnemyTier;
+  /** It stands second in its act: tougher than the first, and it leaves a trophy. */
+  second?: boolean;
   /** 0-based act: 0, 1 or 2 */
   act: number;
   traits: TraitId[];
@@ -160,8 +162,8 @@ export interface ScoringContext {
   hitWeakness: boolean;
   /** Plays this fight started with. */
   playsTotal: number;
-  /** Elites and bosses defeated so far this run. */
-  trophies: number;
+  /** Bosses defeated so far this run. */
+  bossesBeaten: number;
   /** Scoring cards that are treated or pinned. */
   scoringChanged: number;
   /** Scoring cards with a pin. */

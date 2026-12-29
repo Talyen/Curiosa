@@ -51,7 +51,7 @@ export const CHARTERS: Record<CharterId, CharterDef> = {
     id: 'pinned-specimens',
     name: 'Master Mount',
     cost: 6,
-    rule: 'Specimens are {k:Pinned}. Elite trophies offer a {k:Pin}.',
+    rule: 'Specimens are {k:Pinned}. Trophies offer a {k:Pin}.',
   },
   'deep-tomes': {
     id: 'deep-tomes',

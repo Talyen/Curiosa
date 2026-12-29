@@ -12,9 +12,9 @@ export interface OmenDef {
 /** Difficulty levels. Each adds its rule to all those below it. Most spare act I, where a run has no build to answer with. */
 export const OMENS: OmenDef[] = [
   { level: 1, name: 'Guttering Candle', rule: 'Act II+: Bosses allow −1 Discard.' },
-  { level: 2, name: 'Doubled Shadow', rule: 'Act II+: Elites and Bosses gain a 2nd Trait.' },
+  { level: 2, name: 'Doubled Shadow', rule: 'Act II+: Each act’s last two fights gain a 2nd Trait.' },
   { level: 3, name: 'Tarnished Coin', rule: 'Curios cost $1 more.' },
-  { level: 4, name: 'Blood Moon', rule: 'Act II+: Elites and Bosses have +25% HP.' },
+  { level: 4, name: 'Blood Moon', rule: 'Act II+: Each act’s last two fights have +25% HP.' },
   { level: 5, name: 'Bitter Tide', rule: 'Act II+: Resisted cards subtract 0.5× (not 0.25×).' },
   { level: 6, name: 'Iron Binding', rule: 'Act II+: some shop Curios are Bound (unsellable).' },
 ];
@@ -131,7 +131,7 @@ export function runRules(
 }
 
 const ACT_NAMES = ['Act I', 'Act II', 'Act III'];
-export const TIER_NAMES = { normal: 'Normal', elite: 'Elite', boss: 'Boss' } as const;
+export const TIER_NAMES = { normal: 'Normal', boss: 'Boss' } as const;
 
 /** Formats any 0-indexed act number (including Endless Act IV+) as "Act I", "Act IV", etc. */
 export function actName(act: number): string {

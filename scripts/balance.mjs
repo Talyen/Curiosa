@@ -8,7 +8,7 @@
 //   npm run balance -- --tension         how close each of the nine fights came
 //   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
 //   npm run balance -- --mix             the hands played, and the Curios carried to a win
-//   npm run balance -- --skip           the bot misses every normal fight it can, for what that brings
+//   npm run balance -- --skip           the bot misses every fight it can, for what that brings
 //   npm run balance -- --raise          the bot always fights the opponent with the stakes raised
 //   npm run balance -- --events=off     the bot passes everyone it meets
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
@@ -67,7 +67,7 @@ const ENDLESS_CAP = Number(args.endless ?? 0);
 
 const RARITY = { common: 0, uncommon: 1, rare: 2 };
 const WEAK_HANDS = new Set(['high_card', 'pair', 'two_pair']);
-const SLOTS = ['I·N', 'I·E', 'I·B', 'II·N', 'II·E', 'II·B', 'III·N', 'III·E', 'III·B'];
+const SLOTS = ['I·1', 'I·2', 'I·B', 'II·1', 'II·2', 'II·B', 'III·1', 'III·2', 'III·B'];
 
 function* subsets(hand) {
   for (let mask = 1; mask < 1 << hand.length; mask++) {

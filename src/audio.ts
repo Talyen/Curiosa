@@ -649,10 +649,10 @@ export const sfx = {
     if (!playSample('book-shut', { gain: 0.32 })) synthNoise(0.08, 420, 0.12, 1.2);
   },
 
-  /** An opponent takes its place. An elite lands harder than a normal one, and a boss harder still. */
-  opponentArrive(elite: boolean) {
-    if (!playSample('book-shut', { gain: elite ? 0.34 : 0.23, rate: elite ? 0.81 : 1.08 })) {
-      synthTone(elite ? 100 : 130, 0.16, 'triangle', elite ? 0.1 : 0.05, 60);
+  /** An opponent takes its place. A boss lands harder, with a sound of its own. */
+  opponentArrive() {
+    if (!playSample('book-shut', { gain: 0.23, rate: 1.08 })) {
+      synthTone(130, 0.16, 'triangle', 0.05, 60);
     }
   },
 

@@ -15,37 +15,37 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   warded: {
     id: 'warded',
     name: 'Warded',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards grant no Power or Treatments.` : 'Resisted cards grant no Power or Treatments.'),
   },
   mending: {
     id: 'mending',
     name: 'Absorbing',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: (e) => `Heals 10% HP when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores.`,
   },
   crowding: {
     id: 'crowding',
     name: 'Crowding',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: () => 'Hand size −1.',
   },
   relentless: {
     id: 'relentless',
     name: 'Relentless',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: () => 'One fewer Discard.',
   },
   elusive: {
     id: 'elusive',
     name: 'Elusive',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: (e) => `Half your plain ${e ? `${ELEMENTS[e.weakness].name} cards` : 'Weakness cards'} sit out this fight.`,
   },
   'thick-hide': {
     id: 'thick-hide',
     name: 'Thick Hide',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: () => 'High Card and Pair lose card Power and Treatments.',
   },
   armored: {
@@ -75,7 +75,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   shifting: {
     id: 'shifting',
     name: 'Shifting',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: () => 'Swaps Weakness and Resistance after every Play.',
   },
   fickle: {
@@ -87,13 +87,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   exacting: {
     id: 'exacting',
     name: 'Exacting',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: () => 'Plays under 5 cards deal half damage.',
   },
   volatile: {
     id: 'volatile',
     name: 'Volatile',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: (e) =>
       e
         ? `${ELEMENTS[e.weakness].name} +0.5× and ${ELEMENTS[e.resistance].name} −0.5× per card.`
@@ -102,7 +102,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   crescendo: {
     id: 'crescendo',
     name: 'Crescendo',
-    tiers: ['elite', 'boss'],
+    tiers: ['normal', 'boss'],
     rule: () => 'First Play deals half; later Plays deal ×1.25.',
   },
 };

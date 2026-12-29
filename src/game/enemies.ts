@@ -31,8 +31,6 @@ export const ENEMY_POOLS = {
     opponent('slime', 'Slime', 'frost', 'nature'),
     opponent('winter-wolf', 'Winter Wolf', 'fire', 'frost'),
     opponent('zealot', 'Zealot', 'nature', 'arcane'),
-  ],
-  elite: [
     opponent('blood-cultist', 'Blood Cultist', 'nature', 'arcane'),
     opponent('brawler', 'Brawler', 'arcane', 'nature'),
     opponent('cleric', 'Cleric', 'nature', 'arcane'),
@@ -66,8 +64,7 @@ export const ENEMY_POOLS = {
 };
 
 /**
- * Enemies who belong to one boss. They fill both fights before it, the second at an elite's strength, and appear in no
- * other act. A boss without a family is still led up to by the shared pools.
+ * Enemies who belong to one boss. They fill both fights before it and appear in no other act. A boss without a family is still led up to by the shared pools.
  */
 export const BOSS_FAMILIES: Record<string, Opponent[]> = {
   'forge-golem': [
@@ -85,36 +82,40 @@ export const ROSTER: Opponent[] = [...Object.values(ENEMY_POOLS), ...Object.valu
 
 const familyOf = (id: string) => Object.values(BOSS_FAMILIES).find((family) => family.some((e) => e.id === id));
 
-const tiers = ['normal', 'elite', 'boss'] as const;
+/** An act's three fights. Any normal enemy can stand in either of the first two, and the second is the harder place. */
+const PLACES = ['first', 'second', 'boss'] as const;
+type Place = (typeof PLACES)[number];
+
+const placeOf = (enemy: Enemy): Place => (enemy.isBoss ? 'boss' : enemy.second ? 'second' : 'first');
 
 /** Act 1 values. Later acts multiply health and add gold. */
-export const TIER_TUNING = {
-  normal: { maxHp: 140, rewardGold: 5 },
-  elite: { maxHp: 350, rewardGold: 7 },
+const PLACE_TUNING = {
+  first: { maxHp: 140, rewardGold: 5 },
+  second: { maxHp: 350, rewardGold: 7 },
   boss: { maxHp: 600, rewardGold: 10 },
 };
 
 const ACT_HEALTH = [1, 3, 7];
 const ACTS = ACT_HEALTH.length;
 
-/** Normals and elites tighten in acts II–III so non-boss fights stay meaningful once a build comes online. */
-const TIER_LATE_SCALE: Record<EnemyTier, number[]> = {
-  normal: [1, 1.7, 1.8],
-  elite: [1, 1.22, 1.25],
+/** The fights before a boss tighten in acts II–III so they stay meaningful once a build comes online. */
+const LATE_SCALE: Record<Place, number[]> = {
+  first: [1, 1.7, 1.8],
+  second: [1, 1.22, 1.25],
   boss: [1, 1, 1],
 };
 
-export function actHealthMultiplier(act: number, tier: EnemyTier = 'boss'): number {
+export function actHealthMultiplier(act: number, place: Place = 'boss'): number {
   const base =
     act < ACT_HEALTH.length
       ? at(ACT_HEALTH, act)
       : at(ACT_HEALTH, ACT_HEALTH.length - 1) * Math.pow(2.2, act - (ACT_HEALTH.length - 1));
-  const late = at(TIER_LATE_SCALE[tier], Math.min(act, ACTS - 1));
+  const late = at(LATE_SCALE[place], Math.min(act, ACTS - 1));
   return base * late;
 }
 
 export interface EncounterOptions {
-  /** Elites and bosses have traits once the player has unlocked them. */
+  /** An act's second fight and its boss have traits once the player has unlocked them. */
   traits?: boolean;
   /** Difficulty level, 0–5. */
   omen?: number;
@@ -133,13 +134,13 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
   return picked;
 }
 
-function traitCount(tier: EnemyTier, act: number, omen: number) {
+function traitCount(place: Place, act: number, omen: number) {
   if (act >= ACTS) {
-    if (tier === 'normal') return 1;
-    if (tier === 'boss' && act >= ACTS + 1) return 3;
+    if (place === 'first') return 1;
+    if (place === 'boss' && act >= ACTS + 1) return 3;
     return 2;
   }
-  if (tier === 'normal') return act >= 2 ? 1 : 0;
+  if (place === 'first') return act >= 2 ? 1 : 0;
   return omenFalls(2, omen, act) ? 2 : 1;
 }
 
@@ -161,30 +162,30 @@ function drawTraits(tier: EnemyTier, count: number, random: () => number, signat
   return traits;
 }
 
-function fightHealth(baseHp: number, tier: EnemyTier, act: number, options: EncounterOptions): number {
+function fightHealth(place: Place, act: number, options: EncounterOptions): number {
   const omen = options.omen ?? 0;
-  const omenScale = tier !== 'normal' && omenFalls(4, omen, act) ? 1.25 : 1;
+  const omenScale = place !== 'first' && omenFalls(4, omen, act) ? 1.25 : 1;
   // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
-  const traitlessScale = !options.traits && act === 2 && tier !== 'boss' ? 1.15 : 1;
-  return Math.round((baseHp * actHealthMultiplier(act, tier) * omenScale * traitlessScale) / 10) * 10;
+  const traitlessScale = !options.traits && act === 2 && place !== 'boss' ? 1.15 : 1;
+  return Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place) * omenScale * traitlessScale) / 10) * 10;
 }
 
-/** Elites and bosses take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */
-function stageCount(tier: EnemyTier, act: number, traits: TraitId[], traitsOpen = false) {
-  if (tier === 'normal' || traits.includes('armored')) return 1;
+/** An act's second fight and its boss take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */
+function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = false) {
+  if (place === 'first' || traits.includes('armored')) return 1;
   // A first run learns stages at its bosses, two at a time.
-  if (!traitsOpen) return tier === 'boss' ? 2 : 1;
-  if (tier === 'elite') return act >= 1 ? 2 : 1;
+  if (!traitsOpen) return place === 'boss' ? 2 : 1;
+  if (place === 'second') return act >= 1 ? 2 : 1;
   return act >= 1 ? 3 : 2;
 }
 
 /** An opponent as it stands in its act, with its traits drawn. */
-function stage(opponent: Opponent, tier: EnemyTier, act: number, random: () => number, options: EncounterOptions): Enemy {
-  const tuning = TIER_TUNING[tier];
+function stage(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): Enemy {
+  const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
   const baseTraits = options.traits
     ? drawTraits(
-        tier === 'normal' ? 'elite' : tier,
-        traitCount(tier, act, options.omen ?? 0),
+        tier,
+        traitCount(place, act, options.omen ?? 0),
         random,
         tier === 'boss' ? opponent.signatureTrait : undefined
       )
@@ -192,7 +193,7 @@ function stage(opponent: Opponent, tier: EnemyTier, act: number, random: () => n
   const traits = options.forceShifting && !baseTraits.includes('shifting')
     ? ['shifting' as TraitId, ...baseTraits]
     : baseTraits;
-  const stages = stageCount(tier, act, traits, options.traits);
+  const stages = stageCount(place, act, traits, options.traits);
   return {
     id: opponent.id,
     name: opponent.name,
@@ -200,35 +201,37 @@ function stage(opponent: Opponent, tier: EnemyTier, act: number, random: () => n
     resistance: opponent.resistance,
     art: opponent.art,
     tier,
+    ...(place === 'second' ? { second: true } : {}),
     act,
     traits,
-    maxHp: fightHealth(tuning.maxHp, tier, act, options),
+    maxHp: fightHealth(place, act, options),
     ...(stages > 1 ? { stages } : {}),
-    rewardGold: options.noBounty ? 0 : tuning.rewardGold + act,
+    rewardGold: options.noBounty ? 0 : PLACE_TUNING[place].rewardGold + act,
     isBoss: tier === 'boss',
   };
 }
 
 /**
- * Swaps a drawn act's first two opponents for two of its boss's family. The places they held in their own pools choose
+ * Swaps a drawn act's first two opponents for two of its boss's family. The places they held in the shared pool choose
  * who comes, so this takes no roll of its own and a seed still deals the cards it always has.
  */
-function gather([normal, elite, boss]: Opponent[], seenIds?: Set<string>): Opponent[] {
+function gather([first, second, boss]: Opponent[], seenIds?: Set<string>): Opponent[] {
   const all = boss && BOSS_FAMILIES[boss.id];
-  if (!normal || !elite || !all) return [normal, elite, boss].filter((e) => e !== undefined);
+  if (!first || !second || !all) return [first, second, boss].filter((e) => e !== undefined);
   const fresh = all.filter((e) => !seenIds?.has(e.id));
   const family = fresh.length > 1 ? fresh : all;
-  const first = at(family, ENEMY_POOLS.normal.indexOf(normal) % family.length);
-  const rest = family.filter((e) => e !== first);
-  return [first, at(rest, ENEMY_POOLS.elite.indexOf(elite) % rest.length), boss];
+  const opener = at(family, ENEMY_POOLS.normal.indexOf(first) % family.length);
+  const rest = family.filter((e) => e !== opener);
+  return [opener, at(rest, ENEMY_POOLS.normal.indexOf(second) % rest.length), boss];
 }
 
-/** Nine fights: normal, elite and boss in each of three acts, with no enemy repeated. */
+/** Nine fights: two normal enemies and a boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
-  const drawn = tiers.map((tier) => draw(ENEMY_POOLS[tier], ACTS, random));
+  const normals = draw(ENEMY_POOLS.normal, ACTS * 2, random);
+  const bosses = draw(ENEMY_POOLS.boss, ACTS, random);
   return Array.from({ length: ACTS }, (_, act) => {
-    const met = gather(drawn.map((tier) => at(tier, act)));
-    return tiers.map((tier, i) => stage(at(met, i), tier, act, random, options));
+    const met = gather([at(normals, act), at(normals, act + ACTS), at(bosses, act)]);
+    return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
   }).flat();
 }
 
@@ -239,23 +242,26 @@ export function createEndlessAct(
   random = Math.random,
   options: EncounterOptions = {}
 ): Enemy[] {
-  const met = gather(tiers.map((tier) => {
-    const fresh = ENEMY_POOLS[tier].filter((e) => !seenIds.has(e.id));
-    return oneOf(fresh.length ? fresh : ENEMY_POOLS[tier], random);
-  }), seenIds);
-  return tiers.map((tier, i) => stage(at(met, i), tier, act, random, options));
+  const pick = (pool: Opponent[]) => {
+    const fresh = pool.filter((e) => !seenIds.has(e.id));
+    return oneOf(fresh.length ? fresh : pool, random);
+  };
+  const first = pick(ENEMY_POOLS.normal);
+  const second = pick(ENEMY_POOLS.normal.filter((e) => e !== first));
+  const met = gather([first, second, pick(ENEMY_POOLS.boss)], seenIds);
+  return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
 }
 
 /** What a choice of opponent adds to one bounty. The other opens the next shop with a free reroll. */
 export const RIVAL_GOLD = 2;
 
 /** How much more health raised stakes give an opponent. */
-export const raisedHealth = (enemy: Enemy) => (enemy.tier === 'elite' ? 1.35 : 1.4);
+export const raisedHealth = (enemy: Enemy) => (enemy.second ? 1.35 : 1.4);
 
 /** The same opponent with the stakes raised: more health, and one more trait once a run has them. */
 export function raiseStakes(enemy: Enemy, traitsOpen: boolean, random: () => number): Enemy {
   if (enemy.isBoss || enemy.raised) return enemy;
-  const pool = traitsOpen ? TRAIT_LIST.filter((t) => t.tiers.includes('elite') && !enemy.traits.includes(t.id)) : [];
+  const pool = traitsOpen ? TRAIT_LIST.filter((t) => t.tiers.includes('normal') && !enemy.traits.includes(t.id)) : [];
   const extra = pool[Math.floor(random() * pool.length)]?.id;
   return {
     ...enemy,
@@ -272,7 +278,7 @@ export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.ra
   const pool = fresh.length ? fresh : others;
   const apart = pool.filter((e) => e.resistance !== enemy.resistance);
   const opponent = oneOf(apart.length ? apart : pool, random);
-  return stage(opponent, enemy.tier, enemy.act, random, options);
+  return stage(opponent, placeOf(enemy), enemy.act, random, options);
 }
 
 /** Restores an enemy's artwork after loading a saved run. */

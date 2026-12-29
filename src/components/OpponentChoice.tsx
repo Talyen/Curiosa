@@ -8,7 +8,7 @@ import { ElementSvg } from './FantasyArt';
 const pay = (enemy: Enemy) => enemy.rewardGold + stakesGold(enemy);
 /** What beating it brings besides gold. */
 const prizes = (enemy: Enemy, pinsUnlocked: boolean) => {
-  const won = [enemy.raised && (enemy.tier === 'elite' && pinsUnlocked ? 'Pinned Specimen' : 'Specimen'), enemy.freeReroll && 'Free Reroll'].filter(Boolean).join(', ');
+  const won = [enemy.raised && (enemy.second && pinsUnlocked ? 'Pinned Specimen' : 'Specimen'), enemy.freeReroll && 'Free Reroll'].filter(Boolean).join(', ');
   return won && (pay(enemy) > 0 ? `+ ${won}` : won);
 };
 

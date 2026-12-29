@@ -39,7 +39,7 @@ test('stage limits and threat eligibility hold across the campaign', () => {
         const fight = startFight(run, at);
         assert.ok((enemyOf(fight).stages ?? 1) < fightRulesOf(fight).plays);
         assert.ok(!(enemyOf(fight).traits.includes('armored') && enemyOf(fight).stages > 1), 'Armored is limit enough');
-        assert.equal(Boolean(fight.threat), enemyOf(fight).tier !== 'normal' || enemyOf(fight).act >= 2);
+        assert.equal(Boolean(fight.threat), enemyOf(fight).isBoss || enemyOf(fight).second || enemyOf(fight).act >= 2);
         assert.ok(enemyOf(fight).isBoss || !THREATS[fight.threat]?.boss, 'only a boss mends or hushes');
       });
     }
@@ -129,9 +129,9 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
     const other = playCards({ ...run, threat, marked: undefined }, [run.hand[0].id]).run;
     assert.ok(other.overdue && !['mend', 'thirst'].includes(other.threat), 'a heal gives way to a move a break can’t empty');
   }
-  const elite = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'elite' })), traits: true, threat: 'steal', marked: undefined };
-  const stopped = playCards(elite, [elite.hand[0].id]);
-  assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'an elite is stopped for good');
+  const normal = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'normal', second: true })), traits: true, threat: 'steal', marked: undefined };
+  const stopped = playCards(normal, [normal.hand[0].id]);
+  assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
 });
 
 test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {

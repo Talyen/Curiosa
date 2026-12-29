@@ -1,5 +1,5 @@
 @layer app {
-/* What a beaten elite leaves. It is laid out as a meeting is, with room for three offers and the cards they change. */
+/* What an act's second enemy leaves. It is laid out as a meeting is, with room for three offers and the cards they change. */
 .event-felt.trophy-felt { grid-template-columns: auto minmax(0, 42rem) }
 .trophy-felt .event-portrait { width: min(16rem, 24vw, 42dvh) }
 .trophy-felt .event-portrait > .card-illustration { filter: grayscale(0.7) brightness(0.75) }

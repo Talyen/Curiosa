@@ -299,10 +299,10 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'book',
     accent: '#b45309',
-    description: '{k:Weakness} hit: {r:+2 Mult} per Elite or Boss slain.',
+    description: '{k:Weakness} hit: {r:+5 Mult} per Boss slain.',
     evaluate: (ctx) => {
-      if (ctx.trophies === 0 || !ctx.hitWeakness) return { triggered: false };
-      const mult = ctx.trophies * 2;
+      if (ctx.bossesBeaten === 0 || !ctx.hitWeakness) return { triggered: false };
+      const mult = ctx.bossesBeaten * 5;
       return { triggered: true, addMult: mult, badge: `+${mult}` };
     },
   },

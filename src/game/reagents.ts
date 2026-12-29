@@ -303,7 +303,7 @@ export function reviseFight(
 const TROPHY_TARGETS: Partial<Record<ReagentEffect['kind'], number>> = { infuse: 4, whet: 3, copy: 2, pin: 2 };
 export const TROPHY_OFFERS = 3;
 
-/** What an elite leaves behind works as the reagent does, on more cards at once. */
+/** What an act's second enemy leaves behind works as the reagent does, on more cards at once. */
 export function trophyOf(id: ReagentId): ReagentDef {
   const base = REAGENTS[id];
   const targets = TROPHY_TARGETS[base.effect.kind] ?? base.targets + 1;

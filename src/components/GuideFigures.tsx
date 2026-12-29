@@ -91,7 +91,7 @@ export function RunFigure() {
         <span key={act} className="run-path-act">
           <span className="run-path-nodes">
             <span className="run-path-node" />
-            <span className="run-path-node is-elite" />
+            <span className="run-path-node" />
             <span className="run-path-node is-boss" />
           </span>
           <span className="run-act-label">{act}</span>

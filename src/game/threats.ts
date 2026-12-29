@@ -3,8 +3,8 @@ import { ARMOR_CAP, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
 import type { Enemy, ThreatId } from './types.ts';
 
 /**
- * How elites and bosses fight back. Their health falls one stage at a time, and between a player's hands they do
- * what they said they would. A hand that breaks a stage stops an elite, and puts a boss off once.
+ * How opponents fight back. Their health falls one stage at a time, and between a player's hands they do
+ * what they said they would. A hand that breaks a stage stops a normal enemy, and puts a boss off once.
  */
 
 interface ThreatDef {
@@ -66,7 +66,7 @@ export const stageFloor = (enemy: Enemy, hp: number) => stageMarks(enemy).find((
 /** The most it can heal back to. */
 export const stageTop = (enemy: Enemy, hp: number) => stageMarks(enemy).filter((mark) => mark >= hp).at(-1) ?? enemy.maxHp;
 
-/** Current 0-based phase index for a boss (or stage index for an elite) at the given total health. */
+/** Current 0-based phase index for a boss (or stage index for a normal enemy) at the given total health. */
 export const phaseIndexOf = (enemy: Enemy, hp: number) => {
   const marks = stageMarks(enemy);
   if (marks.length === 0) return 0;
@@ -82,7 +82,7 @@ export const phaseBounds = (enemy: Enemy, phase: number) => {
   return { floor, top, max: Math.max(1, top - floor) };
 };
 
-/** An elite's or boss's stages. A last play must always have a last stage to land on, whatever the deck allows. */
+/** An opponent's stages. A last play must always have a last stage to land on, whatever the deck allows. */
 export const fitStages = (enemy: Enemy, plays: number): Enemy =>
   stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
 

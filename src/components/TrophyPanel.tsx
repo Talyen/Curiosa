@@ -16,7 +16,7 @@ import './trophy.css';
 
 const face = (c: CardSpec) => [c.rank, c.element, c.treatment, c.pin, c.bonusPower].join();
 
-/** What a beaten elite leaves: one change of three, made to cards laid out from the deck. */
+/** What an act's second enemy leaves: one change of three, made to cards laid out from the deck. */
 export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTake, onLeave }: {
   enemy: Enemy;
   offers: ReagentId[];

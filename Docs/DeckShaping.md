@@ -91,9 +91,9 @@ A second shelf, the **Apothecary**, sits under the Curios, beside the Tomes. It 
 
 A **specimen** is a single prepared card, such as a Runed 9 of Frost, that joins your deck. Winning at Raised Stakes puts one on this shelf, free, and a reroll leaves it there. Only the Porcelain Deck finds them for sale. Specimens use only treatments and pins the player has unlocked.
 
-### From an elite
+### From an act’s second fight
 
-Most of a deck’s changes come from **trophies**. An elite leaves three, and the player makes one of them to cards laid out from the deck. A trophy does what its reagent does on more cards: Salts reach 4, the Whetstone 3, and treatments, pins and Quicksilver one more than usual. Brimstone and the Alembic are never offered, since a trophy only adds. The three are always of different kinds.
+Most of a deck’s changes come from **trophies**. The second enemy of each act leaves three, and the player makes one of them to cards laid out from the deck. A trophy does what its reagent does on more cards: Salts reach 4, the Whetstone 3, and treatments, pins and Quicksilver one more than usual. Brimstone and the Alembic are never offered, since a trophy only adds. The three are always of different kinds.
 
 The deck view (the deck pile, or V) shows every card with its treatment at rest. Inspect a treated card to read what it does. Between fights it shows the whole deck. That is where the player checks what their collection has become.
 
@@ -110,7 +110,7 @@ The deck view (the deck pile, or V) shows every card with its treatment at rest.
 - **Lodestone Deck** pairs naturally with Salts.
 - **Elusive** removes half the weakness cards for one fight. It never removes changed cards (treated, pinned or infused), so investment isn’t lost to a coin flip.
 - **Curios** build on the layer. Curator’s Seal gives Power and Mult for each treated or pinned card that scores, and Pincushion for each pinned one. Obsidian Urn turns the first plain scoring card of each fight to Crystal as it scores, so the glass pays at once. Silver Thimble makes a Talisman of the highest plain card kept back on a win. Assayer’s Scale makes Gilded cards pay $3, Glazier’s Kiln keeps cracked Crystals from shattering, Amber Matrix boosts Fossils, Chimera Crest rewards Chimeras, and Velvet Cord rewards held Talismans and Aces.
-- **Unlocks**: the Apothecary opens after the first elite is defeated. The Petrifying Draught, Chimera Blood, Warding Thread, Alembic and pins each have a condition that teaches what they are for. See [the run structure](RunStructure.md#curio-unlocks).
+- **Unlocks**: the Apothecary opens after an act’s second fight is first won. The Petrifying Draught, Chimera Blood, Warding Thread, Alembic and pins each have a condition that teaches what they are for. See [the run structure](RunStructure.md#curio-unlocks).
 
 ### What a player needs to learn
 

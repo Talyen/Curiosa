@@ -115,7 +115,7 @@ export interface RunState {
   /** Someone met on the way to the shop, until they have been answered, and everyone met so far. */
   event?: EventId | null;
   met?: EventId[];
-  /** What the elite just beaten left: one of these changes to the deck, until it is taken or left. */
+  /** What the act's second enemy left: one of these changes to the deck, until it is taken or left. */
   trophy?: ReagentId[] | null;
   /** The run's deck. Changes to its cards last until the run ends. */
   template: CardSpec[];
@@ -215,9 +215,9 @@ export function actBossOf(run: RunState): Enemy | null {
 }
 export const MAX_INTEREST = 4;
 export const WAGER_GOLD_BONUS = 3;
-export const WAGER_ELITE_GOLD_BONUS = 4;
+export const WAGER_SECOND_GOLD_BONUS = 4;
 /** What beating an opponent pays on top of its bounty for having the stakes raised. */
-export const stakesGold = (enemy: Enemy) => (!enemy.raised ? 0 : enemy.tier === 'elite' ? WAGER_ELITE_GOLD_BONUS : WAGER_GOLD_BONUS);
+export const stakesGold = (enemy: Enemy) => (!enemy.raised ? 0 : enemy.second ? WAGER_SECOND_GOLD_BONUS : WAGER_GOLD_BONUS);
 export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) =>
   runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
@@ -229,8 +229,7 @@ export const fightRulesOf = (run: RunState) =>
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,
   });
-const defeated = (run: RunState, tier: Enemy['tier']) =>
-  run.encounters.slice(0, run.encounterIndex).filter((e) => e.tier === tier).length;
+const bossesBeaten = (run: RunState) => run.encounters.slice(0, run.encounterIndex).filter((e) => e.isBoss).length;
 
 /** Same catalogue for every player of a daily, independent of awards earned mid-run. */
 const DAILY_POOL: ShopUnlocks = {
@@ -451,9 +450,9 @@ function sideRandom(run: RunState, what: string, fallback: () => number) {
 function announce(run: RunState, fallback: () => number, putOff = false): RunState {
   const enemy = enemyOf(run);
   const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined };
-  // A first run meets this at its bosses. The rest join in along with traits, and a normal only from act III, and only once.
+  // A first run meets this at its bosses. The rest join in along with traits, and an act's first enemy only from act III, and only once.
   if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
-  if (enemy.tier === 'normal' && (enemy.act < 2 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
+  if (!enemy.isBoss && !enemy.second && (enemy.act < 2 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
   const fresh = run.hand.filter((c) => c.treatment !== 'fossil');
   const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
   // Only a Curio that can go off is worth heating.
@@ -658,7 +657,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     const on = patternKey ? ` on ${POKER_HAND_DEFS[patternKey].name}` : '';
     const result = relic.evaluate({
       gold: owned || run.crate?.items ? run.gold : Math.max(0, run.gold - relic.cost),
-      trophies: defeated(beaten, 'elite') + defeated(beaten, 'boss'),
+      bossesBeaten: bossesBeaten(beaten),
       hitWeakness: true,
       courtsHeld: run.runStats.courts,
       lastHand: run.runStats.lastHand,
@@ -705,7 +704,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     multScale: rulesOf(run).multScale,
     bitterResistance: fight.bitterResistance,
     playsTotal: fight.plays,
-    trophies: defeated(run, 'elite') + defeated(run, 'boss'),
+    bossesBeaten: bossesBeaten(run),
     deckSize: run.template.length,
     lastHand: run.runStats.lastHand,
     handStreak: run.runStats.streak,
@@ -735,7 +734,7 @@ export interface Play extends Move {
   /** Health it left. */
   hpAfter: number;
   healed: number;
-  /** It ended a stage, which stops what an elite was about to do and puts a boss's move off once. */
+  /** It ended a stage, which stops what a normal enemy was about to do and puts a boss's move off once. */
   broke: boolean;
   /** What the opponent did once the hand had landed. */
   acted: ThreatId | null;
@@ -991,6 +990,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     events.push({
       type: 'fight-won',
       tier: enemy.tier,
+      second: Boolean(enemy.second),
       enemyId: enemy.id,
       enemyTraits: enemy.traits,
       wagered: Boolean(run.wageredFight),
@@ -999,7 +999,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       lethalCards: cards.length,
       lethalAllResisted: elementsOf(cards).elements.filter((e) => e === enemy.resistance).length === cards.length,
       firstPlay: run.turnsLeft === fightRulesOf(run).plays,
-      elitesThisRun: defeated(run, 'elite') + (enemy.tier === 'elite' ? 1 : 0),
       playsLeft: turnsLeft,
       discardsLeft: run.discardsLeft,
       allWeakness: next.fightWeakness,
@@ -1157,7 +1156,7 @@ function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number,
 const finished = (offers: Relic[], chance: number, random: () => number) =>
   offers.map((r) => (random() < chance ? withFinish(r, pickFinish(random)) : r));
 
-/** After a normal fight. A boss always brings someone, and an elite leaves a trophy instead. */
+/** After an act's first fight. A boss always brings someone, and the second fight leaves a trophy instead. */
 const EVENT_CHANCE = 0.4;
 
 /** What a boss leaves in the shop, free to open. */
@@ -1226,7 +1225,7 @@ const lineupOf = (run: RunState) => ({
 });
 
 /**
- * A choice of two for the next normal or elite fight. The second has the stakes raised, and beating the first makes a
+ * A choice of two for the next fight, unless it is a boss. The second has the stakes raised, and beating the first makes a
  * reroll free. A seed draws them apart from everything else, so its deals and shops stay as they were.
  */
 function offerRival(run: RunState, fallback: () => number): Pick<RunState, 'encounters' | 'rival' | 'rivalChosen'> {
@@ -1293,10 +1292,10 @@ const hasPlaceFor = (run: RunState, reward: SkipReward) =>
   : reward === 'reagents' ? run.satchel.length < rulesOf(run).satchelSize
   : true;
 
-/** What a normal fight can be passed by for. An elite or a boss can't be. */
+/** What an act's first fight can be passed by for. The other two can't be. */
 function offerSkip(run: RunState, unlocked: ShopUnlocks, fallback: () => number): SkipReward | null {
   const next = run.encounters[run.encounterIndex + 1];
-  if (!next || next.tier !== 'normal') return null;
+  if (!next || next.isBoss || next.second) return null;
   const able: SkipReward[] = ['lesson', 'crate'];
   if (hasPlaceFor(run, 'finish')) able.push('finish');
   if (unlocked.mechanics.includes('apothecary') && hasPlaceFor(run, 'reagents')) able.push('reagents');
@@ -1326,7 +1325,7 @@ export function skipOffer(run: RunState): string | null {
   }
 }
 
-/** Passes by the next fight and the shop after it. The goods here stay as they are, and the elite comes next. */
+/** Passes by the next fight and the shop after it. The goods here stay as they are, and the act's second fight comes next. */
 export function skipFight(run: RunState, unlocked: ShopUnlocks, fallback: () => number = Math.random): Move & { outcome: string } {
   unlocked = catalogue(run, unlocked);
   const reward = run.skipReward;
@@ -1402,11 +1401,11 @@ export function openShop(
       ? prepared.shopCharter
       : pickActCharter(prepared.charters ?? [], random, unlocked);
   const bossCache = beaten.isBoss;
-  const wonTrophy = beaten.tier === 'elite' && unlocked.mechanics.includes('apothecary');
+  const wonTrophy = beaten.second && unlocked.mechanics.includes('apothecary');
   const event = !chartersOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
     ? null
     : pickEvent({ ...prepared, gold: prepared.gold + totalPayout }, bossCache, sideRandom(prepared, 'WHO', random));
-  const eliteWager = Boolean(prepared.wageredFight && beaten.tier === 'elite');
+  const secondWager = Boolean(prepared.wageredFight && beaten.second);
   const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
   const next: RunState = save({
     ...cleared,
@@ -1424,7 +1423,7 @@ export function openShop(
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, {
       wonSpecimen: Boolean(prepared.wageredFight),
-      pinned: Boolean(eliteWager || (bossCache && rules.guaranteedSpecimen)),
+      pinned: Boolean(secondWager || (bossCache && rules.guaranteedSpecimen)),
       reagentCount: bossCache ? 3 : undefined,
     }),
     shopCharter: nextCharter,
@@ -1438,7 +1437,7 @@ export function openShop(
     choosingFight: false,
     freeRerollAvailable: rules.firstRerollFree || Boolean(beaten.freeReroll),
     rerollCost: rules.rerollCost,
-    // A choice of opponent waits, as the Apothecary does, until an elite has been beaten.
+    // A choice of opponent waits, as the Apothecary does, until an act's second fight has been won.
     ...(unlocked.mechanics.includes('apothecary') || prepared.dailyDate
       ? offerRival(prepared, random) : { rival: null, rivalChosen: false }),
   });
@@ -1760,7 +1759,7 @@ const reviseSample = (sample: CardSpec[], changes: DeckChange[]) => sample
     return rev && rev.kind === 'revise' ? rev.card : c;
   });
 
-/** Takes one of the changes an elite left, on cards from those laid out. It is a prize and not a reagent used. */
+/** Takes one of the changes a trophy offers, on cards from those laid out. It is a prize and not a reagent used. */
 export function takeTrophy(run: RunState, choice: number, uids: string[]): Move {
   const id = run.trophy?.[choice];
   const sample = run.shopSample ?? [];

@@ -20,7 +20,8 @@ test('each opponent has unique local artwork and two distinct affinities', () =>
 test('three acts escalate health and rewards without repeating opponents', () => {
   const run = createEncounters(createRng(1).next);
   assert.equal(new Set(run.map(e => e.id)).size, 9);
-  assert.deepEqual(run.map(e => e.tier), Array(3).fill(['normal', 'elite', 'boss']).flat());
+  assert.deepEqual(run.map(e => e.tier), Array(3).fill(['normal', 'normal', 'boss']).flat());
+  assert.deepEqual(run.map(e => Boolean(e.second)), Array(3).fill([false, true, false]).flat());
   for (const [i, e] of run.entries()) {
     assert.equal(e.act, Math.floor(i / 3));
     assert.equal(e.isBoss, e.tier === 'boss');
@@ -39,18 +40,17 @@ test('a boss with a family is led up to by it, and its family serves nobody else
     const run = createEncounters(createRng(seed).next, { traits: true });
     assert.equal(new Set(run.map(e => e.id)).size, 9);
     for (let act = 0; act < 3; act++) {
-      const [normal, elite, boss] = run.slice(act * 3, act * 3 + 3);
+      const [first, second, boss] = run.slice(act * 3, act * 3 + 3);
       const family = BOSS_FAMILIES[boss.id]?.map(e => e.id);
-      for (const e of [normal, elite]) {
+      for (const e of [first, second]) {
         assert.equal(Boolean(family?.includes(e.id)), kin.has(e.id), `${e.name} before ${boss.name}`);
         if (!family) continue;
         met.add(e.id);
         const rival = createRival(e, new Set(run.map(x => x.id)), () => 0.5, { traits: true });
         assert.ok(family.includes(rival.id) && !run.some(x => x.id === rival.id));
         assert.notEqual(rival.weakness, e.weakness);
-        assert.equal(rival.tier, e.tier);
+        assert.deepEqual([rival.tier, rival.second], [e.tier, e.second]);
       }
-      assert.deepEqual([normal.tier, elite.tier], ['normal', 'elite']);
     }
   }
   assert.deepEqual(met, kin);
@@ -64,7 +64,7 @@ test('an Endless act led by a boss with a family draws from it too', () => {
   assert.ok(family.includes(act[0].id) && family.includes(act[1].id) && act[0].id !== act[1].id);
 });
 
-test('Omens spare act I and normal fights, then strengthen elites and bosses', () => {
+test('Omens spare act I and each act\'s first fight, then strengthen the other two', () => {
   const deal = omen => createEncounters(createRng(17).next, { traits: true, omen });
   const plain = deal(0);
   const harder = deal(4);
@@ -72,18 +72,19 @@ test('Omens spare act I and normal fights, then strengthen elites and bosses', (
   assert.deepEqual(harder.map(e => e.traits.length), [0, 1, 1, 0, 2, 2, 1, 2, 2]);
   for (const [i, e] of harder.entries()) {
     assert.equal(new Set(e.traits).size, e.traits.length);
-    if (!e.act || e.tier === 'normal') assert.equal(e.maxHp, plain[i].maxHp);
+    if (!e.act || i % 3 === 0) assert.equal(e.maxHp, plain[i].maxHp);
     else assert.ok(e.maxHp > plain[i].maxHp);
   }
 });
 
-test('Endless avoids recent enemies until a tier runs out, then still deals a fight', () => {
+test('Endless avoids recent enemies until there are none left, then still deals a fight', () => {
   const recent = new Set(Object.values(ENEMY_POOLS).flat().map(e => e.id));
-  const remaining = ENEMY_POOLS.elite.at(-1).id;
+  const remaining = ENEMY_POOLS.normal.at(-1).id;
   recent.delete(remaining);
   const act = createEndlessAct(3, recent, () => 0, { traits: true });
-  assert.deepEqual(act.map(e => e.tier), ['normal', 'elite', 'boss']);
-  assert.equal(act[1].id, remaining);
+  assert.deepEqual(act.map(e => e.tier), ['normal', 'normal', 'boss']);
+  assert.equal(act[0].id, remaining);
+  assert.notEqual(act[1].id, remaining, 'nobody stands twice in one act');
   assert.deepEqual(act.map(e => e.traits.length), [1, 2, 2]);
 });
 
@@ -93,12 +94,12 @@ test('every Endless boss keeps its signature and leaves Iron a path to victory',
     seen.delete(boss.id);
     // Sweep the bonus trait choices even when the signature is already Armored.
     for (let i = 0; i < 16; i++) {
-      const [, elite, e] = createEndlessAct(4, seen, () => i / 16, { traits: true, omen: 5 });
+      const [, second, e] = createEndlessAct(4, seen, () => i / 16, { traits: true, omen: 5 });
       assert.equal(e.id, boss.id);
       assert.equal(new Set(e.traits).size, 3);
       assert.ok(e.traits.includes(boss.signatureTrait), e.name);
       assert.ok(!(e.traits.includes('armored') && e.traits.includes('fleeting')), e.name);
-      assert.ok(!elite.traits.some(t => ['armored', 'fleeting', 'dull', 'austere'].includes(t)));
+      assert.ok(!second.traits.some(t => ['armored', 'fleeting', 'dull', 'austere'].includes(t)));
     }
     seen.add(boss.id);
   }

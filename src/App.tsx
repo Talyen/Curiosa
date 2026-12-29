@@ -166,7 +166,7 @@ export function App() {
   const [newShelf, setNewShelf] = useState<NewShelf | null>(null);
   /** Who was met and what came of it, until the player walks on. */
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
-  /** Which of an elite's changes was taken, until the player walks on. */
+  /** Which of a trophy's changes was taken, until the player walks on. */
   const [won, setWon] = useState<{ choice: number; before: RunState } | null>(null);
   /** What missing the last fight brought. */
   const [skipped, setSkipped] = useState<string | null>(null);

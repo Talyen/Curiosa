@@ -374,7 +374,7 @@ export function evaluatePokerScore(params: {
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   playsTotal?: number;
-  trophies?: number;
+  bossesBeaten?: number;
   deckSize?: number;
   lastHand?: HandKind;
   handStreak?: number;
@@ -516,7 +516,7 @@ export function evaluatePokerScore(params: {
     enemy,
     hitWeakness,
     playsTotal: params.playsTotal ?? 4,
-    trophies: params.trophies ?? 0,
+    bossesBeaten: params.bossesBeaten ?? 0,
     scoringChanged: scoringCards.filter((c) => c.treatment || c.pin).length,
     scoringPins: scoringCards.filter((c) => c.pin).length,
     scoringCrystals: scoringCards.filter((c) => c.treatment === 'crystal').length,

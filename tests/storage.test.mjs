@@ -144,6 +144,19 @@ describe('local storage', () => {
     assert.deepEqual(restored.shopRelics, [null, null]);
   });
 
+  test('a run saved when elites were a tier of their own carries on', () => {
+    saveRun(begin(), false);
+    const old = JSON.parse(localStorage.getItem('curiosa.run'));
+    const { second: _second, ...rest } = old.encounters[1];
+    old.encounters[1] = { ...rest, tier: 'elite' };
+    old.rival = { ...rest, id: 'mimic', tier: 'elite' };
+    localStorage.setItem('curiosa.run', JSON.stringify(old));
+    const restored = loadRun(false);
+    assert.deepEqual([restored.encounters[1].tier, restored.encounters[1].second], ['normal', true]);
+    assert.deepEqual([restored.rival.tier, restored.rival.second], ['normal', true]);
+    assert.equal(restored.encounters[0].second, undefined);
+  });
+
   test('unreadable and incompatible saves are ignored without destroying them', () => {
     saveRun(begin(), false);
     const valid = JSON.parse(localStorage.getItem('curiosa.run'));

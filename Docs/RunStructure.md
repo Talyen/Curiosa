@@ -8,33 +8,33 @@ Read [Interaction Design](InteractionDesign.md) before changing any player-facin
 
 ## Run structure
 
-A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): one normal, one elite, and one boss per act, with a shop after every fight except the final boss.
+A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two normal enemies and one boss per act, with a shop after every fight except the final boss. There is no third kind of enemy: the second fight is tougher for its place in the act, whoever stands in it.
 
-- **No repeats:** Draw 3 normals, 3 elites, and 3 bosses from `src/game/enemies.ts` without replacement. If an act's boss has a [family](Enemies.md#boss-families), that family supplies the act's normal, elite, and opponent-choice alternatives.
-- **Scaling:** Act I is beatable with a starter deck and a few Curios; Act III requires a real build. Base Act I health is 140 (normal), 350 (elite), and 600 (boss), scaling across acts by 1x, 3x, and 7x (with extra act II/III bumps for normals and elites, rounded to 10; see `rules.ts`).
-- **Economy:** Runs start with $4 (except Reliquary). Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals/elites, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4).
+- **No repeats:** Draw 6 normals and 3 bosses from `src/game/enemies.ts` without replacement. If an act's boss has a [family](Enemies.md#boss-families), that family supplies both of the act's normals and the opponent-choice alternatives.
+- **Scaling:** Act I is beatable with a starter deck and a few Curios; Act III requires a real build. Base Act I health is 140 (first fight), 350 (second), and 600 (boss), scaling across acts by 1x, 3x, and 7x (with extra act II/III bumps for the first two fights, rounded to 10; see `enemies.ts`).
+- **Economy:** Runs start with $4 (except Reliquary). Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4).
 - **Secret hands:** A Flush House or Flush Five shares its ordinary hand's Tome level so studied levels are never wasted. They have no Tomes of their own and are named only once played.
 
 ### Phases, stages, and threats
 
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
-- **Stages and phases:** Elites split health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give elites none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard (unless Clockwork Key locks discards to 0), and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
-- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels an elite's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). Heals cannot be delayed onto a fresh phase, so the boss picks another move. Nothing threatens before the final play. Normals only threaten once (before play 1) from Act II onward, and only once traits are unlocked.
+- **Stages and phases:** An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard (unless Clockwork Key locks discards to 0), and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
+- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). Heals cannot be delayed onto a fresh phase, so the boss picks another move. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
 ### Between fights: shops, choices, and rewards
 
 - **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents, 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) or skipped fights once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes leaning rarer and more often finished, and the player keeps one.
-- **Elite trophies:** Once the Apothecary is open, beating an elite offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
-- **Opponent choice & Raised Stakes:** Once the Apothecary is open, leaving a shop before a normal or elite presents two opponents weak to different elements. The standard opponent grants a free first reroll in the next shop; the **Raised Stakes** opponent has more health (+40% normal, +35% elite) and an extra trait (when unlocked) in exchange for extra gold (+$3 / +$4) and a Specimen (pinned for elites). Bosses are never a choice and can be previewed anytime in This Run.
-- **Skipping a fight:** Before a normal fight, the player can skip both the fight and its shop for a stated reward (hand levels, a Curio finish, a full satchel, or a free crate). Skipping should be a tactical option for an already-built deck, never a dominant shortcut.
-- **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping elite trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain.
+- **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
+- **Opponent choice & Raised Stakes:** Once the Apothecary is open, leaving a shop before a normal fight presents two opponents weak to different elements. The standard opponent grants a free first reroll in the next shop; the **Raised Stakes** opponent has more health (+40% first fight, +35% second) and an extra trait (when unlocked) in exchange for extra gold (+$3 / +$4) and a Specimen (pinned for the second fight). Bosses are never a choice and can be previewed anytime in This Run.
+- **Skipping a fight:** Before an act's first fight, the player can skip both the fight and its shop for a stated reward (hand levels, a Curio finish, a full satchel, or a free crate). Skipping should be a tactical option for an already-built deck, never a dominant shortcut.
+- **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain.
 
 ## Enemy traits
 
-Once unlocked, every elite and boss gets a trait (`src/game/traits.ts`), and Act III normals get one from the elite pool. Each boss always carries its signature trait first.
+Once unlocked, every act's second enemy and boss get a trait (`src/game/traits.ts`), and so does Act III's first enemy. Each boss always carries its signature trait first.
 
 Design rules for traits:
 
@@ -63,9 +63,9 @@ New Run skips setup and deals immediately while only Vellum and Omen 0 are unloc
 Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. Every Omen except Tarnished Coin waits until Act II so Act I remains fair before a build forms.
 
 1. **Guttering Candle:** Act II+ bosses allow 1 fewer discard.
-2. **Doubled Shadow:** Act II+ elites and bosses gain a 2nd trait.
+2. **Doubled Shadow:** From Act II, each act's last two fights gain a 2nd trait.
 3. **Tarnished Coin:** Curios cost $1 more.
-4. **Blood Moon:** Act II+ elites and bosses have +25% health.
+4. **Blood Moon:** From Act II, each act's last two fights have +25% health.
 5. **Bitter Tide:** Act II+ resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
 6. **Iron Binding:** Act II+ some shop Curios are Bound and cannot be sold.
 
@@ -82,7 +82,7 @@ Each Omen should drop win rates by a steady step, with the added losses happenin
 Secondary systems unlock one per run so early runs stay clean and readable. Never unlock two major systems on the same run end, and never gate the core combat loop.
 
 1. **First runs:** Plays, discards, elemental affinities, and Curios.
-2. **First elite defeated:** Apothecary (reagents and trophies).
+2. **An act's second fight won:** Apothecary (reagents and trophies).
 3. **First finished run (win or loss):** Daily Deal.
 4. **First boss defeated:** Tomes in the shop.
 5. **First win:** Lodestone Deck (and the New Run setup screen).
@@ -104,7 +104,7 @@ Design rules for unlock conditions:
 
 ### Endless, seeds and the Daily Deal
 
-- **Endless:** After beating Act III, players can keep going into Act IV+. Health multiplies by 2.2x per act, normals carry 1 trait, elites/bosses carry 2 (3 for Act V+ bosses). The win is already banked, so losing in Endless costs nothing.
+- **Endless:** After beating Act III, players can keep going into Act IV+. Health multiplies by 2.2x per act, first enemies carry 1 trait, second enemies and bosses carry 2 (3 for Act V+ bosses). The win is already banked, so losing in Endless costs nothing.
 - **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (opponent pairs and threats draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen, challenge, and trait flag.
 - **Daily Deal:** Deterministic from the local date (seed, deck, and Omen 0 to II). Always uses enemy traits and the full versioned v1 item catalogue regardless of the player's personal unlocks, while still awarding personal unlocks. Fixed once opened so midnight cannot shift it mid-setup.
 - **Separate save slots:** The player's own run (`Continue`), the Daily Deal (`Daily Deal` / `Unfinished Deal`), and Sandbox each keep separate storage keys. Every committed play or reagent saves immediately so refreshing cannot undo an outcome.

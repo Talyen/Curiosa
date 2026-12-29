@@ -1,6 +1,6 @@
 # Enemies
 
-Curiosa has **45 enemies** (12 shared normals, 20 shared elites, 7 bosses, and 6 Forge Golem family enemies). The authoritative roster, IDs, tiers, and affinities live in `src/game/enemies.ts` and are checked by `npm test` (every roster slot, distinct affinity pair, and local WebP).
+There are only normal enemies and bosses. Curiosa has **45 enemies** (32 shared normals, 7 bosses, and 6 Forge Golem family enemies). The authoritative roster, IDs, tiers, and affinities live in `src/game/enemies.ts` and are checked by `npm test` (every roster slot, distinct affinity pair, and local WebP).
 
 See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, threats, and traits, and [Interaction Design](InteractionDesign.md) for how opponents appear on the table.
 
@@ -13,23 +13,23 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 
 ## Boss families
 
-Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` (`src/game/enemies.ts`) replaces both the normal and elite fights (and opponent-choice alternatives) in that boss's act. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight still uses elite health, traits, and trophies.
+Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` (`src/game/enemies.ts`) replaces both normal fights (and the opponent-choice alternatives) in that boss's act. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health, trait, and trophy whoever stands in it.
 
 - **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance. See [the enemy look](Artwork.md#enemies) for the visual standard.
-- **Other bosses:** Draw from the shared normal and elite pools until their own families are painted.
+- **Other bosses:** Draw from the shared normal pool until their own families are painted.
 
 ## Affinity balance
 
 Shared pools and bosses (excluding boss families):
 
-| Element | Normal (weak / resist) | Elite (weak / resist) | Boss (weak / resist) | Total (weak / resist) |
-| --- | ---: | ---: | ---: | ---: |
-| **Fire** | 4 / 2 | 5 / 5 | 2 / 3 | 11 / 10 |
-| **Frost** | 2 / 3 | 5 / 5 | 1 / 1 | 8 / 9 |
-| **Nature** | 3 / 5 | 5 / 5 | 2 / 2 | 10 / 12 |
-| **Arcane** | 3 / 2 | 5 / 5 | 2 / 1 | 10 / 8 |
+| Element | Normal (weak / resist) | Boss (weak / resist) | Total (weak / resist) |
+| --- | ---: | ---: | ---: |
+| **Fire** | 9 / 7 | 2 / 3 | 11 / 10 |
+| **Frost** | 7 / 8 | 1 / 1 | 8 / 9 |
+| **Nature** | 8 / 10 | 2 / 2 | 10 / 12 |
+| **Arcane** | 8 / 7 | 2 / 1 | 10 / 8 |
 
-**Balance rules:** Keep shared elites strictly balanced at 5 weaknesses and 5 resistances per element. Normals and bosses may lean slightly thematic (Fire currently has the toughest boss draw: resisted by Forge Golem, Seraph, and Stone Titan).
+**Balance rules:** Keep the shared normals within 7 to 10 weaknesses and resistances per element. Bosses may lean slightly thematic (Fire currently has the toughest boss draw: resisted by Forge Golem, Seraph, and Stone Titan).
 
 ## Artwork provenance
 

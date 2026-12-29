@@ -126,6 +126,8 @@ export type ProgressEvent =
   | {
       type: 'fight-won';
       tier: EnemyTier;
+      /** It was the second fight of its act. */
+      second?: boolean;
       /** Defeated enemy's ID, recorded in the Cabinet Bestiary. */
       enemyId?: string;
       /** Enemy's traits in this fight. */
@@ -142,8 +144,6 @@ export type ProgressEvent =
       lethalAllResisted?: boolean;
       /** The fight ended on its first play. */
       firstPlay?: boolean;
-      /** Elites defeated this run, this one included. */
-      elitesThisRun?: number;
       playsLeft: number;
       discardsLeft: number;
       /** Every play of the fight struck the enemy's weakness. */
@@ -276,8 +276,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'velvet-cord',
-    condition: 'Defeat an elite.',
-    test: (e) => e.type === 'fight-won' && e.tier === 'elite',
+    condition: 'Win the second fight of an act.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.second),
   },
   {
     id: 'lingering-censer',
@@ -291,8 +291,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'cinder-urn',
-    condition: 'Defeat an elite.',
-    test: (e) => e.type === 'fight-won' && e.tier === 'elite',
+    condition: 'Win the second fight of an act.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.second),
   },
   {
     id: 'mirror-frame',
@@ -435,8 +435,8 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
   },
   {
     id: 'iron-pin',
-    condition: 'Defeat an elite without discarding.',
-    test: (e) => e.type === 'fight-won' && e.tier === 'elite' && e.discarded === 0,
+    condition: 'Win the second fight of an act without discarding.',
+    test: (e) => e.type === 'fight-won' && Boolean(e.second) && e.discarded === 0,
   },
   {
     id: 'silver-pin',
@@ -490,9 +490,9 @@ export const MECHANIC_CONDITIONS: MechanicCondition[] = [
   {
     id: 'apothecary',
     name: 'The Apothecary',
-    condition: 'Defeat an elite.',
+    condition: 'Win the second fight of an act.',
     about: 'Reagents are now stocked in the shop.',
-    test: (e) => e.type === 'fight-won' && e.tier === 'elite',
+    test: (e) => e.type === 'fight-won' && Boolean(e.second),
   },
   {
     id: 'tomes',
@@ -501,7 +501,7 @@ export const MECHANIC_CONDITIONS: MechanicCondition[] = [
     about: 'Tomes are now stocked in the shop.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
-  { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Elites and bosses now carry traits.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
+  { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Tougher enemies now carry traits.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
   { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Omens are now open in New Run.', test: (e, before) => e.type === 'run-won' && e.traits !== false && before.mechanics.includes('traits') },
 ];
 
@@ -754,7 +754,7 @@ export function parseProfile(raw: unknown): Profile {
   const p = raw as Profile;
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   const mechanics = strings(p.mechanics).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
-  // Anyone who has beaten a boss beat an elite first, before that opened the Apothecary.
+  // Anyone who has beaten a boss won the fight before it, which opens the Apothecary.
   if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');
   const curios = Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) => RELIC_POOL.some((r) => r.id === id));
   return {

@@ -49,7 +49,6 @@ interface CabinetDialogProps {
 
 const BESTIARY_LIST = [
   ...[ENEMY_POOLS.normal, ...Object.values(BOSS_FAMILIES)].flat().map((e) => ({ ...e, tier: 'normal' as const })),
-  ...ENEMY_POOLS.elite.map((e) => ({ ...e, tier: 'elite' as const })),
   ...ENEMY_POOLS.boss.map((e) => ({ ...e, tier: 'boss' as const })),
 ];
 
