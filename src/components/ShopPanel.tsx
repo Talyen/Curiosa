@@ -652,7 +652,7 @@ export function ShopPanel({
             <div className="goods-group" role="group" aria-labelledby="goods-run">
               <h2 className="goods-label" id="goods-run">Charter</h2>
               <div className="goods-shelf">
-                <Offer key={shopCharterDef.id} className="charter" title={shopCharterDef.name} rule={`${shopCharterDef.rule} Lasts the rest of the run.`}
+                <Offer key={shopCharterDef.id} className="charter" title={shopCharterDef.name} rule={`${shopCharterDef.rule}\nLasts the rest of the run`}
                   label={`Buy Charter ${shopCharterDef.name}, $${shopCharterDef.cost}`}
                   style={dealt(shopRelics.length + shrineOffers.length + apothecary.length + (specimen ? 1 : 0))}
                   price={`$${shopCharterDef.cost}`} short={gold < shopCharterDef.cost} onHold={onHold} eager={teachHold}
