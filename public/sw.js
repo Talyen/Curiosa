@@ -6,12 +6,25 @@ const PAGE = './index.html';
 const bundlesOf = (html) =>
   [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((match) => new URL(match[1], self.location.href).href);
 
+/** Lazy JS and CSS chunks named by the entry scripts. */
+const chunksOf = (source) =>
+  [...source.matchAll(/assets\/([\w.-]+\.(?:js|css))/g)].map((match) => new URL(`./assets/${match[1]}`, self.location.href).href);
+
+/** Fetches only URLs not already held in this cache. */
+async function cacheMissing(cache, urls) {
+  const unique = [...new Set(urls)];
+  const hits = await Promise.all(unique.map((url) => cache.match(url)));
+  const missing = unique.filter((_, i) => !hits[i]);
+  if (missing.length) await cache.addAll(missing);
+}
+
 /** Hashed resources already in this cache survive a release without a network round trip. */
 async function cacheBundles(cache, html) {
-  const urls = [...new Set(bundlesOf(html))];
-  const hits = await Promise.all(urls.map((url) => cache.match(url)));
-  const missing = urls.filter((_, i) => !hits[i]);
-  if (missing.length) await cache.addAll(missing);
+  const entry = bundlesOf(html);
+  await cacheMissing(cache, entry);
+  const scripts = await Promise.all(entry.filter((url) => /\.js$/.test(url)).map((url) => cache.match(url)));
+  const texts = await Promise.all(scripts.filter(Boolean).map((res) => res.text()));
+  await cacheMissing(cache, texts.flatMap(chunksOf));
 }
 
 /**

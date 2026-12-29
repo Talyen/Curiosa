@@ -23,7 +23,9 @@ function worker() {
     addAll: async urls => {
       for (const url of urls) {
         fetched.push(url);
-        files.set(url, '"/Curiosa/assets/ace.webp"');
+        files.set(url, url === asset('game.js')
+          ? '"/Curiosa/assets/ace.webp" "assets/dialog.js" "assets/dialog.css"'
+          : 'chunk');
       }
     },
     put: async (url, response) => files.set(url, await response.text()),
@@ -52,9 +54,15 @@ test('an update reuses hashed bundles and retains art named by the new game', as
   const { dispatch, files, fetched, deleted } = worker();
   await dispatch('install');
   await dispatch('activate');
-  assert.deepEqual(fetched.filter(url => url.includes('/assets/')), [asset('game.js')]);
+  assert.deepEqual(fetched.filter(url => url.includes('/assets/')), [
+    asset('game.js'),
+    asset('dialog.js'),
+    asset('dialog.css'),
+  ]);
   assert.equal(files.get('./index.html'), page);
   assert.equal(files.get(asset('ace.webp')), 'art');
+  assert.equal(files.get(asset('dialog.js')), 'chunk');
+  assert.equal(files.get(asset('dialog.css')), 'chunk');
   assert.ok(!files.has(asset('old.js')));
   assert.deepEqual(deleted, ['curiosa-v1']);
 });
