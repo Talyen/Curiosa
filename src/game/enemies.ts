@@ -158,11 +158,9 @@ function drawTraits(tier: EnemyTier, count: number, random: () => number, signat
 }
 
 function fightHealth(place: Place, act: number, options: EncounterOptions): number {
-  const omen = options.omen ?? 0;
-  const omenScale = place !== 'first' && omen >= 4 ? 1.25 : 1;
   // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
   const traitlessScale = !options.traits && act === 2 && place !== 'boss' ? 1.15 : 1;
-  return Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place) * omenScale * traitlessScale) / 10) * 10;
+  return Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place) * traitlessScale) / 10) * 10;
 }
 
 /** An act's second fight and its boss take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */

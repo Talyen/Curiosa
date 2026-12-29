@@ -60,7 +60,7 @@ test('an Endless act led by a boss with a family draws from it too', () => {
   assert.ok(family.includes(act[0].id) && family.includes(act[1].id) && act[0].id !== act[1].id);
 });
 
-test('Doubled Shadow and Blood Moon affect the last two fights of every act', () => {
+test('Doubled Shadow adds a second trait to the last two fights of every act without inflating HP', () => {
   const deal = omen => createEncounters(createRng(17).next, { traits: true, omen });
   const plain = deal(0);
   const harder = deal(4);
@@ -68,8 +68,7 @@ test('Doubled Shadow and Blood Moon affect the last two fights of every act', ()
   assert.deepEqual(harder.map(e => e.traits.length), [0, 2, 2, 0, 2, 2, 1, 2, 2]);
   for (const [i, e] of harder.entries()) {
     assert.equal(new Set(e.traits).size, e.traits.length);
-    if (i % 3 === 0) assert.equal(e.maxHp, plain[i].maxHp);
-    else assert.ok(e.maxHp > plain[i].maxHp);
+    assert.equal(e.maxHp, plain[i].maxHp);
   }
 });
 

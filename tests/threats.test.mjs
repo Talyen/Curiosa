@@ -132,6 +132,11 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   const normal = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'normal', second: true })), traits: true, threat: 'steal', marked: undefined };
   const stopped = playCards(normal, [normal.hand[0].id]);
   assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
+
+  const bloodMoon = playCards({ ...run, omen: 4 }, [spare(run)]);
+  assert.deepEqual([bloodMoon.broke, bloodMoon.acted, Boolean(bloodMoon.run.overdue)], [true, 'maul', false]);
+  const bloodNormal = playCards({ ...normal, omen: 4 }, [normal.hand[0].id]);
+  assert.equal(bloodNormal.acted, null, 'Blood Moon only keeps Boss moves from being delayed');
 });
 
 test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {

@@ -634,7 +634,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   if (!isLethal && turnsLeft > 0) {
     next = refill(next, random);
     const fed = feed(next);
-    const stopped = broke && !run.overdue;
+    const bloodMoon = run.omen >= 4 && enemy.isBoss;
+    const stopped = broke && !run.overdue && !bloodMoon;
     const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand });
     if (after !== fed) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
