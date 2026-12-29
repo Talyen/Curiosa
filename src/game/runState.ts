@@ -1,0 +1,314 @@
+import { at } from './list.ts';
+import { ELEMENT_LIST, RELIC_POOL } from './data.ts';
+import { levelHand, levelOf } from './pokerEngine.ts';
+import type { Profile, ProgressEvent, Unlock } from './progress.ts';
+import { type ApothecaryOffer, type DeckChange, type ReagentId, REAGENT_LIST, type Specimen } from './reagents.ts';
+import { createRng, seedToState } from './rng.ts';
+import { fightRules, omenFalls, runRules } from './rules.ts';
+import type {
+  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, SkipReward, ThreatId,
+} from './types.ts';
+
+
+/**
+ * A run and every move in it, with no knowledge of the screen. Each move takes a run and returns
+ * the next one, already settled, with the progress events it caused. The app saves that result at
+ * once and then animates its way there; the balance bot plays the same moves.
+ */
+
+export interface TomeOffer {
+  id: string;
+  patternKey: HandKind;
+  cost: number;
+  purchased: boolean;
+}
+
+export interface RunStats {
+  tomes: number;
+  straights: number;
+  /** The last kind of hand played, and how many times in a row. */
+  lastHand?: HandKind;
+  streak?: number;
+  /** Highest single-play damage dealt during this run. */
+  bestDamage?: number;
+  /** Cumulative damage dealt across all plays this run. */
+  totalDamage?: number;
+  /** Cumulative gold earned from cards, bounties, and interest this run. */
+  goldEarned?: number;
+  /** Plays of only Face cards this run. */
+  courts?: number;
+  /** How often each kind of hand was played, for the end of the run. */
+  hands?: Partial<Record<HandKind, number>>;
+  /** Cards burned with Brimstone or shattered as Crystal this run. */
+  cardsLost?: number;
+  /** Consecutive plays this run without a resisted scoring card. */
+  cleanStreak?: number;
+  /** Extra sell value accumulated by Gilded Egg across won fights. */
+  eggBonus?: number;
+  /** Crystal cracks and shatters triggered this run. */
+  crystalsTriggered?: number;
+  /** Reagents applied this run (in fights or in the shop). */
+  reagentsUsed?: number;
+  /** Raised Stakes fights won this run. */
+  wagersWon?: number;
+  /** Treatments absorbed by Siphon Vial this run. */
+  treatmentsAbsorbed?: number;
+  /** Total plays made this run. */
+  playsMade?: number;
+  /** Total discards made this run (for Lightened Pack). */
+  discardsMade?: number;
+}
+
+export type CrateKind = 'curio' | 'apothecary' | 'tome';
+
+export interface Crate {
+  kind?: CrateKind;
+  cost: number;
+  items: Relic[] | null;
+  reagents?: ReagentId[] | null;
+  tomes?: HandKind[] | null;
+}
+
+export const isCrateOpen = (crate: Crate | null | undefined): boolean =>
+  Boolean(crate && (crate.items || crate.reagents || crate.tomes));
+
+export interface RunState {
+  phase: 'playing' | 'shop' | 'victory' | 'defeat';
+  deck: DeckId;
+  omen: number;
+  /** Shareable run seed and current PRNG state for deterministic replays. */
+  seed?: string;
+  rngState?: number;
+  /** Whether enemy traits are active in this run (preserved for Endless acts). */
+  traits?: boolean;
+  /** True once the player continues past Act III into Endless mode. */
+  endless?: boolean;
+  /** Local YYYY-MM-DD date if this run is a Daily Deal. */
+  dailyDate?: string;
+  /** Old Daily saves without a version keep their original eligibility. */
+  dailyPool?: 1;
+  /** Active Curator Challenge, if any. */
+  challenge?: ChallengeId;
+  /** Permanent Act Charters bought during this run. */
+  charters?: CharterId[];
+  /** Permanent extra Curio slots from the Pale Tailor. */
+  extraCurioSlots?: number;
+  /** Permanent hand size modifier from the Pale Tailor. */
+  handSizeMod?: number;
+  /** Permanent discard penalty from the Salt Merchant. */
+  discardPenalty?: number;
+  /** Owned Curio IDs that are Bound (Omen VI) and cannot be sold. */
+  boundCurios?: string[];
+  /** Shop Curio IDs that are Bound in the current shop (Omen VI). */
+  shopBoundCurios?: string[];
+  /** Someone met on the way to the shop, until they have been answered, and everyone met so far. */
+  event?: EventId | null;
+  met?: EventId[];
+  /** What the act's second enemy left: one of these changes to the deck, until it is taken or left. */
+  trophy?: ReagentId[] | null;
+  /** The run's deck. Changes to its cards last until the run ends. */
+  template: CardSpec[];
+  encounters: Enemy[];
+  encounterIndex: number;
+  gold: number;
+  relics: Relic[];
+  satchel: ReagentId[];
+  pokerLevels: Partial<Record<HandKind, number>>;
+  runStats: RunStats;
+  /** What this run has added to the cabinet, announced when it ends. */
+  unlocks: Unlock[];
+
+  /** The hand that won the run, kept to show at the end. */
+  winningHand?: { kind: HandKind; damage: number; cards: CardSpec[] };
+
+  /* The fight */
+  enemyHp: number;
+  turnsLeft: number;
+  discardsLeft: number;
+  hand: ArcanaCard[];
+  drawPile: ArcanaCard[];
+  /** Cards already played or discarded in this fight, waiting to be reshuffled if the draw pile runs short. */
+  discardPile?: ArcanaCard[];
+  /** Cards in this fight's deck, drawn or not. */
+  deckSize: number;
+  /** Every play so far struck the enemy's weakness. */
+  fightWeakness: boolean;
+  /** Cards discarded this fight. */
+  discarded: number;
+  /** The hand kind played on the previous play of this fight, if any. */
+  lastFightHand?: HandKind;
+  /** Every kind of hand played this fight. Older saves have none. */
+  fightHands?: HandKind[];
+  /** Flushes played in this fight. */
+  flushesThisFight?: number;
+  /** The one element of the last discard, until the next play. */
+  lingering?: ElementType;
+  /** Whether the current fight was entered with Raised Stakes. */
+  wageredFight?: boolean;
+  /** Whether Brass Vane has turned the opponent's weakness in this fight. */
+  vaneUsed?: boolean;
+  /** Whether Mimic's Tooth has made its copy in this fight. */
+  toothUsed?: boolean;
+  /** What the opponent will do after the next play, and the card or Curio it has its eye on. */
+  threat?: ThreatId | null;
+  marked?: string;
+  /** A broken phase has put a boss's move off already, and won't again. */
+  overdue?: boolean;
+  /** What it did last. It lasts for one play. */
+  braced?: boolean;
+  hushed?: string;
+  /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
+  rooted?: string[];
+
+  /* The shop */
+  shopRelics: (Relic | null)[];
+  shrineOffers: TomeOffer[];
+  apothecary: ApothecaryOffer[];
+  specimen: Specimen | null;
+  /** Current Act's permanent Charter offer (persists across rerolls until bought or next Act). */
+  shopCharter?: CharterId | null;
+  /** 0-indexed act for which `shopCharter` was stocked. */
+  charterAct?: number;
+  /** Seeded 5-card sample of the deck, for applying a reagent directly in the shop. */
+  shopSample?: CardSpec[];
+  /** Kept for older saves, where a bet was made apart from the choice of opponent. */
+  wagerNext?: boolean;
+  /** Another opponent that could be fought next in place of the one in the lineup, and whether it has been chosen. */
+  rival?: Enemy | null;
+  rivalChosen?: boolean;
+  /** True after leaving the shop, while choosing between the two opponents on offer. */
+  choosingFight?: boolean;
+  /** What passing by the next fight, and the shop after it, would bring. */
+  skipReward?: SkipReward | null;
+  /** A sealed crate for sale. Once it is opened its Curios lie on the shelf, and one of them can be taken. */
+  crate?: Crate | null;
+  /** True when House Favor Charter grants one free reroll in this shop. */
+  freeRerollAvailable?: boolean;
+  rerollCost: number;
+}
+
+/** A move's result. `run` is the same object if the move wasn't allowed. */
+export interface Move {
+  run: RunState;
+  events: ProgressEvent[];
+}
+
+export const refused = (run: RunState): Move => ({ run, events: [] });
+
+export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
+/** The upcoming Boss of the next fight's act, so shops can telegraph what the player is preparing for. */
+export function actBossOf(run: RunState): Enemy | null {
+  const next = run.phase === 'shop' ? run.encounters[run.encounterIndex + 1] : enemyOf(run);
+  if (!next) return null;
+  return run.encounters.find((e) => e.act === next.act && e.isBoss) ?? null;
+}
+export const MAX_INTEREST = 4;
+export const WAGER_GOLD_BONUS = 3;
+export const WAGER_SECOND_GOLD_BONUS = 4;
+/** What beating an opponent pays on top of its bounty for having the stakes raised. */
+export const stakesGold = (enemy: Enemy) => (!enemy.raised ? 0 : enemy.second ? WAGER_SECOND_GOLD_BONUS : WAGER_GOLD_BONUS);
+export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
+export const rulesOf = (run: RunState) =>
+  runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
+/** Whether resisted cards will cost twice as much against the opponents a shop looks ahead to. */
+export const bitterAhead = (run: RunState) => omenFalls(5, run.omen, run.encounters[run.encounterIndex + 1]?.act ?? 0);
+export const fightRulesOf = (run: RunState) =>
+  fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
+    relics: run.relics,
+    handSizeMod: run.handSizeMod ?? 0,
+    discardPenalty: run.discardPenalty ?? 0,
+  });
+export const bossesBeaten = (run: RunState) => run.encounters.slice(0, run.encounterIndex).filter((e) => e.isBoss).length;
+
+/** Same catalogue for every player of a daily, independent of awards earned mid-run. */
+export const DAILY_POOL: ShopUnlocks = {
+  curios: RELIC_POOL.map(r => r.id),
+  reagents: REAGENT_LIST.map(r => r.id),
+  mechanics: ['apothecary', 'tomes', 'traits', 'omens'],
+};
+
+export function catalogue(run: RunState, personal: ShopUnlocks) {
+  return run.dailyPool === 1 ? DAILY_POOL : personal;
+}
+
+/** What the player has unlocked decides what the shop can stock. */
+export type ShopUnlocks = Pick<Profile, 'curios' | 'mechanics' | 'reagents'>;
+
+export const sizeChange = (changes: DeckChange[]) =>
+  changes.reduce((n, c) => n + (c.kind === 'add' ? 1 : c.kind === 'remove' ? -1 : 0), 0);
+
+export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element'): T[] {
+  // Chimeras follow the four elements, and Fossils, with neither rank nor element, come last.
+  const order = (c: T) =>
+    c.treatment === 'fossil' ? 5 : c.treatment === 'chimera' ? 4 : ELEMENT_LIST.indexOf(c.element);
+  const rank = (c: T) => (c.treatment === 'fossil' ? 0 : c.rank);
+  return [...cards].sort((a, b) =>
+    by === 'rank' ? rank(b) - rank(a) || order(a) - order(b) : order(a) - order(b) || rank(b) - rank(a)
+  );
+}
+
+/** Setup and the first deal must show the same kit, even if a Curio is renamed. */
+export function challengeCurios(challenge: ChallengeId): Relic[] {
+  const byId = (id: string) => RELIC_POOL.find((r) => r.id === id);
+  return challenge === 'glass-menagerie' ? [byId('glaziers-kiln')!]
+    : challenge === 'gilded-cage' ? [byId('gilded-coinpurse')!]
+    : challenge === 'all-in' ? [byId('wager-coin')!]
+    : challenge === 'alchemists-gambit' ? [byId('alchemists-mortar')!]
+    : challenge === 'steady-hand' ? [byId('clockwork-key')!, byId('sundial')!]
+    : challenge === 'royal-court' ? [byId('court-mirror')!, byId('sovereign-crown')!]
+    : challenge === 'hall-of-mirrors' ? [byId('mirror-frame')!, byId('wax-seal')!]
+    : challenge === 'high-roller' ? [byId('minting-die')!]
+    : [];
+}
+
+export function earnsStageDiscard(run: RunState) {
+  return !run.relics.some(r => r.id === 'clockwork-key' && r.id !== run.hushed);
+}
+
+/** Resolves the RNG for a move: explicit test/bot RNG takes precedence; otherwise uses the run's seeded state. */
+export function resolveRng(run: Pick<RunState, 'rngState'>, explicit?: () => number) {
+  if (explicit) return { random: explicit, save: <T extends RunState>(next: T): T => next };
+  if (typeof run.rngState === 'number') {
+    const rng = createRng(run.rngState);
+    return { random: () => rng.next(), save: <T extends RunState>(next: T): T => ({ ...next, rngState: rng.state }) };
+  }
+  return { random: Math.random, save: <T extends RunState>(next: T): T => next };
+}
+
+
+/** Rolls for the opponent, and for a shop's extras, apart from the deal, so a seed still deals the cards it always has. */
+export function sideRandom(run: RunState, what: string, fallback: () => number) {
+  if (!run.seed) return fallback;
+  const rng = createRng(seedToState(`${run.seed}-${what}-${run.encounterIndex}-${run.turnsLeft}`));
+  return () => rng.next();
+}
+
+/**
+ * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
+ * A boss whose move was put off means to do the same again, if there is still something to do it to. A heal is not
+ * put off, since the next break would leave it nothing to mend, so something else takes its place.
+ */
+
+export const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;
+export const holdings = (run: RunState): ProgressEvent => ({
+  type: 'holdings',
+  curios: run.relics.length,
+  gold: run.gold,
+  tomes: run.runStats.tomes,
+  changed: changedCards(run),
+  pinned: run.template.filter((c) => c.pin).length,
+  cardsLost: run.runStats.cardsLost ?? 0,
+  crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
+  reagentsUsed: run.runStats.reagentsUsed ?? 0,
+  satchelFull: run.satchel.length >= rulesOf(run).satchelSize,
+  maxHandLevel: Math.max(1, ...Object.values(run.pokerLevels).map((v) => v ?? 1)),
+});
+
+
+/** Raises a hand, along with any that shares its level. */
+export const raiseHand = (run: RunState, kind: HandKind, by = 1): RunState['pokerLevels'] =>
+  ({ ...run.pokerLevels, [levelHand(kind)]: levelOf(run.pokerLevels, kind) + by });
+
+export const sellValue = (relic: Relic, run?: Pick<RunState, 'runStats'>) =>
+  Math.max(1, Math.floor(relic.cost / 2)) + (relic.id === 'gilded-egg' ? (run?.runStats.eggBonus ?? 0) : 0);
+
