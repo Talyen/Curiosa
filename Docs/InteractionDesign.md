@@ -58,6 +58,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 
 - **Goods on the felt:** Curios lead large; reagents, Tomes, and Charters sit in one grouped row below, appearing only once unlocked. Prices sit beneath each item, muted and shaking if unaffordable. Touch screens reveal descriptions on hold. During a first run, Curio-only shops show rules beneath the prices wherever there is room.
 - **Zero-shift purchasing:** Bought goods fly to their destination (`flight.ts`: shelf, satchel, deck, or book) and leave a gap so double-taps never buy the wrong item. Empty shelf/satchel slots are faint outlines; tapping a new item when full shakes it and lights sell prices (half value) under owned items.
+- **The boss waits:** In the last shop before it, the boss's portrait stands across the table with its move, Weak and Resists, and flies to its seat when the fight begins. Where there is no room for the picture (phones, short windows, or a fourth Curio on the shelf), the way forward names it (“Face the Frostwarden”) and This Run holds the rest.
 - **Tomes, crates, and reagents:** Tomes show current and next hand values plus times played this run. Opening a crate replaces the shop shelf with three choices ("Take one") while leaving the way forward waiting. Using a carried reagent mid-shop borrows the center table (or a phone sheet) to lay out 7 deck cards.
 - **Dedicated decision screens:**
   - **Trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.

@@ -7,7 +7,7 @@ const check = [...quick, '390x844', '768x1024', '960x540'];
 // Only narrow iteration for components with known consumers. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
 const routes = [
-  ['ShopPanel.tsx shop.css', 'shop first_shop crate'],
+  ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop first_shop crate'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],

@@ -16,7 +16,7 @@ import { RichEffectText } from './RichEffectText';
 export const STRIKE_FLIGHT_MS = 180;
 
 /** Engraved sigil stamped inside the enemy's wax omen seal. */
-function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
+export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
   return (
     <svg className="omen-sigil" viewBox="0 0 20 20" width={15} height={15} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {id === 'snatch' && (

@@ -88,7 +88,12 @@ const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatmen
 /** The fullest shelves there can be: a crate as well as everything else. */
 const TOMES = ['full_house', 'pair'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
 const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, trophy: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
-const shop = () => stocked(4);
+/** The last shop before a boss, the one whose name is longest on the way forward. */
+const shop = () => {
+  const run = stocked(4);
+  const boss = ENEMY_POOLS.boss.find((e) => e.id === 'blood-countess');
+  return { ...run, encounters: run.encounters.map((e, i) => (i === 5 ? { ...e, ...boss, traits: [boss.signatureTrait] } : e)) };
+};
 const meeting = (id) => () => ({ ...stocked(5), event: id, gold: 88 });
 function ended(phase) {
   const run = fight(phase === 'victory' ? 8 : 4, { phase });

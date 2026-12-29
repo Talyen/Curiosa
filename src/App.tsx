@@ -1039,7 +1039,8 @@ export function App() {
             sellPrice={(r) => sellValue(r, run)}
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
-            nextTier={run.encounters[run.encounterIndex + 1]?.tier ?? 'normal'}
+            boss={run.encounters[run.encounterIndex + 1]?.isBoss ? run.encounters[run.encounterIndex + 1]! : null}
+            onInspectBoss={() => openSheet({ kind: 'runInfo' })}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
             onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}

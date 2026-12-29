@@ -10,7 +10,7 @@ import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
-import type { CardSpec, CharterId, DeckId, EnemyTier, HandKind, NewShelf, Relic } from '../game/types';
+import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
@@ -20,6 +20,7 @@ import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { Satchel } from './Satchel';
 import { RichEffectText } from './RichEffectText';
+import { ShopBoss } from './ShopBoss';
 import { Tooltip } from './Tooltip';
 import { CharterArt, CrateArt } from './ShopArt';
 import { TooltipText } from './TooltipText';
@@ -69,8 +70,9 @@ interface ShopPanelProps {
   sellPrice: (relic: Relic) => number;
   maxCurios: number;
   maxSatchel: number;
-  /** The tier of the next fight, so the exit button names a boss when one is next. */
-  nextTier: EnemyTier;
+  /** The boss, when it is the next fight. It waits across the table while the player shops for it. */
+  boss: Enemy | null;
+  onInspectBoss: () => void;
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
@@ -226,7 +228,8 @@ export function ShopPanel({
   sellPrice,
   maxCurios,
   maxSatchel,
-  nextTier,
+  boss,
+  onInspectBoss,
   bounty,
   firstRun,
   teachHold,
@@ -246,7 +249,6 @@ export function ShopPanel({
   onSellReagent,
   onNextEncounter,
 }: ShopPanelProps) {
-  const nextIsBoss = nextTier === 'boss';
   /** An open crate takes the place of the shop's own Curios until one is taken or all are left. */
   const crateOpen = isCrateOpen(crate);
   const unpacked = crate?.items ?? null;
@@ -592,6 +594,7 @@ export function ShopPanel({
           })}
           {!unpackedReagents && !unpackedTomes && shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
         </div>
+        {boss && !crateOpen && <ShopBoss boss={boss} onInspect={onInspectBoss} />}
         {spelled && <div className="curio-rules">
           {shopRelics.map((item, i) => (
             <p key={item ? `${rerollCost}-${item.id}` : i} className="curio-rule">{item && <RichEffectText text={curioRule(item)} />}</p>
@@ -739,7 +742,7 @@ export function ShopPanel({
       </div>
 
       <button type="button" className="arcade-btn is-next shop-next" disabled={crateOpen} onClick={onNextEncounter}>
-        {nextIsBoss ? 'Face the Boss' : 'Next Fight'}
+        {boss ? `Face the ${boss.name.replace(/^The /, '')}` : 'Next Fight'}
       </button>
     </section>
   );
