@@ -40,7 +40,7 @@
 
 .felt-table.is-proportional .hand-section {
   position: relative;
-  gap: 26px;
+  gap: max(26px, 1.25rem);
 }
 
 .felt-table.is-proportional .action-dock {

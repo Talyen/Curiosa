@@ -167,11 +167,12 @@
   --card-paper-face: #fdf7e3;
   --card-ink: #1a2124;
 
-  --touch-target: 44px;
+  /* Keep controls at their minimum through 1080p, then match the table scale. */
+  --touch-target: max(44px, 2.15rem);
   --options-size: 38px;
   --mobile-gutter: 14px;
   --focus-ring: var(--gold-pale);
-  --card-lift: 28px;
+  --card-lift: max(28px, 1.375rem);
   --health-trail: var(--gold-pale);
 
   /* --- Motion --- */

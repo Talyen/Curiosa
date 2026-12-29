@@ -106,7 +106,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 
 /* At the table the satchel waits beside the hand. On phones it shares the row above the opponent with the Curios. */
 .hand-section { position: relative }
-.hand-section > .satchel { position: absolute; left: 1.5rem; bottom: 72px; z-index: 35 }
+.hand-section > .satchel { position: absolute; left: 1.5rem; bottom: max(72px, 3.5rem); z-index: 35 }
 /* A third reagent would reach the first card of the hand, so they stand in a column. */
 @media (min-width: 1201px) and (max-width: 1500px) {
   .hand-section > .satchel:has(> :nth-child(3)) { flex-direction: column }

@@ -292,24 +292,24 @@
 .run-progress-pips {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: max(5px, 0.25rem);
 }
 .run-pip {
   display: inline-grid;
   place-items: center;
-  width: 11px;
-  height: 11px;
+  width: max(11px, 0.54rem);
+  aspect-ratio: 1;
   border-radius: 50%;
   border: 1px solid rgb(var(--parchment-rgb) / 0.4);
   background: transparent;
   color: var(--text-muted);
 }
 .run-pip.is-boss {
-  width: 20px;
-  height: 20px;
+  width: max(20px, 1rem);
   border-color: rgb(var(--gold-rgb) / 0.55);
   color: var(--gold-pale);
 }
+.run-pip svg { width: 72%; height: 72% }
 .run-pip.is-cleared {
   background: var(--gold);
   border-color: var(--gold);
@@ -355,6 +355,7 @@
   color: rgb(var(--parchment-rgb) / 0.75);
   transition: color var(--tint), background-color var(--tint);
 }
+.table-util-btn > svg { width: 52%; height: 52% }
 .table-util-btn:hover {
   background: rgb(var(--felt-deep-rgb) / 0.4);
   color: var(--ivory);

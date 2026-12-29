@@ -208,7 +208,7 @@ dialog.pause-dialog { --dialog-width: 21.875rem }
    Run Info Dialog (Path Map + Deck + Omens)
    ========================================================= */
 dialog.run-info-dialog {
-  width: min(480px, calc(100vw - 2rem));
+  --dialog-width: max(480px, 24rem);
 }
 /* Structured metadata row: separates items with subtle hairlines instead of text dots */
 .meta-strip {

@@ -4,8 +4,8 @@
   box-sizing: border-box;
 }
 
-/* One size for the whole table: on a large screen everything grows together, up to half again. */
-html { font-size: clamp(16px, min(1.12vw, 1.9dvh), 24px) }
+/* Keep the same table proportions as the viewport grows, including 1440p and 4K. */
+html { font-size: max(16px, min(1.12vw, 1.9dvh)) }
 body { font-size: 1rem }
 
 html,
