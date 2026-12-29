@@ -71,7 +71,7 @@ Local runs take turns using Chrome across worktrees. The default pass (also `--q
 - Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
 - To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --part=1/4`.
 
-CI builds once. Four jobs cover the standard sizes and a fifth checks larger text on phones, a tablet and a desktop. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports for unchanged game rules, bot, workflow and runtime. The first-run row belongs to Omen 0. Trait summaries are per job.
+CI skips pushes that only change guides. Otherwise it builds once. Four jobs cover the standard sizes and a fifth checks larger text on phones, a tablet and a desktop. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
 
 The motion job plays the game with `npm run motion`, turning its clock one frame at a time so a slow or busy machine can’t change the answer. It fails if a card jumps, a card flashes its other face, two animations move one element at once, or an animation needs layout or paint. Another job plays this build and the last one side by side and warns if the new one needs more layout, styling, script or code. It never holds a deploy. Neither can measure frame rate.
 

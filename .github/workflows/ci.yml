@@ -1,9 +1,13 @@
 name: CI
 
+# Guides never reach the game, so a push that only changes them has nothing to check or publish,
+# and must not cancel the checks on the change before it.
 on:
   push:
     branches: [main]
+    paths-ignore: &guides ['Docs/**', '.claude/**', README.md, AGENTS.md, CLAUDE.md]
   pull_request:
+    paths-ignore: *guides
   workflow_dispatch:
 
 permissions:
