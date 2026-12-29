@@ -445,7 +445,7 @@ export function EnemyStage({
   const rates = affinityRates(enemy, bitterResistance);
   // A normal enemy's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
   const putOff = casting && impactTag === 'Broken' && enemy.isBoss;
-  const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? ` ${OVERDUE}` : ''}`;
+  const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`;
   const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue) : Boolean(threat || braced);
 
   return (
@@ -579,7 +579,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${threatRule(threat, enemy)}` : ''}${braced ? '. This play deals 25% less' : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${threatRule(threat, enemy).replace(/\n+/g, ' ')}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">

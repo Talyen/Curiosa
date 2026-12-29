@@ -89,7 +89,7 @@ export function EnemyInspectDialog({
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
             {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy, earnsDiscard)}</li>}
-            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong>{threatRule(threat, enemy)}{overdue && ` ${OVERDUE}`}</li>}
+            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong><RichEffectText text={`${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`} /></li>}
           </ul>
         </div>
       </div>
