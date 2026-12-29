@@ -8,7 +8,7 @@ This is how Curiosa’s runs and progression between runs work. Numbers here are
 
 Before a run, the player chooses a **deck** and a **difficulty level**. While only the Vellum Deck is unlocked and no Omen is, there is nothing to choose, so New Run deals at once. The run then has three acts. Each act is a normal fight, an elite fight and a boss fight, with a shop after every fight except the last.
 
-- **Nine fights, no repeats.** Draw three normals, three elites and three bosses from [the roster](../src/game/enemies.ts) without replacement. The roster has 12, 20 and 7.
+- **Nine fights, no repeats.** Draw three normals, three elites and three bosses from [the roster](../src/game/enemies.ts) without replacement. The shared pools have 12, 20 and 7. An act led by the Forge Golem takes its normal and its elite from [his family](Enemies.md#boss-families) instead, and so does its choice of opponent.
 - **Scaling by act.** Health and gold rewards rise with each act. The first boss of the run should be beatable with a starting deck and a few Curios. The last should need a build. Tune against a target of about 25–35 minutes per run.
 
   | Tier | Act I health | Act I gold | Discards |

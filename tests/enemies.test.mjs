@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { createRng } from '../src/game/rng.ts';
-import { createEncounters, createEndlessAct, ENEMY_POOLS } from '../src/game/enemies.ts';
+import { createEncounters, createEndlessAct, createRival, BOSS_FAMILIES, ENEMY_POOLS, ROSTER } from '../src/game/enemies.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
-  const roster = Object.values(ENEMY_POOLS).flat();
+  const roster = ROSTER;
   const artwork = new URL('../src/assets/enemies/', import.meta.url);
   const files = readdirSync(artwork).filter(name => name.endsWith('.webp'));
   assert.equal(new Set(roster.map(enemy => enemy.id)).size, roster.length);
@@ -30,6 +30,38 @@ test('three acts escalate health and rewards without repeating opponents', () =>
       assert.ok(e.rewardGold > run[i - 3].rewardGold);
     }
   }
+});
+
+test('a boss with a family is led up to by it, and its family serves nobody else', () => {
+  const kin = new Set(Object.values(BOSS_FAMILIES).flat().map(e => e.id));
+  const met = new Set();
+  for (let seed = 1; seed <= 400; seed++) {
+    const run = createEncounters(createRng(seed).next, { traits: true });
+    assert.equal(new Set(run.map(e => e.id)).size, 9);
+    for (let act = 0; act < 3; act++) {
+      const [normal, elite, boss] = run.slice(act * 3, act * 3 + 3);
+      const family = BOSS_FAMILIES[boss.id]?.map(e => e.id);
+      for (const e of [normal, elite]) {
+        assert.equal(Boolean(family?.includes(e.id)), kin.has(e.id), `${e.name} before ${boss.name}`);
+        if (!family) continue;
+        met.add(e.id);
+        const rival = createRival(e, new Set(run.map(x => x.id)), () => 0.5, { traits: true });
+        assert.ok(family.includes(rival.id) && !run.some(x => x.id === rival.id));
+        assert.notEqual(rival.weakness, e.weakness);
+        assert.equal(rival.tier, e.tier);
+      }
+      assert.deepEqual([normal.tier, elite.tier], ['normal', 'elite']);
+    }
+  }
+  assert.deepEqual(met, kin);
+});
+
+test('an Endless act led by a boss with a family draws from it too', () => {
+  const seen = new Set(ENEMY_POOLS.boss.map(e => e.id).filter(id => id !== 'forge-golem'));
+  const act = createEndlessAct(3, seen, () => 0.4, { traits: true });
+  const family = BOSS_FAMILIES['forge-golem'].map(e => e.id);
+  assert.equal(act[2].id, 'forge-golem');
+  assert.ok(family.includes(act[0].id) && family.includes(act[1].id) && act[0].id !== act[1].id);
 });
 
 test('Omens spare act I and normal fights, then strengthen elites and bosses', () => {

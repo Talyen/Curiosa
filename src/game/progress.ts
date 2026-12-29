@@ -2,7 +2,7 @@ import { at } from './list.ts';
 import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
 import { RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
-import { ENEMY_POOLS } from './enemies.ts';
+import { ROSTER } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { actName, MAX_OMEN, OMENS, ROMAN } from './rules.ts';
@@ -16,7 +16,7 @@ import type { ChallengeId, DeckId, EnemyTier, HandKind, TraitId } from './types.
 export type Mechanic = 'apothecary' | 'tomes' | 'traits' | 'omens';
 
 const MECHANICS: Mechanic[] = ['apothecary', 'tomes', 'traits', 'omens'];
-const ALL_ENEMY_IDS = Object.values(ENEMY_POOLS).flat().map((e) => e.id);
+const ALL_ENEMY_IDS = ROSTER.map((e) => e.id);
 
 export interface RunRecord {
   deck: DeckId;

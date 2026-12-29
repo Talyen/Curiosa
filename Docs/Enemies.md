@@ -1,6 +1,6 @@
 # Enemies
 
-Curiosa has **39 enemies**, each with one static illustration from Alchemy. Each run draws three normals, three elites and three bosses from [the roster](../src/game/enemies.ts), one of each per act, with no repeats. The lineup stays fixed for the whole run. [Runs, decks and progression](RunStructure.md) covers acts, traits and scaling.
+Curiosa has **45 enemies**, each with one static illustration. Each run draws three normals, three elites and three bosses from [the roster](../src/game/enemies.ts), one of each per act, with no repeats. A boss with a [family](#boss-families) brings its own enemies to the two fights before it. The lineup stays fixed for the whole run. [Runs, decks and progression](RunStructure.md) covers acts, traits and scaling.
 
 ## Weakness and resistance
 
@@ -10,7 +10,26 @@ Combat and defeat use the same 4∶3 illustration with health along the bottom. 
 
 `npm test` checks every roster slot and local artwork file.
 
+## Boss families
+
+The aim is for each act to belong to its boss. A family replaces both of the act's lesser opponents, and the choice of opponent offers another member. The second fight is still an elite: it has an elite's health, trait and trophy. Families never appear in another boss's act, so meeting one says who is coming. `BOSS_FAMILIES` in the roster holds them, and a boss without one still draws from the shared pools.
+
+The Forge Golem's is the first. Their art was made for Curiosa. See [the enemy look](Artwork.md#enemies).
+
+| Enemy | Weak to | Resists | Theme |
+|---|---|---|---|
+| Hook Hunter | Nature | Frost | Vines snag the chain. Bare iron feels no cold. |
+| Smoke Wraith | Arcane | Fire | A binding spell holds smoke still. Fire only makes more of it. |
+| Molten Crawler | Frost | Fire | Cold sets liquid metal hard. |
+| Haunted Cage | Fire | Arcane | Light drives back the dark inside. The cage was built to hold magic. |
+| Iron Spider | Frost | Nature | Cold makes its thin iron legs brittle. Venom has nothing to bite. |
+| Brander | Nature | Fire | Thorns get through leather that sparks can't. |
+
+Half of them resist Fire, as the Golem does, so the act asks for something else before he does.
+
 ## Affinity mix
+
+The shared pools and bosses, without families:
 
 | Element | Normal weak / resist | Elite weak / resist | Boss weak / resist | Total weak / resist |
 |---|---:|---:|---:|---:|
@@ -79,7 +98,9 @@ Elites remain balanced at five weaknesses and five resistances per element; Norm
 
 Audited Alchemy main at `b1b865251b2413f3015a29e9232f41a5ed777d6b` in `../Alchemy/.worktrees/integration`. Paths below are relative to that checkout.
 
-- Use the 39 files from `src/assets/optimized/`. All decode at **720 × 538** and together weigh **2,784,092 bytes** (2.66 MiB). Copy unchanged into Curiosa’s `src/assets/enemies/`. Keep filenames for easy comparisons: the enemy’s name in lowercase with hyphens, except `iron-bear.webp`. No runtime dependency on Alchemy.
+These notes cover the 38 pictures still borrowed from Alchemy. The Forge Golem and his family are Curiosa's own.
+
+- Use the 39 files from `src/assets/optimized/`. All decode at **720 × 538** and together weigh **2,784,092 bytes** (2.66 MiB). Copy unchanged into Curiosa’s `src/assets/enemies/`, except `the-forge-golem.webp`, which has been replaced. Keep filenames for easy comparisons: the enemy’s name in lowercase with hyphens, except `iron-bear.webp`. No runtime dependency on Alchemy.
 - The enemy group in `scripts/assets/core-assets.mjs` selects the masters under `assets/sources/2d Assets/Game Sources/Characters/{Enemies,Bosses}`. There are 44 landscapes for 39 enemies. Earth Elemental, Mimic, Necromancer, Stone Golem and Yeti each have a second orientation. Use Alchemy’s selected left-facing versions. The extra portrait of Will-o-Wisp is a companion asset. Leave animations and music behind.
 - Use `src/lib/game-data/compendium/enemies.ts` for IDs and tiers and `src/lib/game-data/compendium-builders.ts` for display names. IDs are the WebP stems with any leading `the-` removed. **The Iron Bear** keeps its article despite the filename. Preserve **Will-o-Wisp** exactly.
 - The affinities above are specific to Curiosa. The theme notes explain the choices for designers. They add no abilities or on-table text. Nature covers living things, venom and plant acids. Arcane can break bindings as well as cast spells.

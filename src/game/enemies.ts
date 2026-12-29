@@ -3,6 +3,8 @@ import { omenFalls } from './rules.ts';
 import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
 
+type Opponent = ReturnType<typeof opponent>;
+
 function opponent(
   id: string,
   name: string,
@@ -10,7 +12,7 @@ function opponent(
   resistance: ElementType,
   file = id,
   signatureTrait?: TraitId
-) {
+): { id: string; name: string; weakness: ElementType; resistance: ElementType; art: string; signatureTrait?: TraitId } {
   const art = new URL(`../assets/enemies/${file}.webp`, import.meta.url).href;
   return { id, name, weakness, resistance, art, ...(signatureTrait ? { signatureTrait } : {}) };
 }
@@ -62,6 +64,26 @@ export const ENEMY_POOLS = {
     opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan', 'dull'),
   ],
 };
+
+/**
+ * Enemies who belong to one boss. They fill both fights before it, the second at an elite's strength, and appear in no
+ * other act. A boss without a family is still led up to by the shared pools.
+ */
+export const BOSS_FAMILIES: Record<string, Opponent[]> = {
+  'forge-golem': [
+    opponent('hook-hunter', 'Hook Hunter', 'nature', 'frost'),
+    opponent('smoke-wraith', 'Smoke Wraith', 'arcane', 'fire'),
+    opponent('molten-crawler', 'Molten Crawler', 'frost', 'fire'),
+    opponent('haunted-cage', 'Haunted Cage', 'fire', 'arcane'),
+    opponent('iron-spider', 'Iron Spider', 'frost', 'nature'),
+    opponent('brander', 'Brander', 'nature', 'fire'),
+  ],
+};
+
+/** Everyone who can be met. */
+export const ROSTER: Opponent[] = [...Object.values(ENEMY_POOLS), ...Object.values(BOSS_FAMILIES)].flat();
+
+const familyOf = (id: string) => Object.values(BOSS_FAMILIES).find((family) => family.some((e) => e.id === id));
 
 const tiers = ['normal', 'elite', 'boss'] as const;
 
@@ -157,7 +179,7 @@ function stageCount(tier: EnemyTier, act: number, traits: TraitId[], traitsOpen 
 }
 
 /** An opponent as it stands in its act, with its traits drawn. */
-function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTier, act: number, random: () => number, options: EncounterOptions): Enemy {
+function stage(opponent: Opponent, tier: EnemyTier, act: number, random: () => number, options: EncounterOptions): Enemy {
   const tuning = TIER_TUNING[tier];
   const baseTraits = options.traits
     ? drawTraits(
@@ -187,10 +209,27 @@ function stage(opponent: (typeof ENEMY_POOLS)[EnemyTier][number], tier: EnemyTie
   };
 }
 
+/**
+ * Swaps a drawn act's first two opponents for two of its boss's family. The places they held in their own pools choose
+ * who comes, so this takes no roll of its own and a seed still deals the cards it always has.
+ */
+function gather([normal, elite, boss]: Opponent[], seenIds?: Set<string>): Opponent[] {
+  const all = boss && BOSS_FAMILIES[boss.id];
+  if (!normal || !elite || !all) return [normal, elite, boss].filter((e) => e !== undefined);
+  const fresh = all.filter((e) => !seenIds?.has(e.id));
+  const family = fresh.length > 1 ? fresh : all;
+  const first = at(family, ENEMY_POOLS.normal.indexOf(normal) % family.length);
+  const rest = family.filter((e) => e !== first);
+  return [first, at(rest, ENEMY_POOLS.elite.indexOf(elite) % rest.length), boss];
+}
+
 /** Nine fights: normal, elite and boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
   const drawn = tiers.map((tier) => draw(ENEMY_POOLS[tier], ACTS, random));
-  return Array.from({ length: ACTS }, (_, act) => tiers.map((tier, i) => stage(at(at(drawn, i), act), tier, act, random, options))).flat();
+  return Array.from({ length: ACTS }, (_, act) => {
+    const met = gather(drawn.map((tier) => at(tier, act)));
+    return tiers.map((tier, i) => stage(at(met, i), tier, act, random, options));
+  }).flat();
 }
 
 /** Three escalated fights for an Endless act (Act IV and beyond), avoiding recent repeats when possible. */
@@ -200,11 +239,11 @@ export function createEndlessAct(
   random = Math.random,
   options: EncounterOptions = {}
 ): Enemy[] {
-  return tiers.map((tier) => {
+  const met = gather(tiers.map((tier) => {
     const fresh = ENEMY_POOLS[tier].filter((e) => !seenIds.has(e.id));
-    const opponent = oneOf(fresh.length ? fresh : ENEMY_POOLS[tier], random);
-    return stage(opponent, tier, act, random, options);
-  });
+    return oneOf(fresh.length ? fresh : ENEMY_POOLS[tier], random);
+  }), seenIds);
+  return tiers.map((tier, i) => stage(at(met, i), tier, act, random, options));
 }
 
 /** What a choice of opponent adds to one bounty. The other opens the next shop with a free reroll. */
@@ -226,9 +265,9 @@ export function raiseStakes(enemy: Enemy, traitsOpen: boolean, random: () => num
   };
 }
 
-/** A second opponent for the same fight, weak to another element, so the choice is about the hand and not the odds. */
+/** A second opponent for the same fight, from the same family if it has one, weak to another element, so the choice is about the hand and not the odds. */
 export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.random, options: EncounterOptions = {}): Enemy {
-  const others = ENEMY_POOLS[enemy.tier].filter((e) => e.id !== enemy.id && e.weakness !== enemy.weakness);
+  const others = (familyOf(enemy.id) ?? ENEMY_POOLS[enemy.tier]).filter((e) => e.id !== enemy.id && e.weakness !== enemy.weakness);
   const fresh = others.filter((e) => !seenIds.has(e.id));
   const pool = fresh.length ? fresh : others;
   const apart = pool.filter((e) => e.resistance !== enemy.resistance);
@@ -238,5 +277,5 @@ export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.ra
 
 /** Restores an enemy's artwork after loading a saved run. */
 export function enemyArt(id: string) {
-  return Object.values(ENEMY_POOLS).flat().find((e) => e.id === id)?.art ?? '';
+  return ROSTER.find((e) => e.id === id)?.art ?? '';
 }
