@@ -1,6 +1,6 @@
 # Enemies
 
-There are only normal enemies and bosses. Curiosa has **45 enemies** (32 shared normals, 7 bosses, and 6 Forge Golem family enemies). The authoritative roster, IDs, tiers, and affinities live in `src/game/enemies.ts` and are checked by `npm test` (every roster slot, distinct affinity pair, and local WebP).
+There are only normal enemies and bosses. Curiosa has **51 enemies** (32 shared normals, 7 bosses, and 12 boss family enemies). The authoritative roster, IDs, tiers, and affinities live in `src/game/enemies.ts` and are checked by `npm test` (every roster slot, distinct affinity pair, and local WebP).
 
 See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, threats, and traits, and [Interaction Design](InteractionDesign.md) for how opponents appear on the table.
 
@@ -15,6 +15,7 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 
 Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` (`src/game/enemies.ts`) replaces both normal fights in that boss's act. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health, trait, and trophy whoever stands in it.
 
+- **Blood Countess (complete):** 6 custom enemies (`Blood Serpent`, `Stone Angel`, `Ghost Bride`, `Death Moth`, `Tomb Knight`, `Belfry Owl`). Half resist Arcane, foreshadowing the Countess's own Arcane resistance.
 - **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance. See [the enemy look](Artwork.md#enemies) for the visual standard.
 - **Other bosses:** Draw from the shared normal pool until their own families are painted.
 
@@ -33,6 +34,5 @@ Shared pools and bosses (excluding boss families):
 
 ## Artwork provenance
 
-- **The Blood Countess:** New portrait, chosen by the owner on December 28, 2026 (2K master in `Curiosa/Enemies/Blood Countess act/Masters 2K`). Her family is still to come.
-- **Original Curiosa art:** The Forge Golem and his 6 family members (720x540 WebPs in `src/assets/enemies/`, 2K masters in Drive under `Curiosa/Enemies/Forge Golem act/Masters 2K`).
+- **Original Curiosa art:** The Blood Countess and her 6 family members (2K masters in Drive under `Curiosa/Enemies/Blood Countess act/Masters 2K`), and the Forge Golem and his 6 family members (2K masters in Drive under `Curiosa/Enemies/Forge Golem act/Masters 2K`), exported as 720px-wide WebPs in `src/assets/enemies/`.
 - **Legacy shared roster:** The remaining 37 enemies use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency). Filenames are lowercased kebab-case except `iron-bear.webp` (display name keeps "The Iron Bear", and "Will-o-Wisp" keeps its exact casing).

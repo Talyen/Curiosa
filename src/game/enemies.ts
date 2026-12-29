@@ -66,6 +66,14 @@ export const ENEMY_POOLS = {
  * Enemies who belong to one boss. They fill both fights before it and appear in no other act. A boss without a family is still led up to by the shared pools.
  */
 export const BOSS_FAMILIES: Record<string, Opponent[]> = {
+  'blood-countess': [
+    opponent('blood-serpent', 'Blood Serpent', 'frost', 'arcane'),
+    opponent('stone-angel', 'Stone Angel', 'nature', 'fire'),
+    opponent('ghost-bride', 'Ghost Bride', 'nature', 'arcane'),
+    opponent('death-moth', 'Death Moth', 'fire', 'nature'),
+    opponent('tomb-knight', 'Tomb Knight', 'arcane', 'frost'),
+    opponent('belfry-owl', 'Belfry Owl', 'fire', 'arcane'),
+  ],
   'forge-golem': [
     opponent('hook-hunter', 'Hook Hunter', 'nature', 'frost'),
     opponent('smoke-wraith', 'Smoke Wraith', 'arcane', 'fire'),
