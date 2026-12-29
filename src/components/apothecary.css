@@ -16,8 +16,8 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
+  width: var(--jar, 4.5rem);
+  height: var(--jar, 4.5rem);
   padding: 5px;
   border-radius: var(--radius-md);
   border: 1px solid rgb(var(--parchment-rgb) / 0.28);
@@ -45,10 +45,12 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 }
 .satchel-slot:disabled:not(.is-active) { opacity: 0.6 }
 
-@media (max-width: 650px) {
-  .shop-carried .satchel { gap: 0.25rem }
-  .shop-carried .satchel-slot { flex: 0 1 var(--touch-target); min-width: 0 }
-}
+/* In the shop they lie beside the Curios, nearly as tall. */
+.shop-carried .satchel { --jar: 4.5rem }
+@media (max-height: 820px) { .shop-carried .satchel { --jar: 4rem } }
+@media (max-aspect-ratio: 1/1) { .shop-carried .satchel { --jar: 4.25rem; gap: 0.35rem } }
+@media (max-width: 650px) { .shop-carried .satchel { --jar: min(3.25rem, 14vw) } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .shop-carried .satchel { --jar: 3rem; gap: 0.3rem } }
 
 /* While a reagent is in hand, its instruction takes the hand name's place. */
 /* Role: text */
@@ -67,31 +69,8 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 .card-fan.is-applying .p-card.is-ineligible { filter: brightness(0.6) saturate(0.6) }
 
 /* The Apothecary's jars, and sometimes a card prepared for sale. */
-.reagent-offer { width: var(--goods); aspect-ratio: 1; border-radius: var(--radius-md); overflow: visible }
-.reagent-offer:not(.is-specimen) { container-type: inline-size }
 .reagent-offer.shop-offer { background: linear-gradient(#3a2a20, #261a14); color: var(--ivory) }
-.reagent-offer img.reagent-art { border-radius: inherit }
-.reagent-offer .offer-title {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0.9rem 0.2rem 0.25rem;
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-  background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.92) 55%);
-  color: var(--ivory);
-  font-size: var(--text-xs);
-  line-height: 1.05;
-  text-shadow: 0 1px 2px var(--hud-inset);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-}
-@media (max-height: 560px) {
-  .reagent-offer .offer-title { display: none }
-}
-@container (max-width: 5.5rem) {
-  .reagent-offer .offer-title { display: none }
-}
-.reagent-offer.is-specimen { width: auto; height: var(--goods); aspect-ratio: 3 / 4; background: none }
+.shop-offer > .reagent-art { border-radius: inherit }
 .felt-table .shop-offer.is-specimen .p-card.specimen-card {
   position: absolute;
   inset: 0;
@@ -100,26 +79,39 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   margin: 0;
   transform: none;
   border-radius: inherit;
-  --card-radius: var(--radius-md);
   pointer-events: none;
 }
 
-/* On wide screens keep consumables on the same baseline as Play, under the hand. */
+/* On wide screens they lie under the hand, beside Play, or in a column at its side where the window is tall enough. */
 .hand-section { position: relative }
 .hand-section > .satchel {
+  --jar: 3.1rem;
   position: absolute;
   left: max(0px, min(50% - 19.5rem, 50% - 4 * var(--hand-card)));
   bottom: 0;
   z-index: 35;
 }
-.battle-center > .satchel { position: absolute; top: 0; right: 0; z-index: 23 }
-/* On phones a full shelf narrows to leave the satchel its room. */
+@media (min-width: 961px) and (min-height: 561px) {
+  .hand-section:not(:has(.card-fan[data-expanded])) > .satchel {
+    --jar: min(4.75rem, 8.5dvh);
+    flex-direction: column;
+    left: max(0px, 50% - 4 * var(--hand-pitch) - 1.6rem - var(--jar));
+  }
+}
+
+/* On phones they stand in a column at the opponent's side. It moves over for them only as far as it must, and back once they are spent. */
 @media (max-width: 650px) {
-  .battle-center:has(> .satchel) { --satchel-room: 3.25rem }
-  .battle-center:has(> .satchel > :nth-child(2)) { --satchel-room: 6.4rem }
-  .battle-center:has(> .satchel > :nth-child(3)) { --satchel-room: 8.25rem }
-  .battle-center > .satchel:has(> :nth-child(3)) { gap: 0.25rem }
-  .battle-center > .satchel:has(> :nth-child(3)) .satchel-slot { width: 2.35rem }
+  .battle-center {
+    --jar: 3.25rem;
+    --aside: max(0px, var(--portrait) / 2 + 0.5rem + var(--jar) - 50vw + var(--mobile-gutter));
+  }
+  .battle-center > .satchel { position: absolute; top: var(--shelf-room); right: 0; z-index: 23; flex-direction: column }
+  .battle-center > .enemy-card-stage, .battle-center .enemy-intro { transition: translate 320ms var(--ease-glide) }
+  .battle-center[data-jars='held'] > .enemy-card-stage { translate: calc(-1 * var(--aside)) }
+  .battle-center[data-jars='held'] .enemy-intro { translate: var(--aside); transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out), translate 320ms var(--ease-glide) }
+}
+@media (max-width: 650px) and (min-height: 761px) {
+  .felt-table:has(.battle-center[data-jars]) { --portrait: min(100vw - 2 * var(--mobile-gutter) - 3.75rem, 37dvh, 364px) }
 }
 
 /* Talismans stay in view while a hand scores, because they act from your hand. */

@@ -87,10 +87,12 @@ function against(id) {
 }
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
-const TOMES = ['full_house', 'pair'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
+const TOMES = ['full_house', 'pair', 'three_of_a_kind', 'straight_flush'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
 /** Names at their longest, each with a finish before it. A Weightless one always fits, so it isn't the first, which a full shelf refuses. */
 const FINISHED = RELIC_POOL.toSorted((a, b) => b.name.length - a.name.length).slice(0, 3).map((r, i) => withFinish(r, ['lustrous', 'weightless', 'radiant'][i]));
-const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, trophy: null, shopRelics: FINISHED, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shopRelics: [...FINISHED, longest.slice(6).find((r) => !FINISHED.some((f) => f.id === r.id))], apothecary: REAGENT_LIST.toSorted((a, b) => b.name.length - a.name.length).slice(0, 3).map((r) => ({ id: `jar-${r.id}`, reagent: r.id, cost: 3, purchased: false })), shrineOffers: TOMES, event: null, trophy: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
+/** A boss's shop as most runs meet it, with a crate. */
+const usual = () => ({ ...stocked(5), shopRelics: FINISHED, shrineOffers: TOMES.slice(0, 2), specimen: null });
 /** The last shop before a boss, the one whose name is longest on the way forward. */
 const shop = () => {
   const run = stocked(4);
@@ -260,7 +262,7 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('shop', '.shop-offer');
     await press('.curio-row .shop-offer');
-    await look('shop, no room for a Curio', '.shop-carried[data-full=shelf]');
+    await look('shop, no room for a Curio', '[data-full=shelf] .curio-shelf');
     await press('.carried-spot button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
     await look('shop, a Curio sold');
@@ -301,13 +303,14 @@ const SCENES = {
     await press('.trophy-actions .is-next');
     await look('trophy, cards changed', '.trophy-card.is-changed');
   } },
-  crate: { profile: veteran, run: shop, async play({ look, press, show }) {
+  crate: { profile: veteran, run: usual, async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
     await show('.shop-offer.crate');
+    await look('usual shop');
     await press('.shop-offer.crate');
     await show('.curio-row[data-crate] .shop-offer', 3);
     await look('shop, a crate opened', '.shop-next:disabled');
-    await press('.carried-spot button.sell-tag');
+    await press('.carried-spot:nth-child(2) button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
     await press('.curio-row .shop-offer');
     await show('.shop-carried [data-curio]', curios.length);

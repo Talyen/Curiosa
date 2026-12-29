@@ -10,13 +10,14 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | --- | --- | --- | --- | --- |
 | **Cards** | `cards/` | `<element>-<rank>.webp` (ranks 2-14) | 3:4, 480x640 | Leave upper-left corner pale and empty for rank/sigil. Save masters in Drive `Clean masters (use these)`. |
 | **Curios** | `curios/` | `<name-kebab>.webp` | 3:4, 480x640 | Full bleed to bottom edge (UI renders names/prices). Map stable ID from `src/game/data.ts` in `src/components/CurioArt.tsx`. |
-| **Reagents** | `reagents/` | `<id>.webp` (`reagents.ts`) | 1:1, 480x480 | Picked up automatically by Apothecary, Satchel, Cabinet, and specimens. |
+| **Reagents** | `reagents/` | `<id>.webp` (`reagents.ts`) | 1:1, 480x480 | The shop trims the sides to 3:4. Picked up automatically by Apothecary, Satchel, Cabinet, and specimens. |
 | **Decks** | `decks/` | `<id>.webp` (`decks.ts`) | 3:4, 480x640 | Keep Lodestone's veins red on grayscale stone so CSS can hue-shift them to the run's element. |
-| **Tomes** | `tomes/` | `<hand_key>.webp` (`pokerEngine.ts`) | 16:9, 640x360 | Subject on the left half; keep the right half quiet for title and price. |
+| **Tomes** | `tomes/` | `<hand_key>.webp` (`pokerEngine.ts`) | 16:9, 640x360 | Subject on the left half; the shop shows only a 3:4 crop of that side. |
 | **Omens** | `omens/` | `<name-kebab>.webp` | 3:4, 480x640 | Shared by run setup and Cabinet. |
 | **Events** | `events/` | `<id>.webp` (`events.ts`) | 3:4, 480x640 | Show person and trade object clearly at thumbnail size; leave any cards in the art blank. `npm test` requires every event to have art. |
 | **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and `#enemies` below. `npm test` checks every roster slot. |
 | **Tables** | `tables/` | `<id>.webp` | 16:9, at least 1920x1080 | Keep the field dark and clear. Fit ornaments within the outer 32% on either side. Avoid figures that must stay upright. |
+| **Shopkeeper** | `shop/` | `shopkeeper.webp` | 4:3, 1200x900 | The magpie of the Curio Shop. Mirrored from its master, so it faces the goods. Its head must show both in a tall crop at the right and in a wide strip across the top. |
 | **Endings** | `endings/` | `victory.webp`, `defeat.webp` | 16:9, 1200x675 | UI overlays result, run summary, and unlocks below the art. |
 
 Charters and sealed crates have no image files; they are drawn in `src/components/ShopArt.tsx`. Missing card, Curio, or reagent art falls back to drawn emblems.

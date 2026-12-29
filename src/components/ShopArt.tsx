@@ -59,7 +59,7 @@ export function CharterArt({ id }: { id: CharterId }) {
   const deed = useId();
   const seal = useId();
   return (
-    <svg className="charter-art" viewBox="0 0 132 100" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="charter-art" viewBox="0 0 100 133.300" aria-hidden="true">
       <defs>
         <linearGradient id={deed} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fdf6e0" /><stop offset="0.6" stopColor="#efdfba" /><stop offset="1" stopColor="#d5b987" />
@@ -68,22 +68,24 @@ export function CharterArt({ id }: { id: CharterId }) {
           <stop offset="0" stopColor="#e2605a" /><stop offset="0.5" stopColor="#a52a33" /><stop offset="1" stopColor="#5f121d" />
         </radialGradient>
       </defs>
-      <rect width="132" height="100" fill={`url(#${deed})`} />
-      <rect width="132" height="100" fill="none" stroke="#472e17" strokeWidth="6" opacity="0.14" />
+      <rect width="100" height="134" fill={`url(#${deed})`} />
+      <rect width="100" height="134" fill="none" stroke="#472e17" strokeWidth="6" opacity="0.14" />
       <g stroke="#a98855" strokeWidth="0.5" opacity="0.32">
-        {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${8 * i + 6}h132`} />)}
+        {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M0 ${8 * i + 7}h100`} />)}
       </g>
       <g fill="none" stroke="#7a5a30">
-        <rect x="4.500" y="4.500" width="123" height="91" strokeWidth="1.400" />
-        <rect x="7.500" y="7.500" width="117" height="85" strokeWidth="0.600" />
-        <path d="M4.500 16q11.500 0 11.500-11.500M116 4.500q0 11.500 11.500 11.500M4.500 84q11.500 0 11.500 11.500" strokeWidth="1" />
+        <rect x="4.500" y="4.500" width="91" height="124.300" strokeWidth="1.200" />
+        <rect x="7" y="7" width="86" height="119.300" strokeWidth="0.500" />
+        <path d="M4.500 16q11.500 0 11.500-11.500M84 4.500q0 11.500 11.500 11.500M4.500 117.300q11.500 0 11.500 11.500M84 128.800q0-11.500 11.500-11.500" strokeWidth="0.900" />
       </g>
-      <g className="charter-emblem" transform="translate(66 27) scale(0.950)" color="#5a3a1c" fill="#f8edd0" stroke="currentColor" strokeWidth="1.500" strokeLinejoin="round" strokeLinecap="round">
+      <g className="charter-emblem" transform="translate(50 41) scale(1.450)" color="#5a3a1c" fill="#f8edd0" stroke="currentColor" strokeWidth="1.300" strokeLinejoin="round" strokeLinecap="round">
         {EMBLEMS[id]}
       </g>
-      <path d="M108 84l-6 16h7l3-6 4 6h7l-7-16z" fill="#7c1b26" />
-      <path d="M112 71c4-1 6 1 8 3s5 4 4 8-2 6-5 8-6 3-10 1-7-4-7-8 1-8 4-10z" fill={`url(#${seal})`} />
-      <path d="M112 76l1.800 4.200 4.200 1.800-4.200 1.800-1.800 4.200-1.800-4.200-4.200-1.800 4.200-1.800z" fill="#f0a08e" opacity="0.75" />
+      <g transform="translate(-62 33)">
+        <path d="M108 82l-6 18h7l3-6 4 6h7l-7-18z" fill="#7c1b26" />
+        <path d="M112 71c4-1 6 1 8 3s5 4 4 8-2 6-5 8-6 3-10 1-7-4-7-8 1-8 4-10z" fill={`url(#${seal})`} />
+        <path d="M112 76l1.800 4.200 4.200 1.800-4.200 1.800-1.800 4.200-1.800-4.200-4.200-1.800 4.200-1.800z" fill="#f0a08e" opacity="0.75" />
+      </g>
     </svg>
   );
 }
@@ -102,7 +104,7 @@ export function CrateArt({ kind = 'curio' }: { kind?: 'curio' | 'apothecary' | '
   const shade = useId();
   const [s0, s1, s2, ring, star] = SEAL_COLORS[kind];
   return (
-    <svg className="crate-art" viewBox="0 0 100 100" aria-hidden="true">
+    <svg className="crate-art" viewBox="0 0 100 133.300" aria-hidden="true">
       <defs>
         <linearGradient id={wood} x1="0" y1="0" x2="0.300" y2="1">
           <stop offset="0" stopColor="#b9814a" /><stop offset="0.55" stopColor="#8a5630" /><stop offset="1" stopColor="#54301c" />
@@ -117,30 +119,32 @@ export function CrateArt({ kind = 'curio' }: { kind?: 'curio' | 'apothecary' | '
           <stop offset="0.35" stopColor="#1d0d08" stopOpacity="0" /><stop offset="1" stopColor="#1d0d08" stopOpacity="0.6" />
         </radialGradient>
       </defs>
-      <rect width="100" height="100" fill={`url(#${wood})`} />
+      <rect width="100" height="134" fill={`url(#${wood})`} />
       <g stroke="#3a1f12" strokeWidth="1.600">
-        <path d="M0 30h100M0 50h100M0 70h100" />
+        <path d="M0 31h100M0 49h100M0 67h100M0 85h100M0 103h100" />
       </g>
       <g fill="none" stroke="#4b2917" strokeWidth="0.700" opacity="0.7">
         <path d="M14 21q18-5 34 0t38-1M14 40q26 5 40 0t32 2M14 59q14-4 30 1t42-2M14 79q24 5 38 0t34 1" />
-        <path d="M22 25q12-3 22 0M60 44q10-3 20 0M20 64q12 3 24 0M58 84q12-3 22 0" />
+        <path d="M22 25q12-3 22 0M60 44q10-3 20 0M20 64q12 3 24 0M58 80q12-3 22 0M14 95q20 5 36 0t34 2M14 112q24-5 38 0t34-1" />
       </g>
-      <path d="M0 0h100v100h-100zM13 13v74h74v-74z" fillRule="evenodd" fill={`url(#${frame})`} />
-      <path d="M0 0l13 13M100 0l-13 13M0 100l13-13M100 100l-13-13M13 13h74v74h-74z" fill="none" stroke="#3a1f12" strokeWidth="1.200" />
+      <path d="M0 0h100v134h-100zM13 13v107.300h74v-107.300z" fillRule="evenodd" fill={`url(#${frame})`} />
+      <path d="M0 0l13 13M100 0l-13 13M0 133.300l13-13M100 133.300l-13-13M13 13h74v107.300h-74z" fill="none" stroke="#3a1f12" strokeWidth="1.200" />
       <g fill="#2f2a2c" stroke="#7d7470" strokeWidth="0.800">
-        <path d="M0 0h20l-4 7h-9v9l-7 4zM100 0v20l-7-4v-9h-9l-4-7zM0 100v-20l7 4v9h9l4 7zM100 100h-20l4-7h9v-9l7-4z" />
+        <path d="M0 0h20l-4 7h-9v9l-7 4zM100 0v20l-7-4v-9h-9l-4-7zM0 133.300v-20l7 4v9h9l4 7zM100 133.300h-20l4-7h9v-9l7-4z" />
       </g>
       <g stroke="#e3c790" strokeWidth="5">
-        <path d="M50 0v100M0 50h100" />
+        <path d="M50 0v134M0 66.600h100" />
       </g>
       <g stroke="#94713f" strokeWidth="5" strokeDasharray="1.200 3.400">
-        <path d="M50 0v100M0 50h100" />
+        <path d="M50 0v134M0 66.600h100" />
       </g>
-      <rect width="100" height="100" fill={`url(#${shade})`} />
+      <rect width="100" height="134" fill={`url(#${shade})`} />
+      <g transform="translate(0 16.600)">
       <path d="M50 35c7-2 10 2 13 5s6 7 4 13-3 9-8 12-10 4-16 1-10-6-10-13 1-12 6-15 6-2 11-3z" fill="#1a0b07" opacity="0.45" />
       <path d="M50 33c7-2 10 2 13 5s6 7 4 13-3 9-8 12-10 4-16 1-10-6-10-13 1-12 6-15 6-2 11-3z" fill={`url(#${seal})`} />
       <circle cx="50" cy="50" r="11.500" fill="none" stroke={ring} strokeWidth="1.300" />
       <path d="M50 40l2.600 7.400 7.400 2.600-7.400 2.600-2.600 7.400-2.600-7.400-7.400-2.600 7.400-2.600z" fill={star} opacity="0.85" />
+      </g>
     </svg>
   );
 }

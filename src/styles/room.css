@@ -195,13 +195,18 @@
 /* The left satchel sets the clearance for BOTH corners. Use the maximum
    dealt hand so playing a card never resizes the cloth beneath it. */
 .table-clearance {
+  --satchel-reach: max(19.5rem, 4 * var(--hand-card));
   position: absolute;
   inset: 0 auto 0 0;
   container: corners / inline-size;
-  width: max(0px, min(25vw, 30dvh, 50vw - max(19.5rem, 4 * var(--hand-card)) - 1rem));
+  width: max(0px, min(25vw, 30dvh, 50vw - var(--satchel-reach) - 1rem));
+}
+/* Where the jars stand in a column beside the hand (apothecary.css), they reach further out. */
+@media (min-width: 961px) and (min-height: 561px) {
+  .table-clearance { --satchel-reach: max(19.5rem, 4 * var(--hand-pitch) + 1.6rem + min(4.75rem, 8.5dvh)) }
 }
 [data-wide-hand] .table-clearance {
-  width: max(0px, min(4vw, 4rem, 50vw - max(19.5rem, 4 * var(--hand-card)) - 1rem));
+  width: max(0px, min(4vw, 4rem, 50vw - var(--satchel-reach) - 1rem));
 }
 /* With little room show just the unbroken middle of the same painting. */
 [data-weave] {

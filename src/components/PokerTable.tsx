@@ -510,6 +510,9 @@ export function PokerTable({
     </div>
   );
 
+  // The opponent keeps its size for the whole fight, even once the last reagent is used.
+  const [jars, setJars] = useState({ foe: enemy.id, had: satchel.length > 0 });
+  if (jars.foe !== enemy.id || (!jars.had && satchel.length > 0)) setJars({ foe: enemy.id, had: satchel.length > 0 });
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
   return (
@@ -531,7 +534,7 @@ export function PokerTable({
       onClear();
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
-      <div className="battle-center">
+      <div className="battle-center" data-jars={satchel.length ? 'held' : jars.had ? 'spent' : undefined}>
         <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}

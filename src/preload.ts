@@ -47,6 +47,7 @@ const curioByKey = import.meta.glob<string>('./assets/curios/*.webp', { eager: t
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
+const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
 const endingByKey = import.meta.glob<string>('./assets/endings/*.webp', { eager: true, query: '?url', import: 'default' });
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
@@ -57,6 +58,7 @@ const curioUrls = Object.values(curioByKey);
 const tomeUrls = Object.values(tomeByKey);
 const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);
+const shopUrls = Object.values(shopByKey);
 const endingUrls = Object.values(endingByKey);
 const enemyUrls = Object.values(enemyByKey);
 
@@ -224,6 +226,7 @@ export function runAssets(run: RunState | null): string[] {
     push(enemyOf(run).art);
     for (const card of run.hand) urls.push(...cardArtOf(card));
   } else if (run.phase === 'shop') {
+    urls.push(...shopUrls);
     for (const relic of run.shopRelics) if (relic) push(curioArtOf(relic.id));
     for (const relic of run.crate?.items ?? []) push(curioArtOf(relic.id));
     for (const id of run.crate?.reagents ?? []) push(reagentArtOf(id));
@@ -296,7 +299,7 @@ export function warmGameAssets(run: RunState | null = null) {
 
   const queue = [...new Set([
     ...runAssets(run), ...setupAssets(), ...enemyUrls, ...cardUrls, ...curioUrls,
-    ...tomeUrls, ...reagentUrls, ...eventUrls, ...endingUrls,
+    ...shopUrls, ...tomeUrls, ...reagentUrls, ...eventUrls, ...endingUrls,
   ].map(keyOf))];
 
   let idx = 0;

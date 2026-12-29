@@ -31,7 +31,7 @@
 
 /* Depth for whatever leans toward the pointer. */
 @media (hover: hover) and (pointer: fine) {
-  .title-card-seat, .curio-row, .goods-shelf, .shop-detail { perspective: 900px }
+  .title-card-seat, .goods-spot, .shop-detail { perspective: 900px }
   .enemy-card-stage { perspective: 1200px; z-index: 22 }
 }
 

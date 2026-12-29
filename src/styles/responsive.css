@@ -79,7 +79,7 @@
   .battle-center {
     flex: 1;
     justify-content: flex-start;
-    padding: 62px 0 0;
+    padding: var(--shelf-room) 0 0;
     min-height: 0;
   }
   .felt-table { --portrait: min(92vw, 44dvh, 392px) }

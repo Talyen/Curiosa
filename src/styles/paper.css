@@ -150,8 +150,7 @@ dialog.enemy-plate { --dialog-width: 30rem; --dialog-height: 46rem }
 /* Role: label */
 .run-act-label { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
 .fact .deck-back.is-small { width: 3.75rem }
-.run-bargain-art { position: relative; width: 3.75rem; aspect-ratio: 3 / 4; border-radius: var(--radius-sm); overflow: hidden }
-.run-charter-art { width: 3.75rem; aspect-ratio: 132 / 100; border-radius: var(--radius-sm); overflow: hidden }
+.run-charter-art, .run-bargain-art { position: relative; width: 3.75rem; aspect-ratio: 3 / 4; border-radius: var(--radius-sm); overflow: hidden }
 .run-boss { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: start; padding-top: 0.7rem; border-top: 1px solid var(--border-hud) }
 .run-boss-art { width: 4.5rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm) }
 .run-boss-copy { display: grid; gap: 0.2rem; min-width: 0 }
