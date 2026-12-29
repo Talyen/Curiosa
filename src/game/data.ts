@@ -437,7 +437,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{k:Held} {k:Talisman} or {k:Ace}: {b:+8 Power}, {r:+2 Mult}.',
+    description: 'Each {k:Ace} or {k:Talisman} left in hand: {b:+8 Power}, {r:+2 Mult}.',
     evaluate: (ctx) => {
       if (ctx.heldBack <= 0) return { triggered: false };
       const mult = ctx.heldBack * 2;
@@ -601,7 +601,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#cbd5e1',
-    description: 'Win: your highest {k:Held} card turns {k:Talisman}.',
+    description: 'Win a fight: your highest plain card left in hand becomes a {k:Talisman}.',
   },
   // Scaling xMult Curios
   {

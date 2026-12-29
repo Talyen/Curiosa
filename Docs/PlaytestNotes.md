@@ -2,6 +2,12 @@
 
 What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
 
+## December 28, 2026: Velvet Cord
+
+**Owner** read “Talisman Held” as one term and couldn't tell how Velvet Cord worked. The glossary had put a second keyword directly after the first. The shop now names the cards to leave in hand and describes the red thread.
+
+**AI player** reviewed the first shop on a production build based on f8b4817 (LAYOUT with prepared offers, 390 × 844 and 1440 × 900). Before buying, it predicted the bonus per card and wanted to pair the Cord with Silver Thimble. It questioned how long the multiplier lasts and what counts as a win, so the rules now specify that play and a fight. It also wondered about a Talisman Ace. A scoring test covers the single Cord bonus. This was a screenshot check only.
+
 ## December 27, 2026: three fresh AI players
 
 Each played from screenshots only, with no code, docs or hint of what had changed. One played a first run at desktop size. Two joined prepared runs at the act II boss: one with Obsidian Urn, Twin Fang and Collector's Loupe against the Iron Bear and the Frostwarden, one on a phone-sized screen with Velvet Cord, Silver Thimble and Brass Vane against the Blood Countess and the Seraph. The game's own log backs their accounts. All three worked out damage by hand before most plays, which few people do, so their wins say little about difficulty for a person.

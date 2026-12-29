@@ -21,5 +21,7 @@ export const KEYWORD_GLOSSARY: Record<string, string> = {
 export function meaningOf(word: string): { term: string; note: string } | undefined {
   if (word in KEYWORD_GLOSSARY) return { term: word, note: KEYWORD_GLOSSARY[word]! };
   const treatment = Object.values(TREATMENTS).find((t) => word === t.name || word === `${t.name}s`);
-  return treatment && { term: treatment.name, note: treatment.rule };
+  if (!treatment) return undefined;
+  const note = treatment.id === 'talisman' ? `A card tied with red thread. ${treatment.rule}` : treatment.rule;
+  return { term: treatment.name, note };
 }

@@ -180,7 +180,7 @@ export interface ScoringContext {
   handStreak?: number;
   /** Plays of only Face cards this run, before this one. */
   courtsHeld?: number;
-  /** Cards kept in hand that are Talismans or outrank every card in the play. */
+  /** Cards kept in hand that are Talismans or Aces, counted once each. */
   heldBack: number;
   /** Two or more cards played, scoring or not, and every one a Face card. */
   allFaces: boolean;

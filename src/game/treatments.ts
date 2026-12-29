@@ -51,7 +51,7 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
     name: 'Chimera',
     rule: 'Counts as every element. Always {k:Weakness}, never {k:Resisted}.',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `{k:Held}: {r:×${TALISMAN_X} Mult}.` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `Leave it in hand for {r:×${TALISMAN_X} Mult} on that play.` },
 };
 
 export const PINS: Record<Pin, PinDef> = {

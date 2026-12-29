@@ -166,7 +166,7 @@
   color: var(--text-muted);
 }
 
-.curiosa-tooltip-trait strong {
+.curiosa-tooltip-trait > strong:first-child {
   font-family: var(--font-display);
   font-weight: var(--weight-semibold);
   color: var(--text-light);

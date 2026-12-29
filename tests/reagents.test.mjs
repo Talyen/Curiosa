@@ -146,6 +146,15 @@ test('a Talisman multiplies from the hand, not from play', () => {
   assert.equal(score([charm]).totalMult, 1);
 });
 
+test('Velvet Cord counts each unplayed Ace or Talisman once, after the Talisman multiplier', () => {
+  const pair = [card(5, 'fire'), card(5, 'nature')];
+  const heldCards = [card(14, 'arcane'), card(14, 'fire', { treatment: 'talisman' }), card(4, 'fire')];
+  const bare = score(pair, { heldCards });
+  const cord = score(pair, { heldCards, relics: [curio('velvet-cord')] });
+  assert.equal(cord.totalPower - bare.totalPower, 16);
+  assert.equal(cord.totalMult, 2 * 1.5 + 4);
+});
+
 test('an Echo Pin scores its card twice', () => {
   const runed = score([card(5, 'fire', { treatment: 'runed', pin: 'brass' })]);
   assert.deepEqual([runed.totalPower, runed.totalMult, runed.cardSteps.length], [3 + 10, 9, 2]);
