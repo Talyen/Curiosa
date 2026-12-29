@@ -464,9 +464,12 @@ export function PokerTable({
 
   // Keep the ends of a larger hand inside the same arc.
   const spread = Math.min(1, 7 / Math.max(1, hand.length - 1));
+  const center = (hand.length - 1) / 2;
+  // Each seat is one pitch apart horizontally. On a circle, x = radius * sin(angle).
+  const sinStep = Math.sin(1.45 * Math.PI / 180) * spread;
+  const angleAt = (offset: number) => Math.asin(offset * sinStep) * 180 / Math.PI;
   const handlePlayClick = () => {
     const origins: Record<string, CardOriginRect> = {};
-    const center = (hand.length - 1) / 2;
     hand.forEach((card, idx) => {
       if (!selectedIds.includes(card.id)) return;
       const el = handNodeMap.current.get(card.id);
@@ -475,7 +478,7 @@ export function PokerTable({
       origins[card.id] = {
         left: r.left,
         top: r.top,
-        rot: (idx - center) * spread * 1.45,
+        rot: angleAt(idx - center),
       };
     });
     onPlayHand(origins);
@@ -727,10 +730,8 @@ export function PokerTable({
               }}
             >
               {hand.map((card, idx) => {
-                const center = (hand.length - 1) / 2;
                 const offset = idx - center;
-                const fanAngle = offset * spread * 1.45;
-                const fanLift = (offset * spread) ** 2 * 1.1;
+                const fanAngle = angleAt(offset);
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
                 const isMuted = !casting && !reagent && isCardSuppressed(card, enemy, isSelected ? preview?.patternKey : undefined);
@@ -784,7 +785,7 @@ export function PokerTable({
                       step={casting?.active?.held && casting.active.id === card.id ? casting.active : null}
                       isHiddenSlot={isHiddenSlot && !(casting?.phase === 'sweep' && casting.stuck.includes(card.id))}
                       fanAngle={fanAngle}
-                      fanLift={fanLift}
+                      fanLift={(offset * spread) ** 2 * 1.1}
                       tooltipDisabled={isAnimating || isHiddenSlot}
                     />
                   );
@@ -797,7 +798,9 @@ export function PokerTable({
                 const isPopping = Boolean(casting?.active?.id === card.id);
                 const isDimmed = Boolean(casting && isPlayed && !isScoring && casting.phase !== 'enter');
 
-                let posTransform = `translate3d(0px, ${fanLift}px, 0px) rotate(${fanAngle}deg)`;
+                // The drop from the crown is x * tan(angle / 2), in units of the live card pitch.
+                const drop = offset * Math.tan(fanAngle * Math.PI / 360);
+                let posTransform = `translate3d(0px, calc(var(--hand-pitch) * ${drop}), 0px) rotate(${fanAngle}deg)`;
                 let slotZ = isSelected ? 18 : idx + 1;
                 let flipState: 'face-up' | 'to-back' | 'to-front' = 'face-up';
                 let flipDelayMs = 0;
