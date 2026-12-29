@@ -691,7 +691,7 @@ export function computeElementalMultiplier(
   const harshResist = bitterResistance || Boolean(options.volatile);
   const resistStep = options.ignoreResistance ? 0 : harshResist ? 0.5 : 0.25;
   const raw = 1 + effectiveWeak * weakStep - effectiveResist * resistStep;
-  const mult = Math.max(harshResist && !options.ignoreResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
+  const mult = Math.max(0.25, Math.round(raw * 100) / 100);
   return { mult, hitWeakness: effectiveWeak > 0, hitResistance: effectiveResist > 0 };
 }
 
