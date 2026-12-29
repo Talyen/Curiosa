@@ -491,6 +491,18 @@ export function PokerTable({
     return card.element === enemy.resistance ? 'resisted' as const : undefined;
   };
 
+  // Start on the total and keep the same animation through flight, impact and enemy replies.
+  const folding = casting && (casting.phase === 'total' || casting.phase === 'strike' || casting.phase === 'sweep');
+  const foldStyle = (index: number) => {
+    const offset = index - ((casting?.playedCards.length ?? 1) - 1) / 2;
+    return { '--seat': offset, '--distance': Math.abs(offset) } as React.CSSProperties;
+  };
+  const back = (
+    <div className={`flip-face flip-back deck-back is-${deckId}`} data-element={deckElement} aria-hidden="true">
+      <span className="flip-sheen" />
+    </div>
+  );
+
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
   return (
@@ -524,27 +536,30 @@ export function PokerTable({
                 {casting.playedCards.map((card, idx) => {
                   const isScoring = casting.scoringIds.includes(card.id);
                   const isPopping = casting.active?.id === card.id;
-                  const staggerMs = Math.round(idx * 45 * speedScale);
+                  const folds = folding && !casting.stuck.includes(card.id);
                   return (
-                    <PlayingCard
-                      key={card.id}
-                      card={asGlass(card, casting)}
-                      cardRef={(el) => {
-                        if (el) stageNodeMap.current.set(card.id, el);
-                        else stageNodeMap.current.delete(card.id);
-                      }}
-                      isScoring={isScoring}
-                      affinity={affinityOf(card)}
-                      isPopping={isPopping}
-                      isDimmed={!isScoring && casting.phase !== 'enter'}
-                      isRooted={rootedIds.includes(card.id)}
-                      isStuck={casting.stuck.includes(card.id)}
-                      popTilt={idx % 2 === 0 ? -5 : 5}
-                      staggerMs={staggerMs}
-                      step={isPopping ? casting.active : null}
-                      crystal={casting.broken[card.id]}
-                      disabled
-                    />
+                    <div key={card.id} className={`stage-seat ${folds ? 'is-folding' : ''}`} style={foldStyle(idx)}>
+                      <div className="flip-card-inner">
+                        <PlayingCard
+                          card={asGlass(card, casting)}
+                          cardRef={(el) => {
+                            if (el) stageNodeMap.current.set(card.id, el);
+                            else stageNodeMap.current.delete(card.id);
+                          }}
+                          isScoring={isScoring}
+                          affinity={affinityOf(card)}
+                          isPopping={isPopping}
+                          isDimmed={!isScoring && casting.phase !== 'enter'}
+                          isRooted={rootedIds.includes(card.id)}
+                          isStuck={casting.stuck.includes(card.id)}
+                          popTilt={idx % 2 === 0 ? -5 : 5}
+                          step={isPopping ? casting.active : null}
+                          crystal={casting.broken[card.id]}
+                          disabled
+                        />
+                        {back}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -834,21 +849,12 @@ export function PokerTable({
                   flipDelayMs = Math.round(Math.abs(offset) * 34 * speedScale);
                 }
 
-                const sweepStagger = isPlayed ? Math.round(playedIdx * 45 * speedScale) : 0;
-
+                const folds = folding && isPlayed && !casting.stuck.includes(card.id);
                 return (
                   <div
                     key={card.id}
-                    className={`card-flip-slot ${isPlayed ? 'is-played' : 'is-unplayed'} ${
-                      casting?.phase === 'sweep' && isPlayed && !casting.stuck.includes(card.id) ? 'is-sweeping' : ''
-                    } ${casting?.phase === 'strike' && isScoring ? 'is-strike-pulse' : ''}`}
-                    style={
-                      {
-                        transform: posTransform,
-                        zIndex: slotZ,
-                        '--stagger': `${sweepStagger}ms`,
-                      } as React.CSSProperties
-                    }
+                    className={`card-flip-slot ${isPlayed ? 'is-played' : 'is-unplayed'} ${folds ? 'is-folding' : ''}`}
+                    style={{ transform: posTransform, zIndex: slotZ, ...(folds && foldStyle(playedIdx)) }}
                   >
                     <div
                       className={`flip-shadow is-${flipState}`}
@@ -857,7 +863,7 @@ export function PokerTable({
                     />
                     <div
                       className={`flip-card-inner is-${flipState}`}
-                      style={{ animationDelay: `${flipDelayMs}ms` }}
+                      style={flipDelayMs ? { animationDelay: `${flipDelayMs}ms` } : undefined}
                     >
                       <div className="flip-face flip-front">
                         <PlayingCard
@@ -876,9 +882,7 @@ export function PokerTable({
                         />
                         <span className="flip-sheen" aria-hidden="true" />
                       </div>
-                      <div className={`flip-face flip-back deck-back is-${deckId}`} data-element={deckElement} aria-hidden="true">
-                        <span className="flip-sheen" />
-                      </div>
+                      {back}
                     </div>
                   </div>
                 );

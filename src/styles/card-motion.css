@@ -27,15 +27,6 @@
   z-index: 25 !important;
 }
 
-.card-flip-slot.is-strike-pulse .p-card {
-  animation: sweepPulse calc(240ms * var(--game-speed, 1)) ease-in-out;
-}
-
-.card-flip-slot.is-sweeping {
-  animation: dealerSweepRight calc(360ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.2, 1)
-    var(--stagger, 0ms) forwards;
-}
-
 .flip-shadow {
   position: absolute;
   inset: -4px -6px -10px;
@@ -196,4 +187,65 @@
   100% {
     transform: rotateX(0deg) translateY(0) scale(1);
   }
+}
+
+/* Phone cards keep their natural size and fly to the stage before they turn over. */
+.stage-seat {
+  perspective: 680px;
+  --fold-pitch: calc(100% + var(--stage-gap));
+}
+.stage-seat .p-card { display: block; backface-visibility: hidden }
+.stage-seat .flip-back { position: absolute }
+.card-flip-slot { --fold-pitch: calc(var(--hand-pitch) * 1.16) }
+
+/* Turn from the middle out. The seats meet under the departing score while the backs
+   are still separate, then the whole packet closes edge-on at the same instant. */
+@media (prefers-reduced-motion: no-preference) {
+  .is-folding {
+    --beat: calc(1ms * var(--game-speed, 1));
+    animation: gatherPlayed calc(520 * var(--beat)) linear
+      calc((260 + 32 * var(--distance)) * var(--beat)) forwards;
+  }
+  .is-folding .flip-card-inner {
+    animation: turnPlayed calc(255 * var(--beat)) linear calc(21 * var(--distance) * var(--beat)) forwards;
+  }
+  .is-folding .flip-back {
+    animation: foldPlayed calc(305 * var(--beat)) linear calc(655 * var(--beat)) forwards;
+  }
+  .is-folding:not(:has(~ .is-folding))::after {
+    content: '';
+    position: absolute;
+    inset: 47% -45%;
+    pointer-events: none;
+    background: radial-gradient(ellipse, var(--ivory), var(--gold-pale) 20%, transparent 70%);
+    animation: foldGleam calc(195 * var(--beat)) linear calc(770 * var(--beat)) both;
+  }
+}
+@keyframes turnPlayed {
+  from { transform: rotateY(0deg); animation-timing-function: cubic-bezier(0.38, 0, 0.75, 0.45) }
+  46% { transform: translate3d(0, -12%, 42px) rotateY(90deg) rotateX(6deg); animation-timing-function: cubic-bezier(0.15, 0.55, 0.22, 1) }
+  to { transform: rotateY(180deg) }
+}
+@keyframes gatherPlayed {
+  from { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(0.42, 0, 0.18, 1) }
+  51%, 70% {
+    translate: calc((2% - var(--fold-pitch)) * var(--seat)) calc(-1% * var(--seat));
+    rotate: calc(1.7deg * var(--seat));
+    animation-timing-function: ease-in-out;
+  }
+  /* Square the edges as the cards close so only one line remains. */
+  to { translate: calc(-1 * var(--fold-pitch) * var(--seat)) 0; rotate: 0deg }
+}
+@keyframes foldPlayed {
+  from { transform: rotateY(180deg) translateZ(1px) rotateX(0deg); animation-timing-function: ease-in }
+  62% { transform: rotateY(180deg) translateZ(1px) rotateX(89deg) scaleX(1.08); opacity: 1; animation-timing-function: ease-out }
+  to { transform: rotateY(180deg) translateZ(1px) rotateX(90deg) scaleX(0); opacity: 0 }
+}
+@keyframes foldGleam {
+  from { transform: scaleX(0.4); opacity: 0; animation-timing-function: ease-in }
+  42% { transform: scaleX(1); opacity: 1; animation-timing-function: ease-out }
+  to { transform: scaleX(0); opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-folding { opacity: 0 }
 }

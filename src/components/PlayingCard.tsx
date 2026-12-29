@@ -81,7 +81,6 @@ interface PlayingCardProps {
   fanAngle?: number;
   fanLift?: number;
   popTilt?: number;
-  staggerMs?: number;
   /** What this card adds, shown while it pops. */
   step?: CardStep | null;
   /** Set once a Crystal has scored, until the play leaves the table. */
@@ -124,7 +123,6 @@ export function PlayingCard({
   fanAngle = 0,
   fanLift = 0,
   popTilt = -4,
-  staggerMs = 0,
   step = null,
   crystal,
   fx = null,
@@ -180,7 +178,6 @@ export function PlayingCard({
           '--fan-rot': `${fanAngle}deg`,
           '--fan-y': `${fanLift}px`,
           '--pop-tilt': `${popTilt}deg`,
-          '--stagger': `${staggerMs}ms`,
         } as CSSProperties
       }
       disabled={disabled}

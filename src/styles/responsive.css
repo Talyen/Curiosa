@@ -91,7 +91,7 @@
     transform: translateY(calc(100% + 104px));
     transition: transform calc(280ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.2, 1);
   }
-  .stage-cards { gap:5px }
+  .stage-cards { --stage-gap: 5px }
   .felt-table.is-proportional .p-card { width:min(20vw,92px); margin:0 }
   .card-fan .p-card { --fan-rot:0deg!important; --fan-y:0px!important; --card-shadow: 0 7px 10px var(--felt-edge) }
   .card-fan { --card-lift: 5px; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px }
@@ -204,7 +204,7 @@
   .battle-center { min-height: 242px }
   .enemy-intro { top: calc(100% + 8px); gap: 0.25rem }
 
-  .stage-cards { gap: 4px }
+  .stage-cards { --stage-gap: 4px }
   .felt-table.is-proportional .hand-section { gap: 10px }
   .felt-table.is-proportional .card-fan .p-card { width: min(20vw, 10.4dvh) }
 }

@@ -428,16 +428,6 @@
   align-items: center;
 }
 
-/* Clean golden lock-in pulse on strike, then staggered dealer sweep off the right edge */
-.stage-cards-wrap.phase-strike .p-card.is-scoring {
-  animation: sweepPulse calc(240ms * var(--game-speed, 1)) ease-in-out;
-}
-
-.stage-cards-wrap.phase-sweep .p-card {
-  animation: dealerSweepRight calc(360ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.2, 1)
-    var(--stagger, 0ms) forwards;
-}
-
 .stage-cards-wrap.phase-sweep .p-card.is-stuck {
   animation: rootsPull calc(240ms * var(--game-speed, 1)) ease-in forwards;
 }
@@ -445,34 +435,12 @@
   to { transform: translateY(60%) scale(0.9); opacity: 0 }
 }
 
-@keyframes sweepPulse {
-  0% {
-    scale: 1;
-  }
-  45% {
-    scale: 1.06;
-  }
-  100% {
-    scale: 1;
-  }
-}
-
-@keyframes dealerSweepRight {
-  0% {
-    translate: 0 0;
-    rotate: 0deg;
-  }
-  100% {
-    translate: 110vw -22px;
-    rotate: 14deg;
-  }
-}
-
 .stage-cards {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.85rem;
+  --stage-gap: 0.85rem;
+  gap: var(--stage-gap);
 }
 
 .whisper-start small { font: var(--weight-medium) var(--text-xs)/1 var(--font-body) }
