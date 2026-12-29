@@ -4,14 +4,11 @@ import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
 import {
   answerEvent,
-  leaveShop,
   leaveTrophy,
   type Move,
   moveCurio,
-  openCrate,
   passEvent,
   type RunState,
-  skipFight,
   startFight,
   takeTrophy,
 } from './game/run';
@@ -32,7 +29,7 @@ interface BetweenFightsOptions {
   onMovedCurio: () => void;
 }
 
-/** Handles shop trades, encounters, trophies, and fight-choice transitions between combats. */
+/** Handles shop trades, encounters, and trophies between combats. */
 export function useBetweenFights({
   run,
   isBusy,
@@ -49,14 +46,11 @@ export function useBetweenFights({
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
   /** Which of a trophy's changes was taken, until the player walks on. */
   const [won, setWon] = useState<{ choice: number; before: RunState } | null>(null);
-  /** What missing the last fight brought. */
-  const [skipped, setSkipped] = useState<string | null>(null);
   const pendingShopRef = useRef(false);
 
   const clearBetweenFights = () => {
     setMet(null);
     setWon(null);
-    setSkipped(null);
   };
 
   const handleMoveCurio = (id: string, to: number) => {
@@ -70,25 +64,11 @@ export function useBetweenFights({
   const handleNextFight = () => {
     if (!run || leavingRef.current) return;
     const next = commit({ run: startFight(run), events: [] });
-    setSkipped(null);
     leave(() => {
       settleTable();
       onNextFightIntro();
       sfx.cardDeal();
       haptic.press();
-      showRun(next);
-    }, runAssets(next));
-  };
-
-  const handleLeaveShop = () => {
-    if (!run || leavingRef.current) return;
-    if (!run.rival) return handleNextFight();
-    const move = leaveShop(run);
-    if (move.run === run) return;
-    const next = commit(move);
-    leave(() => {
-      sfx.uiClick();
-      haptic.tap();
       showRun(next);
     }, runAssets(next));
   };
@@ -148,35 +128,17 @@ export function useBetweenFights({
     }, runAssets(next));
   };
 
-  const handleSkipFight = () => {
-    if (!run) return;
-    const reward = run.skipReward;
-    const skip = skipFight(run, profileRef.current);
-    if (skip.run === run) return;
-    setSkipped(skip.outcome);
-    if (reward === 'crate' && skip.run.choosingFight && skip.run.crate) {
-      const opened = openCrate(skip.run, profileRef.current);
-      shopMove({ run: opened.run, events: [...skip.events, ...opened.events] }, sfx.crate);
-      return;
-    }
-    shopMove(skip);
-    sfx.unlock(2);
-  };
-
   return {
     met,
     won,
-    skipped,
     pendingShopRef,
     clearBetweenFights,
     shopMove,
     handleMoveCurio,
-    handleLeaveShop,
     handleNextFight,
     handleAnswerEvent,
     handleLeaveEvent,
     handleTakeTrophy,
     handleLeaveTrophy,
-    handleSkipFight,
   };
 }

@@ -8,8 +8,6 @@
 //   npm run balance -- --tension         how close each of the nine fights came
 //   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
 //   npm run balance -- --mix             the hands played, and the Curios carried to a win
-//   npm run balance -- --skip           the bot misses every fight it can, for what that brings
-//   npm run balance -- --raise          the bot always fights the opponent with the stakes raised
 //   npm run balance -- --events=off     the bot passes everyone it meets
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
@@ -36,8 +34,8 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, chooseRival, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, skipFight, startFight, startRun, studyTome, takeTrophy,
+  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
@@ -60,8 +58,6 @@ const APOTHECARY = args.reagents !== 'off';
 const COMMITS = 'commit' in args;
 const CAREFUL = COMMITS || 'careful' in args;
 const ORDERED = CAREFUL || 'ordered' in args;
-const SKIPS = 'skip' in args;
-const RAISES = 'raise' in args;
 const MEETS = args.events !== 'off';
 const ENDLESS_CAP = Number(args.endless ?? 0);
 
@@ -227,7 +223,7 @@ const NEEDS = {
   'scholars-quill': (_deck, run) => run.runStats.tomes >= 1,
   'prism-shard': (deck, run) => (run.runStats.crystalsTriggered ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
-  'wager-coin': (_deck, run) => (run.runStats.wagersWon ?? 0) >= 1,
+  'wager-coin': (_deck, run) => (run.runStats.finalPlayWins ?? 0) >= 1,
   'siphon-vial': (deck) => deck.filter((c) => c.treatment && c.treatment !== 'fossil').length >= 3,
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,
@@ -311,14 +307,6 @@ function orderCurios(run) {
   return run;
 }
 
-/** Takes the plain opponent, or with --raise the one with the stakes raised. With --raise=suits, only where the deck suits it better. */
-function meetOpponent(run) {
-  if (!run.rival) return run;
-  const count = (el) => run.template.filter((c) => c.element === el && c.treatment !== 'fossil').length;
-  const suits = (e) => count(e.weakness) - count(e.resistance);
-  return chooseRival(run, RAISES && (args.raise !== 'suits' || suits(run.rival) > suits(run.encounters[run.encounterIndex + 1]))).run;
-}
-
 /** Opens a crate it has room for, and takes what it would have bought. */
 function openBox(run, unlocked) {
   if (!run.crate) return run;
@@ -341,8 +329,6 @@ function openBox(run, unlocked) {
   }
   return run;
 }
-
-const missFight = (run, unlocked) => (SKIPS && run.skipReward ? openBox(skipFight(run, unlocked).run, unlocked) : run);
 
 /** Takes the change that reaches most of the cards laid out. A careful player judges each on hands from the deck it would leave. */
 function pickTrophy(run) {
@@ -395,7 +381,7 @@ function shop(run, unlocked, played) {
   for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
   if (!APOTHECARY) return run;
   for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
-  return missFight(buySpecimen(run).run, unlocked);
+  return buySpecimen(run).run;
 }
 
 function playRun({ deck, omen, start }, seed) {
@@ -427,13 +413,13 @@ function playRun({ deck, omen, start }, seed) {
       if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
       const cont = continueEndless(run, profile);
       if (!cont) return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
-      run = startFight(meetOpponent(shopEndless(cont.run, profile, played)));
+      run = startFight(shopEndless(cont.run, profile, played));
       continue;
     }
     if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
       return { cleared: run.encounterIndex + 1, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
     }
-    run = startFight(meetOpponent(shop(run, profile, played)));
+    run = startFight(shop(run, profile, played));
   }
 }
 

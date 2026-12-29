@@ -37,7 +37,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: "Every fight before a Boss has Raised Stakes. Start with Gambler's Mark.",
+    rule: "Opponents before a Boss have a third more health and another trait, but pay more. Start with Gambler's Mark.",
   },
   {
     id: 'alchemists-gambit',

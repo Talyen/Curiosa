@@ -5,13 +5,12 @@ import { EVENTS, EVENT_LIST, favoredHand, pickEvent } from '../src/game/events.t
 import { withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { STARTING_CURIOS, applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
-import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  WAGER_SECOND_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, chooseRival, continueEndless, discardCards,
-  enemyOf, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf, skipFight,
-  skipOffer, startFight, startRun, takeTrophy, leaveTrophy,
+  WAGER_SECOND_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, continueEndless, discardCards,
+  enemyOf, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf,
+  startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
@@ -119,36 +118,24 @@ test('a seed deals the same Lodestone Deck every time, and a replay keeps its tr
   assert.ok(applyEvent(ready, { ...won, traits: true }).profile.mechanics.includes('omens'));
 });
 
-test('the next fight before a boss is a choice of two, and the seed deals the same either way', () => {
-  const won = win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'RIVALS' }));
-  assert.equal(openShop(won.run, { ...unlocked, mechanics: [] }).run.rival, null, 'a first shop offers no choice yet');
+test('leaving a shop leads straight to the fight in the lineup', () => {
+  const won = win(begin({ traits: true, seed: 'STRAIGHT' }));
   const { run: shop } = openShop(won.run, unlocked);
-  const plain = openShop(won.run, { ...unlocked, mechanics: ['apothecary'] }).run;
-  assert.equal(shop.rngState === undefined, false);
-  assert.deepEqual(plain.rival, shop.rival, 'the pair belongs to the seed');
-  const next = shop.encounters[1];
-  assert.ok(shop.rival.tier === 'normal' && shop.rival.second);
-  assert.ok(shop.rival.raised && !next.raised, 'the second has the stakes raised');
-  assert.equal(shop.rival.maxHp, Math.round((next.maxHp * 1.35) / 10) * 10);
-  assert.equal(shop.rival.traits.length, next.traits.length + 1);
-  assert.notEqual(shop.rival.weakness, next.weakness);
-  assert.ok(!shop.encounters.some((e) => e.id === shop.rival.id));
-  assert.equal(shop.rival.rewardGold, next.rewardGold);
-  assert.ok(next.freeReroll && !shop.rival.freeReroll);
-  assert.equal(chooseRival(shop, false).run, shop);
-  const chosen = chooseRival(shop, true).run;
-  assert.equal(enemyOf(startFight(shop)).id, next.id);
-  const met = startFight(chosen);
-  assert.equal(enemyOf(met).id, shop.rival.id);
-  assert.deepEqual(met.hand.map((c) => c.uid).length, startFight(shop).hand.length);
-  assert.equal(met.rival, null);
-  assert.equal(chooseRival(met, true).run, met, 'only in the shop');
-  const after = openShop(win(met).run, unlocked).run;
-  assert.equal(after.freeRerollAvailable, false);
-  assert.ok(openShop(win(startFight(shop)).run, unlocked).run.freeRerollAvailable);
-  assert.equal(after.rival, null, 'a boss waits for everyone');
-  const cage = openShop(win(startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'CAGE', challenge: 'gilded-cage' })).run, unlocked).run;
-  assert.equal(cage.rival.rewardGold, 0);
+  assert.equal(shop.freeRerollAvailable, false, 'only House Favor gives a free reroll');
+  const met = startFight(shop);
+  assert.equal(enemyOf(met).id, won.run.encounters[1].id);
+  assert.equal(met.encounterIndex, 1);
+  assert.ok(!met.wageredFight);
+});
+
+test("Gambler's Mark grows only when the final play wins", () => {
+  const run = { ...begin(), enemyHp: 1 };
+  const early = playCards(run, first(run, 1)).run;
+  assert.equal(early.runStats.finalPlayWins, 0);
+  const late = { ...run, turnsLeft: 1 };
+  const won = playCards(late, first(late, 1));
+  assert.equal(won.run.runStats.finalPlayWins, 1);
+  assert.equal(won.events.find((e) => e.type === 'fight-won').finalPlayWins, 1);
 });
 
 test('the Daily Deal keeps the best of each day, and counts days cleared in a row', () => {
@@ -180,24 +167,6 @@ test('a seed copied by hand deals the same run with or without its hyphen', () =
   assert.equal(enteredSeed('daily-20261225'), 'DAILY-20261225');
   assert.equal(enteredSeed('my own seed'), 'MYOWNSEED');
   assert.equal(enteredSeed('  '), '');
-});
-
-test('an act\'s first fight can be missed for its reward, and its second follows', () => {
-  const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(32)).run;
-  assert.ok(beaten.skipReward);
-  const shop = { ...beaten, event: null, relics: [RELIC_POOL[0]] };
-  assert.equal(skipFight({ ...shop, event: 'library' }, unlocked).outcome, '');
-  for (const reward of ['crate', 'finish', 'lesson', 'reagents']) {
-    const { run, outcome } = skipFight({ ...shop, skipReward: reward }, unlocked, seeded());
-    assert.equal(run.encounterIndex, shop.encounterIndex + 1);
-    assert.ok(run.encounters[run.encounterIndex + 1].second);
-    assert.equal(run.skipReward, null);
-    assert.equal(run.gold, shop.gold);
-    assert.ok(outcome);
-    if (reward === 'crate') assert.equal(run.crate.cost, 0);
-    if (reward === 'finish') assert.ok(run.relics[0].finish);
-    if (reward === 'reagents') assert.equal(run.satchel.length, rulesOf(run).satchelSize);
-  }
 });
 
 test('everyone met asks for something, says what came of it, and can be passed', () => {
@@ -237,31 +206,6 @@ test('every event has a portrait of its own', () => {
   }
 });
 
-test('a missed fight offers only what the run still has a place for', () => {
-  const shop = openShop(win(startFight(openShop(win(startFight(openShop(win(begin({ seed: 'SKIP-GONE' })).run, unlocked).run)).run, unlocked).run)).run, unlocked).run;
-  const at = { ...shop, event: null, crate: null };
-  const cases = [
-    { skipReward: 'finish', relics: [] },
-    { skipReward: 'finish', relics: [withFinish(RELIC_POOL[0], 'lustrous')] },
-    { skipReward: 'reagents', satchel: STARTING_REAGENTS.slice(0, rulesOf(shop).satchelSize) },
-  ];
-  for (const change of cases) {
-    const run = { ...at, ...change };
-    assert.equal(skipOffer(run), null);
-    assert.equal(skipFight(run, unlocked).run, run);
-  }
-  assert.ok(skipOffer({ ...at, skipReward: 'finish', relics: [RELIC_POOL[0]] }));
-});
-
-test('the Duelist warns whoever is fought next, even after a fight is missed', () => {
-  const shop = openShop(win(startFight(openShop(win(startFight(openShop(win(begin({ seed: 'SKIP-DUEL' })).run, unlocked).run)).run, unlocked).run)).run, unlocked).run;
-  const at = { ...shop, crate: null, skipReward: 'lesson' };
-  const plain = skipFight({ ...at, event: null }, unlocked).run;
-  const warned = skipFight(answerEvent({ ...at, event: 'duelist' }, 0, unlocked).run, unlocked).run;
-  const health = (run) => [run.encounters[run.encounterIndex + 1], run.rival].map((e) => e.maxHp);
-  assert.deepEqual(health(warned), health(plain).map((hp) => Math.round((hp * 1.4) / 10) * 10));
-});
-
 test('the Collector gives nothing the shop is selling, and asks for nothing that takes no slot', () => {
   const shop = openShop(win(begin({ seed: 'COLLECT-1' })).run, unlocked).run;
   const [first, second] = RELIC_POOL.filter((r) => r.rarity === 'rare');
@@ -297,55 +241,45 @@ test('Daily catalogue is identical across profiles, including opening gifts, cra
   }
 });
 
-test('Daily meetings and skips use the shared pool while unversioned saves keep personal shops', () => {
+test('Daily meetings use the shared pool while unversioned saves keep personal shops', () => {
   const starter = newProfile();
   const veteran = completeProfile();
   const daily = begin({ seed: 'REPLAY', dailyDate: '2026-12-26', traits: true });
   const { dailyPool, ...legacy } = daily;
   assert.equal(dailyPool, 1);
   const ordinary = openShop({ ...legacy, enemyHp: 0 }, starter).run;
-  assert.ok(ordinary.rival, "Older Daily saves already offered a choice of opponent");
   assert.equal(ordinary.apothecary.length, 0);
   assert.ok(ordinary.shopRelics.every(item => !item || starter.curios.includes(item.id)));
   const shop = openShop({ ...daily, enemyHp: 0 }, starter).run;
-  const skip = { ...shop, event: null, encounterIndex: 2, skipReward: 'reagents', satchel: [] };
   const meeting = { ...shop, event: 'collector', relics: [RELIC_POOL.find(r => r.rarity === 'common')] };
-  const skipped = skipFight(skip, starter);
   const traded = answerEvent(meeting, 0, starter);
-  assert.ok(skipped.run.satchel.length);
   assert.equal(traded.run.relics[0].rarity, 'rare');
-  assert.deepEqual(skipped, skipFight(skip, veteran));
   assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
 });
 
-test('Raised Stakes pay extra and guarantee a specimen even on legacy wagers', () => {
-  // encounterIndex 2, so next is the act II normal at index 3.
-  const beforeAct2Normal = { ...openShop(win({ ...begin({ traits: true }), encounterIndex: 2 }).run, unlocked, seeded()).run };
-  const normalHp = beforeAct2Normal.encounters[3].maxHp;
-  const fight = startFight(chooseRival(beforeAct2Normal, true).run, undefined, seeded(4));
-  assert.equal(fight.wageredFight, true);
-  assert.equal(enemyOf(fight).maxHp, Math.round((normalHp * 1.4) / 10) * 10);
-  assert.equal(enemyOf(fight).traits.length, 1);
-  const wonWager = openShop(win(fight).run, unlocked, seeded(5));
-  assert.equal(wonWager.bounty.wagerBonus, WAGER_GOLD_BONUS);
-  assert.equal(wonWager.run.specimen.cost, 0, 'winning a raised fight brings a Specimen');
-  assert.equal(rerollShop({ ...wonWager.run, gold: 20 }, unlocked).run.specimen, wonWager.run.specimen, 'which a reroll leaves alone');
-  assert.equal(wonWager.run.crate, null, 'only bosses leave a crate');
-  // A bet made in a save from before the pair held one still stands, and is never made twice.
-  const older = startFight({ ...beforeAct2Normal, wagerNext: true }, undefined, seeded(4));
-  assert.ok(older.wageredFight && !older.wagerNext);
-  assert.equal(enemyOf(older).maxHp, enemyOf(fight).maxHp);
-  assert.equal(enemyOf(startFight({ ...chooseRival(beforeAct2Normal, true).run, wagerNext: true }, undefined, seeded(4))).maxHp, enemyOf(fight).maxHp);
+test('All In raises the stakes, which pay extra and bring a Specimen', () => {
+  const plain = begin({ traits: true, seed: 'STAKES' });
+  const fight = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
+  assert.ok(fight.wageredFight);
+  assert.equal(enemyOf(fight).maxHp, Math.round((enemyOf(plain).maxHp * 1.4) / 10) * 10);
+  assert.equal(enemyOf(fight).traits.length, enemyOf(plain).traits.length + 1);
+  const shop = openShop(win(fight).run, unlocked);
+  assert.equal(shop.bounty.wagerBonus, WAGER_GOLD_BONUS);
+  assert.equal(shop.run.specimen.cost, 0, 'winning a raised fight brings a Specimen');
+  assert.equal(rerollShop({ ...shop.run, gold: 20 }, unlocked).run.specimen, shop.run.specimen, 'which a reroll leaves alone');
+  assert.equal(shop.run.crate, null, 'only bosses leave a crate');
 
-  // encounterIndex 0, so next is the act I second fight at index 1.
-  const beforeSecond = openShop(win(begin({ traits: true })).run, unlocked, seeded()).run;
-  const secondHp = beforeSecond.encounters[1].maxHp;
-  const secondWager = startFight(chooseRival(beforeSecond, true).run, undefined, seeded(7));
-  assert.equal(secondWager.wageredFight, true);
-  assert.equal(enemyOf(secondWager).maxHp, Math.round((secondHp * 1.35) / 10) * 10);
-  const wonSecond = openShop(win(secondWager).run, unlocked, seeded(8));
-  assert.equal(wonSecond.bounty.wagerBonus, WAGER_SECOND_GOLD_BONUS);
-  assert.ok(wonSecond.run.specimen, 'winning a raised second fight guarantees a Specimen');
+  const second = startFight(shop.run);
+  assert.ok(second.wageredFight);
+  assert.equal(enemyOf(second).maxHp, Math.round((shop.run.encounters[1].maxHp * 1.35) / 10) * 10);
+  const after = openShop(win(second).run, unlocked);
+  assert.equal(after.bounty.wagerBonus, WAGER_SECOND_GOLD_BONUS);
+  assert.ok(after.run.specimen, 'winning a raised second fight guarantees a Specimen');
+  assert.ok(!startFight({ ...after.run, trophy: null }).wageredFight, 'a Boss is never raised');
+
+  // A bet in an older save still stands.
+  const older = startFight({ ...openShop(win(plain).run, unlocked).run, wagerNext: true });
+  assert.ok(older.wageredFight && !older.wagerNext);
 });
 
 test('an act\'s second fight leaves three changes, and one can be made to the deck', () => {

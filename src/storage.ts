@@ -86,10 +86,14 @@ interface PricedId {
 }
 
 /** A run as stored: art and Curio effects are looked up again when it loads. */
-interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics' | 'rival' | 'crate'> {
+interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics' | 'crate'> {
   version: 1;
   encounters: Omit<Enemy, 'art'>[];
-  rival?: Omit<Enemy, 'art'> | null;
+  /** Left from when a second opponent or a reward for missing the fight was offered after the shop. */
+  rival?: unknown;
+  rivalChosen?: unknown;
+  choosingFight?: unknown;
+  skipReward?: unknown;
   relics: PricedId[];
   shopRelics: (PricedId | null)[];
   crate?: { kind?: 'curio' | 'apothecary' | 'tome'; cost: number; items: PricedId[] | null; reagents?: string[] | null; tomes?: string[] | null } | null;
@@ -146,11 +150,15 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
     if (!run.template.every((c) => c && typeof c === 'object' && typeof c.uid === 'string' && c.uid)) return null;
     const encounters = run.encounters.map((e) => ({ ...placed(e), art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
-    const rivalArt = run.rival ? enemyArt(run.rival.id) : '';
-    const { version: _version, shopPreparation, ...state } = run;
+    const {
+      version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward, ...state
+    } = run;
+    // Gambler's Mark once grew on raised stakes, and keeps what it had gained.
+    const { wagersWon, ...runStats } = run.runStats as RunState['runStats'] & { wagersWon?: number };
     const event = run.event ?? shopPreparation;
     return {
       ...state,
+      runStats: wagersWon === undefined ? runStats : { ...runStats, finalPlayWins: runStats.finalPlayWins ?? wagersWon },
       // Saves from before the Apothecary have none of these; drop unknown reagent ids.
       satchel: (run.satchel ?? []).filter((id) => id in REAGENTS),
       apothecary: (run.apothecary ?? []).filter((o) => o && o.reagent in REAGENTS),
@@ -160,7 +168,6 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       shrineOffers: run.shrineOffers.map((o) => ({ ...o, patternKey: levelHand(o.patternKey) })),
       discarded: run.discarded ?? 0,
       encounters,
-      rival: run.rival && rivalArt ? { ...placed(run.rival), art: rivalArt } : null,
       relics: run.relics.map(priced).filter(isRelic),
       event: event && event in EVENTS ? event : null,
       trophy: run.trophy?.filter((id) => id in REAGENTS) ?? null,
@@ -189,7 +196,6 @@ export function serializeRun(run: RunState): string {
     ...run,
     version: 1,
     encounters: run.encounters.map(withoutArt),
-    rival: run.rival ? withoutArt(run.rival) : null,
     relics: run.relics.map(named),
     crate: run.crate
       ? {

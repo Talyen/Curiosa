@@ -43,7 +43,6 @@ function serializeRun(run) {
     ...run,
     version: 1,
     encounters: run.encounters.map(({ art: _, ...rest }) => rest),
-    rival: run.rival && (({ art: _, ...rest }) => rest)(run.rival),
     relics: run.relics.map(named),
     shopRelics: run.shopRelics.map((r) => r && named(r)),
     crate: run.crate && { ...run.crate, items: run.crate.items?.map(named) ?? null },

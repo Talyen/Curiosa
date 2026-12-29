@@ -21,7 +21,6 @@ Each played from screenshots only, with no code, docs or hint of what had change
 
 **Still open:**
 
-- “Specimen” on the choice of opponent isn't explained, and the choice shows added health without a total.
 - Some pins and reagents act on the last tap and others wait for a button. Brimstone burned two cards that way.
 - An Echo Pin put on a pinned card replaces the old pin without saying so.
 - A copy made mid-fight goes to the draw pile, and nothing shows it.

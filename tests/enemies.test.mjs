@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { createRng } from '../src/game/rng.ts';
-import { createEncounters, createEndlessAct, createRival, BOSS_FAMILIES, ENEMY_POOLS, ROSTER } from '../src/game/enemies.ts';
+import { createEncounters, createEndlessAct, BOSS_FAMILIES, ENEMY_POOLS, ROSTER } from '../src/game/enemies.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
   const roster = ROSTER;
@@ -46,10 +46,6 @@ test('a boss with a family is led up to by it, and its family serves nobody else
         assert.equal(Boolean(family?.includes(e.id)), kin.has(e.id), `${e.name} before ${boss.name}`);
         if (!family) continue;
         met.add(e.id);
-        const rival = createRival(e, new Set(run.map(x => x.id)), () => 0.5, { traits: true });
-        assert.ok(family.includes(rival.id) && !run.some(x => x.id === rival.id));
-        assert.notEqual(rival.weakness, e.weakness);
-        assert.deepEqual([rival.tier, rival.second], [e.tier, e.second]);
       }
     }
   }

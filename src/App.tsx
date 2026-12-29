@@ -1,7 +1,6 @@
 import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
-import { ChooseFightPanel } from './components/ChooseFightPanel';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage } from './components/EnemyStage';
@@ -43,7 +42,6 @@ import {
   buyCurio,
   buyReagent,
   buySpecimen,
-  chooseRival,
   continueEndless,
   curioStanding,
   enemyOf,
@@ -62,7 +60,6 @@ import {
   sellCurio,
   sellReagent,
   sellValue,
-  skipOffer,
   sortHand,
   startRun,
   studyTome,
@@ -280,18 +277,15 @@ export function App() {
   const {
     met,
     won,
-    skipped,
     pendingShopRef,
     clearBetweenFights,
     shopMove,
     handleMoveCurio,
-    handleLeaveShop,
     handleNextFight,
     handleAnswerEvent,
     handleLeaveEvent,
     handleTakeTrophy,
     handleLeaveTrophy,
-    handleSkipFight,
   } = useBetweenFights({
     run,
     isBusy,
@@ -494,7 +488,6 @@ export function App() {
   const enemy = run ? enemyOf(run) : null;
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const spoils = !meeting && screen === 'run' && run?.phase === 'shop' ? won?.before.trophy ?? run.trophy : null;
-  const choosing = !meeting && !spoils && screen === 'run' && run?.phase === 'shop' && Boolean(run.choosingFight && run.rival);
   const rules = run ? rulesOf(run) : null;
   const earnsDiscard = run ? earnsStageDiscard(run) : false;
   const fight = run ? fightRulesOf(run) : null;
@@ -1016,7 +1009,7 @@ export function App() {
           />
         )}
 
-        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && !spoils && !choosing && (
+        {screen === 'run' && run?.phase === 'shop' && rules && !meeting && !spoils && (
           <ShopPanel
             purseSeat={purseSeat}
             speedScale={speedScale}
@@ -1060,42 +1053,7 @@ export function App() {
             onMoveCurio={handleMoveCurio}
             onSellCurio={(id) => shopMove(sellCurio(run, id))}
             onSellReagent={(slot) => shopMove(sellReagent(run, slot))}
-            onNextEncounter={handleLeaveShop}
-          />
-        )}
-
-        {choosing && run && rules && run.rival && (
-          <ChooseFightPanel
-            purseSeat={purseSeat}
-            gold={run.gold}
-            opponents={[run.encounters[run.encounterIndex + 1]!, run.rival]}
-            rivalChosen={Boolean(run.rivalChosen)}
-            skipFor={skipOffer(run)}
-            skipped={skipped}
-            crate={run.crate ?? null}
-            relics={run.relics}
-            boundCurios={run.boundCurios ?? []}
-            satchel={run.satchel}
-            pokerLevels={run.pokerLevels}
-            handsPlayed={run.runStats.hands ?? {}}
-            multScale={rules.multScale}
-            standing={standing}
-            sellPrice={(r) => sellValue(r, run)}
-            maxCurios={rules.maxCurios}
-            maxSatchel={rules.satchelSize}
-            pinsUnlocked={Boolean(run.dailyPool) || profile.reagents.some((id) => REAGENTS[id]?.effect.kind === 'pin')}
-            bitterResistance={bitterAhead(run)}
-            onHold={() => { if (!preferences.heldToRead) updatePreferences({ heldToRead: true }); }}
-            onChooseRival={(chosen) => shopMove(chooseRival(run, chosen), () => sfx.goods(false))}
-            onSkip={handleSkipFight}
-            onStartFight={handleNextFight}
-            onBuyRelic={(id) => shopMove(buyCurio(run, id))}
-            onBuyReagent={(id) => shopMove(buyReagent(run, id))}
-            onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
-            onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
-            onMoveCurio={handleMoveCurio}
-            onSellCurio={(id) => shopMove(sellCurio(run, id))}
-            onSellReagent={(slot) => shopMove(sellReagent(run, slot))}
+            onNextEncounter={handleNextFight}
           />
         )}
 

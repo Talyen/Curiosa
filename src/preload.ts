@@ -230,7 +230,6 @@ export function runAssets(run: RunState | null): string[] {
     for (const id of run.trophy ?? []) push(reagentArtOf(id));
     const nextEnemy = run.encounters[run.encounterIndex + 1];
     if (nextEnemy) push(nextEnemy.art);
-    if (run.rival) push(run.rival.art);
     const boss = actBossOf(run);
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {

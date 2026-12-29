@@ -2,7 +2,7 @@
  * Public entry point for run rules. Implementation is split across:
  * - runState.ts  (state types, rules lookups, shared pure helpers)
  * - runCombat.ts (starting runs/fights, scoring, playing, discarding, satchel)
- * - runShop.ts   (shop, crates, rivals, skips, events, trophies, endless, summary)
+ * - runShop.ts   (shop, crates, events, trophies, endless, summary)
  */
 export {
   actBossOf,
@@ -17,7 +17,6 @@ export {
   rulesOf,
   sellValue,
   sortHand,
-  stakesGold,
   WAGER_GOLD_BONUS,
   WAGER_SECOND_GOLD_BONUS,
   type Crate,
@@ -47,11 +46,9 @@ export {
   buyCurio,
   buyReagent,
   buySpecimen,
-  chooseRival,
   continueEndless,
   formatRunSummary,
   leaveCrate,
-  leaveShop,
   leaveTrophy,
   moveCard,
   moveCurio,
@@ -63,8 +60,6 @@ export {
   rerollShop,
   sellCurio,
   sellReagent,
-  skipFight,
-  skipOffer,
   studyTome,
   takeTrophy,
   type Bounty,

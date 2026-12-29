@@ -113,11 +113,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
   let enemy = at(encounters, encounterIndex);
-  if (run.rival && run.rivalChosen && encounterIndex === run.encounterIndex + 1) {
-    enemy = run.rival;
-    encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
-  }
-  // An older save may hold a bet made before the raised opponent was one of the pair.
+  // An older save may still hold a bet on its next fight.
   if (run.wagerNext || run.challenge === 'all-in') {
     enemy = raiseStakes(enemy, Boolean(run.traits), random);
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
@@ -152,10 +148,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     flushesThisFight: 0,
     lingering: undefined,
     wagerNext: false,
-    rival: null,
-    rivalChosen: false,
-    choosingFight: false,
-    skipReward: null,
     crate: null,
     event: null,
     wageredFight: Boolean(enemy.raised),
@@ -379,7 +371,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       cleanStreak: run.runStats.cleanStreak ?? 0,
       crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
       reagentsUsed: run.runStats.reagentsUsed ?? 0,
-      wagersWon: run.runStats.wagersWon ?? 0,
+      finalPlayWins: run.runStats.finalPlayWins ?? 0,
       treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
       playsMade: run.runStats.playsMade ?? 0,
       discardsMade: run.runStats.discardsMade ?? 0,
@@ -427,7 +419,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     cleanStreak: run.runStats.cleanStreak ?? 0,
     crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
     reagentsUsed: run.runStats.reagentsUsed ?? 0,
-    wagersWon: run.runStats.wagersWon ?? 0,
+    finalPlayWins: run.runStats.finalPlayWins ?? 0,
     treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     playsMade: run.runStats.playsMade ?? 0,
     discardsMade: run.runStats.discardsMade ?? 0,
@@ -629,7 +621,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       courts: (run.runStats.courts ?? 0) + (isCourt(cards) ? 1 : 0),
       cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
-      wagersWon: (run.runStats.wagersWon ?? 0) + (isLethal && run.wageredFight ? 1 : 0),
+      finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
       cleanStreak: nextCleanStreak,
       treatmentsAbsorbed: nextAbsorbed,
       playsMade: nextPlaysMade,
@@ -705,7 +697,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       second: Boolean(enemy.second),
       enemyId: enemy.id,
       enemyTraits: enemy.traits,
-      wagered: Boolean(run.wageredFight),
+      finalPlayWins: next.runStats.finalPlayWins,
       goldOnWin: next.gold,
       act: enemy.act + 1,
       lethalCards: cards.length,

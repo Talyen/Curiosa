@@ -385,7 +385,7 @@ export function evaluatePokerScore(params: {
   cleanStreak?: number;
   crystalsTriggered?: number;
   reagentsUsed?: number;
-  wagersWon?: number;
+  finalPlayWins?: number;
   treatmentsAbsorbed?: number;
   playsMade?: number;
   discardsMade?: number;
@@ -538,7 +538,7 @@ export function evaluatePokerScore(params: {
     cleanStreak: hitResistance ? 0 : (params.cleanStreak ?? 0) + 1,
     crystalsTriggered: (params.crystalsTriggered ?? 0) + crystalHits,
     reagentsUsed: params.reagentsUsed ?? 0,
-    wagersWon: params.wagersWon ?? 0,
+    finalPlayWins: params.finalPlayWins ?? 0,
     treatmentsAbsorbed: params.treatmentsAbsorbed ?? 0,
     playsMade: params.playsMade ?? 0,
     discardsMade: params.discardsMade ?? 0,

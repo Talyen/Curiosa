@@ -6,7 +6,7 @@ import { type ApothecaryOffer, type DeckChange, type ReagentId, REAGENT_LIST, ty
 import { createRng, seedToState } from './rng.ts';
 import { fightRules, omenFalls, runRules } from './rules.ts';
 import type {
-  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, SkipReward, ThreatId,
+  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
 
 
@@ -49,8 +49,8 @@ export interface RunStats {
   crystalsTriggered?: number;
   /** Reagents applied this run (in fights or in the shop). */
   reagentsUsed?: number;
-  /** Raised Stakes fights won this run. */
-  wagersWon?: number;
+  /** Fights won on the final play this run. */
+  finalPlayWins?: number;
   /** Treatments absorbed by Siphon Vial this run. */
   treatmentsAbsorbed?: number;
   /** Total plays made this run. */
@@ -171,15 +171,8 @@ export interface RunState {
   charterAct?: number;
   /** Seeded 5-card sample of the deck, for applying a reagent directly in the shop. */
   shopSample?: CardSpec[];
-  /** Kept for older saves, where a bet was made apart from the choice of opponent. */
+  /** Kept for older saves, where a bet could be made on the next fight. */
   wagerNext?: boolean;
-  /** Another opponent that could be fought next in place of the one in the lineup, and whether it has been chosen. */
-  rival?: Enemy | null;
-  rivalChosen?: boolean;
-  /** True after leaving the shop, while choosing between the two opponents on offer. */
-  choosingFight?: boolean;
-  /** What passing by the next fight, and the shop after it, would bring. */
-  skipReward?: SkipReward | null;
   /** A sealed crate for sale. Once it is opened its Curios lie on the shelf, and one of them can be taken. */
   crate?: Crate | null;
   /** True when House Favor Charter grants one free reroll in this shop. */

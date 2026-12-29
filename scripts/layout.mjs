@@ -242,15 +242,6 @@ const SCENES = {
     await show('.card-fan [data-card]:enabled');
     await look('bought Curio in the next fight', `.curio-shelf [data-curio="${curios[0].id}"]`);
   } },
-  choice: { profile: veteran, run: () => ({ ...stocked(5), choosingFight: true, crate: null, skipReward: 'lesson' }), async play({ look, press, show }) {
-    await press('.menu-item', 'Continue');
-    await look('choose fight, two opponents', '.choose-go');
-    await press('.rival[aria-checked=false]');
-    await look('choose fight, the other opponent', '.rival:nth-child(2)[aria-checked=true]');
-    await press('.rival-skip button');
-    await show('.rival-skip', 0);
-    await look('choose fight, a fight missed', '.choose-go:enabled');
-  } },
   trophy: { profile: veteran, run: () => ({ ...stocked(4), trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look('trophy, three offers', '.trophy-offer');

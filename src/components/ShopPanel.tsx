@@ -43,7 +43,7 @@ interface ShopPanelProps {
   shopRelics: (Relic | null)[];
   shrineOffers: TomeOffer[];
   apothecary: ApothecaryOffer[];
-  /** A prepared card, won from Raised Stakes or sold to the Porcelain Deck. */
+  /** A prepared card, won in the All In challenge or sold to the Porcelain Deck. */
   specimen: Specimen | null;
   /** Act-level permanent Charter offer, if still available this act. */
   shopCharter: CharterId | null;

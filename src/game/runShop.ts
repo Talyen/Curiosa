@@ -3,19 +3,16 @@ import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics } from './data.ts';
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
-import { createEndlessAct, createRival, raiseStakes, RIVAL_GOLD } from './enemies.ts';
+import { createEndlessAct } from './enemies.ts';
 import { ALCHEMIST_GILD_COST, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
-import { playsByLevel, POKER_HAND_ORDER, raisedNames } from './pokerEngine.ts';
+import { playsByLevel, POKER_HAND_ORDER } from './pokerEngine.ts';
 import {
   applyReagent, canApply, type DeckChange, type ReagentId, REAGENTS,
   STARTING_REAGENTS, stockApothecary, stockSpecimen, stockTrophy, trophyOf,
 } from './reagents.ts';
-import { createRng, seedToState } from './rng.ts';
 import { actName, omenFalls, ROMAN, runRules } from './rules.ts';
-import type {
-  CardSpec, CharterId, Enemy, HandKind, Relic, SkipReward,
-} from './types.ts';
+import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
   catalogue, enemyOf, holdings, interestFor, isCrateOpen, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
   stakesGold,
@@ -142,41 +139,6 @@ const lineupOf = (run: RunState) => ({
   noBounty: run.challenge === 'gilded-cage',
 });
 
-/**
- * A choice of two for the next fight, unless it is a boss. The second has the stakes raised, and beating the first makes a
- * reroll free. A seed draws them apart from everything else, so its deals and shops stay as they were.
- */
-function offerRival(run: RunState, fallback: () => number): Pick<RunState, 'encounters' | 'rival' | 'rivalChosen'> {
-  const at = run.encounterIndex + 1;
-  const next = run.encounters[at];
-  if (!next || next.isBoss) return { encounters: run.encounters, rival: null, rivalChosen: false };
-  const rng = run.seed ? createRng(seedToState(`${run.seed}-RIVAL-${at}`)) : null;
-  const random = rng ? () => rng.next() : fallback;
-  const rival = createRival(next, new Set(run.encounters.map((e) => e.id)), random, lineupOf(run));
-  const raise = (e: Enemy) => raiseStakes(e, Boolean(run.traits), random);
-  // All In raises both, so the second pays a little more instead.
-  const allIn = run.challenge === 'all-in';
-  const first = { ...(allIn ? raise(next) : next), ...(run.challenge === 'gilded-cage' ? {} : { freeReroll: true }) };
-  const second = raise(rival);
-  return {
-    encounters: run.encounters.map((e, i) => (i === at ? first : e)),
-    rival: allIn ? { ...second, rewardGold: second.rewardGold + RIVAL_GOLD } : second,
-    rivalChosen: false,
-  };
-}
-
-/** Chooses between the two opponents on offer. */
-export function chooseRival(run: RunState, chosen: boolean): Move {
-  if (run.phase !== 'shop' || !run.rival || Boolean(run.rivalChosen) === chosen) return refused(run);
-  return { run: { ...run, rivalChosen: chosen }, events: [] };
-}
-
-/** Leaves the shop for the opponent choice screen, clearing any unopened shop crate. */
-export function leaveShop(run: RunState): Move {
-  if (run.phase !== 'shop' || run.event || run.trophy || isCrateOpen(run.crate) || !run.rival) return refused(run);
-  return { run: { ...run, choosingFight: true, crate: null }, events: [] };
-}
-
 
 function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
   if (!unlocked.mechanics.includes('tomes')) return [];
@@ -201,75 +163,10 @@ function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<type
   return picks.map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
 }
 
-/** Whether the run still has something for this reward to go to. Trading in the shop can use up the last of it. */
-const hasPlaceFor = (run: RunState, reward: SkipReward) =>
-  reward === 'finish' ? run.relics.some((r) => !r.finish)
-  : reward === 'reagents' ? run.satchel.length < rulesOf(run).satchelSize
-  : true;
-
-/** What an act's first fight can be passed by for. The other two can't be. */
-function offerSkip(run: RunState, unlocked: ShopUnlocks, fallback: () => number): SkipReward | null {
-  const next = run.encounters[run.encounterIndex + 1];
-  if (!next || next.isBoss || next.second) return null;
-  const able: SkipReward[] = ['lesson', 'crate'];
-  if (hasPlaceFor(run, 'finish')) able.push('finish');
-  if (unlocked.mechanics.includes('apothecary') && hasPlaceFor(run, 'reagents')) able.push('reagents');
-  return oneOf(able, sideRandom(run, 'SKIP', fallback));
-}
-
-/** The Duelist has sent word ahead, so both who could be fought next are ready. */
-function warnNext(run: RunState): Pick<RunState, 'encounters' | 'rival'> {
+/** The Duelist has sent word ahead, so whoever is fought next is ready. */
+function warnNext(run: RunState): Enemy[] {
   const wary = (e: Enemy): Enemy => ({ ...e, wary: true, maxHp: Math.round((e.maxHp * DUEL_HEALTH) / 10) * 10 });
-  return {
-    encounters: run.encounters.map((e, i) => (i === run.encounterIndex + 1 ? wary(e) : e)),
-    rival: run.rival && wary(run.rival),
-  };
-}
-
-const SKIP_LEVELS = 2;
-
-/** What missing the next fight would bring, in words. Nothing while the run has no place for it. */
-export function skipOffer(run: RunState): string | null {
-  if (run.skipReward && !hasPlaceFor(run, run.skipReward)) return null;
-  switch (run.skipReward) {
-    case 'crate': return 'a sealed crate, free.';
-    case 'finish': return 'a finish on one of your Curios.';
-    case 'lesson': return `${SKIP_LEVELS} levels in ${raisedNames(favoredHand(run), run.runStats.hands).join(' and ')}.`;
-    case 'reagents': return 'a satchel full of reagents.';
-    default: return null;
-  }
-}
-
-/** Passes by the next fight and the shop after it. The goods here stay as they are, and the act's second fight comes next. */
-export function skipFight(run: RunState, unlocked: ShopUnlocks, fallback: () => number = Math.random): Move & { outcome: string } {
-  unlocked = catalogue(run, unlocked);
-  const reward = run.skipReward;
-  if (run.phase !== 'shop' || !reward || run.event || isCrateOpen(run.crate) || !hasPlaceFor(run, reward)) return { ...refused(run), outcome: '' };
-  const random = sideRandom(run, 'SKIPPED', fallback);
-  const ahead: RunState = { ...run, encounterIndex: run.encounterIndex + 1, wagerNext: false, skipReward: null };
-  const next: RunState = { ...ahead, ...offerRival(ahead, random) };
-  // The Duelist's warning reaches whoever is fought next, and not only the one passed by.
-  if (enemyOf(ahead).wary) Object.assign(next, warnNext(next));
-  let outcome = 'The crate is yours to open.';
-  if (reward === 'crate') next.crate = { cost: 0, items: null };
-  if (reward === 'lesson') {
-    const hand = favoredHand(run);
-    next.pokerLevels = raiseHand(run, hand, SKIP_LEVELS);
-    outcome = `${favoredHandWith(run, 'is', 'are')} now level ${next.pokerLevels[hand]}.`;
-  }
-  if (reward === 'finish') {
-    const plain = run.relics.filter((r) => !r.finish);
-    const lucky = oneOf(plain, random);
-    const finish = pickFinish(random);
-    next.relics = run.relics.map((r) => (r === lucky ? { ...r, finish } : r));
-    outcome = `${lucky.name} is now ${FINISHES[finish].name}.`;
-  }
-  if (reward === 'reagents') {
-    const room = rulesOf(run).satchelSize - run.satchel.length;
-    next.satchel = [...run.satchel, ...shuffle(unlocked.reagents, random).slice(0, room)];
-    outcome = 'Your satchel is full.';
-  }
-  return { run: next, events: [holdings(next)], outcome };
+  return run.encounters.map((e, i) => (i === run.encounterIndex + 1 ? wary(e) : e));
 }
 
 function rollBoundCurios(shopRelics: (Relic | null)[], omen: number, shopAct: number, random: () => number): string[] {
@@ -349,15 +246,10 @@ export function openShop(
     shopSample: drawShopSample(prepared.template, random),
     wagerNext: false,
     wageredFight: false,
-    choosingFight: false,
-    freeRerollAvailable: rules.firstRerollFree || Boolean(beaten.freeReroll),
+    freeRerollAvailable: rules.firstRerollFree,
     rerollCost: rules.rerollCost,
-    // A choice of opponent waits, as the Apothecary does, until an act's second fight has been won.
-    ...(unlocked.mechanics.includes('apothecary') || prepared.dailyDate
-      ? offerRival(prepared, random) : { rival: null, rivalChosen: false }),
   });
   next.crate = chartersOpen && bossCache ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
-  next.skipReward = next.rival ? offerSkip(next, unlocked, random) : null;
   return { run: next, events: [holdings(next)], bounty };
 }
 
@@ -460,7 +352,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   let pokerLevels = run.pokerLevels;
   const raise = (by: number) => { pokerLevels = raiseHand(run, hand, by); };
   let outcome = 'Nothing changed.';
-  let { relics, encounters, rival } = run;
+  let { relics, encounters } = run;
   const fullSample = run.shopSample ?? [];
   const sample = fullSample.slice(0, 5);
   let template = [...run.template];
@@ -560,7 +452,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
       outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}.`;
     } else {
       raise(2);
-      ({ encounters, rival } = warnNext(run));
+      encounters = warnNext(run);
       outcome = `${favoredHandWith(run, 'is', 'are')} now level ${pokerLevels[hand]}. Your next opponent has ${Math.round((DUEL_HEALTH - 1) * 100)}% more health.`;
     }
   } else if (id === 'library') {
@@ -578,7 +470,6 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     pokerLevels,
     relics,
     encounters,
-    rival,
     extraCurioSlots,
     handSizeMod,
     discardPenalty,

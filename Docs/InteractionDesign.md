@@ -59,7 +59,6 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 - **Zero-shift purchasing:** Bought goods fly to their destination (`flight.ts`: shelf, satchel, deck, or book) and leave a gap so double-taps never buy the wrong item. Empty shelf/satchel slots are faint outlines; tapping a new item when full shakes it and lights sell prices (half value) under owned items.
 - **Tomes, crates, and reagents:** Tomes show current and next hand values plus times played this run. Opening a crate replaces the shop shelf with three choices ("Take one") while leaving the way forward waiting. Using a carried reagent mid-shop borrows the center table (or a phone sheet) to lay out 7 deck cards.
 - **Dedicated decision screens:**
-  - **Opponent choice:** Two opponents side by side showing affinities, payouts, Raised Stakes bonuses/health/traits (never hover-only), and the skip-fight line beneath.
   - **Trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.
   - **Meetings:** Portrait, full terms, and Walk On; touched cards transform in place.
 - **This Run:** Always accessible from the top-left pill to check the act boss, Charters, bargains, and leveled hands.

@@ -13,7 +13,7 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 
 ## Boss families
 
-Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` (`src/game/enemies.ts`) replaces both normal fights (and the opponent-choice alternatives) in that boss's act. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health, trait, and trophy whoever stands in it.
+Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` (`src/game/enemies.ts`) replaces both normal fights in that boss's act. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health, trait, and trophy whoever stands in it.
 
 - **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance. See [the enemy look](Artwork.md#enemies) for the visual standard.
 - **Other bosses:** Draw from the shared normal pool until their own families are painted.

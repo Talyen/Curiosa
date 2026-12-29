@@ -89,7 +89,7 @@ Burned cards visibly char, curl and crumble into embers. Copies from Quicksilver
 
 A second shelf, the **Apothecary**, sits under the Curios, beside the Tomes. It holds two reagents, which rerolls restock along with the Curios and Tomes.
 
-A **specimen** is a single prepared card, such as a Runed 9 of Frost, that joins your deck. Winning at Raised Stakes puts one on this shelf, free, and a reroll leaves it there. Only the Porcelain Deck finds them for sale. Specimens use only treatments and pins the player has unlocked.
+A **specimen** is a single prepared card, such as a Runed 9 of Frost, that joins your deck. In the All In challenge, winning a fight before a Boss puts one on this shelf, free, and a reroll leaves it there. Only the Porcelain Deck finds them for sale. Specimens use only treatments and pins the player has unlocked.
 
 ### From an act’s second fight
 

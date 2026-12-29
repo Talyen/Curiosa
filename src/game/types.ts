@@ -97,7 +97,6 @@ export type EventId =
 export type FinishId = 'lustrous' | 'radiant' | 'weightless';
 
 /** What passing by a fight brings. */
-export type SkipReward = 'crate' | 'finish' | 'lesson' | 'reagents';
 
 /** A part of the shop that a won fight has just opened. */
 export type NewShelf = 'apothecary' | 'tomes';
@@ -133,9 +132,7 @@ export interface Enemy {
   weakness: ElementType;
   resistance: ElementType;
   rewardGold: number;
-  /** Beating it makes the first reroll of the next shop free. */
-  freeReroll?: boolean;
-  /** The stakes are raised: more health and a trait, for more gold and a Specimen. */
+  /** All In raises the stakes: more health and a trait, for more gold and a Specimen. */
   raised?: boolean;
   /** The Duelist sent word ahead, so it has more health. */
   wary?: boolean;
@@ -203,8 +200,8 @@ export interface ScoringContext {
   crystalsTriggered?: number;
   /** Reagents applied so far this run. */
   reagentsUsed?: number;
-  /** Raised Stakes fights won so far this run. */
-  wagersWon?: number;
+  /** Fights won on the final play so far this run. */
+  finalPlayWins?: number;
   /** Treatments absorbed by Siphon Vial this run. */
   treatmentsAbsorbed?: number;
   /** Plays made so far this run (for Tally Stick). */

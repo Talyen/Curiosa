@@ -41,7 +41,7 @@ describe('local storage', () => {
     assert.deepEqual(finish(resume), finish(current));
   });
 
-  test('a shop keeps sold slots, prices, finishes, crate contents and rival art', () => {
+  test('a shop keeps sold slots, prices, finishes, and crate contents', () => {
     const shop = openShop(win(begin({ seed: 'SHOP' })).run, unlocked).run;
     const item = { ...curio('sundial'), cost: 13, finish: 'weightless' };
     saveRun({ ...shop, shopRelics: [null, item], crate: { cost: 5, items: [item] } }, false);
@@ -49,8 +49,6 @@ describe('local storage', () => {
     assert.equal(restored.phase, 'shop');
     assert.deepEqual(restored.shopRelics, [null, item]);
     assert.deepEqual(restored.crate.items, [item]);
-    assert.ok(restored.rival.art);
-    assert.equal(restored.rival.art, shop.rival.art);
   });
 
   test('a Sandbox loss clears its slot without overwriting the regular game', () => {
@@ -149,12 +147,26 @@ describe('local storage', () => {
     const old = JSON.parse(localStorage.getItem('curiosa.run'));
     const { second: _second, ...rest } = old.encounters[1];
     old.encounters[1] = { ...rest, tier: 'elite' };
-    old.rival = { ...rest, id: 'mimic', tier: 'elite' };
     localStorage.setItem('curiosa.run', JSON.stringify(old));
     const restored = loadRun(false);
     assert.deepEqual([restored.encounters[1].tier, restored.encounters[1].second], ['normal', true]);
-    assert.deepEqual([restored.rival.tier, restored.rival.second], ['normal', true]);
     assert.equal(restored.encounters[0].second, undefined);
+  });
+
+  test('a run saved while choosing between two opponents goes back to its shop', () => {
+    const shop = openShop(win(begin({ seed: 'CHOICE' })).run, unlocked).run;
+    saveRun({ ...shop, event: null }, false);
+    const old = JSON.parse(localStorage.getItem('curiosa.run'));
+    Object.assign(old, { rival: { ...old.encounters[1], id: 'mimic' }, rivalChosen: true, choosingFight: true, skipReward: 'crate' });
+    delete old.runStats.finalPlayWins;
+    old.runStats.wagersWon = 3;
+    localStorage.setItem('curiosa.run', JSON.stringify(old));
+    const restored = loadRun(false);
+    assert.equal(restored.phase, 'shop');
+    for (const gone of ['rival', 'rivalChosen', 'choosingFight', 'skipReward']) assert.ok(!(gone in restored), gone);
+    assert.equal(restored.runStats.finalPlayWins, 3, "Gambler's Mark keeps what it had gained");
+    assert.ok(!('wagersWon' in restored.runStats));
+    assert.equal(startFight(restored).encounters[1].id, shop.encounters[1].id);
   });
 
   test('unreadable and incompatible saves are ignored without destroying them', () => {

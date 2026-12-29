@@ -10,7 +10,7 @@ Read [Interaction Design](InteractionDesign.md) before changing any player-facin
 
 A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two normal enemies and one boss per act, with a shop after every fight except the final boss. There is no third kind of enemy: the second fight is tougher for its place in the act, whoever stands in it.
 
-- **No repeats:** Draw 6 normals and 3 bosses from `src/game/enemies.ts` without replacement. If an act's boss has a [family](Enemies.md#boss-families), that family supplies both of the act's normals and the opponent-choice alternatives.
+- **No repeats:** Draw 6 normals and 3 bosses from `src/game/enemies.ts` without replacement. If an act's boss has a [family](Enemies.md#boss-families), that family supplies both of the act's normals.
 - **Scaling:** Act I is beatable with a starter deck and a few Curios; Act III requires a real build. Base Act I health is 140 (first fight), 350 (second), and 600 (boss), scaling across acts by 1x, 3x, and 7x (with extra act II/III bumps for the first two fights, rounded to 10; see `enemies.ts`).
 - **Economy:** Runs start with $4 (except Reliquary). Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4).
 - **Secret hands:** A Flush House or Flush Five shares its ordinary hand's Tome level so studied levels are never wasted. They have no Tomes of their own and are named only once played.
@@ -26,10 +26,9 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 ### Between fights: shops, choices, and rewards
 
 - **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents, 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3.
-- **Sealed crates:** Awarded by Act I/II bosses (in their shop) or skipped fights once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes leaning rarer and more often finished, and the player keeps one.
+- **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes leaning rarer and more often finished, and the player keeps one.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
-- **Opponent choice & Raised Stakes:** Once the Apothecary is open, leaving a shop before a normal fight presents two opponents weak to different elements. The standard opponent grants a free first reroll in the next shop; the **Raised Stakes** opponent has more health (+40% first fight, +35% second) and an extra trait (when unlocked) in exchange for extra gold (+$3 / +$4) and a Specimen (pinned for the second fight). Bosses are never a choice and can be previewed anytime in This Run.
-- **Skipping a fight:** Before an act's first fight, the player can skip both the fight and its shop for a stated reward (hand levels, a Curio finish, a full satchel, or a free crate). Skipping should be a tactical option for an already-built deck, never a dominant shortcut.
+- **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes (+40% health on an act's first fight, +35% on its second, an extra trait, more gold and a Specimen) survive only as the rule of the All In challenge.
 - **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain. The text is only what a choice costs and does, and then what changed, with no story. A choice the player can't take isn't shown, and nobody appears with nothing to offer.
 
 ## Enemy traits
@@ -105,7 +104,7 @@ Design rules for unlock conditions:
 ### Endless, seeds and the Daily Deal
 
 - **Endless:** After beating Act III, players can keep going into Act IV+. Health multiplies by 2.2x per act, first enemies carry 1 trait, second enemies and bosses carry 2 (3 for Act V+ bosses). The win is already banked, so losing in Endless costs nothing.
-- **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (opponent pairs and threats draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen, challenge, and trait flag.
+- **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (threats, meetings and crates draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen, challenge, and trait flag.
 - **Daily Deal:** Deterministic from the local date (seed, deck, and Omen 0 to II). Always uses enemy traits and the full versioned v1 item catalogue regardless of the player's personal unlocks, while still awarding personal unlocks. Fixed once opened so midnight cannot shift it mid-setup.
 - **Separate save slots:** The player's own run (`Continue`), the Daily Deal (`Daily Deal` / `Unfinished Deal`), and Sandbox each keep separate storage keys. Every committed play or reagent saves immediately so refreshing cannot undo an outcome.
 
@@ -122,7 +121,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 - `--careful`: buys, sells, and orders Curios by simulating sample hands from its own deck.
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.
 - `--decisions`: replays hands without the build to measure how often the build actually changed which cards were played.
-- `--tension`, `--commit`, `--skip`, `--raise`, `--start=<id>`, `--reagents=off`, `--events=off`: diagnostic policies.
+- `--tension`, `--commit`, `--start=<id>`, `--reagents=off`, `--events=off`: diagnostic policies.
 
 ### Reading the numbers
 

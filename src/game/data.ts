@@ -641,9 +641,9 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
-    description: '{k:Grows} {r:×0.4} per {k:Raised Stakes} win.',
+    description: '{k:Grows} {r:×0.4} per {k:Final Play} win.',
     evaluate: (ctx) => {
-      const won = ctx.wagersWon ?? 0;
+      const won = ctx.finalPlayWins ?? 0;
       if (won <= 0) return { triggered: false };
       const x = Math.round((1 + won * 0.4) * 100) / 100;
       return { triggered: true, xMult: x, badge: `×${x}` };

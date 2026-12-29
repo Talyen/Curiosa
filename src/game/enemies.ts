@@ -80,13 +80,9 @@ export const BOSS_FAMILIES: Record<string, Opponent[]> = {
 /** Everyone who can be met. */
 export const ROSTER: Opponent[] = [...Object.values(ENEMY_POOLS), ...Object.values(BOSS_FAMILIES)].flat();
 
-const familyOf = (id: string) => Object.values(BOSS_FAMILIES).find((family) => family.some((e) => e.id === id));
-
 /** An act's three fights. Any normal enemy can stand in either of the first two, and the second is the harder place. */
 const PLACES = ['first', 'second', 'boss'] as const;
 type Place = (typeof PLACES)[number];
-
-const placeOf = (enemy: Enemy): Place => (enemy.isBoss ? 'boss' : enemy.second ? 'second' : 'first');
 
 /** Act 1 values. Later acts multiply health and add gold. */
 const PLACE_TUNING = {
@@ -252,11 +248,8 @@ export function createEndlessAct(
   return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
 }
 
-/** What a choice of opponent adds to one bounty. The other opens the next shop with a free reroll. */
-export const RIVAL_GOLD = 2;
-
 /** How much more health raised stakes give an opponent. */
-export const raisedHealth = (enemy: Enemy) => (enemy.second ? 1.35 : 1.4);
+const raisedHealth = (enemy: Enemy) => (enemy.second ? 1.35 : 1.4);
 
 /** The same opponent with the stakes raised: more health, and one more trait once a run has them. */
 export function raiseStakes(enemy: Enemy, traitsOpen: boolean, random: () => number): Enemy {
@@ -269,16 +262,6 @@ export function raiseStakes(enemy: Enemy, traitsOpen: boolean, random: () => num
     maxHp: Math.round((enemy.maxHp * raisedHealth(enemy)) / 10) * 10,
     traits: extra ? [...enemy.traits, extra] : enemy.traits,
   };
-}
-
-/** A second opponent for the same fight, from the same family if it has one, weak to another element, so the choice is about the hand and not the odds. */
-export function createRival(enemy: Enemy, seenIds: Set<string>, random = Math.random, options: EncounterOptions = {}): Enemy {
-  const others = (familyOf(enemy.id) ?? ENEMY_POOLS[enemy.tier]).filter((e) => e.id !== enemy.id && e.weakness !== enemy.weakness);
-  const fresh = others.filter((e) => !seenIds.has(e.id));
-  const pool = fresh.length ? fresh : others;
-  const apart = pool.filter((e) => e.resistance !== enemy.resistance);
-  const opponent = oneOf(apart.length ? apart : pool, random);
-  return stage(opponent, placeOf(enemy), enemy.act, random, options);
 }
 
 /** Restores an enemy's artwork after loading a saved run. */
