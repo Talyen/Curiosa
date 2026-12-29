@@ -1,6 +1,8 @@
 @layer app {
 /* Card treatments, how they act, and what reagents do to a card.
    Colors here are materials (gold leaf, glass, ink), so they stay literal.
+   A treatment adds material or texture. It never outlines the card, covers the corner index
+   or takes away the element's color.
    Review them all at /?specimens during development. */
 
 .card-mark, .card-fx, .fx-before, .fx-peel, .card-ghost {
@@ -12,28 +14,22 @@
 .p-card.is-popping, .p-card.is-shattering, .p-card.has-fx { overflow: visible }
 .p-card.has-fx { z-index: 22 }
 
-/* ---- Gilded: leaf pressed around the edge, worn through in places ---- */
-.card-mark.is-gilded {
-  --leaf: linear-gradient(128deg, #8f6012, #f9dc7c 16%, #c98f22 30%, #fff0b4 46%, #b97c17 61%, #f3c94f 78%, #8f6012);
-  background: var(--leaf);
-  /* Keep only a frame of the leaf. */
-  padding: 4.5%;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  filter: drop-shadow(0 0 1px #5d3c05);
-}
-.gild-flecks {
+/* ---- Gilded: torn leaf pressed over the lower corner, with a few loose flakes ---- */
+.card-mark.is-gilded { filter: drop-shadow(0 0 0.6px #5d3c05) }
+.card-mark.is-gilded::before {
+  content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background:
-    radial-gradient(ellipse 5px 2px at 3% 38%, #5d3c05 60%, transparent),
-    radial-gradient(ellipse 2px 6px at 97% 24%, #5d3c05 60%, transparent),
-    radial-gradient(ellipse 7px 2px at 64% 98%, #5d3c05 60%, transparent),
-    radial-gradient(ellipse 2px 4px at 98% 71%, #5d3c05 60%, transparent),
-    radial-gradient(ellipse 5px 2px at 43% 2%, #5d3c05 60%, transparent);
-  opacity: 0.55;
+    linear-gradient(152deg, transparent 74%, rgb(255 252 226 / 0.75) 74.4%, transparent 79%),
+    linear-gradient(121deg, transparent 69%, rgb(120 76 8 / 0.4) 69.4%, transparent 73%),
+    linear-gradient(141deg, transparent 84%, rgb(120 76 8 / 0.3) 84.4%, transparent 88%),
+    linear-gradient(128deg, #e9bd4c 40%, #ffe48c 58%, #f0c04a 68%, #fff0b4 78%, #e0a932 90%);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M301 205L298 208L298 210L299 213L297 217L295 218L292 215L289 217L287 216L283 219L279 221L275 220L270 222L267 223L264 228L265 229L267 233L264 233L262 231L259 230L258 232L255 233L255 236L253 236L251 235L253 237L256 237L253 239L255 244L253 246L249 247L247 249L244 248L247 250L246 254L245 256L245 258L243 257L239 257L237 259L236 261L235 264L235 266L231 265L229 269L226 271L220 271L216 270L215 272L214 274L212 274L210 272L209 274L207 272L205 274L201 276L199 278L199 282L195 284L193 283L190 286L190 289L192 292L189 295L190 300L183 302L182 308L178 305L170 304L168 307L168 312L162 313L161 320L160 326L159 335L152 339L150 346L143 347L138 350L132 356L132 363L128 367L126 374L122 378L125 381L121 380L117 383L114 384L112 386L112 391L109 395L103 395L97 396L93 394L85 393L72 395L66 401L301 401ZM219 227L207 227L206 217L211 209L221 212L227 219ZM120 302L121 295L129 294L139 297L135 306L127 308ZM170 254L163 252L163 249L167 247L172 247L174 251ZM55 362L48 365L40 363L41 357L48 355L53 358Z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
 
-/* ---- Etched: fine copperplate engraving, keeping the corner index legible ---- */
+/* ---- Etched: the picture reprinted in its element's ink, hatched away from the corner ---- */
 .card-mark.is-etched::before, .card-mark.is-etched::after {
   content: '';
   position: absolute;
@@ -41,18 +37,16 @@
   border-radius: inherit;
 }
 .card-mark.is-etched::before {
-  background: #9aa5ad;
+  background: color-mix(in srgb, var(--el-ink) 86%, #857c70);
   mix-blend-mode: color;
-  mask-image: radial-gradient(ellipse 44% 38% at 15% 17%, transparent 50%, #000 94%);
 }
 .card-mark.is-etched::after {
+  --line: color-mix(in srgb, var(--el-ink) 62%, #101418);
   background:
-    repeating-linear-gradient(45deg, rgba(16, 25, 36, 0.24) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(-45deg, rgba(16, 25, 36, 0.12) 0 1px, transparent 1px 6px);
-  box-shadow:
-    inset 0 0 0 2px #4b5964,
-    inset 0 0 12px rgba(84, 104, 240, 0.2);
-  mask-image: radial-gradient(ellipse 44% 38% at 15% 17%, transparent 54%, #000 96%);
+    repeating-linear-gradient(45deg, var(--line) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 5px);
+  opacity: 0.5;
+  mask-image: linear-gradient(135deg, transparent 26%, #000 78%);
 }
 
 /* ---- Runed: a feathered inked margin along the right edge ---- */
@@ -65,7 +59,6 @@
   padding-left: 3%;
   border-radius: 0 var(--card-radius) var(--card-radius) 0;
   background: linear-gradient(90deg, transparent, rgba(36, 12, 18, 0.74) 26%, rgba(28, 10, 15, 0.92));
-  box-shadow: inset -2px 0 0 rgba(226, 88, 106, 0.45);
 }
 .rune { width: 52%; overflow: visible }
 .rune path { fill: none; stroke: #e2586a; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
@@ -77,11 +70,18 @@
   inset: 0;
   border-radius: inherit;
   background:
-    linear-gradient(118deg, transparent 22%, rgba(255, 255, 255, 0.62) 22.5% 31%, transparent 31.5% 36%, rgba(255, 255, 255, 0.34) 36.5% 40%, transparent 40.5%),
-    linear-gradient(62deg, rgba(120, 222, 244, 0.5), transparent 32% 66%, rgba(176, 240, 255, 0.5));
-  box-shadow:
-    inset 0 0 0 2px rgba(240, 253, 255, 0.92),
-    inset 0 0 16px 4px rgba(196, 246, 255, 0.72);
+    linear-gradient(118deg, transparent 43%, rgb(255 255 255 / 0.8) 43.4%, rgb(255 255 255 / 0.34) 44.4% 53%, transparent 53.5% 57%, rgb(255 255 255 / 0.26) 57.5% 61%, transparent 61.5%),
+    linear-gradient(62deg, transparent 70%, rgb(255 255 255 / 0.5) 70.4%, rgb(176 240 255 / 0.12) 71.6%, transparent 84%),
+    linear-gradient(135deg, transparent 38%, rgb(120 222 244 / 0.46));
+}
+/* Lights up when the glass rings. */
+.card-mark.is-crystal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(118deg, rgb(196 246 255 / 0.5), #fff 50%, rgb(196 246 255 / 0.5));
+  opacity: 0;
 }
 .crystal-crack { position: absolute; inset: 0; width: 100%; height: 100% }
 .crystal-crack path {
@@ -114,10 +114,7 @@
     radial-gradient(circle at 22% 80%, rgb(0 0 0 / 0.14) 0 1.5px, transparent 2.5px) 0 0 / 21px 27px,
     radial-gradient(circle at 70% 30%, rgb(255 255 255 / 0.14) 0 1px, transparent 2px) 0 0 / 16px 18px,
     radial-gradient(ellipse at 32% 18%, #cfc8b8, #a29a8c 52%, #726c61 95%);
-  box-shadow:
-    inset 0 0 0 2px #585247,
-    inset 2px 3px 0 1px rgb(255 255 255 / 0.22),
-    inset 0 -10px 18px rgb(0 0 0 / 0.34);
+  box-shadow: inset 0 -10px 18px rgb(0 0 0 / 0.28);
 }
 .card-mark > svg:not(.rune, .charm) { position: absolute; inset: 0; width: 100%; height: 100% }
 .fossil-cut, .fossil-cracks { fill: none; stroke: #59544a; stroke-linecap: round; stroke-linejoin: round }
@@ -138,7 +135,6 @@
 /* ---- Chimera: the four elements' pictures, joined with antique gold seams ---- */
 .seam { fill: none; stroke: #2c1911; stroke-width: 3.4 }
 .stitch { fill: none; stroke: #e8c468; stroke-width: 1.5; filter: drop-shadow(0 0 2px rgba(245, 184, 65, 0.55)) }
-.card-mark.is-chimera { box-shadow: inset 0 0 0 2px #2c1911, inset 0 0 10px rgba(232, 196, 104, 0.35) }
 .chimera-flash { position: absolute; inset: 0; background: var(--quarter); border-radius: inherit; opacity: 0 }
 /* The index keeps its rank, and all four elements share the sigil. */
 .p-card-corner.is-chimera { color: #2b1a14 }
@@ -185,7 +181,8 @@
 
 /* The power lines fill with light. */
 .p-card.is-popping .card-mark.is-etched::after {
-  box-shadow: inset 0 0 0 3px var(--chip-text), inset 0 0 18px rgb(84 104 240 / 0.55);
+  --line: var(--chip-text);
+  background-color: rgb(84 104 240 / 0.4);
   animation: etchLight calc(310ms * var(--game-speed, 1)) ease-in-out both;
 }
 @keyframes etchLight {
@@ -268,14 +265,13 @@
 /* A Toll Pin pays as its card leaves the hand. */
 .p-card.is-discarding:has(> .is-copper) { overflow: visible }
 
-/* A ring through the glass, then the crack runs across it… */
-.p-card.is-cracking .card-mark.is-crystal::before,
-.p-card.is-shattering .card-mark.is-crystal::before {
-  box-shadow: inset 0 0 24px 8px #fff, 0 0 0 5px rgba(196, 246, 255, 0.5), 0 0 24px 7px #9fe3f0;
+/* Light rings through the glass, then the crack runs across it… */
+.p-card.is-cracking .card-mark.is-crystal::after,
+.p-card.is-shattering .card-mark.is-crystal::after {
   animation: crystalRing calc(310ms * var(--game-speed, 1)) ease-in-out;
 }
 @keyframes crystalRing {
-  30% { scale: 1.04; opacity: 1 }
+  30% { opacity: 0.55 }
 }
 .p-card.is-cracking .crystal-crack path {
   animation: crackRun calc(230ms * var(--game-speed, 1)) calc(80ms * var(--game-speed, 1)) var(--ease-out) both;
@@ -434,6 +430,8 @@
 
 /* Treatments: the old material flakes off, the new one goes on in its own way. */
 .fx-peel { z-index: 2; animation: peelOff calc(420ms * var(--game-speed, 1)) ease-in both }
+/* Alone, the ink has no picture to color, so only the lines fall away. */
+.fx-peel .is-etched::before { display: none }
 @keyframes peelOff { to { opacity: 0; translate: 10px 26px; rotate: 8deg } }
 
 .p-card.fx-treat > .card-mark {

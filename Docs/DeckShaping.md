@@ -11,6 +11,7 @@ Review the visuals at `http://localhost:5173/?specimens` during development.
 - **A change is a physical thing done to a card.** Gold leaf is pressed on. Acid etches lines. A pin goes through the corner. The player should be able to guess roughly what a treatment does from what it looks like.
 - **The mechanic follows from the material.** Gold is worth money. Glass is strong and fragile. Stone has no element. If a mechanic needs a paragraph to justify its theme, change one of the two.
 - **Readable at rest, vivid in action.** Each change has a quiet resting look that reads at phone size, and a moment in the scoring sequence where it visibly does its job. No change lives only in a tooltip. Inspection adds the exact numbers.
+- **The element stays plain.** A treatment adds material or texture. It never outlines the card, covers the corner index or takes away the element’s color. Fossil and Chimera replace the element because their rules do.
 - **Few layers, each with one job.** A card has its identity (element and rank), at most one treatment (what it’s made of) and at most one pin (how it’s mounted). Three questions, three places to look.
 - **Work happens at the table.** Changes are applied to cards in your hand, by selecting them, as with any other action. The hand is where the player already looks and where we already have room to animate.
 
@@ -33,10 +34,10 @@ Cards score left to right in the order they lie in your hand, so dragging a sele
 
 | Treatment | Rule | Theme | At rest | When it acts |
 | --- | --- | --- | --- | --- |
-| **Gilded** | +$1 when it scores. | Gilt is worth money. | Gold-leaf frame, worn through in places | A coin lifts off the card and arcs away with “+$1” |
-| **Etched** | +25 power when it scores. | Acid-cut lines add weight and bite. | The whole card becomes a grey engraving under fine crosshatching | The lines fill with indigo light (power’s color) and the badge reads larger |
+| **Gilded** | +$1 when it scores. | Gilt is worth money. | Torn gold leaf over the lower right corner, with loose flakes | A coin lifts off the card and arcs away with “+$1” |
+| **Etched** | +25 power when it scores. | Acid-cut lines add weight and bite. | The whole picture becomes an engraving in its element’s ink, crosshatched toward the lower right | The lines fill with indigo light (power’s color) and the badge reads larger |
 | **Runed** | +4 Mult when it scores. | Inked runes channel force. | A dark margin down the right edge, inked with red runes | The runes ignite in red (Mult’s color), one after another |
-| **Crystal** | ×2 Mult when it scores. It cracks; a cracked Crystal shatters the next time it scores. | Glass is strong and fragile. | Translucent glassy sheen; a visible crack once used | A bright ring, then a crack spreads across it, or it bursts into shards and leaves the deck |
+| **Crystal** | ×2 Mult when it scores. It cracks; a cracked Crystal shatters the next time it scores. | Glass is strong and fragile. | Translucent glassy sheen; a visible crack once used | The glass flashes, then a crack spreads across it, or it bursts into shards and leaves the deck |
 | **Fossil** | No rank or element. Scores with any hand, for +50 power. | A petrified specimen: solid, but no longer itself. | Grey stone with an ammonite imprint; rank and sigil erased | Lands with a heavy thud; dust shakes loose |
 | **Chimera** | Counts as every element: completes any flush, strikes any weakness and is never resisted. | A creature stitched from all four. | The four elements’ pictures of its rank, stitched together, with a four-color sigil | The quarters flash in turn |
 | **Talisman** | ×1.5 Mult while it stays in your hand, before Curios act. Played, it scores as a plain card. | A charm works by being kept close. | Red thread wound around the card, holding a charm | Stays in view below the hand being scored, then glows and pulses |

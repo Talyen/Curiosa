@@ -95,7 +95,7 @@ export function CardPin({ card }: { card: CardSpec }) {
 export function CardMarks({ card }: { card: CardSpec }) {
   switch (card.treatment) {
     case 'gilded':
-      return <span className="card-mark is-gilded" aria-hidden="true"><span className="gild-flecks" /></span>;
+      return <span className="card-mark is-gilded" aria-hidden="true" />;
     case 'etched':
       return <span className="card-mark is-etched" aria-hidden="true" />;
     case 'runed':

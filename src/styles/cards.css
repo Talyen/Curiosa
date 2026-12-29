@@ -226,11 +226,6 @@
   color: var(--el-ink);
   pointer-events: none;
 }
-/* Gold leaf, etching and glass frame the card, so its corner moves inside the frame. */
-.p-card-front:has(+ .is-gilded) .p-card-corner { translate: 4cqw 4.5cqw }
-.p-card-front:has(+ .is-etched) .p-card-corner { translate: 2.5cqw 2.5cqw }
-.p-card-front:has(+ .is-crystal) .p-card-corner { translate: 2cqw 2cqw }
-
 /* Role: number, but semibold: at this size, bold looks heavy beside the art. */
 .p-card-rank {
   font-family: var(--font-num);
