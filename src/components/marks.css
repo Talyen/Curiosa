@@ -309,7 +309,8 @@
   gap: 4px;
   pointer-events: none;
 }
-.card-pop-badge.is-mult { background: color-mix(in srgb, var(--red-mult) 76%, var(--hud-inset)) }
+.card-pop-badge:is(.is-mult, .is-xmult) { background: color-mix(in srgb, var(--red-mult) 76%, var(--hud-inset)) }
+.card-pop-badge.is-xmult { box-shadow: inset 0 0 0 1.5px rgb(var(--gold-rgb) / 0.85) }
 .card-pop-badge.is-gold { background: var(--cta); color: var(--cta-ink) }
 
 /* ==== Reagents: each acts on the card in front of you, in about a second ==== */

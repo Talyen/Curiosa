@@ -11,7 +11,7 @@ import { ElementScar } from './ElementScar';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
-import { RichEffectText } from './RichEffectText';
+import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 
 /** How long a hand's total takes to reach the opponent, at normal speed. */
 export const STRIKE_FLIGHT_MS = 180;
@@ -554,7 +554,7 @@ export function EnemyStage({
                 className={`monster-omen-seal ${overdue || putOff ? 'is-overdue' : ''}`}
                 disabled={casting || vanquished}
                 onClick={onInspect}
-                aria-label={`Next enemy move: ${THREATS[threat].short}. ${deedRule}`}
+                aria-label={`Next enemy move: ${THREATS[threat].short}. ${stripEffectMarkup(deedRule!)}`}
               >
                 <span className="omen-wax" aria-hidden="true">
                   <ThreatSigil id={threat} />
@@ -622,7 +622,7 @@ export function EnemyStage({
                   </li>
                 ))}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
-                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span>{deedRule}</span></li>}
+                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}
           </TooltipText>
@@ -633,7 +633,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${threatRule(threat, enemy).replace(/\n+/g, ' ')}` : ''}${braced ? '. This play deals 25% less' : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">

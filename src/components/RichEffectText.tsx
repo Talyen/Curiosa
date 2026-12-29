@@ -39,7 +39,7 @@ function renderTokens(line: string) {
       const kind = part[1];
       const val = part.slice(3, -1);
       if (kind === 'b') return <strong key={idx} className="tt-blue">{val}</strong>;
-      if (kind === 'r') return <strong key={idx} className="tt-red">{val}</strong>;
+      if (kind === 'r') return <strong key={idx} className={val.startsWith('×') ? 'tt-red is-xmult' : 'tt-red'}>{val}</strong>;
       if (kind === 'g') return <strong key={idx} className="tt-gold">{val}</strong>;
       if (kind === 'k') return <span key={idx} className="tt-kw">{withHands(val)}</span>;
       if (kind === 'e' && val in ELEMENTS) {

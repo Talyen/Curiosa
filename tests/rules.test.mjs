@@ -191,8 +191,9 @@ test('unlocks add options only, and Omens open one at a time', () => {
 test('every trait reads plainly for one enemy and for any', () => {
   for (const trait of TRAIT_LIST) {
     for (const rule of [trait.rule(), trait.rule(enemy())]) {
-      assert.match(rule, /^[A-Z0-9][^{}]+$/);
-      assert.doesNotMatch(rule, /\.(?!\d)|[;:]/);
+      const plain = rule.replace(/\{[brgek]:([^}]+)\}/g, '$1');
+      assert.match(plain, /^[A-Z0-9][^{}]+$/);
+      assert.doesNotMatch(plain, /\.(?!\d)|[;:]/);
     }
     assert.doesNotMatch(trait.rule(), /undefined|Fire|Frost|Nature|Arcane/);
   }

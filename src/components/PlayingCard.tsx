@@ -137,7 +137,7 @@ export function PlayingCard({
     ? [
         ...(step.held ? [] : [{ kind: 'power', text: `+${step.power}` }]),
         ...(step.addMult ? [{ kind: 'mult', text: `+${step.addMult}` }] : []),
-        ...(step.xMult !== 1 ? [{ kind: 'mult', text: `×${step.xMult}` }] : []),
+        ...(step.xMult !== 1 ? [{ kind: 'xmult', text: `×${step.xMult}` }] : []),
         ...(step.gold ? [{ kind: 'gold', text: `+$${step.gold}` }] : []),
       ]
     : isDiscarding && card.pin === 'copper' ? [{ kind: 'gold', text: `+$${COPPER_GOLD}` }]

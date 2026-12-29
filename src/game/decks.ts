@@ -40,7 +40,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'iron',
     name: 'Iron Deck',
-    rule: 'Starting Mult is ×1.5\nOnly 3 Plays per fight',
+    rule: 'Starting {r:Mult} is {r:×1.5}\nOnly 3 Plays per fight',
   },
   {
     id: 'porcelain',

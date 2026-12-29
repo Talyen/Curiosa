@@ -16,7 +16,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'warded',
     name: 'Warded',
     tiers: ['normal', 'boss'],
-    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards give no Power or Treatments` : 'Resisted cards give no Power or Treatments'),
+    rule: (e) => (e ? `${ELEMENTS[e.resistance].name} cards give no {b:Power} or Treatments` : 'Resisted cards give no {b:Power} or Treatments'),
   },
   mending: {
     id: 'mending',
@@ -46,7 +46,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'thick-hide',
     name: 'Thick Hide',
     tiers: ['normal', 'boss'],
-    rule: () => 'High Card and Pair lose card Power and Treatments',
+    rule: () => 'High Card and Pair lose card {b:Power} and Treatments',
   },
   armored: {
     id: 'armored',
@@ -64,13 +64,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'dull',
     name: 'Crownless',
     tiers: ['boss'],
-    rule: () => 'Face cards give no Power or Treatments',
+    rule: () => 'Face cards give no {b:Power} or Treatments',
   },
   austere: {
     id: 'austere',
     name: 'Dampening',
     tiers: ['boss'],
-    rule: () => 'Hands start with −1 Mult, minimum 1',
+    rule: () => 'Hands start with {r:−1 Mult}, minimum 1',
   },
   shifting: {
     id: 'shifting',

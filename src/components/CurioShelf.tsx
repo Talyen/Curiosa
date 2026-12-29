@@ -241,7 +241,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               <TooltipText
                 title={relic.name}
                 rarity={relic.rarity}
-                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null, relic.id === heatedId ? `Heated: gives ×${HEATED_X} Mult if it triggers, then is silenced for a Play.` : null].filter(Boolean).join(' ')}
+                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null, relic.id === heatedId ? `Heated: gives {r:×${HEATED_X} Mult} if it triggers, then is silenced for a Play.` : null].filter(Boolean).join(' ')}
               />
             }
           >
@@ -273,7 +273,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
                 <span key={`badge-${acting.key}`} className={`curio-seat-badge is-${acting.kind}`} role="status">{acting.badge}</span>
               )}
               {!acting && grown[relic.id] && (
-                <span className="curio-seat-badge is-mult is-grown" aria-hidden="true">{grown[relic.id]}</span>
+                <span className={`curio-seat-badge ${grown[relic.id]!.includes('×') ? 'is-xmult' : 'is-mult'} is-grown`} aria-hidden="true">{grown[relic.id]}</span>
               )}
             </button>
           </Tooltip>
