@@ -396,7 +396,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-felt { --shop-gap: 0.45rem; row-gap: 0.4rem; padding: 0.25rem 0 0 }
   .shop-display { --price-room: 1.45rem; --curio: min(15.5cqi, 23dvh); --goods: min(9.5cqi, 12.5dvh); row-gap: calc(var(--price-room) + 0.35rem) }
   .shop-heading { position: absolute; clip-path: inset(50%) }
-  .curio .offer-title { padding: 0.9rem 0.15rem 0.3rem }
+  .curio .offer-title { padding: 0.9rem 0.15rem 0.3rem; font-size: var(--text-xs); overflow-wrap: anywhere }
   .shop-bounty { margin-left: 11.5rem; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .goods-row { flex-wrap: nowrap; gap: 0.9rem }
   .goods-shelf { gap: 0.4rem }
@@ -421,6 +421,9 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 /* The shortest: smaller goods keep their prices and the line below clear of what is carried. */
 @media (min-width: 651px) and (max-height: 380px) {
   .shop-display { --curio: min(14.5cqi, 19dvh); --goods: min(9cqi, 11.5dvh) }
+  /* Let the name use the felt beside a narrow portrait without reaching the next one. */
+  .curio-row, .curio-rules { padding-inline: 0.9rem; gap: 2.5rem }
+  .curio .offer-title { inset-inline: -0.9rem }
 }
 
 /* On an upright phone the goods come first, the way forward stays along the bottom, and a reagent in use rises over it. */
