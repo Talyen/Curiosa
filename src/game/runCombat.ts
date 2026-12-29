@@ -150,6 +150,8 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     wagerNext: false,
     crate: null,
     event: null,
+    paid: undefined,
+    takeBacks: undefined,
     wageredFight: Boolean(enemy.raised),
     soloUsed: false,
     herbUsed: false,

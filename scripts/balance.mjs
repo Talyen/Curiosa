@@ -259,7 +259,7 @@ function buyCuriosCarefully(run) {
       if (!offer) continue;
       const sellable = run.relics.filter((r) => !(run.boundCurios ?? []).includes(r.id));
       for (const out of full ? sellable : [null]) {
-        if (run.gold + (out ? sellValue(out) : 0) < offer.cost) continue;
+        if (run.gold + (out ? sellValue(out, run) : 0) < offer.cost) continue;
         const kept = run.relics.filter((r) => r !== out);
         const gain = worth(run, [...kept, offer], hands) - now + (COMMITS ? fits(offer, kept) - (out ? fits(out, kept) : 0) : 0);
         if (gain > (full ? 0.6 : 0.2) && gain > (best?.gain ?? 0)) best = { offer, out, gain };
@@ -274,7 +274,7 @@ function buyCuriosCarefully(run) {
 /** Counts what the bot could have bought from this shelf, and what it left with. Crates and trophies aren't counted. */
 function buyCurios(run) {
   const full = slotsUsed(run.relics) >= rulesOf(run).maxCurios;
-  const sales = CAREFUL ? run.relics.filter((r) => !(run.boundCurios ?? []).includes(r.id)).map((r) => sellValue(r)) : [];
+  const sales = CAREFUL ? run.relics.filter((r) => !(run.boundCurios ?? []).includes(r.id)).map((r) => sellValue(r, run)) : [];
   const purse = full ? (sales.length ? run.gold + Math.max(...sales) : -1) : run.gold;
   const within = run.shopRelics.filter((r) => r && r.cost <= purse);
   const after = pickCurios(run);

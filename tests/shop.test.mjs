@@ -8,7 +8,7 @@ import { affinityRates } from '../src/game/traits.ts';
 import {
   actBossOf, applyFromSatchel, applyShopReagent, bitterAhead, buyCharter, buyCurio, buyReagent, buySpecimen,
   curioStanding, enemyOf, fightRulesOf, interestFor, leaveCrate, openCrate, openShop, playCards,
-  reagentSellValue, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome,
+  reagentPrice, reagentSellValue, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome, takeBack,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
@@ -25,7 +25,8 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
   assert.equal(buyCurio({ ...shop, gold: 0 }, relic.id).run.relics.length, 0);
   const bought = buyCurio({ ...shop, gold: 20 }, relic.id).run;
   assert.deepEqual([bought.gold, bought.relics.length, bought.shopRelics[0]], [20 - relic.cost, 1, null]);
-  assert.equal(sellCurio(bought, relic.id).run.gold, bought.gold + Math.max(1, Math.floor(relic.cost / 2)));
+  assert.equal(sellCurio(bought, relic.id).run.gold, 20, 'what was just bought goes back for what it cost');
+  assert.equal(sellCurio({ ...bought, paid: undefined }, relic.id).run.gold, bought.gold + Math.max(1, Math.floor(relic.cost / 2)));
 
   const [tome] = shop.shrineOffers;
   const studied = studyTome({ ...shop, gold: 20 }, tome.id).run;
@@ -266,3 +267,73 @@ for (const id of ['deep-tomes', 'pinned-specimens']) {
     assert.equal(pins, id === 'pinned-specimens' ? id : null);
   });
 }
+
+/** Everything about a run except how it got there. */
+const standing = ({ takeBacks: _takeBacks, ...run }) => run;
+
+test('every deal in a shop can be taken back exactly, last first', () => {
+  const egg = curio('gilded-egg');
+  const opened = openShop(win({ ...begin(), relics: [egg] }).run, unlocked, seeded()).run;
+  const shop = {
+    ...opened, gold: 99, satchel: ['rune-ink'], shopCharter: CHARTER_LIST[0].id,
+    specimen: { id: 's', card: { rank: 9, element: 'frost', treatment: 'runed' }, cost: 4, purchased: false },
+    crate: { kind: 'curio', cost: 0, items: [curio('metronome')] },
+  };
+  const deals = [
+    (r) => buyCurio(r, 'metronome'), (r) => buyCurio(r, shop.shopRelics[0].id), (r) => sellCurio(r, egg.id), (r) => sellReagent(r, 0),
+    (r) => buyReagent(r, shop.apothecary[0].id), (r) => studyTome(r, shop.shrineOffers[0].id),
+    (r) => buyCharter(r, shop.shopCharter), buySpecimen,
+  ];
+  const steps = [shop];
+  for (const act of deals) {
+    const next = act(steps.at(-1)).run;
+    assert.notEqual(next, steps.at(-1));
+    steps.push(next);
+  }
+  let run = steps.pop();
+  while (steps.length) {
+    run = takeBack(run).run;
+    assert.deepEqual(standing({ paid: undefined, ...run }), standing({ paid: undefined, ...steps.pop() }));
+  }
+  assert.equal(takeBack(run).run, run, 'nothing is left to take back');
+  const left = leaveCrate(shop).run;
+  assert.equal(takeBack(left).run.crate, shop.crate, 'nor is a crate lost to one stray press');
+});
+
+test('nothing seen can be carried back: a reroll, a crate, a reagent and the next fight close every deal', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 99 };
+  const { id } = shop.shopRelics[0];
+  const bought = buyCurio(shop, id).run;
+  assert.equal(takeBack(rerollShop(bought, unlocked, seeded(4)).run).run.relics.length, 1);
+  const crated = { ...bought, crate: { kind: 'curio', cost: 0, items: null } };
+  assert.equal(openCrate(crated, unlocked, seeded(4)).run.takeBacks, undefined);
+  const used = applyShopReagent({ ...bought, satchel: ['brimstone'] }, 0, [bought.shopSample[0].uid], seeded(4)).run;
+  assert.equal(used.takeBacks, undefined);
+  assert.equal(sellValue(used.relics[0], used), used.relics[0].cost, 'it can still be sold for what it cost');
+  const fight = startFight(bought, undefined, seeded(4));
+  assert.deepEqual([fight.takeBacks, fight.paid], [undefined, undefined]);
+  assert.equal(takeBack({ ...bought, phase: 'playing' }).run.relics.length, 1);
+});
+
+test('a reroll ends the full price, so goods cannot be held over it for nothing', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 99 };
+  const { id, cost } = shop.shopRelics[0];
+  const bought = buyCurio(shop, id).run;
+  assert.equal(sellCurio(bought, id).run.gold, 99);
+  const rerolled = rerollShop(bought, unlocked, seeded(4)).run;
+  assert.equal(sellCurio(rerolled, id).run.gold, rerolled.gold + Math.max(1, Math.floor(cost / 2)));
+});
+
+test('of two reagents alike, only the one just bought brings its full price', () => {
+  const offer = { id: 'x', reagent: 'brimstone', cost: 3, purchased: false };
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20, satchel: ['brimstone'], apothecary: [offer] };
+  const two = buyReagent(shop, 'x').run;
+  assert.deepEqual([0, 1].map((slot) => reagentPrice(two, slot)), [reagentSellValue('brimstone'), 3]);
+  const one = sellReagent(two, 1).run;
+  assert.deepEqual([one.gold, reagentPrice(one, 0)], [20, reagentSellValue('brimstone')]);
+  const uids = [two.shopSample[0].uid];
+  const used = applyShopReagent(two, 0, uids, seeded(2)).run;
+  assert.equal(reagentPrice(used, 0), 3);
+  const both = applyShopReagent(used, 0, [used.shopSample[0].uid], seeded(2)).run;
+  assert.equal(both.paid.length, 0, 'what has been used is never paid back');
+});

@@ -92,25 +92,25 @@ export function openCrate(run: RunState, unlocked: ShopUnlocks, fallback: () => 
     const pool = unlocked.reagents.length ? unlocked.reagents : STARTING_REAGENTS;
     const picked = shuffle(pool, random).slice(0, 3);
     if (!picked.length) return refused(run);
-    return { run: { ...run, gold: run.gold - crate.cost, crate: { ...crate, kind, reagents: picked } }, events: [] };
+    return { run: { ...run, takeBacks: undefined, gold: run.gold - crate.cost, crate: { ...crate, kind, reagents: picked } }, events: [] };
   }
   if (kind === 'tome') {
     const pool = POKER_HAND_ORDER;
     const picked = shuffle(pool, random).slice(0, 3);
     if (!picked.length) return refused(run);
-    return { run: { ...run, gold: run.gold - crate.cost, crate: { ...crate, kind, tomes: picked } }, events: [] };
+    return { run: { ...run, takeBacks: undefined, gold: run.gold - crate.cost, crate: { ...crate, kind, tomes: picked } }, events: [] };
   }
   const shown = [...run.relics, ...run.shopRelics].flatMap((r) => (r ? [r.id] : []));
   const act = run.encounters[run.encounterIndex + 1]?.act ?? enemyOf(run).act;
   // It is packed for the act after this one, so it leans to what is rarer.
   const picked = pickRandomShopRelics(shown, 3, unlocked.curios, random, act + 1);
   if (!picked.length) return refused(run);
-  return { run: { ...run, gold: run.gold - crate.cost, crate: { ...crate, kind, items: finished(picked, CRATE_FINISH, random) } }, events: [] };
+  return { run: { ...run, takeBacks: undefined, gold: run.gold - crate.cost, crate: { ...crate, kind, items: finished(picked, CRATE_FINISH, random) } }, events: [] };
 }
 
 /** Leaves what was in the crate. */
 export const leaveCrate = (run: RunState): Move =>
-  run.phase === 'shop' && isCrateOpen(run.crate) ? { run: { ...run, crate: null }, events: [] } : refused(run);
+  run.phase === 'shop' && isCrateOpen(run.crate) ? { run: deal(run, { ...run, crate: null }), events: [] } : refused(run);
 
 export interface Bounty {
   from: number;
@@ -202,7 +202,7 @@ export function openShop(
   };
   const totalPayout = bounty.reward + bounty.unusedPlays + interest + wagerBonus;
   const eggGrow = active('gilded-egg') ? 3 : 0;
-  const cleared = { ...prepared, shopRelics: [] };
+  const cleared = { ...prepared, ...closed, shopRelics: [] };
   const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
   const nextCharter = !chartersOpen
     ? null
@@ -264,45 +264,86 @@ export function continueEndless(
   return { ...shop, run: save(shop.run) };
 }
 
+/**
+ * Deals can be taken back, last first, until something unseen is revealed or a reagent is used. Each one keeps only
+ * what it changed, so nothing learned by it can be carried back.
+ */
+function deal(run: RunState, next: RunState): RunState {
+  const was = Object.fromEntries(
+    Object.keys(next).filter((key) => next[key as keyof RunState] !== run[key as keyof RunState]).map((key) => [key, run[key as keyof RunState]])
+  ) as Partial<RunState>;
+  return { ...next, takeBacks: [...(run.takeBacks ?? []), was] };
+}
+
+export function takeBack(run: RunState): Move {
+  const was = run.takeBacks?.at(-1);
+  if (run.phase !== 'shop' || !was) return refused(run);
+  return { run: { ...run, ...was, takeBacks: run.takeBacks!.slice(0, -1) }, events: [] };
+}
+
+/** What has been bought stays bought at that price once the shelves change, or buying would be a free way to hold goods over a reroll. */
+const closed = { paid: undefined, takeBacks: undefined };
+
 export function buyCurio(run: RunState, id: string): Move {
   const unpacked = run.crate?.items;
   const relic = (unpacked ?? run.shopRelics).find((r) => r?.id === id);
   if (run.phase !== 'shop' || !relic || slotsUsed([...run.relics, relic]) > Math.max(rulesOf(run).maxCurios, slotsUsed(run.relics))) return refused(run);
   if (unpacked) {
-    const next: RunState = { ...run, relics: [...run.relics, relic], crate: null };
+    const next = deal(run, { ...run, relics: [...run.relics, relic], crate: null });
     return { run: next, events: [holdings(next)] };
   }
   if (run.gold < relic.cost) return refused(run);
   const isBound = Boolean(run.shopBoundCurios?.includes(id));
-  const next: RunState = {
+  const next = deal(run, {
     ...run,
     gold: run.gold - relic.cost,
+    paid: [...(run.paid ?? []), { id, cost: relic.cost }],
     relics: [...run.relics, relic],
     shopRelics: run.shopRelics.map((r) => (r === relic ? null : r)),
     ...(isBound ? { boundCurios: [...(run.boundCurios ?? []), id] } : {}),
-  };
+  });
   return { run: next, events: [holdings(next)] };
 }
 
 export function sellCurio(run: RunState, id: string): Move {
   const relic = run.relics.find((r) => r.id === id);
   if (!relic || run.phase !== 'shop' || run.boundCurios?.includes(id)) return refused(run);
-  const next = {
+  const next = deal(run, {
     ...run,
     relics: run.relics.filter((r) => r !== relic),
     gold: run.gold + sellValue(relic, run),
+    paid: run.paid?.filter((p) => p.id !== id),
     runStats: relic.id === 'gilded-egg' ? { ...run.runStats, eggBonus: 0 } : run.runStats,
-  };
+  });
   return { run: next, events: [{ type: 'curio-sold' }, holdings(next)] };
 }
 
 export const reagentSellValue = (id: ReagentId) => Math.max(1, Math.floor(REAGENTS[id].cost / 2));
 
+/** The purchase a carried reagent came from, if it was bought in this shop. Of two alike, the later is the new one. */
+function reagentPaid(run: Pick<RunState, 'satchel' | 'paid'>, slot: number) {
+  const id = run.satchel[slot];
+  const after = run.satchel.slice(slot + 1).filter((other) => other === id).length;
+  return (run.paid ?? []).filter((p) => p.id === id).at(-1 - after);
+}
+
+/** What a carried reagent brings: half its worth, or what was paid for it in this very shop. */
+export function reagentPrice(run: Pick<RunState, 'satchel' | 'paid'>, slot: number): number {
+  const id = run.satchel[slot];
+  return id ? Math.max(reagentPaid(run, slot)?.cost ?? 0, reagentSellValue(id)) : 0;
+}
+
 /** Sells a carried reagent, which makes room in a full satchel. */
 export function sellReagent(run: RunState, slot: number): Move {
   const id = run.satchel[slot];
   if (!id || run.phase !== 'shop') return refused(run);
-  const next = { ...run, satchel: run.satchel.filter((_, i) => i !== slot), gold: run.gold + reagentSellValue(id) };
+  const bought = reagentPaid(run, slot);
+  const next = deal(run, {
+    ...run,
+    satchel: run.satchel.filter((_, i) => i !== slot),
+    gold: run.gold + reagentPrice(run, slot),
+    paid: run.paid?.filter((p) => p !== bought),
+  });
   return { run: next, events: [holdings(next)] };
 }
 
@@ -481,23 +522,23 @@ export function studyTome(run: RunState, offerId: string): Move {
     const idx = Number(offerId.slice(11));
     const patternKey = run.crate.tomes[idx];
     if (!patternKey) return refused(run);
-    const next: RunState = {
+    const next = deal(run, {
       ...run,
       crate: null,
       pokerLevels: raiseHand(run, patternKey),
       runStats: { ...run.runStats, tomes: run.runStats.tomes + 1 },
-    };
+    });
     return { run: next, events: [holdings(next)] };
   }
   const offer = run.shrineOffers.find((o) => o.id === offerId);
   if (!offer || offer.purchased || run.gold < offer.cost) return refused(run);
-  const next: RunState = {
+  const next = deal(run, {
     ...run,
     gold: run.gold - offer.cost,
     shrineOffers: run.shrineOffers.map((o) => (o === offer ? { ...o, purchased: true } : o)),
     pokerLevels: raiseHand(run, offer.patternKey),
     runStats: { ...run.runStats, tomes: run.runStats.tomes + 1 },
-  };
+  });
   return { run: next, events: [holdings(next)] };
 }
 
@@ -507,21 +548,22 @@ export function buyReagent(run: RunState, offerId: string): Move {
     const idx = Number(offerId.slice(14));
     const reagent = run.crate.reagents[idx];
     if (!reagent) return refused(run);
-    const next: RunState = {
+    const next = deal(run, {
       ...run,
       crate: null,
       satchel: [...run.satchel, reagent],
-    };
+    });
     return { run: next, events: [holdings(next)] };
   }
   const offer = run.apothecary.find((o) => o.id === offerId);
   if (!offer || offer.purchased || run.gold < offer.cost) return refused(run);
-  const next = {
+  const next = deal(run, {
     ...run,
     gold: run.gold - offer.cost,
+    paid: [...(run.paid ?? []), { id: offer.reagent, cost: offer.cost }],
     satchel: [...run.satchel, offer.reagent],
     apothecary: run.apothecary.map((o) => (o === offer ? { ...o, purchased: true } : o)),
-  };
+  });
   return { run: next, events: [holdings(next)] };
 }
 
@@ -530,13 +572,13 @@ export function buyCharter(run: RunState, id: CharterId): Move {
   const def = CHARTERS[id];
   if (run.phase !== 'shop' || !def || run.shopCharter !== id || run.gold < def.cost) return refused(run);
   const charters = [...(run.charters ?? []), id];
-  const next: RunState = {
+  const next = deal(run, {
     ...run,
     gold: run.gold - def.cost,
     charters,
     shopCharter: null,
     ...(id === 'free-reroll' ? { freeRerollAvailable: true } : {}),
-  };
+  });
   return { run: next, events: [holdings(next)] };
 }
 
@@ -545,12 +587,12 @@ export function buySpecimen(run: RunState): Move {
   const offer = run.specimen;
   if (run.phase !== 'shop' || !offer || offer.purchased || run.gold < offer.cost) return refused(run);
   const card = { ...offer.card, uid: nextUid(run.template), ...(run.deck === 'nacre' && { infused: true }) };
-  const next = {
+  const next = deal(run, {
     ...run,
     gold: run.gold - offer.cost,
     template: [...run.template, card],
     specimen: { ...offer, purchased: true },
-  };
+  });
   return { run: next, events: [holdings(next)] };
 }
 
@@ -598,8 +640,14 @@ export function applyShopReagent(run: RunState, slot: number, uids: string[], ex
     const extras = shuffle(template.filter((c) => !kept.has(c.uid)), random).slice(0, SHOP_SAMPLE_SIZE - nextSample.length);
     nextSample = [...nextSample, ...extras];
   }
+  // Of two alike it was the older one that was used, while there is one.
+  const kept = run.satchel.filter((id, i) => id === reagentId && i !== slot).length;
+  const bought = (run.paid ?? []).filter((p) => p.id === reagentId);
+  const spent = bought.length > kept ? bought[0] : undefined;
   const next: RunState = save({
     ...run,
+    paid: run.paid?.filter((p) => p !== spent),
+    takeBacks: undefined,
     satchel: run.satchel.filter((_, i) => i !== slot),
     template,
     shopSample: nextSample,
@@ -625,6 +673,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
   return {
     run: save({
       ...run,
+      ...closed,
       gold: run.gold - cost,
       shopRelics: nextShopRelics,
       shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, random),

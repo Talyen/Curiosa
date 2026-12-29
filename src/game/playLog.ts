@@ -74,7 +74,9 @@ export function describeMove(before: RunState, move: Move): string[] {
     const changed = after.template.filter((c) => !before.template.includes(c));
     lines.push(`Trophies: ${before.trophy.map((id) => REAGENTS[id].name).join(', ')}. ${changed.length ? `Changed to ${cards(changed)}` : 'Took none'}.`);
   }
-  if (before.phase === 'shop' && after.phase === 'shop') {
+  if ((after.takeBacks?.length ?? 0) < (before.takeBacks?.length ?? 0) && after.phase === 'shop' && after.takeBacks) {
+    lines.push(`Took back the last deal, with $${after.gold} again.`);
+  } else if (before.phase === 'shop' && after.phase === 'shop') {
     const bought = after.relics.filter((r) => !has(before.relics, r.id));
     const passed = before.shopRelics.filter((r) => r && !has(bought, r.id) && r.cost <= before.gold);
     if (bought.length) lines.push(`Took ${names(bought)}, with $${after.gold} left. Could also have bought: ${names(passed)}.`);

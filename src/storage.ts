@@ -194,6 +194,8 @@ export const isSessionOnly = (sandbox: boolean, daily = false) => unlockAll || s
 export function serializeRun(run: RunState): string {
   const saved: SavedRun = {
     ...run,
+    // A deal can be taken back only while the shop it was made in stays open.
+    takeBacks: undefined,
     version: 1,
     encounters: run.encounters.map(withoutArt),
     relics: run.relics.map(named),

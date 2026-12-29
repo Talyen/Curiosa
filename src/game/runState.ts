@@ -182,6 +182,10 @@ export interface RunState {
   /** True when House Favor Charter grants one free reroll in this shop. */
   freeRerollAvailable?: boolean;
   rerollCost: number;
+  /** What was paid for goods still carried from this shop. They sell for the same until a reroll or the next fight. */
+  paid?: { id: string; cost: number }[];
+  /** What each deal since the last thing revealed has changed, as it stood before. It is not saved. */
+  takeBacks?: Partial<RunState>[];
 }
 
 /** A move's result. `run` is the same object if the move wasn't allowed. */
@@ -301,6 +305,7 @@ export const holdings = (run: RunState): ProgressEvent => ({
 export const raiseHand = (run: RunState, kind: HandKind, by = 1): RunState['pokerLevels'] =>
   ({ ...run.pokerLevels, [levelHand(kind)]: levelOf(run.pokerLevels, kind) + by });
 
-export const sellValue = (relic: Relic, run?: Pick<RunState, 'runStats'>) =>
-  Math.max(1, Math.floor(relic.cost / 2)) + (relic.id === 'gilded-egg' ? (run?.runStats.eggBonus ?? 0) : 0);
+/** Half of what it is worth, or all that was paid if it was bought in this very shop. */
+export const sellValue = (relic: Relic, run?: Pick<RunState, 'runStats' | 'paid'>) =>
+  (run?.paid?.find((p) => p.id === relic.id)?.cost ?? Math.max(1, Math.floor(relic.cost / 2))) + (relic.id === 'gilded-egg' ? (run?.runStats.eggBonus ?? 0) : 0);
 
