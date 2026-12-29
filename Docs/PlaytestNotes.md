@@ -2,6 +2,17 @@
 
 What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
 
+## December 29, 2026: impact and the boss in the shop, one fresh AI player
+
+A new profile at 1440 × 900, played from screenshots. It won in one run: a Fire flush build around Pyre Heart, first-play doublers and held Talismans. A phone run was not played.
+
+- **The shop's boss changed a purchase.** Before the Forge Golem it read “Resists Fire”, sold Red Thread and bought Ward Breaker. It called this the best shop moment of the run.
+- **It read the elemental hits as flavor**, unprompted, but couldn't confirm it. That is all they need to say.
+- **Normal fights became one routine.** It spent every discard digging for a flush and won each in one play. Only bosses changed its plan. It never met Freeze or Thirst with a hand that set them off, so those rules are still untested by a player.
+- **Its wrong forecasts had two causes.** It expected an Echo Pin to count its card twice for Pyre Heart, and expected a held Talisman to multiply Mult that Curios add later. Nothing on screen states that order. It spent two reagents on the second mistake.
+- **Etched cards and a silenced Curio are both gray**, so one look means better on a card and off on a Curio.
+- It thought Etching Acid missed one of three picked cards in the last fight. It may have misclicked. Not reproduced.
+
 ## December 28, 2026. Curio themes
 
 **AI player** played through Act I on two clean profiles at 390 × 844 and 1440 × 900. The first build was based on 9f857ce and the second included 63820f7. Neither seed was visible. At phone size, a click bought Overgrowth Idol when the player expected to inspect it. Showed first-shop rules on mouse as well as touch when space permits. On desktop the player predicted Twin Fangs would count both pairs, chose Balance Scales over Venom Ring and Tally Stick, then used Two Pair twice against the Forge Golem. The player could not isolate every multiplier during the count.
