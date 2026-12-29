@@ -69,7 +69,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
-    description: 'Each scoring {e:fire} gives {r:+1 Mult} per scoring {e:fire}.',
+    description: 'Each scoring {e:fire} gives {r:+1 Mult} per scoring {e:fire}',
     evaluate: (ctx) => mult(countElement(ctx, 'fire') ** 2),
   },
   {
@@ -79,7 +79,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'snowflake',
     accent: '#38bdf8',
-    description: '{r:+3 Mult} per {k:Held} {e:frost}.',
+    description: 'Each {k:Held} {e:frost} gives {r:+3 Mult}',
     evaluate: (ctx) => mult(3 * ctx.heldFrost),
   },
   {
@@ -89,7 +89,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'leaf',
     accent: '#34d399',
-    description: 'Permanently gains {b:+1 Power} whenever {e:nature} scores.',
+    description: 'Permanently gains {b:+1 Power} whenever {e:nature} scores',
     evaluate: (ctx) => power(ctx.natureScored),
   },
   {
@@ -99,7 +99,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 8,
     icon: 'sparkles',
     accent: '#c084fc',
-    description: '{e:arcane} counts as any element for Flushes.',
+    description: '{e:arcane} counts as any element for Flushes',
   },
   {
     id: 'dragonscale-brooch',
@@ -108,7 +108,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    description: 'Aces connect Kings to Twos in Straights.',
+    description: 'Aces connect Kings and 2s in Straights',
   },
   {
     id: 'sovereign-crown',
@@ -117,7 +117,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#fbbf24',
-    description: '{k:Face} cards always score.',
+    description: '{k:Face} cards always score',
   },
   {
     id: 'twin-fang-dagger',
@@ -126,7 +126,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
-    description: '{r:+4 Mult} per scoring Pair.',
+    description: 'Each scoring Pair gives {r:+4 Mult}',
     evaluate: (ctx) => {
       const unmatched = new Set<number>();
       let pairs = 0;
@@ -144,7 +144,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#60a5fa',
-    description: '{k:Straight}: {r:×3 Mult}, {k:grows} {r:×0.4} per {k:Straight}.',
+    description: 'Straights give {r:×3 Mult}\n{k:Grows} {r:×0.4} each Straight',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'straight' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
@@ -159,7 +159,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'goblet',
     accent: '#a78bfa',
-    description: '{k:Flush}: {r:×1.75 Mult}, {k:grows} {r:×0.2} per {k:Flush}.',
+    description: 'Flushes give {r:×1.75 Mult}\n{k:Grows} {r:×0.2} each Flush',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'flush' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
@@ -174,7 +174,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#e879f9',
-    description: '{r:+3 Mult} per distinct scoring element.',
+    description: 'Gives {r:+3 Mult} for each element you score',
     evaluate: (ctx) => mult(3 * distinctElements(ctx.scoringElements, ctx.chimeras)),
   },
   {
@@ -184,7 +184,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flask',
     accent: '#4ade80',
-    description: '+1 hand size per unused {k:Discard}.',
+    description: 'Hold 1 extra card per unused {k:Discard}',
   },
   {
     id: 'empty-quiver',
@@ -193,7 +193,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'swords',
     accent: '#fb923c',
-    description: 'No {k:Discards} left: {r:×2 Mult}.',
+    description: 'Gives {r:×2 Mult} with 0 {k:Discards} left',
     evaluate: (ctx) => multiply(ctx.discardsLeft === 0, 2),
   },
   {
@@ -203,7 +203,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'hourglass',
     accent: '#f97316',
-    description: '{k:Final Play}: {r:×3.5 Mult}.',
+    description: 'Your {k:Final Play} gives {r:×3.5 Mult}',
     evaluate: (ctx) => {
       if (ctx.turnsLeft !== 1) return { triggered: false };
       return { triggered: true, xMult: 3.5, badge: '×3.5' };
@@ -216,7 +216,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: 'Win: extra {g:$1} interest per {g:$5} held.',
+    description: 'Earn {g:$1} extra interest per {g:$5} held on win',
   },
   {
     id: 'bloodstone-ring',
@@ -225,7 +225,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{r:+1 Mult} per {k:Weakness} hit this fight.',
+    description: 'Gives {r:+1 Mult} per {k:Weakness} hit this fight',
     evaluate: (ctx) => mult(ctx.weakHits),
   },
   {
@@ -235,7 +235,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: 'Play exactly 1 card for {r:×3 Mult}.',
+    description: 'A {k:Solo} Play gives {r:×3 Mult}',
     evaluate: (ctx) => multiply(ctx.cardsPlayed === 1, 3),
   },
   {
@@ -245,7 +245,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'hammer',
     accent: '#f59e0b',
-    description: 'Shatter a {k:Crystal} this Play for {r:×4 Mult}.',
+    description: 'Shattering a {k:Crystal} gives {r:×4 Mult} this Play',
     evaluate: (ctx) => multiply(ctx.shattered > 0, 4),
   },
   {
@@ -255,7 +255,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'book',
     accent: '#b45309',
-    description: 'Earn {g:$1} per {k:Weakness} hit.',
+    description: 'Earn {g:$1} for each {k:Weakness} hit',
   },
   {
     id: 'winnowing-fan',
@@ -264,7 +264,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'wind',
     accent: '#a3e635',
-    description: 'Discard 5 cards to draw 6.',
+    description: 'Discarding 5 cards draws 6',
   },
   {
     id: 'sundial',
@@ -273,7 +273,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
-    description: 'First Play each fight: {r:×2 Mult}.',
+    description: 'Your first Play each fight gives {r:×2 Mult}',
     evaluate: (ctx) => multiply(ctx.firstPlay, 2),
   },
   {
@@ -283,7 +283,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bone',
     accent: '#e2e8f0',
-    description: 'First {k:Kindred} each fight: copy one matching card.',
+    description: 'Your first {k:Kindred} each fight copies a matching card',
   },
   {
     id: 'collectors-loupe',
@@ -292,7 +292,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'loupe',
     accent: '#93c5fd',
-    description: 'Scoring ranks 2 to 5 give {r:+4 Mult} each.',
+    description: 'Scoring 2s through 5s give {r:+4 Mult} each',
     evaluate: (ctx) => mult(4 * ctx.scoringRanks.filter((rank) => rank <= 5).length),
   },
   {
@@ -302,7 +302,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'stamp',
     accent: '#d98c5f',
-    description: '{r:+4 Mult} per scoring {k:Treated} card.',
+    description: 'Each scoring {k:Treated} card gives {r:+4 Mult}',
     evaluate: (ctx) => mult(4 * ctx.scoringTreated),
   },
   {
@@ -312,7 +312,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pin',
     accent: '#e0796b',
-    description: '{r:+6 Mult} per {k:Pinned} card.',
+    description: 'Each scoring {k:Pinned} card gives {r:+6 Mult}',
     evaluate: (ctx) => {
       if (ctx.scoringPins === 0) return { triggered: false };
       const mult = ctx.scoringPins * 6;
@@ -327,7 +327,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'scale',
     accent: '#e3b94f',
-    description: 'Two Pair: {r:×2.5 Mult}.',
+    description: 'Two Pair gives {r:×2.5 Mult}',
     evaluate: (ctx) => multiply(ctx.patternKey === 'two_pair', 2.5),
   },
   {
@@ -337,7 +337,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flame',
     accent: '#8fdcec',
-    description: 'Crystal cards crack, never {k:Shatter}.',
+    description: '{k:Crystal} cards crack when scored\nThey never {k:Shatter}',
   },
   {
     id: 'amber-matrix',
@@ -346,7 +346,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'gem',
     accent: '#d99b43',
-    description: '{k:Fossils} score twice.',
+    description: '{k:Fossils} score twice',
     retrigger: 'fossil',
   },
   {
@@ -356,7 +356,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'sparkles',
     accent: '#c084fc',
-    description: 'Score all four elements for {r:×3 Mult}.',
+    description: 'Scoring all 4 elements gives {r:×3 Mult}',
     evaluate: (ctx) => multiply(distinctElements(ctx.scoringElements, ctx.chimeras) === 4, 3),
   },
   {
@@ -366,7 +366,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{k:Held} cards matching a scoring rank give {r:+4 Mult} each.',
+    description: '{k:Held} cards matching a scoring rank give {r:+4 Mult}',
     evaluate: (ctx) => mult(4 * ctx.heldMatches),
   },
   {
@@ -376,7 +376,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'mask',
     accent: '#c792d9',
-    description: 'Change hand type within a fight for {r:×2 Mult}.',
+    description: 'Playing a different hand from last Play gives {r:×2 Mult}',
     evaluate: (ctx) => multiply(!!ctx.previousHand && ctx.previousHand !== ctx.patternKey, 2),
   },
   {
@@ -386,7 +386,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
-    description: 'Play exactly 1 card to score it as an Ace.',
+    description: 'Playing 1 card alone scores it as an Ace',
   },
   {
     id: 'lingering-censer',
@@ -395,7 +395,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'censer',
     accent: '#8fb8a8',
-    description: '{k:Pure} {k:Discard}: that element gives {r:+4 Mult} next {k:Play}.',
+    description: 'A {k:Pure} Discard gives that element {r:+4 Mult} next Play',
     evaluate: (ctx) => {
       const count = ctx.lingering ? countElement(ctx, ctx.lingering) : 0;
       if (count === 0) return { triggered: false };
@@ -409,7 +409,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
-    description: 'First Straight each fight gains a level.',
+    description: 'Your first Straight each fight gains a level',
   },
   {
     id: 'cinder-urn',
@@ -419,7 +419,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'flame',
     accent: '#f97316',
     // The card turns before it scores, in pokerEngine.ts, so the glass pays at once.
-    description: 'Shattered {k:Crystals} return intact after combat.',
+    description: 'Shattered {k:Crystals} return intact after the fight',
   },
   {
     id: 'unbroken-seal',
@@ -428,7 +428,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
-    description: 'Straights may skip one rank.',
+    description: 'Straights can skip 1 rank',
   },
   {
     id: 'mirror-frame',
@@ -437,7 +437,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 8,
     icon: 'copy',
     accent: '#e2e8f0',
-    description: "Copies the right {k:Curio}'s scoring effect.",
+    description: 'Copies the scoring effect of the {k:Curio} to its right',
   },
   {
     id: 'four-pointed-star',
@@ -446,7 +446,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'compass',
     accent: '#38bdf8',
-    description: '{k:Flushes} and {k:Straights} need only 4 cards.',
+    description: 'Flushes and Straights only need 4 cards',
   },
   {
     id: 'gilded-tray',
@@ -455,7 +455,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scale',
     accent: '#f5b841',
-    description: 'Pair: all played cards score.',
+    description: 'Playing a Pair makes all played cards score',
   },
   {
     id: 'twin-prism',
@@ -464,7 +464,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#c084fc',
-    description: '{e:fire} and {e:frost} match for Flushes.',
+    description: '{e:fire} and {e:frost} count together for Flushes',
   },
   {
     id: 'minting-die',
@@ -473,7 +473,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: 'First {k:Solo} each fight becomes {k:Gilded}.',
+    description: 'Your first {k:Solo} each fight turns {k:Gilded}',
   },
   {
     id: 'gilded-egg',
@@ -482,7 +482,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'egg',
     accent: '#eab308',
-    description: 'Win: gains {g:+$3} sell value.',
+    description: 'Gains {g:+$3} sell value after each win',
   },
   // Retrigger and per-card engines (evaluated in pokerEngine.ts so cards visually retrigger).
   {
@@ -492,7 +492,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'repeat',
     accent: '#d9a441',
-    description: 'Retrigger every second scoring card.',
+    description: '{k:Retrigger} every 2nd scoring card',
     retrigger: 'even',
   },
   {
@@ -502,7 +502,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bell',
     accent: '#fbbf24',
-    description: '{k:Retrigger} all scoring {k:Face} cards.',
+    description: '{k:Retrigger} all scoring {k:Face} cards',
     retrigger: 'face',
   },
   {
@@ -512,7 +512,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#cbd5e1',
-    description: 'First {k:Solo} each fight gains an Echo Pin.',
+    description: 'Your first {k:Solo} each fight gains an Echo Pin',
   },
   // Scaling xMult Curios
   {
@@ -522,7 +522,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
-    description: 'Grows {r:×0.3} per shattered Crystal.',
+    description: '{k:Grows} {r:×0.3 Mult} each time a {k:Crystal} shatters',
     evaluate: (ctx) => ctx.shatters ? grown(1, 0.3, ctx.shatters) : { triggered: false },
   },
   {
@@ -532,7 +532,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#4ade80',
-    description: '{k:Grows} {r:×0.3} per {k:Reagent} used.',
+    description: '{k:Grows} {r:×0.3 Mult} for every {k:Reagent} you use',
     evaluate: (ctx) => {
       const used = ctx.reagentsUsed ?? 0;
       if (used <= 0) return { triggered: false };
@@ -547,7 +547,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
-    description: 'Grows {r:×0.5} per {k:Final Play} win.',
+    description: '{k:Grows} {r:×0.5 Mult} for each {k:Final Play} win',
     evaluate: (ctx) => ctx.finalPlayWins ? grown(1, 0.5, ctx.finalPlayWins) : { triggered: false },
   },
   // Elemental rule-benders
@@ -558,7 +558,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: 'Retrigger other cards matching the first scoring card’s rank.',
+    description: "{k:Retrigger} cards matching your first scoring card's rank",
     retrigger: 'matching',
   },
   {
@@ -568,7 +568,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#94a3b8',
-    description: "{k:Resisted} cards don't lower your multiplier.",
+    description: '{k:Resisted} cards do not lower your multiplier',
   },
   {
     id: 'weathervane',
@@ -577,7 +577,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#8fb8a8',
-    description: 'Each {k:Pure} Discard sets enemy Weakness to that element.',
+    description: 'A {k:Pure} Discard makes the enemy Weak to that element',
   },
   // In-combat deck-feeding engines
   {
@@ -587,7 +587,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scissors',
     accent: '#cbd5e1',
-    description: 'First {k:Solo} each fight: permanently remove it after scoring.',
+    description: 'Your first {k:Solo} each fight is removed after scoring',
   },
   {
     id: 'wax-seal',
@@ -596,7 +596,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'stamp',
     accent: '#fb7185',
-    description: 'First {k:Solo} each fight: add a copy to deck.',
+    description: 'Your first {k:Solo} each fight adds a copy',
   },
   {
     id: 'herbarium',
@@ -605,7 +605,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'bookmark',
     accent: '#34d399',
-    description: 'First {e:nature} discarded each fight: gain a Reagent if room.',
+    description: 'First {e:nature} discarded grants a {k:Reagent} if room',
   },
   // Trade-off, sacrifice, and held-in-hand Curios
   {
@@ -615,7 +615,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#a855f7',
-    description: 'Strips scoring {k:Treatments} (not {k:Fossil}); {k:grows} {r:×0.35} each.',
+    description: 'Strips scoring {k:Treatments} except {k:Fossil}\n{k:Grows} {r:×0.35 Mult} each',
     evaluate: (ctx) => {
       const absorbed = ctx.treatmentsAbsorbed ?? 0;
       if (absorbed <= 0) return { triggered: false };
@@ -630,7 +630,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'key',
     accent: '#f59e0b',
-    description: 'Every 3 Discards this fight restore 1 Play.',
+    description: 'Every 3 Discards this fight restore 1 Play',
   },
   {
     id: 'lead-plummet',
@@ -639,8 +639,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: 'Lowest scoring rank gives {b:+25 Power}.',
-    evaluate: (ctx) => power(ctx.scoringRanks.length ? 25 : 0),
+    description: 'Playing 5 cards gives {b:+45 Power}',
+    evaluate: (ctx) => power(ctx.cardsPlayed >= 5 ? 45 : 0),
   },
   {
     id: 'tally-stick',
@@ -649,7 +649,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: 'Repeat hand {k:Streak}: {r:+3 Mult} per consecutive {k:Play}.',
+    description: 'Gives {r:+3 Mult} per Play in a repeat-hand {k:Streak}',
     evaluate: (ctx) => {
       const mult = ctx.lastHand === ctx.patternKey ? (ctx.handStreak ?? 0) * 3 : 0;
       if (mult <= 0) return { triggered: false };
@@ -663,7 +663,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'cup',
     accent: '#d98c5f',
-    description: 'Hold {g:$4} or less: {r:×2 Mult}.',
+    description: 'Gives {r:×2 Mult} while you hold {g:$4} or less',
     evaluate: (ctx) => multiply(ctx.gold <= 4, 2),
   },
   {
@@ -673,7 +673,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'heart',
     accent: '#fb7185',
-    description: '{r:+4 Mult} per discarded {k:Face} card this fight.',
+    description: 'Gives {r:+4 Mult} per {k:Face} card discarded this fight',
     evaluate: (ctx) => mult(4 * ctx.discardedFaces),
   },
 ];

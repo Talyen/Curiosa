@@ -21,15 +21,37 @@ export function extractGlossary(text: string): { term: string; note: string }[] 
 
 /** Plain-text version of effect copy for screen readers and aria-live announcements. */
 export function stripEffectMarkup(text: string): string {
-  return text.replace(/\{([brgek]):([^}]+)\}/g, (_, kind: string, val: string) => {
-    if (kind === 'e' && val in ELEMENTS) return ELEMENTS[val as ElementType].name;
-    return val;
-  });
+  return text
+    .replace(/\n+/g, ' ')
+    .replace(/\{([brgek]):([^}]+)\}/g, (_, kind: string, val: string) => {
+      if (kind === 'e' && val in ELEMENTS) return ELEMENTS[val as ElementType].name;
+      return val;
+    });
 }
 
 /** Words with any poker hand among them in the hand color. */
 const withHands = (text: string) => splitAtHands(text).map((piece, i) =>
   i % 2 ? <span key={i} className="tt-hand">{piece}</span> : piece);
+
+function renderTokens(line: string) {
+  return line.split(TOKEN_RE).map((part, idx) => {
+    if (part.length > 4 && part.startsWith('{') && part.endsWith('}') && part[2] === ':') {
+      const kind = part[1];
+      const val = part.slice(3, -1);
+      if (kind === 'b') return <strong key={idx} className="tt-blue">{val}</strong>;
+      if (kind === 'r') return <strong key={idx} className="tt-red">{val}</strong>;
+      if (kind === 'g') return <strong key={idx} className="tt-gold">{val}</strong>;
+      if (kind === 'k') return <span key={idx} className="tt-kw">{withHands(val)}</span>;
+      if (kind === 'e' && val in ELEMENTS) {
+        const el = ELEMENTS[val as ElementType];
+        return (
+          <span key={idx} className="tt-el" style={{ '--el-color': el.color, '--el-ink': el.ink } as CSSProperties}>{el.name}</span>
+        );
+      }
+    }
+    return <Fragment key={idx}>{withHands(part)}</Fragment>;
+  });
+}
 
 /**
  * Renders inline color-coded visual tokens:
@@ -41,26 +63,15 @@ const withHands = (text: string) => splitAtHands(text).map((piece, i) =>
  * A poker hand's name takes the hand color wherever it stands, marked or not.
  */
 export function RichEffectText({ text }: { text: string }) {
-  const parts = text.split(TOKEN_RE);
+  const lines = text.split('\n');
   return (
     <>
-      {parts.map((part, idx) => {
-        if (part.length > 4 && part.startsWith('{') && part.endsWith('}') && part[2] === ':') {
-          const kind = part[1];
-          const val = part.slice(3, -1);
-          if (kind === 'b') return <strong key={idx} className="tt-blue">{val}</strong>;
-          if (kind === 'r') return <strong key={idx} className="tt-red">{val}</strong>;
-          if (kind === 'g') return <strong key={idx} className="tt-gold">{val}</strong>;
-          if (kind === 'k') return <span key={idx} className="tt-kw">{withHands(val)}</span>;
-          if (kind === 'e' && val in ELEMENTS) {
-            const el = ELEMENTS[val as ElementType];
-            return (
-              <span key={idx} className="tt-el" style={{ '--el-color': el.color, '--el-ink': el.ink } as CSSProperties}>{el.name}</span>
-            );
-          }
-        }
-        return <Fragment key={idx}>{withHands(part)}</Fragment>;
-      })}
+      {lines.map((line, i) => (
+        <Fragment key={i}>
+          {i > 0 && <br />}
+          {renderTokens(line)}
+        </Fragment>
+      ))}
     </>
   );
 }

@@ -15,9 +15,9 @@ export interface FinishDef {
 
 /** A rare extra on a Curio, on top of what it does. It stays with the Curio for the run. */
 export const FINISHES: Record<FinishId, FinishDef> = {
-  lustrous: { id: 'lustrous', name: 'Lustrous', rule: '{b:+20 Power} every {k:Play}.', cost: 2, weight: 5, addPower: 20 },
-  radiant: { id: 'radiant', name: 'Radiant', rule: '{r:+4 Mult} every {k:Play}.', cost: 2, weight: 4, addMult: 4 },
-  weightless: { id: 'weightless', name: 'Weightless', rule: 'Uses 0 {k:Curio} slots.', cost: 3, weight: 2 },
+  lustrous: { id: 'lustrous', name: 'Lustrous', rule: '{b:+20 Power} every {k:Play}', cost: 2, weight: 5, addPower: 20 },
+  radiant: { id: 'radiant', name: 'Radiant', rule: '{r:+4 Mult} every {k:Play}', cost: 2, weight: 4, addMult: 4 },
+  weightless: { id: 'weightless', name: 'Weightless', rule: 'Uses 0 {k:Curio} slots', cost: 3, weight: 2 },
 };
 
 const FINISH_LIST = Object.values(FINISHES);
@@ -39,4 +39,4 @@ export const slotsUsed = (relics: Relic[]) => relics.filter((r) => r.finish !== 
 
 /** What a Curio does, with its finish. */
 export const curioRule = (relic: Relic) =>
-  relic.finish ? `${relic.description} ${FINISHES[relic.finish].name}: ${FINISHES[relic.finish].rule}` : relic.description;
+  relic.finish ? `${relic.description}\n${FINISHES[relic.finish].name}: ${FINISHES[relic.finish].rule}` : relic.description;

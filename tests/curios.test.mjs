@@ -172,8 +172,8 @@ test('a finish shines on a Enchanted Mirror with nothing to copy, and its badge 
   const triggers = (...relics) => scoreCards({ ...begin(), hand: flush, relics }, flush).relicTriggers.map((t) => [t.badge, t.addPower, t.addMult]);
   assert.deepEqual(triggers(withFinish(curio('mirror-frame'), 'lustrous')), [['+20', 20, undefined]]);
   assert.deepEqual(triggers(curio('mirror-frame')), []);
-  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'lustrous')), [['+45', 45, undefined]]);
-  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'radiant')), [['+4', 25, 4]]);
+  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'lustrous')), [['+65', 65, undefined]]);
+  assert.deepEqual(triggers(withFinish(curio('lead-plummet'), 'radiant')), [['+4', 45, 4]]);
 });
 
 test('a silenced Curio changes no cards', () => {
@@ -277,7 +277,8 @@ test('Winding Key counts actions, not cards, and Lead Weight adds Power once', (
     run = discardCards(run, first(run, 3)).run;
     assert.equal(run.turnsLeft, i === 3 ? 5 : 4);
   }
-  assert.equal(scoreCards(run, run.hand.slice(0, 5)).relicTriggers[0].addPower, 25);
+  assert.equal(scoreCards(run, run.hand.slice(0, 5)).relicTriggers[0].addPower, 45);
+  assert.equal(scoreCards(run, run.hand.slice(0, 4)).relicTriggers.length, 0);
 });
 
 test('Essence Extractor permanently absorbs a scoring treatment', () => {
@@ -425,5 +426,9 @@ test('Masquerade rewards a return to an earlier hand and Venom clears between fi
 test('all Curio rules fit ten words and the existing collection', () => {
   assert.equal(new Set(RELIC_POOL.map(r => r.id)).size, 59);
   assert.equal(new Set(RELIC_POOL.map(r => r.name)).size, 59);
-  for (const r of RELIC_POOL) assert.ok(r.description.split(/\s+/).length <= 10, r.name);
+  for (const r of RELIC_POOL) {
+    assert.ok(r.description.split(/\s+/).length <= 10, r.name);
+    const plain = r.description.replace(/\{[brgek]:([^}]+)\}/g, '$1');
+    assert.doesNotMatch(plain, /\.(?!\d)|[;:]/, `${r.name} should use plain lines without periods or colons`);
+  }
 });
