@@ -3,7 +3,7 @@
 //
 //   npm run build && npm run layout            affected scenes at three sizes
 //   npm run layout -- --check                  all scenes at six sizes before commit
-//   npm run layout -- --full                   all 33 sizes
+//   npm run layout -- --full                   all 34 sizes
 //   npm run layout -- --timings                show every measured scene
 //   npm run layout -- --fresh                 replay even unchanged passing local checks
 //   npm run layout -- --size=390x844,1440x900   only these sizes
@@ -41,7 +41,7 @@ const SIZES = [
   // Phones on their side.
   '568x320', '667x331', '667x375', '740x360', '844x340', '844x390', '932x430',
   // Tablets and folding phones.
-  '717x820', '768x1024', '820x1180', '1024x768', '1180x820', '1024x1366',
+  '717x820', '756x745', '768x1024', '820x1180', '1024x768', '1180x820', '1024x1366',
   // Desktop windows, from the smallest the desktop game allows to the widest screens.
   '960x540', '1280x600', '1280x720', '1366x650', '1440x900', '1920x1080', '2560x1080', '2560x1440', '3440x1440', '3840x2160',
 ];

@@ -8,7 +8,7 @@ import { acquireLayout } from '../scripts/layout-lock.mjs';
 import { changedFiles, plan } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
-const sizes = Array.from({ length: 33 }, (_, n) => `${320 + n}x568`);
+const sizes = Array.from({ length: 34 }, (_, n) => `${320 + n}x568`);
 const scenes = ['title', 'shop', 'first_shop', 'choice', 'crate', 'fight', 'lost', 'end'];
 const shop = 'src/components/ShopPanel.tsx';
 const select = (args, files = [shop], ci = false) => plan(args, sizes, scenes, ci, () => files);

@@ -2,6 +2,7 @@
 @media (min-width: 651px) and (max-height: 760px) {
   .enemy-intro { top: 50%; left: calc(100% + 1.75rem); align-items: flex-start; opacity: 1; transform: translate(0, -50%) }
   .enemy-intro.is-visible { transform: translate(0, -50%) }
+  .enemy-intro-name { width: max-content; max-width: calc(50vw - var(--portrait) / 2 - 2.25rem); white-space: normal; line-height: 1.1 }
   .enemy-intro-affinities { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0.4rem }
   .enemy-intro-traits { flex-direction: column; align-items: flex-start; gap: 0.4rem }
   .felt-table { --portrait: min(48vw, 48dvh) }

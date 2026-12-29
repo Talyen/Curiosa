@@ -19,7 +19,7 @@ Run `npm run build` after code changes (runs `audit:style`, `audit:motion`, `tsc
 The game must never scroll. When a change adds, moves or resizes anything on screen, or changes the layout runner, use the following workflow.
 
 1. Build the current changes with `npm run build`. During iteration run `npm run layout`. It chooses scenes from Git changes and checks three sizes. Shared or unknown changes get every scene. Add new screens to `scripts/layout.mjs` and keep the affected scenes in `scripts/layout-plan.mjs` current.
-2. Before committing, run `npm run layout -- --check` against the final build. It covers every scene at six sizes. A focused pass alone is insufficient. CI replays all 33 sizes and four larger-text sizes. Use `--full` locally to investigate a wider problem.
+2. Before committing, run `npm run layout -- --check` against the final build. It covers every scene at six sizes. A focused pass alone is insufficient. CI replays all 34 sizes and four larger-text sizes. Use `--full` locally to investigate a wider problem.
 3. Let local runs queue across worktrees. Avoid splitting them into parallel jobs. Passing scenes are reused automatically. Use `--fresh` for intermittent failures and `--timings` for per-scene measurements. Timing warnings are diagnostic.
 
 ## Shipping
