@@ -212,7 +212,7 @@ test('tables credit previous milestones, survive backups and never equip a locke
   assert.equal(profile.table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'mulberry' }).table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
-  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'mulberry']) {
+  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'hearth', 'chestnut', 'moss', 'mulberry']) {
     assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
   }
   const restored = importProfileCode(exportProfileCode({ ...profile, table: 'midnight' }));
@@ -241,5 +241,22 @@ test('retired tables fall back to Green Felt without losing the saved collection
     const restored = importProfileCode(exportProfileCode({ ...profile, table }));
     assert.deepEqual(restored, parseProfile(profile));
     assert.equal(restored.table, undefined);
+  }
+});
+
+test('warm cloths reward Act III, ten distinct enemies and forty Curios', () => {
+  const all = completeProfile();
+  const profile = { ...newProfile(), enemies: all.enemies.slice(0, 9) };
+  for (const table of ['hearth', 'chestnut', 'moss']) {
+    assert.equal(parseProfile({ ...profile, table }).table, undefined);
+  }
+  const fight = { type: 'fight-won', tier: 'normal', act: 3, enemyId: all.enemies[9] };
+  const result = applyEvent(profile, fight);
+  assert.deepEqual(result.unlocked.filter(u => u.kind === 'table').map(u => u.id), ['hearth', 'chestnut']);
+  assert.ok(!applyEvent(result.profile, fight).unlocked.some(u => u.kind === 'table'));
+  for (const count of [39, 40]) {
+    const curios = [...new Set([...profile.curios, ...all.curios])].slice(0, count);
+    const restored = parseProfile({ ...profile, curios, table: 'moss' });
+    assert.equal(restored.table, count === 40 ? 'moss' : undefined);
   }
 });

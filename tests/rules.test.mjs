@@ -166,7 +166,7 @@ test('unlocks add options only, and Omens open one at a time', () => {
   assert.ok(applyEvent(p, { ...second, second: false, tier: 'boss', allWeakness: true }).profile.decks.includes('nacre'));
   p = r.profile;
   r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
-  assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone', 'midnight', 'mulberry'], 'a first win adds one deck and cosmetic tables');
+  assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone', 'midnight', 'hearth', 'mulberry'], 'a first win adds one deck and cosmetic tables');
   const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
   assert.deepEqual(applyEvent(r.profile, { ...lost, act: 4, endless: true }).unlocked, [], 'the same run, played on');
   assert.deepEqual(applyEvent(r.profile, { type: 'run-won', deck: 'vellum', omen: 0 }).unlocked.map(u => u.id), ['traits']);

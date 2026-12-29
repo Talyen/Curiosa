@@ -538,6 +538,9 @@ export const TABLES = [
   { id: 'imperial', name: 'Imperial Velvet', condition: 'Defeat a boss.', earned: (p: Profile) => p.mechanics.includes('tomes') },
   { id: 'walnut', name: 'Copperleaf', condition: 'Defeat 5 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 5 },
   { id: 'peacock', name: 'Peacock Baize', condition: 'Collect 30 Curios.', earned: (p: Profile) => p.curios.length >= 30 },
+  { id: 'hearth', name: 'Hearth Velvet', condition: 'Reach Act III.', earned: hasChallenges },
+  { id: 'chestnut', name: 'Chestnut Suede', condition: 'Defeat 10 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 10 },
+  { id: 'moss', name: 'Moss Baize', condition: 'Collect 40 Curios.', earned: (p: Profile) => p.curios.length >= 40 },
   { id: 'mulberry', name: 'Mulberry Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
 ];
 
