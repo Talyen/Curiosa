@@ -33,5 +33,6 @@ Shared pools and bosses (excluding boss families):
 
 ## Artwork provenance
 
+- **The Blood Countess:** New portrait, chosen by the owner on December 28, 2026 (2K master in `Curiosa/Enemies/Blood Countess act/Masters 2K`). Her family is still to come.
 - **Original Curiosa art:** The Forge Golem and his 6 family members (720x540 WebPs in `src/assets/enemies/`, 2K masters in Drive under `Curiosa/Enemies/Forge Golem act/Masters 2K`).
-- **Legacy shared roster:** The remaining 38 enemies use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency). Filenames are lowercased kebab-case except `iron-bear.webp` (display name keeps "The Iron Bear", and "Will-o-Wisp" keeps its exact casing).
+- **Legacy shared roster:** The remaining 37 enemies use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency). Filenames are lowercased kebab-case except `iron-bear.webp` (display name keeps "The Iron Bear", and "Will-o-Wisp" keeps its exact casing).
