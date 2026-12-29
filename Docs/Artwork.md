@@ -72,6 +72,25 @@ What earlier tests showed:
 - For characters, make the whole figure from one material, such as soot, rust or wax. Add "No ordinary human in costume, no natural flesh tones" and "Let luminous pale tinted light breathe through the image against rich shadows" to the closing. Without them, the first Stoker and Blank came out as comic-book people.
 - If a scene comes back fussy, simplify it and bring the subject closer.
 
+### Enemies
+
+Enemies have their own look, which the owner approved on December 28, 2026. It doesn't follow the card prompt above. The approved test pictures are in `Curiosa/Enemies/Forge Golem act` in Drive. They aren't in the game yet.
+
+- **Each act belongs to one of the seven bosses.** Its normal enemies come from that boss's world and lead up to it. Design the boss first.
+- **Every enemy is clear at once.** A smoke wraith, a haunted cage or a hunter with a hook needs no explanation. Skip symbolism, an animal or person with one part swapped, cute animals, and gross detail such as tongues or slime.
+- **Only the boss looks like the boss.** Give each normal its own body, size, outline and main color. The first Golem family shared his armor, helmet and extra arms, and the owner saw four more bosses.
+- **The place ties an act together.** The Golem's act shares a foundry, chains, white-hot metal and coral light. Give each enemy a different corner of it. Avoid a plain orange or single-color backdrop.
+- **Strong dark shapes, rich color.** One bold silhouette, small lit eyes, a mostly hidden face, and crisp flat planes. Dark outlines are fine here. Darkness alone came out grey and generic, and bright, evenly lit bodies in heroic poses looked like bodybuilders.
+- **A boss is enormous.** Crop it close enough that it runs off the picture. Stillness works better than a big attack pose.
+
+**Opening:**
+> Bold graphic stylized fantasy game enemy illustration with rich saturated color and strong dark shapes.
+
+**Closing:**
+> Shapes cut into big clean angular planes of color, crisp edges, few small details, no grey anywhere. Landscape 4:3, full bleed. No open mouth, no realistic rendering, no text, border, ring, halo or frame.
+
+Never ask for a tall pointed hood with a pale mask. It comes out looking like Klan robes.
+
 ### Working in Flow
 
 - Use the best image setting that still has room today, in this order. Move down only when Flow says “You’ve reached your usage limit”:
@@ -83,7 +102,7 @@ What earlier tests showed:
 - Write text prompts only. Never attach or reference an image.
 - Keep to a few prompts per session, spaced out, to avoid Flow's rate checks.
 - Curios are full bleed. Continue the scene to the bottom edge and leave no space for names, prices or a border. Only playing cards need a quiet upper-left corner.
-- Reject a candidate with ink outlines, a cut-glass sky, or an idea that is lost at `96px`. If all four fail, change the scene and try again.
+- Reject a candidate with ink outlines (except on enemies), a cut-glass sky, or an idea that is lost at `96px`. If all four fail, change the scene and try again.
 
 ### Before keeping a picture
 
