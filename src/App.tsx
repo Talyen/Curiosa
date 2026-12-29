@@ -8,7 +8,6 @@ import { EnemyStage } from './components/EnemyStage';
 import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
-import type { GuideTab } from './components/GuideDialog';
 import { MainMenu } from './components/MainMenu';
 import { PauseDialog } from './components/PauseDialog';
 import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
@@ -31,7 +30,6 @@ import {
   hasRunChoices,
   parseProfile,
   type Profile,
-  type Unlock,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import type { DailyDeal } from './game/rng';
@@ -39,10 +37,7 @@ import { actName, ROMAN } from './game/rules';
 import {
   actBossOf,
   bitterAhead,
-  answerEvent,
   applyShopReagent,
-  leaveTrophy,
-  takeTrophy,
   type Bounty,
   buyCharter,
   buyCurio,
@@ -54,14 +49,11 @@ import {
   enemyOf,
   fightRulesOf,
   leaveCrate,
-  leaveShop,
   type Move,
   moveCard,
-  moveCurio,
   openCrate,
   openShop,
   orderMatters,
-  passEvent,
   rerollShop,
   earnsStageDiscard,
   rulesOf,
@@ -70,25 +62,26 @@ import {
   sellCurio,
   sellReagent,
   sellValue,
-  skipFight,
   skipOffer,
   sortHand,
-  startFight,
   startRun,
   studyTome,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { stagesOf, threatRule, THREATS } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ChallengeId, DeckId, ElementType, EventId, NewShelf, Relic } from './game/types';
+import type { ChallengeId, DeckId, ElementType, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
-import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, sheetAssets, titleAssets, warmGameAssets, whenReady } from './preload';
-import { clearLog, clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, saveProfile, saveRun } from './storage';
+import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
+import { clearLog, clearRun, isSessionOnly, loadProfile, logMove, logRun, saveProfile, saveRun } from './storage';
+import { useBetweenFights } from './useBetweenFights';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
+import { kindOf, useRunSlot } from './useRunSlot';
+import { useSheets } from './useSheets';
 import { HURRY } from './useTimeline';
 
 const CabinetDialog = lazy(() => import('./components/CabinetDialog').then((m) => ({ default: m.CabinetDialog })));
@@ -106,52 +99,8 @@ const RunInfoSheet = whileOpen(RunInfoDialog);
 
 type Screen = 'title' | 'setup' | 'daily' | 'run';
 
-type ActiveSheet =
-  | { kind: 'guide'; tab: GuideTab }
-  | { kind: 'options'; returnToPause?: boolean }
-  | { kind: 'pause' }
-  | { kind: 'runInfo'; returnToPause?: boolean }
-  | { kind: 'deck' }
-  | { kind: 'enemyInspect' }
-  | { kind: 'cabinet' };
-
 /** What `leavingRef` holds once the last screen has cleared and the next is being made. */
 const BUILDING = -2;
-
-const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
-
-type RunKind = 'main' | 'daily';
-const kindOf = (run: RunState): RunKind => (run.dailyDate ? 'daily' : 'main');
-
-// Keep every run available even if the browser won't allow storage.
-function useRunSlot(sandbox: boolean) {
-  const [runs, setRuns] = useState<Record<RunKind, RunState | null>>(() => ({
-    main: loadRun(sandbox),
-    daily: loadRun(sandbox, true),
-  }));
-  /** Which of the two is on the table, or was last. */
-  const [onTable, setOnTable] = useState<RunKind>('main');
-  /** Puts a run on the table in its own place, or clears the one that is there. */
-  const setRun = (next: RunState | null) => {
-    const kind = next ? kindOf(next) : onTable;
-    setRuns((held) => ({ ...held, [kind]: next }));
-    setOnTable(next ? kind : 'main');
-  };
-  /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
-  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => [...(runs.main?.unlocks ?? []), ...(runs.daily?.unlocks ?? [])]);
-  /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
-  const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
-    runs.main && !runs.main.challenge ? { deck: runs.main.deck, omen: runs.main.omen } : { deck: 'vellum', omen: 0 }
-  );
-  const reset = () => {
-    setRuns({ main: null, daily: null });
-    setOnTable('main');
-    setNewUnlocks([]);
-    setLastChoice({ deck: 'vellum', omen: 0 });
-  };
-
-  return { run: runs[onTable], runs, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice, reset };
-}
 
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
@@ -159,17 +108,10 @@ function useRunSlot(sandbox: boolean) {
  */
 export function App() {
   const { preferences, updatePreferences, restoreDefaults, toggleMute } = usePreferences();
-  const [sheet, setSheet] = useState<ActiveSheet | null>(null);
   /** Where the shop shows the purse: beside the act, as in a fight. */
   const [purseSeat, setPurseSeat] = useState<HTMLElement | null>(null);
   /** A shelf the shop has just gained. It says what it sells, that once. */
   const [newShelf, setNewShelf] = useState<NewShelf | null>(null);
-  /** Who was met and what came of it, until the player walks on. */
-  const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
-  /** Which of a trophy's changes was taken, until the player walks on. */
-  const [won, setWon] = useState<{ choice: number; before: RunState } | null>(null);
-  /** What missing the last fight brought. */
-  const [skipped, setSkipped] = useState<string | null>(null);
   const goldRef = useRef<HTMLSpanElement>(null);
 
   // Progress between runs, and the run on screen.
@@ -181,6 +123,7 @@ export function App() {
   const regular = useRunSlot(false);
   const sandbox = useRunSlot(true);
   const { run, runs, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
+  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet } = useSheets(run, newUnlocks);
   const mainRun = resumable(runs.main);
   const dailyRun = resumable(runs.daily);
   const [screen, setScreen] = useState<Screen>('title');
@@ -215,23 +158,10 @@ export function App() {
   }, [leaving]);
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
   const pendingRunRef = useRef<RunState | null>(null);
-  /** Cancels any earlier in-flight sheet open or shop move if the player chooses something else. */
-  const pendingSheetRef = useRef<(() => void) | null>(null);
-  const pendingShopRef = useRef(false);
-
-  const openSheet = (next: ActiveSheet, useTransition = false) => {
-    pendingSheetRef.current?.();
-    pendingSheetRef.current = whenReady(sheetAssets(next.kind, run, newUnlocks), () => {
-      pendingSheetRef.current = null;
-      if (useTransition) startTransition(() => setSheet(next));
-      else setSheet(next);
-    });
-  };
 
   const leave = (next: () => void, urls: Iterable<string | undefined | null> = []) => {
     if (leavingRef.current) return;
-    pendingSheetRef.current?.();
-    pendingSheetRef.current = null;
+    cancelPendingSheet();
     if (prefersReducedMotion()) {
       let settledSync = false;
       const cancel = whenReady(urls, () => {
@@ -266,23 +196,9 @@ export function App() {
     () => () => {
       if (leavingRef.current > 0) window.clearTimeout(leavingRef.current);
       leavingRef.current = 0;
-      pendingSheetRef.current?.();
-      pendingSheetRef.current = null;
     },
     []
   );
-
-  const closeSheet = (kind: ActiveSheet['kind']) =>
-    setSheet((prev) => {
-      if (prev?.kind !== kind) return prev;
-      return 'returnToPause' in prev && prev.returnToPause ? { kind: 'pause' } : null;
-    });
-
-  const closeRunSheets = () =>
-    setSheet((prev) => (prev && RUN_SHEETS.has(prev.kind) ? null : prev));
-
-  // A whole deck of cards takes more than one frame to build, so the table keeps moving meanwhile.
-  const openDeck = () => openSheet({ kind: 'deck' }, true);
 
   const clearTableControls = () => {
     setSelectedIds([]);
@@ -361,6 +277,34 @@ export function App() {
     clearTableControls();
   };
 
+  const {
+    met,
+    won,
+    skipped,
+    pendingShopRef,
+    clearBetweenFights,
+    shopMove,
+    handleMoveCurio,
+    handleLeaveShop,
+    handleNextFight,
+    handleAnswerEvent,
+    handleLeaveEvent,
+    handleTakeTrophy,
+    handleLeaveTrophy,
+    handleSkipFight,
+  } = useBetweenFights({
+    run,
+    isBusy,
+    leavingRef,
+    profileRef,
+    commit,
+    showRun,
+    leave,
+    settleTable,
+    onNextFightIntro: () => setIntroKey((k) => k + 1),
+    onMovedCurio: () => updatePreferences({ movedCurio: true }),
+  });
+
   const keepProfile = (next: Profile) => {
     if (preferences.unlockAll) return;
     profileRef.current = next;
@@ -399,9 +343,7 @@ export function App() {
     leave(() => {
       settleTable();
       setBounty(null);
-      setMet(null);
-      setWon(null);
-      setSkipped(null);
+      clearBetweenFights();
       setIntroKey((k) => k + 1);
       setScreen('run');
       sfx.cardDeal();
@@ -432,9 +374,7 @@ export function App() {
     pendingRunRef.current = null;
     updatePreferences({ movedCurio: false, movedCard: false, heldToRead: false, unlockAll: false });
     setBounty(null);
-    setMet(null);
-    setWon(null);
-    setSkipped(null);
+    clearBetweenFights();
     setNewShelf(null);
     setScreen('title');
   };
@@ -464,9 +404,7 @@ export function App() {
       if (pending) setRun(pending.phase === 'defeat' ? null : pending);
       // The shop has already poured this bounty and introduced its shelf.
       setBounty(null);
-      setMet(null);
-      setWon(null);
-      setSkipped(null);
+      clearBetweenFights();
       setNewShelf(null);
       setScreen('title');
     }, titleAssets(left && kindOf(left) === 'main' ? resumable(left) : mainRun));
@@ -737,110 +675,6 @@ export function App() {
     );
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
     setApplying(slot);
-  };
-
-  const handleMoveCurio = (id: string, to: number) => {
-    if (!run || isBusy || pendingShopRef.current) return;
-    const move = moveCurio(run, id, to);
-    if (move.run === run) return;
-    updatePreferences({ movedCurio: true });
-    showRun(commit(move));
-  };
-
-  const handleLeaveShop = () => {
-    if (!run || leavingRef.current) return;
-    if (!run.rival) return handleNextFight();
-    const move = leaveShop(run);
-    if (move.run === run) return;
-    const next = commit(move);
-    leave(() => {
-      sfx.uiClick();
-      haptic.tap();
-      showRun(next);
-    }, runAssets(next));
-  };
-
-  const handleNextFight = () => {
-    if (!run || leavingRef.current) return;
-    const next = commit({ run: startFight(run), events: [] });
-    setSkipped(null);
-    leave(() => {
-      settleTable();
-      setIntroKey((k) => k + 1);
-      sfx.cardDeal();
-      haptic.press();
-      showRun(next);
-    }, runAssets(next));
-  };
-
-  const shopMove = (move: Move, sound?: () => void) => {
-    if (!run || move.run === run || leavingRef.current || pendingShopRef.current) return;
-    haptic.press();
-    // Free picks and even trades move goods without moving coins.
-    if (move.run.gold < run.gold) sfx.pay();
-    if (move.run.gold > run.gold) sfx.sold();
-    sound?.();
-    const settled = commit(move);
-    pendingShopRef.current = true;
-    whenReady(runAssets(settled), () => {
-      pendingShopRef.current = false;
-      showRun(settled);
-    });
-  };
-
-  const handleAnswerEvent = (choice: number) => {
-    if (!run?.event) return;
-    const answer = answerEvent(run, choice, profileRef.current);
-    if (answer.run === run) return;
-    setMet({ id: run.event, before: run, outcome: answer.outcome });
-    const id = run.event;
-    shopMove(answer, () => sfx.meeting(id));
-  };
-
-  const handleLeaveEvent = () => {
-    if (!run || leavingRef.current) return;
-    const next = run.event ? commit(passEvent(run)) : run;
-    leave(() => {
-      setMet(null);
-      sfx.uiClick();
-      showRun(next);
-    }, runAssets(next));
-  };
-
-  const handleTakeTrophy = (choice: number, uids: string[]) => {
-    if (!run?.trophy || pendingShopRef.current) return;
-    const move = takeTrophy(run, choice, uids);
-    if (move.run === run) return;
-    setWon({ choice, before: run });
-    const trophyId = run.trophy[choice];
-    if (!trophyId) return;
-    const { effect } = REAGENTS[trophyId];
-    shopMove(move, () => sfx.reagentApply(effect));
-  };
-
-  const handleLeaveTrophy = () => {
-    if (!run || leavingRef.current) return;
-    const next = run.trophy ? commit(leaveTrophy(run)) : run;
-    leave(() => {
-      setWon(null);
-      sfx.uiClick();
-      showRun(next);
-    }, runAssets(next));
-  };
-
-  const handleSkipFight = () => {
-    if (!run) return;
-    const reward = run.skipReward;
-    const skip = skipFight(run, profileRef.current);
-    if (skip.run === run) return;
-    setSkipped(skip.outcome);
-    if (reward === 'crate' && skip.run.choosingFight && skip.run.crate) {
-      const opened = openCrate(skip.run, profileRef.current);
-      shopMove({ run: opened.run, events: [...skip.events, ...opened.events] }, sfx.crate);
-      return;
-    }
-    shopMove(skip);
-    sfx.unlock(2);
   };
 
   const scoreDisplay: LiveScoreDisplay | null =
