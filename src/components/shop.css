@@ -232,7 +232,25 @@
 .sell-tag.is-bound { font: italic var(--weight-medium) var(--text-xs)/1.4 var(--font-display); color: var(--text-muted) }
 @media (hover: hover) { button.sell-tag:hover, button.sell-tag:hover .sell-word { color: var(--ivory) } }
 button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
-.carried-spot:has(.is-dragging) .sell-tag { visibility: hidden; opacity: 0 }
+/* Carried across the table, a thing shows what it brings only where letting go sells it. Goods light their price over your side. */
+.shop-felt :is(.shop-offer, .satchel-slot) { touch-action: none }
+.shop-felt[data-carry=goods] .shop-display { z-index: 3 }
+.goods-spot:has(> .shop-offer.is-held) { z-index: 10 }
+.shop-offer.is-held { cursor: grabbing; transition: none }
+.shop-offer.is-held:enabled { transform: scale(1.03) }
+.carried-spot:is(.is-held, :has(.is-dragging)) { position: relative; z-index: 5; cursor: grabbing }
+.carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { visibility: hidden; opacity: 0 }
+.shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { visibility: visible; opacity: 1 }
+.shop-felt[data-deal] :is(.carried-spot.is-held, .carried-spot:has(.is-dragging)) .sell-tag,
+.shop-felt[data-deal] .shop-offer.is-held .offer-price {
+  border-radius: var(--radius-sm);
+  background: var(--gold-pale);
+  text-shadow: none;
+  color: rgb(var(--felt-deep-rgb));
+}
+.shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-word { color: inherit }
+/* Over your side its foot may be past the window's edge or under a finger, so the price lies along the head. */
+.shop-felt[data-deal] .shop-offer.is-held .offer-price { top: auto; bottom: 100%; padding-block: 0.15rem }
 /* Where there is no room beneath, only what it brings lies along the foot of the picture, clear of its middle. */
 @media (max-width: 650px), (max-height: 820px) {
   .carried-spot > * { grid-area: 1 / 1 }
@@ -253,6 +271,8 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
     text-shadow: 0 1px 3px var(--hud-inset);
   }
   .satchel .sell-tag { border-radius: 0 0 var(--touch-target) var(--touch-target) }
+  /* Held over the shop, its price stands clear of the picture and the finger on it. */
+  .shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { z-index: 6; align-self: start; translate: 0 -100%; padding-block: 0.15rem; font-size: var(--text-sm); line-height: 1.2 }
   /* It reaches a little below, for a thumb. */
   .sell-tag::after { content: ''; position: absolute; inset: 0 0 -0.5rem }
   .sell-word { display: none }
@@ -266,6 +286,11 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 }
 [data-full='shelf'] .curio-shelf button.sell-tag, [data-full='shelf'] .curio-shelf .sell-word,
 [data-full='satchel'] .satchel button.sell-tag, [data-full='satchel'] .satchel .sell-word { color: rgb(var(--felt-deep-rgb)) }
+
+/* Under a finger the price lies where the picture would be pressed to read it, so it sells by a press only while it is lit. */
+@media (pointer: coarse) and (max-width: 650px), (pointer: coarse) and (max-height: 820px) {
+  .shop-carried:not([data-full]) button.sell-tag { pointer-events: none }
+}
 
 @media (min-width: 651px) and (min-height: 821px) { .sell-gain { display: none } }
 /* On a full tablet shelf the larger label and price need separate lines. */

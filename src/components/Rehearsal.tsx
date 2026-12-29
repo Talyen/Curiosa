@@ -201,7 +201,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
             shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen} shopCharter={shop.shopCharter ?? 'extra-hand'}
             crate={scene === 'shop' ? { cost: 6, items: null } : null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}
-            rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2}
+            rerollCost={shop.rerollCost} freeRerollAvailable={false} pokerLevels={{}} handsPlayed={{}} multScale={rules.multScale} standing={() => null} sellPrice={() => 2} jarPrice={() => 2}
             maxCurios={rules.maxCurios} maxSatchel={rules.satchelSize} boss={null} onInspectBoss={nothing} bounty={null}
             onBuyRelic={nothing} onBuyShrine={nothing} onBuyReagent={nothing} onBuyCharter={nothing} onOpenCrate={nothing} onLeaveCrate={nothing} onUseReagent={nothing} onBuySpecimen={nothing} onRerollShop={nothing}
             onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}

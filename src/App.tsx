@@ -59,6 +59,8 @@ import {
   scoreCards,
   sellCurio,
   sellReagent,
+  takeBack,
+  reagentPrice,
   sellValue,
   sortHand,
   startRun,
@@ -107,6 +109,7 @@ export function App() {
   const { preferences, updatePreferences, restoreDefaults, toggleMute } = usePreferences();
   /** Where the shop shows the purse: beside the act, as in a fight. */
   const [purseSeat, setPurseSeat] = useState<HTMLElement | null>(null);
+  const [undoSeat, setUndoSeat] = useState<HTMLElement | null>(null);
   /** A shelf the shop has just gained. It says what it sells, that once. */
   const [newShelf, setNewShelf] = useState<NewShelf | null>(null);
   const goldRef = useRef<HTMLSpanElement>(null);
@@ -824,6 +827,7 @@ export function App() {
           <>
             <div className="table-utility-cluster" data-linger="tools" role="toolbar" aria-label="Table tools">
               {/* First, so the others hold still when there is no hand to sort. */}
+              {phase === 'shop' && <span ref={setUndoSeat} className="table-undo-seat" />}
               {phase === 'playing' && (
                 <Tooltip variant="compact" preferred="bottom" omitAriaDescription content={`Sort by ${nextSort} (S)`}>
                   <button type="button" className="table-util-btn" data-sort disabled={isBusy} onClick={handleSort} aria-label={`Sort by ${nextSort}`}>
@@ -1042,6 +1046,10 @@ export function App() {
             multScale={rules.multScale}
             standing={standing}
             sellPrice={(r) => sellValue(r, run)}
+            jarPrice={(slot) => reagentPrice(run, slot)}
+            undoSeat={undoSeat}
+            canUndo={Boolean(run.takeBacks?.length)}
+            onUndo={() => shopMove(takeBack(run))}
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
             boss={run.encounters[run.encounterIndex + 1]?.isBoss ? run.encounters[run.encounterIndex + 1]! : null}

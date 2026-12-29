@@ -356,6 +356,10 @@
   transition: color var(--tint), background-color var(--tint);
 }
 .table-util-btn > svg { width: 52%; height: 52% }
+/* Its place is kept, so the other tools hold still when there is a deal to take back. */
+.table-undo-seat { display: contents }
+.table-util-btn.is-undo { transition: scale var(--spring), color var(--tint), background-color var(--tint), opacity var(--tint), visibility 280ms }
+.table-util-btn.is-undo:disabled { opacity: 0; visibility: hidden; scale: 0.8 }
 .table-util-btn:hover {
   background: rgb(var(--felt-deep-rgb) / 0.4);
   color: var(--ivory);

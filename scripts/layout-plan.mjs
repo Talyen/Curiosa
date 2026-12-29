@@ -23,6 +23,7 @@ const routes = [
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
 consumers.set('src/styles/end-screen.css', ['end', 'lost']);
+consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });

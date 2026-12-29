@@ -69,6 +69,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 'Enter', label: 'Play the hand, or speed up scoring' },
   { keys: 'D', label: 'Discard selected cards' },
   { keys: 'S', label: 'Sort by rank or element' },
+  { keys: 'Z', label: 'Undo a deal in the shop' },
   { keys: 'V', label: 'Look through the deck' },
   { keys: 'H', label: 'How to play' },
   { keys: 'M', label: 'Mute or unmute' },

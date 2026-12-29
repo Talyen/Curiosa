@@ -1,3 +1,4 @@
+import { Undo2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { type CSSProperties, type MouseEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
@@ -5,11 +6,12 @@ import { topDialog } from '../dialogs';
 import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, shake, sweepLater, swell } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
+import { useShopDrag } from '../useShopDrag';
 import { CHARTERS } from '../game/charters';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
+import { type Bounty, type Crate, isCrateOpen, type TomeOffer } from '../game/run';
 import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
@@ -38,6 +40,8 @@ const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\
 interface ShopPanelProps {
   /** Where the purse is shown beside the act, as it is in a fight. */
   purseSeat: HTMLElement | null;
+  /** Among the table's tools, where a hand would be sorted. */
+  undoSeat?: HTMLElement | null;
   speedScale: number;
   deck: DeckId;
   gold: number;
@@ -69,6 +73,8 @@ interface ShopPanelProps {
   standing: (relic: Relic) => string | null;
   /** Sell value of an owned Curio (accounts for Gilded Egg growth). */
   sellPrice: (relic: Relic) => number;
+  /** What the reagent in this slot of the satchel sells for. */
+  jarPrice: (slot: number) => number;
   maxCurios: number;
   maxSatchel: number;
   /** The boss, when it is the next fight. It waits across the table while the player shops for it. */
@@ -95,6 +101,9 @@ interface ShopPanelProps {
   onMoveCurio: (id: string, to: number) => void;
   onSellCurio: (id: string) => void;
   onSellReagent: (slot: number) => void;
+  /** Whether the last deal can still be taken back. */
+  canUndo?: boolean;
+  onUndo?: () => void;
   onNextEncounter: () => void;
 }
 
@@ -216,6 +225,7 @@ export function SellTag({ name, price, bound, onSell }: { name: string; price: n
 
 export function ShopPanel({
   purseSeat,
+  undoSeat,
   speedScale,
   deck,
   gold,
@@ -237,6 +247,7 @@ export function ShopPanel({
   multScale,
   standing,
   sellPrice,
+  jarPrice,
   maxCurios,
   maxSatchel,
   boss,
@@ -258,6 +269,8 @@ export function ShopPanel({
   onMoveCurio,
   onSellCurio,
   onSellReagent,
+  canUndo = false,
+  onUndo,
   onNextEncounter,
 }: ShopPanelProps) {
   /** An open crate takes the place of the shop's own Curios until one is taken or all are left. */
@@ -304,6 +317,7 @@ export function ShopPanel({
       next?.focus();
     });
   };
+  const drag = useShopDrag(shop, [gold, relics, satchel, onShelf, shrineOffers, apothecary, specimen, shopCharter, crate]);
   const opener = useRef<HTMLButtonElement | null>(null);
   const carried = typeof open === 'number' ? satchel[open] : undefined;
   const using = carried && REAGENTS[carried];
@@ -467,6 +481,7 @@ export function ShopPanel({
       refuse(event.currentTarget.querySelector('.offer-price'));
       return false;
     }
+    drag.accept();
     setRefusal(null);
     setLedgerVisible(false);
     shut();
@@ -504,11 +519,45 @@ export function ShopPanel({
       sendTo(thing, purse.current, speedScale);
       thing.style.visibility = 'hidden';
     }
+    drag.accept();
     setRefusal(null);
     shut();
     take();
     focusNextControl();
   };
+
+  /** Whose Curios and jars lay here before a deal was taken back. What returns comes out of the purse, as it went in. */
+  const undoing = useRef<{ curios: string[]; jars: number } | null>(null);
+  const undo = () => {
+    if (!canUndo) return;
+    shut();
+    setRefusal(null);
+    undoing.current = { curios: relics.map((r) => r.id), jars: satchel.length };
+    swept.current = sweepLater(shop.current?.querySelectorAll('[data-curio]') ?? [], shop.current, speedScale);
+    onUndo?.();
+  };
+  useLayoutEffect(() => {
+    const earlier = undoing.current;
+    undoing.current = null;
+    if (!earlier || !purse.current) return;
+    const from = purse.current.getBoundingClientRect();
+    for (const { id } of relics) {
+      const seat = !earlier.curios.includes(id) && shop.current?.querySelector(`[data-curio="${id}"]`);
+      if (seat) arriveFrom(seat, from, speedScale);
+    }
+    const jars = shop.current?.querySelectorAll('.satchel-slot:not(.is-free)');
+    if (satchel.length > earlier.jars && jars?.length) arriveFrom(jars[jars.length - 1]!, from, speedScale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [relics, satchel, gold]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'z' || e.shiftKey || e.altKey || e.repeat || e.defaultPrevented || topDialog()) return;
+      e.preventDefault();
+      undo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const coins = (
     <span ref={purse} className="shop-gold">
@@ -543,6 +592,14 @@ export function ShopPanel({
       <header className="shop-header">
         <h1 className="sr-only" id="shop-title">{crateOpen ? crateLabel : 'Curio Shop'}</h1>
         {purseSeat ? createPortal(coins, purseSeat) : coins}
+        {undoSeat && createPortal(
+          <Tooltip variant="compact" preferred="bottom" omitAriaDescription disabled={!canUndo} content="Undo (Z)">
+            <button type="button" className="table-util-btn is-undo" data-undo disabled={!canUndo} onClick={() => {
+              undo();
+              focusNextControl();
+            }} aria-label="Undo"><Undo2 size={23} /></button>
+          </Tooltip>, undoSeat
+        )}
         {bounty && (
           <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
             <span>+${bounty.reward} bounty</span>
@@ -753,6 +810,7 @@ export function ShopPanel({
           boundIds={boundCurios}
           standing={standing}
           seats={maxCurios}
+          trade={drag}
           onMove={onMoveCurio}
           foot={(r) => <SellTag name={curioName(r)} price={sellPrice(r)} bound={boundCurios.includes(r.id)}
             onSell={(event) => sell(event, '.curio-seat-face', () => onSellCurio(r.id))} />}
@@ -763,7 +821,7 @@ export function ShopPanel({
           preferredPlacement="top"
           seats={apothecary.length ? maxSatchel : 0}
           onPick={(slot, button) => show(slot, button)}
-          foot={(id, slot) => <SellTag name={REAGENTS[id].name} price={reagentSellValue(id)}
+          foot={(id, slot) => <SellTag name={REAGENTS[id].name} price={jarPrice(slot)}
             onSell={(event) => sell(event, '.satchel-slot > *', () => onSellReagent(slot))} />}
         />
       </div>

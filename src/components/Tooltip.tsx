@@ -74,6 +74,13 @@ let activeClose: (() => void) | null = null;
 let lastClosedAt = 0;
 
 /** Immediately close any open tooltip across the app (e.g. on cast start or dialog open). */
+/** Something is being carried, and paper would lie across where it is going. */
+let hushed = false;
+export function hushTooltips(on: boolean) {
+  hushed = on;
+  if (on) activeClose?.();
+}
+
 export function dismissAllTooltips() {
   activeClose?.();
 }
@@ -227,7 +234,7 @@ export function Tooltip({
 
   const openNow = useCallback(
     (isTouchPeek = false) => {
-      if (disabled) return;
+      if (disabled || hushed) return;
       clearTimers();
       if (activeId && activeId !== tipId) {
         activeClose?.();

@@ -8,6 +8,7 @@ import { GLIDE, prefersReducedMotion } from '../motion';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
+import type { ShopDrag } from '../useShopDrag';
 import './curio-shelf.css';
 
 /** A Curio acting on the hand being scored. */
@@ -39,6 +40,8 @@ interface CurioShelfProps {
   standing?: (relic: Relic) => string | null;
   /** How many can be carried. The shop marks the free places; a fight has no use for them. */
   seats?: number;
+  /** In the shop, one can also be carried across the table and sold. */
+  trade?: ShopDrag;
   onMove: (id: string, to: number) => void;
 }
 
@@ -61,7 +64,8 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, boundIds = [], locked = false, foot, standing, seats: places = 0, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, boundIds = [], locked = false, foot, standing, seats: places = 0, trade, onMove }: CurioShelfProps) {
+  const shelf = useRef<HTMLDivElement>(null);
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -73,9 +77,14 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     : relics;
   const shownKey = shown.map((r) => r.id).join();
 
+  /** What moves when it is carried: in the shop, its price goes with it. */
+  const carried = (id: string) => {
+    const seat = seats.current.get(id);
+    return (foot ? seat?.parentElement : seat) ?? undefined;
+  };
   const follow = () => {
     const d = drag.current;
-    const el = d && seats.current.get(d.id);
+    const el = d && carried(d.id);
     if (!d || !el || !d.live) return;
     el.style.translate = '0 0';
     const r = el.getBoundingClientRect();
@@ -103,6 +112,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     }
     before.current = now;
     follow();
+    // Only as the order changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownKey]);
 
   // One that grew says its new number on its face once, when the hand is over.
@@ -139,18 +150,19 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     };
   };
 
-  const onPointerMove = (e: ReactPointerEvent) => {
+  const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
-    if (!d || d.pointer !== e.pointerId) return;
+    const table = shelf.current;
+    if (!table || !d || d.pointer !== e.pointerId) return;
     // A press let go beyond the shelf never reported back, so nothing is being held.
     if (locked || !e.buttons) {
       drop(false);
       return;
     }
     if (!d.live) {
-      if (relics.length < 2 || Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START) return;
+      if ((relics.length < 2 && !trade) || Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START) return;
       d.live = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
+      table.setPointerCapture(e.pointerId);
       dismissAllTooltips();
       setDraggingId(d.id);
       setOrder(relics.map((r) => r.id));
@@ -159,8 +171,10 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     d.x = e.clientX;
     d.y = e.clientY;
     follow();
+    // Held over the shop's side it is for sale, and the order waits.
+    if (trade?.aim(carried(d.id)!, d.y)) return;
     // Take the place of whichever seat the pointer is nearest.
-    const host = e.currentTarget.getBoundingClientRect();
+    const host = table.getBoundingClientRect();
     const ids = shown.map((r) => r.id);
     let nearest = d.id;
     let best = Infinity;
@@ -188,8 +202,10 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     if (!d || (pointerId !== undefined && d.pointer !== pointerId)) return;
     drag.current = null;
     if (!d.live) return;
-    const el = seats.current.get(d.id);
-    if (el) {
+    const el = carried(d.id);
+    const sold = Boolean(keep && el && trade?.release(el, d.y));
+    trade?.rest();
+    if (el && !sold) {
       const from = el.style.translate;
       el.style.translate = '';
       if (!prefersReducedMotion()) {
@@ -200,9 +216,27 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     window.setTimeout(() => { suppressClick.current = false; }, 0);
     setDraggingId(null);
     setOrder(null);
+    if (sold) return;
     sfx.goods(false);
     if (keep && order) onMove(d.id, order.indexOf(d.id));
   };
+
+  // Followed across the whole window. A quick flick is off the shelf before the shelf itself would hear of it.
+  const following = useRef({ move: onPointerMove, drop });
+  following.current = { move: onPointerMove, drop };
+  useEffect(() => {
+    const move = (e: PointerEvent) => following.current.move(e);
+    const up = (e: PointerEvent) => following.current.drop(true, e.pointerId);
+    const cancel = (e: PointerEvent) => following.current.drop(false, e.pointerId);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+    };
+  }, []);
 
   useEffect(() => {
     if (locked && drag.current) drop(false);
@@ -217,15 +251,13 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
   if (!relics.length && !free) return null;
   return (
     <div
+      ref={shelf}
       className="curio-shelf"
       role="group"
       aria-label="Your Curios, in the order they trigger"
       data-many={relics.length + free > 3 || undefined}
       style={{ '--half': half } as CSSProperties}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={(e) => drop(true, e.pointerId)}
-      onPointerCancel={(e) => drop(false, e.pointerId)}
     >
       {shown.map((relic, i) => {
         const acting = flare?.relicId === relic.id ? flare : null;

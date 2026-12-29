@@ -2,6 +2,14 @@
 
 What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
 
+## December 29, 2026: taking back a shop deal on a phone, one fresh AI player
+
+A prepared act I shop at 390 × 844 on a production build, played from screenshots. It was asked to read, buy, sell, go back on the sale, and sell what it had bought.
+
+- **It managed every step at the first try.** The arrow that appeared after its purchase told it what Undo was for. It predicted the full refund exactly from the price on the Curio.
+- **Selling by drag was a guess.** Tapping an owned Curio reads it and says nothing of selling. The shopkeeper suggested carrying it there, at 60% sure.
+- **One tap bought Twin Fangs when it expected to read it.** The December 28 phone run did the same with Overgrowth Idol, so this is now a repeated mistake. Undo makes it cheap. It doesn't make it clear. **Not changed yet.**
+
 ## December 29, 2026: impact and the boss in the shop, one fresh AI player
 
 A new profile at 1440 × 900, played from screenshots. It won in one run: a Fire flush build around Pyre Heart, first-play doublers and held Talismans. A phone run was not played.

@@ -266,9 +266,15 @@ const SCENES = {
     await look('shop', '.shop-offer');
     await press('.curio-row .shop-offer');
     await look('shop, no room for a Curio', '[data-full=shelf] .curio-shelf');
-    await press('.carried-spot button.sell-tag');
+    await press('[data-full=shelf] .curio-shelf button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
-    await look('shop, a Curio sold');
+    await look('shop, a Curio sold', '[data-undo]:enabled');
+    await press('[data-undo]');
+    await show('.shop-carried [data-curio]', curios.length);
+    await look('shop, the sale undone');
+    await press('.curio-row .shop-offer');
+    await press('[data-full] .curio-shelf button.sell-tag');
+    await show('.shop-carried [data-curio]', curios.length - 1);
     await press('.shop-carried .satchel-slot');
     await look('shop, a reagent in use', '.shop-detail');
     await press('.shop-put-back');
@@ -313,7 +319,9 @@ const SCENES = {
     await press('.shop-offer.crate');
     await show('.curio-row[data-crate] .shop-offer', 3);
     await look('shop, a crate opened', '.shop-next:disabled');
-    await press('.carried-spot:nth-child(2) button.sell-tag');
+    // A Weightless one always fits, so it would not be refused, and selling the first of these frees no room.
+    await press('.curio-row .shop-offer:not(:has(.is-weightless))');
+    await press('[data-full=shelf] .carried-spot:nth-child(2) button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
     await press('.curio-row .shop-offer');
     await show('.shop-carried [data-curio]', curios.length);
