@@ -125,14 +125,13 @@ test('Bottomless Purse shop standing reflects gold remaining after purchase, and
   assert.equal(profile.stats.bestAct, 4);
 });
 
-test('interest, Golden Stamp, and Golden Egg reward economic play', () => {
+test('interest, Minting Die, and Golden Egg reward economic play', () => {
   assert.deepEqual([interestFor(0), interestFor(4), interestFor(5), interestFor(19), interestFor(25)], [0, 0, 1, 3, 4]);
   const die = curio('minting-die');
   const egg = curio('gilded-egg');
   const won = win({ ...begin(), gold: 15, discardsLeft: 3, relics: [die, egg] });
   const { run: shop, bounty } = openShop(won.run, unlocked, seeded());
   assert.equal(bounty.interest, 3);
-  assert.equal(shop.template.filter(c => c.treatment === 'gilded').length, 1);
   assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3);
   assert.equal(sellValue(egg, shop), 5, 'Golden Egg grows by +$3 after a win');
   assert.equal(curioStanding(shop, egg), 'Now sells for $5.');

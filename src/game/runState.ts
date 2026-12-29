@@ -49,8 +49,8 @@ export interface RunStats {
   natureScored?: number;
   /** Reagents applied this run (in fights or in the shop). */
   reagentsUsed?: number;
-  /** Fights won on the final play this run. */
-  finalPlayWins?: number;
+  /** Raised Stakes fights won this run. */
+  wagersWon?: number;
   /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;
   /** Total plays made this run. */

@@ -288,14 +288,14 @@ test('a save from before stages and threats plays on as it was', () => {
   assert.equal(next.acted, null);
 });
 
-test('a winning play cannot gild with a silenced Stamp or grow a silenced Egg', () => {
-  const relics = RELIC_POOL.filter(r => ['minting-die', 'gilded-egg'].includes(r.id));
+test('a winning play cannot copy with a silenced Wax Seal or grow a silenced Egg', () => {
+  const relics = RELIC_POOL.filter(r => ['wax-seal', 'gilded-egg'].includes(r.id));
   const collect = hushed => {
     const run = boss({ relics, hushed, enemyHp: 1, discardsLeft: 1 });
     const shop = openShop(playCards(run, one(run)).run, unlocked);
-    return [shop.run.template.filter(c => c.treatment === 'gilded').length, shop.run.runStats.eggBonus ?? 0];
+    return [shop.run.template.length - run.template.length, shop.run.runStats.eggBonus ?? 0];
   };
   assert.deepEqual(collect(), [1, 3]);
-  assert.deepEqual(collect('minting-die'), [0, 3]);
+  assert.deepEqual(collect('wax-seal'), [0, 3]);
   assert.deepEqual(collect('gilded-egg'), [1, 0]);
 });

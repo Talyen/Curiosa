@@ -1,6 +1,6 @@
 import { at, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
-import { distinctElements, ELEMENT_LIST, ELEMENTS, isKindred, RELIC_POOL } from './data.ts';
+import { distinctElements, ELEMENT_LIST, ELEMENTS, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, raiseStakes } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
@@ -330,7 +330,6 @@ const RUN_COUNTERS = [
   'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass',
 ];
 const FIGHT_COUNTERS = ['mourning-locket', 'bloodstone-ring'];
-const SOLO_TOOLS = ['minting-die', 'silver-thimble', 'wax-seal', 'carving-knife'];
 
 /**
  * Where a Curio that keeps count stands now, in plain words, so nobody has to keep the count for it.
@@ -366,7 +365,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       discardedFaces: run.discardedFaces ?? 0,
       weakHits: run.weakHits ?? 0,
       reagentsUsed: run.runStats.reagentsUsed ?? 0,
-      finalPlayWins: run.runStats.finalPlayWins ?? 0,
+      wagersWon: run.runStats.wagersWon ?? 0,
       treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
@@ -374,21 +373,14 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     return result.addPower ? `Now {b:+${result.addPower} Power}.` : `Now {r:+${result.addMult} Mult}${on}.`;
   }
   if (!fighting) return null;
-  if (relic.id === 'mimics-tooth' && run.toothUsed) return 'It has made its copy this fight.';
   if (relic.id === 'harlequin-mask' && run.lastFightHand) return `Last hand: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
   if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play.`;
   if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}.`;
   if (relic.id === 'cinder-urn' && run.ashes?.length) return `Returning after combat: ${run.ashes.length}.`;
-  if ((SOLO_TOOLS.includes(relic.id) && run.soloUsed) || (relic.id === 'herbarium' && run.herbUsed) ||
-      (relic.id === 'scholars-quill' && handsPlayed(run).includes('straight')) ||
-      (relic.id === 'sundial' && handsPlayed(run).length)) return 'Used this fight.';
+  if (relic.id === 'sundial' && handsPlayed(run).length) return 'Used this fight.';
   if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}.`;
   return null;
 }
-
-const studiesStraight = (run: RunState, score: ScoreBreakdown) =>
-  score.patternKey === 'straight' && !handsPlayed(run).includes('straight') &&
-  run.hushed !== 'scholars-quill' && run.relics.some(r => r.id === 'scholars-quill');
 
 /** What playing these cards now would score. */
 export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown | null {
@@ -416,7 +408,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     discardedFaces: run.discardedFaces,
     lingering: run.lingering,
     reagentsUsed: run.runStats.reagentsUsed ?? 0,
-    finalPlayWins: run.runStats.finalPlayWins ?? 0,
+    wagersWon: run.runStats.wagersWon ?? 0,
     treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     runHands: run.runStats.hands,
     braced: run.braced,
@@ -432,15 +424,6 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     score.relicTriggers.push({ relicId: id, relicName: relic.name, kind: 'power', badge });
   };
   if (score.cardSteps.some((s) => s.crystal === 'shatter')) show('cinder-urn', 'Kept');
-  else if (cards.length === 1 && !run.soloUsed) {
-    show('minting-die', 'Gilded');
-    show('silver-thimble', 'Pinned');
-    show('wax-seal', 'Copied');
-    if (run.template.length > 1 || (run.hushed !== 'wax-seal' && run.relics.some(r => r.id === 'wax-seal'))) {
-      show('carving-knife', 'Cut');
-    }
-  }
-  if (studiesStraight(run, score)) show('scholars-quill', '+1 Lv');
   return score;
 }
 
@@ -496,7 +479,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const playedFlush = Boolean((nextHands.flush ?? 0) + (nextHands.straight_flush ?? 0) > 0);
   const playedStraight = Boolean((nextHands.straight ?? 0) + (nextHands.straight_flush ?? 0) > 0);
   const isFirstPlay = !handsPlayed(run).length;
-  const firstSolo = !run.soloUsed && cards.length === 1;
   const owns = (id: string) => id !== run.hushed && run.relics.some((r) => r.id === id);
 
   // Keep shattered cards out of reshuffles. The vessel returns them only after a win.
@@ -534,46 +516,34 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       }
     }
   }
-  // Score the original, then stamp and pin, copy, and finally cut it.
-  let carved = 0;
-  if (firstSolo) {
-    const original = template.find((c) => c.uid === cards[0]?.uid);
-    if (original) {
-      const stamped: CardSpec = {
-        ...original,
-        ...(owns('minting-die') ? { treatment: 'gilded', cracked: undefined } : {}),
-        ...(owns('silver-thimble') ? { pin: 'brass' } : {}),
-      };
-      if (owns('minting-die') || owns('silver-thimble')) {
-        template = template.map((c) => c === original ? stamped : c);
-        changes.push({ kind: 'revise', uid: original.uid, card: stamped });
-      }
-      if (owns('wax-seal')) {
-        const copy = { ...stamped, uid: nextUid(template) };
+  // Scribe's Pin: if held in hand on your winning play, levels up that hand by 1 per pin.
+  // A rooted card that didn't score is pulled back, unless this hand tore the roots out.
+  const stuck = broke || isLethal ? [] : cards.filter((c) => run.rooted?.includes(c.id) && !score.scoringIds.includes(c.id));
+  const spent = cards.filter((c) => !stuck.includes(c));
+  const remainingHand = run.hand.filter((c) => !spent.includes(c));
+
+  if (isLethal) {
+    // Wax Seal: winning with a Solo Play adds a copy to the deck.
+    if (cards.length === 1 && owns('wax-seal')) {
+      const original = template.find((c) => c.uid === cards[0]?.uid);
+      if (original) {
+        const copy = { ...original, uid: nextUid(template) };
         template = [...template, copy];
         changes.push({ kind: 'add', card: copy, from: original.uid });
       }
-      if (owns('carving-knife') && template.length > 1) {
-        template = template.filter((c) => c !== original && c !== stamped);
-        changes.push({ kind: 'remove', uid: original.uid });
-        carved++;
+    }
+    // Silver Thimble: winning a fight turns your highest held non-Fossil card into a Talisman.
+    if (owns('silver-thimble')) {
+      const candidate = [...remainingHand]
+        .filter((c) => c.treatment !== 'fossil' && c.treatment !== 'talisman')
+        .sort((a, b) => b.rank - a.rank)[0];
+      const original = candidate && template.find((c) => c.uid === candidate.uid);
+      if (original) {
+        const threaded: CardSpec = { ...original, treatment: 'talisman', cracked: undefined };
+        template = template.map((c) => (c === original ? threaded : c));
+        changes.push({ kind: 'revise', uid: original.uid, card: threaded });
       }
     }
-  }
-
-  const scoringRanks = scoring.filter((c) => c.treatment !== 'fossil').map((c) => c.rank);
-  // Mimic's Tooth: the first three of a rank in a fight leave a copy of one behind.
-  const bites = !run.toothUsed && owns('mimics-tooth') && isKindred(scoringRanks);
-  if (bites) {
-    const rank = scoringRanks.find((r) => scoringRanks.filter((x) => x === r).length >= 3);
-    const orig = template.find((c) => scoring.some((sc) => sc.rank === rank && sc.uid === c.uid));
-    if (orig) {
-      const copy = { ...orig, uid: nextUid(template) };
-      template = [...template, copy];
-      changes.push({ kind: 'add', card: copy, from: orig.uid });
-    }
-  }
-  if (isLethal) {
     // A copy or reagent may have reused a shattered card's old uid.
     for (const card of ashes) template = [...template, { ...card, uid: nextUid(template) }];
   }
@@ -592,15 +562,12 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance } : e));
   }
 
-  // Scribe's Pin: if held in hand on your winning play, levels up that hand by 1 per pin.
-  // A rooted card that didn't score is pulled back, unless this hand tore the roots out.
-  const stuck = broke || isLethal ? [] : cards.filter((c) => run.rooted?.includes(c.id) && !score.scoringIds.includes(c.id));
-  const spent = cards.filter((c) => !stuck.includes(c));
-  const remainingHand = run.hand.filter((c) => !spent.includes(c));
   const scribePins = isLethal ? remainingHand.filter((c) => c.pin === 'silver').length : 0;
-  const studied = studiesStraight(run, score);
+  const studied = isLethal && owns('scholars-quill');
   const levels = scribePins + Number(studied);
   const pokerLevels = levels ? raiseHand(run, score.patternKey, levels) : run.pokerLevels;
+  const gathered = isLethal && owns('herbarium') && run.satchel.length < rulesOf(run).satchelSize;
+  const satchel = gathered ? [...run.satchel, oneOf(STARTING_REAGENTS, random)] : run.satchel;
 
   const nextPlaysMade = (run.runStats.playsMade ?? 0) + 1;
   const nextAbsorbed = (run.runStats.treatmentsAbsorbed ?? 0) + absorbedNow;
@@ -610,6 +577,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       ...run,
       encounters,
       pokerLevels,
+      satchel,
       hand: remainingHand,
       ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...spent] } : {}),
     },
@@ -622,7 +590,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     enemyHp: hpAfter + healed,
     turnsLeft,
     discardsLeft: next.discardsLeft + Number(broke),
-    soloUsed: run.soloUsed || firstSolo,
     ashes: isLethal ? [] : ashes,
     weakHits: (run.weakHits ?? 0) + score.weakHits,
     gold: run.gold + score.goldEarned,
@@ -635,11 +602,11 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       totalDamage,
       goldEarned,
       hands: nextHands,
-      cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount + carved,
+      cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
       natureScored: (run.runStats.natureScored ?? 0) + score.natureHits,
       shatters: (run.runStats.shatters ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
-      finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
+      wagersWon: (run.runStats.wagersWon ?? 0) + (isLethal && run.wageredFight ? 1 : 0),
       cleanStreak: nextCleanStreak,
       treatmentsAbsorbed: nextAbsorbed,
       playsMade: nextPlaysMade,
@@ -648,7 +615,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     lastFightHand: score.patternKey,
     fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
     flushesThisFight: nextFlushes,
-    toothUsed: Boolean(run.toothUsed || bites),
     lingering: undefined,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
@@ -704,7 +670,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     heldFaces: remainingHand.filter(isFaceCard).length,
     playsMade: nextPlaysMade,
   }];
-  if (score.goldEarned || changes.length || levels > 0) {
+  if (score.goldEarned || changes.length || levels > 0 || gathered) {
     // The cards pay before the enemy can steal. Record what the player held then.
     events.push(holdings({ ...next, gold: run.gold + score.goldEarned }));
   }
@@ -715,7 +681,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       second: Boolean(enemy.second),
       enemyId: enemy.id,
       enemyTraits: enemy.traits,
-      finalPlayWins: next.runStats.finalPlayWins,
+      wagersWon: next.runStats.wagersWon,
       goldOnWin: next.gold,
       act: enemy.act + 1,
       lethalCards: cards.length,
@@ -771,9 +737,8 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   let encounters = run.encounters;
   const owns = (id: string) => run.relics.some((r) => r.id === id && id !== run.hushed);
   const fightDiscards = (run.fightDiscards ?? 0) + 1;
-  const herb = !run.herbUsed && cards.some((c) => c.treatment === 'chimera' || (c.element === 'nature' && c.treatment !== 'fossil'));
-  const gather = herb && owns('herbarium') && run.satchel.length < rulesOf(run).satchelSize;
   const fan = cards.length === 5 && owns('winnowing-fan');
+  const cutCard = cards.length === 1 && owns('carving-knife') && run.template.length > 1 ? cards[0] : null;
 
   const discarded = sharedElement(cards);
   if (discarded && owns('weathervane')) {
@@ -782,16 +747,14 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     const turned = { weakness: discarded, resistance: resistance === discarded ? weakness : resistance };
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, ...turned } : e));
   }
-  const next = save(refill({
+  const baseNext: RunState = {
     ...run,
     encounters,
     fightDiscards,
     discardedFaces: (run.discardedFaces ?? 0) + cards.filter(isFaceCard).length,
     turnsLeft: run.turnsLeft + Number(owns('clockwork-key') && fightDiscards % 3 === 0),
-    herbUsed: run.herbUsed || herb,
-    satchel: gather ? [...run.satchel, oneOf(STARTING_REAGENTS, random)] : run.satchel,
     hand: run.hand.filter((c) => !cards.includes(c)),
-    ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
+    ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...(cutCard ? [] : cards)] } : {}),
     discardsLeft: run.discardsLeft - 1,
     discarded: run.discarded + cards.length,
     lingering: discarded,
@@ -799,12 +762,17 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     runStats: {
       ...run.runStats,
       discardsMade: (run.runStats.discardsMade ?? 0) + 1,
+      ...(cutCard ? { cardsLost: (run.runStats.cardsLost ?? 0) + 1 } : {}),
     },
-  }, random, fan ? run.hand.length + 1 : undefined));
+  };
+  const trimmed = cutCard
+    ? reviseCards(baseNext, run.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
+    : baseNext;
+  const next = save(refill(trimmed, random, fan ? run.hand.length + 1 : undefined));
   const events: ProgressEvent[] = [{
     type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
   }];
-  if (gather || next.gold !== run.gold) events.push(holdings(next));
+  if (cutCard || next.gold !== run.gold) events.push(holdings(next));
   return { run: next, events };
 }
 

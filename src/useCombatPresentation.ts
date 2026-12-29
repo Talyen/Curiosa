@@ -355,7 +355,7 @@ export function useCombatPresentation({
     haptic.press();
     if (settled.gold > run.gold) sfx.coin();
     const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
-      : settled.satchel.length > run.satchel.length ? ['herbarium', '+1']
+      : settled.template.length < run.template.length ? ['carving-knife', 'Cut']
       : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
         ? ['lingering-censer', ELEMENTS[settled.lingering].name]
         : settled.hand.length > run.hand.length && run.relics.some(r => r.id === 'winnowing-fan')

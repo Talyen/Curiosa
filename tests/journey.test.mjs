@@ -128,14 +128,14 @@ test('leaving a shop leads straight to the fight in the lineup', () => {
   assert.ok(!met.wageredFight);
 });
 
-test("Gambler's Mark grows only when the final play wins", () => {
+test("Gambler's Mark grows only when Raised Stakes are won", () => {
   const run = { ...begin(), enemyHp: 1 };
-  const early = playCards(run, first(run, 1)).run;
-  assert.equal(early.runStats.finalPlayWins, 0);
-  const late = { ...run, turnsLeft: 1 };
-  const won = playCards(late, first(late, 1));
-  assert.equal(won.run.runStats.finalPlayWins, 1);
-  assert.equal(won.events.find((e) => e.type === 'fight-won').finalPlayWins, 1);
+  const plain = playCards(run, first(run, 1)).run;
+  assert.equal(plain.runStats.wagersWon, 0);
+  const wagered = { ...run, wageredFight: true };
+  const won = playCards(wagered, first(wagered, 1));
+  assert.equal(won.run.runStats.wagersWon, 1);
+  assert.equal(won.events.find((e) => e.type === 'fight-won').wagersWon, 1);
 });
 
 test('the Daily Deal keeps the best of each day, and counts days cleared in a row', () => {

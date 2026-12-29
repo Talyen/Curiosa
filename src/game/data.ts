@@ -240,13 +240,12 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'ward-breaker',
-    name: 'Glassbreaker',
+    name: 'Ward Breaker',
     rarity: 'uncommon',
     cost: 5,
     icon: 'hammer',
     accent: '#f59e0b',
-    description: 'Shattering a {k:Crystal} gives {r:×4 Mult} this Play',
-    evaluate: (ctx) => multiply(ctx.shattered > 0, 4),
+    description: '{k:Resisted} cards count as Weakness instead',
   },
   {
     id: 'hunters-ledger',
@@ -283,7 +282,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bone',
     accent: '#e2e8f0',
-    description: 'Your first {k:Kindred} each fight copies a matching card',
+    description: "Scoring cards copy your highest scoring card's Power",
   },
   {
     id: 'collectors-loupe',
@@ -322,13 +321,12 @@ export const RELIC_POOL: Relic[] = [
   // These two change how cards score, in pokerEngine.ts, so their effect shows on the card.
   {
     id: 'assayers-scale',
-    name: 'Balance Scales',
+    name: "Assayer's Scale",
     rarity: 'uncommon',
     cost: 5,
     icon: 'scale',
     accent: '#e3b94f',
-    description: 'Two Pair gives {r:×2.5 Mult}',
-    evaluate: (ctx) => multiply(ctx.patternKey === 'two_pair', 2.5),
+    description: '{k:Gilded} cards pay {g:$3} instead of {g:$1}',
   },
   {
     id: 'glaziers-kiln',
@@ -409,7 +407,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
-    description: 'Your first Straight each fight gains a level',
+    description: 'Winning a fight levels up your winning hand',
   },
   {
     id: 'cinder-urn',
@@ -423,12 +421,12 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'unbroken-seal',
-    name: 'Forbidden Gate',
+    name: 'Crimson Arch',
     rarity: 'uncommon',
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
-    description: 'Straights can skip 1 rank',
+    description: 'Straights can bridge gaps of 1 rank',
   },
   {
     id: 'mirror-frame',
@@ -468,12 +466,12 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'minting-die',
-    name: 'Golden Stamp',
+    name: 'Minting Die',
     rarity: 'common',
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: 'Your first {k:Solo} each fight turns {k:Gilded}',
+    description: 'Earn {g:$1} for each duplicate rank you score',
   },
   {
     id: 'gilded-egg',
@@ -512,7 +510,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#cbd5e1',
-    description: 'Your first {k:Solo} each fight gains an Echo Pin',
+    description: 'Winning a fight turns your highest held card {k:Talisman}',
   },
   // Scaling xMult Curios
   {
@@ -542,13 +540,13 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'wager-coin',
-    name: 'Last Bet',
+    name: "Gambler's Mark",
     rarity: 'uncommon',
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
-    description: '{k:Grows} {r:×0.5 Mult} for each {k:Final Play} win',
-    evaluate: (ctx) => ctx.finalPlayWins ? grown(1, 0.5, ctx.finalPlayWins) : { triggered: false },
+    description: '{k:Grows} {r:×0.4 Mult} for each Raised Stakes win',
+    evaluate: (ctx) => ctx.wagersWon ? grown(1, 0.4, ctx.wagersWon) : { triggered: false },
   },
   // Elemental rule-benders
   {
@@ -587,7 +585,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scissors',
     accent: '#cbd5e1',
-    description: 'Your first {k:Solo} each fight is removed after scoring',
+    description: 'Discarding 1 card alone removes it from your deck',
   },
   {
     id: 'wax-seal',
@@ -596,16 +594,16 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'stamp',
     accent: '#fb7185',
-    description: 'Your first {k:Solo} each fight adds a copy',
+    description: 'Winning with a {k:Solo} Play copies that card',
   },
   {
     id: 'herbarium',
-    name: 'Herbarium',
+    name: 'Field Press',
     rarity: 'uncommon',
     cost: 6,
     icon: 'bookmark',
     accent: '#34d399',
-    description: 'First {e:nature} discarded grants a {k:Reagent} if room',
+    description: 'Winning a fight grants a {k:Reagent} if room',
   },
   // Trade-off, sacrifice, and held-in-hand Curios
   {
@@ -683,16 +681,18 @@ export function computeElementalMultiplier(
   scoringElements: ElementType[],
   enemy: Enemy,
   bitterResistance = false,
-  options: { ignoreResistance?: boolean; volatile?: boolean } = {}
+  options: { ignoreResistance?: boolean; invertResistance?: boolean; volatile?: boolean } = {}
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
   const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
   const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
+  const effectiveWeak = options.invertResistance ? weakHits + resistHits : weakHits;
+  const effectiveResist = options.invertResistance ? 0 : resistHits;
   const weakStep = options.volatile ? 0.5 : 0.25;
   const harshResist = bitterResistance || Boolean(options.volatile);
   const resistStep = options.ignoreResistance ? 0 : harshResist ? 0.5 : 0.25;
-  const raw = 1 + weakHits * weakStep - resistHits * resistStep;
+  const raw = 1 + effectiveWeak * weakStep - effectiveResist * resistStep;
   const mult = Math.max(harshResist && !options.ignoreResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
-  return { mult, hitWeakness: weakHits > 0, hitResistance: resistHits > 0 };
+  return { mult, hitWeakness: effectiveWeak > 0, hitResistance: effectiveResist > 0 };
 }
 
 const RARITY_WEIGHTS: Record<Relic['rarity'], [number, number, number]> = {
@@ -705,12 +705,12 @@ const RARITY_WEIGHTS: Record<Relic['rarity'], [number, number, number]> = {
 export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
 export const BUILDS: Record<BuildId, string[]> = {
   element: ['ember-signet', 'astral-astrolabe', 'elemental-chalice', 'twin-prism', 'lingering-censer', 'thornwood-idol'],
-  straights: ['scholars-quill', 'runic-compass', 'four-pointed-star', 'dragonscale-brooch', 'unbroken-seal'],
+  straights: ['runic-compass', 'four-pointed-star', 'dragonscale-brooch', 'unbroken-seal'],
   court: ['mourning-locket', 'sovereign-crown', 'court-mirror'],
-  kindred: ['twin-fang-dagger', 'mimics-tooth', 'gilded-tray', 'assayers-scale', 'resonant-tuning-fork'],
-  lone: ['gamblers-sleeve', 'carving-knife', 'lone-wolf', 'wax-seal', 'silver-thimble', 'minting-die'],
-  glass: ['cinder-urn', 'prism-shard', 'ward-breaker', 'glaziers-kiln'],
-  held: ['velvet-cord', 'glacial-prism', 'alchemist-flask'],
+  kindred: ['twin-fang-dagger', 'gilded-tray', 'minting-die', 'resonant-tuning-fork'],
+  lone: ['gamblers-sleeve', 'lone-wolf', 'wax-seal'],
+  glass: ['cinder-urn', 'prism-shard', 'glaziers-kiln'],
+  held: ['velvet-cord', 'glacial-prism', 'alchemist-flask', 'silver-thimble'],
 };
 /** Curios that go with any of these, and are not among them. */
 export const companions = (ids: string[]) =>

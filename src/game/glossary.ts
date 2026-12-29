@@ -11,7 +11,6 @@ export const splitAtHands = (text: string): string[] => text.split(HAND_NAME);
 export const KEYWORD_GLOSSARY = {
   Solo: 'A Play of exactly 1 card.',
   Face: 'A Jack, Queen or King.',
-  Kindred: 'At least 3 scoring cards share a rank.',
   Pure: 'All cards played or discarded together share an element.',
   Held: 'Cards kept in your hand when you Play.',
   Streak: 'Consecutive Plays meeting the condition.',

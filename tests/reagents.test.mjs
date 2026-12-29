@@ -167,7 +167,7 @@ test('an Echo Pin scores its card twice', () => {
 
 test('Curios build on treatments and pins', () => {
   const gilt = card(5, 'fire', { treatment: 'gilded', pin: 'iron' });
-  assert.equal(score([gilt], { relics: [curio('assayers-scale')] }).goldEarned, 1);
+  assert.equal(score([gilt], { relics: [curio('assayers-scale')] }).goldEarned, 3);
   assert.equal(score([gilt], { relics: [curio('pincushion')] }).totalMult, 7);
   assert.equal(score([gilt], { relics: [curio('curators-seal')] }).totalMult, 5);
 });
@@ -204,7 +204,7 @@ test("Glazier's Kiln changes Crystal inspection copy so it no longer warns of sh
   const relics = [curio('glaziers-kiln'), curio('assayers-scale')];
   const gilded = card(8, 'fire', { treatment: 'gilded' });
   const inspect = (c, hushed) => cardChanges(c, 'vellum', treatmentEffects(relics, hushed))[0].rule;
-  assert.match(inspect(gilded), /\$1/);
+  assert.match(inspect(gilded), /\$3/);
   assert.match(inspect(gilded, 'assayers-scale'), /\$1/);
   assert.match(inspect(cracked, 'glaziers-kiln'), /shatters/);
   assert.match(cardChanges(cracked, 'vellum')[0].rule, /shatters/);

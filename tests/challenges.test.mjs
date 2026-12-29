@@ -72,7 +72,7 @@ test('Royal Court retriggers Kings and scores an extra Queen', () => {
 
 test('Hall of Mirrors copies the first solo play and raises Curio prices', () => {
   const run = begin({ challenge: 'hall-of-mirrors' });
-  const played = playCards(run, first(run), seeded()).run;
+  const played = playCards({ ...run, enemyHp: 1 }, first(run), seeded()).run;
   assert.equal(played.template.length, run.template.length + 1);
   assert.ok(run.relics.some(r => r.id === 'mirror-frame'));
   assert.equal(rulesOf(run).priceBump, 2);
@@ -81,8 +81,8 @@ test('Hall of Mirrors copies the first solo play and raises Curio prices', () =>
 test('High Roller earns up to $8 interest and has two shop choices', () => {
   const run = begin({ challenge: 'high-roller' });
   assert.equal(run.gold, 15);
+  assert.ok(run.relics.some(r => r.id === 'minting-die'));
   const shop = openShop(win({ ...run, gold: 60 }).run, unlocked, seeded());
   assert.equal(shop.bounty.interest, 8);
-  assert.ok(shop.run.template.some(c => c.treatment === 'gilded'));
   assert.equal(shop.run.shopRelics.length, 2);
 });

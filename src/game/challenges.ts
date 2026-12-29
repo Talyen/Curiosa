@@ -37,7 +37,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: "Opponents before a Boss have a third more health and another trait, but pay more. Start with Last Bet.",
+    rule: "Opponents before a Boss have a third more health and another trait, but pay more. Start with Gambler's Mark.",
   },
   {
     id: 'alchemists-gambit',
@@ -67,7 +67,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'high-roller',
     name: 'High Roller',
     deck: 'vellum',
-    rule: 'Start with $15 and Golden Stamp. Interest pays up to $8, and the shop offers one fewer Curio.',
+    rule: 'Start with $15 and Minting Die. Interest pays up to $8, and the shop offers one fewer Curio.',
   },
 ];
 

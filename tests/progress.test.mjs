@@ -7,7 +7,7 @@ import {
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
-import { discardCards, openShop, playCards, scoreCards, sellCurio, startFight } from '../src/game/run.ts';
+import { discardCards, openShop, playCards, scoreCards, sellCurio } from '../src/game/run.ts';
 import { begin, first, seeded, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -36,15 +36,15 @@ test('playing one kind of hand repeatedly unlocks the Echo Pin', () => {
   assert.ok(applyEvent(newProfile(), { ...thrice, kind: 'three_of_a_kind', streak: 1 }).profile.curios.includes('mimics-tooth'));
 });
 
-test('Mimic’s Tooth copies a card once a fight', () => {
-  const nines = ['fire', 'frost', 'nature'].map((element, i) => ({ id: `m${i}`, uid: `m${i}`, rank: 9, element }));
+test('Mimic’s Tooth copies the highest scoring card’s Power onto all scoring cards', () => {
+  const flush = [2, 4, 6, 8, 14].map((rank, i) => ({ id: `m${i}`, uid: `m${i}`, rank, element: 'fire' }));
   const dealt = begin();
-  const run = { ...dealt, enemyHp: 1e6, hand: nines, template: [...dealt.template, ...nines], relics: RELIC_POOL.filter((r) => r.id === 'mimics-tooth') };
-  const once = playCards(run, ['m0', 'm1', 'm2'], seeded()).run;
-  assert.equal(once.template.length, run.template.length + 1);
-  const twice = playCards({ ...once, hand: nines }, ['m0', 'm1', 'm2'], seeded()).run;
-  assert.equal(twice.template.length, once.template.length);
-  assert.equal(startFight(twice, 1, seeded()).toothUsed, false);
+  const base = { ...dealt, enemyHp: 1e6, hand: flush, template: [...dealt.template, ...flush] };
+  const plain = playCards({ ...base, relics: [] }, flush.map((c) => c.id), seeded());
+  const mimic = playCards({ ...base, relics: RELIC_POOL.filter((r) => r.id === 'mimics-tooth') }, flush.map((c) => c.id), seeded());
+  assert.equal(mimic.score.cardPower, 11 * 5);
+  assert.ok(mimic.score.cardPower > plain.score.cardPower);
+  assert.ok(mimic.score.scoringCurios.includes('mimics-tooth'));
 });
 
 test('gold is reported however it is earned', () => {

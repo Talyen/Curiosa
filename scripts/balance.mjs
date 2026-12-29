@@ -214,15 +214,15 @@ function playFight(run, played, note, hits, weighed) {
 
 /** Curios that do nothing until the deck has the cards they build on. */
 const NEEDS = {
-  'ward-breaker': (deck) => deck.some((c) => c.treatment === 'crystal'),
   'cinder-urn': (deck) => deck.some((c) => c.treatment === 'crystal'),
   'glaziers-kiln': (deck) => deck.some((c) => c.treatment === 'crystal'),
+  'assayers-scale': (deck) => deck.filter((c) => c.treatment === 'gilded').length >= 2,
   pincushion: (deck) => deck.filter((c) => c.pin).length >= 2,
   'curators-seal': (deck) => deck.filter((c) => c.treatment || c.pin).length >= 4,
   'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
   'prism-shard': (deck, run) => (run.runStats.shatters ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
-  'wager-coin': (_deck, run) => (run.runStats.finalPlayWins ?? 0) >= 1,
+  'wager-coin': (_deck, run) => (run.runStats.wagersWon ?? 0) >= 1,
   'siphon-vial': (deck) => deck.filter((c) => c.treatment && c.treatment !== 'fossil').length >= 3,
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,

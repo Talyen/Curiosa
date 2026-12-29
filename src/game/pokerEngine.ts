@@ -2,7 +2,7 @@ import { at } from './list.ts';
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
-import { CRYSTAL_X, elementsOf, ETCHED_POWER, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
+import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
 import { HEATED_X, hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
@@ -383,7 +383,7 @@ export function evaluatePokerScore(params: {
   shatters?: number;
   lingering?: ElementType;
   reagentsUsed?: number;
-  finalPlayWins?: number;
+  wagersWon?: number;
   treatmentsAbsorbed?: number;
   runHands?: Partial<Record<HandKind, number>>;
   /** The opponent braced itself against this hand. */
@@ -433,16 +433,25 @@ export function evaluatePokerScore(params: {
   let remaining = params.deckSize ?? Infinity;
   let shattered = 0;
   let goldEarned = 0;
+  const basePowers = scoringCards.map((c) => {
+    const suppressed = isCardSuppressed(c, enemy, kind);
+    return scoringCardPower(c, enemy, kind) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0);
+  });
+  const mimicMax = owns('mimics-tooth') && basePowers.length > 1 ? Math.max(...basePowers) : null;
   const cardSteps: CardStep[] = scoringCards.flatMap((c, cardIdx) => {
     const suppressed = isCardSuppressed(c, enemy, kind);
+    const ownPower = at(basePowers, cardIdx);
+    const power = mimicMax !== null && mimicMax > ownPower ? mimicMax : ownPower;
+    if (mimicMax !== null && mimicMax > ownPower) scoringCurios.add('mimics-tooth');
     const step: CardStep = {
       id: c.id,
-      power: scoringCardPower(c, enemy, kind) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0),
+      power,
       addMult: !suppressed && c.treatment === 'runed' ? RUNED_MULT : 0,
       xMult: !suppressed && c.treatment === 'crystal' ? CRYSTAL_X : 1,
       gold: !suppressed && c.treatment === 'gilded' ? gildedGold : 0,
       treatment: suppressed ? undefined : c.treatment,
     };
+    if (step.gold > GILDED_GOLD) scoringCurios.add('assayers-scale');
     const isFace = isFaceCard(c);
     const echoes = retriggers.filter(({ effect }) =>
       (effect === 'even' && cardIdx % 2 === 1) || (effect === 'face' && isFace) ||
@@ -485,25 +494,44 @@ export function evaluatePokerScore(params: {
 
   // A Chimera strikes whatever the enemy is weak to, and nothing it resists.
   const { elements: scoringElements, chimeras } = elementsOf(scoringCards);
+  const invertResistance = owns('ward-breaker');
   const { mult: elementalMult, hitWeakness, hitResistance } = computeElementalMultiplier(
     [...scoringElements, ...Array(chimeras).fill(enemy.weakness)],
     enemy,
     params.bitterResistance,
     {
       ignoreResistance: owns('null-prism'),
+      invertResistance,
       volatile: hasTrait(enemy, 'volatile'),
     }
   );
+  if (invertResistance && scoringElements.includes(enemy.resistance)) scoringCurios.add('ward-breaker');
 
-  const weakHits = scoringElements.filter((e) => e === enemy.weakness).length + chimeras;
+  const isWeakCard = (card: ArcanaCard) =>
+    card.treatment !== 'fossil' && (card.treatment === 'chimera' || card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance));
+  const weakHits = scoringElements.filter((e) => e === enemy.weakness || (invertResistance && e === enemy.resistance)).length + chimeras;
   const natureHits = scoringElements.filter((e) => e === 'nature').length + chimeras;
   if (weakHits && owns('hunters-ledger')) {
     scoringCurios.add('hunters-ledger');
     goldEarned += weakHits;
     for (const card of scoringCards) {
-      if (card.treatment === 'fossil' || (card.element !== enemy.weakness && card.treatment !== 'chimera')) continue;
+      if (!isWeakCard(card)) continue;
       const step = cardSteps.find((s) => s.id === card.id);
       if (step) step.gold++;
+    }
+  }
+  if (owns('minting-die')) {
+    const seen = new Set<number>();
+    for (const card of scoringCards) {
+      if (card.treatment === 'fossil') continue;
+      if (seen.has(card.rank)) {
+        scoringCurios.add('minting-die');
+        goldEarned++;
+        const step = cardSteps.find((s) => s.id === card.id);
+        if (step) step.gold++;
+      } else {
+        seen.add(card.rank);
+      }
     }
   }
   if (hitResistance && owns('null-prism')) scoringCurios.add('null-prism');
@@ -534,7 +562,7 @@ export function evaluatePokerScore(params: {
     handStreak: params.handStreak ?? 0,
     lingering: params.lingering,
     reagentsUsed: params.reagentsUsed ?? 0,
-    finalPlayWins: params.finalPlayWins ?? 0,
+    wagersWon: params.wagersWon ?? 0,
     treatmentsAbsorbed: params.treatmentsAbsorbed ?? 0,
     runHands: params.runHands,
   };

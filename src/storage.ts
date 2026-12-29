@@ -153,12 +153,12 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
     const {
       version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward, ...state
     } = run;
-    // Gambler's Mark once grew on raised stakes, and keeps what it had gained.
-    const { wagersWon, ...runStats } = run.runStats as RunState['runStats'] & { wagersWon?: number };
+    // Gambler's Mark once grew on final-play wins, and keeps what it had gained.
+    const { finalPlayWins, ...runStats } = run.runStats as RunState['runStats'] & { finalPlayWins?: number };
     const event = run.event ?? shopPreparation;
     return {
       ...state,
-      runStats: wagersWon === undefined ? runStats : { ...runStats, finalPlayWins: runStats.finalPlayWins ?? wagersWon },
+      runStats: finalPlayWins === undefined ? runStats : { ...runStats, wagersWon: runStats.wagersWon ?? finalPlayWins },
       // Saves from before the Apothecary have none of these; drop unknown reagent ids.
       satchel: (run.satchel ?? []).filter((id) => id in REAGENTS),
       apothecary: (run.apothecary ?? []).filter((o) => o && o.reagent in REAGENTS),

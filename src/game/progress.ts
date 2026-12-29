@@ -132,8 +132,8 @@ export type ProgressEvent =
       enemyId?: string;
       /** Enemy's traits in this fight. */
       enemyTraits?: TraitId[];
-      /** Fights won on the final play this run, counting this one. */
-      finalPlayWins?: number;
+      /** Raised Stakes fights won this run, counting this one. */
+      wagersWon?: number;
       /** Gold held when the winning play landed (before payout). */
       goldOnWin?: number;
       /** 1-indexed act of the defeated enemy, so Endless progress updates bestAct immediately. */
@@ -351,8 +351,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'wager-coin',
-    condition: 'Finish 2 fights on your final play in one run.',
-    test: (e) => e.type === 'fight-won' && (e.finalPlayWins ?? 0) >= 2,
+    condition: 'Win 2 fights with Raised Stakes in one run.',
+    test: (e) => e.type === 'fight-won' && (e.wagersWon ?? 0) >= 2,
   },
   {
     id: 'resonant-tuning-fork',

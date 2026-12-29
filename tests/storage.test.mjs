@@ -41,17 +41,16 @@ describe('local storage', () => {
     assert.deepEqual(finish(resume), finish(current));
   });
 
-  test('new fight counters and once-only tools survive a reload', () => {
+  test('new fight counters and deck-shaping tools survive a reload', () => {
     const run = { ...begin({ seed: 'THREAD' }), enemyHp: 9999, relics: ['clockwork-key', 'carving-knife', 'mourning-locket'].map(curio) };
-    const cut = playCards(run, first(run)).run;
-    const once = discardCards(cut, first(cut, 3)).run;
+    const once = discardCards(run, first(run, 3)).run;
     const twice = discardCards(once, first(once)).run;
     saveRun(twice, false);
     const resumed = loadRun(false);
     assert.equal(resumed.discardedFaces, twice.discardedFaces);
     const wound = discardCards(resumed, first(resumed)).run;
-    assert.equal(wound.turnsLeft, 4);
-    assert.equal(playCards(wound, first(wound)).run.template.length, 51);
+    assert.equal(wound.turnsLeft, 5);
+    assert.equal(wound.template.length, 50);
   });
 
   test('a shop keeps sold slots, prices, finishes, and crate contents', () => {
@@ -171,14 +170,14 @@ describe('local storage', () => {
     saveRun({ ...shop, event: null }, false);
     const old = JSON.parse(localStorage.getItem('curiosa.run'));
     Object.assign(old, { rival: { ...old.encounters[1], id: 'mimic' }, rivalChosen: true, choosingFight: true, skipReward: 'crate' });
-    delete old.runStats.finalPlayWins;
-    old.runStats.wagersWon = 3;
+    delete old.runStats.wagersWon;
+    old.runStats.finalPlayWins = 3;
     localStorage.setItem('curiosa.run', JSON.stringify(old));
     const restored = loadRun(false);
     assert.equal(restored.phase, 'shop');
     for (const gone of ['rival', 'rivalChosen', 'choosingFight', 'skipReward']) assert.ok(!(gone in restored), gone);
-    assert.equal(restored.runStats.finalPlayWins, 3, "Gambler's Mark keeps what it had gained");
-    assert.ok(!('wagersWon' in restored.runStats));
+    assert.equal(restored.runStats.wagersWon, 3, "Gambler's Mark keeps what it had gained");
+    assert.ok(!('finalPlayWins' in restored.runStats));
     assert.equal(startFight(restored).encounters[1].id, shop.encounters[1].id);
   });
 

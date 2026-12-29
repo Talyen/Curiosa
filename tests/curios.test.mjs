@@ -178,7 +178,7 @@ test('a finish shines on a Enchanted Mirror with nothing to copy, and its badge 
 
 test('a silenced Curio changes no cards', () => {
   const run = { ...begin(), relics: [curio('carving-knife')] };
-  const cut = (r) => r.template.length - playCards(r, first(r), seeded()).run.template.length;
+  const cut = (r) => r.template.length - discardCards(r, first(r), seeded()).run.template.length;
   assert.equal(cut(run), 1);
   assert.equal(cut({ ...run, hushed: 'carving-knife' }), 0);
 });
@@ -200,12 +200,12 @@ test('Four-Pointed Star with Chimeras finds a Straight Flush regardless of card 
   assert.equal(score.scoringIds.length, 4);
 });
 
-test('Silver Thimble pins the first Solo, even on a win', () => {
+test('Silver Thimble turns the highest held card into a Talisman on a win', () => {
   const hand = cards([[5, 'fire'], [9, 'frost'], [13, 'nature', 'runed'], [11, 'arcane']]);
   const run = { ...begin(), hand, template: hand, relics: [curio('silver-thimble')] };
-  const made = (r) => playCards(r, ['c0'], seeded()).run.template.filter((c) => c.pin === 'brass').map((c) => c.uid);
-  assert.deepEqual(made({ ...run, enemyHp: 1 }), ['u0']);
-  assert.deepEqual(made({ ...run, enemyHp: 9999 }), ['u0']);
+  const made = (r) => playCards(r, ['c0'], seeded()).run.template.filter((c) => c.treatment === 'talisman').map((c) => c.uid);
+  assert.deepEqual(made({ ...run, enemyHp: 1 }), ['u2']);
+  assert.deepEqual(made({ ...run, enemyHp: 9999 }), []);
   assert.deepEqual(made({ ...run, enemyHp: 1, hushed: 'silver-thimble' }), []);
 });
 
@@ -221,12 +221,13 @@ test('Enchanted Mirror copies the Curio immediately to its right', () => {
   assert.equal(curioStanding(mirrorRun, curio('mirror-frame')), 'Copying Twin Fangs.');
 });
 
-test('Forbidden Gate skips one rank, Portal wraps and the Quill studies once per fight', () => {
+test('Crimson Arch bridges one rank, Portal wraps and the Quill levels the winning hand', () => {
   const hand = cards([[5, 'fire'], [6, 'frost'], [8, 'fire'], [9, 'nature'], [10, 'fire']]);
   const run = { ...begin(), enemyHp: 99999, hand, relics: ['unbroken-seal', 'scholars-quill'].map(curio) };
-  const once = playCards(run, first(run, 5)).run;
-  assert.equal(once.pokerLevels.straight, 2);
-  assert.equal(playCards({ ...once, hand }, first(run, 5)).run.pokerLevels.straight, 2);
+  const mid = playCards(run, first(run, 5)).run;
+  assert.equal(mid.pokerLevels.straight, undefined);
+  const won = playCards({ ...run, enemyHp: 1 }, first(run, 5)).run;
+  assert.equal(won.pokerLevels.straight, 2);
   const wrapped = cards([[12, 'fire'], [13, 'frost'], [14, 'fire'], [2, 'nature'], [3, 'fire']]);
   assert.equal(scoreCards(run, wrapped).patternKey, 'high_card');
   const portal = { ...run, relics: [curio('dragonscale-brooch')] };
@@ -235,16 +236,17 @@ test('Forbidden Gate skips one rank, Portal wraps and the Quill studies once per
   assert.equal(scoreCards(run, hand.map(c => ({ ...c, element: 'fire' }))).patternKey, 'straight_flush');
 });
 
-test('tools stamp and pin, copy, then cut only the first Solo, even after a larger play', () => {
-  const relics = ['carving-knife', 'wax-seal', 'minting-die', 'silver-thimble'].map(curio);
-  const run = { ...begin(), relics, enemyHp: 99999 };
-  const before = playCards(run, first(run, 2)).run;
-  const after = playCards(before, first(before)).run;
-  assert.equal(after.template.length, 52);
-  assert.equal(after.template.some(c => c.uid === before.hand[0].uid), false);
-  const copy = after.template.at(-1);
-  assert.deepEqual([copy.rank, copy.treatment, copy.pin], [before.hand[0].rank, 'gilded', 'brass']);
-  assert.deepEqual(playCards(after, first(after)).run.template, after.template);
+test('Carving Knife trims a lone discard, Wax Seal copies a winning Solo, and Minting Die pays on duplicate ranks', () => {
+  const run = { ...begin(), relics: ['carving-knife', 'wax-seal', 'minting-die'].map(curio), enemyHp: 99999 };
+  const trimmed = discardCards(run, first(run), seeded()).run;
+  assert.equal(trimmed.template.length, 51);
+  assert.equal(trimmed.template.some(c => c.uid === run.hand[0].uid), false);
+  const multiDiscard = discardCards(trimmed, first(trimmed, 2), seeded()).run;
+  assert.equal(multiDiscard.template.length, 51);
+  const pairHand = cards([[7, 'fire'], [7, 'frost'], [7, 'nature']]);
+  assert.equal(scoreCards({ ...trimmed, hand: pairHand }, pairHand).goldEarned, 2);
+  const sealed = playCards({ ...trimmed, enemyHp: 1 }, first(trimmed), seeded()).run;
+  assert.equal(sealed.template.length, 52);
 });
 
 test("Weather Vane turns the weakness to each discard of one element", () => {
@@ -261,13 +263,12 @@ test("Weather Vane turns the weakness to each discard of one element", () => {
   assert.deepEqual(sides(after(after(run, ['c0', 'c1']), ['c2'])), ['nature', 'arcane'], 'most recent discard');
 });
 
-test('Herbarium gathers once on discarding Nature', () => {
-  const hand = cards([[3, 'nature'], [8, 'nature'], [10, 'fire']]);
-  const run = { ...begin(), hand, relics: [curio('herbarium')] };
-  const after = discardCards(run, ['c0']).run;
-  assert.equal(after.satchel.length, 1);
-  assert.equal(discardCards(after, ['c1']).run.satchel.length, 1);
-  assert.equal(discardCards(run, ['c2']).run.satchel.length, 0);
+test('Field Press grants a Reagent on a win if there is room', () => {
+  const run = { ...begin(), enemyHp: 1, relics: [curio('herbarium')] };
+  const won = playCards(run, first(run), seeded()).run;
+  assert.equal(won.satchel.length, 1);
+  const full = playCards({ ...run, satchel: ['whetstone', 'brimstone'] }, first(run), seeded()).run;
+  assert.equal(full.satchel.length, 2);
 });
 
 test('Winding Key counts actions, not cards, and Lead Weight adds Power once', () => {
@@ -376,9 +377,9 @@ test('Crystal scoring feeds Prism Shard before Curios act', () => {
 test('Vessel restores shattered cards intact only after combat', () => {
   const hand = cards([[9, 'fire', 'crystal'], [9, 'frost'], [3, 'nature']]);
   hand[0].cracked = true;
-  const run = { ...begin(), hand, template: hand, drawPile: [], relics: ['cinder-urn', 'ward-breaker'].map(curio), enemyHp: 5000 };
+  const run = { ...begin(), hand, template: hand, drawPile: [], relics: [curio('cinder-urn')], enemyHp: 5000 };
   const play = playCards(run, ['c0', 'c1'], seeded());
-  assert.equal(play.score.totalMult, 2 * 2 * 4);
+  assert.equal(play.score.totalMult, 2 * 2);
   assert.equal(play.run.template.length, 2);
   assert.equal(play.run.ashes.length, 1);
   const won = playCards({ ...play.run, enemyHp: 1 }, first(play.run)).run;
@@ -391,7 +392,7 @@ test('Wax Seal copies count toward collection milestones immediately', () => {
   const base = begin();
   const hand = base.hand.map((c, i) => i < 2 ? { ...c, pin: 'iron' } : c);
   const template = base.template.map(c => hand.find(h => h.uid === c.uid) ?? c);
-  const run = { ...base, hand, template, relics: [curio('wax-seal')] };
+  const run = { ...base, enemyHp: 1, hand, template, relics: [curio('wax-seal')] };
   const play = playCards(run, first(run), seeded());
   assert.equal(play.events.find(e => e.type === 'holdings')?.pinned, 3);
 });
