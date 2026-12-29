@@ -66,7 +66,7 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE);
     const page = await fetch(PAGE);
     if (!page.ok) throw new Error('Could not load Curiosa');
-    await cache.addAll(['./favicon.svg', './manifest.webmanifest']);
+    await cache.addAll(['./favicon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './manifest.webmanifest']);
     await keepPage(page, true);
     await self.skipWaiting();
   })());
