@@ -35,7 +35,7 @@ test('Gilded Cage pays unused plays and interest but no bounty', () => {
   const run = begin({ challenge: 'gilded-cage' });
   assert.equal(run.gold, 20);
   const shop = openShop(win(run).run, unlocked, seeded()).run;
-  assert.equal(shop.gold, 27);
+  assert.equal(shop.gold, 31);
 });
 
 test('Alchemist’s Gambit starts with two different reagents and a smaller shelf', () => {
@@ -46,11 +46,12 @@ test('Alchemist’s Gambit starts with two different reagents and a smaller shel
   assert.equal(rulesOf(run).maxCurios, 3);
 });
 
-test('Steady Hand starts with six plays and refuses discards', () => {
+test('Steady Hand winds up an extra play with three discards', () => {
   const run = begin({ challenge: 'steady-hand' });
-  assert.equal(run.turnsLeft, 6);
-  assert.ok(run.relics.length);
-  assert.equal(discardCards(run, first(run)).run, run);
+  let wound = run;
+  for (let i = 0; i < 3; i++) wound = discardCards(wound, first(wound)).run;
+  assert.equal(wound.turnsLeft, 5);
+  assert.equal(scoreCards(wound, [wound.hand[0]]).relicTriggers[0].xMult, 2);
 });
 
 test('Royal Court deals only Tens through Aces from the Iron Deck', () => {
@@ -60,13 +61,13 @@ test('Royal Court deals only Tens through Aces from the Iron Deck', () => {
   assert.ok([...run.hand, ...run.drawPile].every(c => c.rank >= 10));
 });
 
-test('Royal Court retriggers both Kings and doubles their pair bonus', () => {
+test('Royal Court retriggers Kings and scores an extra Queen', () => {
   const run = begin({ challenge: 'royal-court' });
   const kings = [...run.hand, ...run.drawPile].filter(c => c.rank === 13).slice(0, 2);
   const pair = scoreCards(run, kings);
-  assert.equal(pair.cardSteps.length, 4, 'Courtly Bell retriggers each King');
-  const decree = pair.relicTriggers.find(t => t.relicId === 'sovereign-crown');
-  assert.deepEqual([decree?.addMult, decree?.xMult], [undefined, 3]);
+  assert.equal(pair.cardSteps.length, 4, 'Royal Summons retriggers each King');
+  const queen = [...run.hand, ...run.drawPile].find(c => c.rank === 12);
+  assert.equal(scoreCards(run, [...kings, queen]).cardSteps.length, 6);
 });
 
 test('Hall of Mirrors copies the first solo play and raises Curio prices', () => {
@@ -82,6 +83,6 @@ test('High Roller earns up to $8 interest and has two shop choices', () => {
   assert.equal(run.gold, 15);
   const shop = openShop(win({ ...run, gold: 60 }).run, unlocked, seeded());
   assert.equal(shop.bounty.interest, 8);
-  assert.ok(shop.bounty.mintingBonus >= 1 && shop.bounty.mintingBonus <= 6);
+  assert.ok(shop.run.template.some(c => c.treatment === 'gilded'));
   assert.equal(shop.run.shopRelics.length, 2);
 });

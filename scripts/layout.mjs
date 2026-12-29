@@ -186,6 +186,17 @@ const SCENES = {
     await press('[data-pause]');
     await look('paused', 'dialog.pause-dialog[open]');
   } },
+  satchel: { profile: veteran, run: () => {
+    const relics = ['alchemist-flask', 'winnowing-fan', 'mourning-locket', 'clockwork-key', 'herbarium']
+      .map(id => RELIC_POOL.find(r => r.id === id));
+    return startFight({ ...fight(0), relics, charters: ['extra-hand', 'extra-discard'] }, 0);
+  }, async play({ look, press, choose }) {
+    await press('.menu-item', 'Continue');
+    await look('expanded hand', '.card-fan[data-expanded]');
+    await choose(5);
+    await press('.arcade-btn.is-discard');
+    await look('expanded refill', '.card-fan [data-card]:nth-child(14), .card-fan > :nth-child(14)');
+  } },
   boss: { profile: veteran, run: () => fight(8), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look('boss', '.card-fan .p-card');

@@ -19,7 +19,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'gilded-cage',
     name: 'Gilded Cage',
     deck: 'vellum',
-    rule: 'Start with $20 and Gilded Purse. Fights pay no base bounty.',
+    rule: 'Start with $20 and Bottomless Purse. Fights pay no base bounty.',
   },
   {
     id: 'shifting-table',
@@ -37,7 +37,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: "Opponents before a Boss have a third more health and another trait, but pay more. Start with Gambler's Mark.",
+    rule: "Opponents before a Boss have a third more health and another trait, but pay more. Start with Last Bet.",
   },
   {
     id: 'alchemists-gambit',
@@ -49,25 +49,25 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'steady-hand',
     name: 'Steady Hand',
     deck: 'vellum',
-    rule: 'Start with Clockwork Key and Dawn Dial. 6 plays and no discards per fight.',
+    rule: 'Start with Winding Key and Sundial. Every 3 discards in a fight restore 1 play.',
   },
   {
     id: 'royal-court',
     name: 'Royal Court',
     deck: 'iron',
-    rule: 'Start with 20 cards (10 through Ace), Courtly Bell and Royal Decree.',
+    rule: 'Start with 20 cards (10 through Ace), Royal Summons and Royal Decree.',
   },
   {
     id: 'hall-of-mirrors',
     name: 'Hall of Mirrors',
     deck: 'vellum',
-    rule: 'Start with Mirror Frame and Wax Seal. Curios cost $2 more.',
+    rule: 'Start with Enchanted Mirror and Wax Seal. Curios cost $2 more.',
   },
   {
     id: 'high-roller',
     name: 'High Roller',
     deck: 'vellum',
-    rule: 'Start with $15 and Minting Die. Interest pays up to $8, and the shop offers one fewer Curio.',
+    rule: 'Start with $15 and Golden Stamp. Interest pays up to $8, and the shop offers one fewer Curio.',
   },
 ];
 

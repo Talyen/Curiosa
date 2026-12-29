@@ -57,7 +57,7 @@ test('a hand stops at the end of a phase, calls off the threat, grants +1 Discar
   assert.equal(play.run.discardsLeft, 3, 'breaking a boss phase grants +1 Discard');
   const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
   const keyed = playCards(boss({ enemyHp: 501, discardsLeft: 0, relics: [key] }), one(run));
-  assert.equal(keyed.run.discardsLeft, 0, 'Clockwork Key keeps discards at 0 on phase break');
+  assert.equal(keyed.run.discardsLeft, 1, 'Winding Key allows the stage reward');
   const after = enemyOf(play.run);
   assert.equal(after.weakness, before.weakness);
   assert.ok(![before.weakness, before.resistance].includes(after.resistance));
@@ -78,7 +78,7 @@ test('each threat is carried out after a hand that breaks nothing', () => {
   assert.equal(scoreCards(braced, [braced.hand[0]]).finalDamage, Math.round(plain * 0.75));
   assert.equal(playCards({ ...braced, threat: 'steal' }, one(braced)).run.braced, false);
 
-  const purse = RELIC_POOL.find((r) => r.id === 'gilded-coinpurse');
+  const purse = RELIC_POOL.find((r) => r.id === 'beggars-bowl');
   const hushed = after('hush', { relics: [purse] }).run;
   assert.equal(hushed.hushed, purse.id);
   assert.equal(scoreCards(hushed, [hushed.hand[0]]).relicTriggers.length, 0);
@@ -165,8 +165,8 @@ test('the Blight Treant roots the lowest card until it scores, and feeds on it',
 });
 
 test('a heated Curio strengthens the hand that sets it off, then rests', () => {
-  const purse = RELIC_POOL.find((r) => r.id === 'gilded-coinpurse');
-  const met = meet('forge-golem', { relics: [purse], gold: 9 });
+  const purse = RELIC_POOL.find((r) => r.id === 'beggars-bowl');
+  const met = meet('forge-golem', { relics: [purse], gold: 3 });
   assert.equal(met.threat, 'heat');
   assert.equal(met.marked, purse.id);
   const hot = playCards(met, one(met));
@@ -175,10 +175,10 @@ test('a heated Curio strengthens the hand that sets it off, then rests', () => {
   assert.equal(hot.acted, 'heat');
   assert.equal(hot.run.hushed, purse.id);
   for (let i = 0; i < 20; i++) {
-    const two = meet('forge-golem', { relics: RELIC_POOL.filter((r) => ['gilded-coinpurse', 'gamblers-sleeve'].includes(r.id)), gold: 9, seed: `REST${i}` });
+    const two = meet('forge-golem', { relics: RELIC_POOL.filter((r) => ['beggars-bowl', 'gamblers-sleeve'].includes(r.id)), gold: 3, seed: `REST${i}` });
     assert.notEqual(playCards(two, one(two)).run.threat, 'hush', 'a Curio is never silenced twice running');
   }
-  const spared = playCards({ ...met, gold: 0 }, one(met));
+  const spared = playCards({ ...met, gold: 9 }, one(met));
   assert.equal(spared.acted, null, 'left alone, it stays');
   assert.equal(spared.run.hushed, undefined);
   assert.notEqual(meet('forge-golem', { relics: [] }).threat, 'heat', 'nothing to heat');
@@ -288,14 +288,14 @@ test('a save from before stages and threats plays on as it was', () => {
   assert.equal(next.acted, null);
 });
 
-test('a winning play cannot collect from a silenced Die or grow a silenced Egg', () => {
+test('a winning play cannot gild with a silenced Stamp or grow a silenced Egg', () => {
   const relics = RELIC_POOL.filter(r => ['minting-die', 'gilded-egg'].includes(r.id));
   const collect = hushed => {
     const run = boss({ relics, hushed, enemyHp: 1, discardsLeft: 1 });
     const shop = openShop(playCards(run, one(run)).run, unlocked);
-    return [shop.bounty.mintingBonus, shop.run.runStats.eggBonus ?? 0];
+    return [shop.run.template.filter(c => c.treatment === 'gilded').length, shop.run.runStats.eggBonus ?? 0];
   };
-  assert.deepEqual(collect(), [2, 3]);
+  assert.deepEqual(collect(), [1, 3]);
   assert.deepEqual(collect('minting-die'), [0, 3]);
-  assert.deepEqual(collect('gilded-egg'), [2, 0]);
+  assert.deepEqual(collect('gilded-egg'), [1, 0]);
 });

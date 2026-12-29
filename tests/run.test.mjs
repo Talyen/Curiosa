@@ -179,7 +179,7 @@ test('Volatile amplifies weakness and Crescendo rewards later plays', () => {
   const crescEnemy = { ...e0, traits: ['crescendo'] };
   const crescRun = { ...base, encounters: base.encounters.map((e, i) => (i === 0 ? crescEnemy : e)) };
   const firstPlayDmg = scoreCards({ ...crescRun, turnsLeft: 4 }, [weakCard]).finalDamage;
-  const secondPlayDmg = scoreCards({ ...crescRun, turnsLeft: 3 }, [weakCard]).finalDamage;
+  const secondPlayDmg = scoreCards({ ...crescRun, turnsLeft: 3, fightHands: ['pair'] }, [weakCard]).finalDamage;
   assert.ok(secondPlayDmg > firstPlayDmg * 2, 'Crescendo halves Play 1 and boosts later plays');
 });
 

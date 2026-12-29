@@ -53,7 +53,6 @@ import {
   openShop,
   orderMatters,
   rerollShop,
-  earnsStageDiscard,
   rulesOf,
   type RunState,
   scoreCards,
@@ -489,7 +488,7 @@ export function App() {
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const spoils = !meeting && screen === 'run' && run?.phase === 'shop' ? won?.before.trophy ?? run.trophy : null;
   const rules = run ? rulesOf(run) : null;
-  const earnsDiscard = run ? earnsStageDiscard(run) : false;
+  const earnsDiscard = Boolean(run);
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
 
@@ -692,12 +691,12 @@ export function App() {
   const nudge =
     !run || !fight || run.phase !== 'playing' || applying !== null
       ? null
-      : beginner && run.encounterIndex === 0 && run.turnsLeft === fight.plays && run.discardsLeft === fight.discards && !selectedIds.length
+      : beginner && run.encounterIndex === 0 && !run.lastFightHand && run.discardsLeft === fight.discards && !selectedIds.length
         ? 'hand' as const
         : !preferences.movedCurio && orderMatters(run.relics)
           ? 'curios' as const
           : !preferences.movedCard && selectedIds.length > 1 &&
-              (run.relics.some((r) => r.id === 'metronome' || r.id === 'carving-knife') ||
+              (run.relics.some((r) => r.id === 'metronome' || r.id === 'resonant-tuning-fork') ||
                 (hand.some((c) => c.treatment === 'runed') && hand.some((c) => c.treatment === 'crystal')))
             ? 'cards' as const
             : null;
@@ -709,7 +708,7 @@ export function App() {
     fight &&
     enemy &&
     enemy.traits.length <= 2 &&
-    run.turnsLeft === fight.plays &&
+    !run.lastFightHand &&
     run.discardsLeft === fight.discards
       ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) }))
       : [];
@@ -721,7 +720,7 @@ export function App() {
     !profile.stats.wins &&
     stagesOf(enemy) > 1 &&
     enemy.traits.length < 2 &&
-    run.turnsLeft === fight.plays &&
+    !run.lastFightHand &&
     run.discardsLeft === fight.discards
   ) {
     arrivalNotes.push(
@@ -739,7 +738,7 @@ export function App() {
 
   // A boss's own move is unlike anything met before, so it is said as its traits are while there is room.
   if (enemy && fight && run?.phase === 'playing' && run.threat && THREATS[run.threat].by && arrivalNotes.length < 2 &&
-      run.turnsLeft === fight.plays && run.discardsLeft === fight.discards) {
+      !run.lastFightHand && run.discardsLeft === fight.discards) {
     arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy) });
   }
 

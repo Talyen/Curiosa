@@ -214,14 +214,13 @@ function playFight(run, played, note, hits, weighed) {
 
 /** Curios that do nothing until the deck has the cards they build on. */
 const NEEDS = {
+  'ward-breaker': (deck) => deck.some((c) => c.treatment === 'crystal'),
+  'cinder-urn': (deck) => deck.some((c) => c.treatment === 'crystal'),
   'glaziers-kiln': (deck) => deck.some((c) => c.treatment === 'crystal'),
-  'assayers-scale': (deck) => deck.filter((c) => c.treatment === 'gilded').length >= 2,
   pincushion: (deck) => deck.filter((c) => c.pin).length >= 2,
   'curators-seal': (deck) => deck.filter((c) => c.treatment || c.pin).length >= 4,
   'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
-  'chimera-crest': (deck) => deck.some((c) => c.treatment === 'chimera'),
-  'scholars-quill': (_deck, run) => run.runStats.tomes >= 1,
-  'prism-shard': (deck, run) => (run.runStats.crystalsTriggered ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
+  'prism-shard': (deck, run) => (run.runStats.shatters ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
   'wager-coin': (_deck, run) => (run.runStats.finalPlayWins ?? 0) >= 1,
   'siphon-vial': (deck) => deck.filter((c) => c.treatment && c.treatment !== 'fossil').length >= 3,
@@ -294,7 +293,7 @@ function pickCurios(run) {
   return ORDERED ? orderCurios(run) : run;
 }
 
-/** Lays the Curios that add before the ones that multiply, placing Mirror Frame before the strongest multiplier. */
+/** Lays the Curios that add before the ones that multiply, placing Enchanted Mirror before the strongest multiplier. */
 function orderCurios(run) {
   const multiplies = (r) => Number(r.description.includes('{x:×') || r.description.includes('{r:×'));
   const others = run.relics.filter((r) => r.id !== 'mirror-frame')

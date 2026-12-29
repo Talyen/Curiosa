@@ -56,6 +56,11 @@ function grown(start: number, step: number, times: number): RelicEffectResult {
 /** Three or more scoring cards of one rank. */
 export const isKindred = (ranks: number[]) => ranks.some((r) => ranks.filter((x) => x === r).length >= 3);
 
+const mult = (addMult: number): RelicEffectResult => ({ triggered: addMult > 0, addMult, badge: '+' + addMult });
+const power = (addPower: number): RelicEffectResult => ({ triggered: addPower > 0, addPower, badge: '+' + addPower });
+const multiply = (triggered: boolean, x: number): RelicEffectResult =>
+  triggered ? { triggered, xMult: x, badge: '×' + x } : { triggered };
+
 export const RELIC_POOL: Relic[] = [
   {
     id: 'ember-signet',
@@ -64,13 +69,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
-    description: '{e:fire} cards: {b:+8 Power}, {r:+2 Mult}. None if {e:frost} scores.',
-    evaluate: (ctx) => {
-      if (ctx.scoringElements.includes('frost')) return { triggered: false };
-      const count = countElement(ctx, 'fire');
-      if (count === 0) return { triggered: false };
-      return { triggered: true, addPower: count * 8, addMult: count * 2, badge: `+${count * 2}` };
-    },
+    description: 'Each scoring {e:fire} gives {r:+1 Mult} per scoring {e:fire}.',
+    evaluate: (ctx) => mult(countElement(ctx, 'fire') ** 2),
   },
   {
     id: 'glacial-prism',
@@ -79,11 +79,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'snowflake',
     accent: '#38bdf8',
-    description: '{k:Pure} {e:frost}: {r:×2 Mult}.',
-    evaluate: (ctx) => {
-      if (countElement(ctx, 'frost') !== ctx.scoringCount) return { triggered: false };
-      return { triggered: true, xMult: 2, badge: '×2' };
-    },
+    description: '{r:+3 Mult} per {k:Held} {e:frost}.',
+    evaluate: (ctx) => mult(3 * ctx.heldFrost),
   },
   {
     id: 'thornwood-idol',
@@ -92,41 +89,26 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'leaf',
     accent: '#34d399',
-    description: '4+ scoring cards: {b:+6 Power}, {r:+2 Mult} per {e:nature}.',
-    evaluate: (ctx) => {
-      if (ctx.scoringCount < 4) return { triggered: false };
-      const count = countElement(ctx, 'nature');
-      if (count === 0) return { triggered: false };
-      return { triggered: true, addPower: count * 6, addMult: count * 2, badge: `+${count * 2}` };
-    },
+    description: 'Permanently gains {b:+1 Power} whenever {e:nature} scores.',
+    evaluate: (ctx) => power(ctx.natureScored),
   },
   {
     id: 'astral-astrolabe',
     name: 'Astral Astrolabe',
-    rarity: 'uncommon',
-    cost: 6,
+    rarity: 'rare',
+    cost: 8,
     icon: 'sparkles',
     accent: '#c084fc',
-    description: '2+ {e:arcane}, all unique ranks: {r:×2.2 Mult}.',
-    evaluate: (ctx) => {
-      if (new Set(ctx.scoringRanks).size !== ctx.scoringRanks.length) return { triggered: false };
-      const count = countElement(ctx, 'arcane');
-      if (count < 2) return { triggered: false };
-      return { triggered: true, xMult: 2.2, badge: '×2.2' };
-    },
+    description: '{e:arcane} counts as any element for Flushes.',
   },
   {
     id: 'dragonscale-brooch',
-    name: "Archmage's Signet",
+    name: "Archmage's Portal",
     rarity: 'rare',
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    description: 'Scoring {k:Ace}: {b:+18 Power}, {r:×1.5 Mult}.',
-    evaluate: (ctx) => {
-      if (!ctx.scoringRanks.includes(14)) return { triggered: false };
-      return { triggered: true, addPower: 18, xMult: 1.5, badge: '×1.5' };
-    },
+    description: 'Aces connect Kings to Twos in Straights.',
   },
   {
     id: 'sovereign-crown',
@@ -135,22 +117,24 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#fbbf24',
-    description: '{k:Court}: {r:×3 Mult}, {k:grows} {r:×0.35} per {k:Court}.',
-    // A lone King is no court. Without this, one card could set off every multiplier at once.
-    evaluate: (ctx) => (ctx.allFaces ? grown(3, 0.35, ctx.courtsHeld ?? 0) : { triggered: false }),
+    description: '{k:Face} cards always score.',
   },
   {
     id: 'twin-fang-dagger',
-    name: 'Twin Fang',
+    name: 'Twin Fangs',
     rarity: 'common',
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
-    description: '{b:+6 Power}, {r:+2 Mult} per duplicate rank.',
+    description: '{r:+4 Mult} per scoring Pair.',
     evaluate: (ctx) => {
-      const again = ctx.scoringRanks.filter((r, i, all) => all.indexOf(r) !== i).length;
-      if (!again) return { triggered: false };
-      return { triggered: true, addPower: again * 6, addMult: again * 2, badge: `+${again * 2}` };
+      const unmatched = new Set<number>();
+      let pairs = 0;
+      for (const rank of ctx.scoringRanks) {
+        if (unmatched.delete(rank)) pairs++;
+        else unmatched.add(rank);
+      }
+      return mult(4 * pairs);
     },
   },
   {
@@ -190,13 +174,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'gem',
     accent: '#e879f9',
-    description: '3 elements: {r:×1.75 Mult}. All 4: {r:×2.5 Mult}.',
-    evaluate: (ctx) => {
-      const unique = distinctElements(ctx.scoringElements, ctx.chimeras);
-      if (unique < 3) return { triggered: false };
-      const x = unique >= 4 ? 2.5 : 1.75;
-      return { triggered: true, xMult: x, badge: `×${x}` };
-    },
+    description: '{r:+3 Mult} per distinct scoring element.',
+    evaluate: (ctx) => mult(3 * distinctElements(ctx.scoringElements, ctx.chimeras)),
   },
   {
     id: 'alchemist-flask',
@@ -205,25 +184,17 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flask',
     accent: '#4ade80',
-    description: '{r:+2 Mult} per unused {k:Discard}.',
-    evaluate: (ctx) => {
-      if (ctx.discardsLeft <= 0) return { triggered: false };
-      const mult = ctx.discardsLeft * 2;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    description: '+1 hand size per unused {k:Discard}.',
   },
   {
     id: 'empty-quiver',
-    name: 'Lightened Pack',
+    name: 'Empty Satchel',
     rarity: 'uncommon',
     cost: 5,
     icon: 'swords',
     accent: '#fb923c',
-    description: '0 {k:Discards} left: {r:×1.5 Mult}, {k:grows} {r:×0.05} per {k:Discard}.',
-    evaluate: (ctx) => {
-      if (ctx.discardsLeft !== 0) return { triggered: false };
-      return grown(1.5, 0.05, ctx.discardsMade ?? 0);
-    },
+    description: 'No {k:Discards} left: {r:×2 Mult}.',
+    evaluate: (ctx) => multiply(ctx.discardsLeft === 0, 2),
   },
   {
     id: 'obsidian-hourglass',
@@ -240,30 +211,22 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'gilded-coinpurse',
-    name: 'Gilded Purse',
+    name: 'Bottomless Purse',
     rarity: 'common',
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: '{b:+1 Power} per {g:$1} held.',
-    evaluate: (ctx) => {
-      if (ctx.gold <= 0) return { triggered: false };
-      const dmg = ctx.gold;
-      return { triggered: true, addPower: dmg, badge: `+${dmg}` };
-    },
+    description: 'Win: extra {g:$1} interest per {g:$5} held.',
   },
   {
     id: 'bloodstone-ring',
-    name: 'Bane Signet',
+    name: 'Venom Ring',
     rarity: 'uncommon',
     cost: 6,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '2+ {k:Weakness} hits: {r:×1.75 Mult}.',
-    evaluate: (ctx) => {
-      if (countElement(ctx, ctx.enemy.weakness) < 2) return { triggered: false };
-      return { triggered: true, xMult: 1.75, badge: '×1.75' };
-    },
+    description: '{r:+1 Mult} per {k:Weakness} hit this fight.',
+    evaluate: (ctx) => mult(ctx.weakHits),
   },
   {
     id: 'lone-wolf',
@@ -272,39 +235,27 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: 'Play exactly 1 card for {b:+15 Power}, {r:×2 Mult}.',
-    evaluate: (ctx) => {
-      if (ctx.cardsPlayed !== 1) return { triggered: false };
-      return { triggered: true, addPower: 15, xMult: 2, badge: '×2' };
-    },
+    description: 'Play exactly 1 card for {r:×3 Mult}.',
+    evaluate: (ctx) => multiply(ctx.cardsPlayed === 1, 3),
   },
   {
     id: 'ward-breaker',
-    name: 'Ward Breaker',
+    name: 'Glassbreaker',
     rarity: 'uncommon',
     cost: 5,
     icon: 'hammer',
     accent: '#f59e0b',
-    description: '{r:+4 Mult} per {k:Resisted} card.',
-    evaluate: (ctx) => {
-      const count = ctx.scoringElements.filter((e) => e === ctx.enemy.resistance).length;
-      if (count === 0) return { triggered: false };
-      return { triggered: true, addMult: count * 4, badge: `+${count * 4}` };
-    },
+    description: 'Shatter a {k:Crystal} this Play for {r:×4 Mult}.',
+    evaluate: (ctx) => multiply(ctx.shattered > 0, 4),
   },
   {
     id: 'hunters-ledger',
-    name: "Hunter's Ledger",
+    name: 'Bounty Book',
     rarity: 'uncommon',
     cost: 5,
     icon: 'book',
     accent: '#b45309',
-    description: '{k:Weakness} hit: {r:+5 Mult} per Boss slain.',
-    evaluate: (ctx) => {
-      if (ctx.bossesBeaten === 0 || !ctx.hitWeakness) return { triggered: false };
-      const mult = ctx.bossesBeaten * 5;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    description: 'Earn {g:$1} per {k:Weakness} hit.',
   },
   {
     id: 'winnowing-fan',
@@ -313,26 +264,17 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'wind',
     accent: '#a3e635',
-    description: '{k:Pure} {k:Play} (4+ cards): {b:+6 Power}, {r:+3 Mult} each.',
-    evaluate: (ctx) => {
-      const count = ctx.cardsPlayed;
-      if (count < 4 || !ctx.oneElement) return { triggered: false };
-      return { triggered: true, addPower: count * 6, addMult: count * 3, badge: `+${count * 3}` };
-    },
+    description: 'Discard 5 cards to draw 6.',
   },
   {
     id: 'sundial',
-    name: 'Dawn Dial',
+    name: 'Sundial',
     rarity: 'common',
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
-    description: '3+ ranks in a row: {b:+6 Power}, {r:+1 Mult} each.',
-    evaluate: (ctx) => {
-      if (ctx.playedRun < 3) return { triggered: false };
-      const mult = ctx.playedRun;
-      return { triggered: true, addPower: ctx.playedRun * 6, addMult: mult, badge: `+${mult}` };
-    },
+    description: 'First Play each fight: {r:×2 Mult}.',
+    evaluate: (ctx) => multiply(ctx.firstPlay, 2),
   },
   {
     id: 'mimics-tooth',
@@ -341,34 +283,27 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bone',
     accent: '#e2e8f0',
-    description: '{k:Kindred}: {r:×2.5 Mult}. First each fight, {k:Copy} one.',
-    evaluate: (ctx) => (isKindred(ctx.scoringRanks) ? { triggered: true, xMult: 2.5, badge: '×2.5' } : { triggered: false }),
+    description: 'First {k:Kindred} each fight: copy one matching card.',
   },
   {
     id: 'collectors-loupe',
-    name: "Collector's Loupe",
+    name: 'Magnifying Glass',
     rarity: 'uncommon',
     cost: 5,
     icon: 'loupe',
     accent: '#93c5fd',
-    description: '{r:+2 Mult} per Common {k:Curio} you own.',
-    evaluate: (ctx) => {
-      const mult = ctx.commonCurios * 2;
-      return mult ? { triggered: true, addMult: mult, badge: `+${mult}` } : { triggered: false };
-    },
+    description: 'Scoring ranks 2 to 5 give {r:+4 Mult} each.',
+    evaluate: (ctx) => mult(4 * ctx.scoringRanks.filter((rank) => rank <= 5).length),
   },
   {
     id: 'curators-seal',
-    name: "Curator's Seal",
+    name: 'Certificate of Authenticity',
     rarity: 'uncommon',
     cost: 6,
     icon: 'stamp',
     accent: '#d98c5f',
-    description: '{b:+5 Power}, {r:+3 Mult} per {k:Treated} or {k:Pinned} card.',
-    evaluate: (ctx) => {
-      if (ctx.scoringChanged === 0) return { triggered: false };
-      return { triggered: true, addPower: ctx.scoringChanged * 5, addMult: ctx.scoringChanged * 3, badge: `+${ctx.scoringChanged * 3}` };
-    },
+    description: '{r:+4 Mult} per scoring {k:Treated} card.',
+    evaluate: (ctx) => mult(4 * ctx.scoringTreated),
   },
   {
     id: 'pincushion',
@@ -387,12 +322,13 @@ export const RELIC_POOL: Relic[] = [
   // These two change how cards score, in pokerEngine.ts, so their effect shows on the card.
   {
     id: 'assayers-scale',
-    name: "Assayer's Scale",
+    name: 'Balance Scales',
     rarity: 'uncommon',
     cost: 5,
     icon: 'scale',
     accent: '#e3b94f',
-    description: '{k:Gilded} cards pay {g:$3} instead of {g:$1}.',
+    description: 'Two Pair: {r:×2.5 Mult}.',
+    evaluate: (ctx) => multiply(ctx.patternKey === 'two_pair', 2.5),
   },
   {
     id: 'glaziers-kiln',
@@ -405,17 +341,13 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'amber-matrix',
-    name: 'Amber Matrix',
+    name: 'Amber Prison',
     rarity: 'uncommon',
     cost: 5,
     icon: 'gem',
     accent: '#d99b43',
-    description: '{r:+6 Mult} per {k:Fossil}.',
-    evaluate: (ctx) => {
-      if (ctx.scoringFossils === 0) return { triggered: false };
-      const mult = ctx.scoringFossils * 6;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    description: '{k:Fossils} score twice.',
+    retrigger: 'fossil',
   },
   {
     id: 'chimera-crest',
@@ -424,52 +356,41 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'sparkles',
     accent: '#c084fc',
-    description: 'Scoring {k:Chimera}: {r:×2 Mult}.',
-    evaluate: (ctx) => {
-      if (ctx.chimeras === 0) return { triggered: false };
-      return { triggered: true, xMult: 2, badge: '×2' };
-    },
+    description: 'Score all four elements for {r:×3 Mult}.',
+    evaluate: (ctx) => multiply(distinctElements(ctx.scoringElements, ctx.chimeras) === 4, 3),
   },
   {
     id: 'velvet-cord',
-    name: 'Velvet Cord',
+    name: 'Red Thread',
     rarity: 'common',
     cost: 4,
     icon: 'ring',
     accent: '#f43f5e',
-    description: 'Each {k:Ace} or {k:Talisman} left in hand: {b:+8 Power}, {r:+2 Mult}.',
-    evaluate: (ctx) => {
-      if (ctx.heldBack <= 0) return { triggered: false };
-      const mult = ctx.heldBack * 2;
-      return { triggered: true, addPower: ctx.heldBack * 8, addMult: mult, badge: `+${mult}` };
-    },
+    description: '{k:Held} cards matching a scoring rank give {r:+4 Mult} each.',
+    evaluate: (ctx) => mult(4 * ctx.heldMatches),
   },
   {
     id: 'harlequin-mask',
-    name: 'Harlequin Mask',
+    name: 'Masquerade',
     rarity: 'uncommon',
     cost: 6,
     icon: 'mask',
     accent: '#c792d9',
-    description: 'New hand type (not first {k:Play}): {r:×1.75 Mult}.',
-    evaluate: (ctx) => {
-      if (!ctx.fightHands.length || ctx.fightHands.includes(ctx.patternKey)) return { triggered: false };
-      return { triggered: true, xMult: 1.75, badge: '×1.75' };
-    },
+    description: 'Change hand type within a fight for {r:×2 Mult}.',
+    evaluate: (ctx) => multiply(!!ctx.previousHand && ctx.previousHand !== ctx.patternKey, 2),
   },
   {
     id: 'gamblers-sleeve',
-    name: "Gambler's Sleeve",
+    name: 'Ace Up the Sleeve',
     rarity: 'common',
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
-    description: 'Play exactly 1 card for {b:+12 Power}, {r:+4 Mult}.',
-    evaluate: (ctx) => (ctx.cardsPlayed === 1 ? { triggered: true, addPower: 12, addMult: 4, badge: '+4' } : { triggered: false }),
+    description: 'Play exactly 1 card to score it as an Ace.',
   },
   {
     id: 'lingering-censer',
-    name: 'Lingering Censer',
+    name: 'Lingering Incense',
     rarity: 'uncommon',
     cost: 5,
     icon: 'censer',
@@ -488,40 +409,30 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
-    description: '{k:Grows} {r:×0.5} per hand level above 1.',
-    evaluate: (ctx) => {
-      const raised = ctx.patternLevel - 1;
-      return raised > 0 ? grown(1, 0.5, raised) : { triggered: false };
-    },
+    description: 'First Straight each fight gains a level.',
   },
   {
     id: 'cinder-urn',
-    name: 'Obsidian Urn',
+    name: 'Vessel of Ashes',
     rarity: 'common',
     cost: 5,
     icon: 'flame',
     accent: '#f97316',
     // The card turns before it scores, in pokerEngine.ts, so the glass pays at once.
-    description: 'First {k:Play} each fight: your first scoring card turns {k:Crystal}.',
+    description: 'Shattered {k:Crystals} return intact after combat.',
   },
   {
     id: 'unbroken-seal',
-    name: 'Unbroken Seal',
+    name: 'Forbidden Gate',
     rarity: 'uncommon',
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
-    description: 'Clean {k:Streak}: {r:+1 Mult} per unresisted {k:Play}.',
-    evaluate: (ctx) => {
-      const streak = ctx.cleanStreak ?? 0;
-      if (streak <= 0) return { triggered: false };
-      const mult = streak;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    description: 'Straights may skip one rank.',
   },
   {
     id: 'mirror-frame',
-    name: 'Mirror Frame',
+    name: 'Enchanted Mirror',
     rarity: 'rare',
     cost: 8,
     icon: 'copy',
@@ -539,34 +450,34 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'gilded-tray',
-    name: 'Offering Tray',
+    name: 'Serving Tray',
     rarity: 'uncommon',
     cost: 6,
     icon: 'scale',
     accent: '#f5b841',
-    description: '{k:Two Pair} or better: all played cards score.',
+    description: 'Pair: all played cards score.',
   },
   {
     id: 'twin-prism',
-    name: 'Twin Prism',
+    name: 'Fire and Ice',
     rarity: 'rare',
     cost: 7,
     icon: 'gem',
     accent: '#c084fc',
-    description: '{k:Flushes}: {e:fire} pairs with {e:frost}, {e:nature} with {e:arcane}.',
+    description: '{e:fire} and {e:frost} match for Flushes.',
   },
   {
     id: 'minting-die',
-    name: 'Minting Die',
+    name: 'Golden Stamp',
     rarity: 'common',
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: 'Win: {g:$2} per unused {k:Discard}.',
+    description: 'First {k:Solo} each fight becomes {k:Gilded}.',
   },
   {
     id: 'gilded-egg',
-    name: 'Gilded Egg',
+    name: 'Golden Egg',
     rarity: 'common',
     cost: 4,
     icon: 'egg',
@@ -581,12 +492,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'repeat',
     accent: '#d9a441',
-    description: '{k:Retrigger} your first scoring card.',
-    retrigger: 'first',
+    description: 'Retrigger every second scoring card.',
+    retrigger: 'even',
   },
   {
     id: 'court-mirror',
-    name: 'Courtly Bell',
+    name: 'Royal Summons',
     rarity: 'rare',
     cost: 7,
     icon: 'bell',
@@ -601,23 +512,18 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'ring',
     accent: '#cbd5e1',
-    description: 'Win a fight: your highest plain card left in hand becomes a {k:Talisman}.',
+    description: 'First {k:Solo} each fight gains an Echo Pin.',
   },
   // Scaling xMult Curios
   {
     id: 'prism-shard',
-    name: 'Prism Shard',
+    name: 'Shattered Prism',
     rarity: 'rare',
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
-    description: '{k:Grows} {r:×0.35} per Crystal cracked or {k:Shattered}.',
-    evaluate: (ctx) => {
-      const hits = ctx.crystalsTriggered ?? 0;
-      if (hits <= 0) return { triggered: false };
-      const x = Math.round((1 + hits * 0.35) * 100) / 100;
-      return { triggered: true, xMult: x, badge: `×${x}` };
-    },
+    description: 'Grows {r:×0.3} per shattered Crystal.',
+    evaluate: (ctx) => ctx.shatters ? grown(1, 0.3, ctx.shatters) : { triggered: false },
   },
   {
     id: 'alchemists-mortar',
@@ -636,32 +542,28 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'wager-coin',
-    name: "Gambler's Mark",
+    name: 'Last Bet',
     rarity: 'uncommon',
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
-    description: '{k:Grows} {r:×0.4} per {k:Final Play} win.',
-    evaluate: (ctx) => {
-      const won = ctx.finalPlayWins ?? 0;
-      if (won <= 0) return { triggered: false };
-      const x = Math.round((1 + won * 0.4) * 100) / 100;
-      return { triggered: true, xMult: x, badge: `×${x}` };
-    },
+    description: 'Grows {r:×0.5} per {k:Final Play} win.',
+    evaluate: (ctx) => ctx.finalPlayWins ? grown(1, 0.5, ctx.finalPlayWins) : { triggered: false },
   },
   // Elemental rule-benders
   {
     id: 'resonant-tuning-fork',
-    name: 'Resonant Fork',
+    name: 'Tuning Fork',
     rarity: 'rare',
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: '{k:Weakness} bonus is doubled (+0.5× per card).',
+    description: 'Retrigger other cards matching the first scoring card’s rank.',
+    retrigger: 'matching',
   },
   {
     id: 'null-prism',
-    name: 'Null Prism',
+    name: 'Void Prism',
     rarity: 'uncommon',
     cost: 6,
     icon: 'shield',
@@ -670,12 +572,12 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'weathervane',
-    name: 'Brass Vane',
+    name: 'Weather Vane',
     rarity: 'uncommon',
     cost: 5,
     icon: 'compass',
     accent: '#8fb8a8',
-    description: 'First {k:Pure} {k:Discard} each fight: enemy turns {k:Weak} to it.',
+    description: 'Each {k:Pure} Discard sets enemy Weakness to that element.',
   },
   // In-combat deck-feeding engines
   {
@@ -685,7 +587,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'scissors',
     accent: '#cbd5e1',
-    description: 'First scoring card permanently gains {b:+4 Power}.',
+    description: 'First {k:Solo} each fight: permanently remove it after scoring.',
   },
   {
     id: 'wax-seal',
@@ -694,21 +596,21 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'stamp',
     accent: '#fb7185',
-    description: 'First {k:Play} {k:Solo}: add a {k:Copy} to deck.',
+    description: 'First {k:Solo} each fight: add a copy to deck.',
   },
   {
     id: 'herbarium',
-    name: 'Field Press',
+    name: 'Herbarium',
     rarity: 'uncommon',
     cost: 6,
     icon: 'bookmark',
     accent: '#34d399',
-    description: 'Win: gain a random {k:Reagent} (if room).',
+    description: 'First {e:nature} discarded each fight: gain a Reagent if room.',
   },
   // Trade-off, sacrifice, and held-in-hand Curios
   {
     id: 'siphon-vial',
-    name: 'Siphon Vial',
+    name: 'Essence Extractor',
     rarity: 'rare',
     cost: 7,
     icon: 'flask',
@@ -723,22 +625,22 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'clockwork-key',
-    name: 'Clockwork Key',
+    name: 'Winding Key',
     rarity: 'rare',
     cost: 7,
     icon: 'key',
     accent: '#f59e0b',
-    description: '+2 {k:Plays} per fight, but 0 {k:Discards}.',
+    description: 'Every 3 Discards this fight restore 1 Play.',
   },
   {
     id: 'lead-plummet',
-    name: 'Lead Plummet',
+    name: 'Lead Weight',
     rarity: 'uncommon',
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: '5 scoring cards: {b:+50 Power}. Hand size −1.',
-    evaluate: (ctx) => (ctx.scoringCount >= 5 ? { triggered: true, addPower: 50, badge: '+50' } : { triggered: false }),
+    description: 'Lowest scoring rank gives {b:+25 Power}.',
+    evaluate: (ctx) => power(ctx.scoringRanks.length ? 25 : 0),
   },
   {
     id: 'tally-stick',
@@ -761,8 +663,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'cup',
     accent: '#d98c5f',
-    description: 'Hold {g:$4} or less: {r:×1.75 Mult}.',
-    evaluate: (ctx) => (ctx.gold <= 4 ? { triggered: true, xMult: 1.75, badge: '×1.75' } : { triggered: false }),
+    description: 'Hold {g:$4} or less: {r:×2 Mult}.',
+    evaluate: (ctx) => multiply(ctx.gold <= 4, 2),
   },
   {
     id: 'mourning-locket',
@@ -771,12 +673,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'heart',
     accent: '#fb7185',
-    description: '2+ scoring cards: {b:+6 Power}, {r:+2 Mult} per {k:Held} {k:Face}.',
-    evaluate: (ctx) => {
-      const faces = ctx.heldFaces ?? 0;
-      if (faces <= 0 || ctx.scoringCount < 2) return { triggered: false };
-      return { triggered: true, addPower: faces * 6, addMult: faces * 2, badge: `+${faces * 2}` };
-    },
+    description: '{r:+4 Mult} per discarded {k:Face} card this fight.',
+    evaluate: (ctx) => mult(4 * ctx.discardedFaces),
   },
 ];
 
@@ -785,11 +683,11 @@ export function computeElementalMultiplier(
   scoringElements: ElementType[],
   enemy: Enemy,
   bitterResistance = false,
-  options: { strongWeakness?: boolean; ignoreResistance?: boolean; volatile?: boolean } = {}
+  options: { ignoreResistance?: boolean; volatile?: boolean } = {}
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
   const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
   const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
-  const weakStep = options.strongWeakness || options.volatile ? 0.5 : 0.25;
+  const weakStep = options.volatile ? 0.5 : 0.25;
   const harshResist = bitterResistance || Boolean(options.volatile);
   const resistStep = options.ignoreResistance ? 0 : harshResist ? 0.5 : 0.25;
   const raw = 1 + weakHits * weakStep - resistHits * resistStep;
@@ -803,16 +701,16 @@ const RARITY_WEIGHTS: Record<Relic['rarity'], [number, number, number]> = {
   rare: [7, 12, 17],
 };
 
-/** What a Curio is for, beyond helping any hand. Each has a common one to start it, one that grows and one that changes the rules. */
+/** What a Curio is for, beyond helping any hand. */
 export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
 export const BUILDS: Record<BuildId, string[]> = {
-  element: ['winnowing-fan', 'elemental-chalice', 'twin-prism', 'lingering-censer'],
-  straights: ['sundial', 'runic-compass', 'four-pointed-star', 'lead-plummet'],
+  element: ['ember-signet', 'astral-astrolabe', 'elemental-chalice', 'twin-prism', 'lingering-censer', 'thornwood-idol'],
+  straights: ['scholars-quill', 'runic-compass', 'four-pointed-star', 'dragonscale-brooch', 'unbroken-seal'],
   court: ['mourning-locket', 'sovereign-crown', 'court-mirror'],
-  kindred: ['twin-fang-dagger', 'mimics-tooth', 'gilded-tray', 'tally-stick'],
-  lone: ['gamblers-sleeve', 'carving-knife', 'lone-wolf', 'wax-seal'],
-  glass: ['cinder-urn', 'prism-shard', 'glaziers-kiln'],
-  held: ['velvet-cord', 'silver-thimble', 'mourning-locket'],
+  kindred: ['twin-fang-dagger', 'mimics-tooth', 'gilded-tray', 'assayers-scale', 'resonant-tuning-fork'],
+  lone: ['gamblers-sleeve', 'carving-knife', 'lone-wolf', 'wax-seal', 'silver-thimble', 'minting-die'],
+  glass: ['cinder-urn', 'prism-shard', 'ward-breaker', 'glaziers-kiln'],
+  held: ['velvet-cord', 'glacial-prism', 'alchemist-flask'],
 };
 /** Curios that go with any of these, and are not among them. */
 export const companions = (ids: string[]) =>

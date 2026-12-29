@@ -354,14 +354,14 @@ export function useCombatPresentation({
     sfx.discard();
     haptic.press();
     if (settled.gold > run.gold) sfx.coin();
-    // The Censer shows which element it caught, since it says nothing more until a card of it is chosen.
-    if (settled.lingering && run.relics.some((r) => r.id === 'lingering-censer')) {
-      const caught = {
-        relicId: 'lingering-censer',
-        badge: ELEMENTS[settled.lingering].name,
-        kind: 'mult' as const,
-        key: performance.now(),
-      };
+    const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
+      : settled.satchel.length > run.satchel.length ? ['herbarium', '+1']
+      : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
+        ? ['lingering-censer', ELEMENTS[settled.lingering].name]
+        : settled.hand.length > run.hand.length && run.relics.some(r => r.id === 'winnowing-fan')
+          ? ['winnowing-fan', '+1'] : null;
+    if (signal) {
+      const caught: RelicFlare = { relicId: signal[0]!, badge: signal[1]!, kind: 'mult', key: performance.now() };
       sfx.curioFlare(0);
       setRelicFlare(caught);
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));

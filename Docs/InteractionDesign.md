@@ -56,7 +56,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 
 ## Shop, routes, and rewards
 
-- **Goods on the felt:** Curios lead large; reagents, Tomes, and Charters sit in one grouped row below, appearing only once unlocked. Prices sit beneath each item, muted and shaking if unaffordable. Touch screens reveal descriptions on hold (and show Curio rules under prices during a new player's very first Curio-only shops).
+- **Goods on the felt:** Curios lead large; reagents, Tomes, and Charters sit in one grouped row below, appearing only once unlocked. Prices sit beneath each item, muted and shaking if unaffordable. Touch screens reveal descriptions on hold. During a first run, Curio-only shops show rules beneath the prices wherever there is room.
 - **Zero-shift purchasing:** Bought goods fly to their destination (`flight.ts`: shelf, satchel, deck, or book) and leave a gap so double-taps never buy the wrong item. Empty shelf/satchel slots are faint outlines; tapping a new item when full shakes it and lights sell prices (half value) under owned items.
 - **Tomes, crates, and reagents:** Tomes show current and next hand values plus times played this run. Opening a crate replaces the shop shelf with three choices ("Take one") while leaving the way forward waiting. Using a carried reagent mid-shop borrows the center table (or a phone sheet) to lay out 7 deck cards.
 - **Dedicated decision screens:**

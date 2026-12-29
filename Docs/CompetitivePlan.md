@@ -33,18 +33,20 @@ Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 
 | Measure | Before | Current | Target |
 | --- | ---: | ---: | ---: |
-| Same cards as with no build (Act III, careful) | 49% | 48% | <= 40% |
+| Same cards as with no build (Act III, careful) | 50% | 42% | <= 40% |
 | Same cards as with no build (Act III, plain) | 54% | 53% | <= 40% |
-| High Card, Pair, and Two Pair share (careful) | 74% | 68% | <= 50% |
-| Most common Curio in careful wins | 42% | 37% | <= 30% |
-| Act III normals ended in one hit (careful) | 53% | 50% | <= 40% |
+| High Card, Pair, and Two Pair share (careful) | 68% | 60% | <= 50% |
+| Most common Curio in careful wins | 31% | 43% | <= 30% |
+| Act III normals ended in one hit (careful) | 51% | 56% | <= 40% |
+
+The careful rows compare 400 paired runs immediately before and after the Curio rework on December 28. The plain row is from December 27. Twin Fangs was bought in 80% of 255 affordable offers and appeared in 43% of wins. Watch Two Pair with Balance Scales and Serving Tray builds before tuning further. The new rules improved hand variety, though fights still end too quickly.
 
 **Why the bot gates are still short:**
 - **Finished builds do diverge** (complete Straight, Kindred, Held, Element, and Lone Card builds pick different cards from each other 52 to 100% of the time), but the bot shops opportunistically and rarely finishes one build.
 - **Weak hands still win often enough**, so making larger hands easier to assemble matters more than nerfing small ones.
-- **Bot blind spots:** `--offers` undervalues economy, growth, and planned-discard Curios (Carving Knife, Wax Seal, Field Press, Gilded Egg, Lingering Censer, Gambler's Mark, Assayer's Scale, Brass Vane). Use `--start=<id>` and AI playtests rather than cutting items solely on bot take rate.
+- **Bot blind spots:** `--offers` undervalues economy, growth, and planned-discard Curios (Carving Knife, Wax Seal, Herbarium, Golden Egg, Lingering Incense, Last Bet, Weather Vane). Use `--start=<id>` and AI playtests rather than cutting items solely on bot take rate.
 
-## Recent Curio tuning (Dec 27, 2026)
+## Earlier tuning before the rework (Dec 27, 2026)
 
 To fix low-take-rate archetypes without cutting items:
 - **Obsidian Urn** now crystallizes a card on Play 1 *before* scoring (cost $5; take rate rose 5% -> 35%).
@@ -58,6 +60,6 @@ To fix low-take-rate archetypes without cutting items:
 ## Next actions
 
 1. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify the once-delayed signature moves actually change plays (rather than being skipped by phase breaks).
-2. **Test Brass Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
+2. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
 3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
 4. **Add music tracks** in `src/assets/music/` when ready.

@@ -46,7 +46,7 @@ export function HandFigure({ kind, label }: { kind: HandKind; label: string }) {
 /** Separate groups show cards played and kept, or successive plays. */
 const KEYWORD_EXAMPLES: Record<Keyword, Example[][]> = {
   Solo: [[[14, 'arcane']]],
-  Court: [[[11, 'fire'], [12, 'nature'], [13, 'frost']]],
+  Face: [[[11, 'fire'], [12, 'nature'], [13, 'frost']]],
   Kindred: [[[9, 'fire'], [9, 'frost'], [9, 'arcane']]],
   Pure: [[[3, 'frost'], [7, 'frost'], [12, 'frost']]],
   Held: [[[7, 'fire', true], [7, 'nature', true]], [[14, 'arcane'], [8, 'frost']]],

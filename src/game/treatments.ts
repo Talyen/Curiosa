@@ -26,7 +26,7 @@ export function treatmentEffects(relics: Relic[], hushed?: string) {
   const active = (id: string) => id !== hushed && relics.some(r => r.id === id);
   return {
     hasKiln: active('glaziers-kiln'),
-    gildedGold: active('assayers-scale') ? 3 : GILDED_GOLD,
+    gildedGold: GILDED_GOLD,
   };
 }
 

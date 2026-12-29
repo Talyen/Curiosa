@@ -135,8 +135,8 @@ test('a Chimera completes flushes, strikes weaknesses and is never resisted', ()
   assert.deepEqual([alone.elementalMult, alone.hitWeakness, alone.hitResistance], [1.25, true, false]);
   assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 9);
   const lens = { relics: [curio('prismatic-lens')] };
-  assert.equal(score([chimera], lens).totalMult, 1, 'it stands in for one element, not four');
-  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 7);
+  assert.equal(score([chimera], lens).totalMult, 4, 'it stands in for one element, not four');
+  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 13);
 });
 
 test('a Talisman multiplies from the hand, not from play', () => {
@@ -146,12 +146,12 @@ test('a Talisman multiplies from the hand, not from play', () => {
   assert.equal(score([charm]).totalMult, 1);
 });
 
-test('Velvet Cord counts each unplayed Ace or Talisman once, after the Talisman multiplier', () => {
+test('Red Thread counts each held match once, after the Talisman multiplier', () => {
   const pair = [card(5, 'fire'), card(5, 'nature')];
-  const heldCards = [card(14, 'arcane'), card(14, 'fire', { treatment: 'talisman' }), card(4, 'fire')];
+  const heldCards = [card(14, 'arcane'), card(5, 'frost', { treatment: 'talisman' }), card(4, 'fire')];
   const bare = score(pair, { heldCards });
   const cord = score(pair, { heldCards, relics: [curio('velvet-cord')] });
-  assert.equal(cord.totalPower - bare.totalPower, 16);
+  assert.equal(cord.totalPower - bare.totalPower, 0);
   assert.equal(cord.totalMult, 2 * 1.5 + 4);
 });
 
@@ -167,9 +167,9 @@ test('an Echo Pin scores its card twice', () => {
 
 test('Curios build on treatments and pins', () => {
   const gilt = card(5, 'fire', { treatment: 'gilded', pin: 'iron' });
-  assert.equal(score([gilt], { relics: [curio('assayers-scale')] }).goldEarned, 3);
+  assert.equal(score([gilt], { relics: [curio('assayers-scale')] }).goldEarned, 1);
   assert.equal(score([gilt], { relics: [curio('pincushion')] }).totalMult, 7);
-  assert.equal(score([gilt], { relics: [curio('curators-seal')] }).totalMult, 4);
+  assert.equal(score([gilt], { relics: [curio('curators-seal')] }).totalMult, 5);
 });
 
 test('stone takes no dye, edge or new treatment, but it can be pinned', () => {
@@ -204,7 +204,7 @@ test("Glazier's Kiln changes Crystal inspection copy so it no longer warns of sh
   const relics = [curio('glaziers-kiln'), curio('assayers-scale')];
   const gilded = card(8, 'fire', { treatment: 'gilded' });
   const inspect = (c, hushed) => cardChanges(c, 'vellum', treatmentEffects(relics, hushed))[0].rule;
-  assert.match(inspect(gilded), /\$3/);
+  assert.match(inspect(gilded), /\$1/);
   assert.match(inspect(gilded, 'assayers-scale'), /\$1/);
   assert.match(inspect(cracked, 'glaziers-kiln'), /shatters/);
   assert.match(cardChanges(cracked, 'vellum')[0].rule, /shatters/);
@@ -234,12 +234,12 @@ test('Whetstone adds +4 permanent Power alongside +1 rank, and inspection lists 
 test('Warded and Crownless stop held Talismans, but Thick Hide only affects played cards', () => {
   const heldCards = [card(12, 'arcane', { treatment: 'talisman' })];
   const relics = [curio('velvet-cord')];
-  const against = trait => score([card(5, 'nature'), card(5, 'fire')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
+  const against = trait => score([card(12, 'nature'), card(12, 'fire')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
   for (const trait of ['warded', 'dull']) {
     const hand = against(trait);
     assert.equal(hand.heldSteps.length, 0);
     assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
-    assert.equal(hand.totalMult, 4);
+    assert.equal(hand.totalMult, 6);
   }
   assert.equal(against('thick-hide').heldSteps.length, 1);
 });

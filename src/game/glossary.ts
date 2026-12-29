@@ -10,7 +10,7 @@ export const splitAtHands = (text: string): string[] => text.split(HAND_NAME);
 /** The six illustrated terms in How to Play. Each is one more thing to learn, so a new one takes another's place. */
 export const KEYWORD_GLOSSARY = {
   Solo: 'A Play of exactly 1 card.',
-  Court: 'Play at least 2 cards, all J, Q or K.',
+  Face: 'A Jack, Queen or King.',
   Kindred: 'At least 3 scoring cards share a rank.',
   Pure: 'All cards played or discarded together share an element.',
   Held: 'Cards kept in your hand when you Play.',

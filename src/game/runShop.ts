@@ -21,10 +21,7 @@ import {
 
 /* ---- The shop ---- */
 
-/** What Minting Die strikes from each discard a won fight never needed. */
-const MINT_GOLD = 2;
-
-/** Draws 5 cards from the run's deck for applying a reagent directly in the shop. */
+/** Draws 7 cards from the run's deck for applying a reagent directly in the shop. */
 const SHOP_SAMPLE_SIZE = 7;
 
 function drawShopSample(template: CardSpec[], random: () => number): CardSpec[] {
@@ -191,19 +188,19 @@ export function openShop(
   const beaten = enemyOf(prepared);
   const nextEnemy = prepared.encounters[prepared.encounterIndex + 1];
   const shopAct = nextEnemy?.act ?? beaten.act;
-  const interest = interestFor(prepared.gold, rules.interestCap);
   const active = (id: string) => prepared.hushed !== id && prepared.relics.some((r) => r.id === id);
-  const mintingBonus = active('minting-die') ? prepared.discardsLeft * MINT_GOLD : 0;
+  const interest = interestFor(prepared.gold, rules.interestCap) +
+    (active('gilded-coinpurse') ? Math.floor(prepared.gold / 5) : 0);
   const wagerBonus = prepared.wageredFight ? stakesGold({ ...beaten, raised: true }) : 0;
   const bounty: Bounty = {
     from: prepared.gold,
     reward: beaten.rewardGold,
     unusedPlays: prepared.turnsLeft,
     interest,
-    mintingBonus,
+    mintingBonus: 0, // Earlier saves may still show this payout.
     wagerBonus,
   };
-  const totalPayout = bounty.reward + bounty.unusedPlays + interest + mintingBonus + wagerBonus;
+  const totalPayout = bounty.reward + bounty.unusedPlays + interest + wagerBonus;
   const eggGrow = active('gilded-egg') ? 3 : 0;
   const cleared = { ...prepared, shopRelics: [] };
   const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');

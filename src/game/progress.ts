@@ -214,7 +214,7 @@ export const STARTING_CURIOS = [
   'carving-knife',
   'tally-stick',
   'harlequin-mask',
-  'ward-breaker',
+  'velvet-cord',
   'hunters-ledger',
   'empty-quiver',
   'unbroken-seal',
@@ -256,8 +256,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'assayers-scale',
-    condition: 'Score 2 Gilded cards in one hand.',
-    test: (e) => e.type === 'play' && (e.gilded ?? 0) >= 2,
+    condition: 'Play Two Pair.',
+    test: (e) => e.type === 'play' && e.kind === 'two_pair',
   },
   {
     id: 'glaziers-kiln',
@@ -275,7 +275,7 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'play' && (e.chimeras ?? 0) >= 1,
   },
   {
-    id: 'velvet-cord',
+    id: 'ward-breaker',
     condition: 'Win the second fight of an act.',
     test: (e) => e.type === 'fight-won' && Boolean(e.second),
   },
@@ -306,8 +306,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'gilded-tray',
-    condition: 'Play 5 cards that make Two Pair.',
-    test: (e) => e.type === 'play' && e.kind === 'two_pair' && e.cardsPlayed === 5,
+    condition: 'Play 5 cards that make one Pair.',
+    test: (e) => e.type === 'play' && e.kind === 'pair' && e.cardsPlayed === 5,
   },
   {
     id: 'twin-prism',
@@ -336,8 +336,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'silver-thimble',
-    condition: 'Trigger 2 Talismans held in hand at once.',
-    test: (e) => e.type === 'play' && (e.heldTalismans ?? 0) >= 2,
+    condition: 'Score a card with an Echo Pin in a Solo.',
+    test: (e) => e.type === 'play' && e.cardsPlayed === 1 && (e.echoScored ?? 0) > 0,
   },
   {
     id: 'prism-shard',
@@ -356,8 +356,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'resonant-tuning-fork',
-    condition: 'Strike an enemy weakness with 4 cards in one play.',
-    test: (e) => e.type === 'play' && (e.weakHits ?? 0) >= 4,
+    condition: 'Play Four of a Kind.',
+    test: (e) => e.type === 'play' && e.kind === 'four_of_a_kind',
   },
   {
     id: 'null-prism',
@@ -386,8 +386,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'clockwork-key',
-    condition: 'Defeat a boss without discarding.',
-    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.discarded === 0,
+    condition: 'Win after discarding at least 10 cards.',
+    test: (e) => e.type === 'fight-won' && (e.discarded ?? 0) >= 10,
   },
   {
     id: 'lead-plummet',

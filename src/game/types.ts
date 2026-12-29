@@ -141,73 +141,39 @@ export interface Enemy {
 
 export interface ScoringContext {
   patternKey: HandKind;
-  patternName: string;
-  /** How far this kind of hand has been raised by Tomes. It starts at 1. */
-  patternLevel: number;
   /** Elements of the scoring cards. Fossils have none, and Chimeras are counted below. */
   scoringElements: ElementType[];
   /** Scoring Chimeras. Each can stand in for any one element. */
   chimeras: number;
   scoringRanks: number[];
-  scoringCount: number;
   /** Cards in the play, scoring or not. */
   cardsPlayed: number;
   discardsLeft: number;
   turnsLeft: number;
   gold: number;
-  enemy: Enemy;
-  hitWeakness: boolean;
-  /** Plays this fight started with. */
-  playsTotal: number;
-  /** Bosses defeated so far this run. */
-  bossesBeaten: number;
-  /** Scoring cards that are treated or pinned. */
-  scoringChanged: number;
+  scoringTreated: number;
+  heldMatches: number;
+  heldFrost: number;
+  discardedFaces: number;
+  weakHits: number;
+  natureScored: number;
+  shattered: number;
+  shatters: number;
+  firstPlay: boolean;
+  previousHand?: HandKind;
   /** Scoring cards with a pin. */
   scoringPins: number;
-  /** Scoring Crystal cards. */
-  scoringCrystals: number;
-  /** Scoring Fossil cards. */
-  scoringFossils: number;
-  /** Talisman cards held in hand. */
-  heldTalismans: number;
-  /** Face cards (J, Q, K, non-Fossil) held in hand. */
-  heldFaces?: number;
-  /** Every kind of hand already played this fight. */
-  fightHands: HandKind[];
   /** The last hand of the run before this one, and how many times in a row it was played. */
   lastHand?: HandKind;
   handStreak?: number;
-  /** Plays of only Face cards this run, before this one. */
-  courtsHeld?: number;
-  /** Cards kept in hand that are Talismans or Aces, counted once each. */
-  heldBack: number;
-  /** Two or more cards played, scoring or not, and every one a Face card. */
-  allFaces: boolean;
-  /** Every card of the play, scoring or not, shares an element. */
-  oneElement: boolean;
-  /** The most cards of the play, scoring or not, whose ranks follow one another. */
-  playedRun: number;
-  /** Common Curios on the shelf, a silenced one aside. */
-  commonCurios: number;
   /** The one element of the last discard, if nothing has been played since. */
   lingering?: ElementType;
-  /** Cards burned with Brimstone or shattered as Crystal this run. */
-  cardsLost?: number;
-  /** Consecutive plays this run with no resisted scoring card (including this play if clean). */
-  cleanStreak?: number;
-  /** Crystal cracks and shatters triggered so far this run. */
-  crystalsTriggered?: number;
   /** Reagents applied so far this run. */
   reagentsUsed?: number;
   /** Fights won on the final play so far this run. */
   finalPlayWins?: number;
-  /** Treatments absorbed by Siphon Vial this run. */
+  /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;
-  /** Plays made so far this run (for Tally Stick). */
-  playsMade?: number;
-  /** Discards made so far this run (for Tally Stick). */
-  discardsMade?: number;
   /** How often each kind of hand was played this run, before this play. */
   runHands?: Partial<Record<HandKind, number>>;
 }
@@ -228,8 +194,8 @@ export interface Relic {
   icon: string;
   accent: string;
   description: string;
-  /** Mirror Frame copies these scoring effects. Passive rules and finishes stay with their owner. */
-  retrigger?: 'first' | 'face';
+  /** Enchanted Mirror copies these scoring effects. Passive rules and finishes stay with their owner. */
+  retrigger?: 'even' | 'matching' | 'fossil' | 'face';
   evaluate?: (ctx: ScoringContext) => RelicEffectResult;
   finish?: FinishId;
 }
@@ -259,8 +225,8 @@ export interface CardStep {
 }
 
 export interface ScoreBreakdown {
-  /** The plain card Obsidian Urn turned to Crystal as it scored. */
-  glassed?: string;
+  natureHits: number;
+  weakHits: number;
   patternKey: HandKind;
   patternName: string;
   patternLevel: number;

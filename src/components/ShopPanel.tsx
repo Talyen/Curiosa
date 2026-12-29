@@ -325,9 +325,9 @@ export function ShopPanel({
   const satchelFull = satchel.length >= maxSatchel;
   const noRoomFor = (item: Relic) => slotsFull && item.finish !== 'weightless';
 
-  // Where nothing hovers, a first shop would spend a new player's gold on a name and a picture. It sells only Curios,
+  // Without visible rules, a first shop would spend a new player's gold on a name and a picture. It sells only Curios,
   // so there is room to say what each does. It stays so until they leave, whatever they learn meanwhile.
-  const [firstLook] = useState(firstRun && teachHold);
+  const [firstLook] = useState(firstRun);
   const roomy = useSyncExternalStore(watchRoom, () => window.matchMedia(ROOMY).matches);
   const hasGoods = Boolean(shrineOffers.length || apothecary.length || specimen || shopCharterDef || crate);
   const spelled = firstLook && roomy && !hasGoods;

@@ -29,7 +29,7 @@ What the card is. Reagents can change both.
 
 At most one per card. Applying a new treatment replaces the old one, and the old one visibly peels or flakes away first. The table says what would be replaced before the player applies it.
 
-Cards score left to right in the order they lie in your hand, so dragging a selected card (or pressing Shift+Arrow) lets you sequence Runed, Crystal, Brass Metronome, and Carving Knife effects.
+Cards score left to right in the order they lie in your hand, so dragging a selected card (or pressing Shift+Arrow) lets you sequence Runed, Crystal, Brass Metronome, and Tuning Fork effects.
 
 | Treatment | Rule | Theme | At rest | When it acts |
 | --- | --- | --- | --- | --- |
@@ -109,7 +109,9 @@ The deck view (the deck pile, or V) shows every card with its treatment at rest.
 - **Nacre Deck** redraws every element each fight, which would erase Infusions. Infused cards keep their element on the Nacre Deck, so its puzzle becomes deciding which cards to fix in place.
 - **Lodestone Deck** pairs naturally with Salts.
 - **Elusive** removes half the weakness cards for one fight. It never removes changed cards (treated, pinned or infused), so investment isn’t lost to a coin flip.
-- **Curios** build on the layer. Curator’s Seal gives Power and Mult for each treated or pinned card that scores, and Pincushion for each pinned one. Obsidian Urn turns the first plain scoring card of each fight to Crystal as it scores, so the glass pays at once. Silver Thimble makes a Talisman of the highest plain card kept back on a win. Assayer’s Scale makes Gilded cards pay $3, Glazier’s Kiln keeps cracked Crystals from shattering, Amber Matrix boosts Fossils, Chimera Crest rewards Chimeras, and Velvet Cord rewards held Talismans and Aces.
+- **Solo tools** act on the first single-card Play of a fight, even if a larger hand came first. Score the original card first. Golden Stamp replaces its treatment with Gilded and Silver Thimble replaces its pin with an Echo Pin. Wax Seal copies the result before Carving Knife removes the original. The last card in the deck is protected.
+- **Crystal** builds can preserve or break their cards. Glazier’s Kiln prevents shattering, Glassbreaker rewards the hand that shatters one, and Shattered Prism grows for each one broken. Vessel of Ashes returns shattered cards intact after a fight, keeping them out of the reshuffle until then.
+- **Other Curios** reward different investments. Certificate of Authenticity rewards treated cards, Pincushion rewards pins, Amber Prison repeats Fossils and Red Thread rewards keeping matching ranks in hand.
 - **Unlocks**: the Apothecary opens after an act’s second fight is first won. The Petrifying Draught, Chimera Blood, Warding Thread, Alembic and pins each have a condition that teaches what they are for. See [the run structure](RunStructure.md#curio-unlocks).
 
 ### What a player needs to learn

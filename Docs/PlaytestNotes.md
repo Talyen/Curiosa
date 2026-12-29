@@ -2,6 +2,14 @@
 
 What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
 
+## December 28, 2026. Curio themes
+
+**AI player** played through Act I on two clean profiles at 390 × 844 and 1440 × 900. The first build was based on 9f857ce and the second included 63820f7. Neither seed was visible. At phone size, a click bought Overgrowth Idol when the player expected to inspect it. Showed first-shop rules on mouse as well as touch when space permits. On desktop the player predicted Twin Fangs would count both pairs, chose Balance Scales over Venom Ring and Tally Stick, then used Two Pair twice against the Forge Golem. The player could not isolate every multiplier during the count.
+
+**Fresh AI player** at 390 × 844 on the revised build read Winnowing Fan, Mourning Locket and Sundial correctly before the first purchase. It then discarded five cards including a Jack, saw six replacements and won with a Flush. At the second shop it bought Magnifying Glass by name without discovering hold to inspect. Later shops still rely on that gesture when other goods fill the table. The seed was not visible.
+
+**Bot** results and remaining balance questions are in [Run Structure](RunStructure.md#balance).
+
 ## December 28, 2026: Velvet Cord
 
 **Owner** read “Talisman Held” as one term and couldn't tell how Velvet Cord worked. The glossary had put a second keyword directly after the first. The shop now names the cards to leave in hand and describes the red thread.

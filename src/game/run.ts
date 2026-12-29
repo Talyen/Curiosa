@@ -8,7 +8,6 @@ export {
   actBossOf,
   bitterAhead,
   challengeCurios,
-  earnsStageDiscard,
   enemyOf,
   fightRulesOf,
   interestFor,

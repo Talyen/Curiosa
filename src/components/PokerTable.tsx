@@ -462,6 +462,8 @@ export function PokerTable({
     });
   }, [casting, speedScale]);
 
+  // Keep the ends of a larger hand inside the same arc.
+  const spread = Math.min(1, 7 / Math.max(1, hand.length - 1));
   const handlePlayClick = () => {
     const origins: Record<string, CardOriginRect> = {};
     const center = (hand.length - 1) / 2;
@@ -473,7 +475,7 @@ export function PokerTable({
       origins[card.id] = {
         left: r.left,
         top: r.top,
-        rot: (idx - center) * 1.45,
+        rot: (idx - center) * spread * 1.45,
       };
     });
     onPlayHand(origins);
@@ -612,6 +614,8 @@ export function PokerTable({
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
             <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
+              style={hand.length > 8 ? { '--dealt': hand.length, '--columns': Math.ceil(hand.length / 2) } as React.CSSProperties : undefined}
+              data-expanded={hand.length > 8 || undefined}
               onKeyDown={(event) => {
                 if (!event.shiftKey || isAnimating || !onMoveCard) return;
                 const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -725,8 +729,8 @@ export function PokerTable({
               {hand.map((card, idx) => {
                 const center = (hand.length - 1) / 2;
                 const offset = idx - center;
-                const fanAngle = offset * 1.45;
-                const fanLift = Math.abs(offset) * Math.abs(offset) * 1.1;
+                const fanAngle = offset * spread * 1.45;
+                const fanLift = (offset * spread) ** 2 * 1.1;
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
                 const isMuted = !casting && !reagent && isCardSuppressed(card, enemy, isSelected ? preview?.patternKey : undefined);

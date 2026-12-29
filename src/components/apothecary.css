@@ -146,3 +146,10 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   .hand-section > .satchel { translate: 0 2.75rem }
 }
 }
+/* Wide hands fill the table edge to edge. Keep the jars beside the action buttons. */
+@media (min-width: 1201px) and (min-height: 561px) {
+  .hand-section:has(.card-fan[data-expanded]) > .satchel {
+    bottom: 0;
+    flex-direction: row;
+  }
+}

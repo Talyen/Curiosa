@@ -12,14 +12,14 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 
 - **No repeats:** Draw 6 normals and 3 bosses from `src/game/enemies.ts` without replacement. If an act's boss has a [family](Enemies.md#boss-families), that family supplies both of the act's normals.
 - **Scaling:** Act I is beatable with a starter deck and a few Curios; Act III requires a real build. Base Act I health is 140 (first fight), 350 (second), and 600 (boss), scaling across acts by 1x, 3x, and 7x (with extra act II/III bumps for the first two fights, rounded to 10; see `enemies.ts`).
-- **Economy:** Runs start with $4 (except Reliquary). Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4).
+- **Economy:** Runs start with $4 (except Reliquary). Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4). Bottomless Purse adds another $1 per $5 outside that cap.
 - **Secret hands:** A Flush House or Flush Five shares its ordinary hand's Tome level so studied levels are never wasted. They have no Tomes of their own and are named only once played.
 
 ### Phases, stages, and threats
 
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
-- **Stages and phases:** An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard (unless Clockwork Key locks discards to 0), and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
+- **Stages and phases:** An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
 - **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). Heals cannot be delayed onto a fresh phase, so the boss picks another move. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
@@ -92,7 +92,7 @@ A newly opened shop shelf introduces itself once in that shop and again on the r
 
 ### Curio unlocks
 
-New players start with **24 of 59 Curios** (enough to build into five of the seven archetypes; Obsidian Urn and Velvet Cord join with the Apothecary). The remaining Curios and 8 rare reagents unlock through specific deeds defined in `src/game/progress.ts`.
+New players start with **24 of 59 Curios** (Glassbreaker and Vessel of Ashes join with the Apothecary). The remaining Curios and 8 rare reagents unlock through specific deeds defined in `src/game/progress.ts`.
 
 Design rules for unlock conditions:
 
@@ -126,6 +126,8 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 ### Reading the numbers
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
+
+**Curio themes, December 28, 2026**. In 400 paired Vellum runs at Omen 0, the careful bot picked the same Act III cards as it would without a build 42% of the time, down from 50%. High Card, Pair and Two Pair fell from 68% to 60% of all plays. Wins rose from 82% to 86%. Act III one-hit normal fights rose from 51% to 56%, down from 65% in the initial rework after tuning Pyre Heart, Twin Fangs, Lead Weight and Astral Astrolabe. Twin Fangs still appeared in 43% of wins. Check that before making pairs stronger. The bot samples damage and rarely values deck edits or planned discards.
 
 **Omens from Act I (Vellum, 400 paired seeds per level, ordered bot):** Win rates for I through VI went from 39%, 31%, 27%, 18%, 16%, 15% to 37%, 28%, 22%, 14%, 9%, 9%. At II the first boss ended 25% of runs, up from 9%. At V, 65% of runs ended in Act I, up from 23%. Watch how often a player can build before the first boss. These are bot results.
 

@@ -82,38 +82,38 @@ test('new Curios read the run and fight from the scoring context', () => {
   const base = { patternLevels: {}, discardsLeft: 0, turnsLeft: 4, gold: 0, playsTotal: 4, enemy: enemy() };
   const mult = (relics, extra = {}, cards = [card(5, 'arcane')]) =>
     evaluatePokerScore({ ...base, relics, selectedCards: cards, ...extra }).totalMult;
-  assert.equal(mult([curio('ward-breaker')]), 5);
-  assert.equal(mult([curio('hunters-ledger')], { bossesBeaten: 1 }, [card(5, enemy().weakness)]), 6);
-  assert.equal(mult([curio('collectors-loupe'), curio('gilded-egg'), curio('minting-die')]), 5, 'Commons count whether or not they act');
-  assert.equal(mult([curio('collectors-loupe'), curio('mirror-frame')]), 1);
+  assert.equal(mult([curio('ward-breaker')]), 1);
+  assert.equal(mult([curio('collectors-loupe')]), 5);
+  assert.equal(mult([curio('collectors-loupe')], {}, [card(6, 'arcane')]), 1);
   const pair = [card(9, 'fire', 'a'), card(9, 'frost', 'b')];
   assert.equal(mult([curio('mimics-tooth')], {}, pair), 2);
-  assert.equal(mult([curio('mimics-tooth')], {}, [...pair, card(9, 'nature', 'c')]), 10);
+  assert.equal(mult([curio('mimics-tooth')], {}, [...pair, card(9, 'nature', 'c')]), 4);
   const arcaneTrip = [card(9, 'arcane', 'a'), card(9, 'arcane', 'b'), card(9, 'fire', 'c')];
   assert.equal(mult([curio('astral-astrolabe')], {}, arcaneTrip), 4);
-  const arcaneFlush = [2, 4, 6, 8, 10].map((r, i) => card(r, 'arcane', `af${i}`));
-  assert.equal(mult([curio('astral-astrolabe')], {}, arcaneFlush), 11);
-  assert.equal(mult([curio('amber-matrix')], {}, [{ ...card(5, 'fire', 'f1'), treatment: 'fossil' }]), 7);
-  assert.equal(mult([curio('chimera-crest')], {}, [{ ...card(5, 'fire', 'c1'), treatment: 'chimera' }]), 2);
-  const bare = evaluatePokerScore({ ...base, relics: [], selectedCards: pair, heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }] });
+  const arcaneFlush = [2, 4, 6, 8, 10].map((r, i) => card(r, i % 2 ? 'frost' : 'arcane', `af${i}`));
+  assert.equal(mult([curio('astral-astrolabe')], {}, arcaneFlush), 5);
+  const stone = { ...card(5, 'fire', 'f1'), treatment: 'fossil' };
+  assert.equal(evaluatePokerScore({ ...base, relics: [curio('amber-matrix')], selectedCards: [stone] }).cardPower, 100);
+  assert.equal(mult([curio('chimera-crest')], {}, [{ ...card(5, 'fire', 'c1'), treatment: 'chimera' }]), 1);
+  const bare = evaluatePokerScore({ ...base, relics: [], selectedCards: pair, heldCards: [{ ...card(9, 'frost', 't1'), treatment: 'talisman' }] });
   const cord = evaluatePokerScore({
     ...base,
     relics: [curio('velvet-cord')],
     selectedCards: pair,
-    heldCards: [{ ...card(6, 'frost', 't1'), treatment: 'talisman' }],
+    heldCards: [{ ...card(9, 'frost', 't1'), treatment: 'talisman' }],
   });
-  assert.equal(cord.totalPower - bare.totalPower, 8);
-  assert.equal(cord.totalMult - bare.totalMult, 2);
+  assert.equal(cord.totalPower - bare.totalPower, 0);
+  assert.equal(cord.totalMult - bare.totalMult, 4);
 });
 
 test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral traits work', () => {
   const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, rank, element, ...extra });
   const base = { patternLevels: {}, discardsLeft: 0, turnsLeft: 4, gold: 0, playsTotal: 4, enemy: enemy() };
 
-  // Brass Metronome retriggers first scoring card; Courtly Bell retriggers Face cards.
-  const metro = evaluatePokerScore({ ...base, relics: [curio('metronome')], selectedCards: [card(10, 'fire', { treatment: 'runed' })] });
-  assert.equal(metro.cardSteps.length, 2);
-  assert.equal(metro.totalMult, 1 + 4 + 4);
+  // Brass Metronome retriggers every second scoring card; Royal Summons retriggers Face cards.
+  const metro = evaluatePokerScore({ ...base, relics: [curio('metronome')], selectedCards: [card(10, 'nature'), card(10, 'fire', { treatment: 'runed' })] });
+  assert.equal(metro.cardSteps.length, 3);
+  assert.equal(metro.totalMult, 2 + 4 + 4);
 
   const bell = evaluatePokerScore({
     ...base,
@@ -123,13 +123,14 @@ test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral tra
   assert.equal(bell.cardSteps.length, 4);
 
   // Scaling xMult Curios.
-  assert.equal(evaluatePokerScore({ ...base, relics: [curio('prism-shard')], selectedCards: [card(5, 'fire')], crystalsTriggered: 4 }).totalMult, 2.4);
+  assert.equal(evaluatePokerScore({ ...base, relics: [curio('prism-shard')], selectedCards: [card(5, 'fire')], shatters: 4 }).totalMult, 2.2);
   assert.equal(evaluatePokerScore({ ...base, relics: [curio('alchemists-mortar')], selectedCards: [card(5, 'fire')], reagentsUsed: 5 }).totalMult, 2.5);
-  assert.equal(evaluatePokerScore({ ...base, relics: [curio('wager-coin')], selectedCards: [card(5, 'fire')], finalPlayWins: 2 }).totalMult, 1.8);
+  assert.equal(evaluatePokerScore({ ...base, relics: [curio('wager-coin')], selectedCards: [card(5, 'fire')], finalPlayWins: 2 }).totalMult, 2);
 
-  // Resonant Fork & Null Prism bend elemental multiplier.
+  // Tuning Fork repeats the matching card without doubling weakness.
   const fork = evaluatePokerScore({ ...base, relics: [curio('resonant-tuning-fork')], selectedCards: [card(5, 'frost'), card(5, 'frost', { id: 'f2' })] });
-  assert.equal(fork.elementalMult, 2);
+  assert.equal(fork.elementalMult, 1.5);
+  assert.equal(fork.cardSteps.length, 3);
   const nullP = evaluatePokerScore({ ...base, relics: [curio('null-prism')], selectedCards: [card(5, 'arcane'), card(5, 'arcane', { id: 'a2' })] });
   assert.equal(nullP.elementalMult, 1);
 

@@ -214,3 +214,21 @@
   .monster-embedded-hp .hp-trail { transition: none }
   .stage-cards-wrap.phase-sweep .p-card { animation: none; opacity: 0 }
 }
+
+/* The satchel and fan can fill a larger hand. Keep the same two rows on a phone. */
+@media (max-width:650px) {
+  .card-fan[data-expanded] {
+    grid-template-columns: repeat(var(--columns), auto);
+    column-gap: 4px;
+  }
+  .felt-table.is-proportional .card-fan[data-expanded] .p-card {
+    width: min(calc(92vw / var(--columns) - 4px), 10.4dvh, 92px);
+  }
+}
+@media (min-width:651px) {
+  .card-fan[data-expanded] {
+    --hand-card: min(calc(92vw / var(--dealt)), 15dvh, 8.5rem);
+    --hand-pitch: calc(var(--hand-card) - 4px);
+    --stack-side: max(clamp(230px, 25vw, 20rem), var(--hand-pitch) * 3.6);
+  }
+}

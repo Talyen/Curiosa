@@ -112,11 +112,11 @@ test('a reroll with few Curios unlocked never leaves a gap or a repeat', () => {
   }
 });
 
-test('Gilded Purse shop standing reflects gold remaining after purchase, and Endless fight wins update bestAct', () => {
+test('Bottomless Purse shop standing reflects gold remaining after purchase, and Endless fight wins update bestAct', () => {
   const purse = curio('gilded-coinpurse');
   const shop = { ...begin(), phase: 'shop', relics: [], gold: purse.cost };
-  assert.equal(curioStanding(shop, purse), 'Adds nothing now.');
-  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Now {b:+5 Power}.');
+  assert.equal(curioStanding(shop, purse), 'Extra interest: {g:$0}.');
+  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Extra interest: {g:$1}.');
 
   const act4 = { ...begin(), endless: true };
   act4.encounters[act4.encounterIndex] = { ...act4.encounters[act4.encounterIndex], act: 3 };
@@ -125,16 +125,16 @@ test('Gilded Purse shop standing reflects gold remaining after purchase, and End
   assert.equal(profile.stats.bestAct, 4);
 });
 
-test('interest, Minting Die, and Gilded Egg reward economic play', () => {
+test('interest, Golden Stamp, and Golden Egg reward economic play', () => {
   assert.deepEqual([interestFor(0), interestFor(4), interestFor(5), interestFor(19), interestFor(25)], [0, 0, 1, 3, 4]);
   const die = curio('minting-die');
   const egg = curio('gilded-egg');
   const won = win({ ...begin(), gold: 15, discardsLeft: 3, relics: [die, egg] });
   const { run: shop, bounty } = openShop(won.run, unlocked, seeded());
   assert.equal(bounty.interest, 3);
-  assert.equal(bounty.mintingBonus, 6, '$2 for each discard left');
-  assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3 + bounty.mintingBonus);
-  assert.equal(sellValue(egg, shop), 5, 'Gilded Egg grows by +$3 after a win');
+  assert.equal(shop.template.filter(c => c.treatment === 'gilded').length, 1);
+  assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3);
+  assert.equal(sellValue(egg, shop), 5, 'Golden Egg grows by +$3 after a win');
   assert.equal(curioStanding(shop, egg), 'Now sells for $5.');
   const sold = sellCurio(shop, egg.id);
   assert.equal(sold.run.gold, shop.gold + 5);

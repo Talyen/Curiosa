@@ -3,7 +3,7 @@ import { CHALLENGE_BY_ID } from './challenges.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, isKindred, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, raiseStakes } from './enemies.ts';
-import { evaluatePokerScore, isCourt, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
+import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
 import {
   applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
@@ -15,10 +15,10 @@ import { fitStages, MEND_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
-  ArcanaCard, CardSpec, ChallengeId, DeckId, ElementType, HandKind, Relic, ScoreBreakdown, ScoringContext, ThreatId,
+  ArcanaCard, CardSpec, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown, ScoringContext, ThreatId,
 } from './types.ts';
 import {
-  bossesBeaten, challengeCurios, DAILY_POOL, earnsStageDiscard, enemyOf, fightRulesOf,
+  challengeCurios, DAILY_POOL, enemyOf, fightRulesOf,
   holdings, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
@@ -151,7 +151,12 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     crate: null,
     event: null,
     wageredFight: Boolean(enemy.raised),
-    vaneUsed: false,
+    soloUsed: false,
+    herbUsed: false,
+    fightDiscards: 0,
+    weakHits: 0,
+    discardedFaces: 0,
+    ashes: [],
     toothUsed: false,
     threat: null,
     marked: undefined,
@@ -170,7 +175,7 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
   const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined };
   // A first run meets this at its bosses. The rest join in along with traits, and an act's first enemy only from act III, and only once.
   if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
-  if (!enemy.isBoss && !enemy.second && (enemy.act < 2 || run.turnsLeft < fightRulesOf(run).plays)) return quiet;
+  if (!enemy.isBoss && !enemy.second && (enemy.act < 2 || run.lastFightHand)) return quiet;
   const fresh = run.hand.filter((c) => c.treatment !== 'fossil');
   const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
   // Only a Curio that can go off is worth heating.
@@ -321,18 +326,11 @@ const pick = (run: RunState, ids: string[]) =>
 
 /** Curios whose worth grows with the run or the fight, and not with the cards played. */
 const RUN_COUNTERS = [
-  'hunters-ledger', 'gilded-coinpurse', 'sovereign-crown',
-  'scholars-quill', 'unbroken-seal', 'collectors-loupe', 'prism-shard', 'alchemists-mortar', 'wager-coin',
-  'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass', 'empty-quiver',
+  'thornwood-idol', 'prism-shard', 'alchemists-mortar', 'wager-coin',
+  'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass',
 ];
-/** What a growing Curio waits for, so it can say what it would score then. */
-const WHEN_IT_ACTS: Record<string, Partial<ScoringContext>> = {
-  'elemental-chalice': { patternKey: 'flush' },
-  'runic-compass': { patternKey: 'straight' },
-  'empty-quiver': { discardsLeft: 0 },
-  'sovereign-crown': { allFaces: true },
-};
-const FIGHT_COUNTERS = ['alchemist-flask'];
+const FIGHT_COUNTERS = ['mourning-locket', 'bloodstone-ring'];
+const SOLO_TOOLS = ['minting-die', 'silver-thimble', 'wax-seal', 'carving-knife'];
 
 /**
  * Where a Curio that keeps count stands now, in plain words, so nobody has to keep the count for it.
@@ -340,6 +338,11 @@ const FIGHT_COUNTERS = ['alchemist-flask'];
  */
 export function curioStanding(run: RunState, relic: Relic): string | null {
   const fighting = run.phase === 'playing';
+  if (relic.id === 'gilded-coinpurse') {
+    const buying = !run.relics.some((r) => r.id === relic.id) && !run.crate?.items;
+    const gold = Math.max(0, run.gold - (buying ? relic.cost : 0));
+    return `Extra interest: {g:$${Math.floor(gold / 5)}}.`;
+  }
   if (relic.id === 'gilded-egg') {
     return `Now sells for $${sellValue(relic, run)}.`;
   }
@@ -350,35 +353,21 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     return right ? `Copying ${right.name}.` : 'Place to the left of a scoring Curio.';
   }
   if (relic.evaluate && (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id)))) {
-    const owned = run.relics.some((r) => r.id === relic.id);
-    const beaten = run.phase === 'playing' ? run : { ...run, encounterIndex: run.encounterIndex + 1 };
-    // One that builds on a kind of hand speaks for the kind it is furthest along with.
-    const foremost = (counts: Partial<Record<HandKind, number>>) =>
-      (Object.entries(counts) as [HandKind, number][]).sort((a, b) => b[1] - a[1])[0];
-    const [patternKey, count] = (relic.id === 'tally-stick' && run.runStats.lastHand && [run.runStats.lastHand, 1] as const)
-      || (relic.id === 'scholars-quill' && foremost(run.pokerLevels)) || [];
-    const best = patternKey ? { patternKey, patternLevel: count } : { patternLevel: 1 };
-    const on = patternKey ? ` on ${POKER_HAND_DEFS[patternKey].name}` : '';
+    const patternKey = relic.id === 'tally-stick' ? run.runStats.lastHand
+      : relic.id === 'elemental-chalice' ? 'flush' : 'straight';
+    const on = relic.id === 'tally-stick' && patternKey ? ` on ${POKER_HAND_DEFS[patternKey].name}` : '';
     const result = relic.evaluate({
-      gold: owned || run.crate?.items ? run.gold : Math.max(0, run.gold - relic.cost),
-      bossesBeaten: bossesBeaten(beaten),
-      hitWeakness: true,
-      courtsHeld: run.runStats.courts,
+      patternKey,
       lastHand: run.runStats.lastHand,
       handStreak: run.runStats.streak,
-      discardsLeft: run.discardsLeft,
-      cardsLost: run.runStats.cardsLost ?? 0,
-      cleanStreak: run.runStats.cleanStreak ?? 0,
-      crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
+      runHands: run.runStats.hands,
+      natureScored: run.runStats.natureScored ?? 0,
+      shatters: run.runStats.shatters ?? 0,
+      discardedFaces: run.discardedFaces ?? 0,
+      weakHits: run.weakHits ?? 0,
       reagentsUsed: run.runStats.reagentsUsed ?? 0,
       finalPlayWins: run.runStats.finalPlayWins ?? 0,
       treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
-      playsMade: run.runStats.playsMade ?? 0,
-      discardsMade: run.runStats.discardsMade ?? 0,
-      runHands: run.runStats.hands,
-      commonCurios: run.relics.filter((r) => r.rarity === 'common' && r.id !== run.hushed).length,
-      ...best,
-      ...WHEN_IT_ACTS[relic.id],
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
     if (result.xMult) return `Now {r:×${result.xMult} Mult}${on}.`;
@@ -386,17 +375,25 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   }
   if (!fighting) return null;
   if (relic.id === 'mimics-tooth' && run.toothUsed) return 'It has made its copy this fight.';
-  if (relic.id === 'harlequin-mask' && handsPlayed(run).length) {
-    return `Played so far: ${handsPlayed(run).map((k) => POKER_HAND_DEFS[k].name).join(', ')}.`;
-  }
+  if (relic.id === 'harlequin-mask' && run.lastFightHand) return `Last hand: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
+  if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play.`;
+  if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}.`;
+  if (relic.id === 'cinder-urn' && run.ashes?.length) return `Returning after combat: ${run.ashes.length}.`;
+  if ((SOLO_TOOLS.includes(relic.id) && run.soloUsed) || (relic.id === 'herbarium' && run.herbUsed) ||
+      (relic.id === 'scholars-quill' && handsPlayed(run).includes('straight')) ||
+      (relic.id === 'sundial' && handsPlayed(run).length)) return 'Used this fight.';
   if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}.`;
   return null;
 }
 
+const studiesStraight = (run: RunState, score: ScoreBreakdown) =>
+  score.patternKey === 'straight' && !handsPlayed(run).includes('straight') &&
+  run.hushed !== 'scholars-quill' && run.relics.some(r => r.id === 'scholars-quill');
+
 /** What playing these cards now would score. */
 export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown | null {
   const fight = fightRulesOf(run);
-  return evaluatePokerScore({
+  const score = evaluatePokerScore({
     selectedCards: cards,
     heldCards: run.hand.filter((c) => !cards.includes(c)),
     relics: run.relics,
@@ -408,26 +405,43 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     multScale: rulesOf(run).multScale,
     bitterResistance: fight.bitterResistance,
     playsTotal: fight.plays,
-    bossesBeaten: bossesBeaten(run),
     deckSize: run.template.length,
     lastHand: run.runStats.lastHand,
     handStreak: run.runStats.streak,
-    courtsHeld: run.runStats.courts,
     fightHands: handsPlayed(run),
+    previousHand: run.lastFightHand,
+    natureScored: run.runStats.natureScored,
+    shatters: run.runStats.shatters,
+    weakHits: run.weakHits,
+    discardedFaces: run.discardedFaces,
     lingering: run.lingering,
-    cardsLost: run.runStats.cardsLost ?? 0,
-    cleanStreak: run.runStats.cleanStreak ?? 0,
-    crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
     reagentsUsed: run.runStats.reagentsUsed ?? 0,
     finalPlayWins: run.runStats.finalPlayWins ?? 0,
     treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
-    playsMade: run.runStats.playsMade ?? 0,
-    discardsMade: run.runStats.discardsMade ?? 0,
     runHands: run.runStats.hands,
     braced: run.braced,
     hushed: run.hushed,
     heated: run.threat === 'heat' ? run.marked : undefined,
   });
+  if (!score) return null;
+  // A permanent edit needs the same warning on selection and a visible result in the count.
+  const show = (id: string, badge: string) => {
+    const relic = run.relics.find((r) => r.id === id && r.id !== run.hushed);
+    if (!relic) return;
+    if (!score.scoringCurios.includes(id)) score.scoringCurios.push(id);
+    score.relicTriggers.push({ relicId: id, relicName: relic.name, kind: 'power', badge });
+  };
+  if (score.cardSteps.some((s) => s.crystal === 'shatter')) show('cinder-urn', 'Kept');
+  else if (cards.length === 1 && !run.soloUsed) {
+    show('minting-die', 'Gilded');
+    show('silver-thimble', 'Pinned');
+    show('wax-seal', 'Copied');
+    if (run.template.length > 1 || (run.hushed !== 'wax-seal' && run.relics.some(r => r.id === 'wax-seal'))) {
+      show('carving-knife', 'Cut');
+    }
+  }
+  if (studiesStraight(run, score)) show('scholars-quill', '+1 Lv');
+  return score;
 }
 
 export interface Play extends Move {
@@ -481,13 +495,22 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const nextHands = { ...run.runStats.hands, [score.patternKey]: (run.runStats.hands?.[score.patternKey] ?? 0) + 1 };
   const playedFlush = Boolean((nextHands.flush ?? 0) + (nextHands.straight_flush ?? 0) > 0);
   const playedStraight = Boolean((nextHands.straight ?? 0) + (nextHands.straight_flush ?? 0) > 0);
-  const isFirstPlay = run.turnsLeft === fightRulesOf(run).plays;
+  const isFirstPlay = !handsPlayed(run).length;
+  const firstSolo = !run.soloUsed && cards.length === 1;
   const owns = (id: string) => id !== run.hushed && run.relics.some((r) => r.id === id);
 
-  // Crystals crack or shatter for good, including copies waiting in the draw pile.
-  const glassUid = cards.find((c) => c.id === score.glassed)?.uid;
+  // Keep shattered cards out of reshuffles. The vessel returns them only after a win.
+  const ashes = [...(run.ashes ?? [])];
+  if (owns('cinder-urn')) {
+    for (const step of score.cardSteps) {
+      if (step.crystal !== 'shatter') continue;
+      const uid = cards.find((c) => c.id === step.id)?.uid;
+      const original = run.template.find((c) => c.uid === uid);
+      if (original) ashes.push({ ...original, cracked: undefined });
+    }
+  }
   const crystalResult = crystalChanges(
-    run.template.map((c) => (c.uid === glassUid ? { ...c, treatment: 'crystal' as const } : c)),
+    run.template,
     score.cardSteps.flatMap((s) =>
       s.crystal ? [{ uid: cards.find((c) => c.id === s.id)!.uid, crystal: s.crystal }] : []
     )
@@ -495,17 +518,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   let template = crystalResult.template;
   const changes: DeckChange[] = [...crystalResult.changes];
 
-  // Carving Knife: the first scoring card of each Play permanently gains +4 Power.
-  if (owns('carving-knife') && scoring[0]) {
-    const targetUid = scoring[0].uid;
-    const orig = template.find((c) => c.uid === targetUid);
-    if (orig) {
-      const honed = { ...orig, bonusPower: (orig.bonusPower ?? 0) + 4 };
-      template = template.map((c) => (c.uid === targetUid ? honed : c));
-      changes.push({ kind: 'revise', uid: targetUid, card: honed });
-    }
-  }
-  // Siphon Vial: strips treatments from scoring cards (not Fossils) and absorbs them for ×0.35 Mult each.
+  // Essence Extractor consumes the treatment that scored, before new ones are applied.
   let absorbedNow = 0;
   if (owns('siphon-vial') && scoring.length > 0) {
     const seen = new Set<string>();
@@ -521,13 +534,30 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       }
     }
   }
-  // Wax Seal: on first play of a fight, playing a single card adds a copy to the deck.
-  if (isFirstPlay && owns('wax-seal') && cards.length === 1) {
-    const orig = template.find((c) => c.uid === cards[0]?.uid);
-    if (orig) {
-      const copy = { ...orig, uid: nextUid(template) };
-      template = [...template, copy];
-      changes.push({ kind: 'add', card: copy, from: orig.uid });
+  // Score the original, then stamp and pin, copy, and finally cut it.
+  let carved = 0;
+  if (firstSolo) {
+    const original = template.find((c) => c.uid === cards[0]?.uid);
+    if (original) {
+      const stamped: CardSpec = {
+        ...original,
+        ...(owns('minting-die') ? { treatment: 'gilded', cracked: undefined } : {}),
+        ...(owns('silver-thimble') ? { pin: 'brass' } : {}),
+      };
+      if (owns('minting-die') || owns('silver-thimble')) {
+        template = template.map((c) => c === original ? stamped : c);
+        changes.push({ kind: 'revise', uid: original.uid, card: stamped });
+      }
+      if (owns('wax-seal')) {
+        const copy = { ...stamped, uid: nextUid(template) };
+        template = [...template, copy];
+        changes.push({ kind: 'add', card: copy, from: original.uid });
+      }
+      if (owns('carving-knife') && template.length > 1) {
+        template = template.filter((c) => c !== original && c !== stamped);
+        changes.push({ kind: 'remove', uid: original.uid });
+        carved++;
+      }
     }
   }
 
@@ -543,15 +573,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       changes.push({ kind: 'add', card: copy, from: orig.uid });
     }
   }
-  // Silver Thimble: the best plain card kept back on the winning play becomes a Talisman.
-  if (isLethal && owns('silver-thimble')) {
-    const kept = run.hand.filter((c) => !cards.includes(c) && !c.treatment).sort((a, b) => b.rank - a.rank)[0];
-    const orig = template.find((c) => c.uid === kept?.uid);
-    if (orig) {
-      const charm: CardSpec = { ...orig, treatment: 'talisman' };
-      template = template.map((c) => (c === orig ? charm : c));
-      changes.push({ kind: 'revise', uid: orig.uid, card: charm });
-    }
+  if (isLethal) {
+    // A copy or reagent may have reused a shattered card's old uid.
+    for (const card of ashes) template = [...template, { ...card, uid: nextUid(template) }];
   }
 
   // Shifting trait: swaps weakness and resistance after every play the enemy survives.
@@ -568,23 +592,15 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance } : e));
   }
 
-  // Field Press: defeating any opponent puts a random Reagent in the satchel if there is room.
-  let satchel = run.satchel;
-  const maxSatchel = rulesOf(run).satchelSize;
-  if (isLethal && owns('herbarium') && satchel.length < maxSatchel) {
-    const picked = oneOf(STARTING_REAGENTS, random);
-    satchel = [...satchel, picked];
-  }
-
   // Scribe's Pin: if held in hand on your winning play, levels up that hand by 1 per pin.
   // A rooted card that didn't score is pulled back, unless this hand tore the roots out.
   const stuck = broke || isLethal ? [] : cards.filter((c) => run.rooted?.includes(c.id) && !score.scoringIds.includes(c.id));
   const spent = cards.filter((c) => !stuck.includes(c));
   const remainingHand = run.hand.filter((c) => !spent.includes(c));
   const scribePins = isLethal ? remainingHand.filter((c) => c.pin === 'silver').length : 0;
-  const pokerLevels = scribePins > 0
-    ? raiseHand(run, score.patternKey, scribePins)
-    : run.pokerLevels;
+  const studied = studiesStraight(run, score);
+  const levels = scribePins + Number(studied);
+  const pokerLevels = levels ? raiseHand(run, score.patternKey, levels) : run.pokerLevels;
 
   const nextPlaysMade = (run.runStats.playsMade ?? 0) + 1;
   const nextAbsorbed = (run.runStats.treatmentsAbsorbed ?? 0) + absorbedNow;
@@ -593,7 +609,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     {
       ...run,
       encounters,
-      satchel,
       pokerLevels,
       hand: remainingHand,
       ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...spent] } : {}),
@@ -606,8 +621,10 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     ...next,
     enemyHp: hpAfter + healed,
     turnsLeft,
-    // Breaking a stage rewards momentum with +1 Discard (unless Clockwork Key locks discards to 0).
-    discardsLeft: broke && earnsStageDiscard(run) ? next.discardsLeft + 1 : next.discardsLeft,
+    discardsLeft: next.discardsLeft + Number(broke),
+    soloUsed: run.soloUsed || firstSolo,
+    ashes: isLethal ? [] : ashes,
+    weakHits: (run.weakHits ?? 0) + score.weakHits,
     gold: run.gold + score.goldEarned,
     runStats: {
       ...run.runStats,
@@ -618,8 +635,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       totalDamage,
       goldEarned,
       hands: nextHands,
-      courts: (run.runStats.courts ?? 0) + (isCourt(cards) ? 1 : 0),
-      cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
+      cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount + carved,
+      natureScored: (run.runStats.natureScored ?? 0) + score.natureHits,
+      shatters: (run.runStats.shatters ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
       finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
       cleanStreak: nextCleanStreak,
@@ -686,7 +704,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     heldFaces: remainingHand.filter(isFaceCard).length,
     playsMade: nextPlaysMade,
   }];
-  if (score.goldEarned || changes.length || satchel !== run.satchel || scribePins > 0) {
+  if (score.goldEarned || changes.length || levels > 0) {
     // The cards pay before the enemy can steal. Record what the player held then.
     events.push(holdings({ ...next, gold: run.gold + score.goldEarned }));
   }
@@ -702,7 +720,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       act: enemy.act + 1,
       lethalCards: cards.length,
       lethalAllResisted: elementsOf(cards).elements.filter((e) => e === enemy.resistance).length === cards.length,
-      firstPlay: run.turnsLeft === fightRulesOf(run).plays,
+      firstPlay: isFirstPlay,
       playsLeft: turnsLeft,
       discardsLeft: run.discardsLeft,
       allWeakness: next.fightWeakness,
@@ -751,19 +769,27 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     return refused(run);
   }
   let encounters = run.encounters;
-  let vaneUsed = run.vaneUsed;
+  const owns = (id: string) => run.relics.some((r) => r.id === id && id !== run.hushed);
+  const fightDiscards = (run.fightDiscards ?? 0) + 1;
+  const herb = !run.herbUsed && cards.some((c) => c.treatment === 'chimera' || (c.element === 'nature' && c.treatment !== 'fossil'));
+  const gather = herb && owns('herbarium') && run.satchel.length < rulesOf(run).satchelSize;
+  const fan = cards.length === 5 && owns('winnowing-fan');
+
   const discarded = sharedElement(cards);
-  if (!vaneUsed && discarded && run.relics.some((r) => r.id === 'weathervane')) {
+  if (discarded && owns('weathervane')) {
     const { weakness, resistance } = enemyOf(run);
     // Turned against its own resistance, it takes on the old weakness, so the two never match.
     const turned = { weakness: discarded, resistance: resistance === discarded ? weakness : resistance };
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, ...turned } : e));
-    vaneUsed = true;
   }
   const next = save(refill({
     ...run,
     encounters,
-    vaneUsed,
+    fightDiscards,
+    discardedFaces: (run.discardedFaces ?? 0) + cards.filter(isFaceCard).length,
+    turnsLeft: run.turnsLeft + Number(owns('clockwork-key') && fightDiscards % 3 === 0),
+    herbUsed: run.herbUsed || herb,
+    satchel: gather ? [...run.satchel, oneOf(STARTING_REAGENTS, random)] : run.satchel,
     hand: run.hand.filter((c) => !cards.includes(c)),
     ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...cards] } : {}),
     discardsLeft: run.discardsLeft - 1,
@@ -774,11 +800,11 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
       ...run.runStats,
       discardsMade: (run.runStats.discardsMade ?? 0) + 1,
     },
-  }, random));
+  }, random, fan ? run.hand.length + 1 : undefined));
   const events: ProgressEvent[] = [{
     type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
   }];
-  if (next.gold !== run.gold) events.push(holdings(next));
+  if (gather || next.gold !== run.gold) events.push(holdings(next));
   return { run: next, events };
 }
 

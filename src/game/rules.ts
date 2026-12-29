@@ -33,6 +33,7 @@ export interface FightRules {
 
 export interface FightRuleModifiers {
   relics?: Relic[];
+  discardsLeft?: number;
   handSizeMod?: number;
   discardPenalty?: number;
 }
@@ -45,26 +46,23 @@ export function fightRules(
   challenge?: ChallengeId,
   mods: FightRuleModifiers = {}
 ): FightRules {
-  const hasKey = Boolean(mods.relics?.some((r) => r.id === 'clockwork-key'));
-  const hasPlummet = Boolean(mods.relics?.some((r) => r.id === 'lead-plummet'));
   const plays =
     4 -
     (deck === 'iron' || challenge === 'minimalist' ? 1 : 0) -
-    (hasTrait(enemy, 'fleeting') ? 1 : 0) +
-    (hasKey ? 2 : 0);
+    (hasTrait(enemy, 'fleeting') ? 1 : 0);
   const rawDiscards =
     (enemy.isBoss ? 2 : 3) -
     (enemy.isBoss && omen >= 1 ? 1 : 0) -
     (hasTrait(enemy, 'relentless') ? 1 : 0) +
     (charters.includes('extra-discard') ? 1 : 0) -
     (mods.discardPenalty ?? 0);
-  const discards = hasKey ? 0 : Math.max(0, rawDiscards);
+  const discards = Math.max(0, rawDiscards);
   const handSize = Math.max(
     3,
     8 -
       (hasTrait(enemy, 'crowding') ? 1 : 0) +
-      (charters.includes('extra-hand') ? 1 : 0) -
-      (hasPlummet ? 1 : 0) +
+      (charters.includes('extra-hand') ? 1 : 0) +
+      (mods.relics?.some((r) => r.id === 'alchemist-flask') ? (mods.discardsLeft ?? discards) : 0) +
       (mods.handSizeMod ?? 0)
   );
   return { plays: Math.max(1, plays), discards, handSize, bitterResistance: omen >= 5 };

@@ -33,12 +33,11 @@ for (const [kind, ranks, scoring = ranks] of [
   });
 }
 
-test('only scoring cards count toward Ace, weakness and four-card Curio bonuses', () => {
-  const relics = ['dragonscale-brooch', 'bloodstone-ring', 'thornwood-idol'].map(curio);
-  const triggers = hand => score(cards(hand), relics).relicTriggers.map(t => t.relicId);
-  assert.deepEqual(triggers([[9, 'frost'], [9, 'nature'], [14, 'frost'], [5, 'nature']]), []);
-  assert.deepEqual(triggers([[9, 'frost'], [9, 'nature'], [14, 'frost'], [14, 'nature']]),
-    ['dragonscale-brooch', 'bloodstone-ring', 'thornwood-idol']);
+test('only scoring cards count toward Venom and Overgrowth', () => {
+  const relics = ['bloodstone-ring', 'thornwood-idol'].map(curio);
+  const triggers = hand => score(cards(hand), relics).relicTriggers.map(t => t.addMult ?? t.addPower);
+  assert.deepEqual(triggers([[9, 'frost'], [9, 'nature'], [14, 'frost'], [5, 'nature']]), [1, 1]);
+  assert.deepEqual(triggers([[9, 'frost'], [9, 'nature'], [14, 'frost'], [14, 'nature']]), [2, 2]);
 });
 
 test('Hourglass only multiplies on the final play', () => {

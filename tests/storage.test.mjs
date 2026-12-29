@@ -41,6 +41,19 @@ describe('local storage', () => {
     assert.deepEqual(finish(resume), finish(current));
   });
 
+  test('new fight counters and once-only tools survive a reload', () => {
+    const run = { ...begin({ seed: 'THREAD' }), enemyHp: 9999, relics: ['clockwork-key', 'carving-knife', 'mourning-locket'].map(curio) };
+    const cut = playCards(run, first(run)).run;
+    const once = discardCards(cut, first(cut, 3)).run;
+    const twice = discardCards(once, first(once)).run;
+    saveRun(twice, false);
+    const resumed = loadRun(false);
+    assert.equal(resumed.discardedFaces, twice.discardedFaces);
+    const wound = discardCards(resumed, first(resumed)).run;
+    assert.equal(wound.turnsLeft, 4);
+    assert.equal(playCards(wound, first(wound)).run.template.length, 51);
+  });
+
   test('a shop keeps sold slots, prices, finishes, and crate contents', () => {
     const shop = openShop(win(begin({ seed: 'SHOP' })).run, unlocked).run;
     const item = { ...curio('sundial'), cost: 13, finish: 'weightless' };

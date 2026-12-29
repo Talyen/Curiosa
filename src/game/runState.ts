@@ -35,23 +35,23 @@ export interface RunStats {
   totalDamage?: number;
   /** Cumulative gold earned from cards, bounties, and interest this run. */
   goldEarned?: number;
-  /** Plays of only Face cards this run. */
-  courts?: number;
   /** How often each kind of hand was played, for the end of the run. */
   hands?: Partial<Record<HandKind, number>>;
   /** Cards burned with Brimstone or shattered as Crystal this run. */
   cardsLost?: number;
   /** Consecutive plays this run without a resisted scoring card. */
   cleanStreak?: number;
-  /** Extra sell value accumulated by Gilded Egg across won fights. */
+  /** Extra sell value accumulated by Golden Egg across won fights. */
   eggBonus?: number;
   /** Crystal cracks and shatters triggered this run. */
   crystalsTriggered?: number;
+  shatters?: number;
+  natureScored?: number;
   /** Reagents applied this run (in fights or in the shop). */
   reagentsUsed?: number;
   /** Fights won on the final play this run. */
   finalPlayWins?: number;
-  /** Treatments absorbed by Siphon Vial this run. */
+  /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;
   /** Total plays made this run. */
   playsMade?: number;
@@ -145,8 +145,12 @@ export interface RunState {
   lingering?: ElementType;
   /** Whether the current fight was entered with Raised Stakes. */
   wageredFight?: boolean;
-  /** Whether Brass Vane has turned the opponent's weakness in this fight. */
-  vaneUsed?: boolean;
+  soloUsed?: boolean;
+  herbUsed?: boolean;
+  fightDiscards?: number;
+  discardedFaces?: number;
+  weakHits?: number;
+  ashes?: CardSpec[];
   /** Whether Mimic's Tooth has made its copy in this fight. */
   toothUsed?: boolean;
   /** What the opponent will do after the next play, and the card or Curio it has its eye on. */
@@ -208,11 +212,10 @@ export const bitterAhead = (run: RunState) => run.omen >= 5;
 export const fightRulesOf = (run: RunState) =>
   fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
     relics: run.relics,
+    discardsLeft: run.discardsLeft,
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,
   });
-export const bossesBeaten = (run: RunState) => run.encounters.slice(0, run.encounterIndex).filter((e) => e.isBoss).length;
-
 /** Same catalogue for every player of a daily, independent of awards earned mid-run. */
 export const DAILY_POOL: ShopUnlocks = {
   curios: RELIC_POOL.map(r => r.id),
@@ -252,10 +255,6 @@ export function challengeCurios(challenge: ChallengeId): Relic[] {
     : challenge === 'hall-of-mirrors' ? [byId('mirror-frame')!, byId('wax-seal')!]
     : challenge === 'high-roller' ? [byId('minting-die')!]
     : [];
-}
-
-export function earnsStageDiscard(run: RunState) {
-  return !run.relics.some(r => r.id === 'clockwork-key' && r.id !== run.hushed);
 }
 
 /** Resolves the RNG for a move: explicit test/bot RNG takes precedence; otherwise uses the run's seeded state. */
