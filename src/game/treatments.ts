@@ -33,32 +33,32 @@ export function treatmentEffects(relics: Relic[], hushed?: string) {
 const plain = treatmentEffects([]);
 
 export const TREATMENTS: Record<Treatment, TreatmentDef> = {
-  gilded: { id: 'gilded', name: 'Gilded', rule: `When scored: earn {g:$${GILDED_GOLD}}.` },
-  etched: { id: 'etched', name: 'Etched', rule: `{b:+${ETCHED_POWER} Power} when scored.` },
-  runed: { id: 'runed', name: 'Runed', rule: `{r:+${RUNED_MULT} Mult} when scored.` },
+  gilded: { id: 'gilded', name: 'Gilded', rule: `Earns {g:$${GILDED_GOLD}} when scored` },
+  etched: { id: 'etched', name: 'Etched', rule: `Gives {b:+${ETCHED_POWER} Power} when scored` },
+  runed: { id: 'runed', name: 'Runed', rule: `Gives {r:+${RUNED_MULT} Mult} when scored` },
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `{r:×${CRYSTAL_X} Mult} when scored. Cracks first, {k:Shatters} second.`,
+    rule: `Gives {r:×${CRYSTAL_X} Mult}, cracks first then {k:Shatters}`,
   },
   fossil: {
     id: 'fossil',
     name: 'Fossil',
-    rule: `{b:+${FOSSIL_POWER} Power}. Always scores; no rank or element.`,
+    rule: `Gives {b:+${FOSSIL_POWER} Power} and always scores with no rank or element`,
   },
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as every element. Always {k:Weakness}, never {k:Resisted}.',
+    rule: 'Counts as every element, always {k:Weakness} and never {k:Resisted}',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `Leave it in hand for {r:×${TALISMAN_X} Mult} on that play.` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}` },
 };
 
 export const PINS: Record<Pin, PinDef> = {
-  brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice.' },
-  copper: { id: 'copper', name: 'Toll Pin', rule: `{k:Discard}: earn {g:$${COPPER_GOLD}}.` },
-  iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always in your opening hand.' },
-  silver: { id: 'silver', name: "Scribe's Pin", rule: '{k:Held} on winning {k:Play}: level up that hand.' },
+  brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice' },
+  copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when discarded` },
+  iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always starts in your opening hand' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: 'Levels up your winning hand while {k:Held}' },
 };
 
 /** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */
@@ -66,11 +66,11 @@ export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin 
 
 /** What a card's treatment will do next, in plain words. */
 function treatmentRule(card: CardSpec, { hasKiln, gildedGold }: typeof plain): string {
-  if (card.treatment === 'gilded') return `Earns {g:$${gildedGold}} when it scores.`;
+  if (card.treatment === 'gilded') return `Earns {g:$${gildedGold}} when scored`;
   if (card.treatment === 'crystal' && hasKiln) {
-    return `{r:×${CRYSTAL_X} Mult} when it scores. Glazier's Kiln keeps it from shattering.`;
+    return `Gives {r:×${CRYSTAL_X} Mult} when scored\nGlazier's Kiln keeps it from shattering`;
   }
-  if (card.treatment === 'crystal' && card.cracked) return `{r:×${CRYSTAL_X} Mult} the next time it scores, and then it shatters.`;
+  if (card.treatment === 'crystal' && card.cracked) return `Gives {r:×${CRYSTAL_X} Mult} next time it scores\nThen it shatters`;
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }
 
@@ -86,8 +86,8 @@ export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { n
   return [
     ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, effects) }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
-    ...(card.bonusPower ? [{ name: 'Honed', rule: `{b:+${card.bonusPower} Power} when it scores.` }] : []),
-    ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights.' }] : []),
+    ...(card.bonusPower ? [{ name: 'Honed', rule: `Gives {b:+${card.bonusPower} Power} when scored` }] : []),
+    ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights' }] : []),
   ];
 }
 

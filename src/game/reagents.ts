@@ -69,15 +69,15 @@ const upTo = (targets: number) => (targets === 1 ? 'a card' : `up to ${targets} 
 /** What a reagent does to this many cards. A trophy reaches more of them than the same reagent from a jar. */
 function ruleFor(effect: ReagentEffect, targets: number): string {
   switch (effect.kind) {
-    case 'infuse': return `Infuse ${upTo(targets)} with {e:${effect.element}}.`;
-    case 'whet': return `${targets === 1 ? '1 card' : `Up to ${targets} cards`}: +1 rank, {b:+4 Power} (no Aces).`;
-    case 'burn': return `{k:Burn} ${upTo(targets)} from your deck.`;
+    case 'infuse': return `Infuse ${upTo(targets)} with {e:${effect.element}}`;
+    case 'whet': return `Raise ${upTo(targets)} by 1 rank`;
+    case 'burn': return `{k:Burn} ${upTo(targets)} from your deck`;
     case 'copy': return targets === 1
-      ? 'Split 1 card into two {k:Copies}.'
-      : `Split ${upTo(targets)} into two {k:Copies} each.`;
-    case 'distil': return 'First card becomes a {k:Copy} of the second.';
-    case 'treat': return `Make ${upTo(targets)} ${TREATMENTS[effect.treatment].name}: ${TREATMENTS[effect.treatment].rule}`;
-    case 'pin': return `Pin ${upTo(targets)}: ${PINS[effect.pin].rule}`;
+      ? 'Split 1 card into two {k:Copies}'
+      : `Split ${upTo(targets)} into two {k:Copies} each`;
+    case 'distil': return 'Turn the first card into a {k:Copy} of the second';
+    case 'treat': return `Make ${upTo(targets)} ${TREATMENTS[effect.treatment].name}\n${TREATMENTS[effect.treatment].rule}`;
+    case 'pin': return `Pin ${upTo(targets)} with ${PINS[effect.pin].name}\n${PINS[effect.pin].rule}`;
   }
 }
 
@@ -232,7 +232,7 @@ export function applyReagent(
     }
     const revised: CardSpec =
       e.kind === 'infuse' ? { ...card, element: e.element, infused: true }
-      : e.kind === 'whet' ? { ...card, rank: (card.rank + 1) as CardRank, bonusPower: (card.bonusPower ?? 0) + 4 }
+      : e.kind === 'whet' ? { ...card, rank: (card.rank + 1) as CardRank }
       : e.kind === 'pin' ? { ...card, pin: e.pin }
       : { ...card, treatment: e.treatment, cracked: undefined };
     next = next.map((c) => (c.uid === uid ? revised : c));

@@ -6,7 +6,7 @@ import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
   applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
-import { cardChanges, treatmentEffects } from '../src/game/treatments.ts';
+import { cardChanges, PINS, treatmentEffects, TREATMENTS } from '../src/game/treatments.ts';
 import { curio, enemy } from './fixtures.mjs';
 
 const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, uid: `u${rank}${element}`, rank, element, ...extra });
@@ -222,13 +222,19 @@ test('shattering the last card in the deck never empties it, and Nacre skips alr
   assert.equal(applyReagent([infused], REAGENTS['ember-salts'], [infused.uid], 'nacre').changes.length, 1);
 });
 
-test('Whetstone adds +4 permanent Power alongside +1 rank, and inspection lists Honed', () => {
+test('Whetstone raises rank by 1 without adding extra Honed power', () => {
   const ten = card(10, 'fire');
   const { template } = applyReagent([ten], REAGENTS.whetstone, [ten.uid]);
   assert.equal(template[0].rank, 11);
-  assert.equal(template[0].bonusPower, 4);
-  assert.equal(score([{ ...template[0], id: 'w1' }]).cardPower, 14);
-  assert.ok(cardChanges(template[0]).some((c) => c.name === 'Honed'));
+  assert.equal(template[0].bonusPower, undefined);
+  assert.equal(score([{ ...template[0], id: 'w1' }]).cardPower, 10);
+});
+
+test('all Treatment, Pin, and Reagent rules use natural lines without periods or colons', () => {
+  for (const item of [...Object.values(TREATMENTS), ...Object.values(PINS), ...REAGENT_LIST]) {
+    const plain = item.rule.replace(/\{[brgek]:([^}]+)\}/g, '$1');
+    assert.doesNotMatch(plain, /\.(?!\d)|[;:]/, `${item.name} should use plain lines without periods or colons`);
+  }
 });
 
 test('Warded and Crownless stop held Talismans, but Thick Hide only affects played cards', () => {
