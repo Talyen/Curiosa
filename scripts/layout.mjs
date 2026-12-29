@@ -103,7 +103,7 @@ function ended(phase) {
     winningHand: phase === 'victory' ? { kind: 'full_house', damage: 128400, cards: run.hand.slice(0, 5) } : undefined,
     unlocks: phase === 'victory' ? [
       ...RELIC_POOL.slice(20, 28).map((r) => ({ kind: 'curio', id: r.id, name: r.name })),
-      { kind: 'table', id: 'fox', name: 'Fox and Flame' },
+      { kind: 'table', id: 'midnight', name: 'Midnight Velvet' },
     ] : [],
   };
 }

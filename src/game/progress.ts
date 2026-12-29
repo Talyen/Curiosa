@@ -534,12 +534,11 @@ export function omenCondition(level: number) {
 export const TABLES = [
   { id: 'felt', name: 'Green Felt', condition: '', earned: () => true },
   { id: 'velvet', name: 'Red Velvet', condition: 'Defeat an enemy.', earned: (p: Profile) => Boolean(p.enemies?.length) },
-  { id: 'fox', name: 'Fox and Flame', condition: 'Finish a run.', earned: hasFinishedRun },
-  { id: 'stag', name: 'Winter Stag', condition: 'Defeat a boss.', earned: (p: Profile) => p.mechanics.includes('tomes') },
+  { id: 'midnight', name: 'Midnight Velvet', condition: 'Finish a run.', earned: hasFinishedRun },
+  { id: 'imperial', name: 'Imperial Velvet', condition: 'Defeat a boss.', earned: (p: Profile) => p.mechanics.includes('tomes') },
   { id: 'walnut', name: 'Copperleaf', condition: 'Defeat 5 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 5 },
-  { id: 'hide', name: 'Green Shagreen', condition: 'Collect 30 Curios.', earned: (p: Profile) => p.curios.length >= 30 },
-  { id: 'wyrm', name: 'Wyrmwood', condition: 'Reach Act III.', earned: hasChallenges },
-  { id: 'jade', name: 'Jade Basilisk', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
+  { id: 'peacock', name: 'Peacock Baize', condition: 'Collect 30 Curios.', earned: (p: Profile) => p.curios.length >= 30 },
+  { id: 'mulberry', name: 'Mulberry Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
 ];
 
 /** One line for an unlock: the deed that earned it or, for a new system, what it brings. */

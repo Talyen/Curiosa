@@ -161,12 +161,12 @@ test('unlocks add options only, and Omens open one at a time', () => {
   let p = applyEvent(newProfile(), second).profile;
   assert.deepEqual(p.mechanics, ['apothecary']);
   let r = applyEvent(p, { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 2, discardsLeft: 1, allWeakness: false });
-  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['iron', 'lone-wolf', 'stag', 'tomes']);
+  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['imperial', 'iron', 'lone-wolf', 'tomes']);
   assert.ok(!applyEvent(p, { ...second, second: false, allWeakness: true }).profile.decks.includes('nacre'), 'an opening fight brings no deck');
   assert.ok(applyEvent(p, { ...second, second: false, tier: 'boss', allWeakness: true }).profile.decks.includes('nacre'));
   p = r.profile;
   r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
-  assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone', 'fox', 'wyrm', 'jade'], 'a first win adds one deck and cosmetic tables');
+  assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone', 'midnight', 'mulberry'], 'a first win adds one deck and cosmetic tables');
   const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
   assert.deepEqual(applyEvent(r.profile, { ...lost, act: 4, endless: true }).unlocked, [], 'the same run, played on');
   assert.deepEqual(applyEvent(r.profile, { type: 'run-won', deck: 'vellum', omen: 0 }).unlocked.map(u => u.id), ['traits']);

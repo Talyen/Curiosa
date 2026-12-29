@@ -7,8 +7,8 @@ export function TableSurface({ id }: { id?: string }) {
   const art = tableArt(id);
   if (!art) return null;
   const image = `url("${art}")`;
-  const texture = id === 'velvet' || id === 'hide';
-  return <span className="table-surface" style={texture ? { backgroundImage: image } : { borderImageSource: image }} />;
+  const framed = id === 'walnut';
+  return <span className="table-surface" style={framed ? { borderImageSource: image } : { backgroundImage: image }} />;
 }
 
 interface FeltClothProps {

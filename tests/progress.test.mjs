@@ -208,17 +208,17 @@ test('the ledger preserves a final hand across backups and reads older entries',
 test('tables credit previous milestones, survive backups and never equip a locked board', () => {
   const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
   const { profile, unlocked } = applyEvent(newProfile(), lost);
-  assert.deepEqual(unlocked.filter(u => u.kind === 'table').map(u => u.id), ['fox']);
+  assert.deepEqual(unlocked.filter(u => u.kind === 'table').map(u => u.id), ['midnight']);
   assert.equal(profile.table, undefined);
-  assert.equal(parseProfile({ ...profile, table: 'wyrm' }).table, undefined);
+  assert.equal(parseProfile({ ...profile, table: 'mulberry' }).table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
-  for (const table of ['felt', 'velvet', 'fox', 'stag', 'walnut', 'hide', 'wyrm', 'jade']) {
+  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'mulberry']) {
     assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
   }
-  const restored = importProfileCode(exportProfileCode({ ...profile, table: 'fox' }));
-  assert.equal(restored.table, 'fox');
+  const restored = importProfileCode(exportProfileCode({ ...profile, table: 'midnight' }));
+  assert.equal(restored.table, 'midnight');
   const again = applyEvent(restored, lost);
-  assert.equal(again.profile.table, 'fox');
+  assert.equal(again.profile.table, 'midnight');
   assert.ok(!again.unlocked.some(u => u.kind === 'table'));
 });
 
@@ -230,7 +230,16 @@ test('plain tables recognize a first defeat of an enemy and a collection of 30 C
   assert.ok(!applyEvent(profile, event).unlocked.some(u => u.kind === 'table'));
   const rest = completeProfile().curios.filter(id => !first.curios.includes(id) && id !== 'minting-die');
   const almost = { ...profile, curios: [...first.curios, ...rest].slice(0, 29) };
-  assert.equal(parseProfile({ ...almost, table: 'hide' }).table, undefined);
+  assert.equal(parseProfile({ ...almost, table: 'peacock' }).table, undefined);
   const earned = applyEvent(almost, { type: 'holdings', curios: 0, gold: 20, tomes: 0 });
-  assert.ok(earned.unlocked.some(u => u.kind === 'table' && u.id === 'hide'));
+  assert.ok(earned.unlocked.some(u => u.kind === 'table' && u.id === 'peacock'));
+});
+
+test('retired tables fall back to Green Felt without losing the saved collection', () => {
+  const profile = completeProfile();
+  for (const table of ['fox', 'stag', 'hide', 'wyrm', 'jade']) {
+    const restored = importProfileCode(exportProfileCode({ ...profile, table }));
+    assert.deepEqual(restored, parseProfile(profile));
+    assert.equal(restored.table, undefined);
+  }
 });
