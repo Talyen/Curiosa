@@ -66,7 +66,8 @@ export function OpponentChoice({ opponents, chosen, skipFor, skipDisabled, pinsU
       {opponents.some((enemy) => enemy.traits.length > 0 || enemy.raised) && (
         <div className="rival-rules">
           {opponents.map((enemy, i) => (
-            <div key={enemy.id} data-shown={chosen === i || undefined} aria-hidden={chosen !== i || undefined}>
+            // An opponent passed by can be offered again next, and its old rules must not fade out over the new ones.
+            <div key={`${opponents[0].id}-${enemy.id}`} data-shown={chosen === i || undefined} aria-hidden={chosen !== i || undefined}>
               {enemy.traits.map((t) => <p key={t}><strong>{TRAITS[t].name}</strong> {TRAITS[t].rule(enemy)}</p>)}
             </div>
           ))}
