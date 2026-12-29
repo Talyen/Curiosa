@@ -79,7 +79,7 @@ Enemies have their own look, which the owner approved on December 28, 2026. It d
 - **Each act belongs to one of the seven bosses.** Its normal enemies come from that boss's world and lead up to it. Design the boss first.
 - **Every enemy is clear at once.** A smoke wraith, a haunted cage or a hunter with a hook needs no explanation. Skip symbolism, an animal or person with one part swapped, cute animals, and gross detail such as tongues or slime.
 - **Only the boss looks like the boss.** Give each normal its own body, size, outline and main color. The first Golem family shared his armor, helmet and extra arms, and the owner saw four more bosses.
-- **The place ties an act together.** The Golem's act shares a foundry, chains, white-hot metal and coral light. Give each enemy a different corner of it. Avoid a plain orange or single-color backdrop.
+- **A shared world ties an act together, not a shared background.** The Golem's act has chains, white-hot metal and coral light in common, but backgrounds can differ, and a simple glowing one can win. The owner preferred the Hook Hunter on plain bright orange to a repaint in a detailed foundry. Don't repaint an approved picture just to make it match.
 - **Strong dark shapes, rich color.** One bold silhouette, small lit eyes, a mostly hidden face, and crisp flat planes. Dark outlines are fine here. Darkness alone came out grey and generic, and bright, evenly lit bodies in heroic poses looked like bodybuilders.
 - **A boss is enormous.** Crop it close enough that it runs off the picture. Stillness works better than a big attack pose.
 
