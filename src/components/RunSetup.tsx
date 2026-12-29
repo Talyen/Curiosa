@@ -10,7 +10,7 @@ import { DECK_BY_ID, DECKS } from '../game/decks';
 import { enteredSeed, generateSeed, seedAttunement } from '../game/rng';
 import { challengeCurios, type RunState } from '../game/run';
 import { curioRule } from '../game/finishes';
-import { RichEffectText } from './RichEffectText';
+import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { Attunement, DeckStack, OmenRules } from './SetupParts';
@@ -241,7 +241,7 @@ export function RunSetup({
                   className="omen-choice"
                   aria-current={o.level === omen ? 'step' : undefined}
                   aria-pressed={o.level <= omen}
-                  aria-label={`Omen ${ROMAN[o.level]}, ${o.name}. ${o.rule}`}
+                  aria-label={`Omen ${ROMAN[o.level]}, ${o.name}. ${stripEffectMarkup(o.rule)}`}
                   onClick={() => {
                     sfx.cardSelect(o.level !== omen);
                     setOmen(o.level);

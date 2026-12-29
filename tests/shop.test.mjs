@@ -232,8 +232,8 @@ test('Illuminated Margin stocks the most-played hand', () => {
 
 test('Iron Binding prevents selling a Bound Curio', () => {
   const omen6 = startRun({ deck: 'vellum', omen: 6, curios: STARTING_CURIOS, traits: true }, seeded(30));
-  const act2Won = win({ ...omen6, encounterIndex: 3, gold: 50 }).run;
-  const boundShop = openShop(act2Won, unlocked, () => 0.2).run;
+  const act1Won = win({ ...omen6, encounterIndex: 0, gold: 50 }).run;
+  const boundShop = openShop(act1Won, unlocked, () => 0.2).run;
   const boundId = boundShop.shopBoundCurios[0];
   const bought = buyCurio(boundShop, boundId).run;
   assert.ok(bought.boundCurios?.includes(boundId));

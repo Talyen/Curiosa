@@ -4,7 +4,7 @@ import { levelHand, levelOf } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import { type ApothecaryOffer, type DeckChange, type ReagentId, REAGENT_LIST, type Specimen } from './reagents.ts';
 import { createRng, seedToState } from './rng.ts';
-import { fightRules, omenFalls, runRules } from './rules.ts';
+import { fightRules, runRules } from './rules.ts';
 import type {
   ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
@@ -204,7 +204,7 @@ export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, M
 export const rulesOf = (run: RunState) =>
   runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
 /** Whether resisted cards will cost twice as much against the opponents a shop looks ahead to. */
-export const bitterAhead = (run: RunState) => omenFalls(5, run.omen, run.encounters[run.encounterIndex + 1]?.act ?? 0);
+export const bitterAhead = (run: RunState) => run.omen >= 5;
 export const fightRulesOf = (run: RunState) =>
   fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
     relics: run.relics,

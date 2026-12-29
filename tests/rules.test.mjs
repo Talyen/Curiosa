@@ -37,7 +37,7 @@ test('deck templates', () => {
 test('fight and run rules combine deck, traits and Omens', () => {
   assert.deepEqual(fightRules(enemy(), 'vellum', 0), { plays: 4, discards: 3, handSize: 8, bitterResistance: false });
   const boss = enemy({ tier: 'boss', isBoss: true, traits: ['fleeting'] });
-  assert.deepEqual(fightRules(boss, 'iron', 5), { plays: 2, discards: 2, handSize: 8, bitterResistance: false }, 'act I is spared');
+  assert.deepEqual(fightRules(boss, 'iron', 5), { plays: 2, discards: 1, handSize: 8, bitterResistance: true }, 'both Omens apply in Act I');
   const later = { ...boss, act: 1 };
   assert.deepEqual(fightRules(later, 'iron', 1), { plays: 2, discards: 1, handSize: 8, bitterResistance: false });
   assert.deepEqual(fightRules(later, 'iron', 5), { plays: 2, discards: 1, handSize: 8, bitterResistance: true });

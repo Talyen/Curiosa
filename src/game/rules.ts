@@ -9,20 +9,17 @@ export interface OmenDef {
   rule: string;
 }
 
-/** Difficulty levels. Each adds its rule to all those below it. Most spare act I, where a run has no build to answer with. */
+/** Difficulty levels. Each adds its rule to all those below it. */
 export const OMENS: OmenDef[] = [
-  { level: 1, name: 'Guttering Candle', rule: 'Act II+: Bosses allow −1 Discard.' },
-  { level: 2, name: 'Doubled Shadow', rule: 'Act II+: Each act’s last two fights gain a 2nd Trait.' },
-  { level: 3, name: 'Tarnished Coin', rule: 'Curios cost $1 more.' },
-  { level: 4, name: 'Blood Moon', rule: 'Act II+: Each act’s last two fights have +25% HP.' },
-  { level: 5, name: 'Bitter Tide', rule: 'Act II+: Resisted cards subtract 0.5× (not 0.25×).' },
-  { level: 6, name: 'Iron Binding', rule: 'Act II+: some shop Curios are Bound (unsellable).' },
+  { level: 1, name: 'Guttering Candle', rule: 'Boss fights allow one fewer {k:Discard}.' },
+  { level: 2, name: 'Doubled Shadow', rule: 'Each act’s last two fights gain a second {k:Trait}.' },
+  { level: 3, name: 'Tarnished Coin', rule: 'Curios cost {g:$1} more.' },
+  { level: 4, name: 'Blood Moon', rule: 'The last two fights of each act have +25% {k:HP}.' },
+  { level: 5, name: 'Bitter Tide', rule: '{k:Resisted} cards subtract 0.5× instead of 0.25×.' },
+  { level: 6, name: 'Iron Binding', rule: 'Some shop Curios are {k:Bound} and cannot be sold.' },
 ];
 
 export const MAX_OMEN = OMENS.length;
-
-/** Whether an Omen that spares act I applies in this act (0-indexed). */
-export const omenFalls = (level: number, omen: number, act: number) => omen >= level && act >= 1;
 
 export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 
@@ -57,7 +54,7 @@ export function fightRules(
     (hasKey ? 2 : 0);
   const rawDiscards =
     (enemy.isBoss ? 2 : 3) -
-    (enemy.isBoss && omenFalls(1, omen, enemy.act) ? 1 : 0) -
+    (enemy.isBoss && omen >= 1 ? 1 : 0) -
     (hasTrait(enemy, 'relentless') ? 1 : 0) +
     (charters.includes('extra-discard') ? 1 : 0) -
     (mods.discardPenalty ?? 0);
@@ -70,7 +67,7 @@ export function fightRules(
       (hasPlummet ? 1 : 0) +
       (mods.handSizeMod ?? 0)
   );
-  return { plays: Math.max(1, plays), discards, handSize, bitterResistance: omenFalls(5, omen, enemy.act) };
+  return { plays: Math.max(1, plays), discards, handSize, bitterResistance: omen >= 5 };
 }
 
 export interface RunRules {

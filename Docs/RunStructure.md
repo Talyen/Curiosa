@@ -59,16 +59,16 @@ New Run skips setup and deals immediately while only Vellum and Omen 0 are unloc
 
 ## Difficulty levels
 
-Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. Every Omen except Tarnished Coin waits until Act II so Act I remains fair before a build forms.
+Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. All active Omens apply from the start of the run.
 
-1. **Guttering Candle:** Act II+ bosses allow 1 fewer discard.
-2. **Doubled Shadow:** From Act II, each act's last two fights gain a 2nd trait.
+1. **Guttering Candle:** Bosses allow 1 fewer discard.
+2. **Doubled Shadow:** Each act's last two fights gain a 2nd trait.
 3. **Tarnished Coin:** Curios cost $1 more.
-4. **Blood Moon:** From Act II, each act's last two fights have +25% health.
-5. **Bitter Tide:** Act II+ resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
-6. **Iron Binding:** Act II+ some shop Curios are Bound and cannot be sold.
+4. **Blood Moon:** Each act's last two fights have +25% health.
+5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
+6. **Iron Binding:** Some shop Curios are Bound and cannot be sold.
 
-Each Omen should drop win rates by a steady step, with the added losses happening in Acts II and III.
+Each Omen should drop win rates by a steady step. Watch early losses as well as the win rate.
 
 ## Progression and the cabinet
 
@@ -127,7 +127,9 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
 
-**Current baseline (late Dec 2026, Vellum Deck, Omen 0 unless noted):**
+**Omens from Act I (Vellum, 400 paired seeds per level, ordered bot):** Win rates for I through VI went from 39%, 31%, 27%, 18%, 16%, 15% to 37%, 28%, 22%, 14%, 9%, 9%. At II the first boss ended 25% of runs, up from 9%. At V, 65% of runs ended in Act I, up from 23%. Watch how often a player can build before the first boss. These are bot results.
+
+**Earlier baseline before Omens applied from Act I (late Dec 2026, Vellum Deck, Omen 0 unless noted):**
 - Plain (`--ordered`): ~41 to 46% win rate; ~12 to 17% at Omen V.
 - Careful: ~79 to 84% win rate; ~47% at Omen V.
 - First-run profile: ~58 to 65%.

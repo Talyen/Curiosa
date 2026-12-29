@@ -1,5 +1,4 @@
 import { at, oneOf } from './list.ts';
-import { omenFalls } from './rules.ts';
 import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
 
@@ -137,7 +136,7 @@ function traitCount(place: Place, act: number, omen: number) {
     return 2;
   }
   if (place === 'first') return act >= 2 ? 1 : 0;
-  return omenFalls(2, omen, act) ? 2 : 1;
+  return omen >= 2 ? 2 : 1;
 }
 
 /** Armored and Fleeting never meet: two plays capped at 40% each would leave the Iron Deck no way to win. */
@@ -160,7 +159,7 @@ function drawTraits(tier: EnemyTier, count: number, random: () => number, signat
 
 function fightHealth(place: Place, act: number, options: EncounterOptions): number {
   const omen = options.omen ?? 0;
-  const omenScale = place !== 'first' && omenFalls(4, omen, act) ? 1.25 : 1;
+  const omenScale = place !== 'first' && omen >= 4 ? 1.25 : 1;
   // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
   const traitlessScale = !options.traits && act === 2 && place !== 'boss' ? 1.15 : 1;
   return Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place) * omenScale * traitlessScale) / 10) * 10;

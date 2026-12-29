@@ -11,7 +11,7 @@ import {
   applyReagent, canApply, type DeckChange, type ReagentId, REAGENTS,
   STARTING_REAGENTS, stockApothecary, stockSpecimen, stockTrophy, trophyOf,
 } from './reagents.ts';
-import { actName, omenFalls, ROMAN, runRules } from './rules.ts';
+import { actName, ROMAN, runRules } from './rules.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
   catalogue, enemyOf, holdings, interestFor, isCrateOpen, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
@@ -169,8 +169,8 @@ function warnNext(run: RunState): Enemy[] {
   return run.encounters.map((e, i) => (i === run.encounterIndex + 1 ? wary(e) : e));
 }
 
-function rollBoundCurios(shopRelics: (Relic | null)[], omen: number, shopAct: number, random: () => number): string[] {
-  if (!omenFalls(6, omen, shopAct)) return [];
+function rollBoundCurios(shopRelics: (Relic | null)[], omen: number, random: () => number): string[] {
+  if (omen < 6) return [];
   return shopRelics
     .filter((r): r is Relic => Boolean(r) && random() < 0.4)
     .map((r) => r.id);
@@ -231,7 +231,7 @@ export function openShop(
       ...(eggGrow ? { eggBonus: (prepared.runStats.eggBonus ?? 0) + eggGrow } : {}),
     },
     shopRelics: nextShopRelics,
-    shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, shopAct, random),
+    shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, random),
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, {
       wonSpecimen: Boolean(prepared.wageredFight),
@@ -630,7 +630,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       ...run,
       gold: run.gold - cost,
       shopRelics: nextShopRelics,
-      shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, shopAct, random),
+      shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, random),
       shrineOffers: stockTomes(run, unlocked, rulesOf(run), random),
       ...stockShelf(unlocked, rulesOf(run), random),
       // What was won stays until it is taken.
