@@ -1,4 +1,5 @@
 import { RELIC_POOL } from './data.ts';
+import { curioTitle, finishWord } from './finishes.ts';
 import { levelOf, playsByLevel, raisedNames } from './pokerEngine.ts';
 import type { RunState } from './run.ts';
 import type { EventId, HandKind } from './types.ts';
@@ -42,6 +43,10 @@ export function favoredHand(run: RunState): HandKind {
 /** The first Curio that could be given up. One that takes no slot would leave no room for what replaces it. */
 export const givenCurio = (run: RunState) =>
   run.relics.find((r) => r.rarity !== 'rare' && r.finish !== 'weightless' && !run.boundCurios?.includes(r.id));
+const givenTitle = (run: RunState) => {
+  const given = givenCurio(run);
+  return given ? curioTitle(given) : 'a Curio';
+};
 /** The first unfinished Curio the Collector can polish. */
 export const unpolishedCurio = (run: RunState) => run.relics.find((r) => !r.finish);
 
@@ -92,8 +97,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'collector', name: 'The Old Collector',
     able: (run) => Boolean(givenCurio(run)),
     choices: (run) => [
-      { label: 'Hand It Over', rule: `Give up ${givenCurio(run)?.name ?? 'a Curio'} for a random rare Curio.`, closed: !givenCurio(run) },
-      { label: 'Appraise and Polish', rule: `Pay {g:$${POLISH_COST}}. Add Lustrous or Radiant to ${unpolishedCurio(run)?.name ?? 'a Curio'}.`, closed: run.gold < POLISH_COST || !unpolishedCurio(run) },
+      { label: 'Hand It Over', rule: `Give up ${givenTitle(run)} for a random rare Curio.`, closed: !givenCurio(run) },
+      { label: 'Appraise and Polish', rule: `Pay {g:$${POLISH_COST}}. Add ${finishWord('lustrous')} or ${finishWord('radiant')} to ${unpolishedCurio(run)?.name ?? 'a Curio'}.`, closed: run.gold < POLISH_COST || !unpolishedCurio(run) },
     ],
   },
   duelist: {

@@ -8,6 +8,8 @@
 .specimen-grid figure > div { display: flex; gap: 14px; overflow: hidden; padding: 14px 8px; margin: -14px -8px }
 .specimen-grid figcaption { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm) }
 .specimen-grid figcaption > span { width: 30px; aspect-ratio: 1; flex-shrink: 0 }
+.specimen-curio .curio { position: relative; width: 12rem; aspect-ratio: 3 / 4; border-radius: var(--card-radius); overflow: hidden }
+.specimen-curio .curio.is-carried { width: 44px; --card-radius: 6px }
 .specimen-gap {
   width: 102px;
   aspect-ratio: 3 / 4;

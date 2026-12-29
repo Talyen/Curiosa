@@ -169,21 +169,101 @@
   .curio-seat.is-acting .curio-seat-face, .curio-seat-badge { animation: none }
 }
 
-/* A finish lies over the picture wherever the Curio is shown. */
-.curio-finish { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px var(--finish), inset 0 0 1.4rem color-mix(in srgb, var(--finish), transparent 45%) }
-.curio-finish.is-lustrous { --finish: var(--chip-text) }
-.curio-finish.is-radiant { --finish: var(--gold-bright) }
-.curio-finish.is-weightless {
-  --finish: color-mix(in srgb, var(--chip-text) 55%, var(--ivory));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finish), transparent 35%), inset 0 0 1.6rem color-mix(in srgb, var(--finish), transparent 35%);
+/* A finish is what the picture itself is made of: no edge, and nothing outside the art. It keeps the page's time (--finish-at).
+   Lustrous is mother-of-pearl, in Power's indigo. Radiant is lit from within, in Mult's rose. Weightless hangs loose in its frame.
+   Each has a layer that tints, which pale pictures need, and one that lights, which dark ones do. Both blend with the picture alone. */
+.curio, .curio-seat-face, .end-build-curio { isolation: isolate }
+.curio-finish { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none }
+.curio-finish::before, .curio-finish::after { content: ''; position: absolute; animation: 9s linear var(--finish-at) infinite }
+.curio-finish::before { mix-blend-mode: hard-light }
+.curio-finish::after { mix-blend-mode: color-dodge }
+
+.curio-finish.is-lustrous::before {
+  inset: -75%;
+  background: repeating-linear-gradient(#4a4fa8 0, #8f8fe6 4%, #d9cdfb 6.5%, #a77fd0 9%, #4f58b4 13%, #7fa0ea 17%, #4a4fa8 20%);
+  opacity: 0.5;
+  animation-name: finishPearl;
 }
-.curio-finish::after {
-  content: '';
+.curio-finish.is-lustrous::after {
+  inset: -75%;
+  background: repeating-linear-gradient(#23264a 0 10%, #5b559c 14.5%, #aaa4dc 16.5%, #5b559c 18.5%, #23264a 23% 25%);
+  opacity: 0.75;
+  animation-name: finishPearlBack;
+  animation-duration: 13s;
+}
+@keyframes finishPearl { from { transform: rotate(-28deg) translateY(0) } to { transform: rotate(-28deg) translateY(20%) } }
+@keyframes finishPearlBack { from { transform: rotate(-52deg) translateY(0) } to { transform: rotate(-52deg) translateY(-25%) } }
+
+.curio-finish.is-radiant::before, .curio-finish.is-radiant::after {
+  left: -60%;
+  width: 220%;
+  top: 46%;
+  aspect-ratio: 1;
+  margin-top: -110%;
+  -webkit-mask: radial-gradient(closest-side, transparent 12%, #000 55%);
+  mask: radial-gradient(closest-side, transparent 12%, #000 55%);
+  animation-name: finishRays;
+  animation-duration: 16s;
+}
+.curio-finish.is-radiant::before { background: repeating-conic-gradient(#a03a5c 0 3deg, #f09a9c 14deg, #a03a5c 25deg 32deg, #d4707c 42deg, #a03a5c 52deg 60deg); opacity: 0.55 }
+.curio-finish.is-radiant::after { background: repeating-conic-gradient(transparent 0 10deg, #b87068 18deg, transparent 26deg 36deg, #7d3450 48deg, transparent 60deg); animation-duration: 23s; animation-direction: reverse }
+@keyframes finishRays { to { rotate: 60deg } }
+
+/* A copy of the picture hangs loose in the frame, and a paler one lifts off it. */
+.curio-finish.is-weightless > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: 1.12; animation: finishFloat 6s var(--finish-at) ease-in-out infinite alternate }
+.curio-finish.is-weightless > .is-rising { scale: none; -webkit-mask: linear-gradient(#000 45%, transparent 85%); mask: linear-gradient(#000 45%, transparent 85%); filter: grayscale(0.7) brightness(1.1); animation: finishRise 6s var(--finish-at) linear infinite }
+.curio-finish.is-weightless::before { z-index: 1; inset: 0; background: linear-gradient(to top, rgb(176 190 226 / 0.3), rgb(150 164 200 / 0.08) 50%, transparent); mix-blend-mode: normal; animation: none }
+.curio-finish.is-weightless::after {
+  inset: 0 0 -100%;
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0 0.8%, transparent 2.2%),
+    radial-gradient(circle at 72% 58%, #fff 0 1.1%, transparent 2.8%),
+    radial-gradient(circle at 86% 12%, #dfe6ff 0 0.6%, transparent 1.8%),
+    radial-gradient(circle at 30% 70%, #dfe6ff 0 0.6%, transparent 1.8%),
+    radial-gradient(circle at 48% 92%, #dfe6ff 0 0.7%, transparent 2%);
+  background-size: 100% 50%;
+  mix-blend-mode: normal;
+  animation-name: finishMotes;
+  animation-duration: 11s;
+}
+@keyframes finishFloat { from { translate: -1% 3.5% } to { translate: 1% -3.5% } }
+@keyframes finishRise {
+  0% { opacity: 0; transform: scale(1.12) }
+  30% { opacity: 0.55 }
+  100% { opacity: 0; transform: translateY(-24%) scale(1.24) }
+}
+@keyframes finishMotes { to { translate: 0 -50% } }
+
+/* The finish's own name, in the same material. The word stays solid, and only light passes over it. */
+.finish-word { position: relative; display: inline-block; white-space: nowrap }
+.finish-word::before, .finish-word::after {
+  content: attr(data-word) / '';
   position: absolute;
-  inset: -20% -60%;
-  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--finish), transparent 45%) 50%, transparent 58%);
-  animation: finishSheen 4.8s var(--ease-out) infinite;
+  inset: 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: finishWord 2.6s ease-in-out infinite alternate;
 }
-@keyframes finishSheen { from { translate: -60% 0 } 45%, to { translate: 60% 0 } }
-@media (prefers-reduced-motion: reduce) { .curio-finish::after { animation: none; translate: 12% 0 } }
+.finish-word::after { animation-direction: alternate-reverse }
+.finish-word.is-lustrous { color: var(--chip-text) }
+.finish-word.is-lustrous::before { background-image: linear-gradient(105deg, #d8c4ff, transparent 30%, #fff 48%, transparent 66%, #c9d6ff) }
+.finish-word.is-lustrous::after { background-image: linear-gradient(105deg, transparent 8%, #fff 24%, transparent 42%, #e3ccff 72%, #fff 84%, transparent) }
+.finish-word.is-radiant { color: var(--mult-text) }
+.finish-word.is-radiant::before { color: var(--mult-text); background: none; text-shadow: 0 0 0.5em rgb(var(--red-mult-rgb)), 0 0 0.9em rgb(var(--red-mult-rgb) / 0.85) }
+.finish-word.is-radiant::after { background-image: radial-gradient(ellipse at center, #fff3e6, #ffd0c4 45%, transparent 85%) }
+.finish-word.is-weightless { color: #e4e9f8 }
+.finish-word.is-weightless::before, .finish-word.is-weightless::after { content: none }
+.finish-word i { display: inline-block; font-style: inherit; animation: finishLetter 1.9s calc(var(--i) * -240ms) ease-in-out infinite alternate }
+@keyframes finishWord { from { opacity: 0 } to { opacity: 1 } }
+@keyframes finishLetter { from { translate: 0 0.05em } to { translate: 0 -0.12em } }
+
+@media (prefers-reduced-motion: reduce) {
+  .curio-finish::before, .curio-finish::after, .curio-finish > img, .finish-word::before, .finish-word::after, .finish-word i { animation: none }
+  .curio-finish.is-lustrous::before { transform: rotate(-28deg) }
+  .curio-finish.is-lustrous::after { transform: rotate(-52deg) }
+  .curio-finish.is-weightless > .is-rising { opacity: 0.4; transform: translateY(-9%) }
+  .finish-word::after { opacity: 0 }
+}
 }

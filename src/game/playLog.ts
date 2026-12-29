@@ -1,5 +1,6 @@
 import { ELEMENTS } from './data.ts';
 import { DECK_BY_ID } from './decks.ts';
+import { curioName } from './finishes.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENTS } from './reagents.ts';
 import { actName } from './rules.ts';
@@ -27,7 +28,7 @@ const card = (c: CardSpec) => c.treatment === 'fossil'
   ? 'Fossil'
   : [RANKS[c.rank] ?? c.rank, ELEMENTS[c.element].name, c.treatment, c.pin && `${c.pin} pin`].filter(Boolean).join(' ');
 const cards = (list: CardSpec[]) => list.map(card).join(', ') || 'nothing';
-const names = (relics: (Relic | null)[]) => relics.flatMap((r) => (r ? [r.name] : [])).join(', ') || 'none';
+const names = (relics: (Relic | null)[]) => relics.flatMap((r) => (r ? [curioName(r)] : [])).join(', ') || 'none';
 const isPlay = (move: Move): move is Play => 'score' in move && 'dealt' in move;
 const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
 
@@ -38,7 +39,7 @@ function meets(run: RunState): string {
 
 function shelf(run: RunState): string {
   const goods = [
-    ...run.shopRelics.flatMap((r) => (r ? [`${r.name} $${r.cost}`] : [])),
+    ...run.shopRelics.flatMap((r) => (r ? [`${curioName(r)} $${r.cost}`] : [])),
     ...run.apothecary.map((o) => REAGENTS[o.reagent].name),
     ...run.shrineOffers.filter((o) => !o.purchased).map((o) => `Tome of ${POKER_HAND_DEFS[o.patternKey].name}`),
   ];

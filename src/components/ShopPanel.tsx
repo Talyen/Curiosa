@@ -6,7 +6,7 @@ import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, shake, sweepLater, swell } fr
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { CHARTERS } from '../game/charters';
-import { curioRule, FINISHES, slotsUsed } from '../game/finishes';
+import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, reagentSellValue, type TomeOffer } from '../game/run';
@@ -580,15 +580,15 @@ export function ShopPanel({
             const isBound = shopBoundCurios.includes(item.id);
             return (
               <Offer key={`${rerollCost}-${item.id}`} className={`curio ${isBound ? 'is-bound' : ''}`}
-                title={item.name} rarity={item.rarity}
+                title={curioTitle(item)} rarity={item.rarity}
                 rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join(' ')}
-                label={`${unpacked ? 'Take' : 'Buy'} ${item.name}${item.finish ? `, ${FINISHES[item.finish].name}` : ''}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
+                label={`${unpacked ? 'Take' : 'Buy'} ${curioName(item)}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
                 style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
                 price={unpacked ? undefined : `$${item.cost}`} short={!unpacked && gold < item.cost}
                 onHold={onHold} eager={teachHold} onBuy={(event) => buyRelic(event, item)}>
                 <CurioArt relic={item} />
                 {isBound && <span className="offer-bound">Bound</span>}
-                <span className="offer-title">{item.name}</span>
+                <span className="offer-title"><RichEffectText text={curioTitle(item)} /></span>
               </Offer>
             );
           })}
@@ -727,7 +727,7 @@ export function ShopPanel({
           standing={standing}
           seats={maxCurios}
           onMove={onMoveCurio}
-          foot={(r) => <SellTag name={r.name} price={sellPrice(r)} bound={boundCurios.includes(r.id)}
+          foot={(r) => <SellTag name={curioName(r)} price={sellPrice(r)} bound={boundCurios.includes(r.id)}
             onSell={(event) => sell(event, '.curio-seat-face', () => onSellCurio(r.id))} />}
         />
         <Satchel

@@ -3,7 +3,7 @@ import { ELEMENTS } from '../game/data';
 import { meaningOf, splitAtHands } from '../game/glossary';
 import type { ElementType } from '../game/types';
 
-const TOKEN_RE = /(\{[brgek]:[^}]+\})/g;
+const TOKEN_RE = /(\{[brgekf]:[^}]+\})/g;
 
 /** What each marked word in a rule means, once each. */
 export function extractGlossary(text: string): { term: string; note: string }[] {
@@ -23,7 +23,7 @@ export function extractGlossary(text: string): { term: string; note: string }[] 
 export function stripEffectMarkup(text: string): string {
   return text
     .replace(/\n+/g, ' ')
-    .replace(/\{([brgek]):([^}]+)\}/g, (_, kind: string, val: string) => {
+    .replace(/\{([brgekf]):([^}]+)\}/g, (_, kind: string, val: string) => {
       if (kind === 'e' && val in ELEMENTS) return ELEMENTS[val as ElementType].name;
       return val;
     });
@@ -33,6 +33,18 @@ export function stripEffectMarkup(text: string): string {
 const withHands = (text: string) => splitAtHands(text).map((piece, i) =>
   i % 2 ? <span key={i} className="tt-hand">{piece}</span> : piece);
 
+/** A finish's name, moving as its picture does. Weightless letters each hang on their own. */
+function FinishWord({ name }: { name: string }) {
+  const id = name.toLowerCase();
+  if (id !== 'weightless') return <span className={`finish-word is-${id}`} data-word={name}>{name}</span>;
+  return (
+    <span className="finish-word is-weightless">
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true">{name.split('').map((letter, i) => <i key={i} style={{ '--i': i } as CSSProperties}>{letter}</i>)}</span>
+    </span>
+  );
+}
+
 function renderTokens(line: string) {
   return line.split(TOKEN_RE).map((part, idx) => {
     if (part.length > 4 && part.startsWith('{') && part.endsWith('}') && part[2] === ':') {
@@ -41,6 +53,7 @@ function renderTokens(line: string) {
       if (kind === 'b') return <strong key={idx} className="tt-blue">{val}</strong>;
       if (kind === 'r') return <strong key={idx} className={val.startsWith('×') ? 'tt-red is-xmult' : 'tt-red'}>{val}</strong>;
       if (kind === 'g') return <strong key={idx} className="tt-gold">{val}</strong>;
+      if (kind === 'f') return <FinishWord key={idx} name={val} />;
       if (kind === 'k') return <span key={idx} className="tt-kw">{withHands(val)}</span>;
       if (kind === 'e' && val in ELEMENTS) {
         const el = ELEMENTS[val as ElementType];
@@ -60,6 +73,7 @@ function renderTokens(line: string) {
  *   {g:$3}        -> gold currency
  *   {e:fire}      -> the element's name in its own color
  *   {k:Solo}      -> highlighted keyword
+ *   {f:Lustrous}  -> a Curio's finish, in its own material
  * A poker hand's name takes the hand color wherever it stands, marked or not.
  */
 export function RichEffectText({ text }: { text: string }) {

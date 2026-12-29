@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
+import { curioName, curioTitle, FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
@@ -145,6 +145,13 @@ test('Curios change which cards form and score a hand', () => {
   assert.equal(fang([[9, 'fire'], [9, 'frost']]), 4);
   assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 8);
   assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 8);
+});
+
+test('a finish leads the name of its Curio', () => {
+  const egg = curio('gilded-egg');
+  assert.equal(curioName(egg), egg.name);
+  assert.equal(curioName(withFinish(egg, 'lustrous')), `Lustrous ${egg.name}`);
+  assert.equal(curioTitle(withFinish(egg, 'lustrous')), `{f:Lustrous} ${egg.name}`);
 });
 
 test('a finish adds to every play, and a Weightless Curio takes no slot', () => {

@@ -5,7 +5,7 @@ import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics } from './data
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEndlessAct } from './enemies.ts';
 import { ALCHEMIST_GILD_COST, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
-import { CRATE_FINISH, FINISHES, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
+import { CRATE_FINISH, curioName, curioTitle, finishWord, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
 import { playsByLevel, POKER_HAND_ORDER } from './pokerEngine.ts';
 import {
   applyReagent, canApply, type DeckChange, type ReagentId, REAGENTS,
@@ -430,7 +430,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
       const finish = random() < 0.5 ? 'lustrous' : 'radiant';
       gold -= POLISH_COST;
       relics = run.relics.map((r) => (r === target ? { ...r, finish } : r));
-      outcome = `${target.name} is now ${FINISHES[finish].name}.`;
+      outcome = `${target.name} is now ${finishWord(finish)}.`;
     } else {
       const given = givenCurio(run)!;
       const rares = rareCurios(run, unlocked.curios);
@@ -440,7 +440,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
       // With no rare one left to give, the Collector pays well instead.
       if (!found) gold += CRUCIBLE_GOLD;
       relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
-      outcome = found ? `You gave up ${given.name} and got ${found.name}.` : `You gave up ${given.name}. No rare Curios are left, so you gain $${CRUCIBLE_GOLD}.`;
+      outcome = found ? `You gave up ${curioTitle(given)} and got ${found.name}.` : `You gave up ${curioTitle(given)}. No rare Curios are left, so you gain $${CRUCIBLE_GOLD}.`;
     }
   } else if (id === 'duelist') {
     if (choice === 1) {
@@ -657,7 +657,7 @@ export function formatRunSummary(run: RunState): string {
   const details: string[] = [];
   if (run.runStats.bestDamage) details.push(`Best hand ${run.runStats.bestDamage.toLocaleString('en-US')}`);
   if (run.relics.length) {
-    const names = run.relics.map((r) => r.name).join(', ');
+    const names = run.relics.map(curioName).join(', ');
     details.push(`${run.relics.length} Curio${run.relics.length === 1 ? '' : 's'} (${names})`);
   }
   if (details.length) lines.push(details.join(', '));

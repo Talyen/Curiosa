@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
 import { evaluatePokerScore } from '../game/pokerEngine';
 import { applyReagent, REAGENT_LIST, reviseFight } from '../game/reagents';
-import type { ArcanaCard, Enemy } from '../game/types';
+import { RELIC_POOL } from '../game/data';
+import { curioTitle } from '../game/finishes';
+import type { ArcanaCard, Enemy, FinishId } from '../game/types';
 import { type CardFx, FX_MS, PlayingCard } from './PlayingCard';
+import { CurioArt } from './CurioArt';
+import { RichEffectText } from './RichEffectText';
 import { ReagentArt } from './ReagentArt';
+import './shop.css';
+import './curio-shelf.css';
 import './specimens.css';
 
 /** Development only (/?specimens): every treatment and reagent, at rest and on a loop. */
@@ -28,6 +34,9 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
   ["Scribe's Pin", { pin: 'silver' }],
   ['Echo-pinned Runed', { pin: 'brass', treatment: 'runed' }],
 ];
+const FINISH_IDS: FinishId[] = ['lustrous', 'radiant', 'weightless'];
+/** A dark picture, a pale one, a busy one and the longest name. */
+const FINISHED = ['ember-signet', 'glacial-prism', 'gilded-coinpurse', 'scholars-quill'];
 const dummy: Enemy = {
   id: '', name: '', tier: 'normal', act: 0, traits: [], isBoss: false, maxHp: 1, weakness: 'fire', resistance: 'frost', rewardGold: 0, art: '',
 };
@@ -48,6 +57,17 @@ export function SpecimenSheet() {
         <h1>Specimens</h1>
         <label><input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} /> Quarter speed</label>
       </header>
+
+      <h2>Curio finishes</h2>
+      <div className="specimen-grid">
+        {RELIC_POOL.filter((r) => FINISHED.includes(r.id)).flatMap((relic) => [relic, ...FINISH_IDS.map((finish) => ({ ...relic, finish }))]).map((relic) => (
+          <figure key={`${relic.id}-${relic.finish}`} className="specimen-curio">
+            <span className="curio"><CurioArt relic={relic} /><span className="offer-title"><RichEffectText text={curioTitle(relic)} /></span></span>
+            <span className="curio is-carried"><CurioArt relic={relic} /></span>
+            <figcaption><strong className="curiosa-tooltip-title"><RichEffectText text={curioTitle(relic)} /></strong></figcaption>
+          </figure>
+        ))}
+      </div>
 
       <h2>Treatments at rest, and scoring</h2>
       <div className="specimen-grid">

@@ -57,6 +57,7 @@ const { ENEMY_POOLS } = await import('../src/game/enemies.ts');
 const { RELIC_POOL } = await import('../src/game/data.ts');
 const { completeProfile, newProfile } = await import('../src/game/progress.ts');
 const { openShop, startFight, startRun } = await import('../src/game/run.ts');
+const { withFinish } = await import('../src/game/finishes.ts');
 const { REAGENT_LIST } = await import('../src/game/reagents.ts');
 
 const everything = completeProfile();
@@ -87,7 +88,9 @@ function against(id) {
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
 const TOMES = ['full_house', 'pair'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
-const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, trophy: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
+/** Names at their longest, each with a finish before it. A Weightless one always fits, so it isn't the first, which a full shelf refuses. */
+const FINISHED = RELIC_POOL.toSorted((a, b) => b.name.length - a.name.length).slice(0, 3).map((r, i) => withFinish(r, ['lustrous', 'weightless', 'radiant'][i]));
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shrineOffers: TOMES, event: null, trophy: null, shopRelics: FINISHED, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
 /** The last shop before a boss, the one whose name is longest on the way forward. */
 const shop = () => {
   const run = stocked(4);

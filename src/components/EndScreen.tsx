@@ -14,7 +14,7 @@ import { dailyOn, dailyStreak, type Profile, type Unlock, unlockNote } from '../
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { actName, OMENS, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
-import { curioRule } from '../game/finishes';
+import { curioName, curioRule, curioTitle } from '../game/finishes';
 import type { DeckId, Enemy } from '../game/types';
 import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
@@ -230,9 +230,9 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
                 key={relic.id}
                 triggerMode="inspect"
                 preferred="top"
-                content={<TooltipText title={relic.name} rule={curioRule(relic)} />}
+                content={<TooltipText title={curioTitle(relic)} rule={curioRule(relic)} />}
               >
-                <button type="button" className="end-build-curio" aria-label={relic.name}><CurioArt relic={relic} /></button>
+                <button type="button" className="end-build-curio" aria-label={curioName(relic)}><CurioArt relic={relic} /></button>
               </Tooltip>
             ))}
           </div>

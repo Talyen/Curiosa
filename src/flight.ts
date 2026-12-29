@@ -16,6 +16,8 @@ export function copyOf(source: Element, from: DOMRect, host: Element) {
   for (const node of [ghost, ...ghost.querySelectorAll('[id]:not(defs *), [data-curio], [data-keep], [data-linger]')]) {
     for (const name of ['id', 'data-curio', 'data-keep', 'data-linger']) node.removeAttribute(name);
   }
+  // A copy starts its loops over, so a finish is told the time again.
+  for (const node of ghost.querySelectorAll<HTMLElement>('[style*="--finish-at"]')) node.style.setProperty('--finish-at', `${-performance.now()}ms`);
   ghost.classList.add('is-ghost');
   ghost.setAttribute('aria-hidden', 'true');
   ghost.inert = true;

@@ -37,6 +37,12 @@ export const withFinish = (relic: Relic, finish: FinishId): Relic =>
 /** How many of the Curio slots these fill. */
 export const slotsUsed = (relics: Relic[]) => relics.filter((r) => r.finish !== 'weightless').length;
 
+/** What a Curio is called, its finish first: Lustrous Velvet Cord. */
+export const curioName = (relic: Relic) => (relic.finish ? `${FINISHES[relic.finish].name} ${relic.name}` : relic.name);
+/** A finish's name as rules and titles mark it, so it is drawn in its own material. */
+export const finishWord = (finish: FinishId) => `{f:${FINISHES[finish].name}}`;
+export const curioTitle = (relic: Relic) => (relic.finish ? `${finishWord(relic.finish)} ${relic.name}` : relic.name);
+
 /** What a Curio does, with its finish. */
 export const curioRule = (relic: Relic) =>
   relic.finish ? `${relic.description}\n${FINISHES[relic.finish].name}: ${FINISHES[relic.finish].rule}` : relic.description;

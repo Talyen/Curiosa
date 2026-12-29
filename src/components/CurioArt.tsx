@@ -1,3 +1,4 @@
+import { type CSSProperties, useState } from 'react';
 import type { Relic } from '../game/types';
 import { RelicIcon } from './RelicIcon';
 
@@ -69,8 +70,19 @@ export function curioArtOf(id: string): string | undefined {
 }
 
 export function CurioArt({ relic }: { relic: Relic }) {
-  const finish = relic.finish && <span className={`curio-finish is-${relic.finish}`} />;
+  // A finish keeps the time of the page, so a Curio that is drawn anew as it acts or moves doesn't skip.
+  const [at] = useState(() => ({ '--finish-at': `${-performance.now()}ms` }) as CSSProperties);
   const art = portraits[relic.id];
+  const finish = relic.finish && (
+    <span className={`curio-finish is-${relic.finish}`} style={at}>
+      {relic.finish === 'weightless' && art && (
+        <>
+          <img src={art} alt="" decoding="sync" draggable={false} />
+          <img className="is-rising" src={art} alt="" decoding="sync" draggable={false} />
+        </>
+      )}
+    </span>
+  );
   if (art) return <><img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />{finish}</>;
   return (
     <>
