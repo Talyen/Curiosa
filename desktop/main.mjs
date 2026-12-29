@@ -51,7 +51,12 @@ function openWindow(url) {
     useContentSize: true,
     backgroundColor: '#0a2019',
     autoHideMenuBar: true,
-    webPreferences: { devTools: dev }
+    webPreferences: {
+      devTools: dev,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    }
   });
   // Web links open in the browser. The window only ever shows the game.
   win.webContents.setWindowOpenHandler((link) => {
