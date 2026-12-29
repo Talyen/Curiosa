@@ -67,7 +67,7 @@ export function SpecimenSheet() {
                 {([[7, 'fire'], [3, 'nature'], [14, 'arcane']] as const).map(([rank, element]) => (
                   <PlayingCard key={element} card={make(rank, element, extra)} />
                 ))}
-                <PlayingCard card={card} step={step} isScoring={!held} isPopping={at === 2 || (at === 4 && Boolean(step))} crystal={at >= 2 ? steps[0].crystal : undefined}
+                <PlayingCard card={card} step={step} isScoring={!held} isPopping={at === 2 || (at === 4 && Boolean(step))} crystal={at >= 2 ? steps[0]?.crystal : undefined}
                   isDiscarding={extra.pin === 'copper' && at === 5} />
               </div>
               <figcaption>{name}</figcaption>

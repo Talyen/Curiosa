@@ -152,7 +152,7 @@ function poll(now: number) {
     if (!pad) continue;
     connected = true;
     for (let i = 0; i < pad.buttons.length; i++) {
-      if (pad.buttons[i].pressed && BUTTONS[i]) down.add(i);
+      if (pad.buttons[i]?.pressed && BUTTONS[i]) down.add(i);
     }
     const [x = 0, y = 0] = pad.axes;
     if (Math.max(Math.abs(x), Math.abs(y)) > 0.55) {
@@ -169,10 +169,10 @@ function poll(now: number) {
     const next = held.get(i);
     if (next === undefined) {
       held.set(i, now + REPEAT_AFTER);
-      BUTTONS[i]();
+      BUTTONS[i]?.();
     } else if (i >= 12 && now >= next) {
       held.set(i, now + REPEAT_EVERY);
-      BUTTONS[i]();
+      BUTTONS[i]?.();
     }
   }
   polling = requestAnimationFrame(poll);

@@ -475,7 +475,7 @@ async function worker(browse) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
-  await run(`(${locate})(${JSON.stringify({ selector: 'svg', text: '', timeout: 5000 })})`);
+  await run(`(${locate.toString()})(${JSON.stringify({ selector: 'svg', text: '', timeout: 5000 })})`);
   return { send, run, loaded: () => browse.once('Page.loadEventFired', sessionId, 15000) };
 }
 
@@ -492,7 +492,7 @@ async function visit({ send, run, loaded }, size, scenes) {
   const mouse = (type, at, more = {}) => send('Input.dispatchMouseEvent', { type, ...at, ...more });
   // Only a press may scroll its target into reach. Observing a screen must never fix it.
   const find = (selector, { text = '', count, press = false, timeout = 5000 } = {}) =>
-    run(`(${locate})(${JSON.stringify({ selector, text, count, press, timeout })})`);
+    run(`(${locate.toString()})(${JSON.stringify({ selector, text, count, press, timeout })})`);
   const show = (selector, count, text) => find(selector, { count, text });
   const click = async (at) => {
     if (touch) {
@@ -524,7 +524,7 @@ async function visit({ send, run, loaded }, size, scenes) {
       await send('Input.dispatchKeyEvent', { type, key: 'Escape', windowsVirtualKeyCode: 27 });
     }
   };
-  const still = () => run(`(${stable})()`);
+  const still = () => run(`(${stable.toString()})()`);
   const open = async () => {
     const ready = loaded();
     await send('Page.navigate', { url });
@@ -562,7 +562,7 @@ async function visit({ send, run, loaded }, size, scenes) {
       if (!touch) await mouse('mouseMoved', { x: 1, y: height - 1 });
       await still();
       checks++;
-      const problems = await run(`(${inspect})(${JSON.stringify(MAY_SCROLL)})`);
+      const problems = await run(`(${inspect.toString()})(${JSON.stringify(MAY_SCROLL)})`);
       for (const problem of problems) faults.push({ size, what, problem });
       await shoot(what, problems.length > 0);
     },

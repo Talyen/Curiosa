@@ -252,7 +252,7 @@ let preloaded = false;
 function warmBuffers(audioCtx: AudioContext) {
   if (preloaded) return;
   preloaded = true;
-  for (const key of samples) loadBuffer(key, audioCtx);
+  for (const key of samples) void loadBuffer(key, audioCtx);
 }
 
 interface PlayOpts {
@@ -284,7 +284,7 @@ function playSample(key: SfxKey, opts: PlayOpts = {}): boolean {
   warmBuffers(audioCtx);
   const buf = bufferCache.get(key);
   if (!buf) {
-    loadBuffer(key, audioCtx);
+    void loadBuffer(key, audioCtx);
     return false;
   }
   const source = audioCtx.createBufferSource();
@@ -360,7 +360,7 @@ function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) 
 
 // The glass is around A5 at native speed. Keep even long Echo chains in a comfortable register.
 const steps = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52, 2.997];
-const rise = (index: number) => steps[Math.min(index, steps.length - 1)];
+const rise = (index: number) => steps[Math.min(index, steps.length - 1)] ?? 1;
 const vary = (rate: number) => rate * (0.965 + Math.random() * 0.07);
 
 function ring(rate: number, gain: number, duration = 0.38) {
@@ -400,7 +400,7 @@ export const sfx = {
     playSample('flick', { gain: 0.36, rate: vary(1.18) });
   },
 
-  cardDeal() {
+  cardDeal(this: void) {
     if (!playSample('card-fan', { gain: 0.26, rate: 0.96 + Math.random() * 0.08, maxDuration: 0.45 })) {
       synthNoise(0.14, 1400, 0.09, 1.4);
     }
@@ -656,7 +656,7 @@ export const sfx = {
     }
   },
 
-  crate() {
+  crate(this: void) {
     playSample('crate', { gain: 0.35, rate: 1.08 });
   },
 
@@ -676,7 +676,7 @@ export const sfx = {
     }
   },
 
-  pageTurn() {
+  pageTurn(this: void) {
     if (!playSample('page-turn', { offset: 0.28, gain: 0.25, maxDuration: 0.45 })) {
       synthNoise(0.12, 1800, 0.08, 1.5);
     }

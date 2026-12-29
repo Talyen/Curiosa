@@ -174,7 +174,7 @@ const buildOf = (run) => ({
 /** The same hand judged with no Curios and no Tomes. A build that matters should often want other cards. */
 function weighBuild(run, best) {
   const bare = bestPlay({ ...run, relics: [], pokerLevels: {} });
-  const scoring = (play) => [...play.score.scoringIds].sort().join();
+  const scoring = (play) => [...play.score.scoringIds].sort((a, b) => a.localeCompare(b)).join();
   return {
     act: enemyOf(run).act,
     kind: best.score.patternKey,

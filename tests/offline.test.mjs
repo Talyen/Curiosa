@@ -74,6 +74,7 @@ test('an interrupted update leaves the previous offline game usable', async () =
 test('a failed cache lookup still serves the network response', async () => {
   const { caches, events } = worker();
   caches.match = async () => { throw new Error('storage unavailable'); };
+  /** @type {Promise<Response> | undefined} */
   let response;
   events.fetch({
     request: new Request(asset('game.js')),

@@ -213,7 +213,8 @@ export function PokerTable({
     return () => window.clearTimeout(t);
   }, [revealingIds, speedScale]);
 
-  const reagent = applying === null ? null : (REAGENTS[satchel[applying]] ?? null);
+  const satchelId = applying === null ? undefined : satchel[applying];
+  const reagent = satchelId ? (REAGENTS[satchelId] ?? null) : null;
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
@@ -221,7 +222,7 @@ export function PokerTable({
   const reagentReady = Boolean(
     reagent &&
     chosen.length >= (reagent.needs ?? 1) &&
-    !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0].uid === chosen[1].uid)
+    !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0]?.uid === chosen[1]?.uid)
   );
   /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
@@ -255,7 +256,7 @@ export function PokerTable({
   };
   // Rooted cards stay behind, and tug if they are all that was chosen.
   const onDiscard = () => {
-    if (selectedIds.length && selectedIds.every((id) => rootedIds.includes(id))) refuseCard(selectedIds[0]);
+    if (selectedIds[0] && selectedIds.every((id) => rootedIds.includes(id))) refuseCard(selectedIds[0]);
     else discardChosen();
   };
   // The hand's name answers when a card changes what the selection makes.
@@ -356,7 +357,7 @@ export function PokerTable({
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
     ...cardChanges(card, deckId, effects),
   ];
-  const inspected = chosen.length === 1 && changesOf(chosen[0]).length ? chosen[0] : undefined;
+  const inspected = chosen.length === 1 && chosen[0] && changesOf(chosen[0]).length ? chosen[0] : undefined;
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
@@ -365,10 +366,11 @@ export function PokerTable({
     : reagent?.effect.kind === 'pin' && card.pin ? PINS[card.pin].name
     : null;
   const replaced = [...new Set(chosen.flatMap((c) => lost(c) ?? []))];
-  const outcome = reagent?.effect.kind === 'distil' && chosen.length === 2
-    ? `${cardName(chosen[0])} becomes ${cardName(chosen[1])}.`
-    : reagent?.effect.kind === 'distil' && chosen.length === 1
-    ? `${cardName(chosen[0])} becomes a copy of the second.`
+  const [firstChosen, secondChosen] = chosen;
+  const outcome = reagent?.effect.kind === 'distil' && firstChosen && secondChosen
+    ? `${cardName(firstChosen)} becomes ${cardName(secondChosen)}.`
+    : reagent?.effect.kind === 'distil' && firstChosen
+    ? `${cardName(firstChosen)} becomes a copy of the second.`
     : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
 
   useLayoutEffect(() => {
@@ -648,7 +650,7 @@ export function PokerTable({
                   let nearestIdx = -1;
                   let best = Infinity;
                   for (let i = 0; i < hand.length; i++) {
-                    const node = handNodeMap.current.get(hand[i].id);
+                    const node = handNodeMap.current.get(hand[i]!.id);
                     const seat = node?.closest<HTMLElement>('.card-flip-slot') ?? node;
                     if (!seat) continue;
                     const host = (seat.offsetParent as HTMLElement | null)?.getBoundingClientRect()
@@ -660,7 +662,7 @@ export function PokerTable({
                       nearestIdx = i;
                     }
                   }
-                  const overId = nearestIdx >= 0 ? hand[nearestIdx].id : undefined;
+                  const overId = nearestIdx >= 0 ? hand[nearestIdx]?.id : undefined;
                   if (overId && overId !== drag.start) {
                     if (!drag.visited.size) {
                       dismissAllTooltips();

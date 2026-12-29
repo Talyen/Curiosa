@@ -166,7 +166,8 @@ const inSight = (el: Element) => el.checkVisibility({ opacityProperty: true, vis
 /** On a phone the shop's sheet lies over the shelf. What is under it stays there, or it would jump out in front. */
 const isUnder = (el: Element, sheet: Element | null) => {
   if (!sheet || sheet.contains(el)) return false;
-  const [box, over] = [el, sheet].map((e) => e.getBoundingClientRect());
+  const box = el.getBoundingClientRect();
+  const over = sheet.getBoundingClientRect();
   const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
   return x > over.left && x < over.right && y > over.top && y < over.bottom;
 };

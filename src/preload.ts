@@ -56,7 +56,7 @@ const endingUrls = Object.values(endingByKey);
 const enemyUrls = Object.values(enemyByKey);
 
 /** Pictures for the rehearsal's swatches. */
-export const swatchArt = (i: number) => cardUrls[i];
+export const swatchArt = (i: number) => cardUrls[i] ?? '';
 
 // Asset imports return paths, while new URL(...).href returns absolute URLs.
 // Share one request and decode even when different screens use different forms.
@@ -162,7 +162,7 @@ export function whenReady(
 
 const cardArtOf = (card: Pick<CardSpec, 'element' | 'rank' | 'treatment'>): string[] => {
   if (card.treatment === 'chimera') {
-    return ELEMENT_LIST.map((el) => cardByKey[`./assets/cards/${el}-${card.rank}.webp`]).filter(Boolean);
+    return ELEMENT_LIST.map((el) => cardByKey[`./assets/cards/${el}-${card.rank}.webp`]).filter((u): u is string => Boolean(u));
   }
   const url = cardByKey[`./assets/cards/${card.element}-${card.rank}.webp`];
   return url ? [url] : [];
@@ -311,7 +311,7 @@ export function warmGameAssets(run: RunState | null = null) {
     const batch: Promise<void>[] = [];
     while (idx < queue.length && batch.length < 3) {
       const key = queue[idx++];
-      if (!images.has(key)) batch.push(loaded(loadImage(key, 'low')));
+      if (key && !images.has(key)) batch.push(loaded(loadImage(key, 'low')));
     }
     await Promise.all(batch);
     if (idx < queue.length) schedule(pump);

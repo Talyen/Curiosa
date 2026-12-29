@@ -20,7 +20,7 @@ interface DailySetupProps {
 }
 
 const dayName = (dateKey: string) => {
-  const [y, m, d] = dateKey.split('-').map(Number);
+  const [y = 2026, m = 1, d = 1] = dateKey.split('-').map(Number);
   return new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 };
 

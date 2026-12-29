@@ -38,7 +38,7 @@ test('precommit and CI cover every scene even for isolated changes', () => {
   assert.deepEqual(select({}, [shop], true).sizes, sizes);
   const parts = [1, 2, 3, 4].map(n => select({ part: n + '/4' }, [shop], true));
   for (const part of parts) assert.deepEqual(part.scenes, scenes);
-  assert.deepEqual(parts.flatMap(p => p.sizes).sort(), sizes);
+  assert.deepEqual(parts.flatMap(p => p.sizes).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), sizes);
 });
 
 function scratch(t) {

@@ -39,6 +39,7 @@ function start() {
     const legs = frames.map((frame, i) => ({ ...frame, offset: at(Number(frame.offset ?? i / (frames.length - 1))) }));
     const first = legs[0];
     const last = legs[legs.length - 1];
+    if (!first || !last) continue;
     const trip = el.animate([
       ...(first.offset > 0 ? [{ ...first, offset: 0, easing: 'linear' }] : []),
       ...legs,
@@ -96,7 +97,9 @@ export function dealIn(cards: DealtCard[], whole: boolean, speedScale: number) {
     (Math.abs(a.box.top - b.box.top) > a.box.height / 2 ? a.box.top - b.box.top : a.box.left - b.box.left));
 
   cards.forEach((card, order) => {
-    const { mover, box } = seats[order];
+    const seat = seats[order];
+    if (!seat) return;
+    const { mover, box } = seat;
     const time = (ms: number) => Math.round(ms * speedScale);
     /** To the middle of the table, and to just under its edge. */
     const dx = middle - box.left - box.width / 2;
@@ -110,7 +113,7 @@ export function dealIn(cards: DealtCard[], whole: boolean, speedScale: number) {
         { translate: `${dx + order * 2}px ${-order}px`, scale: '0.94', zIndex, offset: 0.46, easing: 'cubic-bezier(0.45, 0, 0.15, 1)' },
         { translate: '0px 0px', scale: '1', zIndex },
       ], { delay: time(wait), duration: time(640) });
-      turnOver(card, time(560 + reading.indexOf(seats[order]) * 38), time(360), 60);
+      turnOver(card, time(560 + reading.indexOf(seat) * 38), time(360), 60);
     } else {
       // It goes over once in the air, and its climb slows as a thrown thing's does.
       move(mover, [

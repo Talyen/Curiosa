@@ -16,7 +16,7 @@ if (uncapped === 'uncapped') {
 const behind = front !== 'front';
 if (behind && process.platform === 'darwin') app.setActivationPolicy('accessory');
 
-app.whenReady().then(async () => {
+void app.whenReady().then(async () => {
   const win = new BrowserWindow({
     width: Number(width), height: Number(height), useContentSize: true, show: false, focusable: !behind,
     backgroundColor: '#0a2019', webPreferences: { backgroundThrottling: false },

@@ -17,6 +17,8 @@
     // Fixed samples for the graphics driver. Their order never changes.
     { "files": ["src/components/Swatches.tsx"], "rules": { "react/jsx-key": "off", "unicorn/no-useless-spread": "off" } },
     // Reading a style is what makes the browser apply it.
-    { "files": ["src/components/useModalDialog.ts"], "rules": { "no-unused-expressions": "off" } }
+    { "files": ["src/components/useModalDialog.ts"], "rules": { "no-unused-expressions": "off" } },
+    // node:test's top-level test() returns a Promise tracked by the runner, not awaited inline.
+    { "files": ["tests/**"], "rules": { "typescript/no-floating-promises": "off" } }
   ]
 }

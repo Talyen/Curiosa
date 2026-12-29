@@ -382,7 +382,9 @@ export function useCombatPresentation({
 
   const applyReagent = (ids = selectedIds) => {
     if (!run || applying === null || isBusy) return;
-    const { effect } = REAGENTS[run.satchel[applying]];
+    const reagentId = run.satchel[applying];
+    if (!reagentId) return;
+    const { effect } = REAGENTS[reagentId];
     const { kind } = effect;
     const move = applyFromSatchel(run, applying, ids);
     if (move.run === run) return;

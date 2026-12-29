@@ -71,8 +71,10 @@ export function DialogTabs<T extends string>({ prefix, label, tabs, active, onSe
       End: tabs.length - 1,
     } as Record<string, number>)[event.key];
     if (index === -1 || next === undefined) return;
+    const nextTab = tabs[next];
+    if (!nextTab) return;
     event.preventDefault();
-    select(tabs[next].id);
+    select(nextTab.id);
     const target = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
     target?.focus();
     target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

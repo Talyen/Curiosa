@@ -201,8 +201,10 @@ export function EnemyStage({
     const card = stageRef.current?.querySelector('.monster-card')?.getBoundingClientRect();
     if (seen && stage && card?.width) {
       const size = seen.width / card.width;
-      const middle = (box: DOMRect) => [box.left + box.width / 2, box.top + box.height / 2];
-      const [[sx, sy], [cx, cy], [fx, fy]] = [stage, card, seen].map(middle);
+      const middle = (box: DOMRect): [number, number] => [box.left + box.width / 2, box.top + box.height / 2];
+      const [sx, sy] = middle(stage);
+      const [cx, cy] = middle(card);
+      const [fx, fy] = middle(seen);
       const start = `translate(${fx - sx - size * (cx - sx)}px, ${fy - sy - size * (cy - sy)}px) scale(${size})`;
       const { isBoss } = enemy;
       const elite = enemy.tier === 'elite';

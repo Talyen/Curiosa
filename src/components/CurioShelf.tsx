@@ -114,6 +114,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     const news: Record<string, string> = {};
     for (const line of standings.split('\n')) {
       const [id, sign, value] = line.split(' ');
+      if (!id) continue;
       const last = worth.current.get(id);
       if (last !== undefined && value && Number(value) > Number(last)) news[id] = `${sign}${value}`;
       worth.current.set(id, value ?? '0');

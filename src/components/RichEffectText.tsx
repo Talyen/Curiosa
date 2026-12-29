@@ -10,7 +10,7 @@ export function extractGlossary(text: string): { term: string; note: string }[] 
   const seen = new Set<string>();
   const out: { term: string; note: string }[] = [];
   for (const match of text.matchAll(/\{k:([^}]+)\}/g)) {
-    const meaning = meaningOf(match[1]);
+    const meaning = match[1] ? meaningOf(match[1]) : null;
     if (meaning && !seen.has(meaning.term)) {
       seen.add(meaning.term);
       out.push(meaning);

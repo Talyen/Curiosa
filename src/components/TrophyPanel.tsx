@@ -34,7 +34,8 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
   const leave = useRef<HTMLButtonElement>(null);
   const done = taken !== null;
   const shown = taken ?? choice;
-  const trophy = shown === null ? null : trophyOf(offers[shown]);
+  const offerId = shown === null ? undefined : offers[shown];
+  const trophy = offerId ? trophyOf(offerId) : null;
   const cards = before.shopSample ?? [];
   const purse = <span className="shop-gold">${run.gold}</span>;
   useEffect(() => {

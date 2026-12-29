@@ -1,18 +1,15 @@
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
-import { CabinetDialog } from './components/CabinetDialog';
 import { ChooseFightPanel } from './components/ChooseFightPanel';
 import { DeckDialog } from './components/DeckDialog';
-import { EndScreen } from './components/EndScreen';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EnemyStage } from './components/EnemyStage';
 import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
-import { GuideDialog, type GuideTab } from './components/GuideDialog';
+import type { GuideTab } from './components/GuideDialog';
 import { MainMenu } from './components/MainMenu';
-import { OptionsDialog } from './components/OptionsDialog';
 import { PauseDialog } from './components/PauseDialog';
 import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunInfoDialog } from './components/RunInfoDialog';
@@ -93,6 +90,11 @@ import { clearLog, clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRu
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
 import { HURRY } from './useTimeline';
+
+const CabinetDialog = lazy(() => import('./components/CabinetDialog').then((m) => ({ default: m.CabinetDialog })));
+const EndScreen = lazy(() => import('./components/EndScreen').then((m) => ({ default: m.EndScreen })));
+const GuideDialog = lazy(() => import('./components/GuideDialog').then((m) => ({ default: m.GuideDialog })));
+const OptionsDialog = lazy(() => import('./components/OptionsDialog').then((m) => ({ default: m.OptionsDialog })));
 
 const CabinetSheet = whileOpen(CabinetDialog);
 const DeckSheet = whileOpen(DeckDialog);
@@ -705,7 +707,8 @@ export function App() {
 
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
-    const limit = applying === null ? 5 : REAGENTS[run.satchel[applying]].targets;
+    const satchelId = applying === null ? undefined : run.satchel[applying];
+    const limit = satchelId ? REAGENTS[satchelId].targets : 5;
     // The last card a reagent can take uses it, so there is nothing left to confirm.
     if (applying !== null && !selectedIds.includes(id) && selectedIds.length === limit - 1) {
       combat.applyReagent([...selectedIds, id]);
@@ -725,7 +728,9 @@ export function App() {
     if (applying === slot) return putReagentBack();
     sfx.jar(true);
     haptic.tap();
-    const reagent = REAGENTS[run.satchel[slot]];
+    const reagentId = run.satchel[slot];
+    if (!reagentId) return;
+    const reagent = REAGENTS[reagentId];
     // Kept in the order they were chosen, since an Alembic overwrites the first.
     const usable = selectedIds.filter((id) =>
       selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
@@ -807,7 +812,9 @@ export function App() {
     const move = takeTrophy(run, choice, uids);
     if (move.run === run) return;
     setWon({ choice, before: run });
-    const { effect } = REAGENTS[run.trophy[choice]];
+    const trophyId = run.trophy[choice];
+    if (!trophyId) return;
+    const { effect } = REAGENTS[trophyId];
     shopMove(move, () => sfx.reagentApply(effect));
   };
 
@@ -1227,7 +1234,7 @@ export function App() {
           <ChooseFightPanel
             purseSeat={purseSeat}
             gold={run.gold}
-            opponents={[run.encounters[run.encounterIndex + 1], run.rival]}
+            opponents={[run.encounters[run.encounterIndex + 1]!, run.rival]}
             rivalChosen={Boolean(run.rivalChosen)}
             skipFor={skipOffer(run)}
             skipped={skipped}
@@ -1259,29 +1266,33 @@ export function App() {
         )}
 
         {screen === 'run' && run && enemy && (phase === 'victory' || phase === 'defeat') && (
-          <EndScreen
-            run={run}
-            profile={profile}
-            enemy={enemy}
-            enemyHp={enemyHp}
-            onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
-            onEndless={handleContinueEndless}
-            onReplay={handleReplaySeed}
-            onNewRun={startAfterEnd}
-          />
+          <Suspense fallback={null}>
+            <EndScreen
+              run={run}
+              profile={profile}
+              enemy={enemy}
+              enemyHp={enemyHp}
+              onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
+              onEndless={handleContinueEndless}
+              onReplay={handleReplaySeed}
+              onNewRun={startAfterEnd}
+            />
+          </Suspense>
         )}
       </main>
 
-      <GuideSheet
-        open={sheet?.kind === 'guide'}
-        onClose={() => closeSheet('guide')}
-        initialTab={sheet?.kind === 'guide' ? sheet.tab : 'hands'}
-        pokerLevels={(inRun && run?.pokerLevels) || {}}
-        handsPlayed={(inRun && run?.runStats.hands) || {}}
-        interestCap={inRun && rules ? rules.interestCap : undefined}
-        multScale={inRun && rules ? rules.multScale : 1}
-        bitterResistance={(inRun && fight?.bitterResistance) || false}
-      />
+      <Suspense fallback={null}>
+        <GuideSheet
+          open={sheet?.kind === 'guide'}
+          onClose={() => closeSheet('guide')}
+          initialTab={sheet?.kind === 'guide' ? sheet.tab : 'hands'}
+          pokerLevels={(inRun && run?.pokerLevels) || {}}
+          handsPlayed={(inRun && run?.runStats.hands) || {}}
+          interestCap={inRun && rules ? rules.interestCap : undefined}
+          multScale={inRun && rules ? rules.multScale : 1}
+          bitterResistance={(inRun && fight?.bitterResistance) || false}
+        />
+      </Suspense>
 
       {run && enemy && (
         <PauseSheet
@@ -1319,17 +1330,19 @@ export function App() {
         />
       )}
 
-      <OptionsSheet
-        open={sheet?.kind === 'options'}
-        onClose={() => closeSheet('options')}
-        preferences={preferences}
-        atTitle={screen === 'title'}
-        onPreferencesChange={updatePreferences}
-        onRestoreDefaults={restoreDefaults}
-        profile={savedProfile}
-        onImportProfile={handleImportProfile}
-        onResetProfile={handleResetProfile}
-      />
+      <Suspense fallback={null}>
+        <OptionsSheet
+          open={sheet?.kind === 'options'}
+          onClose={() => closeSheet('options')}
+          preferences={preferences}
+          atTitle={screen === 'title'}
+          onPreferencesChange={updatePreferences}
+          onRestoreDefaults={restoreDefaults}
+          profile={savedProfile}
+          onImportProfile={handleImportProfile}
+          onResetProfile={handleResetProfile}
+        />
+      </Suspense>
 
       <DeckSheet
         open={sheet?.kind === 'deck'}
@@ -1354,17 +1367,19 @@ export function App() {
         />
       )}
 
-      <CabinetSheet
-        open={sheet?.kind === 'cabinet'}
-        onClose={() => {
-          closeSheet('cabinet');
-          setNewUnlocks([]);
-        }}
-        profile={profile}
-        fresh={newUnlocks}
-        dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
-        onReplayRun={handleBegin}
-      />
+      <Suspense fallback={null}>
+        <CabinetSheet
+          open={sheet?.kind === 'cabinet'}
+          onClose={() => {
+            closeSheet('cabinet');
+            setNewUnlocks([]);
+          }}
+          profile={profile}
+          fresh={newUnlocks}
+          dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
+          onReplayRun={handleBegin}
+        />
+      </Suspense>
     </div>
   );
 }

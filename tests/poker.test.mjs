@@ -22,7 +22,7 @@ for (const [kind, ranks, scoring = ranks] of [
   ['full_house', [14, 2, 14, 2, 2]],
   ['four_of_a_kind', [7, 7, 14, 7, 7], [7, 7, 7, 7]],
 ]) {
-  test(`${kind} scores the right cards in either order for ${ranks.join(', ')}`, () => {
+  test(`${String(kind)} scores the right cards in either order for ${ranks.join(', ')}`, () => {
     const hand = cards(ranks.map((rank, i) => [rank, ['fire', 'nature', 'arcane', 'frost'][i % 4]]));
     for (const played of [hand, hand.toReversed()]) {
       const result = score(played);

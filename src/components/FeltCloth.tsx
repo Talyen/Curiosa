@@ -21,7 +21,7 @@ export function FeltCloth({ act, boss, dread }: FeltClothProps) {
   const key = `${room}-${boss?.id ?? ''}`;
   const [layers, setLayers] = useState<Layer[]>([{ key, room, art: boss?.art }]);
   const top = layers[layers.length - 1];
-  if (top.key !== key) setLayers([top, { key, room, art: boss?.art, drawn: room > top.room && !boss }]);
+  if (top && top.key !== key) setLayers([top, { key, room, art: boss?.art, drawn: room > top.room && !boss }]);
 
   // Panels, outlines and shadows are cut from the same color as the cloth.
   useLayoutEffect(() => {

@@ -48,7 +48,7 @@ const AMMONITE = (() => {
 const QUARTERS = ['inset(0 50% 50% 0)', 'inset(0 0 50% 50%)', 'inset(50% 0 0 50%)', 'inset(50% 50% 0 0)'];
 const quartersOf = (card: CardSpec) => {
   const first = ELEMENT_LIST.indexOf(card.element);
-  return QUARTERS.map((clip, i) => ({ clip, element: ELEMENT_LIST[(first + i) % 4] }));
+  return QUARTERS.map((clip, i) => ({ clip, element: ELEMENT_LIST[(first + i) % 4]! }));
 };
 
 /** The pin head that mounts a card, at its top edge. Iconic silhouette + metal tell each apart at a glance. */

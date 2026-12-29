@@ -20,11 +20,11 @@
     "perf:gate": "node scripts/perf.mjs --gate",
     "desktop": "npm run build && electron .",
     "dev:desktop": "electron . --dev",
-    "lint": "oxlint --deny-warnings src scripts tests desktop vite.config.ts",
+    "lint": "oxlint --type-aware --deny-warnings src scripts tests desktop vite.config.ts",
     "package:desktop": "npm run build && npx --yes electron-builder@26.18.0"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^6.0.1",
+    "@fontsource-variable/fraunces": "^6.0.2",
     "@fontsource-variable/work-sans": "^6.0.1",
     "lucide-react": "^1.96.0",
     "react": "^19.1.0",
@@ -35,7 +35,8 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "~7.1.2",
     "vite": "^8.4.6"
   },

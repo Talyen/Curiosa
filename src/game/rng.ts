@@ -27,7 +27,7 @@ export function normalizeSeed(raw: string): string {
 /** Reads a seed typed by hand. One written like ours may leave out the hyphen. */
 export function enteredSeed(raw: string): string {
   const seed = normalizeSeed(raw);
-  const ours = seed.length === 8 && [...seed].every((c) => ALPHABET.includes(c));
+  const ours = seed.length === 8 && seed.split('').every((c) => ALPHABET.includes(c));
   return ours ? `${seed.slice(0, 4)}-${seed.slice(4)}` : seed;
 }
 
@@ -81,7 +81,7 @@ export function dailyDeal(date = new Date()): DailyDeal {
 export function createRng(initialState: number) {
   let state = initialState >>> 0;
   return {
-    next(): number {
+    next: (): number => {
       const [val, nextState] = nextRandom(state);
       state = nextState;
       return val;

@@ -105,7 +105,7 @@ describe('local storage', () => {
     const raw = localStorage.getItem('curiosa.daily');
     localStorage.removeItem('curiosa.daily');
     localStorage.setItem('curiosa.run', raw);
-    const set = localStorage.setItem;
+    const set = localStorage.setItem.bind(localStorage);
     localStorage.setItem = (key, value) => {
       if (key === 'curiosa.daily') throw new Error('quota exceeded');
       set(key, value);
@@ -161,7 +161,7 @@ describe('local storage', () => {
 
   test('a failed write marks session-only progress until saving succeeds', () => {
     const run = begin({ seed: 'RETRY' });
-    const set = localStorage.setItem;
+    const set = localStorage.setItem.bind(localStorage);
     localStorage.setItem = () => { throw new Error('quota exceeded'); };
     saveRun(run, false);
     assert.equal(isSessionOnly(false), true);

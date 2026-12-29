@@ -39,7 +39,7 @@ function stage() {
   const fight = startFight({ ...dealt, relics: RELIC_POOL.slice(0, 3), satchel: ['ember-salts'] }, 2);
   const run = { ...fight, enemyHp: 1 };
   const changed = { ...run, hand: fight.hand.map((card, i) => ({ ...card, rank: i % 2 ? 12 as const : card.rank, treatment: TREATMENTS[i], pin: PIN_HEADS[i % PIN_HEADS.length] })) };
-  const shop = openShop({ ...playCards(run, [run.hand[0].id])!.run, phase: 'playing' }, profile).run;
+  const shop = openShop({ ...playCards(run, [run.hand[0]!.id])!.run, phase: 'playing' }, profile).run;
   // Every finish is on a shelf at once.
   const finishes: FinishId[] = ['lustrous', 'radiant', 'weightless'];
   shop.shopRelics = shop.shopRelics.map((relic, i) => relic && { ...relic, finish: finishes[i % 3] });
@@ -114,7 +114,7 @@ async function watch(length: number, calm = false) {
  */
 export function Rehearsal({ onDone }: { onDone: () => void }) {
   const { run, changed, library, ids, play, changedPlay, shop: opened, emptied, won } = useMemo(stage, []);
-  const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>(() => ({ ...BEATS[played], take: 0 }));
+  const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>(() => ({ ...BEATS[played]!, take: 0 }));
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -124,7 +124,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
       let spent = 0;
       if (stopped) return;
       while (played < BEATS.length) {
-        const beat = BEATS[played];
+        const beat = BEATS[played]!;
         for (let take = 0; take < TAKES; take++) {
           setShown({ ...beat, take });
           const { smooth, took } = await watch(lengthOf(beat), beat.scene === 'swatches');
@@ -155,7 +155,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
   const rules = rulesOf(run);
   const { score, cards } = treated ? changedPlay : play;
   const hand = treated ? changed.hand : run.hand;
-  const step = score.cardSteps[0];
+  const step = score.cardSteps[0]!;
   const acting = (card: ArcanaCard) => ({ ...step, id: card.id, addMult: 1, gold: 1, held: card.treatment === 'talisman' });
   // Every treated card scores in turn, the first five from the middle and the rest from the hand.
   const onStage = ['flip', 'score', 'element', 'strike', 'sweep'].includes(scene);
@@ -166,8 +166,8 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
   const hit = scene === 'strike' || scene === 'sweep';
   const casting: CastingState | null = !onStage ? null : {
     playedCards: cards, origins, scoringIds: ids, held: hand.slice(5), stuck: [],
-    broken: treated && scene === 'score' && scoring >= 3 ? { [hand[3].id]: 'crack' } : treated && hit ? { [hand[3].id]: 'shatter' } : {},
-    active: scene === 'score' ? acting(hand[scoring]) : null,
+    broken: treated && scene === 'score' && scoring >= 3 ? { [hand[3]!.id]: 'crack' } : treated && hit ? { [hand[3]!.id]: 'shatter' } : {},
+    active: scene === 'score' ? acting(hand[scoring]!) : null,
     phase: scene === 'strike' || scene === 'sweep' ? scene : scene === 'flip' ? 'enter' : scene === 'score' ? 'scoring' : scene === 'element' ? 'total' : 'elemental',
     burstDamage: hit || scene === 'element' ? score.finalDamage : null,
   };
@@ -224,7 +224,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
                 meets={scene === 'choose' ? { weakness: scoring === 2 || scoring === 5, resistance: scoring > 2 } : undefined}
               />
             }
-            relicFlare={scene === 'score' ? { relicId: run.relics[0].id, badge: '+1', kind: 'mult', key: 1 } : null}
+            relicFlare={scene === 'score' ? { relicId: run.relics[0]!.id, badge: '+1', kind: 'mult', key: 1 } : null}
             curioStanding={() => null}
             scoreDisplay={onStage && preview ? {
               handName: preview.patternName, handLevel: 2, power: hit ? score.totalPower : preview.basePower, mult: preview.baseMult,
@@ -233,7 +233,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
             preview={preview} casting={casting} speedScale={SPEED} deckId={run.deck} satchel={run.satchel}
             applying={null}
             cardFx={scene === 'apply' ? Object.fromEntries(hand.map((c, i) => [c.id, {
-              kind: scoring ? EFFECTS[(i * scoring + scoring) % EFFECTS.length] : 'treat', before: hand[(i + 1) % hand.length],
+              kind: scoring ? EFFECTS[(i * scoring + scoring) % EFFECTS.length]! : 'treat', before: hand[(i + 1) % hand.length]!,
             }])) : null} nudge={null}
             onClear={nothing} onToggleCard={nothing} onMoveCurio={nothing} onPlayHand={nothing} onDiscard={nothing}
             onSort={nothing} onPickReagent={nothing} onCancelReagent={nothing} onApplyReagent={nothing} onHurry={nothing}
@@ -248,15 +248,15 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
                 : scene === 'element' ? <PlayingCard key={card.id} card={card} isScoring affinity={i % 2 ? 'strikes' : 'resisted'} isIneligible={i % 3 === 0} />
                 : scene === 'strike' ? <PlayingCard key={card.id} card={card} isScoring isDimmed={i % 2 === 0} isRefused={i % 2 === 1} crystal={crystal ? 'shatter' : undefined} />
                 : scene === 'gather' ? <PlayingCard key={card.id} card={card} isDiscarding />
-                : scene === 'reveal' ? <PlayingCard key={card.id} card={card} fx={{ kind: EFFECTS[i % EFFECTS.length], before: changed.hand[(i + 1) % 8] }} />
+                : scene === 'reveal' ? <PlayingCard key={card.id} card={card} fx={{ kind: EFFECTS[i % EFFECTS.length]!, before: changed.hand[(i + 1) % 8]! }} />
                 : <PlayingCard key={card.id} card={card} isSelected={i % 2 === 0} />;
             })}
           </div>
         )}
-        {scene === 'choose' && scoring !== 0 && (
+        {scene === 'choose' && scoring !== 0 && chosen[0] && (
           <div className="curiosa-tooltip is-rich" key={`about-${scoring}`} style={{ inset: `auto auto 30% ${Math.abs(scoring) * 11}%` }}>
             <div className="curiosa-tooltip-head"><strong className="curiosa-tooltip-title">{cardName(chosen[0])}</strong></div>
-            <p><RichEffectText text={RELIC_POOL[Math.abs(scoring)].description} /></p>
+            <p><RichEffectText text={RELIC_POOL[Math.abs(scoring)]!.description} /></p>
           </div>
         )}
         {(scene === 'open' || scene === 'close') && <>

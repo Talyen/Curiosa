@@ -8,9 +8,13 @@ export const resumable = (run: RunState | null) => (run && run.phase !== 'defeat
 export function runPlace(run: RunState): string {
   if (run.phase === 'victory') return 'Victory';
   const enemy = run.encounters[run.encounterIndex];
+  if (!enemy) return 'Curiosa';
   return `${actName(enemy.act)}, ${run.phase === 'shop' ? 'Curio Shop' : enemy.name}`;
 }
 
 /** What starting a run costs while this one is under way. */
-export const endsRun = (run: RunState) =>
-  run.phase === 'victory' ? 'Ends your won run' : `Ends your run in ${actName(run.encounters[run.encounterIndex].act)}`;
+export const endsRun = (run: RunState) => {
+  if (run.phase === 'victory') return 'Ends your won run';
+  const enemy = run.encounters[run.encounterIndex];
+  return enemy ? `Ends your run in ${actName(enemy.act)}` : 'Ends your current run';
+};

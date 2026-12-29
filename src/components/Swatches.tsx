@@ -164,7 +164,7 @@ const PAGES = [false, true].flatMap((shared) => TURNS.flatMap((turn, angle) => {
 export const SWATCH_PAGES = PAGES.length;
 
 /** Long enough for the patches, which start once a tile has been drawn a few times. */
-export const swatchTime = (page: number) => (PAGES[page].shared ? 300 : 65);
+export const swatchTime = (page: number) => (PAGES[page]?.shared ? 300 : 65);
 
 /**
  * One page of the sheet: every shape at one angle. On the first pages each is alone in its tile. On the rest they
@@ -172,7 +172,7 @@ export const swatchTime = (page: number) => (PAGES[page].shared ? 300 : 65);
  * never changes, since a tile that changes all over is drawn afresh.
  */
 export function Swatches({ page }: { page: number }) {
-  const { shared, turn, part, parts, angle } = PAGES[page];
+  const { shared, turn, part, parts, angle } = PAGES[page]!;
   const art = swatchArt(0);
   const all = useMemo(() => shared ? shapes(art, true) : [...shapes(art, false), ...moving(art)], [art, shared]);
   const from = Math.floor(all.length * part / parts);
