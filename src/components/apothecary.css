@@ -104,18 +104,13 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   pointer-events: none;
 }
 
-/* At the table the satchel waits beside the hand. On phones it shares the row above the opponent with the Curios. */
+/* On wide screens keep consumables on the same baseline as Play, under the hand. */
 .hand-section { position: relative }
-.hand-section > .satchel { position: absolute; left: 1.5rem; bottom: max(72px, 3.5rem); z-index: 35 }
-/* A third reagent would reach the first card of the hand, so they stand in a column. */
-@media (min-width: 1201px) and (max-width: 1500px) {
-  .hand-section > .satchel:has(> :nth-child(3)) { flex-direction: column }
-}
-@media (max-width: 1200px), (max-height: 560px) {
-  .hand-section > .satchel:has(> :nth-child(3)) { flex-direction: row }
-  .hand-section > .satchel { left: auto; right: 0; bottom: calc(100% + 2px) }
-  /* Its instruction can share the opponent's introduction's space here. */
-  .felt-arena:has(.is-applying) .enemy-intro { opacity: 0 }
+.hand-section > .satchel {
+  position: absolute;
+  left: max(0px, min(50% - 19.5rem, 50% - 4 * var(--hand-card)));
+  bottom: 0;
+  z-index: 35;
 }
 .battle-center > .satchel { position: absolute; top: 0; right: 0; z-index: 23 }
 /* On phones a full shelf narrows to leave the satchel its room. */
@@ -141,15 +136,4 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 .held-cards .p-card { --fan-rot: 0deg; --fan-y: 0px; margin: 0; animation: heldRise calc(300ms * var(--game-speed, 1)) var(--ease-out) both }
 @keyframes heldRise { from { opacity: 0; translate: 0 34px } }
 .held-cards:is(.phase-strike, .phase-sweep) { opacity: 0; transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-out) }
-/* A narrow phone on its side: the opponent's traits end where the satchel began, so it drops below them. */
-@media (min-width: 651px) and (max-width: 760px) and (max-height: 560px) {
-  .hand-section > .satchel { translate: 0 2.75rem }
-}
-}
-/* Wide hands fill the table edge to edge. Keep the jars beside the action buttons. */
-@media (min-width: 1201px) and (min-height: 561px) {
-  .hand-section:has(.card-fan[data-expanded]) > .satchel {
-    bottom: 0;
-    flex-direction: row;
-  }
 }
