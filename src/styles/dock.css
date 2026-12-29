@@ -30,12 +30,6 @@
   aspect-ratio: 3 / 4;
 }
 
-.felt-table.is-proportional .monster-card {
-  width: var(--portrait);
-  height: auto;
-  aspect-ratio: 4 / 3;
-}
-
 .felt-table.is-proportional .card-fan {
   min-height: 8.5rem;
 }

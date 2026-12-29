@@ -7,7 +7,6 @@ import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, t
 import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
-import { RollingNumber } from './RollingNumber';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -584,31 +583,28 @@ export function EnemyStage({
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">
-              <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
-                <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
-              </span>
-              {enemy.isBoss && displayPhase > 0 && !vanquished && (
-                <span className="monster-phase-aura" aria-hidden="true" />
-              )}
-              <span className="monster-pall" aria-hidden="true" />
-              <span ref={flashRef} className="monster-flash" aria-hidden="true" />
-              {enemy.traits.length > 0 && (
-                <span className="monster-trait-marks" aria-hidden="true">
-                  {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
+              <span className="monster-art-window">
+                <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
+                  <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
                 </span>
-              )}
-
-              {/* Embedded full-width HP bar flush on bottom of the frame (visual-only for bosses) */}
-              <div className={`monster-embedded-hp ${enemy.isBoss ? 'is-boss-bar' : ''} ${!enemy.isBoss && totalPhases === 2 ? 'is-halved' : ''}`} aria-hidden="true">
-                <div className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
-                <div className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
+                {enemy.isBoss && displayPhase > 0 && !vanquished && (
+                  <span className="monster-phase-aura" aria-hidden="true" />
+                )}
+                <span className="monster-pall" aria-hidden="true" />
+                <span ref={flashRef} className="monster-flash" aria-hidden="true" />
+                {enemy.traits.length > 0 && (
+                  <span className="monster-trait-marks" aria-hidden="true">
+                    {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
+                  </span>
+                )}
+              </span>
+              <span className="monster-embedded-hp" aria-hidden="true">
+                <span className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
+                <span className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
                 {!enemy.isBoss && stageMarks(enemy).map((mark) => (
                   <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
                 ))}
-                {!enemy.isBoss && (
-                  <span className="monster-hp-count"><RollingNumber value={Math.max(0, Math.ceil(currentHp))} duration={Math.round(180 * hitScale)} /></span>
-                )}
-              </div>
+              </span>
             </span>
             {enemy.isBoss && flipping && <BossCardBack />}
           </span>

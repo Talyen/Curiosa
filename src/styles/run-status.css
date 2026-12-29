@@ -155,8 +155,6 @@
   background: var(--gold-pale);
   box-shadow: 0 0 0 1px rgb(var(--felt-deep-rgb) / 0.9), 0 0 6px rgb(var(--gold-rgb) / 0.45);
 }
-/* The number moves off the notch in the middle. */
-.is-halved .monster-hp-count { justify-items: start; padding-left: 0.75rem }
 .hp-notch.is-broken { background: var(--felt-edge); box-shadow: none; opacity: 0.35 }
 
 /* The card it has its eye on, and the Curio it has silenced. */
