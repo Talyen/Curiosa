@@ -129,7 +129,11 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        omen: [0, 5]
+        include:
+          - omen: 0
+            args: --paired --runs=300 --omens=0
+          - omen: 5
+            args: --paired --runs=300 --omens=5 --only=unlocked
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -137,17 +141,18 @@ jobs:
         with:
           node-version: 24
       # Paired runs use the same seeds for every deck. Only reuse a complete report
-      # for identical rules, bot and runtime. Manual runs always recompute it.
+      # for identical rules, bot, settings and runtime. Manual runs always recompute it.
+      # New files in src/game count until they are left out here, and tests/balance-cache.test.mjs
+      # checks that the bot never loads the ones that are.
       - uses: actions/cache@v6
         id: report
         if: github.event_name != 'workflow_dispatch'
         with:
           path: balance.txt
-          key: balance-${{ steps.node.outputs.node-version }}-${{ matrix.omen }}-${{ hashFiles('src/game/**', 'scripts/balance.mjs', '.github/workflows/ci.yml', 'package*.json') }}
+          key: balance-${{ steps.node.outputs.node-version }}-${{ matrix.args }}-${{ hashFiles('src/game/**', '!src/game/playLog.ts', '!src/game/glossary.ts', 'scripts/balance.mjs') }}
       - name: Simulate 300 paired runs per row
         if: steps.report.outputs.cache-hit != 'true'
-        run: |
-          node scripts/balance.mjs --paired --runs=300 --omens=${{ matrix.omen }} ${{ matrix.omen == 5 && '--only=unlocked' || '' }} > balance.txt
+        run: node scripts/balance.mjs ${{ matrix.args }} > balance.txt
       - name: Publish report
         run: |
           {
