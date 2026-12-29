@@ -31,7 +31,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   mend: { id: 'mend', short: 'Heals 10%', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% HP after your next Play within this phase', boss: true },
   hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'Silences your leftmost Curio on the Play after next', boss: true },
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns the marked card into a Fossil if still Held', boss: true, by: 'stone-titan' },
-  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if still Held\nLeaves only by scoring, healing 5% HP each Play', boss: true, by: 'blight-treant' },
+  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if Held, leaving only by scoring and healing 5% each Play', boss: true, by: 'blight-treant' },
   heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If triggered, gives ×${HEATED_X} Mult then is silenced for 1 Play`, boss: true, by: 'forge-golem' },
   thirst: { id: 'thirst', short: 'Drinks nobles', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% HP for each Face card Held on your next Play', boss: true, by: 'blood-countess' },
   freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'If your next Play is one element, discards Held cards of it', boss: true, by: 'frostwarden' },
@@ -41,7 +41,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
 
 /** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. */
 export const threatRule = (id: ThreatId, enemy: Enemy) =>
-  THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `\nThat hit caps at ${HEATED_CAP * 100}% HP instead of ${ARMOR_CAP * 100}%` : '');
+  THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `, capping at ${HEATED_CAP * 100}% HP instead of ${ARMOR_CAP * 100}%` : '');
 
 /** Said with the rule once a broken phase has put the move off. */
 export const OVERDUE = 'Already delayed\nBreaking a phase will not stop it';
