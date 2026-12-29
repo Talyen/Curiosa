@@ -729,7 +729,7 @@ export function App() {
       enemy.isBoss
         ? {
             name: 'Phases',
-            rule: 'Emptying its bar flips it into a new phase, stopping its move' + (earnsDiscard ? ' and granting +1 Discard.' : '.'),
+            rule: 'Emptying its bar flips it into a new phase, delaying most moves' + (earnsDiscard ? ' and granting +1 Discard.' : '.'),
           }
         : {
             name: 'Stages',

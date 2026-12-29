@@ -445,9 +445,11 @@ export function EnemyStage({
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(enemy, bitterResistance);
   // A normal enemy's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
-  const putOff = casting && impactTag === 'Broken' && enemy.isBoss;
+  // One the hand itself set off is on its way whatever breaks, so it shows neither.
+  const provoked = Boolean(threat && THREATS[threat].answers);
+  const putOff = casting && impactTag === 'Broken' && enemy.isBoss && !provoked;
   const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`;
-  const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue) : Boolean(threat || braced);
+  const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue && !provoked) : Boolean(threat || braced);
 
   return (
     <section

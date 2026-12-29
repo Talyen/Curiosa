@@ -125,10 +125,8 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   const spent = playCards(run, [run.marked]).run;
   assert.ok(spent.threat === 'maul' && spent.hand.some((c) => c.id === spent.marked), 'with its card gone it finds another');
   assert.equal(playCards({ ...run, turnsLeft: 2 }, [spare(run)]).run.threat, null, 'nothing is owed before a last play');
-  for (const threat of ['mend', 'thirst']) {
-    const other = playCards({ ...run, threat, marked: undefined }, [run.hand[0].id]).run;
-    assert.ok(other.overdue && !['mend', 'thirst'].includes(other.threat), 'a heal gives way to a move a break can’t empty');
-  }
+  const other = playCards({ ...run, threat: 'mend', marked: undefined }, [run.hand[0].id]).run;
+  assert.ok(other.overdue && other.threat !== 'mend' && !THREATS[other.threat].answers, 'a heal gives way to a move a break can’t empty');
   const normal = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'normal', second: true })), traits: true, threat: 'steal', marked: undefined };
   const stopped = playCards(normal, [normal.hand[0].id]);
   assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
@@ -187,7 +185,9 @@ test('a heated Curio strengthens the hand that sets it off, then rests', () => {
   assert.equal(spared.acted, null, 'left alone, it stays');
   assert.equal(spared.run.hushed, undefined);
   assert.notEqual(meet('forge-golem', { relics: [] }).threat, 'heat', 'nothing to heat');
-  assert.ok(playCards({ ...met, enemyHp: 500001 }, one(met)).run.hushed === undefined, 'breaking a phase spares it');
+  const broke = playCards({ ...met, enemyHp: 500001 }, one(met));
+  assert.deepEqual([broke.broke, broke.acted, broke.run.hushed], [true, 'heat', purse.id], 'breaking a phase does not spare it');
+  assert.equal(broke.run.overdue, undefined);
 
   const golem = { ...enemyOf(met), traits: ['armored'], maxHp: 1000, stages: 1 };
   assert.deepEqual([damageDealt(golem, 5000), damageDealt(golem, 5000, true)], [400, 600]);
@@ -211,6 +211,9 @@ test('the Countess drinks from Face cards kept back, and from nothing else', () 
   const left = playCards(run, [hold(run, 7)]);
   assert.equal(left.healed, 100000, '5% for each of two');
   assert.equal(left.acted, 'thirst');
+  const broke = playCards({ ...run, enemyHp: 500001 }, [hold(run, 7)]);
+  assert.deepEqual([broke.broke, broke.acted, broke.healed], [true, 'thirst', 0]);
+  assert.ok([0, 1].every((i) => broke.run.discardPile.some((c) => c.id === hold(run, i))), 'with a fresh phase to heal, it takes them');
   const spent = playCards(run, [hold(run, 0), hold(run, 1)]);
   assert.deepEqual([spent.acted, spent.healed], [null, 0], 'a Court gives it nothing, whatever is drawn next');
 });
@@ -221,6 +224,8 @@ test('the Frostwarden takes the rest of an element played alone', () => {
   assert.equal(pure.acted, 'freeze');
   assert.ok(pure.run.discardPile.some((c) => c.id === hold(run, 2)));
   assert.ok(pure.run.hand.some((c) => c.id === hold(run, 3)), 'other elements stay');
+  const broke = playCards({ ...run, enemyHp: 500001 }, [hold(run, 0), hold(run, 1)]);
+  assert.deepEqual([broke.broke, broke.acted, broke.run.overdue], [true, 'freeze', undefined], 'breaking a phase does not stop it');
   assert.equal(playCards(run, [hold(run, 0), hold(run, 3)]).acted, null, 'a mixed hand is an answer');
 });
 

@@ -11,7 +11,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { fitStages, MEND_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST } from './threats.ts';
+import { fitStages, MEND_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf } from './treatments.ts';
 import type {
@@ -186,7 +186,7 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
     petrify: fresh, root: loose, heat: live, maul: fresh,
     thirst: run.hand.filter(isFaceCard), purify: run.hand.filter((c) => c.treatment),
   };
-  const can = (id: ThreatId) => prey[id]?.length !== 0 && !(putOff && (id === 'mend' || id === 'thirst')) &&
+  const can = (id: ThreatId) => prey[id]?.length !== 0 && !(putOff && (id === 'mend' || THREATS[id].answers)) &&
     (id !== 'steal' || run.gold > 0) && (id !== 'sap' || run.discardsLeft > 0) && (id !== 'hush' || (run.relics.length > 1 && !run.hushed));
   if (putOff) quiet.overdue = true;
   const again = putOff && run.threat && can(run.threat) ? run.threat : null;
@@ -210,7 +210,7 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
 }
 
 /** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
-function carryOut(run: RunState, random: () => number, { heated, played, kept }: { heated: boolean; played: ArcanaCard[]; kept: ArcanaCard[] }): RunState {
+function carryOut(run: RunState, random: () => number, { heated, played, kept, broke }: { heated: boolean; played: ArcanaCard[]; kept: ArcanaCard[]; broke: boolean }): RunState {
   switch (run.threat) {
     case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
     case 'sap': return run.discardsLeft > 0 ? { ...run, discardsLeft: run.discardsLeft - 1 } : run;
@@ -236,6 +236,13 @@ function carryOut(run: RunState, random: () => number, { heated, played, kept }:
     }
     case 'root': return run.hand.some((c) => c.id === run.marked) ? { ...run, rooted: [...(run.rooted ?? []), run.marked!] } : run;
     case 'thirst': {
+      // A fresh phase has nothing to heal, so there it takes the cards.
+      if (broke) {
+        const drunk = kept.filter(isFaceCard).map((c) => c.id);
+        return drunk.length
+          ? { ...run, hand: run.hand.filter((c) => !drunk.includes(c.id)), discardPile: [...(run.discardPile ?? []), ...run.hand.filter((c) => drunk.includes(c.id))] }
+          : run;
+      }
       const enemy = enemyOf(run);
       const enemyHp = Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * THIRST_SHARE) * kept.filter(isFaceCard).length);
       return enemyHp > run.enemyHp ? { ...run, enemyHp } : run;
@@ -435,7 +442,7 @@ export interface Play extends Move {
   /** Health it left. */
   hpAfter: number;
   healed: number;
-  /** It ended a stage, which stops what a normal enemy was about to do and puts a boss's move off once. */
+  /** It ended a stage, which stops what a normal enemy was about to do and puts most of a boss's moves off once. */
   broke: boolean;
   /** What the opponent did once the hand had landed. */
   acted: ThreatId | null;
@@ -635,8 +642,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     next = refill(next, random);
     const fed = feed(next);
     const bloodMoon = run.omen >= 4 && enemy.isBoss;
-    const stopped = broke && !run.overdue && !bloodMoon;
-    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand });
+    const provoked = Boolean(run.threat && THREATS[run.threat].answers);
+    const stopped = broke && !run.overdue && !bloodMoon && !provoked;
+    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand, broke });
     if (after !== fed) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
     next = announce(after, random, stopped && Boolean(enemy.isBoss && run.threat));
