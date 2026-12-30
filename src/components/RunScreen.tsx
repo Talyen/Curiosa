@@ -7,6 +7,7 @@ import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID } from '../game/decks';
 import { EVENTS } from '../game/events';
+import { curioName, curioRule, curioTitle } from '../game/finishes';
 import { raisedNames } from '../game/pokerEngine';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
 import { actBossOf, bitterAhead, type Bounty, type RunState } from '../game/run';
@@ -27,9 +28,9 @@ import './run-screen.css';
 /** What the dragon sees: who has been beaten and who waits, every card still to draw, and what is carried. */
 
 /** A thing carried. Its rule is read on it, or beside it where there is room. */
-function Kept({ art, name, rule, className }: { art: ReactNode; name: string; rule: string; className: string }) {
+function Kept({ art, name, title = name, rule, className }: { art: ReactNode; name: string; title?: string; rule: string; className: string }) {
   return (
-    <Tooltip triggerMode="inspect" preferred="top" content={<TooltipText title={name} rule={rule} />}>
+    <Tooltip triggerMode="inspect" preferred="top" content={<TooltipText title={title} rule={rule} />}>
       <button type="button" className={`run-kept ${className}`} aria-label={name}>
         <span className="run-kept-art">{art}</span>
         <span className="run-kept-copy"><strong>{name}</strong><small><RichEffectText text={rule} /></small></span>
@@ -56,12 +57,17 @@ export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | nul
   const challenge = run.challenge && CHALLENGE_BY_ID[run.challenge];
   const deck = challenge || DECK_BY_ID[run.deck];
   const slots = run.extraCurioSlots ?? 0;
+  const sewn = run.handSizeMod ?? 0;
+  const tailored = [
+    slots > 0 && `Carry ${slots} more Curio${slots === 1 ? '' : 's'}.`,
+    sewn !== 0 && `Hand size ${sewn > 0 ? '+' : '−'}${Math.abs(sewn)}.`,
+  ].filter(Boolean).join(' ');
   const penalty = run.discardPenalty ?? 0;
   const carried = [
     { id: 'deck', art: <span className={`deck-back is-${run.deck}`} />, name: deck.name, rule: deck.rule },
     ...OMENS.filter((o) => o.level <= run.omen).map((o) => ({ id: `omen-${o.level}`, art: <OmenArt omen={o} />, name: o.name, rule: o.rule })),
     ...(run.charters ?? []).map((id) => ({ id, art: <CharterArt id={id} />, name: CHARTERS[id].name, rule: CHARTERS[id].rule })),
-    ...(slots > 0 ? [{ id: 'pocket', art: <EventArt id="aether-vellum" />, name: EVENTS['aether-vellum'].name, rule: `Carry ${slots} more Curio${slots === 1 ? '' : 's'}. Hand size −${-(run.handSizeMod ?? 0)}.` }] : []),
+    ...(tailored ? [{ id: 'pocket', art: <EventArt id="aether-vellum" />, name: EVENTS['aether-vellum'].name, rule: tailored }] : []),
     ...(penalty > 0 ? [{ id: 'salt', art: <EventArt id="philosophers-salt" />, name: EVENTS['philosophers-salt'].name, rule: `${penalty} fewer Discard${penalty === 1 ? '' : 's'} in every fight.` }] : []),
   ];
   const raised = (Object.entries(run.pokerLevels) as [HandKind, number][]).filter(([, level]) => level > 1).sort((a, b) => b[1] - a[1]);
@@ -118,7 +124,7 @@ export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | nul
         )}
         {run.relics.length > 0 && (
           <div className="run-curios" style={{ '--n': Math.max(5, run.relics.length) } as CSSProperties}>
-            {run.relics.map((relic) => <Kept key={relic.id} className="is-curio" art={<CurioArt relic={relic} />} name={relic.name} rule={relic.description} />)}
+            {run.relics.map((relic) => <Kept key={relic.id} className="is-curio" art={<CurioArt relic={relic} />} name={curioName(relic)} title={curioTitle(relic)} rule={curioRule(relic)} />)}
           </div>
         )}
         <div className="run-rules" data-many={carried.length > 4 || undefined}>
