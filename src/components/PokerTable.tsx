@@ -11,6 +11,7 @@ import { ROOTED } from '../game/threats';
 import { isCardSuppressed } from '../game/traits';
 import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
 import { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
+import { useClaimedTouch } from '../useClaimedTouch';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
@@ -277,6 +278,7 @@ export function PokerTable({
 
   const isAnimating = casting !== null || discardingIds.length > 0 || cardFx !== null;
   const arena = useRef<HTMLDivElement>(null);
+  useClaimedTouch(arena, '[data-curio], .card-fan .p-card');
   useNudge(arena, '.card-fan [data-card]', 'rise', nudge === 'hand' && !isAnimating, true);
   useNudge(arena, '.curio-shelf .curio-seat-face', 'sway', nudge === 'curios' && !isAnimating);
   useNudge(arena, '.card-fan [aria-pressed=true]', 'sway', nudge === 'cards' && !isAnimating);

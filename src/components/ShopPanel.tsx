@@ -6,6 +6,7 @@ import { topDialog } from '../dialogs';
 import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, shake, sweepLater, swell } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
+import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
 import { CHARTERS } from '../game/charters';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
@@ -311,6 +312,7 @@ export function ShopPanel({
       next?.focus();
     });
   };
+  useClaimedTouch(shop, '.shop-offer, .satchel-slot, [data-curio]');
   const drag = useShopDrag(shop, [gold, relics, satchel, onShelf, shrineOffers, apothecary, specimen, shopCharter, crate]);
   const opener = useRef<HTMLButtonElement | null>(null);
   const carried = typeof open === 'number' ? satchel[open] : undefined;

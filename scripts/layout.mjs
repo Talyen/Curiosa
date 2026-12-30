@@ -204,9 +204,10 @@ const SCENES = {
     await show('.card-fan [data-card]:enabled[aria-pressed=false]', 8);
     await look('first discard refilled');
   } },
-  fight: { profile: { ...veteran, table: 'moth' }, run: () => fight(7, lasting), async play({ look, press, choose, close, show }) {
+  fight: { profile: { ...veteran, table: 'moth' }, run: () => fight(7, lasting), async play({ look, press, buy, choose, close, show }) {
     await press('.menu-item', 'Continue');
     await look('fight', '.card-fan .p-card');
+    await buy.carry('.curio-shelf [data-curio]', '.curio-shelf');
     await choose(5);
     await look('hand chosen', '.arcade-btn.is-play:enabled');
     await press('.run-progress-pill');
@@ -219,6 +220,7 @@ const SCENES = {
     await look('deck', 'dialog.deck-cards-dialog[open]');
     await close();
     await show('.card-fan [aria-pressed=true]', 5);
+    await buy.carry('.card-fan [data-card]', '.card-fan');
     await press('[data-pause]');
     await look('paused', 'dialog.pause-dialog[open]');
   } },
@@ -280,6 +282,11 @@ const SCENES = {
     await press('[data-undo]');
     await show('.shop-carried [data-curio]', curios.length);
     await look('shop, the sale undone');
+    if (await buy.carry('.shop-carried .carried-spot:nth-child(2) [data-curio]', '.shop-display')) {
+      await show('.shop-carried [data-curio]', curios.length - 1);
+      await press('[data-undo]');
+      await show('.shop-carried [data-curio]', curios.length);
+    }
     await buy('.curio-row .shop-offer');
     await press('[data-full] .curio-shelf button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
@@ -584,16 +591,22 @@ async function visit({ send, run, loaded }, size, scenes) {
     if (at) await click(at);
     return Boolean(at);
   };
-  /** Goods are pressed with a mouse. A finger carries them to the player's side, since its tap only reads them. */
-  const buy = async (selector) => {
-    if (!touch) return press(selector);
+  /** A quick flick of a finger, from one thing to the middle of another. */
+  const carry = async (selector, to) => {
     const from = await find(selector, { press: true });
-    const y = await run(`(() => { const r = document.querySelector('.shop-felt .curio-shelf').getBoundingClientRect(); return r.top + r.height / 2; })()`);
+    const end = await run(`(() => { const r = document.querySelector(${JSON.stringify(to)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
     for (const part of [0.3, 0.7, 1]) {
-      await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x, y: from.y + (y - from.y) * part }] });
+      await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (end.x - from.x) * part, y: from.y + (end.y - from.y) * part }] });
     }
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  /** Goods are pressed with a mouse. A finger carries them to the player's side, since its tap only reads them. */
+  const buy = (selector) => (touch ? carry(selector, '.shop-felt .curio-shelf') : press(selector));
+  /** Moves something with a finger, where there is one. The next tap has to be heard. */
+  buy.carry = async (selector, to) => {
+    if (touch) await carry(selector, to);
+    return touch;
   };
   /** Taps goods to read them, where a tap does that. */
   buy.reads = async (selector) => {
