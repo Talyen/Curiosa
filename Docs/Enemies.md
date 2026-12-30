@@ -9,7 +9,16 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 - Each scoring card matching the enemy's **Weakness** adds `+0.25x` to the elemental multiplier.
 - Each scoring card matching its **Resistance** subtracts `-0.25x` (floor `0.25x`). [Bitter Tide](RunStructure.md#difficulty-levels) and the Volatile trait double the penalty, and Volatile doubles the bonus too.
 - Affinities should follow intuitive logic: Fire melts frost and burns wood/webs, Frost quenches flame and freezes liquid/metal, Nature covers living growth, venom, and acid, and Arcane breaks bindings and overcomes mundane foes.
-- Combat and defeat screens use the same 4:3 portrait with health along the bottom; inspection shows the full illustration. The shop preloads the next opponent without revealing it.
+- Combat uses a 4:3 portrait for a normal enemy and a 16:9 one for a boss, with health along the bottom. Other screens crop a boss to its middle 4:3; inspection shows the full illustration. The shop preloads the next opponent without revealing it.
+
+## Bosses that move
+
+In a fight the Stone Titan and the Seraph are drawn in layers that move apart (`BossPainting.tsx`), so the frame has depth. The other five still breathe as one picture until theirs are cut. Generated video loops were tried and rejected: they barely moved, or things in them came and went.
+
+1. **Get what is behind.** Ask Flow to paint the figure, or its wings, out of the finished 16:9 painting. It leaves everything else exactly in place, which gives real paint for whatever a moving part uncovers.
+2. **Cut it.** Draw round each part in `scripts/boss-layers.py`, which finds the true edges, carries the paint on under whatever stands in front, and records where each layer lies. Add `--check=<picture>` to see the cuts on green.
+3. **Move it.** Give each part a depth, so far things slide one way and near things the other, then a movement of its own that suits what it is: a hillside breathes, a wing beats from its shoulder. Parts are rigid. Never stretch paint, make things appear or fade, or fall back on glowing eyes.
+4. **Close the loop.** Every movement divides evenly into sixteen seconds, and each element has only one, so nest an element to combine two. Then watch all sixteen seconds and look at the joins at both ends of the sway.
 
 ## Boss families
 
@@ -83,5 +92,5 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 
 ## Artwork provenance
 
-- **Original Curiosa art:** All 7 bosses and all 42 family members (2K masters in Drive under `Curiosa/Enemies/<Boss> act/Masters 2K`; the Frostwarden and Stone Titan family masters are 1K originals in `Masters 1K`, because Flow's upscaler was failing), exported as 720px-wide WebPs in `src/assets/enemies/`.
+- **Original Curiosa art:** All 7 bosses and all 42 family members (2K masters in Drive under `Curiosa/Enemies/<Boss> act/Masters 2K`; the Frostwarden and Stone Titan family masters are 1K originals in `Masters 1K`, because Flow's upscaler was failing). The 16:9 boss paintings, with what stands behind the ones that move, are in `Curiosa/Enemies/Bosses 16x9 (2K)`. They are exported as WebPs in `src/assets/enemies/`: 720px wide, or 1280px for the 16:9 bosses.
 - **Filenames:** The display name in kebab-case. Bosses keep their "The" (`the-seraph.webp`), except `iron-bear.webp`.

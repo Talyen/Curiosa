@@ -23,6 +23,7 @@ const routes = [
   ['DeckDialog.tsx', 'fight'],
   ['EnemyInspectDialog.tsx enemy-held.css', 'fight golem'],
   ['EndScreen.tsx', 'end end_many lost'],
+  ['BossPainting.tsx boss-painting.css', 'stone-titan seraph'],
 ];
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));

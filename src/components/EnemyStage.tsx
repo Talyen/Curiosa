@@ -1,3 +1,5 @@
+import { bossMoves } from '../bossArt';
+import { BossPainting } from './BossPainting';
 import { takeKept } from '../flight';
 import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -130,9 +132,9 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
 function BossCardBack() {
   return (
     <span className="monster-face is-back" aria-hidden="true">
-      <svg className="boss-back-filigree" viewBox="0 0 240 180" fill="none" preserveAspectRatio="xMidYMid slice">
-        <rect x="12" y="12" width="216" height="156" rx="10" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
-        <rect x="20" y="20" width="200" height="140" rx="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" />
+      <svg className="boss-back-filigree" viewBox="-40 0 320 180" fill="none" preserveAspectRatio="xMidYMid slice">
+        <rect x="-28" y="12" width="296" height="156" rx="10" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+        <rect x="-20" y="20" width="280" height="140" rx="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" />
         <circle cx="120" cy="90" r="44" stroke="currentColor" strokeOpacity="0.38" strokeWidth="1.25" />
         <circle cx="120" cy="90" r="28" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1" />
         <path d="M120 34L129 81L176 90L129 99L120 146L111 99L64 90L111 81Z" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeOpacity="0.72" strokeWidth="1.35" />
@@ -690,7 +692,8 @@ export function EnemyStage({
               <span className="monster-art-window">
                 <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
                   <span ref={braceRef} className="monster-brace">
-                    <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+                    {bossMoves(enemy.id) ? <BossPainting boss={enemy.id} />
+                      : <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />}
                   </span>
                 </span>
                 {enemy.isBoss && displayPhase > 0 && !vanquished && (

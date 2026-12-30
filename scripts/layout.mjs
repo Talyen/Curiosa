@@ -353,6 +353,11 @@ const SCENES = {
     await press('.monster-card');
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
+  // The bosses whose paintings move in layers.
+  ...Object.fromEntries(['stone-titan', 'seraph'].map((id) => [id, { profile: veteran, run: () => against(id), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look(id, '.boss-painting');
+  } }])),
   // Every family with abilities, each enemy on a hand of already changed cards.
   ...Object.fromEntries([
     ['molten-crawler', '.card-ailment.is-burning'], ['haunted-cage', '.card-ailment.is-caged'], ['iron-spider', '.card-ailment.is-webbed'],

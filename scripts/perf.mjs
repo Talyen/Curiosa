@@ -91,10 +91,10 @@ const CURIOS = ['ember-signet', 'glacial-prism', 'thornwood-idol', 'astral-astro
 // while the newer one has to open what players already have.
 const theirs = args.against ? path.resolve(args.against, '../src/game') : '';
 const rules = fs.existsSync(theirs) ? theirs : fileURLToPath(new URL('../src/game', import.meta.url));
-const [{ RELIC_POOL }, { completeProfile }, { openShop, startFight, startRun }, { ROSTER }] = await Promise.all(
+const [{ RELIC_POOL }, { completeProfile }, { openShop, startFight, startRun }, { BOSSES, ROSTER }] = await Promise.all(
   ['data', 'progress', 'run', 'enemies'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
-function save({ fight = 5, foe, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, won, ...rest } = {}) {
+function save({ fight = 5, foe, boss, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, won, ...rest } = {}) {
   let run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'SMOOTH' });
   run = {
     ...run,
@@ -104,6 +104,7 @@ function save({ fight = 5, foe, hp, breaking, satchel = ['ember-salts', 'gold-le
     template: run.template.map((c, i) => ({ ...c, treatment: TREATMENTS[i % 9], pin: PINS[i % 5] })),
   };
   if (foe) run = { ...run, relics: [], encounters: run.encounters.map((e, i) => (i === fight ? { ...e, ...ROSTER.find((enemy) => enemy.id === foe), traits: [], stages: undefined, isBoss: false } : e)) };
+  if (boss) run.encounters = run.encounters.map((e, i) => (i === fight ? { ...e, ...BOSSES.find((b) => b.id === boss) } : e));
   run = startFight(run, fight);
   run.enemyHp = hp ?? 1e6;
   // One more point of damage ends the first phase.
@@ -374,7 +375,8 @@ const SCENES = {
     await idle(700);
   },
 };
-const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+// The phase scene meets the Seraph, whose painting moves in layers.
+const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
 const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */

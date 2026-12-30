@@ -1,0 +1,59 @@
+/* A boss's painting in layers. The view sways over sixteen seconds, and every part's own loop divides into
+   that, so the whole thing closes without a seam. Each element has one movement; a part that sways and also
+   breathes is two elements, one inside the other. Parts stay rigid and never stretch enough to notice. */
+.boss-painting, .boss-view, .boss-way { position: absolute; display: block }
+.boss-painting { inset: 0 }
+/* Room to sway without showing an edge. */
+.boss-view { inset: -4.5%; animation: bossView 8s ease-in-out infinite alternate }
+.boss-way { inset: 0 }
+.boss-way > img { position: absolute; max-width: none }
+@keyframes bossView {
+  from { transform: translate(calc(var(--depth) * -1%), calc(var(--depth) * -0.4%)) }
+  to { transform: translate(calc(var(--depth) * 1%), calc(var(--depth) * 0.4%)) }
+}
+
+/* The Stone Titan breathes like a hillside, looks down, and shifts his grip on the ridge. */
+.boss-way.is-breathing { transform-origin: 55% 100%; animation: bossBreathe 4s ease-in-out infinite alternate }
+@keyframes bossBreathe { from { transform: none } to { transform: translateY(-1.1%) scale(1.012, 1.018) } }
+.boss-way.is-brooding { transform-origin: 53% 46%; animation: bossBrood 16s ease-in-out infinite }
+@keyframes bossBrood {
+  0%, 12%, 100% { transform: scale(1.02) }
+  38%, 56% { transform: translateY(2.1%) rotate(-2.4deg) scale(1.05) }
+  80% { transform: translateY(-0.3%) rotate(0.8deg) scale(1.02) }
+}
+.boss-way.is-gripping { transform-origin: 70% 100%; animation: bossGrip 8s ease-in-out infinite }
+@keyframes bossGrip {
+  0%, 30%, 100% { transform: scale(1.02) }
+  55%, 70% { transform: translateY(0.9%) scale(1.032) }
+}
+.boss-mist { position: absolute; left: 0; width: 200%; height: 38%; background: repeat-x 0 0 / 50% 100%; animation: bossDrift 16s linear infinite }
+.boss-mist.is-0 { top: 42%; opacity: 0.75 }
+.boss-mist.is-1 { top: 66%; opacity: 0.55; animation-direction: reverse }
+@keyframes bossDrift { to { transform: translateX(-50%) } }
+.boss-fall { position: absolute; overflow: hidden; mask-size: 100% 100%; -webkit-mask-size: 100% 100% }
+.boss-water { position: absolute; inset: -40% 0 0; background-size: 100% 28.5714%; opacity: 0.6; animation: bossFall 2s linear infinite }
+@keyframes bossFall { from { transform: translateY(0) } to { transform: translateY(28.5714%) } }
+
+/* The Seraph hangs in the air. Her wings beat from the shoulder, the top pair first. */
+.boss-way.is-hovering { animation: bossHover 4s ease-in-out infinite alternate }
+@keyframes bossHover { from { transform: translateY(0.9%) } to { transform: translateY(-1.3%) } }
+.boss-way.is-wing { animation: bossWing 4s ease-in-out infinite alternate }
+.boss-way.is-right { --turn: -1 }
+.boss-way.is-high { --beat: 3.4deg; animation-delay: -0.4s }
+.boss-way.is-mid { --beat: 4.4deg; animation-delay: -1s }
+.boss-way.is-low { --beat: 3.4deg; animation-delay: -1.6s }
+.boss-way.is-high.is-left { transform-origin: 38% 34% }
+.boss-way.is-high.is-right { transform-origin: 62% 34% }
+.boss-way.is-mid.is-left { transform-origin: 37% 46% }
+.boss-way.is-mid.is-right { transform-origin: 63% 46% }
+.boss-way.is-low.is-left { transform-origin: 38% 66% }
+.boss-way.is-low.is-right { transform-origin: 62% 66% }
+@keyframes bossWing {
+  from { transform: translateY(-1%) rotate(calc(var(--beat) * 0.6 * var(--turn, 1))) }
+  to { transform: translateY(0.8%) rotate(calc(var(--beat) * -0.6 * var(--turn, 1))) }
+}
+
+.enemy-card-stage.is-vanquished .boss-painting * { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) {
+  .boss-painting * { animation: none !important }
+}

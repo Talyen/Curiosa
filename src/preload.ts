@@ -36,6 +36,11 @@ const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: tru
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
 const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
+/** The layers of each boss that moves, cut from its painting by scripts/boss-layers.py. */
+export const bossByKey = import.meta.glob<string>('./assets/bosses/*.webp', { eager: true, query: '?url', import: 'default' });
+/** What a boss is drawn from in battle besides its painting, so none of it arrives late. */
+const bossLayerArt = (boss: string) => Object.entries(bossByKey)
+  .filter(([path]) => path.startsWith(`./assets/bosses/${boss}-`)).map(([, url]) => url);
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
 const menuByKey = import.meta.glob<string>('./assets/menu/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -253,6 +258,7 @@ export function runAssets(run: RunState | null): string[] {
   if (run.phase === 'playing') {
     push(enemyOf(run).art);
     push(enemyRoomOf(enemyOf(run).art));
+    urls.push(...bossLayerArt(enemyOf(run).id));
     for (const card of run.hand) urls.push(...cardArtOf(card));
   } else if (run.phase === 'shop') {
     urls.push(...shopUrls);
@@ -268,7 +274,7 @@ export function runAssets(run: RunState | null): string[] {
     for (const id of run.trophy ?? []) push(reagentArtOf(id));
     if (run.trophy) { push(enemyOf(run).art); push(enemyRoomOf(enemyOf(run).art)); }
     const nextEnemy = run.encounters[run.encounterIndex + 1];
-    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); }
+    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); urls.push(...bossLayerArt(nextEnemy.id)); }
     const boss = actBossOf(run);
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {
