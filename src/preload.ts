@@ -233,7 +233,7 @@ export function titleAssets(run: RunState | null, table?: string): string[] {
 
 export function dailyAssets({ deck, omen }: DailyDeal): string[] {
   const back = deckArtOf(deck);
-  return [...(back ? [back] : []), ...OMENS.slice(0, omen).map((o) => omenByKey[`./assets/omens/${o.name.toLowerCase().replaceAll(' ', '-')}.webp`]).filter((u): u is string => Boolean(u))];
+  return [...(back ? [back] : []), ...OMENS.slice(0, omen).map((o) => omenArtOf(o.level)).filter((u): u is string => Boolean(u))];
 }
 
 /** What New Run needs to open on a deck, and on the Omen it was last played with. */

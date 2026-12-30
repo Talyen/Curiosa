@@ -369,9 +369,7 @@ function carryOut(run: RunState, random: () => number, { heated, broke, played, 
     }
     case 'snatch': {
       const taken = run.hand.find((c) => c.id === run.marked);
-      return taken
-        ? { ...run, hand: run.hand.filter((c) => c !== taken), discardPile: [...(run.discardPile ?? []), taken] }
-        : run;
+      return taken ? toss(run, [taken.id]) : run;
     }
     case 'petrify': {
       const held = run.hand.find((c) => c.id === run.marked);
@@ -385,9 +383,7 @@ function carryOut(run: RunState, random: () => number, { heated, broke, played, 
       // A fresh phase has nothing to heal, so there it takes the cards.
       if (broke) {
         const drunk = kept.filter(isFaceCard).map((c) => c.id);
-        return drunk.length
-          ? { ...run, hand: run.hand.filter((c) => !drunk.includes(c.id)), discardPile: [...(run.discardPile ?? []), ...run.hand.filter((c) => drunk.includes(c.id))] }
-          : run;
+        return drunk.length ? toss(run, drunk) : run;
       }
       const enemy = enemyOf(run);
       const enemyHp = Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * THIRST_SHARE) * kept.filter(isFaceCard).length);
@@ -397,9 +393,7 @@ function carryOut(run: RunState, random: () => number, { heated, broke, played, 
       const element = sharedElement(played);
       if (!element) return run;
       const taken = kept.filter((c) => c.treatment === 'chimera' || (c.treatment !== 'fossil' && c.element === element)).map((c) => c.id);
-      return taken.length
-        ? { ...run, hand: run.hand.filter((c) => !taken.includes(c.id)), discardPile: [...(run.discardPile ?? []), ...run.hand.filter((c) => taken.includes(c.id))] }
-        : run;
+      return taken.length ? toss(run, taken) : run;
     }
     case 'maul': {
       const held = run.hand.find((c) => c.id === run.marked);

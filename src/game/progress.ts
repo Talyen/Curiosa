@@ -757,6 +757,15 @@ export function parseProfile(raw: unknown): Profile {
     const n = p.stats?.[key];
     return typeof n === 'number' && Number.isFinite(n) ? { [key]: Math.max(0, Math.floor(n)) } : {};
   };
+  /** Whole numbers kept by name, without any name or number that makes no sense. */
+  const tally = (kept: unknown, known: (id: string) => boolean, most = Infinity): Record<string, number> | undefined =>
+    kept && typeof kept === 'object' && !Array.isArray(kept)
+      ? Object.fromEntries(Object.entries(kept).flatMap(([id, n]) =>
+          known(id) && typeof n === 'number' && Number.isFinite(n) ? [[id, Math.max(0, Math.min(most, Math.floor(n)))]] : []))
+      : undefined;
+  const isDeck = (id: string) => Object.hasOwn(DECK_BY_ID, id);
+  const deckBestOmen = tally(p.stats?.deckBestOmen, isDeck, MAX_OMEN);
+  const curioBestOmen = tally(p.stats?.curioBestOmen, (id) => RELIC_POOL.some((r) => r.id === id), MAX_OMEN);
   const mechanics = strings(p.mechanics).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
   // Anyone who has beaten a boss won the fight before it, which opens the Apothecary.
   if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');
@@ -772,32 +781,9 @@ export function parseProfile(raw: unknown): Profile {
     stats: {
       runs: Math.max(0, Math.floor(Number(p.stats?.runs) || 0)),
       wins: Math.max(0, Math.floor(Number(p.stats?.wins) || 0)),
-      deckWins:
-        typeof p.stats?.deckWins === 'object' && p.stats.deckWins && !Array.isArray(p.stats.deckWins)
-          ? (Object.fromEntries(
-              Object.entries(p.stats.deckWins)
-                .filter(([k, v]) => Object.hasOwn(DECK_BY_ID, k) && typeof v === 'number' && Number.isFinite(v) && v >= 0)
-                .map(([k, v]) => [k, Math.floor(v as number)])
-            ) as Partial<Record<DeckId, number>>)
-          : {},
-      ...(typeof p.stats?.deckBestOmen === 'object' && p.stats.deckBestOmen && !Array.isArray(p.stats.deckBestOmen)
-        ? {
-            deckBestOmen: Object.fromEntries(
-              Object.entries(p.stats.deckBestOmen)
-                .filter(([k, v]) => Object.hasOwn(DECK_BY_ID, k) && typeof v === 'number' && Number.isFinite(v))
-                .map(([k, v]) => [k, Math.max(0, Math.min(MAX_OMEN, Math.floor(v as number)))])
-            ) as Partial<Record<DeckId, number>>,
-          }
-        : {}),
-      ...(typeof p.stats?.curioBestOmen === 'object' && p.stats.curioBestOmen && !Array.isArray(p.stats.curioBestOmen)
-        ? {
-            curioBestOmen: Object.fromEntries(
-              Object.entries(p.stats.curioBestOmen)
-                .filter(([k, v]) => RELIC_POOL.some((r) => r.id === k) && typeof v === 'number' && Number.isFinite(v))
-                .map(([k, v]) => [k, Math.max(0, Math.min(MAX_OMEN, Math.floor(v)))])
-            ),
-          }
-        : {}),
+      deckWins: tally(p.stats?.deckWins, isDeck) ?? {},
+      ...(deckBestOmen && { deckBestOmen }),
+      ...(curioBestOmen && { curioBestOmen }),
       ...(p.stats?.bestHand &&
       typeof p.stats.bestHand === 'object' &&
       typeof p.stats.bestHand.damage === 'number' &&
