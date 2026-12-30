@@ -154,6 +154,8 @@ const DISTINCT = [
   ['nature', ELEMENTS.nature.color, 'frost', ELEMENTS.frost.color, true],
 ];
 
+// Passing pairs stay out of the output unless asked for with --all.
+const all = process.argv.includes('--all');
 let failures = 0;
 console.log('Text and controls (WCAG 2 ratio / APCA Lc)');
 for (const [label, text, surface, kind] of PAIRS) {
@@ -161,7 +163,7 @@ for (const [label, text, surface, kind] of PAIRS) {
   const w = wcag(t, b), a = Math.abs(apca(t, b)), [nw, na] = NEED[kind];
   const ok = w >= nw && a >= na;
   if (!ok) failures++;
-  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(26)} ${w.toFixed(1).padStart(4)}:1 (${nw})  Lc ${a.toFixed(0).padStart(3)} (${na})`);
+  if (!ok || all) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(26)} ${w.toFixed(1).padStart(4)}:1 (${nw})  Lc ${a.toFixed(0).padStart(3)} (${na})`);
 }
 console.log('\nMust look different (OKLab distance under color blindness; under 10 needs a second cue)');
 for (const [an, colorA, bn, colorB, cue] of DISTINCT) {
@@ -169,6 +171,7 @@ for (const [an, colorA, bn, colorB, cue] of DISTINCT) {
   const worst = Math.min(...Object.values(CVD).map((m) => dist(oklab(simulate(a, m)), oklab(simulate(b, m)))));
   const ok = worst >= 10 || cue;
   if (!ok) failures++;
-  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${(an + ' / ' + bn).padEnd(26)} worst ${worst.toFixed(0).padStart(3)}${cue ? '  (icon)' : ''}`);
+  if (!ok || all) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${(an + ' / ' + bn).padEnd(26)} worst ${worst.toFixed(0).padStart(3)}${cue ? '  (icon)' : ''}`);
 }
+console.log(`\n${PAIRS.length + DISTINCT.length - failures} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

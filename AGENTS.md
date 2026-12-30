@@ -14,6 +14,8 @@ For visible changes, play the affected interaction at normal size. Check what th
 
 ## Checks
 
+`npm test`, `npm run lint`, `npm run audit:color` and `npm run build` print failures and little else, so read their whole output instead of piping it through `tail` or `grep`. `node scripts/color-audit.mjs --all` lists every color pair.
+
 Run `npm run build` after code changes (runs `audit:style`, `audit:motion`, `tsc`, and `vite build`). Run `npm run audit:color` after changing a color token and `npm test` after changing the enemy roster or its artwork, or the run, deck, reagent, Omen or unlock rules. Run rules belong behind `src/game/run.ts` (in `runState.ts`, `runCombat.ts` or `runShop.ts`), which the app and the balance bot share; `App.tsx` only presents them.
 
 Every animation must stay on compositor properties (`transform`/`translate`/`scale`/`rotate`/`opacity`), and no two may move the same element at once. The build checks the source for this, and CI plays the game frame by frame with `npm run motion` on every push and holds the deploy if it fails. It gives the same answer on a busy machine and takes about 20 seconds, so run it after changing motion. CI also warns when a push makes the browser do more work than the last build. Read that warning and explain or fix it.
