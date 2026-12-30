@@ -4,7 +4,7 @@ import { closeLook } from '../cabinetArt';
 import type { Finding } from '../components/CollectionFinder';
 import { ARRIVE, prefersReducedMotion } from '../motion';
 import { ensureImages } from '../preload';
-import type { LabPiece, LabSet, Progress } from './CollectionLab';
+import type { LabPiece, LabSet } from './CollectionLab';
 
 const SHOW = [['all', 'All'], ['found', 'Found'], ['missing', 'Missing']] as const;
 const ORDER = [['set', 'Collection'], ['name', 'Name'], ['newest', 'Newest']] as const;
@@ -56,14 +56,14 @@ function Grid({ pieces, held, leaving, onTake, onGone }: GridProps) {
 }
 
 interface ShelvesProps {
-  sets: LabSet[]; held: LabPiece; progress: Progress;
+  sets: LabSet[]; held: LabPiece;
   finding: Finding | null; found: LabPiece[] | null;
   onFind: (to: Finding | null) => void;
   onTake: (p: LabPiece) => void;
 }
 
 /** Every collection under its own banner. One at a time is open, and the rest make room for it. */
-export function Shelves({ sets, held, progress, finding, found, onFind, onTake }: ShelvesProps) {
+export function Shelves({ sets, held, finding, found, onFind, onTake }: ShelvesProps) {
   const [open, setOpen] = useState<string | null>(held.set);
   const [leaving, setLeaving] = useState<string | null>(null);
   const [cols, setCols] = useState(5);
@@ -186,14 +186,14 @@ export function Shelves({ sets, held, progress, finding, found, onFind, onTake }
           return (
             <section key={s.id} data-set={s.id} className={`coll-set ${isOpen ? 'is-open' : ''}`} style={{ '--got': got / s.pieces.length } as CSSProperties}>
               <h2 className="coll-head">
-                <button type="button" className="coll-name" data-name={s.id} aria-expanded={isOpen} aria-label={`${s.name}, ${got} of ${s.pieces.length} found`} onClick={() => { sfx.sheet(!isOpen, false); move(isOpen ? null : s.id, s.id); }}>
+                <button type="button" className="coll-name" data-name={s.id} aria-expanded={isOpen} aria-label={`${s.name}, ${got} of ${s.pieces.length} found`} 
+                  onPointerMove={(e) => { if (e.pointerType === 'mouse') e.currentTarget.style.setProperty('--at', (e.nativeEvent.offsetX / e.currentTarget.offsetWidth - 0.5).toFixed(2)); }} onClick={() => { sfx.sheet(!isOpen, false); move(isOpen ? null : s.id, s.id); }}>
                   {/* Its picture has as much of its color back as has been found. */}
                   <span className="coll-banner" aria-hidden="true">
-                    <img src={s.art} alt="" className={progress === 'color' ? 'is-gray' : ''} draggable={false} />
-                    {progress === 'color' && <span className="coll-color"><img src={s.art} alt="" draggable={false} /></span>}
+                    <img src={s.art} alt="" className="is-gray" draggable={false} />
+                    <span className="coll-color"><img src={s.art} alt="" draggable={false} /></span>
                   </span>
                   <span className="coll-word">{s.name}</span>
-                  {progress === 'number' && <span className="coll-count" aria-hidden="true">{got === s.pieces.length ? 'All' : <>{got}<small>{s.pieces.length}</small></>}</span>}
                 </button>
               </h2>
               {isOpen && <Grid pieces={s.pieces} held={held} onTake={onTake} />}

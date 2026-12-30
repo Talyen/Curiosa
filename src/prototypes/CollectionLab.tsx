@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { House, Search } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
 import { CURIO_SETS } from '../collectionSets';
@@ -12,12 +12,10 @@ import { ensureImages, whenReady } from '../preload';
 import { loadProfile } from '../storage';
 import { Held } from './Held';
 import { Shelves } from './Shelves';
-import { type Back, WayBack } from './WayBack';
 import './collection.css';
 
 export interface LabPiece extends Piece { set: string }
 export interface LabSet { id: string; name: string; art: string; pieces: LabPiece[] }
-export type Progress = 'color' | 'number' | 'none';
 
 const banners = import.meta.glob<string>('../assets/collection/*-banner.webp', { eager: true, query: '?url', import: 'default' });
 const bannerOf = (name: string) => banners[`../assets/collection/${name}-banner.webp`] ?? '';
@@ -52,9 +50,6 @@ function later(sets: LabSet[]): LabSet[] {
 export function CollectionLab() {
   const asked = useMemo(() => new URLSearchParams(location.search), []);
   const [many, setMany] = useState(asked.get('collection') === 'many');
-  const [back, setBack] = useState<Back>('corner');
-  const [progress, setProgress] = useState<Progress>('color');
-  const [trying, setTrying] = useState(false);
   const [profile] = useState(loadProfile);
   const sets = useMemo<LabSet[]>(() => {
     const known = new Map(RELIC_POOL.map((r) => [r.id, r]));
@@ -101,7 +96,7 @@ export function CollectionLab() {
     sfx.uiClick();
     setFinding(finding ? null : FIND_ALL);
   };
-  /** Back undoes one step: out of looking first, then off the screen. */
+  /** Escape undoes one step: out of looking first, then off the screen. */
   const goBack = () => {
     if (!finding) return location.assign('/');
     setFinding(null);
@@ -119,7 +114,7 @@ export function CollectionLab() {
   });
 
   return (
-    <main className={`coll ${finding ? 'is-finding' : ''} back-${back}`} style={lookOf(held)}
+    <main className={`coll ${finding ? 'is-finding' : ''}`} style={lookOf(held)}
       onPointerMove={(e) => {
         if (e.pointerType !== 'mouse') return;
         const stage = e.currentTarget.querySelector<HTMLElement>('.coll-stage')!;
@@ -129,27 +124,17 @@ export function CollectionLab() {
       <CurioRooms room={held.layers?.room} dark={!held.found} side={side} />
       <i className="coll-shade" aria-hidden="true" />
       <header className="coll-top">
-        {back === 'arrow' && <WayBack kind="arrow" leaves={!finding} onBack={goBack} />}
         {finding ? (
           <input ref={input} className="coll-words" type="text" value={finding.words} placeholder="Name or effect" aria-label="Name or effect" autoComplete="off" spellCheck={false} maxLength={40}
             onChange={(e) => setFinding({ ...finding, words: e.target.value })} />
         ) : <h1>Collection</h1>}
         <button ref={search} type="button" className="coll-tool" aria-label="Find a Curio" aria-pressed={Boolean(finding)} onClick={look}><Search size={24} /></button>
       </header>
-      {back !== 'arrow' && <WayBack key={back} kind={back} leaves={!finding} onBack={goBack} />}
-      <Shelves sets={sets} held={held} progress={progress} finding={finding} found={found} onFind={setFinding} onTake={take} />
+      <button type="button" className="coll-tool coll-home" aria-label="Home" onClick={() => { sfx.sheet(false, false); location.assign('/'); }}><House size={26} /></button>
+      <Shelves sets={sets} held={held} finding={finding} found={found} onFind={setFinding} onTake={take} />
       <Held held={held} onStep={(by) => { const next = list[list.indexOf(wanted.current) + by]; if (next) take(next); return Boolean(next); }} />
       {/* Only for judging the prototype. */}
-      <div className="coll-try">
-        {trying && ([
-          ['Way back', back, setBack, [['corner', 'Corner'], ['deck', 'Deck'], ['arrow', 'Arrow']]],
-          ['Progress', progress, setProgress, [['color', 'Color'], ['number', 'Number'], ['none', 'None']]],
-          ['Collections', String(many), (to: string) => { setMany(to === 'true'); }, [['false', '7'], ['true', '36']]],
-        ] as [string, string, (to: never) => void, [string, string][]][]).map(([label, value, pick, options]) => (
-          <div key={label} role="group" aria-label={label}><span>{label}</span>{options.map(([id, name]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => pick(id as never)}>{name}</button>)}</div>
-        ))}
-        <button type="button" aria-expanded={trying} onClick={() => setTrying(!trying)}>{trying ? 'Done' : 'Try options'}</button>
-      </div>
+      <button type="button" className="coll-try" onClick={() => setMany(!many)}>{many ? "Try today's 7 collections" : 'Try 36 collections'}</button>
     </main>
   );
 }

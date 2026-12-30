@@ -5,7 +5,7 @@
 .coll-shade { background: linear-gradient(rgb(8 7 11 / 0.35), rgb(8 7 11 / 0.3) 40%, rgb(8 7 11 / 0.72) 62%) }
 
 /* ---- Its name, and looking for something ---- */
-.coll-top { position: relative; z-index: 3; grid-row: 1; display: flex; align-items: center; gap: 0.6rem; padding: max(0.5rem, env(safe-area-inset-top)) calc(var(--edge) + 4.6rem) 0.2rem var(--edge) }
+.coll-top { position: relative; z-index: 3; grid-row: 1; display: flex; align-items: center; gap: 0.6rem; padding: max(0.5rem, env(safe-area-inset-top)) calc(var(--edge) + 2.8rem) 0.2rem var(--edge) }
 /* Role: moment. Quieter than the name of what is in hand. */
 .coll-top h1 { flex: 1; margin: 0; padding-bottom: 0.1em; font: var(--weight-moment) 1.75rem/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--ivory) }
 .coll-tool { flex: none; display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0; border: none; background: none; color: var(--text-light) }
@@ -14,24 +14,11 @@
 .coll-words { flex: 1; min-width: 0; height: var(--touch-target); padding: 0; border: none; border-bottom: 1.5px solid rgb(var(--text-light-rgb) / 0.5); outline: none; background: none; font: var(--weight-medium) var(--text-xl)/1 var(--font-display); color: var(--text-light) }
 .coll-words::placeholder { color: rgb(var(--text-light-rgb) / 0.6); font-style: italic; opacity: 1 }
 
-/* ---- The way back ---- */
-.way-back { padding: 0; border: none; background: none; color: var(--text-light) }
-/* The corner of the painting has lifted, and the table is under it. */
-.way-back.is-corner { position: absolute; z-index: 8; top: 0; right: 0; width: 4.9rem; height: 4.9rem; clip-path: none }
-.is-corner > .back-moves { position: absolute; top: 0; right: 0; width: 3.2rem; height: 3.2rem; transform-origin: 100% 0; transition: scale var(--lift) }
-.is-corner:hover > .back-moves { scale: 1.3 }
-.back-moves > i { position: absolute; inset: 0 }
-.back-table { clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(225deg, #2c7a5c, #123f2f 52%) }
-.back-flap { clip-path: polygon(0 0, 100% 100%, 12% 100%, 3% 97%, 0 88%); background: linear-gradient(45deg, color-mix(in oklab, var(--deep, #4a4852) 62%, #14121a) 12%, color-mix(in oklab, var(--deep, #4a4852) 46%, #d8cfba) 36%, color-mix(in oklab, var(--deep, #4a4852) 72%, #14121a) 50%); filter: drop-shadow(-0.2rem 0.25rem 0.3rem rgb(0 0 0 / 0.5)) }
-/* The deck waits just off the edge. */
-.way-back.is-deck { position: absolute; z-index: 8; top: 0; right: calc(var(--edge) - 0.3rem); width: 4rem; height: 4.2rem }
-.is-deck > .back-moves { position: absolute; left: 0.35rem; bottom: 0.3rem; width: 3.3rem; aspect-ratio: 5 / 7; rotate: 8deg; transition: translate var(--lift) }
-.is-deck:hover > .back-moves { translate: 0 0.7rem }
-.is-deck .deck-back { width: 100%; height: 100%; border-radius: 0.35rem; box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.5) }
-.is-deck .deck-back:first-child { translate: -0.35rem -0.15rem; rotate: -7deg }
-.way-back.is-arrow { flex: none; display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); margin-left: -0.6rem }
-.is-arrow > svg { transition: translate var(--lift) }
-.is-arrow:hover > svg { translate: -0.3rem }
+/* ---- The way home ---- */
+.coll-home { position: absolute; z-index: 8; top: max(0.5rem, env(safe-area-inset-top)); right: calc(var(--edge) - 0.6rem) }
+.coll-tool > svg { transition: scale var(--spring) }
+.coll-tool:hover > svg { scale: 1.16 }
+.coll-tool:active > svg { scale: 0.88 }
 
 /* ---- The collections ---- */
 .coll-side { grid-row: 3; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0 }
@@ -41,36 +28,46 @@
 .coll-set { position: relative }
 /* However far down its pictures go, an open one keeps its name overhead. */
 .coll-head { position: sticky; top: 0; z-index: 2; margin: 0 calc(var(--edge) * -1); font: inherit }
-.coll-name { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: clamp(3.4rem, 7.2dvh, 5.4rem); padding: 0 var(--edge); border: none; background: none; text-align: left; color: inherit; overflow: hidden }
+.coll-head:is(:hover, :focus-within) { z-index: 3 }
+.coll-name { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: clamp(3.4rem, 7.2dvh, 5.4rem); padding: 0 var(--edge); border: none; background: none; text-align: left; color: inherit; overflow: hidden; transform-origin: 40% 50%; transition: transform var(--spring) }
 /* Nothing shows through the name while its pictures pass beneath. */
 .is-open > .coll-head::before { content: ''; position: absolute; inset: 0 0 -0.7rem; background: linear-gradient(color-mix(in oklab, var(--deep, #14131a) 22%, #0a090d) calc(100% - 0.7rem), transparent); opacity: 0; transition: opacity 120ms linear; mask: linear-gradient(90deg, #000 calc(100% - 0.6rem), transparent) }
 [data-stuck=true] > .is-open > .coll-head::before { opacity: 1 }
 /* Its picture comes out of the dark beside the name. */
-.coll-banner { position: absolute; inset: 0 0 1px; mask: linear-gradient(90deg, transparent 27%, #000 58%, #000 88%, transparent); opacity: 0.62; transition: opacity var(--tint) }
-.coll-name:hover > .coll-banner { opacity: 0.9 }
+.coll-banner { position: absolute; inset: 0 0 1px; mask: linear-gradient(90deg, transparent 27%, #000 58%, #000 80%, transparent 97%); opacity: 0.62; transition: opacity var(--tint) }
 .is-open .coll-banner { opacity: 1 }
-.coll-banner img { position: absolute; inset: 0 0 0 auto; width: 74%; height: 100%; object-fit: cover; object-position: 68% 50% }
+/* The light runs along the painting as it opens. */
+.coll-banner::after { content: ''; position: absolute; inset: 0 -40%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.12) 46%, rgb(255 255 255 / 0.42) 50%, rgb(255 255 255 / 0.12) 54%, transparent 58%); transform: translateX(-60%) }
+.is-open .coll-banner::after { animation: varnishRun 760ms var(--ease-glide) 80ms backwards; transform: translateX(60%) }
+.coll-banner img { position: absolute; inset: 0 0 0 auto; width: 74%; height: 100%; object-fit: cover; object-position: 68% 50%; transform-origin: 68% 50%; transition: transform var(--spring) }
+.is-open .coll-banner img { transform: scale(1.06) }
 .coll-banner > img.is-gray { filter: grayscale(1) brightness(0.55) }
 .coll-color { position: absolute; inset: 0; --to: calc(30% + var(--got) * 72%); mask: linear-gradient(90deg, #000 calc(var(--to) - 3%), transparent calc(var(--to) + 3%)) }
 /* Role: name */
 .coll-word { position: relative; min-width: 0; white-space: nowrap; font: var(--weight-semibold) clamp(1.35rem, 2.9dvh, 2.1rem)/1.2 var(--font-display); letter-spacing: var(--tracking-display); text-shadow: 0 0.06em 0.3em rgb(0 0 0 / 0.75); transform-origin: 0 60%; transition: transform var(--spring) }
-.coll-name:hover > .coll-word { transform: translateX(0.35rem) }
 .is-open .coll-name > .coll-word { transform: scale(1.16) }
-/* Role: number */
-.coll-count { position: relative; font: var(--weight-semibold) var(--text-lg)/1 var(--font-num); font-variant-numeric: lining-nums; text-shadow: 0 0.06em 0.3em rgb(0 0 0 / 0.9) }
-/* Role: number */
-.coll-count > small { margin-left: 0.35rem; font: var(--weight-medium) var(--text-sm)/1 var(--font-num); color: rgb(var(--text-light-rgb) / 0.7) }
+/* Under the pointer the whole strip swells, its painting comes closer and drifts against the pointer, and its name steps out. */
+@media (hover: hover) {
+  .coll-name:hover { transform: scale(1.07) }
+  .coll-name:hover > .coll-banner { opacity: 1 }
+  .coll-name:hover img { transform: translateX(calc(var(--at, 0) * -1.6rem)) scale(1.16) }
+  .coll-name:hover > .coll-word { transform: translateX(1.5rem) scale(1.1) }
+  .is-open .coll-name:hover > .coll-word { transform: translateX(1.2rem) scale(1.2) }
+}
+/* A press gives at once, and springs back when let go. */
+.coll-name:active { transform: scale(0.965); transition-duration: 90ms }
+.coll-name:active > .coll-banner { opacity: 1 }
 
 /* ---- What is in one ---- */
 .coll-grid { padding: 0.9rem 0 1.1rem }
 .coll-grid.is-leaving { position: absolute; inset: auto 0 auto 0; animation: shelfOut 120ms linear forwards; pointer-events: none }
 @keyframes shelfOut { to { opacity: 0 } }
 .coll-tiles { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px }
-.coll-tile { position: relative; aspect-ratio: 3 / 4; padding: 0; border: none; border-radius: 0.5rem; background: rgb(0 0 0 / 0.34); animation: tileIn 260ms var(--ease-arrive) calc(60ms + var(--i) * 14ms) backwards }
+.coll-tile { position: relative; aspect-ratio: 3 / 4; padding: 0; border: none; border-radius: 0.5rem; background: rgb(0 0 0 / 0.34); animation: tileIn 380ms var(--ease-spring) calc(50ms + var(--i) * 20ms) backwards }
 .is-leaving .coll-tile { animation: none }
-@keyframes tileIn { from { opacity: 0; transform: translateY(-0.9rem) } }
+@keyframes tileIn { from { opacity: 0; transform: translateY(-1.8rem) rotate(-5deg) scale(0.86) } }
 .coll-tile > .cabinet-under { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; box-shadow: 0 0.25rem 0.7rem rgb(0 0 0 / 0.4); transition: transform var(--lift) }
-.coll-tile:hover > .cabinet-under { transform: translateY(-0.25rem) scale(1.04) }
+.coll-tile:hover > .cabinet-under { transform: translateY(-0.3rem) scale(1.07) }
 .coll-tile img { display: block; width: 100%; height: 100%; object-fit: cover }
 /* Bright enough to make out what is still to be found. */
 .coll .is-locked .cabinet-under { filter: grayscale(1) brightness(0.8) }
@@ -87,11 +84,7 @@
 /* Role: label */
 .coll-none { margin: 1.4rem 0; font: italic var(--weight-medium) var(--text-lg)/1.4 var(--font-display); color: var(--text-muted) }
 /* Role: action. Only for judging the prototype. */
-.coll-try { position: absolute; z-index: 9; right: 0.8rem; bottom: 0.7rem; display: grid; justify-items: end; gap: 0.3rem; font: var(--weight-semibold) var(--text-xs)/1 var(--font-body) }
-.coll-try > div { display: flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: var(--radius-md); background: rgb(8 7 11 / 0.85) }
-.coll-try > div > span { margin-right: 0.4rem; color: var(--text-muted) }
-.coll-try button { min-height: 2rem; padding: 0 0.7rem; border: 1px dashed rgb(var(--text-light-rgb) / 0.4); border-radius: var(--radius-pill); background: rgb(8 7 11 / 0.5); font: inherit; color: rgb(var(--text-light-rgb) / 0.85) }
-.coll-try button[aria-pressed=true] { background: var(--ivory); color: var(--card-ink) }
+.coll-try { position: absolute; z-index: 9; right: 0.8rem; bottom: 0.7rem; min-height: 2rem; padding: 0 0.7rem; border: 1px dashed rgb(var(--text-light-rgb) / 0.4); border-radius: var(--radius-pill); background: rgb(8 7 11 / 0.5); font: var(--weight-semibold) var(--text-xs)/1 var(--font-body); color: rgb(var(--text-light-rgb) / 0.85) }
 
 /* ---- The one in hand, and what it says ---- */
 .coll-stage { container: stage / size; grid-row: 2; position: relative; z-index: 2; min-height: 0; touch-action: none }
@@ -145,6 +138,7 @@
   .coll-shade { background: linear-gradient(90deg, rgb(8 7 11 / 0.72), rgb(8 7 11 / 0.6) 40%, rgb(8 7 11 / 0.2) 62%) }
   .coll-top { grid-area: 1 / 1; padding: max(1.4dvh, env(safe-area-inset-top)) 0.4rem 0.5rem var(--edge) }
   .coll-top h1 { font-size: min(3.3rem, 8dvh); letter-spacing: -0.03em }
+  .coll-home { top: calc(max(1.4dvh, env(safe-area-inset-top)) + min(3.3rem, 8dvh) * 0.6 - var(--touch-target) / 2) }
   .coll-words { font-size: min(2.1rem, 6.4dvh); height: calc(min(3.3rem, 8dvh) * 1.2) }
   .coll-side { grid-area: 2 / 1 }
   .coll-shelves, .coll-choices { padding-right: 0.6rem }
@@ -153,7 +147,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .coll-tile, .coll-grid.is-leaving, .coll .closeup-words { animation-duration: 1ms !important; animation-delay: 0ms !important }
-  .coll-word, .coll-tile > .cabinet-under, .back-moves, .is-arrow > svg { transition: none }
+  .coll-word, .coll-tile > .cabinet-under, .coll-name, .coll-banner img, .coll-tool > svg { transition: none }
   .coll-held .closeup-lean { transform: none !important }
 }
 }
