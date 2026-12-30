@@ -585,7 +585,6 @@ export function PokerTable({
       {/* Bottom Unified Hand + Bookend Scoring Stage + Centered Action Dock */}
       <div ref={handSection} className="hand-section">
         <Settle host={handSection} active={!casting} things=".satchel, .satchel-slot, .whisper-name, .whisper-start, .whisper-note, .fan-stage, .dock-buttons" />
-        {isDesktop && !casting && satchelView}
         {!isDesktop && casting && casting.held.length > 0 && (
           <div className={`held-cards phase-${casting.phase}`}>
             {casting.held.map((card) => (
@@ -902,6 +901,7 @@ export function PokerTable({
         </div>
 
         <div className="action-dock">
+          {isDesktop && !casting && satchelView}
           {reagent ? (
             <div className="dock-buttons">
               <div className="dock-action">

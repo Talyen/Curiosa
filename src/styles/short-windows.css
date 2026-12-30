@@ -12,7 +12,7 @@
   .felt-table { --hand-card: min(6.375rem, 11.9vw, 21dvh); padding-block: 10px 14px }
   .battle-center { min-height: 0; padding-bottom: 0 }
   .whisper-stage-slot .spell-equation { translate: 0 }
-  .dock-buttons { margin-bottom: 0 }
+  .action-dock > .satchel, .dock-buttons { margin-bottom: 0 }
   .felt-table.is-proportional .card-fan { min-height: 0; padding: 0 }
   .fan-stage { min-height: 0 }
   .felt-table.is-proportional .hand-section { gap: 4px }

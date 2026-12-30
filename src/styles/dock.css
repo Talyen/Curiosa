@@ -45,14 +45,13 @@
 
 .felt-table.is-proportional .action-dock {
   position: static;
-  display: flex;
-  justify-content: center;
   align-items: center;
   z-index: 30;
 }
 
 .felt-table.is-proportional .dock-buttons {
   display: grid;
+  grid-area: 1 / 2;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.65rem;
 }
