@@ -13,6 +13,7 @@ import { elementVars } from './PlayingCard';
 import { RunScreen } from './RunScreen';
 import { dismissAllTooltips } from './Tooltip';
 import { useDrift } from './useDrift';
+import { WayOut } from './WayOut';
 import './dealt.css';
 
 /**
@@ -454,7 +455,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
 
           {opened && (
             <section className={`dealt-screen is-${top.choice.id}`} key={top.choice.id} aria-label={top.choice.name}>
-              <button ref={backButton} type="button" className="dealt-back" onClick={back}>Back</button>
+              <WayOut to="back" ref={backButton} className="dealt-back" onClick={back} />
               {top.choice.id === 'guide' && <HowToPlay pace={pace} {...guide} />}
               {top.choice.id === 'run' && run && <RunScreen run={run} payout={payout} />}
               {top.choice.id === 'options' && <><span className="dealt-place" /><Options pace={pace} {...options} /></>}

@@ -6,6 +6,7 @@ import { canApply, type ReagentId, trophyOf } from '../game/reagents';
 import type { RunState } from '../game/run';
 import type { Enemy } from '../game/types';
 import { haptic } from '../haptics';
+import { enemyRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
 import { cardName, elementVars, faceKey } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
@@ -59,12 +60,13 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
   };
   const said = done
     ? trophy?.effect.kind === 'copy' ? (run.template.length - before.template.length === 1 ? 'The copy is in your deck.' : 'The copies are in your deck.') : 'Your deck keeps the change.'
-    : '\u00A0';
+    : null;
 
   return (
     <section ref={felt} className="event-felt trophy-felt" aria-labelledby="trophy-name" data-answered={done || undefined}>
       <Settle host={felt} things=".event-portrait, .event-words, .trophy-offer, .event-cards, .trophy-actions" />
       {purseSeat ? createPortal(purse, purseSeat) : purse}
+      <img className="event-room" src={enemyRoomOf(enemy.art)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="event-portrait" aria-hidden="true"><img className="card-illustration" src={enemy.art} alt="" decoding="sync" draggable={false} /></div>
       <div className="event-words">
         <h1 className="event-name" id="trophy-name">Left by the {enemy.name}</h1>
@@ -72,7 +74,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
           {offers.map((id, i) => {
             const { name, rule } = trophyOf(id);
             return (
-              <button key={id} type="button" className="event-choice trophy-offer" aria-pressed={shown === i} disabled={done} onClick={() => pick(i)}>
+              <button key={id} type="button" className="event-choice trophy-offer" style={{ '--i': i } as CSSProperties} aria-pressed={shown === i} disabled={done} onClick={() => pick(i)}>
                 <ReagentArt id={id} />
                 <span className="event-choice-name">{name}</span>
                 <span className="event-choice-rule"><RichEffectText text={rule} /></span>
@@ -80,7 +82,6 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
             );
           })}
         </div>
-        <p className="trophy-said" role="status">{said}</p>
         <div className="event-cards trophy-cards" role="group" aria-label="Cards from your deck">
           {cards.map((card, i) => {
             const now = run.template.find((c) => c.uid === card.uid) ?? card;
@@ -101,12 +102,13 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
         </div>
         <div className="trophy-actions">
           {!done && (
-            <button type="button" className="arcade-btn is-next" disabled={choice === null || !chosen.length}
+            <button type="button" className="event-leave is-next" disabled={choice === null || !chosen.length}
               onClick={() => choice !== null && onTake(choice, chosen)}>Change Cards</button>
           )}
-          <button ref={leave} type="button" className={`arcade-btn ${done ? 'is-next' : 'is-reroll'}`} onClick={onLeave}>
+          <button ref={leave} type="button" className={`event-leave ${done ? 'is-next' : ''}`} onClick={onLeave}>
             {done ? 'To the Shop' : 'Leave It'}
           </button>
+          <p className="trophy-said" role="status">{said}</p>
         </div>
       </div>
     </section>

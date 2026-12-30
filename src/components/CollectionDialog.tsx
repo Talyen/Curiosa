@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { House, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
 import { CHALLENGES } from '../game/challenges';
@@ -27,6 +27,7 @@ import { elementVars } from './PlayingCard';
 import { stripEffectMarkup } from './RichEffectText';
 import { endsRun } from './runPlace';
 import { useModalDialog } from './useModalDialog';
+import { WayOut } from './WayOut';
 import './collection.css';
 
 /** A piece in its collection. Its id is its own across all of them. */
@@ -219,7 +220,7 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
           ) : <h1 id="collection-title">Collection</h1>}
           <button ref={search} type="button" className="coll-tool coll-search" aria-label="Search" aria-pressed={looking} onClick={() => { sfx.uiClick(); setFinding(finding ? null : FIND_ALL); }}><Search size={24} /></button>
         </header>
-        <button type="button" className="coll-tool coll-home" aria-label="Home" onClick={() => dialogRef.current?.close()}><House size={26} /></button>
+        <WayOut to="home" className="coll-home" onClick={() => dialogRef.current?.close()} />
         <CollectionShelves
           sets={sets} held={held} finding={finding} found={found} activeTable={`tables/${activeTable}`} onFind={setFinding} onTake={take}
           read={(id) => (id === 'traits' ? <TraitsPage /> : <LedgerPage profile={profile} dailyUnderWay={dailyUnderWay} replay={(entry) => { onClose(); onReplayRun(entry); }} />)}

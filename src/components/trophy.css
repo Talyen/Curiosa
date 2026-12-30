@@ -1,69 +1,58 @@
 @layer app {
-/* What an act's second enemy leaves. It is laid out as a meeting is, with room for three offers and the cards they change. */
-.event-felt.trophy-felt { grid-template-columns: auto minmax(0, 42rem) }
-.trophy-felt .event-portrait { width: min(16rem, 24vw, 42dvh) }
-.trophy-felt .event-portrait > .card-illustration { filter: grayscale(0.7) brightness(0.75) }
-.trophy-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem }
-.trophy-offer { align-content: start; gap: 0.35rem }
-.trophy-offer > .reagent-art { width: min(4.5rem, 9dvh); height: auto; aspect-ratio: 1; align-self: start; object-fit: cover; border-radius: var(--radius-sm) }
-.trophy-offer[aria-pressed=true], .trophy-offer[aria-pressed=true]:disabled { border-color: var(--select); box-shadow: 0 0 0 1px var(--select); color: var(--text-light) }
+/* What an act's second enemy leaves. The enemy makes the room, and three things from it lie there to choose from. */
+.event-felt.trophy-felt { --wide: min(27vw, 58dvh); --bright: var(--ember-text); --deep: rgb(0 0 0 / 0.42); grid-template-columns: auto minmax(0, 48rem); gap: clamp(1.5rem, 4.5vw, 5rem) }
+.trophy-felt .event-portrait { width: var(--wide); height: calc(var(--wide) * 0.75) }
+.trophy-felt .event-portrait > .card-illustration { filter: grayscale(0.5) brightness(0.98) }
+.trophy-felt .event-name { font-size: min(4.2rem, 5vw, 9.4dvh) }
+.trophy-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem }
+.trophy-offer { align-content: start; gap: 0.4rem }
+.trophy-offer > .reagent-art { width: min(9rem, 19dvh, 100%); height: auto; aspect-ratio: 1; object-fit: cover; margin-bottom: 0.6rem; border-radius: var(--radius-md); box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.5); rotate: calc((var(--i) - 1) * 2.4deg); transition: transform var(--spring) }
+.trophy-offer::before { inset: -0.9rem -0.8rem }
+.trophy-felt .event-choice-name { font-size: min(1.55rem, 2vw, 4dvh) }
+.trophy-felt .event-choice-rule { font-size: min(var(--text-base), 2.3dvh) }
+/* Once one is taken, it stays and the others are left behind. */
+.trophy-offer:disabled { opacity: 0.32; filter: none }
+.trophy-offer[aria-pressed=true]:disabled { opacity: 1 }
+.trophy-offer[aria-pressed=true] > .reagent-art { transform: translateY(-0.5rem) scale(1.06) }
 /* Role: text */
-.trophy-said { margin: 0; font-size: var(--text-md); line-height: 1.4; color: var(--text-light) }
-.trophy-card {
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: var(--radius-sm);
-  transition: transform var(--lift), opacity var(--tint);
-}
+.trophy-said { margin: 0; font-size: min(var(--text-lg), 3dvh); line-height: 1.4; color: var(--ivory) }
+.trophy-said:empty { position: absolute }
+.trophy-card { padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform var(--lift), opacity var(--tint) }
 .trophy-card:hover:enabled { transform: translateY(-4px) }
 .trophy-card[aria-pressed=true] { transform: translateY(-6px); box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4px var(--select) }
 .trophy-card:disabled { opacity: 0.35; cursor: default }
 .trophy-card:is([data-idle], [data-done]):disabled { opacity: 1 }
-.trophy-actions { display: flex; gap: 0.7rem }
-.trophy-actions .arcade-btn { min-height: var(--touch-target); padding-inline: 1.4rem }
+.trophy-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 2.4rem }
+.trophy-actions .event-leave:disabled { opacity: 0.45; cursor: default }
 
-@media (max-width: 650px) {
-  .event-felt.trophy-felt { grid-template-columns: minmax(0, 1fr) }
-  .trophy-felt .event-portrait { display: none }
-  .trophy-offers { grid-template-columns: minmax(0, 1fr); gap: 0.5rem }
-  .trophy-offer { grid-template-columns: 3rem minmax(0, 1fr); column-gap: 0.8rem; row-gap: 0.1rem }
-  .trophy-offer > .reagent-art { width: 3rem; grid-row: 1 / span 2 }
-  .trophy-cards { gap: 0.35rem }
+@media (max-aspect-ratio: 1/1), (max-width: 650px) {
+  .event-felt.trophy-felt { --wide: min(56vw, 25dvh); grid-template-columns: minmax(0, 34rem); gap: clamp(0.5rem, 1.6dvh, 1.4rem) }
+  .trophy-felt .event-name { font-size: min(9vw, 4.4dvh, 4rem); white-space: normal }
+  .trophy-offers { grid-template-columns: minmax(0, 1fr); gap: clamp(0.35rem, 1.4dvh, 1.2rem) }
+  .trophy-offer { grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 1rem; row-gap: 0.1rem }
+  .trophy-offer > .reagent-art { width: min(4.6rem, 8.4dvh); grid-row: 1 / span 2; align-self: center; margin: 0 }
+  .trophy-offer > .event-choice-name { align-self: end }
+  .trophy-offer::before { inset: -0.3rem -0.8rem }
+  .trophy-offer[aria-pressed=true] > .reagent-art { transform: scale(1.06) }
+  .trophy-felt .event-choice-name { font-size: min(5.6vw, 2.7dvh, 1.8rem) }
+  .trophy-felt .event-choice-rule { font-size: clamp(var(--text-xs), 1.9dvh, var(--text-md)) }
   .trophy-said { font-size: var(--text-base) }
-  .trophy-actions { margin-right: 4rem }
-  .trophy-actions .arcade-btn { flex: 1; padding-inline: 0.6rem }
 }
-@media (max-height: 600px) {
-  .trophy-offer > .reagent-art { width: 2.4rem }
-  .trophy-said { font-size: var(--text-sm) }
+@media (max-width: 650px) and (max-height: 700px) {
+  .event-felt.trophy-felt { --wide: 21dvh }
+  .trophy-offer > .reagent-art { width: 2.8rem }
+  .trophy-felt .event-choice-rule { line-height: 1.2 }
 }
-@media (min-width: 651px) and (max-height: 600px) {
-  .trophy-felt .event-portrait { display: none }
-  .event-felt.trophy-felt { grid-template-columns: minmax(0, 42rem) }
-  .trophy-offer { grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0.6rem }
-  .trophy-offer > .reagent-art { grid-row: 1 }
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .event-felt.trophy-felt { --wide: min(24vw, 50dvh); gap: 1.8rem }
+  .trophy-felt .event-name { font-size: min(8.4dvh, 4vw) }
+  .trophy-offers { gap: 1.1rem }
+  .trophy-offer { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.7rem }
+  .trophy-offer > .reagent-art { width: min(3rem, 11dvh); margin: 0 }
   .trophy-offer > .event-choice-name { align-self: center }
-  .trophy-offer > .event-choice-rule { grid-column: 1 / -1 }
-}
-@media (max-height: 420px) {
-  .event-felt.trophy-felt { padding-top: 2.6rem }
-  .trophy-felt .event-words { gap: 0.3rem }
-  .trophy-felt .event-card { flex-basis: 2.4rem }
-  .trophy-offer { padding: 0.25rem 0.6rem }
-  .trophy-offer > .event-choice-rule { font-size: var(--text-xs); line-height: 1.25 }
-}
-/* The smallest phones, which Larger Text fills to the edge. viewport.ts lays them out a little larger than their screens. */
-@media (max-width: 650px) and (max-height: 650px) {
-  .event-felt.trophy-felt { padding-bottom: 0 }
-  .trophy-felt .event-words { gap: 0.3rem }
-  .trophy-offers { gap: 0.3rem }
-  .trophy-offer { grid-template-columns: 2rem minmax(0, 1fr); column-gap: 0.55rem; padding: 0.2rem 0.5rem }
-  .trophy-offer > .reagent-art { width: 2rem }
-  .trophy-offer > .event-choice-name { font-size: var(--text-sm) }
-  .trophy-offer > .event-choice-rule { font-size: var(--text-xs); line-height: 1.2 }
-  .trophy-actions { gap: 0.4rem }
-  .trophy-actions .arcade-btn { min-height: var(--touch-target); padding: 0.2rem 0.4rem; font-size: var(--text-sm); white-space: nowrap }
+  .trophy-offer > .event-choice-rule { grid-column: 1 / -1; font-size: var(--text-xs); line-height: 1.25 }
+  .trophy-offer::before { inset: -0.3rem -0.5rem }
+  .trophy-offer[aria-pressed=true] > .reagent-art { transform: scale(1.06) }
 }
 @media (prefers-reduced-motion: reduce) {
   .event-felt[data-answered] .trophy-card.is-changed .p-card { animation: none }

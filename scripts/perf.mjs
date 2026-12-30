@@ -86,10 +86,10 @@ const CURIOS = ['ember-signet', 'glacial-prism', 'thornwood-idol', 'astral-astro
 // while the newer one has to open what players already have.
 const theirs = args.against ? path.resolve(args.against, '../src/game') : '';
 const rules = fs.existsSync(theirs) ? theirs : fileURLToPath(new URL('../src/game', import.meta.url));
-const [{ RELIC_POOL }, { completeProfile }, { startFight, startRun }] = await Promise.all(
+const [{ RELIC_POOL }, { completeProfile }, { openShop, startFight, startRun }] = await Promise.all(
   ['data', 'progress', 'run'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
-function save({ fight = 5, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, ...rest } = {}) {
+function save({ fight = 5, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, won, ...rest } = {}) {
   let run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'SMOOTH' });
   run = {
     ...run,
@@ -103,6 +103,7 @@ function save({ fight = 5, hp, breaking, satchel = ['ember-salts', 'gold-leaf'],
   // One more point of damage ends the first phase.
   if (breaking) run.enemyHp = Math.round((1e6 * (run.encounters[fight].stages - 1)) / run.encounters[fight].stages) + 1;
   run.encounters = run.encounters.map((e, i) => (i === fight ? { ...e, maxHp: hp ? e.maxHp : 1e6 } : e));
+  if (won) run = openShop({ ...run, enemyHp: 0 }, completeProfile()).run;
   return JSON.stringify({
     ...run,
     ...rest,
@@ -171,7 +172,7 @@ const SCENES = {
     for (const name of [...(args.against ? [] : ['Collection']), 'How to Play', 'Options']) {
       await press('.menu-item', name);
       await idle(700);
-      await press('dialog[open] :is(form[method="dialog"] button, .dealt-back, .coll-home)');
+      await press('dialog[open] :is(form[method="dialog"] button, .way-out)');
       await idle(450);
     }
   },
@@ -242,6 +243,10 @@ const SCENES = {
       await press('.arcade-btn.is-play');
       await scored();
     }
+    await press('.monster-card');
+    await idle(600);
+    await press('dialog[open] .way-out');
+    await idle(450);
     await key('v');
     await idle(700);
     await key('Escape');
@@ -267,6 +272,31 @@ const SCENES = {
       await press('.arcade-btn.is-play');
       await idle(1500);
     }
+  },
+  /** The furnace takes three cards. */
+  async furnace({ press, move, idle }) {
+    await press('.menu-item', 'Continue');
+    await idle(1100);
+    await move('.event-choice');
+    await idle(400);
+    await press('.event-choice');
+    await idle(1800);
+    await press('.event-leave');
+    await idle(900);
+  },
+  async trophy({ press, idle }) {
+    await press('.menu-item', 'Continue');
+    await idle(1100);
+    await press('.trophy-offer');
+    await idle(200);
+    await press('.trophy-offer:nth-child(2)');
+    await idle(400);
+    await press('.trophy-card:enabled');
+    await idle(300);
+    await press('.trophy-actions .is-next');
+    await idle(900);
+    await press('.trophy-actions .is-next');
+    await idle(900);
   },
   async shop({ press, choose, idle, scored }) {
     await press('.menu-item', 'Continue');
@@ -329,11 +359,11 @@ const SCENES = {
     await idle(700);
   },
 };
-const SAVES = { boss: {}, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
-const CHANGED = ['setup', 'collection', 'pause'];
+const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
-const SECONDS = { pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
+const SECONDS = { furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');

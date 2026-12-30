@@ -1,10 +1,12 @@
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { levelOf } from '../game/pokerEngine';
 import { rulesOf } from '../game/run';
 import { EVENTS, favoredHand } from '../game/events';
 import type { RunState } from '../game/run';
 import type { EventId } from '../game/types';
+import { GLIDE, prefersReducedMotion, released } from '../motion';
+import { eventRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
 import { EventArt } from './EventArt';
 import { cardName, elementVars, faceKey } from './PlayingCard';
@@ -12,14 +14,29 @@ import { RichEffectText } from './RichEffectText';
 import { Settle } from './Settle';
 import './event.css';
 
+/** The light and the shade each painting lends the words beside it. */
+const TINTS: Record<EventId, [bright: string, deep: string]> = {
+  'philosophers-salt': ['#ecc383', '#5a3568'],
+  'aether-vellum': ['#c3cdff', '#2f3486'],
+  crucible: ['#ffa067', '#8c2c14'],
+  transmutation: ['#8ce3cd', '#13574f'],
+  'dice-table': ['#9bdcae', '#1b5936'],
+  collector: ['#f5bb74', '#6e1f3e'],
+  duelist: ['#f79b92', '#8a2320'],
+  library: ['#f4e5b8', '#23467a'],
+};
+/** Where the furnace is open, as a share of its painting. */
+const FIRE = { x: 0.545, y: 0.55 };
+
 /** Someone met on the way to the shop: who they are, what they ask, and then what came of it. */
-export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLeave }: {
+export function EventPanel({ id, before, run, outcome, purseSeat, pace, onAnswer, onLeave }: {
   id: EventId;
   /** The run as it was when they were met, so the cards they take can be seen to go. */
   before: RunState;
   run: RunState;
   outcome: string | null;
   purseSeat: HTMLElement | null;
+  pace: number;
   onAnswer: (choice: number) => void;
   onLeave: () => void;
 }) {
@@ -33,11 +50,35 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
   useEffect(() => {
     if (outcome !== null && document.documentElement.dataset.keyboard) leave.current?.focus();
   }, [outcome]);
+  const burned = id === 'crucible' && outcome !== null ? (before.shopSample ?? []).slice(0, 5).filter((card) => !run.template.some((c) => c.uid === card.uid)).length : 0;
+  // What the furnace takes goes into it, and the fire answers.
+  useLayoutEffect(() => {
+    const fire = felt.current?.querySelector('.event-portrait > img')?.getBoundingClientRect();
+    if (!burned || !fire || prefersReducedMotion()) return;
+    const burning = [...felt.current!.querySelectorAll('.event-card.is-gone .p-card')];
+    burning.forEach((card, i) => {
+      const at = card.getBoundingClientRect();
+      const x = fire.left + fire.width * FIRE.x - at.left - at.width / 2;
+      const y = fire.top + fire.height * FIRE.y - at.top - at.height / 2;
+      const small = (fire.width * 0.09) / at.width;
+      released(card.animate([
+        { transform: 'none', opacity: 1, easing: GLIDE },
+        { transform: `translate(${x}px, ${y}px) rotate(${i % 2 ? 200 : -160}deg) scale(${small})`, opacity: 1, offset: 0.86, easing: 'linear' },
+        { transform: `translate(${x}px, ${y}px) rotate(${i % 2 ? 214 : -174}deg) scale(${small * 0.3})`, opacity: 0 },
+      ], { duration: 640 * pace, delay: i * 130 * pace, fill: 'backwards' }));
+    });
+    released(felt.current!.querySelector('.event-flare')?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }],
+      { duration: (700 + burning.length * 130) * pace, delay: 520 * pace, easing: 'ease-out', fill: 'backwards' }));
+    // The answer comes once, and the speed it began at is the speed it ends at.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [burned]);
+  const [bright, deep] = TINTS[id];
   return (
-    <section ref={felt} className="event-felt" aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
+    <section ref={felt} className="event-felt" style={{ '--bright': bright, '--deep': deep } as CSSProperties} aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
       <Settle host={felt} things=".event-portrait, .event-words, .event-said, .event-notes, .event-pockets, .event-cards, .event-choices, .event-choice, .event-leave" />
       {purseSeat ? createPortal(purse, purseSeat) : purse}
-      <div className="event-portrait" aria-hidden="true"><EventArt id={id} /></div>
+      <img className="event-room" src={eventRoomOf(id)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
+      <div className="event-portrait" aria-hidden="true"><EventArt id={id} />{id === 'crucible' && <i className="event-flare" />}</div>
       <div className="event-words">
         <h1 className="event-name" id="event-name">{event.name}</h1>
         {event.cards && (
@@ -79,7 +120,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
               <span className="event-choice-rule"><RichEffectText text={choice.rule} /></span>
             </button>
           ))}
-          <button ref={leave} type="button" className={`arcade-btn ${outcome === null ? 'is-reroll' : 'is-next'} event-leave`} onClick={onLeave}>
+          <button ref={leave} type="button" className={`event-leave ${outcome === null ? '' : 'is-next'}`} onClick={onLeave}>
             {outcome === null ? 'Walk On' : 'To the Shop'}
           </button>
         </div>

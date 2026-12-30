@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useRef } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { sfx } from '../audio';
 import { useGlide } from '../useGlide';
 
@@ -10,7 +10,7 @@ export function DialogHeader({ id, closeLabel, children }: { id: string; closeLa
       <h1 id={id} className="guide-title">{children}</h1>
       <form method="dialog">
         <button type="submit" className="icon-close-btn" aria-label={closeLabel} autoFocus>
-          <X size={18} />
+          <ArrowLeft size={22} />
         </button>
       </form>
     </div>

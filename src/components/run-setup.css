@@ -196,8 +196,6 @@
 /* Role: name */
 .nr-row button > span { position: absolute; inset: 0; display: grid; place-items: center; background: #1b1424; font: var(--weight-semibold) max(0.8125rem, calc(var(--seat) * 0.24))/1 var(--font-display) }
 
-.new-run .nr-home { position: absolute; z-index: 8; top: max(0.5rem, env(safe-area-inset-top)); right: calc(2.4vw - 0.6rem); display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-light) }
-.nr-home > svg { transition: scale var(--spring); filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.7)) } .nr-home:hover > svg { scale: 1.16 } .nr-home:active > svg { scale: 0.88 }
 
 /* ---- Leaving. The words and the row go the way they came, and the deck has gone ahead to deal. ---- */
 .felt-table > .new-run { position: fixed; animation: screenAppear var(--arrive); transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-glide) }

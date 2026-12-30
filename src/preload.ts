@@ -3,6 +3,7 @@
  * Every screen, phase, and dialog derives its required artwork from the same
  * state model the UI renders from, so transitions wait for decoded bitmaps.
  */
+import { enemyRoomOf, eventRoomOf } from './rooms';
 import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
 import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
@@ -232,8 +233,7 @@ export function titleAssets(run: RunState | null, table?: string): string[] {
 }
 
 export function dailyAssets({ deck, omen }: DailyDeal): string[] {
-  const back = deckArtOf(deck);
-  return [...(back ? [back] : []), ...OMENS.slice(0, omen).map((o) => omenArtOf(o.level)).filter((u): u is string => Boolean(u))];
+  return [...setupDeckAssets(deck), ...OMENS.slice(0, omen).map((o) => omenArtOf(o.level)).filter((u): u is string => Boolean(u))];
 }
 
 /** What New Run needs to open on a deck, and on the Omen it was last played with. */
@@ -252,6 +252,7 @@ export function runAssets(run: RunState | null): string[] {
 
   if (run.phase === 'playing') {
     push(enemyOf(run).art);
+    push(enemyRoomOf(enemyOf(run).art));
     for (const card of run.hand) urls.push(...cardArtOf(card));
   } else if (run.phase === 'shop') {
     urls.push(...shopUrls);
@@ -263,10 +264,11 @@ export function runAssets(run: RunState | null): string[] {
     for (const offer of run.shrineOffers) push(tomeArtOf(offer.patternKey));
     for (const card of run.shopSample ?? []) urls.push(...cardArtOf(card));
     if (run.specimen) urls.push(...cardArtOf(run.specimen.card));
-    if (run.event) push(eventArtOf(run.event));
+    if (run.event) { push(eventArtOf(run.event)); push(eventRoomOf(run.event)); }
     for (const id of run.trophy ?? []) push(reagentArtOf(id));
+    if (run.trophy) { push(enemyOf(run).art); push(enemyRoomOf(enemyOf(run).art)); }
     const nextEnemy = run.encounters[run.encounterIndex + 1];
-    if (nextEnemy) push(nextEnemy.art);
+    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); }
     const boss = actBossOf(run);
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {

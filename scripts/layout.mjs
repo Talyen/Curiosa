@@ -200,7 +200,7 @@ const SCENES = {
   } },
   daily_long: { profile: newcomer, date: '2027-04-14T12:00:00', async play({ look, press }) {
     await press('.menu-item', 'Daily Deal');
-    await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
+    await look('daily deal, longest deck rule', '.is-daily .nr-face.is-porcelain');
   } },
   collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape }) {
     /** Opens a collection and lets the last one go. */
@@ -476,6 +476,14 @@ const SCENES = {
     await press('.event-choice');
     await look('someone met, a Curio traded', '.event-felt[data-answered]');
   } },
+  ...Object.fromEntries([['salt', 'philosophers-salt'], ['alchemist', 'transmutation'], ['dice', 'dice-table'], ['duelist', 'duelist']].map(([scene, id]) => [scene, {
+    profile: veteran, run: meeting(id), async play({ look, press }) {
+      await press('.menu-item', 'Continue');
+      await look(`someone met, ${scene}`, '.event-choice');
+      await press('.event-choice');
+      await look(`someone met, ${scene} answered`, '.event-felt[data-answered]');
+    },
+  }])),
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
     await show('.end-earned .cabinet-item', 9);
@@ -783,7 +791,7 @@ async function visit({ send, run, loaded }, size, scene) {
     buy, press, show, type, escape,
     /** As a player would: with its own button where there is one. */
     close: async () => {
-      if (!await press.maybe('dialog[open] :is(form[method=dialog] button, .dealt-back, .coll-home)')) await escape();
+      if (!await press.maybe('dialog[open] :is(form[method=dialog] button, .way-out)')) await escape();
       await show('dialog', 0);
     },
     choose: async (count) => {

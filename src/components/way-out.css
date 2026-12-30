@@ -1,0 +1,6 @@
+@layer app {
+.way-out { position: absolute; z-index: 8; top: max(0.5rem, env(safe-area-inset-top)); right: max(0px, 2.4vw - 0.6rem, env(safe-area-inset-right)); display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; background: none; color: var(--text-light); -webkit-tap-highlight-color: transparent }
+.way-out > svg { transition: scale var(--spring); filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.7)) }
+.way-out:hover > svg { scale: 1.16 }
+.way-out:active > svg { scale: 0.88 }
+}

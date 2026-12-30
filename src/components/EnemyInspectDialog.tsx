@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { X } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
 import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
@@ -7,7 +6,10 @@ import { affinityRates, TRAITS } from '../game/traits';
 import type { Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { useModalDialog } from './useModalDialog';
+import { enemyRoomOf } from '../rooms';
 import { RichEffectText } from './RichEffectText';
+import { WayOut } from './WayOut';
+import './enemy-held.css';
 
 interface EnemyInspectDialogProps {
   open: boolean;
@@ -45,52 +47,44 @@ export function EnemyInspectDialog({
   const rates = affinityRates(enemy, bitterResistance);
 
   return (
+    // A look in the middle of a fight, so a press anywhere puts it away.
     <dialog
       ref={dialogRef}
-      className="guide-dialog enemy-plate"
+      className="enemy-plate is-felt"
       aria-labelledby="enemy-inspect-title"
       {...dialogProps}
+      onClick={() => dialogRef.current?.close()}
     >
-      <div className="guide-dialog-inner">
-        <form method="dialog" className="guide-header">
-          <button type="submit" className="icon-close-btn" aria-label="Close enemy details" autoFocus>
-            <X size={18} />
-          </button>
-        </form>
-
-        <div className="guide-body">
-          <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
-          <div className="plate-hp" aria-hidden="true">
-            <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / barMax)})` }} />
-            {!enemy.isBoss && stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
-          </div>
-          <div className="plate-caption">
-            <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
-            <span className="plate-tier">{actName(enemy.act)}{enemy.tier === 'normal' ? '' : `, ${TIER_NAMES[enemy.tier]}`}</span>
-          </div>
+      <img className="plate-room" src={enemyRoomOf(enemy.art)} alt="" decoding="sync" draggable={false} />
+      <div className="plate-held">
+        <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+        <div className="plate-words">
+          <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
+          <span className="plate-tier">{actName(enemy.act)}{enemy.tier === 'normal' ? '' : `, ${TIER_NAMES[enemy.tier]}`}</span>
           <p className="plate-health">
             {bossPhased && <span className="plate-phase">Phase {phaseIdx + 1} of {totalPhases}</span>}
             <strong>{health.toLocaleString()}</strong> of {barMax.toLocaleString()} health
           </p>
+          <div className="plate-hp" aria-hidden="true">
+            <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / barMax)})` }} />
+            {!enemy.isBoss && stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
+          </div>
           <ul className="plate-facts">
-            <li style={{ color: weak.ink }}>
-              <ElementSvg element={enemy.weakness} size={15} />
-              <span>Weak to {weak.name}</span>
-              <span className="plate-rate">{rates.weak} per card</span>
+            <li className="plate-meets" style={{ color: weak.color }}>
+              <ElementSvg element={enemy.weakness} size={18} />Weak to {weak.name}<span className="plate-rate">{rates.weak} per card</span>
             </li>
-            <li style={{ color: resist.ink }}>
-              <ElementSvg element={enemy.resistance} size={15} />
-              <span>Resists {resist.name}</span>
-              <span className="plate-rate">{rates.resist} per card</span>
+            <li className="plate-meets" style={{ color: resist.color }}>
+              <ElementSvg element={enemy.resistance} size={18} />Resists {resist.name}<span className="plate-rate">{rates.resist} per card</span>
             </li>
+            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong><RichEffectText text={`${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`} /></li>}
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
             {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy)}</li>}
-            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong><RichEffectText text={`${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`} /></li>}
           </ul>
         </div>
       </div>
+      <WayOut to="back" autoFocus />
     </dialog>
   );
 }

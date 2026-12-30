@@ -205,9 +205,6 @@
 /* Role: moment */
 .dealt-screen h1 { margin: 0 0 0.6rem; font: var(--weight-moment) min(7.4rem, 9vw, 17dvh)/0.95 var(--font-display); letter-spacing: -0.045em; background: linear-gradient(170deg, var(--pale) 30%, var(--bright) 80%); background-clip: text; color: transparent; padding-bottom: 0.12em }
 .dealt-screen > p { margin: 0; font-size: var(--text-md) }
-/* Role: action */
-.dealt-back { position: absolute; top: 2rem; right: 0; min-height: var(--touch-target); min-width: var(--touch-target); border: 0; background: none; font: var(--weight-semibold) var(--text-xl)/1 var(--font-display); color: var(--text-light) }
-.dealt-back:hover { color: var(--bright) }
 .dealt-screen .option-list { display: grid; gap: 0; max-width: none; animation: none }
 .dealt-screen .option-list > * { min-height: min(4.3rem, 9.4dvh); padding: 0; border: 0; animation: rowIn calc(420 * var(--beat)) var(--ease-out) calc((300 + var(--r, 0) * 36) * var(--beat)) backwards }
 .dealt-screen .option-list > :nth-child(2) { --r: 1 }
@@ -244,7 +241,7 @@
 }
 /* ---- The three screens share where their name, their pages and the way back stand ---- */
 .dealt-menu button { -webkit-tap-highlight-color: transparent }
-.dealt-screen > .dealt-back { position: absolute; grid-area: auto; z-index: 3; top: 1rem; right: 2rem; animation: none }
+.dealt-screen > .dealt-back { animation: none }
 /* Role: name */
 .dealt-screen :is(.practice, .run-screen) > h1 { position: absolute; z-index: 2; grid-area: auto; top: 1.55rem; left: 2rem; margin: 0; padding: 0; font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-display); letter-spacing: var(--tracking-name); background: none; color: var(--text-light) }
 .dialog-tabs.dealt-tabs { z-index: 2; gap: 1.6rem; padding: 0; border: 0 }
@@ -293,7 +290,6 @@
 .option-panel .option-backup-input { min-height: var(--touch-target); background: rgb(0 0 0 / 0.4) }
 
 @media (max-aspect-ratio: 21/20) {
-  .dealt-screen > .dealt-back { top: 0.2rem; right: 1rem }
   .dealt-screen :is(.practice, .run-screen) > h1 { top: 0.75rem; left: 1rem }
   .dialog-tabs.dealt-tabs { justify-content: space-between; gap: 0.3rem }
   .dealt-tabs .dialog-tab { font-size: min(4.1vw, var(--text-md)) }
@@ -311,7 +307,6 @@
 }
 /* A phone on its side: the name and the pages stand along the top, over both halves. */
 @media (min-aspect-ratio: 21/20) and (max-height: 560px) {
-  .dealt-screen > .dealt-back { top: 0.1rem; right: 1.2rem }
   .dealt-screen :is(.practice, .run-screen) > h1, .dealt-screen .dealt-settings > h1 { position: absolute; top: 0.6rem; left: 1.2rem; margin: 0; font-size: min(var(--text-xl), 3vw) }
   .practice > .dealt-tabs, .dealt-settings > .dealt-tabs { position: absolute; top: 0.1rem; left: 52.5%; margin: 0; translate: -50% 0; gap: min(1.6rem, 2vw) }
   .dealt-tabs .dialog-tab { font-size: min(var(--text-md), 2.7vw) }

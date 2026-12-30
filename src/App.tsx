@@ -908,6 +908,7 @@ export function App() {
           <DailySetup
             deal={deal}
             replaces={unfinishedDeal}
+            pace={speedScale}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             onBegin={({ deck, omen, seed, dateKey }) => handleBegin({ deck, omen, seed, dailyDate: dateKey })}
           />
@@ -1000,6 +1001,7 @@ export function App() {
             run={run}
             outcome={met?.outcome ?? null}
             purseSeat={purseSeat}
+            pace={speedScale}
             onAnswer={handleAnswerEvent}
             onLeave={handleLeaveEvent}
           />

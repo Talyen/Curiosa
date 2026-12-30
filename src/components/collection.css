@@ -17,7 +17,7 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
 .coll-words::placeholder { color: rgb(var(--text-light-rgb) / 0.6); font-style: italic; opacity: 1 }
 
 /* ---- The way home ---- */
-.coll-home { position: absolute; z-index: 8; top: max(0.5rem, env(safe-area-inset-top)); right: calc(var(--edge) - 0.6rem) }
+.coll-home { right: calc(var(--edge) - 0.6rem) }
 .coll-tool > svg { transition: scale var(--spring) }
 .coll-tool:hover > svg { scale: 1.16 }
 .coll-tool:active > svg { scale: 0.88 }
@@ -118,6 +118,8 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
 .coll .closeup-use { min-width: min(9rem, 40cqw) }
 .coll .closeup-card .cabinet-under > img { display: block; width: 100%; height: 100%; object-fit: cover }
 .coll .shop-boss-facts { display: flex; flex-wrap: wrap; justify-content: inherit; gap: 0.2rem 1.4rem; font-size: var(--text-base) }
+/* Its corner stays clear of the way out. */
+@media (min-width: 60rem) { .coll .coll-held > .closeup-art { --front: min(74cqw, 100cqw - 11rem, 57cqh * var(--shape)) } }
 /* Beside them, where there is more width than height. */
 @container stage (min-aspect-ratio: 1.12) or ((max-height: 24rem) and (min-aspect-ratio: 1)) {
   .coll-front { inset: 3cqh 3cqw 3cqh 54cqw }

@@ -55,7 +55,7 @@ export async function locate({ selector, text, count, press, timeout }) {
 // The hand is put away below the edge while a play is counted, and lies still there for a
 // moment afterwards. A hand that never comes back runs out of time, which is a fault too.
 export async function stable() {
-  const screen = document.querySelector('.new-run, .setup-felt, .felt-arena, .shop-felt, .end-overlay');
+  const screen = document.querySelector('.new-run, .felt-arena, .shop-felt, .event-felt, .end-overlay');
   const entering = screen && screen !== window.lastLayoutScreen;
   window.lastLayoutScreen = screen;
   let since = performance.now();

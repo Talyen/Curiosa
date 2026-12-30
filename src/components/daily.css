@@ -1,0 +1,22 @@
+@layer app {
+/* The day has chosen, so this is New Run with nothing to choose: its deck, held in its own room, with its Omens behind it. */
+.new-run.is-daily { --block: 0px }
+/* Role: label */
+.is-daily .daily-name { margin: 0 0 max(2.6dvh, 1.2rem); font: italic var(--weight-medium) clamp(var(--text-md), 3.2dvh, 1.75rem)/1.2 var(--font-display); color: var(--bright) }
+.is-daily .nr-words { bottom: 3dvh }
+.daily-omens .omen-art { position: absolute; top: 8%; left: -30%; width: 74%; rotate: -13deg; box-shadow: 0 1.4rem 2.6rem rgb(0 0 0 / 0.5) }
+.daily-omens .omen-art + .omen-art { left: auto; right: -26%; rotate: 12deg }
+.new-run .daily-rules { display: grid; gap: 1.6dvh; margin: 3.2dvh 0 0; padding: 0; list-style: none; font: var(--weight-regular) clamp(1rem, 2.5dvh, 1.35rem)/1.4 var(--font-body) }
+/* Role: name */
+.daily-rules strong { display: block; font: var(--weight-semibold) 1.15em/1.25 var(--font-display) }
+@media (max-aspect-ratio: 1/1) {
+  .new-run.is-daily, .new-run.is-daily:has(.nr-note) { --w: min(29dvh, 52vw); --cy: 26dvh }
+  .new-run.is-daily .nr-words, .new-run.is-daily:has(.nr-note) .nr-words { top: 48dvh }
+  .new-run .daily-rules { margin-top: 1.6dvh; gap: 0.9dvh; font-size: clamp(0.9375rem, 1.95dvh, 1.35rem); line-height: 1.3; text-align: center; text-wrap: balance }
+  .is-daily .daily-name { margin-bottom: 1.2dvh; font-size: clamp(var(--text-base), 2.3dvh, 1.6rem) }
+  .is-daily .nr-acts { row-gap: 1dvh; text-align: center }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .new-run .daily-rules { margin-top: 1.4dvh; gap: 0.8dvh; font-size: 0.9375rem; line-height: 1.25 }
+}
+}

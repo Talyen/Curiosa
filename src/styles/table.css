@@ -60,9 +60,9 @@
 .felt-arena > :not(.battle-center), .battle-center > :not(.enemy-card-stage), .shop-felt, .title-screen { animation: screenAppear var(--arrive) }
 .felt-table > .table-utility-cluster, .run-progress-pill { animation: screenAppear var(--arrive) }
 @keyframes screenAppear { from { opacity: 0 } }
-.felt-table :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-glide) }
+.felt-table :is(.felt-arena, .shop-felt, .event-felt, .title-screen, .end-overlay) { transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-glide) }
 .felt-table.is-leaving { pointer-events: none }
-.felt-table.is-leaving :is(.felt-arena, .shop-felt, .title-screen, .setup-felt, .end-overlay) { opacity: 0 }
+.felt-table.is-leaving :is(.felt-arena, .shop-felt, .event-felt, .title-screen, .end-overlay) { opacity: 0 }
 
 @media (prefers-reduced-motion: reduce) {
   .screen-stage, .felt-arena > *, .battle-center > *, .shop-felt, .title-screen, .felt-table > .table-utility-cluster, .run-progress-pill { animation: none }
@@ -107,6 +107,7 @@
 }
 
 .monster-card {
+  -webkit-tap-highlight-color: transparent;
   position: relative;
   width: var(--portrait);
   height: var(--frame-height);

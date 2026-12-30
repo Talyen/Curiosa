@@ -1,0 +1,61 @@
+@layer app {
+/* The enemy looked at closely, in the room its own painting makes. It is opened in the middle of a fight, so it
+   fades up at once and a press anywhere puts it away. */
+dialog.enemy-plate { --bright: var(--ember-text); position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #08070c; color: var(--ivory); outline: none; -webkit-tap-highlight-color: transparent; opacity: 0; transition: opacity 180ms linear, display 180ms allow-discrete, overlay 180ms allow-discrete }
+dialog.enemy-plate[open] { opacity: 1 }
+@starting-style { dialog.enemy-plate[open] { opacity: 0 } }
+dialog.enemy-plate:not([open]) { pointer-events: none }
+.enemy-plate form { margin: 0 }
+.plate-room { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.plate-held { position: absolute; inset: 0; display: grid; grid-template-columns: auto minmax(0, 36rem); place-content: center; align-items: center; gap: clamp(1.5rem, 5vw, 5rem); padding: 3.4rem 3vw 1.2rem }
+.plate-art { display: block; width: min(47vw, 98dvh); aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--card-radius); rotate: -1.8deg; box-shadow: 0 2.4rem 4.5rem rgb(0 0 0 / 0.55) }
+.enemy-plate[open] .plate-art { animation: plateHeld 300ms var(--ease-out) backwards }
+@keyframes plateHeld { from { transform: scale(0.9) rotate(-2deg) } }
+.plate-words { display: grid; gap: clamp(0.6rem, 2.2dvh, 1.3rem) }
+/* Role: moment */
+.plate-name { margin: 0; rotate: -1.2deg; transform-origin: 0 50%; font: var(--weight-moment) min(5rem, 5.6vw, 11dvh)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance }
+/* Role: label */
+.plate-tier { font: italic var(--weight-medium) min(var(--text-lg), 3dvh)/1.2 var(--font-display); color: var(--text-light) }
+.plate-health { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; font-size: min(var(--text-md), 2.7dvh); line-height: 1.2 }
+/* Role: number */
+.plate-health strong { font: var(--weight-bold) min(var(--text-xl), 3.8dvh)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums }
+/* Role: label */
+.plate-phase { flex-basis: 100%; font: italic var(--weight-medium) 1em/1.2 var(--font-display); color: var(--bright) }
+.plate-hp { position: relative; height: 9px; background: rgb(var(--ivory-rgb) / 0.22) }
+.plate-hp-fill { height: 100%; background: var(--red-action); transform-origin: 0 50% }
+.plate-facts { display: grid; gap: clamp(0.4rem, 1.7dvh, 0.95rem); margin: 0; padding: 0; list-style: none; font-size: min(var(--text-md), 2.6dvh); line-height: 1.35 }
+.plate-meets { display: flex; align-items: center; gap: 0.5rem }
+.plate-meets .plate-rate { color: var(--text-light) }
+/* Role: name */
+.plate-facts strong:first-of-type { display: block; font: var(--weight-semibold) min(var(--text-lg), 3.2dvh)/1.2 var(--font-display); color: var(--ivory) }
+.plate-facts .is-trait { white-space: pre-line; text-wrap: pretty }
+
+@media (max-aspect-ratio: 1/1) {
+  .plate-held { grid-template: minmax(0, 1fr) auto / minmax(0, 40rem); align-content: stretch; justify-content: center; gap: clamp(0.8rem, 2.6dvh, 2rem); padding: 3.6rem 1.2rem 0.8rem }
+  /* The words take what they need, and the whole picture fits in what is left. */
+  .plate-art { width: auto; height: min(100%, 66vw, 40dvh); justify-self: center; align-self: center }
+  .plate-words { gap: clamp(0.4rem, 1.5dvh, 1.1rem) }
+  .plate-name { font-size: min(11vw, 5.6dvh, 5rem) }
+  .plate-tier, .plate-health { font-size: clamp(var(--text-xs), 2dvh, var(--text-lg)) }
+  .plate-health strong { font-size: min(2.6dvh, var(--text-xl)) }
+  .plate-facts { gap: clamp(0.3rem, 1.1dvh, 0.9rem); font-size: clamp(var(--text-xs), 1.95dvh, var(--text-lg)) }
+  .plate-facts strong:first-of-type { font-size: clamp(var(--text-base), 2.3dvh, var(--text-xl)) }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .plate-held { padding-top: 2.9rem }
+  .plate-words { gap: 0.3rem }
+  .plate-facts { gap: 0.25rem }
+  .plate-facts strong:first-of-type { line-height: 1.1 }
+  .plate-facts, .plate-health { line-height: 1.25 }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .plate-held { grid-template-columns: auto minmax(0, 30rem); gap: 2rem; padding: 0.8rem 3.4rem 0.6rem 1.2rem }
+  .plate-art { width: min(40vw, 96dvh) }
+  .plate-name { font-size: min(9dvh, 4.6vw) }
+  .plate-words { gap: min(0.6rem, 1.6dvh) }
+  .plate-facts { gap: 0.3rem }
+  .plate-facts, .plate-health, .plate-tier { font-size: var(--text-xs); line-height: 1.25 }
+  .plate-facts strong:first-of-type { font-size: var(--text-base) }
+}
+@media (prefers-reduced-motion: reduce) { dialog.enemy-plate { transition: none } .enemy-plate[open] .plate-art { animation: none } }
+}

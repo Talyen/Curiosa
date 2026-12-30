@@ -311,7 +311,7 @@ try {
     await setStage('deck-dialog');
     await click('[data-deck]');
     await waitFor('dialog[open] .card-illustration');
-    await click('dialog[open] :is(form[method=dialog] button, .dealt-back)');
+    await click('dialog[open] :is(form[method=dialog] button, .way-out)');
     await wait(250);
 
     await setStage('enemy-inspect');

@@ -10,16 +10,17 @@ const check = [...quick, '390x844', '768x1024', '844x390'];
 const routes = [
   ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop first_shop crate'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
-  ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector trophy'],
+  ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx CollectionLedger.tsx collection.css', 'collection dealt first'],
   ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many lost'],
   ['dealt.css', 'title fight setup setup_first'],
   ['DealtMenu.tsx DealtMoments.tsx HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
-  ['RunSetup.tsx run-setup.css', 'setup setup_first'],
-  ['DailySetup.tsx', 'daily daily_long'],
-  ['SetupParts.tsx', 'daily daily_long'],
-  ['DeckDialog.tsx EnemyInspectDialog.tsx', 'fight'],
+  ['RunSetup.tsx', 'setup setup_first'],
+  ['run-setup.css DeckBack.tsx', 'setup setup_first daily daily_long'],
+  ['DailySetup.tsx daily.css', 'daily daily_long'],
+  ['DeckDialog.tsx', 'fight'],
+  ['EnemyInspectDialog.tsx enemy-held.css', 'fight golem'],
   ['EndScreen.tsx', 'end end_many lost'],
 ];
 const consumers = new Map(routes.flatMap(([files, scenes]) =>

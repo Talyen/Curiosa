@@ -1,5 +1,5 @@
 import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
 import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
@@ -214,7 +214,7 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
         </div>
         <button type="button" className="closeup-pass is-back" aria-label="Previous" disabled={!list[at - 1]} onClick={() => pass(-1)}><ChevronLeft size={30} /></button>
         <button type="button" className="closeup-pass is-on" aria-label="Next" disabled={!list[at + 1]} onClick={() => pass(1)}><ChevronRight size={30} /></button>
-        <button type="button" className="icon-close-btn closeup-close" aria-label="Put back" onClick={() => dialogRef.current?.close()}><X size={22} /></button>
+        <button type="button" className="icon-close-btn closeup-close" aria-label="Put back" onClick={() => dialogRef.current?.close()}><ArrowLeft size={22} /></button>
       </div>}
     </dialog>
   );

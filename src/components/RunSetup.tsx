@@ -1,46 +1,24 @@
-import { type CSSProperties, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { House } from 'lucide-react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { sendDeck } from '../deal';
 import { topDialog } from '../dialogs';
-import { ELEMENT_LIST } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { omenReward, type Profile } from '../game/progress';
 import { generateSeed, seedAttunement } from '../game/rng';
 import { OMENS, ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
-import type { DeckId, ElementType } from '../game/types';
+import type { DeckId } from '../game/types';
 import { prefersReducedMotion, released } from '../motion';
 import { deckArtOf, ensureImages, omenArtOf, omenSceneAssets, setupArt, setupDeckAssets, unlockArtOf, whenReady } from '../preload';
+import { DECK_BRIGHT, DeckBack, SetupImg as Img } from './DeckBack';
 import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 import { endsRun } from './runPlace';
 import { useDrift } from './useDrift';
+import { WayOut } from './WayOut';
 import './dealt.css';
 import './run-setup.css';
 
-/** Where each deck's name ends in color. */
-const BRIGHT: Record<DeckId, string> = {
-  vellum: '#d9a5ff', lodestone: '#ff8f7a', reliquary: '#76e0e6', marginalia: '#ff9a86', nacre: '#a6ecec', iron: '#b3a2ff', porcelain: '#9fc0ff',
-};
 const OMEN_LIGHT = ['#efe6cf', '#ffbf4d', '#c79bff', '#5fcdbd', '#ff6a5c', '#8fe3b4', '#c9ccd6'];
-
-const Img = ({ name, ref }: { name: string; ref?: Ref<HTMLImageElement> }) => <img ref={ref} src={setupArt(name)} alt="" draggable={false} />;
-
-/** The painting on a deck's back, in the parts it moves by. */
-function Back({ deck, element }: { deck: DeckId; element: ElementType }) {
-  switch (deck) {
-    case 'iron': return <><Img name="iron-bg" /><span className="nr-glow"><Img name="iron-glow" /></span><span className="nr-bolt"><Img name="iron-star" /></span></>;
-    case 'vellum': return (
-      <><Img name="vellum-bg" /><span className="nr-wreath"><Img name="vellum-outer" /></span><span className="nr-wreath is-inner"><Img name="vellum-inner" /></span>
-        <span className="nr-needle"><span><Img name="vellum-star" /></span></span></>
-    );
-    case 'lodestone': return <><Img name="lodestone-bare" />{[...ELEMENT_LIST.filter((e) => e !== element), element].map((e, i) => <span key={e} className={`nr-vein is-${e} ${e === element ? 'is-kept' : ''}`} style={{ '--i': i } as CSSProperties}><i /></span>)}</>;
-    case 'reliquary': return <><Img name="reliquary-whole" /><span className="nr-dial"><Img name="reliquary-glass" /><span className="nr-glow"><Img name="reliquary-glow" /></span></span></>;
-    case 'marginalia': return <><Img name="marginalia-bare" /><span className="nr-stamp"><Img name="marginalia-star" /></span></>;
-    case 'nacre': return <><Img name="nacre-whole" />{[0, 1, 2].map((i) => <span key={i} className="nr-sheen"><i style={{ '--i': i } as CSSProperties} /></span>)}</>;
-    case 'porcelain': return <><Img name="porcelain-bare" />{['a', 'b', 'c'].map((p, i) => <span key={p} className="nr-bloom" style={{ '--i': i } as CSSProperties}><Img name={`porcelain-${p}`} /></span>)}</>;
-  }
-}
 
 const Tarnish = () => (
   <>
@@ -243,7 +221,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
 
   return (
     <section className={`new-run on-${screen} ${going ? 'is-dealing' : ''}`} aria-label="New Run" onPointerMove={lean}
-      style={{ '--seat': `${grid.seat}px`, '--lines': grid.lines, '--cols': grid.cols, '--bright': screen === 'omens' ? OMEN_LIGHT[omen] : BRIGHT[deck] } as CSSProperties}>
+      style={{ '--seat': `${grid.seat}px`, '--lines': grid.lines, '--cols': grid.cols, '--bright': screen === 'omens' ? OMEN_LIGHT[omen] : DECK_BRIGHT[deck] } as CSSProperties}>
       <span className="nr-space" ref={space} />
       <div className="nr-place">
         <div className="nr-rooms">
@@ -264,7 +242,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
           {cards.map((c) => (
             <div key={c.key} data-card={c.key} className={`nr-flight ${c === top ? 'is-top' : 'is-last'}`}>
               <span ref={drifts} className="nr-body">
-                <span className="nr-face"><Back deck={c.deck} element={attunement} />
+                <span className="nr-face"><DeckBack deck={c.deck} element={attunement} />
                   {props && c === top && <><span className="nr-tarnish" {...on(3)}><Tarnish /></span>
                     <span className="nr-lit is-dark" {...on(1, 2, 5)} /><span className="nr-lit is-warm" {...on(1)} /><span className="nr-lit is-red" {...on(4)} /><span className="nr-lit is-green" {...on(5)} /></>}
                 </span>
@@ -314,7 +292,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
             </div>
           </>
         )}
-        <button type="button" className="nr-home" aria-label="Home" onClick={() => { sfx.uiClick(); onBack(); }}><House size={26} /></button>
+        <WayOut to="home" className="nr-home" onClick={() => { sfx.uiClick(); onBack(); }} />
       </div>
 
     </section>
