@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { auditPreloadCoverage, scanDir } from '../scripts/style-audit.mjs';
+import { auditPreloadCoverage, scanDir, undefinedVariables } from '../scripts/style-audit.mjs';
 
 test('src/ contains no banned punctuation (middle dots, em dashes, inline bullets)', () => {
   const violations = scanDir(path.resolve('src'));
@@ -32,4 +32,13 @@ test('both audits still fail the build from a folder with a space in its name', 
 test('src/preload.ts covers every WebP directory in src/assets/', () => {
   const missing = auditPreloadCoverage();
   assert.deepEqual(missing, [], `Missing preload globs in src/preload.ts for: ${missing.join(', ')}`);
+});
+
+test('every CSS variable a style reads is set somewhere', (t) => {
+  assert.deepEqual(undefinedVariables(path.resolve('src')), []);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-vars-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'a.css'), '.a { --set: 1; opacity: var(--set); color: var(--gone); width: var(--maybe, 1px); rotate: var(--turn) }');
+  fs.writeFileSync(path.join(root, 'a.tsx'), "const style = { '--turn': '1deg' };");
+  assert.deepEqual(undefinedVariables(root), ['a.css: --gone']);
 });

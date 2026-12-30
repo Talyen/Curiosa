@@ -99,11 +99,22 @@ export function auditPreloadCoverage(assetsDir = path.resolve('src/assets'), pre
   return missing;
 }
 
+/** Variables a style reads that nothing sets. The browser drops the whole declaration without a word. One with a fallback is fine. */
+export function undefinedVariables(rootDir) {
+  const files = fs.readdirSync(rootDir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx?|css)$/.test(f))
+    .map((f) => [f, fs.readFileSync(path.join(rootDir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')]);
+  // Set in a stylesheet, or named in quotes by a component that sets it.
+  const set = new Set(files.flatMap(([, text]) => [...text.matchAll(/(--[\w-]+)(?:\s*:|['"`])/g)].map((m) => m[1])));
+  return files.flatMap(([file, text]) =>
+    [...text.matchAll(/var\((--[\w-]+)\)/g)].map((m) => String(m[1])).filter((name) => !set.has(name)).map((name) => `${file}: ${name}`));
+}
+
 // Compare real paths. A file:// string built by hand never matches on Windows or in a folder with a space.
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const violations = scanDir(path.resolve('src'));
   const missingPreload = auditPreloadCoverage();
-  if (violations.length > 0 || missingPreload.length > 0) {
+  const unset = undefinedVariables(path.resolve('src'));
+  if (violations.length > 0 || missingPreload.length > 0 || unset.length > 0) {
     if (violations.length > 0) {
       console.error(`Style audit failed with ${violations.length} violation(s):\n`);
       for (const v of violations) {
@@ -116,7 +127,8 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
         `Preload coverage audit failed: src/preload.ts does not glob ./assets/<dir>/*.webp for: ${missingPreload.join(', ')}`
       );
     }
+    if (unset.length > 0) console.error(`CSS variables that nothing sets:\n  ${unset.join('\n  ')}`);
     process.exit(1);
   }
-  console.log('Style audit passed (no banned punctuation, symbols, or cliché copy in src/, and all WebP asset directories are preloaded).');
+  console.log('Style audit passed (no banned punctuation, symbols, or cliché copy in src/, all WebP asset directories are preloaded, and every CSS variable is set).');
 }

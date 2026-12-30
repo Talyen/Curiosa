@@ -78,7 +78,7 @@
 /* Put off once, and owed. The wax has spread over the whole seal. */
 .monster-omen-seal.is-overdue {
   border-color: var(--gold);
-  background: color-mix(in srgb, var(--red-action) 82%, var(--felt-deep));
+  background: color-mix(in srgb, var(--red-action) 82%, rgb(var(--felt-deep-rgb)));
   color: var(--ivory);
 }
 .monster-omen-seal.is-braced {
