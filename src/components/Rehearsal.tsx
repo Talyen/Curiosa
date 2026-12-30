@@ -144,7 +144,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
     const find = (what: string) => root.current?.querySelector(what);
     const [purse, relic, seat, jar, slot] = ['.shop-gold', '.shop-offer.curio', '.curio-seat', '.reagent-offer', '.satchel-slot'].map(find);
     for (const goods of ['.tome-cover', '.specimen-card', '.curio-seat-face', '.satchel-slot > *'].map(find)) if (goods && purse) sendTo(goods, purse, SPEED);
-    pourCoins(purse ?? null, 16);
+    pourCoins(purse ?? null, 'foe', [0, 48, 96, 144, 192, 240, 288, 336], 520);
     if (relic && root.current) sweepLater([relic], root.current.querySelector('main'), SPEED);
     if (relic && seat) arriveFrom(seat, relic.getBoundingClientRect(), SPEED);
     if (jar && slot) arriveFrom(slot, jar.getBoundingClientRect(), SPEED);
@@ -207,7 +207,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
             onMoveCurio={nothing} onSellCurio={nothing} onSellReagent={nothing} onNextEncounter={nothing}
           />
         ) : scene === 'meet' ? (
-          <EventPanel key={take} id="crucible" before={opened} run={opened} outcome={null} purseSeat={null} pace={1} onAnswer={nothing} onLeave={nothing} />
+          <EventPanel key={take} id="crucible" before={opened} run={opened} outcome={null} purseSeat={null} bounty={null} pace={1} onAnswer={nothing} onLeave={nothing} />
         ) : scene === 'end' ? (
           <EndScreen key={`${scoring}-${take}`} rehearsing run={scoring ? { ...won, unlocks: [] } : won} profile={newcomer} enemy={enemy} enemyHp={0}
             onMenu={nothing} onEndless={nothing} onReplay={nothing} onNewRun={nothing} />

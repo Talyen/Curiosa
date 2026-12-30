@@ -713,6 +713,11 @@ export const sfx = {
     if (!playSample('coins-pour', { gain: 0.36, rate: 1.1 })) sfx.coin();
   },
 
+  /** One more coin of what a fight paid beyond its bounty. Each lands a little higher than the last. */
+  coinIn(step: number) {
+    playSample('coin-drop', { gain: 0.17, rate: 1.1 + Math.min(step, 10) * 0.05, maxDuration: 0.25 });
+  },
+
   /** Goods picked up off the table to look at, and set down again. */
   goods(lifted: boolean) {
     const rate = (lifted ? 1.35 : 1) + Math.random() * 0.05;

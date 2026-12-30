@@ -4,6 +4,7 @@
 .event-felt {
   --beat: calc(1ms * var(--game-speed, 1));
   --tall: min(74dvh, 48vw);
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;

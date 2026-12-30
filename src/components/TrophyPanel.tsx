@@ -1,22 +1,22 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { sfx } from '../audio';
 import { shake } from '../flight';
 import { canApply, type ReagentId, trophyOf } from '../game/reagents';
-import type { RunState } from '../game/run';
+import type { Bounty, RunState } from '../game/run';
 import type { Enemy } from '../game/types';
 import { haptic } from '../haptics';
 import { enemyRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
 import { cardName, elementVars, faceKey } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
+import { Purse } from './Purse';
 import { RichEffectText } from './RichEffectText';
 import { Settle } from './Settle';
 import './event.css';
 import './trophy.css';
 
 /** What an act's second enemy leaves: one change of three, made to cards laid out from the deck. */
-export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTake, onLeave }: {
+export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, bounty, pace, onTake, onLeave }: {
   enemy: Enemy;
   offers: ReagentId[];
   /** The run as it was before anything was taken, so the cards can be seen to change. */
@@ -24,6 +24,9 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
   run: RunState;
   taken: number | null;
   purseSeat: HTMLElement | null;
+  /** What the fight just won paid, if this is the first screen after it. */
+  bounty: Bounty | null;
+  pace: number;
   onTake: (choice: number, uids: string[]) => void;
   onLeave: () => void;
 }) {
@@ -36,7 +39,6 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
   const offerId = shown === null ? undefined : offers[shown];
   const trophy = offerId ? trophyOf(offerId) : null;
   const cards = before.shopSample ?? [];
-  const purse = <span className="shop-gold">${run.gold}</span>;
   useEffect(() => {
     if (done && document.documentElement.dataset.keyboard) leave.current?.focus();
   }, [done]);
@@ -65,7 +67,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
   return (
     <section ref={felt} className="event-felt trophy-felt" aria-labelledby="trophy-name" data-answered={done || undefined}>
       <Settle host={felt} things=".event-portrait, .event-words, .trophy-offer, .event-cards, .trophy-actions" />
-      {purseSeat ? createPortal(purse, purseSeat) : purse}
+      <header className="shop-header"><Purse gold={run.gold} bounty={bounty} seat={purseSeat} pace={pace} /></header>
       <img className="event-room" src={enemyRoomOf(enemy.art)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="event-portrait" aria-hidden="true"><img className="card-illustration" src={enemy.art} alt="" decoding="sync" draggable={false} /></div>
       <div className="event-words">

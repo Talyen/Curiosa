@@ -127,36 +127,44 @@ export function shake(el: Element | null | undefined) {
   released(el.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 260, easing: 'ease-out' }));
 }
 
-/** A few coins leave where the opponent fell and arc into the purse, as the count begins to climb. */
-export function pourCoins(purse: Element | null, worth: number) {
+/** Where coins were earned: from the opponent, by plays left on their button, or by gold already held. */
+export type CoinsFrom = 'foe' | 'plays' | 'purse';
+
+/** Coins leave where they were earned, one for each delay, and arc into the purse. */
+export function pourCoins(purse: Element | null, source: CoinsFrom, delays: number[], duration: number): Animation[] {
   const table = document.querySelector('main:not([inert] *)');
-  if (!table || !purse || worth <= 0 || prefersReducedMotion()) return;
+  if (!table || !purse || prefersReducedMotion()) return [];
   const to = purse.getBoundingClientRect();
-  if (!to.width) return;
+  if (!to.width) return [];
   const [endX, endY] = [to.left + to.width / 2, to.top + to.height / 2];
-  const [startX, startY] = [window.innerWidth / 2, window.innerHeight * 0.36];
-  const coins = Math.min(8, Math.max(3, Math.round(worth / 2)));
-  for (let i = 0; i < coins; i++) {
+  const [startX, startY] = source === 'foe' ? [window.innerWidth / 2, window.innerHeight * 0.36]
+    : source === 'plays' ? [window.innerWidth / 2 - 60, window.innerHeight * 0.94]
+      : [endX + 70, endY + 120];
+  // Held gold turns over beside the purse, so its coins keep closer together.
+  const spread = source === 'purse' ? 0.4 : 1;
+  return delays.map((delay, i) => {
     const coin = document.createElement('span');
     coin.className = 'flying-coin';
     coin.setAttribute('aria-hidden', 'true');
     table.append(coin);
     // Each starts a little apart and rises before it falls into place.
-    const x = startX + ((i * 37) % 90) - 45;
-    const y = startY + ((i * 23) % 50) - 25;
+    const x = startX + (((i * 37) % 90) - 45) * spread;
+    const y = startY + (((i * 23) % 50) - 25) * spread;
     const bendX = (x + endX) / 2 + 40;
     const bendY = Math.min(y, endY) - 50 - ((i * 17) % 60);
     const at = (t: number) => {
       const u = 1 - t;
       return `${u * u * x + 2 * u * t * bendX + t * t * endX}px ${u * u * y + 2 * u * t * bendY + t * t * endY}px`;
     };
-    thenGone(coin, coin.animate(
+    const trip = coin.animate(
       [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((t) => ({
         translate: at(t), offset: t, scale: String(t === 0 ? 0.3 : 1 - 0.3 * t), opacity: t === 0 || t === 1 ? 0 : 1, rotate: `0 1 0 ${t * 540}deg`,
       })),
-      { duration: 520, delay: i * 48, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' }
-    ));
-  }
+      { duration, delay, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' }
+    );
+    thenGone(coin, trip);
+    return trip;
+  });
 }
 
 /* ---- What a player keeps stays in sight from one screen to the next ----

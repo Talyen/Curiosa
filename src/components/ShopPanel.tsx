@@ -1,11 +1,10 @@
 import { Undo2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { type CSSProperties, type MouseEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
 import { topDialog } from '../dialogs';
-import { arriveFrom, FLIGHT_MS, pourCoins, sendTo, shake, sweepLater, swell } from '../flight';
+import { arriveFrom, FLIGHT_MS, sendTo, shake, sweepLater, swell } from '../flight';
 import { haptic } from '../haptics';
-import { prefersReducedMotion } from '../motion';
 import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
 import { CHARTERS } from '../game/charters';
@@ -17,6 +16,7 @@ import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } fr
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
+import { payoutMs, Purse } from './Purse';
 import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
@@ -105,52 +105,6 @@ interface ShopPanelProps {
   canUndo?: boolean;
   onUndo?: () => void;
   onNextEncounter: () => void;
-}
-
-/**
- * Counts the purse up from what you walked in with, so the bounty lands as coins arriving. It writes to its own
- * text, so the shop around it doesn't render again on every frame.
- */
-function GoldCount({ gold, bounty, purse }: { gold: number; bounty: Bounty | null; purse: RefObject<HTMLElement | null> }) {
-  const [initial] = useState(bounty?.from ?? gold);
-  const shown = useRef(initial);
-  const text = useRef<HTMLSpanElement>(null);
-  /** The bounty pours once, even if the purse is spent back down to what it held before. */
-  const poured = useRef(false);
-  useEffect(() => {
-    const from = shown.current;
-    if (from === gold) return;
-    const show = (value: number) => {
-      if (value !== shown.current && text.current) text.current.textContent = String(value);
-      shown.current = value;
-    };
-    const paidOut = bounty && !poured.current && from === bounty.from;
-    const pour = paidOut ? window.setTimeout(() => {
-      poured.current = true;
-      sfx.payout();
-    }, 330) : 0;
-    if (paidOut) pourCoins(purse.current, gold - from);
-    swell(purse.current, gold > from ? 1.16 : 0.9, paidOut ? 350 : 0);
-    if (prefersReducedMotion()) {
-      show(gold);
-      return () => window.clearTimeout(pour);
-    }
-    const start = performance.now() + (paidOut ? 350 : 0);
-    const duration = 650;
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.max(0, Math.min(1, (now - start) / duration));
-      show(Math.round(from + (gold - from) * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(pour);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gold]);
-  return <span ref={text}>{initial}</span>;
 }
 
 /** Whether a table that holds nothing but Curios has room for their rules. */
@@ -277,8 +231,8 @@ export function ShopPanel({
   const unpackedTomes = crate?.tomes ?? null;
   const shopRelics: (Relic | null)[] = unpacked ?? onShelf;
   const slotsFull = slotsUsed(relics) >= maxCurios;
-  const [ledgerVisible, setLedgerVisible] = useState(Boolean(bounty));
   const purse = useRef<HTMLSpanElement>(null);
+  const [opened] = useState(() => ({ restocked, paying: payoutMs(bounty) }));
   // A shelf that has just opened is laid out last, after the bounty has poured and the rest is dealt, so it is seen to be new.
   const [shelfTold, setShelfTold] = useState(false);
   const laidLate = (shelf: NewShelf) => (newShelf === shelf ? { 'data-late': shelfTold ? 'laid' : 'waiting' } : {});
@@ -287,18 +241,10 @@ export function ShopPanel({
     const telling = window.setTimeout(() => {
       setShelfTold(true);
       sfx.unlock(2);
-    }, 1050);
+    }, Math.max(1050, opened.paying * speedScale));
     return () => window.clearTimeout(telling);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newShelf]);
-  useEffect(() => {
-    const t = window.setTimeout(() => setLedgerVisible(false), 3200);
-    return () => window.clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    if (!bounty) return;
-    const expected = bounty.from + bounty.reward + bounty.unusedPlays + bounty.interest + bounty.mintingBonus;
-    if (gold !== expected) setLedgerVisible(false);
-  }, [gold, bounty]);
 
   /** A carried reagent currently laid out on the table for use. */
   const [open, setOpen] = useState<number | null>(null);
@@ -386,7 +332,6 @@ export function ShopPanel({
     sfx.jar(true);
     setOpen(slot);
     setTargets([]);
-    setLedgerVisible(false);
   };
 
   // One press is one deal. A double press, a held key or the end of a press on the last screen must not spend again
@@ -482,7 +427,6 @@ export function ShopPanel({
     }
     drag.accept();
     setRefusal(null);
-    setLedgerVisible(false);
     shut();
     focusNextControl();
     return true;
@@ -558,17 +502,10 @@ export function ShopPanel({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const coins = (
-    <span ref={purse} className="shop-gold">
-      $<GoldCount gold={gold} bounty={bounty} purse={purse} />
-    </span>
-  );
-
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const heardDeal = useRef(false);
-  const [opened] = useState({ restocked, pause: bounty ? 380 : 0 });
   const dealt = (order: number) => ({
-    '--deal-delay': `${order * 45 + (restocked === opened.restocked ? opened.pause : 110)}ms`,
+    '--deal-delay': `${order * 45 + (restocked === opened.restocked ? (opened.paying ? 380 : 0) : 110)}ms`,
   }) as CSSProperties;
 
   return (
@@ -590,7 +527,7 @@ export function ShopPanel({
       <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".curio-rule, .satchel, .satchel-slot, .sell-tag, .shop-detail, .shop-actions, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="sr-only" id="shop-title">{crateOpen ? crateLabel : 'Curio Shop'}</h1>
-        {purseSeat ? createPortal(coins, purseSeat) : coins}
+        <Purse gold={gold} bounty={bounty} seat={purseSeat} pace={speedScale} purse={purse} />
         {undoSeat && createPortal(
           <Tooltip variant="compact" preferred="bottom" omitAriaDescription disabled={!canUndo} content="Undo (Z)">
             <button type="button" className="table-util-btn is-undo" data-undo disabled={!canUndo} onClick={() => {
@@ -598,14 +535,6 @@ export function ShopPanel({
               focusNextControl();
             }} aria-label="Undo"><Undo2 size={23} /></button>
           </Tooltip>, undoSeat
-        )}
-        {bounty && (
-          <div className={`shop-bounty meta-strip ${ledgerVisible ? 'is-visible' : ''}`} aria-hidden={!ledgerVisible}>
-            <span>+${bounty.reward} bounty</span>
-            {bounty.unusedPlays > 0 && <span>+${bounty.unusedPlays} unused plays</span>}
-            {bounty.interest > 0 && <span>+${bounty.interest} interest</span>}
-            {bounty.mintingBonus > 0 && <span>+${bounty.mintingBonus} Minting Die</span>}
-          </div>
         )}
       </header>
 

@@ -1,15 +1,15 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { levelOf } from '../game/pokerEngine';
 import { rulesOf } from '../game/run';
 import { EVENTS, favoredHand } from '../game/events';
-import type { RunState } from '../game/run';
+import type { Bounty, RunState } from '../game/run';
 import type { EventId } from '../game/types';
 import { GLIDE, prefersReducedMotion, released } from '../motion';
 import { eventRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
 import { EventArt } from './EventArt';
 import { cardName, elementVars, faceKey } from './PlayingCard';
+import { Purse } from './Purse';
 import { RichEffectText } from './RichEffectText';
 import { Settle } from './Settle';
 import './event.css';
@@ -29,13 +29,15 @@ const TINTS: Record<EventId, [bright: string, deep: string]> = {
 const FIRE = { x: 0.545, y: 0.55 };
 
 /** Someone met on the way to the shop: who they are, what they ask, and then what came of it. */
-export function EventPanel({ id, before, run, outcome, purseSeat, pace, onAnswer, onLeave }: {
+export function EventPanel({ id, before, run, outcome, purseSeat, bounty, pace, onAnswer, onLeave }: {
   id: EventId;
   /** The run as it was when they were met, so the cards they take can be seen to go. */
   before: RunState;
   run: RunState;
   outcome: string | null;
   purseSeat: HTMLElement | null;
+  /** What the fight just won paid, if this is the first screen after it. */
+  bounty: Bounty | null;
   pace: number;
   onAnswer: (choice: number) => void;
   onLeave: () => void;
@@ -44,7 +46,6 @@ export function EventPanel({ id, before, run, outcome, purseSeat, pace, onAnswer
   const learned = id === 'library' && outcome !== null;
   const pockets = rulesOf(run).maxCurios;
   const sewn = id === 'aether-vellum' && pockets > rulesOf(before).maxCurios;
-  const purse = <span className="shop-gold">${run.gold}</span>;
   const felt = useRef<HTMLElement>(null);
   const leave = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -76,7 +77,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, pace, onAnswer
   return (
     <section ref={felt} className="event-felt" style={{ '--bright': bright, '--deep': deep } as CSSProperties} aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
       <Settle host={felt} things=".event-portrait, .event-words, .event-said, .event-notes, .event-pockets, .event-cards, .event-choices, .event-choice, .event-leave" />
-      {purseSeat ? createPortal(purse, purseSeat) : purse}
+      <header className="shop-header"><Purse gold={run.gold} bounty={bounty} seat={purseSeat} pace={pace} /></header>
       <img className="event-room" src={eventRoomOf(id)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="event-portrait" aria-hidden="true"><EventArt id={id} />{id === 'crucible' && <i className="event-flare" />}</div>
       <div className="event-words">

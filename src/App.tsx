@@ -1001,6 +1001,7 @@ export function App() {
             run={run}
             outcome={met?.outcome ?? null}
             purseSeat={purseSeat}
+            bounty={bounty}
             pace={speedScale}
             onAnswer={handleAnswerEvent}
             onLeave={handleLeaveEvent}
@@ -1016,6 +1017,8 @@ export function App() {
             run={run}
             taken={won?.choice ?? null}
             purseSeat={purseSeat}
+            bounty={bounty}
+            pace={speedScale}
             onTake={handleTakeTrophy}
             onLeave={handleLeaveTrophy}
           />
