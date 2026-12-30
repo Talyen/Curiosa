@@ -1,6 +1,6 @@
 import { at, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
-import { distinctElements, ELEMENT_LIST, ELEMENTS, RELIC_POOL } from './data.ts';
+import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters, raiseStakes } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
@@ -476,7 +476,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
   const turnsLeft = run.turnsLeft - 1;
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
-  const isFlush = score.patternKey === 'flush' || score.patternKey === 'straight_flush';
+  const isFlush = isFlushHand(score.patternKey);
   const bestDamage = Math.max(run.runStats.bestDamage ?? 0, dealt);
   const totalDamage = (run.runStats.totalDamage ?? 0) + dealt;
   const goldEarned = (run.runStats.goldEarned ?? 0) + score.goldEarned;
@@ -485,7 +485,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const nextCleanStreak = score.hitResistance ? 0 : (run.runStats.cleanStreak ?? 0) + 1;
   const nextFlushes = (run.flushesThisFight ?? 0) + (isFlush ? 1 : 0);
   const nextHands = { ...run.runStats.hands, [score.patternKey]: (run.runStats.hands?.[score.patternKey] ?? 0) + 1 };
-  const playedFlush = Boolean((nextHands.flush ?? 0) + (nextHands.straight_flush ?? 0) > 0);
+  const playedFlush = flushCount(nextHands) > 0;
   const playedStraight = Boolean((nextHands.straight ?? 0) + (nextHands.straight_flush ?? 0) > 0);
   const isFirstPlay = !handsPlayed(run).length;
   const owns = (id: string) => id !== run.hushed && run.relics.some((r) => r.id === id);

@@ -1,6 +1,6 @@
 import { at } from './list.ts';
 import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
-import { RELIC_POOL } from './data.ts';
+import { isFlushHand, RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ROSTER } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
@@ -436,7 +436,7 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
   {
     id: 'chimera-blood',
     condition: 'Finish a fight with a Flush.',
-    test: (e) => e.type === 'fight-won' && (e.lethalKind === 'flush' || e.lethalKind === 'straight_flush'),
+    test: (e) => e.type === 'fight-won' && isFlushHand(e.lethalKind),
   },
   {
     id: 'warding-thread',

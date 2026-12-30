@@ -311,3 +311,19 @@ test('an unlock stays under its cover in the Cabinet until it is opened', () => 
   const odd = parseProfile({ ...newProfile(), covered: ['curio:cinder-urn', 'curio:ember-signet', 'curio:ember-signet', 'omen:0', 'omen:3', 'nonsense', 7] });
   assert.deepEqual(odd.covered, ['curio:ember-signet']);
 });
+
+test('Flush House grows the Chalice for Flush Five and both count for Flush rewards', () => {
+  const base = begin({ seed: 'CHALICE' });
+  const hand = base.hand.map((c, i) => ({ ...c, rank: i < 3 ? 9 : 7, element: 'fire' }));
+  const run = { ...base, enemyHp: 9999, hand, relics: [curio('elemental-chalice')] };
+  const house = playCards(run, first(run, 5));
+  assert.equal(house.score.patternKey, 'flush_house');
+  assert.equal(house.score.totalMult, 28);
+  const five = { ...house.run, enemyHp: 1, hand: house.run.hand.map(c => ({ ...c, rank: 9, element: 'fire' })) };
+  const finish = playCards(five, first(five, 5));
+  assert.equal(finish.score.patternKey, 'flush_five');
+  assert.equal(finish.score.totalMult, 35.1);
+  assert.equal(finish.events.find(e => e.type === 'play').flushesThisFight, 2);
+  const profile = { ...newProfile(), mechanics: ['apothecary'] };
+  assert.ok(applyEvent(profile, finish.events.find(e => e.type === 'fight-won')).profile.reagents.includes('chimera-blood'));
+});

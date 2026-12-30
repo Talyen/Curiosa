@@ -1,4 +1,4 @@
-import type { ElementMeta, ElementType, Enemy, Relic, RelicEffectResult, ScoringContext } from './types.ts';
+import type { ElementMeta, ElementType, Enemy, HandKind, Relic, RelicEffectResult, ScoringContext } from './types.ts';
 
 export const ELEMENTS: Record<ElementType, ElementMeta> = {
   fire: {
@@ -46,6 +46,12 @@ const countElement = (ctx: ScoringContext, element: ElementType) =>
 /** How many different elements these cards can make, each Chimera standing in for one. */
 export const distinctElements = (elements: ElementType[], chimeras: number) =>
   Math.min(ELEMENT_LIST.length, new Set(elements).size + chimeras);
+
+/** Secret Flushes share levels with their rank hands, but still earn Flush rewards. */
+const flushKinds: HandKind[] = ['flush', 'straight_flush', 'flush_house', 'flush_five'];
+export const isFlushHand = (kind?: HandKind) => kind !== undefined && flushKinds.includes(kind);
+export const flushCount = (hands: ScoringContext['runHands']) =>
+  flushKinds.reduce((total, kind) => total + (hands?.[kind] ?? 0), 0);
 
 /** A multiplier that starts small and builds with what the run has done, so an early find still has to be earned. */
 function grown(start: number, step: number, times: number): RelicEffectResult {
@@ -161,10 +167,10 @@ export const RELIC_POOL: Relic[] = [
     accent: '#a78bfa',
     description: 'Flushes give {r:×1.75 Mult}\n{k:Grows} {r:×0.2} each Flush',
     evaluate: (ctx) => {
-      if (ctx.patternKey !== 'flush' && ctx.patternKey !== 'straight_flush') {
+      if (!isFlushHand(ctx.patternKey)) {
         return { triggered: false };
       }
-      return grown(1.75, 0.2, (ctx.runHands?.flush ?? 0) + (ctx.runHands?.straight_flush ?? 0));
+      return grown(1.75, 0.2, flushCount(ctx.runHands));
     },
   },
   {
