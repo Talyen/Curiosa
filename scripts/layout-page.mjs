@@ -52,6 +52,8 @@ export async function locate({ selector, text, count, press, timeout }) {
 // Without a graphics card a wide screen can take a second to draw, so running out of
 // time only counts once there were enough frames to see it move. A layout that really
 // keeps moving uses those up at once on any machine that draws them.
+// The hand is put away below the edge while a play is counted, and lies still there for a
+// moment afterwards. A hand that never comes back runs out of time, which is a fault too.
 export async function stable() {
   const screen = document.querySelector('.new-run, .setup-felt, .felt-arena, .shop-felt, .end-overlay');
   const entering = screen && screen !== window.lastLayoutScreen;
@@ -59,6 +61,10 @@ export async function stable() {
   let since = performance.now();
   const began = performance.now();
   let last, frames = 0, drawn = 0, waited;
+  const putAway = () => {
+    const card = document.querySelector('.card-fan:not(.is-casting) .p-card');
+    return card && card.getBoundingClientRect().top >= window.innerHeight;
+  };
   do {
     await new Promise(requestAnimationFrame);
     drawn++;
@@ -66,7 +72,7 @@ export async function stable() {
       const { x, y, width, height } = el.getBoundingClientRect();
       return [x, y, width, height].map(Math.round).join();
     }).join(';');
-    if (boxes !== last || document.fonts.status === 'loading' || document.querySelector('.is-leaving, [data-closing]')) {
+    if (boxes !== last || document.fonts.status === 'loading' || document.querySelector('.is-leaving, [data-closing]') || putAway()) {
       since = performance.now();
       frames = 0;
     } else if (++frames >= 2 && (!entering || performance.now() - since >= 100)) {
