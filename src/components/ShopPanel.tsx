@@ -10,7 +10,7 @@ import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
 import { CHARTERS } from '../game/charters';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
-import { handAtLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
+import { handAtLevel, playsByLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, type TomeOffer } from '../game/run';
 import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
@@ -340,7 +340,7 @@ export function ShopPanel({
   };
   /** Studying is a bet on a hand, so it says how the run has treated that hand so far. */
   const studied = (kind: HandKind) => {
-    const times = handsPlayed[kind] ?? 0;
+    const times = playsByLevel(handsPlayed)[kind] ?? 0;
     return `To level ${(pokerLevels[kind] ?? 1) + 1}. ${times ? `Played ${times === 1 ? 'once' : `${times} times`}.` : 'Not played yet.'}`;
   };
   const tomeRule = (kind: HandKind) => {
