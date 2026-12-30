@@ -136,18 +136,25 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 
 **Answering moves and the resistance floor, December 29, 2026 (Vellum, paired).** Freeze, Thirst and Heat now land through a phase break, and resistance keeps counting to 0.25x (it stopped at 0.5x). Measured apart and together, neither costs a run. Plain wins at Omen 0 went from 49% to 47% and at Omen V from 18% to 17% (1,000 seeds). Careful wins stayed at 86% (300 seeds). The share of moves that acted rose only from 27% to 28% for the careful bot, since most moves are the common ones, which a break still puts off once. If boss moves still feel easy to ignore, look at those next. The bot doesn't play around moves, so it can't say whether anyone changes a hand for these.
 
-**Omens from Act I (Vellum, 400 paired seeds per level, ordered bot):** Win rates for I through VI went from 39%, 31%, 27%, 18%, 16%, 15% to 37%, 28%, 22%, 14%, 9%, 9%. At II the first boss ended 25% of runs, up from 9%. At V, 65% of runs ended in Act I, up from 23%. Watch how often a player can build before the first boss. These are bot results.
+**Current baseline, December 29, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes the Curio rework, Omens from Act I and the new Blood Moon.
 
-**Earlier baseline before Omens applied from Act I (late Dec 2026, Vellum Deck, Omen 0 unless noted):**
-- Plain (`--ordered`): ~41 to 46% win rate; ~12 to 17% at Omen V.
-- Careful: ~79 to 84% win rate; ~47% at Omen V.
-- First-run profile: ~58 to 65%.
-- Other decks (plain, Omen 0): Lodestone ~47%, Nacre ~42%, Marginalia ~36%, Porcelain ~34%, Reliquary ~31%, Iron ~29%.
+| Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wins | 49% | 40% | 29% | 19% | 19% | 18% | 21% |
+| Runs ended by the first boss | 11% | 19% | 24% | 30% | 30% | 30% | 31% |
+
+| Deck at Omen 0 | Porcelain | Vellum | Lodestone | Marginalia | Iron | Nacre | Reliquary |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wins | 50% | 49% | 49% | 47% | 47% | 45% | 37% |
+
+- A first run wins 70%.
+- **The top three Omens add nothing the bot can feel.** It doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person. Bitter Tide (V) is plain arithmetic, and it only moved losses earlier: Act I's second fight ended 17% of runs, up from 8%.
+- Only Reliquary clearly trails.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.
 - **Keep runs at 3 acts.** Prototyping a 4th act tanked plain win rates (to 17%) without making builds change card choices any more than 3 acts already do.
 - **Curio choice drives win rate more than anything else.** Watch `--offers` and `--decisions` so builds pull players toward different hands rather than rewarding generic play.
-- **Watch trailing decks.** Reliquary and Iron currently trail Vellum on the plain bot; check whether that reflects bot blind spots or real friction before buffing.
+- **Watch trailing decks.** Reliquary currently trails Vellum on the plain bot; check whether that reflects bot blind spots or real friction before buffing.
 
 Next: use [the playtest guide](Playtest.md) whenever a change affects readability (AI player) or feel (owner).
