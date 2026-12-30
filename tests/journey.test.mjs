@@ -232,7 +232,7 @@ test('Daily catalogue is identical across profiles, including opening gifts, cra
   const veteran = completeProfile();
   for (const deck of ['lodestone', 'reliquary', 'porcelain']) {
     const play = profile => {
-      const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: true, curios: profile.curios });
+      const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: profile.mechanics.includes('traits'), curios: profile.curios });
       const shop = openShop({ ...run, encounterIndex: 2, enemyHp: 0, gold: 40 }, profile).run;
       assert.ok(shop.crate, 'a boss leaves one');
       return [run, shop, openCrate(shop, profile).run, rerollShop(shop, profile).run];

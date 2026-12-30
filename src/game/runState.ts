@@ -82,6 +82,8 @@ export interface RunState {
   /** Shareable run seed and current PRNG state for deterministic replays. */
   seed?: string;
   rngState?: number;
+  /** Opening gift pool for a personal Reliquary restart. Later unlocks still reach the shop. */
+  reliquaryPool?: string[];
   /** Whether enemy traits are active in this run (preserved for Endless acts). */
   traits?: boolean;
   /** True once the player continues past Act III into Endless mode. */

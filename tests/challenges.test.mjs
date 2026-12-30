@@ -86,3 +86,11 @@ test('High Roller earns up to $8 interest and has two shop choices', () => {
   assert.equal(shop.bounty.interest, 8);
   assert.equal(shop.run.shopRelics.length, 2);
 });
+
+test('a challenge replaces the selected deck and Omen even when started from an advanced setup', () => {
+  const run = begin({ challenge: 'minimalist', deck: 'iron', omen: 6 });
+  assert.equal(run.deck, 'vellum');
+  assert.equal(run.omen, 0);
+  assert.equal(rulesOf(run).priceBump, 0);
+  assert.equal(run.encounters[1].traits.length, 1);
+});

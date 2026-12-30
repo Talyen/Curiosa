@@ -23,6 +23,16 @@ describe('local storage', () => {
     });
   });
 
+  test('a Reliquary restart after a reload keeps its original gift and deal despite new unlocks', () => {
+    const run = begin({ seed: 'RESTART', deck: 'reliquary', traits: true });
+    saveRun({ ...run, relics: [] }, false);
+    const saved = loadRun(false);
+    const restarted = begin({ ...saved, curios: [...unlocked.curios, 'ward-breaker', 'gilded-tray'] });
+    assert.deepEqual(restarted.relics, run.relics);
+    assert.deepEqual(restarted.encounters, run.encounters);
+    assert.deepEqual(restarted.hand, run.hand);
+  });
+
   test('resuming mid-fight preserves the next deal, Curio effects and shop rolls', () => {
     const run = begin({ seed: 'RESUME', deck: 'nacre', traits: true });
     const played = discardCards(run, first(run, 3)).run;

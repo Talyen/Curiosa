@@ -30,6 +30,7 @@ export function startRun(
     deck: DeckId;
     omen: number;
     curios: string[];
+    reliquaryPool?: string[];
     traits: boolean;
     /** Lodestone's element. It comes from the seed unless given. */
     attunement?: ElementType;
@@ -39,8 +40,11 @@ export function startRun(
   },
   explicitRandom?: () => number
 ): RunState {
-  const { omen, traits, attunement, dailyDate, challenge } = options;
-  const curios = dailyDate ? DAILY_POOL.curios : options.curios;
+  const { attunement, dailyDate, challenge } = options;
+  const omen = challenge ? 0 : options.omen;
+  const traits = dailyDate || challenge ? true : options.traits;
+  const curios = dailyDate ? DAILY_POOL.curios
+    : Array.isArray(options.reliquaryPool) ? options.reliquaryPool : options.curios;
   const deck: DeckId = challenge ? CHALLENGE_BY_ID[challenge].deck : options.deck;
   const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
   const useSeeded = Boolean(cleanSeed) || !explicitRandom;
@@ -60,8 +64,9 @@ export function startRun(
 
   const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && curios.includes(r.id));
   const uncommons = RELIC_POOL.filter((r) => r.rarity === 'uncommon' && curios.includes(r.id));
+  const gifts = uncommons.length ? uncommons : commons;
   const startRelics = challenge ? challengeCurios(challenge)
-    : deck === 'reliquary' ? shuffle(uncommons.length ? uncommons : commons, random).slice(0, 1)
+    : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
     : [];
   const startSatchel: ReagentId[] =
     challenge === 'alchemists-gambit' ? shuffle(STARTING_REAGENTS, random).slice(0, 2) : [];
@@ -76,10 +81,10 @@ export function startRun(
     ...(dailyDate ? { dailyDate, dailyPool: 1 as const } : {}),
     ...(challenge ? { challenge } : {}),
     charters: [],
-    traits: challenge ? true : traits,
+    traits,
     template,
     encounters: createEncounters(random, {
-      traits: challenge ? true : traits,
+      traits,
       omen,
       forceShifting: challenge === 'shifting-table',
       noBounty: challenge === 'gilded-cage',
@@ -87,6 +92,7 @@ export function startRun(
     encounterIndex: 0,
     gold: rules.startingGold,
     relics: startRelics,
+    ...(deck === 'reliquary' && !dailyDate ? { reliquaryPool: gifts.map(r => r.id) } : {}),
     satchel: startSatchel,
     pokerLevels: {},
     runStats: { tomes: 0, straights: 0, bestDamage: 0 },

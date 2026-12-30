@@ -24,7 +24,7 @@ import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
-import type { CardSpec, ChallengeId, DeckId, Relic } from '../game/types';
+import type { CardSpec, Relic } from '../game/types';
 import { type CabinetSection as CabinetTab, SAMPLE_CARD, SHELF_OF, cabinetInitialTab, tableArt, cabinetTabAssets, ensureImages, whenReady } from '../preload';
 import { CabinetCover, useUnveil } from './CabinetCover';
 import { CardFace } from './CardFace';
@@ -52,7 +52,7 @@ interface CabinetDialogProps {
   onUncover: (kind: Covered['kind'], id: string) => void;
   /** A Daily Deal is under way, which replaying another would end. */
   dailyUnderWay: boolean;
-  onReplayRun: (deck: DeckId, omen: number, seed: string, dailyDate?: string, traits?: boolean, challenge?: ChallengeId) => void;
+  onReplayRun: (entry: RunRecord) => void;
 }
 
 const BESTIARY_LIST = [
@@ -235,7 +235,7 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
   const dialogProps = useModalDialog(dialogRef, open, onClose);
   const replay = (entry: RunRecord) => {
     onClose();
-    onReplayRun(entry.deck, entry.omen, entry.seed!, entry.dailyDate, entry.traits, entry.challenge);
+    onReplayRun(entry);
   };
 
   const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';

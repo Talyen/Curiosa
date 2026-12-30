@@ -72,7 +72,7 @@ import {
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { stagesOf, threatRule, THREATS } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ChallengeId, DeckId, ElementType, NewShelf, Relic } from './game/types';
+import type { ElementType, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
 import { keepingPlace, prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
@@ -314,30 +314,16 @@ export function App() {
   };
 
   /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
-  const handleBegin = (
-    deck: DeckId,
-    omen: number,
-    seed?: string,
-    dailyDate?: string,
-    traits?: boolean,
-    challenge?: ChallengeId
-  ) => {
+  const handleBegin = ({ deck, omen, seed, dailyDate, traits, challenge, reliquaryPool }:
+    Pick<RunState, 'deck' | 'omen' | 'seed' | 'dailyDate' | 'traits' | 'challenge' | 'reliquaryPool'>) => {
     if (leavingRef.current) return;
     const { stats, curios, mechanics } = profileRef.current;
     keepProfile({ ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } });
     if (!dailyDate && !challenge) setLastChoice({ deck, omen });
-    const dealt = commit({
-      run: startRun({
-        deck,
-        omen: challenge ? 0 : omen,
-        seed,
-        dailyDate,
-        challenge,
-        curios,
-        traits: dailyDate || challenge ? true : traits ?? mechanics.includes('traits'),
-      }),
-      events: [],
-    });
+    const dealt = commit({ run: startRun({
+      deck, omen, seed, dailyDate, challenge, curios, reliquaryPool,
+      traits: traits ?? mechanics.includes('traits'),
+    }), events: [] });
     logRun(dealt);
     combat.clearTimers();
     closeRunSheets();
@@ -355,7 +341,7 @@ export function App() {
 
   const handleReplaySeed = () => {
     if (!run) return;
-    handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits, run.challenge);
+    handleBegin(run);
   };
 
   const handleResetProfile = () => {
@@ -442,7 +428,7 @@ export function App() {
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
   const openNewRun = () => {
     if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'), setupAssets());
-    else handleBegin('vellum', 0);
+    else handleBegin({ deck: 'vellum', omen: 0 });
   };
 
   const openDaily = (today: DailyDeal) => leave(() => {
@@ -902,9 +888,8 @@ export function App() {
             replaces={mainRun}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             onBegin={(deck, omen, seed, challenge) => {
-              // Playing a deck opens it.
               keepProfile(uncover(profileRef.current, 'deck', deck));
-              handleBegin(deck, omen, seed, undefined, undefined, challenge);
+              handleBegin({ deck, omen, seed, challenge });
             }}
           />
         )}
@@ -913,7 +898,7 @@ export function App() {
           <DailySetup
             deal={deal}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
-            onBegin={({ deck, omen, seed, dateKey }) => handleBegin(deck, omen, seed, dateKey)}
+            onBegin={({ deck, omen, seed, dateKey }) => handleBegin({ deck, omen, seed, dailyDate: dateKey })}
           />
         )}
 
