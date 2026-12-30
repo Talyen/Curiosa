@@ -120,7 +120,7 @@ export interface RunState {
   satchel: ReagentId[];
   pokerLevels: Partial<Record<HandKind, number>>;
   runStats: RunStats;
-  /** What this run has added to the cabinet, announced when it ends. */
+  /** What this run has added to the Collection, announced when it ends. */
   unlocks: Unlock[];
 
   /** The hand that won the run, kept to show at the end. */

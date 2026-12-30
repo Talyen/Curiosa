@@ -140,9 +140,37 @@ const SCENES = {
     for (const name of ['Collection', 'How to Play', 'Options']) {
       await press('.menu-item', name);
       await idle(700);
-      await press('dialog[open] :is(form[method="dialog"] button, .dealt-back)');
+      await press('dialog[open] :is(form[method="dialog"] button, .dealt-back, .coll-home)');
       await idle(450);
     }
+  },
+  /** Pieces come out over one another, and collections open before the last has shut. */
+  async collection({ press, move, key, idle }) {
+    // An older build has another one, and a comparison has to do the same in both.
+    if (args.against) return;
+    await idle(600);
+    await press('.menu-item', 'Collection');
+    await idle(1100);
+    for (const n of [2, 4, 3]) {
+      await press(`.coll-tile:nth-child(${n})`);
+      await idle(150);
+    }
+    await idle(900);
+    for (const id of ['road', 'court']) {
+      await press(`.coll-name[data-name=${id}]`);
+      await idle(120);
+    }
+    await idle(700);
+    await move('.coll-name[data-name=court]');
+    await idle(300);
+    await press('.coll-tile:nth-child(2)');
+    await idle(900);
+    await press('.coll-search');
+    await idle(300);
+    await key('Escape');
+    await idle(300);
+    await key('Escape');
+    await idle(450);
   },
   /** Every card of the pause menu is thrown, and each opens into its screen and closes again. */
   async pause({ press, move, key, idle, laid }) {

@@ -27,14 +27,10 @@ listenForInput();
 listenForTilt();
 fitSmallScreens();
 
-// In development, /?specimens shows every card treatment and reagent effect for review, and /?collection
-// tries out a way to browse the Curios (/?collection=many with far more of them).
-const asked = new URLSearchParams(location.search);
-const Specimens = import.meta.env.DEV && asked.has('specimens')
+// In development, /?specimens shows every card treatment and reagent effect for review.
+const Specimens = import.meta.env.DEV && new URLSearchParams(location.search).has('specimens')
   ? lazy(() => import('./components/SpecimenSheet').then((m) => ({ default: m.SpecimenSheet })))
-  : import.meta.env.DEV && asked.has('collection')
-    ? lazy(() => import('./prototypes/CollectionLab').then((m) => ({ default: m.CollectionLab })))
-    : null;
+  : null;
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

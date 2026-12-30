@@ -324,16 +324,18 @@ try {
     await wait(300);
   });
 
-  // 4. Cold boot -> Collection (every tab)
+  // 4. Cold boot -> Collection (every collection)
   await runScenario('collection', null, async ({ waitFor, click, setStage, evalJs }) => {
     await setStage('collection');
     await click('.menu-item', 'Collection');
-    await waitFor('dialog[open] .dialog-tab');
-    const count = await evalJs(`document.querySelectorAll('dialog[open] .dialog-tab').length`);
+    await waitFor('.coll-dialog[open] .coll-name');
+    const count = await evalJs(`document.querySelectorAll('.coll-name').length`);
     for (let i = 0; i < count; i++) {
-      await setStage(`collection-tab-${i}`);
-      await evalJs(`document.querySelectorAll('dialog[open] .dialog-tab')[${i}].click()`);
-      await wait(150);
+      await setStage(`collection-${i}`);
+      await evalJs(`(() => { const name = document.querySelectorAll('.coll-name')[${i}]; if (name.ariaExpanded !== 'true') name.click(); })()`);
+      await wait(400);
+      await evalJs(`[...document.querySelectorAll('.coll-tile')].at(-1)?.click()`);
+      await wait(300);
     }
   });
 

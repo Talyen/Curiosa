@@ -41,7 +41,6 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 
 interface RunSetupProps {
   profile: Profile;
-  /** Unlocked but not yet opened in the Cabinet. */
   initialDeck: DeckId;
   initialOmen: number;
   /** The run under way, which beginning another ends. */

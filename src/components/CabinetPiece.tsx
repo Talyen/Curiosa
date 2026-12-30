@@ -12,6 +12,8 @@ export interface Piece {
   art: ReactNode;
   /** The picture it draws, to have ready before its page is turned to. */
   src?: string;
+  /** A lighter copy of that picture, for where it is small. */
+  small?: string;
   /** Its painting in layers, which lets it step out of its card up close. */
   layers?: CurioLayers;
   /** The width of its picture over its height. */
@@ -53,7 +55,7 @@ function PieceWords({ piece: p }: { piece: Piece }) {
     </TooltipText>
   );
 }
-export const pieceTag = (p: Piece) => (p.found ? (p.use?.active ? 'In use' : p.tag) : 'Not yet found');
+export const pieceTag = (p: Piece) => (p.found ? p.tag : 'Not yet found');
 export const pieceRule = (p: Piece) => (p.found ? p.rule : p.condition) || undefined;
 
 interface CabinetPieceProps {
@@ -77,8 +79,7 @@ export function CabinetPiece({ piece: p, index, held, onHold, at }: CabinetPiece
         <button
           type="button"
           className="cabinet-curio"
-          aria-label={p.found ? `${p.name}${p.won === undefined ? '' : `, ${p.about}`}${p.use?.active ? ', in use' : ''}` : `${p.name}, not yet found. ${p.condition}`}
-          data-active={p.use?.active || undefined}
+          aria-label={p.found ? `${p.name}${p.won === undefined ? '' : `, ${p.about}`}` : `${p.name}, not yet found. ${p.condition}`}
           onClick={onHold}
           onPointerDown={p.layers && (() => { void ensureImages(closeLook(p.layers)); })}
         >

@@ -10,7 +10,7 @@ export type ActiveSheet =
   | { kind: 'runInfo' }
   | { kind: 'deck' }
   | { kind: 'enemyInspect' }
-  | { kind: 'cabinet' };
+  | { kind: 'collection' };
 
 const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
 

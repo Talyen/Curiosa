@@ -190,7 +190,7 @@ export interface Unlock {
 
 interface Condition {
   id: string;
-  /** What the player must do, shown on its cover in the cabinet. */
+  /** What the player must do, shown in its place in the Collection. */
   condition: string;
   test: (e: ProgressEvent) => boolean;
 }
@@ -925,7 +925,7 @@ export function importProfileCode(raw: string): Profile | null {
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (!parsed || typeof parsed !== 'object' || (parsed as Profile).version !== 1) return null;
-    // A restore replaces the whole cabinet. Don't let parseProfile's local
+    // A restore replaces the whole collection. Don't let parseProfile's local
     // recovery defaults turn an incomplete backup into a successful reset.
     const { curios, decks, reagents, mechanics, enemies, omen, stats } = parsed as Profile;
     const count = (n: number) => Number.isSafeInteger(n) && n >= 0;

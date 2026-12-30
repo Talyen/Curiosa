@@ -45,7 +45,7 @@ function readDaily(sandbox: boolean) {
   return legacy;
 }
 
-/** In development, `?unlock-all` opens the whole cabinet for this visit without saving it. */
+/** In development, `?unlock-all` opens the whole collection for this visit without saving it. */
 const unlockAll = import.meta.env?.DEV && new URLSearchParams(location.search).has('unlock-all');
 
 export function loadProfile(): Profile {

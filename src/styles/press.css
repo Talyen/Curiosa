@@ -4,7 +4,7 @@
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
-  .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
+  .confirm-yes-btn, .confirm-cancel-btn
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
     border-color var(--tint);
@@ -13,7 +13,7 @@
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
-  .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
+  .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
 :is(.table-util-btn, .icon-close-btn):active:not(:disabled) { scale: 0.88 }
 
@@ -23,7 +23,6 @@
 .curio-seat:not(.is-dragging):active .curio-seat-face { transform: scale(0.96) }
 .monster-card.is-full-art:active { transform: scale(0.99); transition-duration: var(--press-time) }
 .end-build-curio { transition: transform var(--lift), scale var(--spring) }
-.cabinet-reference > summary::after { transition: rotate var(--lift) }
 .deck-choice, .omen-choice { transition: transform var(--lift), filter var(--tint), scale var(--spring) }
 .deck-choice:active, .omen-choice:active { scale: 0.96 }
 

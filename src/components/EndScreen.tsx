@@ -92,7 +92,6 @@ function Earned({ unlocks, profile, at, gap }: { unlocks: Unlock[]; profile: Pro
         open={Boolean(held?.open)}
         list={held ? pieces : []}
         at={held?.at ?? 0}
-        shelf="earned"
         placeOf={(id) => area.current?.querySelector<HTMLElement>(`[data-piece="${id}"] .cabinet-curio-art`)}
         onAt={(next) => setHeld((h) => h && { ...h, at: next })}
         onClose={() => setHeld((h) => h && { ...h, open: false })}

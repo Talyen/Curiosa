@@ -240,7 +240,7 @@
   color: var(--ivory);
 }
 
-/* At the end of a run, what it added to the cabinet. */
+/* At the end of a run, what it added to the Collection. */
 /* Role: label */
 .end-unlocks-label {
   font-family: var(--font-display); font-style: italic; font-size: var(--text-sm);

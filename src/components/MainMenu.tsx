@@ -21,7 +21,7 @@ interface MainMenuProps {
   onResume: (run: RunState) => void;
   onOpenNewRun: () => void;
   onOpenDaily: (deal: DailyDeal) => void;
-  onOpenCabinet: () => void;
+  onOpenCollection: () => void;
   onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
 }
@@ -38,7 +38,7 @@ export function MainMenu({
   onResume,
   onOpenNewRun,
   onOpenDaily,
-  onOpenCabinet,
+  onOpenCollection,
   onOpenHowToPlay,
   onOpenOptions,
 }: MainMenuProps) {
@@ -107,7 +107,7 @@ export function MainMenu({
           )}
           <MenuItem
             onIntent={() => { void ensureImages(collectionAssets()); }}
-            onSelect={onOpenCabinet}
+            onSelect={onOpenCollection}
           >
             Collection
           </MenuItem>

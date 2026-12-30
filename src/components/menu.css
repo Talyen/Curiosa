@@ -329,11 +329,6 @@
   .daily-fan { --deck-width: min(18dvh, 30vw) }
 }
 
-/* The Collection fills the room. The book in it is styled in album.css. */
-dialog.guide-dialog.cabinet-dialog { --dialog-width: 100vw; --dialog-height: 100dvh; width: 100vw; max-width: none; height: 100dvh; max-height: none; overflow: hidden }
-/* A whole room fades in. It is not a sheet that lands. */
-dialog.guide-dialog.cabinet-dialog { transform: none !important }
-
 /* Role: name */
 .cabinet-item-name {
   font-family: var(--font-display);
@@ -368,7 +363,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   transition: color var(--tint);
 }
 .is-locked .cabinet-tile-label { color: var(--text-muted) }
-.cabinet-curio[aria-expanded=true] .cabinet-tile-label,
 .cabinet-curio:hover .cabinet-tile-label,
 .cabinet-curio:focus-visible .cabinet-tile-label { color: var(--ivory) }
 
@@ -403,21 +397,13 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   box-shadow: 0 6px 12px rgb(var(--felt-deep-rgb) / 0.6);
 }
 .cabinet-under > :is(.deck-back, .omen-art) { width: 100%; height: 100%; border-radius: inherit; box-shadow: none }
-[data-shelf=apothecary] .cabinet-curio-art { overflow: hidden; background: linear-gradient(#3a2a20, #261a14) }
-/* A card keeps its own shape, and its pin stands proud of the edge. */
-[data-shelf=apothecary] .cabinet-curio-art:has(.cabinet-card) { overflow: visible; background: none }
 .cabinet-card.p-card { width: 100%; height: 100%; margin: 0; transform: none; border-radius: var(--card-radius); pointer-events: none; --card-shadow: 0 6px 12px rgb(var(--felt-deep-rgb) / 0.6) }
 .cabinet-under > svg.reagent-art { width: 64%; height: 64% }
 .cabinet-under > img.reagent-art { position: absolute; inset: 0; border-radius: inherit }
 .cabinet-curio .cabinet-curio-art { --card-radius: var(--radius-md) }
 .cabinet-curio .cabinet-curio-art { overflow: hidden; transition: transform var(--lift) }
-[data-shelf=curios] .cabinet-seal { left: auto; right: 0.2rem; bottom: 0.2rem; min-width: 1.15rem; height: 1.15rem; padding: 0 0.2rem; translate: none; font-size: 0.75rem }
-[data-shelf=curios] .cabinet-seal.is-plain { min-width: 0.6rem; height: 0.6rem; padding: 0 }
 .cabinet-curio:is(:hover, :focus-visible) .cabinet-curio-art { transform: translateY(-3px) scale(1.05) }
 .cabinet-under { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit }
-[data-shelf=bestiary] .cabinet-curio-art { background: var(--hud-inset) }
-.cabinet-curio[data-active] .cabinet-curio-art { outline: 2px solid var(--gold-bright); outline-offset: 2px }
-.cabinet-curio[data-active] .cabinet-tile-label { color: var(--gold-bright) }
 .table-sample { position: absolute; inset: 0; overflow: hidden; border-radius: inherit }
 .table-sample img { width: 100%; height: 100%; object-fit: cover }
 .table-sample .felt-layer { box-shadow: none }
@@ -439,7 +425,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   font-weight: var(--weight-bold);
   color: var(--ember-text);
 }
-.is-locked .cabinet-omen-numeral { color: var(--text-muted) }
 
 /* Quiet seed entry beside the way back */
 .setup-seed {
@@ -697,21 +682,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 }
 .cabinet-history-replay:hover { color: var(--gold) }
 
-/* Rules met on the cards and opponents themselves, gathered here for anyone who comes looking. */
-.cabinet-reference > summary { cursor: pointer; list-style: none; justify-content: flex-start; gap: 0.5rem }
-.cabinet-reference > summary::-webkit-details-marker { display: none }
-.cabinet-reference > summary::after {
-  content: '';
-  width: 0.4em;
-  height: 0.4em;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  align-self: center;
-  rotate: -45deg;
-  transition: rotate var(--lift);
-}
-.cabinet-reference[open] > summary::after { rotate: 45deg }
-.cabinet-reference > .cabinet-glossary { margin-top: 0.6rem }
+.cabinet-glossary { margin-top: 0.6rem }
 
 .cabinet-glossary {
   margin: 0;
@@ -873,7 +844,6 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
    ========================================================= */
 /* One shelf or page gives way to the next. */
 .guide-body[role=tabpanel] > * { animation: screenAppear var(--arrive) 90ms backwards }
-.cabinet-reference[open] > .cabinet-glossary { animation: detailRise var(--arrive) }
 
 .setup-detail > *, .setup-seed-bar { animation: detailRise var(--arrive) 80ms backwards }
 @keyframes detailRise { from { opacity: 0; transform: translateY(8px) } }
@@ -883,21 +853,10 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 
 @media (prefers-reduced-motion: reduce) {
   .guide-body[role=tabpanel] > *,
-  .cabinet-item .cabinet-curio, .cabinet-reference[open] > .cabinet-glossary, .setup-detail > *, .omen-rule,
+  .cabinet-item .cabinet-curio, .setup-detail > *, .omen-rule,
   .setup-stack, .setup-seed-bar, .omen-choice[aria-pressed=true] .omen-art { animation: none }
 }
 
-/* A phone on its side. */
-@media (min-width: 651px) and (max-height: 560px) {
-  .guide-dialog.cabinet-dialog .cabinet-tabs { padding-top: 0.5rem; padding-bottom: 0 }
-  .cabinet-body { padding-top: 0.85rem }
-}
-@media (max-width: 650px) {
-  .cabinet { --cab-pad: var(--mobile-gutter) }
-  .guide-dialog.cabinet-dialog .cabinet-tabs { padding-top: 1rem }
-  .cabinet-tab-name { font-size: 1.6rem }
-  .cabinet-body { padding: 1.1rem calc(var(--mobile-gutter) - 0.3rem) 2rem }
-}
 @media (prefers-reduced-motion: reduce) {
   .title-column > *, .menu-list > * { animation: none !important }
 }

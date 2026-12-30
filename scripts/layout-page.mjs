@@ -1,6 +1,6 @@
 /** The only places that may scroll, which way, below what width if it matters, and why. Everything else has to fit. */
 export const MAY_SCROLL = {
-  '.album-written': 'y', // the ledger's runs and what each trait does, on a page of the album
+  '.coll-shelves': 'y', // every collection and what is in the open one
   '.guide-body': 'y', // sheets the player reads: rules, options, the deck
   '.omen-rules': 'y<960', // up to six Omens in force, on a phone or a small tablet
   '.end-earned[data-more]': 'y', // a first win can add two dozen things, more than a phone has room for

@@ -104,7 +104,7 @@ Design rules for unlock conditions:
 - **Teach the item:** Each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
 - **Reward losses too:** Keep milestones reachable in lost runs so a failed run still feels productive.
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
-- **Record mastery without power:** Winning with a Curio stamps it in the Collection with the highest Omen cleared. Locked items hang in their places in gray, with their unlock condition on inspection.
+- **Record mastery without power:** The Collection says the highest Omen each Curio has won against. Locked items keep their places in gray and say what earns them when picked up.
 
 ### Endless, seeds and the Daily Deal
 

@@ -81,11 +81,11 @@ import { kindOf, useRunSlot } from './useRunSlot';
 import { menuPage, useSheets } from './useSheets';
 import { HURRY } from './useTimeline';
 
-const CabinetDialog = lazy(() => import('./components/CabinetDialog').then((m) => ({ default: m.CabinetDialog })));
+const CollectionDialog = lazy(() => import('./components/CollectionDialog').then((m) => ({ default: m.CollectionDialog })));
 const loadMenu = () => import('./components/DealtMenu').then((m) => ({ default: m.DealtMenu }));
 const DealtMenu = lazy(loadMenu);
 
-const CabinetSheet = whileOpen(CabinetDialog);
+const CollectionSheet = whileOpen(CollectionDialog);
 const DeckSheet = whileOpen(DeckDialog);
 const EnemyInspectSheet = whileOpen(EnemyInspectDialog);
 const MenuSheet = whileOpen(DealtMenu);
@@ -864,7 +864,7 @@ export function App() {
             onResume={handleResume}
             onOpenNewRun={openNewRun}
             onOpenDaily={openDaily}
-            onOpenCabinet={() => openSheet({ kind: 'cabinet' }, true)}
+            onOpenCollection={() => openSheet({ kind: 'collection' }, true)}
             onOpenHowToPlay={() => openSheet({ kind: 'guide' })}
             onOpenOptions={() => openSheet({ kind: 'options' })}
           />
@@ -1110,11 +1110,11 @@ export function App() {
       )}
 
       <Suspense fallback={null}>
-        <CabinetSheet
+        <CollectionSheet
           activeTable={activeTable ?? 'felt'}
           onTable={(id) => sandboxProfile ? setSandboxTable(id) : keepProfile({ ...profile, table: id })}
-          open={sheet?.kind === 'cabinet'}
-          onClose={() => closeSheet('cabinet')}
+          open={sheet?.kind === 'collection'}
+          onClose={() => closeSheet('collection')}
           profile={profile}
           dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
           onReplayRun={handleBegin}

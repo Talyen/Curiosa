@@ -6,7 +6,7 @@ import { REAGENTS, type ReagentId } from '../game/reagents';
 import { OMENS, ROMAN } from '../game/rules';
 import type { DeckId, Relic } from '../game/types';
 import { curioLayers } from '../cabinetArt';
-import { tableArt, unlockArtOf } from '../preload';
+import { smallTableArt, tableArt, unlockArtOf } from '../preload';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
@@ -40,7 +40,7 @@ export function deckPiece(id: DeckId, profile: Profile): Piece {
 export function tablePiece(t: (typeof TABLES)[number], profile: Profile): Piece {
   const art = tableArt(t.id);
   return {
-    id: t.id, src: art, shape: 16 / 9, name: t.name, found: t.earned(profile), rule: '', condition: t.condition,
+    id: t.id, src: art, small: smallTableArt(t.id), shape: 16 / 9, name: t.name, found: t.earned(profile), rule: '', condition: t.condition,
     art: <span className="table-sample">{art ? <img src={art} alt="" decoding="sync" draggable={false} /> : <span className="felt-layer" />}</span>,
   };
 }

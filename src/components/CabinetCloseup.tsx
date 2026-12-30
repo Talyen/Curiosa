@@ -21,12 +21,21 @@ const PASS_BY = 70;
 /** A thumb that has moved this far means the next one. */
 const SWIPE_PX = 44;
 
-/** The thing itself, on its card. A Curio's painting is in layers, so once it is found it can step out. */
-/** Sets the figure and its place back where they were painted, for the way home. */
-export function settle(art: HTMLElement, duration: number) {
-  for (const el of art.querySelectorAll('.curio-rise, .curio-rise > img, .curio-scene > img')) el.animate([{ transform: 'none' }], { duration, easing: GLIDE, fill: 'forwards' });
+/** Puts one part back as it was painted, from wherever it had got to. */
+function straighten(el: Element | null, duration: number) {
+  if (!el) return;
+  const { transform } = getComputedStyle(el);
+  el.getAnimations().forEach((a) => a.cancel());
+  el.animate([{ transform }, { transform: 'none' }], { duration, easing: GLIDE, fill: 'forwards' });
 }
 
+/** For the way home, the figure steps back into its place and its card stops leaning. */
+export function settle(art: HTMLElement, duration: number, card = duration) {
+  for (const el of art.querySelectorAll('.curio-rise, .curio-rise > img, .curio-scene > img')) straighten(el, duration);
+  straighten(art.querySelector('.closeup-card'), card);
+}
+
+/** The thing itself, on its card. A Curio's painting is in layers, so once it is found it can step out. */
 export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HTMLDivElement | null> }) {
   const layers = piece.layers;
   return (
@@ -49,7 +58,7 @@ export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HT
 
 /** Its name, then everything else there is to say on one plaque. */
 export function HeldWords({ piece }: { piece: Piece }) {
-  const tag = pieceTag({ ...piece, use: undefined });
+  const tag = pieceTag(piece);
   return (
     <div className={`closeup-words ${piece.found ? '' : 'is-locked'}`} aria-live="polite">
       <h2 className="closeup-name"><RichEffectText text={piece.name} /></h2>
@@ -72,7 +81,6 @@ interface CabinetCloseupProps {
   open: boolean;
   list: Piece[];
   at: number;
-  shelf: string;
   /** Where the thing lies on its page, for it to rise from and go back to. */
   placeOf: (id: string) => HTMLElement | null | undefined;
   onAt: (at: number) => void;
@@ -83,7 +91,7 @@ interface CabinetCloseupProps {
 }
 
 /** One thing picked up off its page and held close. The rest are a swipe or an arrow away. */
-export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, onBack }: CabinetCloseupProps) {
+export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack }: CabinetCloseupProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -119,7 +127,6 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
     if (!down) return onBack();
     // It steps back into its card and straightens as it goes, so it lands as the picture it was.
     settle(artRef.current!, RETURN_MS);
-    artRef.current!.querySelector('.closeup-card')?.animate([{ transform: 'none' }], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
     const back = artRef.current!.animate([{ transform: 'none' }, down], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
     back.onfinish = () => { onBack(); back.cancel(); };
   });
@@ -203,7 +210,7 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
   };
 
   return (
-    <dialog ref={dialogRef} tabIndex={-1} className="cabinet-closeup is-felt" aria-label={piece?.name} data-shelf={shelf} onKeyDown={handleKey} {...dialogProps}>
+    <dialog ref={dialogRef} tabIndex={-1} className="cabinet-closeup is-felt" aria-label={piece?.name} onKeyDown={handleKey} {...dialogProps}>
       <CurioRooms key={times} room={piece?.layers?.room} dark={!piece?.found} side={side} />
       {piece && <div
         className="closeup-room"

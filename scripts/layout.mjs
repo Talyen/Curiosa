@@ -141,8 +141,8 @@ const SCENES = {
     // The longest menu: a run of the player's own, a deal from another day and today's.
     await look('title, unfinished deal', '.menu-item', 'Unfinished Deal');
     await press('.menu-item', 'Collection');
-    await press('.album-tabs .dialog-tab', 'Ledger');
-    await look('ledger, deal under way', '.cabinet .setup-replace');
+    await press('.coll-name[data-name=ledger]');
+    await look('ledger, deal under way', '.coll .setup-replace');
     await close();
     await press('.menu-item', 'Unfinished Deal');
     await look('unfinished deal', '.card-fan .p-card');
@@ -171,56 +171,49 @@ const SCENES = {
     await press('.menu-item', 'Daily Deal');
     await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
   } },
-  collection: { profile: collector, async play({ look, press, type, show }) {
-    const leaf = async () => show('.album-turn', 0);
+  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, async play({ look, press, type, show, escape }) {
+    /** Opens a collection and lets the last one go. */
+    const lay = async (id) => {
+      await press(`.coll-name[data-name=${id}][aria-expanded=false]`);
+      await show(`.coll-name[data-name=${id}][aria-expanded=true]`);
+      await show('.coll-grid.is-leaving', 0);
+    };
+    const hold = async (selector) => {
+      await press(selector);
+      await show('.coll-held', 1);
+    };
     await press('.menu-item', 'Collection');
-    await look('collection', '.album-now .cabinet-item');
-    await press('.album-now .cabinet-item:not(.is-locked) button');
-    await look('collection, up close', '.closeup-words .rarity-pill');
-    await press('.closeup-pass.is-on');
-    await look('collection, the next one', '.cabinet-closeup[open] .closeup-words');
-    await press('.closeup-close');
-    await show('.cabinet-item.is-held', 0);
-    await press('.album-turner.is-on');
-    await leaf();
-    await look('collection, a page on', '.album-turner.is-back:enabled');
-    for (let set = 1; set <= 7; set++) {
-      await press(`.album-mark:nth-child(${set})`);
-      await leaf();
-      await look(`collection, set ${set}`, `.album-mark:nth-child(${set}).is-open`);
+    await look('collection', '.coll-tile');
+    await hold('.coll-tile:not(.is-locked):not(.is-away)');
+    await look('collection, the next one', '.coll .closeup-words');
+    await hold('.coll-tile.is-locked');
+    await look('collection, not yet found', '.coll .closeup-words.is-locked');
+    for (const id of ['road', 'court', 'hunt', 'time', 'workshop', 'luck', 'decks', 'tables', 'apothecary', 'treatments', 'pins', 'bestiary', 'traits', 'omens', 'ledger']) {
+      await lay(id);
+      await look(`collection ${id}`);
+      // One of each kind, since they differ in shape and in what they say.
+      if (['decks', 'apothecary', 'treatments', 'pins', 'bestiary', 'omens'].includes(id)) {
+        await hold('.coll-tile:not(.is-away)');
+        await look(`collection ${id}, in hand`, '.coll .closeup-words');
+      }
     }
-    await press('.album-find');
-    await look('collection, looking', '.finder-input');
-    await type('.finder-input', 'fire');
-    await look('collection, found', '.is-sought .cabinet-item');
-    await type('.finder-input', 'zzz');
-    await look('collection, nothing found', '.album-nothing');
-    await press('.finder-words .icon-close-btn');
-    await press('.album-find');
-    for await (const tab of press.each('.album-tabs .dialog-tab')) { await leaf(); await look(`collection ${tab}`); }
-    for (const [tab, mark] of [['Apothecary', 'Treatments'], ['Apothecary', 'Pins'], ['Bestiary', 'Enemy Traits']]) {
-      await press('.album-tabs .dialog-tab', tab);
-      await leaf();
-      await press('.album-mark', mark);
-      await leaf();
-      await look(`collection ${mark}`, '.album-mark.is-open', mark);
-    }
-    await press('.album-tabs .dialog-tab', 'Tables');
-    await leaf();
-    await press('.album-now[data-section=tables] .cabinet-item:not(.is-locked) .cabinet-curio:not([data-active])');
-    await look('collection, a table up close', '.closeup-use');
-    await press('.closeup-use');
-    await look('collection, changed table', '.closeup-in-use');
-    await press('.closeup-close');
-    await show('.cabinet-item.is-held', 0);
-    await press('.album-now[data-section=tables] .cabinet-curio', 'Green Felt');
-    await press('.closeup-use');
-    await press('.closeup-close');
-    await show('.cabinet-item.is-held', 0);
-    await press('.album-tabs .dialog-tab', 'Omens');
-    await leaf();
-    await press('.album-now .cabinet-item.is-locked button');
-    await look('collection, not yet found', '.cabinet-closeup .is-locked');
+    await lay('tables');
+    await hold('.coll-tile:not(.is-locked):not([data-active])');
+    await look('collection, a table in hand', '.coll button.closeup-use');
+    await press('.coll button.closeup-use');
+    await look('collection, changed table', '.coll .closeup-in-use');
+    await hold('.coll-tile[data-id="tables/felt"]');
+    await press('.coll button.closeup-use');
+    await press('.coll-search');
+    await look('collection, looking', '.coll-words');
+    await type('.coll-words', 'fire');
+    await look('collection, found', '.coll-tile');
+    await type('.coll-words', 'zzz');
+    await look('collection, nothing found', '.coll-none');
+    await escape();
+    await show('.coll-words', 0);
+    await escape();
+    await show('.coll-dialog[open]', 0);
   } },
   // A first hand with a long name and both Power and Mult labels.
   first_triple: { profile: newProfile(), run: () => startFight(startRun({
@@ -232,9 +225,9 @@ const SCENES = {
   } },
   first: { profile: newProfile(), async play({ look, press, choose, show }) {
     await press('.menu-item', 'Collection');
-    await press('.album-tabs .dialog-tab', 'Tables');
-    await look('tables, first visit', '.cabinet-item.is-locked');
-    await press('.cabinet .icon-close-btn');
+    await press('.coll-name[data-name=tables]');
+    await look('tables, first visit', '.coll-tile[data-id^=tables].is-locked');
+    await press('.coll-home');
     await press('.menu-item', 'New Run');
     await look('first fight', '.card-fan .p-card');
     await choose(5);
@@ -710,10 +703,10 @@ async function visit({ send, run, loaded }, size, scenes) {
     fs.writeFileSync(path.join(dir, `${size}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(data, 'base64'));
   };
   const hands = {
-    buy, press, show, type,
+    buy, press, show, type, escape,
     /** As a player would: with its own button where there is one. */
     close: async () => {
-      if (!await press.maybe('dialog[open] :is(form[method=dialog] button, .dealt-back)')) await escape();
+      if (!await press.maybe('dialog[open] :is(form[method=dialog] button, .dealt-back, .coll-home)')) await escape();
       await show('dialog', 0);
     },
     choose: async (count) => {

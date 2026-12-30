@@ -3,9 +3,10 @@
  * Every screen, phase, and dialog derives its required artwork from the same
  * state model the UI renders from, so transitions wait for decoded bitmaps.
  */
+import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
 import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
-import { type ChapterArt, CURIO_SETS } from './collectionSets';
+import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
 import { ELEMENT_LIST } from './game/data';
 import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
@@ -14,9 +15,10 @@ import type { DailyDeal } from './game/rng';
 import { OMENS } from './game/rules';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
-export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens' | 'tables';
-
 const boards = import.meta.glob<string>('./assets/tables/*.webp', { eager: true, query: '?url', import: 'default' });
+const smallBoards = import.meta.glob<string>('./assets/tables/small/*.webp', { eager: true, query: '?url', import: 'default' });
+/** A table as it lies in the Collection. The whole one is far too heavy to read them all. */
+export const smallTableArt = (id: string) => smallBoards[`./assets/tables/small/${id}.webp`];
 export const tableArt = (id?: string) => boards[`./assets/tables/${id}.webp`];
 
 /** The card every treatment and pin is shown on. */
@@ -28,7 +30,7 @@ const omenByKey = import.meta.glob<string>('./assets/omens/*.webp', { eager: tru
 const curioByKey = import.meta.glob<string>('./assets/curios/*.webp', { eager: true, query: '?url', import: 'default' });
 /** Each Curio's painting in layers. They load as one is picked up. */
 export const cabinetByKey = import.meta.glob<string>('./assets/cabinet/*.webp', { eager: true, query: '?url', import: 'default' });
-const albumByKey = import.meta.glob<string>('./assets/collection/*.webp', { eager: true, query: '?url', import: 'default' });
+const collectionByKey = import.meta.glob<string>('./assets/collection/*.webp', { eager: true, query: '?url', import: 'default' });
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -57,20 +59,17 @@ const eventUrls = Object.values(eventByKey);
 const shopUrls = Object.values(shopByKey);
 const enemyUrls = Object.values(enemyByKey);
 
-/** A chapter's painting, a small cut of it for its tab, and the glow it throws on the room. */
-export const chapterArt = (art: ChapterArt) => ({
-  plate: albumByKey[`./assets/collection/${art}.webp`] ?? '',
-  tab: albumByKey[`./assets/collection/${art}-tab.webp`] ?? '',
-  glow: albumByKey[`./assets/collection/${art}-glow.webp`] ?? '',
-});
+/** The strip of painting behind a collection's name. */
+export const bannerArt = (art: CollectionArt) => collectionByKey[`./assets/collection/${art}-banner.webp`] ?? '';
+/** The dim painting around a piece with no place of its own. */
+export const placeArt = (place: Place) => collectionByKey[`./assets/collection/${place}-room.webp`] ?? '';
 
-/** What the Collection needs before it can be opened: the book itself and its first spread. */
+/** What the Collection needs before it can be opened: every banner, what lies under the first, and the Curio in hand. */
 export function collectionAssets(): string[] {
-  const { plate, glow } = chapterArt('wild');
   return [
-    ...['leather', 'paper'].map((name) => albumByKey[`./assets/collection/${name}.webp`]!),
-    ...Object.entries(albumByKey).filter(([path]) => path.endsWith('-tab.webp')).map(([, url]) => url),
-    plate, glow, ...CURIO_SETS[0]!.curios.map(curioArtOf).filter((u): u is string => Boolean(u)),
+    ...Object.entries(collectionByKey).filter(([path]) => path.endsWith('-banner.webp')).map(([, url]) => url),
+    ...closeLook(curioLayers(CURIO_SETS[0]!.curios[0]!)),
+    ...CURIO_SETS[0]!.curios.map(curioArtOf).filter((u): u is string => Boolean(u)),
   ];
 }
 
@@ -296,7 +295,7 @@ export function overviewAssets(run: RunState): string[] {
 }
 
 export function sheetAssets(
-  kind: 'guide' | 'options' | 'pause' | 'runInfo' | 'deck' | 'enemyInspect' | 'cabinet',
+  kind: 'guide' | 'options' | 'pause' | 'runInfo' | 'deck' | 'enemyInspect' | 'collection',
   run: RunState | null
 ): string[] {
   if (kind === 'deck' && run) {
@@ -316,7 +315,7 @@ export function sheetAssets(
   if (kind === 'enemyInspect' && run) {
     return [enemyOf(run).art];
   }
-  if (kind === 'cabinet') {
+  if (kind === 'collection') {
     return collectionAssets();
   }
   return [];
