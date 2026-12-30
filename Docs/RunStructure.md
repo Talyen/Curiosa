@@ -197,6 +197,8 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 
 **Forge Golem family abilities, December 30, 2026** (400 paired seeds, plain bot, everything unlocked). The seven decks averaged 49.9% before and 51.1% after at Omen 0, and 20.6% and 20.1% at Omen V. No deck moved beyond chance. The bot frees cards only by luck, since it doesn't plan around fire, webs or cages, so this shows the abilities are safe and says nothing about whether they are interesting. One family is a seventh of the fights, so measure again as others follow.
 
+**Frostwarden family abilities, December 30, 2026** (the same 400 seeds and bot). The averages were 51.1% before and 50.0% after at Omen 0, and 20.1% and 20.4% at Omen V, both within chance. The bot doesn't lay out its hand against the ice or plan around the duel, the tentacles or the gale, so a player who does should fare a little better.
+
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.
 - **Keep runs at 3 acts.** Prototyping a 4th act tanked plain win rates (to 17%) without making builds change card choices any more than 3 acts already do.

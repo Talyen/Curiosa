@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
+import { abilityOf } from '../src/game/threats.ts';
 import { createRng } from '../src/game/rng.ts';
 import { createEncounters, createEndlessAct, BOSS_FAMILIES, BOSSES, ROSTER } from '../src/game/enemies.ts';
 
@@ -65,8 +66,10 @@ test('Doubled Shadow adds a second trait to the last two fights of every act wit
   const deal = omen => createEncounters(createRng(17).next, { traits: true, omen });
   const plain = deal(0);
   const harder = deal(4);
-  assert.deepEqual(plain.map(e => e.traits.length), [0, 1, 1, 0, 1, 1, 1, 1, 1]);
-  assert.deepEqual(harder.map(e => e.traits.length), [0, 2, 2, 0, 2, 2, 1, 2, 2]);
+  // An ability stands in for an enemy's first trait.
+  const due = (list, counts) => counts.map((n, i) => Math.max(0, n - Number(!list[i].isBoss && Boolean(abilityOf(list[i].id)))));
+  assert.deepEqual(plain.map(e => e.traits.length), due(plain, [0, 1, 1, 0, 1, 1, 1, 1, 1]));
+  assert.deepEqual(harder.map(e => e.traits.length), due(harder, [0, 2, 2, 0, 2, 2, 1, 2, 2]));
   for (const [i, e] of harder.entries()) {
     assert.equal(new Set(e.traits).size, e.traits.length);
     assert.equal(e.maxHp, plain[i].maxHp);

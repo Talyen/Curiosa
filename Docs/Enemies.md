@@ -31,7 +31,7 @@ Every normal enemy belongs to a family. The 32 shared enemies that came from Alc
 
 ## Abilities
 
-Each normal enemy is to have one ability of its own. The Forge Golem family has them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+Each normal enemy is to have one ability of its own. The Forge Golem and Frostwarden families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
 
 | Enemy | What it does | What stops it |
 | --- | --- | --- |
@@ -41,10 +41,16 @@ Each normal enemy is to have one ability of its own. The Forge Golem family has 
 | **Haunted Cage** | Cages the marked card, which can't be played or discarded. Four cards always stay free | Fire |
 | **Iron Spider** | Webbed cards are played and discarded together. The web grows by one each Play, up to 4 cards | Frost |
 | **Brander** | Turns the marked card to Fire, which it resists, for the fight | Play the card first |
+| **Icicle Lurker** | Freezes the outermost Held cards for a Play, then the next ones in. They can't be played or discarded | Fire |
+| **Cave Stalker** | Takes on the element you score most, and resists it. Its picture takes the color | Vary your elements |
+| **Frozen Duelist** | Lays down a card each Play and marks your highest. The marked card is discarded if Held | Score a higher card than his |
+| **Frost Jelly** | Tangles three cards. Playing one discards the others still Held. They move each Play | Play none, or all of them |
+| **Frost Moth** | Turns 2 of the cards drawn after each Play to Frost for the fight | |
+| **Blizzard** | Discards every Held card after each Play, and the hand is dealt again | |
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
-**How they run:** An ability is already at work when the fight opens and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It replaces the enemy's first trait, and from Act II these enemies have 2 stages in either normal place. Abilities open with traits, and a run's first fight never picks an enemy that needs a Curio.
+**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It replaces the enemy's first trait, and from Act II these enemies have 2 stages in either normal place. Abilities open with traits, and a run's first fight never picks an enemy that needs a Curio.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one object and nothing else.
 
@@ -52,6 +58,8 @@ Each normal enemy is to have one ability of its own. The Forge Golem family has 
 - It never recolors the face, and a fight uses only one kind.
 - A lasting change, like a brand, leaves no overlay. The card simply is Fire.
 - A card about to be hit wears the enemy's seal in its lower left corner, which no treatment uses. An outline alone read as a selection.
+- An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
+- A change nobody saw happen isn't understood. Snow waits for the first cards drawn, because cards already turned at the deal looked ordinary.
 - Check every new one over every treatment at `/?specimens`.
 
 ## Affinity balance

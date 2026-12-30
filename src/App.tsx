@@ -239,9 +239,15 @@ export function App() {
   };
 
   const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
+  const frozen = run?.ailing?.kind === 'frozen' ? run.ailing.ids : undefined;
   const arrange = useCallback(
-    (cards: ArcanaCard[]) => (customHandOrder ? cards : sortHand(cards, sortMode)),
-    [sortMode, customHandOrder]
+    (cards: ArcanaCard[]) => {
+      const row = customHandOrder ? cards : sortHand(cards, sortMode);
+      // Ice holds its cards to the ends of the hand, however the rest is laid out.
+      const [left, right] = frozen ?? [];
+      return frozen ? [...row.filter((c) => c.id === left), ...row.filter((c) => c.id !== left && c.id !== right), ...row.filter((c) => c.id === right)] : row;
+    },
+    [sortMode, customHandOrder, frozen]
   );
   const baseHand = useMemo(() => (run ? arrange(run.hand) : []), [run, arrange]);
 
@@ -936,6 +942,8 @@ export function App() {
                 answer={combat.answer}
                 threat={run.threat}
                 overdue={run.overdue}
+                duel={run.threat === 'duel' ? run.duel : undefined}
+                parried={Boolean(preview && run.duel && selectedCards.some((c) => preview.scoringIds.includes(c.id) && c.treatment !== 'fossil' && c.rank > run.duel!))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}

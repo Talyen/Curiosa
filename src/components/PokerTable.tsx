@@ -260,7 +260,7 @@ export function PokerTable({
   /** One more card can join those already picked. */
   const canPick = (id: string, picked = selectedIds) => {
     const card = hand.find((c) => c.id === id);
-    if (!reagent && ailmentOf(id) === 'caged') return false;
+    if (!reagent && (ailmentOf(id) === 'caged' || ailmentOf(id) === 'frozen')) return false;
     return picked.length + groupOf(id).filter((x) => !picked.includes(x)).length <= limit && !(card && isCardIneligible(card, picked));
   };
   const refuseCard = (id: string) => {
@@ -386,6 +386,9 @@ export function PokerTable({
     ...cardChanges(card, deckId, effects),
   ];
   const inspected = chosen.length === 1 && chosen[0] && changesOf(chosen[0]).length ? chosen[0] : undefined;
+  // What an enemy has just done to it matters most. Its tooltip still lists everything.
+  const grip = inspected && ailmentOf(inspected.id);
+  const hold = grip && AILMENTS[grip];
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
@@ -646,7 +649,7 @@ export function PokerTable({
                   </span>
                   {showInspectedWhisper && inspected && (
                     <span className="whisper-note">
-                      <RichEffectText text={changesOf(inspected).map((c) => c.rule).join(' ')} />
+                      <RichEffectText text={hold ? hold.rule : changesOf(inspected).map((c) => c.rule).join(' ')} />
                     </span>
                   )}
                 </>
@@ -662,7 +665,7 @@ export function PokerTable({
         <div
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
-            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''}`} role="group" aria-label="Your Hand"
+            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : ''}`} role="group" aria-label="Your Hand"
               style={hand.length > 8 ? { '--dealt': hand.length, '--columns': Math.ceil(hand.length / 2) } as React.CSSProperties : undefined}
               data-expanded={hand.length > 8 || undefined}
               onKeyDown={(event) => {

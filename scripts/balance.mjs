@@ -37,7 +37,7 @@ import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
   ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, continueEndless, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome, takeTrophy,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 
@@ -87,7 +87,7 @@ function bestPlay(run) {
 }
 
 /** The bot leaves webs and cages where they are when it discards. */
-const leaves = (run, card) => !ailingIds(run, 'caged').includes(card.id) && !ailingIds(run, 'webbed').includes(card.id);
+const leaves = (run, card) => !stuckIds(run).includes(card.id) && !ailingIds(run, 'webbed').includes(card.id);
 
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {

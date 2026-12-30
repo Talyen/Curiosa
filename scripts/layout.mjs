@@ -89,7 +89,7 @@ function against(id) {
   const encounters = run.encounters.map((e, i) => (i === 8 ? { ...e, ...foe, traits: [foe.signatureTrait], stages: id === 'forge-golem' ? 1 : 3 } : e));
   return startFight({ ...run, relics: [...curios.slice(1), RELIC_POOL.find((r) => r.id === 'gilded-coinpurse')], encounters }, 8);
 }
-/** Act II's second fight against one of the Forge Golem's family, with every kind of changed card in the hand. */
+/** Act II's second fight against one of a boss's family, with every kind of changed card in the hand. */
 function family(id) {
   const run = fight(4);
   const foe = ROSTER.find((e) => e.id === id);
@@ -337,10 +337,12 @@ const SCENES = {
     await press('.monster-card');
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
-  // The Forge Golem's family, each on a hand of already changed cards.
+  // Every family with abilities, each enemy on a hand of already changed cards.
   ...Object.fromEntries([
     ['molten-crawler', '.card-ailment.is-burning'], ['haunted-cage', '.card-ailment.is-caged'], ['iron-spider', '.card-ailment.is-webbed'],
     ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-hook'], ['smoke-wraith', '.curio-smoke'],
+    ['icicle-lurker', '.card-ailment.is-frozen'], ['cave-stalker', '.monster-camouflage'], ['frozen-duelist', '.duel-card'],
+    ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-omen-seal'], ['blizzard', '.card-fan.is-windswept'],
   ].map(([id, mark]) => [id, { profile: veteran, run: () => family(id), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look(`${id}, as it arrives`, mark);
@@ -349,7 +351,12 @@ const SCENES = {
       await look('a web lifted whole', '.card-fan .is-webbed[aria-pressed=true] ~ .is-webbed[aria-pressed=true], .card-fan > :has(.is-webbed[aria-pressed=true]) ~ :has(.is-webbed[aria-pressed=true])');
       await press('.card-fan .p-card.is-webbed');
     }
-    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning)');
+    if (id === 'frost-jelly') {
+      await press('.card-fan .p-card.is-tangled');
+      await look('one tangled card lifted', '.card-fan .is-tangled[aria-pressed=true]');
+      await press('.card-fan .p-card.is-tangled');
+    }
+    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled)');
     await press('.arcade-btn.is-play');
     await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
   } }])),

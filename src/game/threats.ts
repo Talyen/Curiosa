@@ -54,6 +54,12 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   cage: { id: 'cage', short: 'Cages card', done: 'Card caged', tell: 'cages the marked card', rule: 'Cages the marked card if Held\nScoring Fire melts every cage', by: 'haunted-cage', ability: true, foil: 'fire', undone: 'Cages melted' },
   web: { id: 'web', short: 'Spins web', done: 'Web spun', tell: 'webs one more card', rule: 'Webbed cards move as one, and the web grows after each Play\nScoring Frost snaps it', by: 'iron-spider', ability: true, foil: 'frost', undone: 'Web snapped' },
   brand: { id: 'brand', short: 'Brands card', done: 'Card branded', tell: 'brands the marked card', rule: 'Turns the marked card to Fire for this fight if Held', by: 'brander', ability: true },
+  ice: { id: 'ice', short: 'Ice creeps', done: 'Frozen', tell: 'freezes the outer cards', rule: 'Freezes the outermost cards you Hold for a Play\nScoring Fire thaws them', by: 'icicle-lurker', ability: true, foil: 'fire', undone: 'Thawed' },
+  camouflage: { id: 'camouflage', short: 'Camouflages', done: 'Changed color', tell: 'takes on the element you score most', rule: 'Takes on the element you score most, and resists it', by: 'cave-stalker', ability: true },
+  duel: { id: 'duel', short: 'Duels', done: 'Card cut', tell: 'cuts the marked card', rule: 'Discards the marked card if Held, unless you score a higher card than his', by: 'frozen-duelist', ability: true, undone: 'Duel won' },
+  tangle: { id: 'tangle', short: 'Tangles cards', done: 'Dragged away', tell: 'trails over three cards', rule: 'Playing a tangled card discards the others you Hold', by: 'frost-jelly', ability: true },
+  snow: { id: 'snow', short: 'Snows', done: 'Snowed under', tell: 'snows on two drawn cards', rule: 'Turns 2 cards you draw to Frost for this fight after each Play', by: 'frost-moth', ability: true },
+  gale: { id: 'gale', short: 'Blows away', done: 'Blown away', tell: 'blows away the cards you keep', rule: 'Discards every card you Hold after each Play', by: 'blizzard', ability: true },
 };
 
 /** What has been done to a card, for whoever picks it up. */
@@ -62,11 +68,19 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   caged: { name: 'Caged', rule: 'Locked in your hand until you score Fire or break a stage' },
   webbed: { name: 'Webbed', rule: 'Leaves your hand only with every card in the web' },
   branded: { name: 'Branded', rule: 'Fire until the fight ends' },
+  frozen: { name: 'Frozen', rule: 'Stuck in your hand for a Play, or until you score Fire' },
+  tangled: { name: 'Tangled', rule: 'Playing it discards the others' },
+  snowed: { name: 'Snowed', rule: 'Frost until the fight ends' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
 export const WEB_MAX = 4;
 /** A cage always leaves at least this many cards to play with. */
 export const CAGE_LEAVES = 4;
+/** How many cards the jelly trails over, and the moth snows on. */
+export const TANGLED = 3;
+export const SNOWED = 2;
+/** The Duelist never lays down a card so high that only an Ace would do, nor one that anything beats. */
+export const DUEL_RANKS = [6, 7, 8, 9, 10, 11, 12] as const;
 /** Plays a hooked Curio has left. */
 export const HOOK_PLAYS = 2;
 

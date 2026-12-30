@@ -9,6 +9,7 @@ export {
   ailingIds,
   bitterAhead,
   canLeave,
+  stuckIds,
   challengeCurios,
   enemyOf,
   fightRulesOf,

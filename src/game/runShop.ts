@@ -212,6 +212,7 @@ export function openShop(
     rooted: undefined,
     ailing: undefined,
     hooked: undefined,
+    duel: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

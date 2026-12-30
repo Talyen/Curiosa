@@ -3,11 +3,12 @@ import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ElementType, Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
+import { DuelCard } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
@@ -100,6 +101,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'ignite' && <path d="M6 16.5c-2.6-3.6.6-6 .4-9 1.7.9 2.2 2.3 2.2 3.5 1.6-1.8 2-4.4 1.2-7.5 3.8 2 6.2 8.6 4 13" />}
       {id === 'cage' && <path d="M4 16.5V9a6 6 0 0 1 12 0v7.5zM8 16.5V4M12 16.5V4M10 3V1.5" />}
       {id === 'web' && <path d="M10 2.5v15M2.5 10h15M4.7 4.7l10.6 10.6M15.3 4.7L4.7 15.3M10 6l2.8 1.2L14 10l-1.2 2.8L10 14l-2.8-1.2L6 10l1.2-2.8z" />}
+      {id === 'ice' && <path d="M10 2.5v15M3.5 6.25l13 7.500M16.5 6.25l-13 7.500M7.8 3.800L10 6l2.2-2.200M7.8 16.200L10 14l2.2 2.2" />}
+      {id === 'camouflage' && <path d="M3 11.500c2-5 12-5 14 0-2 5-12 5-14 0zM10 8.500v6M5.5 5.500L4 3.500M14.5 5.500L16 3.5" />}
+      {id === 'duel' && <path d="M4 3.500l10.5 10.500M16 3.500L5.5 14M12.5 16l4-4M7.5 16l-4-4" />}
+      {id === 'tangle' && <path d="M4 8.500a6 5.5 0 0 1 12 0zM6 8.500c-2 3 2 4 0 8.500M10 8.500c-2 3 2 5 0 9M14 8.500c-2 3 2 4 0 8.5" />}
+      {id === 'snow' && <path d="M10 6.500v11M10 9C8 3.5 3 3.5 2.5 6c0 4 4 5.5 7.5 5M10 9c2-5.5 7-5.5 7.5-3 0 4-4 5.5-7.5 5" />}
+      {id === 'gale' && <path d="M2.5 8h9.500a2.5 2.5 0 1 0-2.3-3.500M2.5 11.500h12.500a2.5 2.5 0 1 1-2.3 3.500M2.5 15h6" />}
       {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
       {id === 'petrify' && (
         <>
@@ -155,6 +162,9 @@ interface EnemyStageProps {
   /** A broken phase has put it off already, so the next won't. */
   overdue?: boolean;
   braced?: boolean;
+  /** The rank the Duelist has laid down, and whether the chosen cards beat it. */
+  duel?: number;
+  parried?: boolean;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
@@ -187,6 +197,8 @@ export function EnemyStage({
   threat = null,
   overdue = false,
   braced = false,
+  duel,
+  parried = false,
   bitterResistance = false,
   meets,
   lyrics = false,
@@ -667,6 +679,8 @@ export function EnemyStage({
                 {enemy.isBoss && displayPhase > 0 && !vanquished && (
                   <span className="monster-phase-aura" aria-hidden="true" />
                 )}
+                {abilityOf(enemy.id)?.id === 'camouflage' && <span key={enemy.resistance} className="monster-camouflage" style={{ '--skin': resist.color } as React.CSSProperties} aria-hidden="true" />}
+                {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />

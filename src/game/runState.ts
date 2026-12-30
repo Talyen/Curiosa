@@ -154,6 +154,8 @@ export interface RunState {
   ailing?: { kind: Ailment; ids: string[] };
   /** The Curio on the Hook Hunter's chain, and the plays before it is gone. At 0 it is gone until the fight ends. */
   hooked?: { id: string; left: number };
+  /** The rank of the card the Duelist has laid down. */
+  duel?: number;
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
   rooted?: string[];
 
@@ -196,10 +198,12 @@ export function ailingIds(run: Pick<RunState, 'ailing' | 'hand'>, kind: Ailment)
   const ids = run.ailing.ids.filter((id) => run.hand.some((c) => c.id === id));
   return kind === 'webbed' && ids.length < 2 ? [] : ids;
 }
-/** Whether these cards can leave the hand together: none caged, and a web only as a whole. */
+/** Cards that can't leave the hand at all. */
+export const stuckIds = (run: Pick<RunState, 'ailing' | 'hand'>) => [...ailingIds(run, 'caged'), ...ailingIds(run, 'frozen')];
+/** Whether these cards can leave the hand together: none caged or frozen, and a web only as a whole. */
 export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
   const web = ailingIds(run, 'webbed');
-  return !ailingIds(run, 'caged').some((id) => ids.includes(id)) &&
+  return !stuckIds(run).some((id) => ids.includes(id)) &&
     (web.every((id) => ids.includes(id)) || !web.some((id) => ids.includes(id)));
 }
 /** The upcoming Boss of the next fight's act, so shops can telegraph what the player is preparing for. */

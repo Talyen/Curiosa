@@ -25,9 +25,9 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
     const foe = ROSTER.find((e) => e.id === ability.by);
     assert.ok(foe, ability.by);
     if (ability.foil) assert.equal(ability.foil, foe.weakness);
-    assert.equal(Boolean(ability.foil), Boolean(ability.undone));
+    if (ability.id !== 'duel') assert.equal(Boolean(ability.foil), Boolean(ability.undone));
   }
-  assert.ok(BOSS_FAMILIES['forge-golem'].every((e) => abilityOf(e.id)));
+  for (const boss of ['forge-golem', 'frostwarden']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
 
 test('an enemy with an ability has it before the first play, and none in a first run', () => {
@@ -139,7 +139,7 @@ test('smoke drifts along the shelf, and leaves a lone Curio every other play', (
 });
 
 test('breaking a stage frees everything', () => {
-  for (const id of ['molten-crawler', 'haunted-cage', 'iron-spider']) {
+  for (const id of ['molten-crawler', 'haunted-cage', 'iron-spider', 'icicle-lurker', 'frost-jelly']) {
     let run = plain(meet(id));
     const encounters = run.encounters.map((e, i) => (i === 1 ? { ...e, maxHp: 1000, stages: 2 } : e));
     run = { ...run, encounters, enemyHp: 501 };
@@ -162,4 +162,74 @@ test('with nothing to take, an enemy that wants Curios leaves the player be', ()
     assert.equal(run.threat, null);
     assert.ok(scoreCards(run, [run.hand[0]]) && enemyOf(run).id === id);
   }
+});
+
+const ranks = (run) => run.hand.map((c) => c.rank);
+const byId = (run, id) => run.hand.find((c) => c.id === id);
+
+test('ice holds the outer cards for one play, then creeps inward, and Fire thaws it', () => {
+  const run = plain(meet('icicle-lurker'));
+  const [left, right] = run.ailing.ids;
+  assert.equal(play(run, left), null);
+  assert.equal(discardCards(run, [right]).run, run);
+  const laid = { ...run, hand: [byId(run, left), ...run.hand.filter((c) => !run.ailing.ids.includes(c.id)), byId(run, right)] };
+  const next = play(laid, laid.hand[3].id).run;
+  assert.deepEqual(next.ailing.ids, [laid.hand[1].id, laid.hand[6].id], 'the next cards in');
+  assert.ok(canLeave(next, [left, right]));
+  const hot = { ...laid, hand: laid.hand.map((c, i) => (i === 3 ? { ...c, element: 'fire' } : c)) };
+  const thawed = play(hot, hot.hand[3].id);
+  assert.deepEqual([thawed.foiled, thawed.run.ailing], ['ice', undefined]);
+});
+
+test('the Cave Stalker resists what hit it most, and never resists its own weakness', () => {
+  const run = plain(meet('cave-stalker'), 'fire');
+  const red = play(run, run.hand[0].id);
+  assert.deepEqual([red.acted, enemyOf(red.run).resistance, enemyOf(red.run).weakness], ['camouflage', 'fire', 'arcane']);
+  const again = play(plain(red.run, 'fire'), red.run.hand[0].id);
+  assert.equal(again.acted, null, 'the same color changes nothing');
+  const own = enemyOf(play(plain(run, 'arcane'), run.hand[0].id).run);
+  assert.deepEqual([own.resistance, own.weakness], ['arcane', 'nature']);
+});
+
+test('the Duelist cuts the marked card unless a higher one than his scores', () => {
+  const run = { ...plain(meet('frozen-duelist')), duel: 6 };
+  const marked = run.hand.at(-1).id;
+  const set = { ...run, marked };
+  const low = play(set, set.hand[0].id);
+  assert.ok(low.acted === 'duel' && !byId(low.run, marked) && low.run.discardPile.some((c) => c.id === marked));
+  const high = play(set, set.hand.find((c) => c.rank === 7).id);
+  assert.deepEqual([high.foiled, high.acted, Boolean(byId(high.run, marked))], ['duel', null, true]);
+  assert.ok(play(set, set.hand.find((c) => c.rank === 6).id).acted === 'duel', 'a tie is not enough');
+  assert.ok(ranks(high.run).length && high.run.duel >= 6 && high.run.duel <= 12);
+});
+
+test('playing one tangled card drags off the others, and all of them together drags off none', () => {
+  const run = plain(meet('frost-jelly'));
+  const [a, b, c] = run.ailing.ids;
+  const one = play(run, a);
+  assert.ok(one.acted === 'tangle' && !byId(one.run, b) && !byId(one.run, c));
+  const all = play(run, a, b, c);
+  assert.equal(all.run.hand.length, run.hand.length);
+  const none = play(run, free(run));
+  assert.ok(byId(none.run, a) && byId(none.run, b) && byId(none.run, c));
+  assert.equal(none.run.ailing.ids.length, 3);
+});
+
+test('snow falls only on cards just drawn, and is gone from the deck after the fight', () => {
+  const run = plain(meet('frost-moth'));
+  assert.equal(run.ailing, undefined, 'none falls before the first draw');
+  const kept = run.hand.slice(3).map((c) => c.id);
+  const piled = { ...run, ailing: undefined, drawPile: run.drawPile.map((c) => ({ ...c, element: 'fire', treatment: undefined })) };
+  const next = play(piled, ...piled.hand.slice(0, 3).map((c) => c.id)).run;
+  assert.equal(next.ailing.ids.length, 2);
+  assert.ok(next.ailing.ids.every((id) => !kept.includes(id) && byId(next, id).element === 'frost'));
+  assert.deepEqual(next.template, run.template);
+});
+
+test('the Blizzard leaves nothing that was Held, and the hand is full again', () => {
+  const run = plain(meet('blizzard'));
+  const next = play(run, run.hand[0].id);
+  assert.equal(next.acted, 'gale');
+  assert.ok(run.hand.every((c) => !byId(next.run, c.id)));
+  assert.equal(next.run.hand.length, run.hand.length);
 });

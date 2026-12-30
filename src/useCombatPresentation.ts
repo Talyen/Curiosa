@@ -9,7 +9,7 @@ import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
 import {
-  ailingIds,
+  stuckIds,
   applyFromSatchel,
   type Bounty,
   curioStanding,
@@ -392,11 +392,12 @@ export function useCombatPresentation({
               after(FX_MS, () => setReagentAct(null));
             }
           }
-          if (acted === 'brand') {
+          if (acted === 'brand' || acted === 'snow') {
+            const dye = acted === 'brand' ? 'fire' : 'frost';
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
-            const seared = settled.hand.filter((c) => c.element === 'fire').flatMap((c) => {
+            const seared = settled.hand.filter((c) => c.element === dye).flatMap((c) => {
               const was = before.find((b) => b.id === c.id);
-              return was && was.element !== 'fire' ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
+              return was && was.element !== dye ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
             });
             setLanding(Object.fromEntries(seared));
             after(LAND_MS + FX_MS, () => setLanding(null));
@@ -417,7 +418,7 @@ export function useCombatPresentation({
 
   const discard = () => {
     if (!run || isBusy || applying !== null) return;
-    const caged = ailingIds(run, 'caged');
+    const stuck = stuckIds(run);
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
     clearFeedback();
@@ -441,7 +442,7 @@ export function useCombatPresentation({
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
     setEarned(settled.gold - run.gold);
-    setDiscardingIds(selectedIds.filter((id) => !run.rooted?.includes(id) && !caged.includes(id)));
+    setDiscardingIds(selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)));
     onClearSelection();
     after(370, () => {
       void nextArtReady.then(() => {
