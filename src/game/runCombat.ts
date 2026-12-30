@@ -251,7 +251,8 @@ function carryOut(run: RunState, random: () => number, { heated, played, kept, b
     }
     case 'freeze': {
       const element = sharedElement(played);
-      const taken = kept.filter((c) => c.treatment !== 'fossil' && c.element === element).map((c) => c.id);
+      if (!element) return run;
+      const taken = kept.filter((c) => c.treatment === 'chimera' || (c.treatment !== 'fossil' && c.element === element)).map((c) => c.id);
       return taken.length
         ? { ...run, hand: run.hand.filter((c) => !taken.includes(c.id)), discardPile: [...(run.discardPile ?? []), ...run.hand.filter((c) => taken.includes(c.id))] }
         : run;

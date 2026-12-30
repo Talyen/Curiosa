@@ -309,3 +309,10 @@ test('a winning play cannot copy with a silenced Wax Seal or grow a silenced Egg
   assert.deepEqual(collect('wax-seal'), [0, 3]);
   assert.deepEqual(collect('gilded-egg'), [1, 0]);
 });
+
+test('Freeze takes a held Chimera regardless of its original element, but only on a pure Play', () => {
+  const run = holding('frostwarden', [[9, 'fire'], [4, 'nature', 'chimera'], [7, 'frost']]);
+  const wild = hold(run, 1);
+  assert.ok(playCards(run, [hold(run, 0)]).run.discardPile.some(c => c.id === wild));
+  assert.ok(playCards(run, [hold(run, 0), hold(run, 2)]).run.hand.some(c => c.id === wild));
+});
