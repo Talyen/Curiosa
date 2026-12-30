@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Properties that force layout or expensive per-frame repaints on the main thread. */
 const BANNED_ANIMATED_PROPS = new Set([
@@ -218,7 +219,8 @@ export function auditMotion(rootDir = path.resolve('src')) {
   return violations;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare real paths. A file:// string built by hand never matches on Windows or in a folder with a space.
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const violations = auditMotion();
   if (violations.length > 0) {
     console.error(`Motion audit failed with ${violations.length} violation(s):\n`);

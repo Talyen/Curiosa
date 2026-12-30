@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const GLOBAL_RULES = [
   {
@@ -98,7 +99,8 @@ export function auditPreloadCoverage(assetsDir = path.resolve('src/assets'), pre
   return missing;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare real paths. A file:// string built by hand never matches on Windows or in a folder with a space.
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const violations = scanDir(path.resolve('src'));
   const missingPreload = auditPreloadCoverage();
   if (violations.length > 0 || missingPreload.length > 0) {
