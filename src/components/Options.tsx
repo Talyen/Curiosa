@@ -3,6 +3,7 @@ import { version } from '../../package.json';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
+import { dateKeyOf } from '../game/rng';
 import { canVibrate, haptic, setVibration } from '../haptics';
 import { hasConnectedController } from '../input';
 import { hasMusic } from '../music';
@@ -147,7 +148,7 @@ export function Options({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `curiosa-save-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `curiosa-save-${dateKeyOf()}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();

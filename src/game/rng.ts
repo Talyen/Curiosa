@@ -64,13 +64,14 @@ export interface DailyDeal {
   omen: number;
 }
 
-/** Deterministic daily run derived from the local calendar date (YYYY-MM-DD). */
+/** The player's own calendar date, as YYYY-MM-DD. */
+export const dateKeyOf = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Deterministic daily run derived from the local calendar date. */
 export function dailyDeal(date = new Date()): DailyDeal {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const dateKey = `${y}-${m}-${d}`;
-  const seed = `DAILY-${y}${m}${d}`;
+  const dateKey = dateKeyOf(date);
+  const seed = `DAILY-${dateKey.replaceAll('-', '')}`;
   const rng = createRng(seedToState(seed));
   const deck = oneOf(DAILY_DECKS, rng.next);
   const omen = Math.floor(rng.next() * 3); // Omen 0, I, or II
