@@ -44,32 +44,29 @@ export const STEPPER = `(() => {
   const moveAnimations = () => {
     let ended = false;
     const seen = new Set();
+    // Asking after an animation makes the browser work out every style again if another has just been moved. So ask
+    // after all of them first, then move them. Taking turns made most of the work on a busy screen.
+    const moves = [];
     for (const a of document.getAnimations()) {
       // Some follow a scroll position, not the time.
       if (a.timeline !== document.timeline) continue;
       seen.add(a);
+      const state = a.playState;
       if (!held.has(a)) {
         // One the game itself paused stays put until it plays.
-        if (a.playState !== 'running') continue;
-        a.pause();
+        if (state !== 'running') continue;
         // A new one starts from the beginning, however long this machine took to get here.
-        held.set(a, put.get(a) ?? 0);
-        place(a, held.get(a));
+        moves.push(() => { a.pause(); held.set(a, put.get(a) ?? 0); place(a, held.get(a)); });
         continue;
       }
-      if (a.playState !== 'paused') { put.set(a, held.get(a)); held.delete(a); continue; }
+      if (state !== 'paused') { put.set(a, held.get(a)); held.delete(a); continue; }
       const at = held.get(a) + FRAME * a.playbackRate;
       const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
-      if (at >= end || at < 0) {
-        held.delete(a);
-        put.delete(a);
-        a.finish();
-        ended = true;
-      } else {
-        held.set(a, at);
-        place(a, at);
-      }
+      moves.push(at >= end || at < 0
+        ? () => { held.delete(a); put.delete(a); a.finish(); ended = true; }
+        : () => { held.set(a, at); place(a, at); });
     }
+    for (const move of moves) move();
     for (const a of held.keys()) if (!seen.has(a)) held.delete(a);
     return ended;
   };
