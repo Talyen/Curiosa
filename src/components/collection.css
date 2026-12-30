@@ -64,6 +64,8 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
 .coll-grid { padding: 0.9rem 0 1.1rem }
 .coll-grid.is-leaving { position: absolute; inset: auto 0 auto 0; animation: shelfOut 120ms linear forwards; pointer-events: none }
 @keyframes shelfOut { to { opacity: 0 } }
+/* The colors and name of what is in hand stop here. Nothing on the shelves uses them, and passed on they would restyle every piece. */
+.coll-tiles, .coll-name { --deep: initial; --bright: initial; --pale: initial; --longest: initial; --letters: initial; --words: initial }
 .coll-tiles { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px }
 .coll-tile { position: relative; aspect-ratio: var(--shape); padding: 0; border: none; border-radius: 0.5rem; --card-radius: 0.5rem; background: rgb(0 0 0 / 0.34); animation: tileIn 380ms var(--ease-spring) calc(50ms + var(--i) * 20ms) backwards }
 .is-leaving .coll-tile { animation: none }
