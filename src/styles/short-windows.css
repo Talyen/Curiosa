@@ -7,6 +7,11 @@
   .enemy-intro-traits { flex-direction: column; align-items: flex-start; gap: 0.4rem }
   .felt-table { --portrait: min(48vw, 48dvh) }
 }
+/* Room for a trait and a two-line ability above the hand, which only a window this short lacks. */
+@media (min-width: 651px) and (min-height: 561px) and (max-height: 640px) {
+  .battle-center { min-height: min(265px, 100dvh - 350px) }
+  .felt-table { --portrait: min(48vw, 48dvh, 100dvh - 312px) }
+}
 /* A phone on its side, or a very short window. */
 @media (min-width: 651px) and (max-height: 560px) {
   .felt-table { --hand-card: min(6.375rem, 11.9vw, 21dvh); padding-block: 10px 14px }
