@@ -101,8 +101,12 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   .battle-center[data-jars='held'] > .enemy-card-stage { translate: calc(-1 * var(--aside)) }
   .battle-center[data-jars='held'] .enemy-intro { translate: var(--aside); transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out), translate 320ms var(--ease-glide) }
 }
+/* On the smallest phones three of them end above the opponent's weakness and resistance. */
+@media (max-width: 650px) and (max-height: 620px) {
+  .battle-center { --jar: var(--touch-target) }
+}
 @media (max-width: 650px) and (min-height: 761px) {
-  .felt-table:has(.battle-center[data-jars]) { --portrait: min(100vw - 2 * var(--mobile-gutter) - 3.75rem, 37dvh, 364px) }
+  .felt-table:has(.battle-center[data-jars]) { --below: 393px; --portrait: min(100vw - 2 * var(--mobile-gutter) - 3.75rem, 37dvh, 364px, var(--spare)) }
 }
 
 /* Talismans stay in view while a hand scores, because they act from your hand. */

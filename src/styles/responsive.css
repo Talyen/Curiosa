@@ -82,7 +82,14 @@
     padding: var(--shelf-room) 0 0;
     min-height: 0;
   }
-  .felt-table { --portrait: min(92vw, 44dvh, 392px) }
+  :root[data-large-text] { --larger: 28px }
+  /* What two rows of cards leave for the portrait. --below is everything else on the screen: the tools, the Curios, the
+     opponent's name and rules, and the buttons. Wider cards or a shorter screen take their room from the portrait. */
+  .felt-table {
+    --below: 352px;
+    --spare: calc((100dvh - min(53.4vw, 245px) - var(--below) - var(--larger, 0px)) * 1.25);
+    --portrait: min(92vw, 44dvh, 392px, var(--spare));
+  }
 
   .spell-stage { margin-top: 28px }
   .spell-stage:empty { display: none }

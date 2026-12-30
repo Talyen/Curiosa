@@ -116,6 +116,14 @@
   .run-deck { gap: 0.2rem }
   .run-deck .deck-row { --seat: min(10.4vw, 7dvh) }
 }
+/* A wide phone that isn't tall: the deck's rows go by the height, so they stay clear of the boss below. */
+@media (max-width: 650px) and (min-height: 701px) {
+  .run-deck .deck-row { --seat: min(12vw, 5.5dvh) }
+}
+@media (max-width: 650px) and (min-height: 701px) and (max-height: 820px) {
+  .run-deck .deck-row { --seat: min(10.4vw, 4.6dvh) }
+  :root[data-large-text] .run-deck .deck-row { --seat: min(10.4vw, 4.1dvh) }
+}
 @media (min-aspect-ratio: 21/20) and (max-height: 375px) {
   .run-deck { gap: 0.15rem }
   .run-deck .deck-row { --seat: min(5vw, 10.6dvh) }
@@ -137,6 +145,7 @@
   .run-rules[data-many] .run-kept-art { width: 1.85rem }
   @media (max-height: 610px) { .run-deck .deck-row-cards { height: 4.4dvh } }
   :root[data-large-text] .run-deck .deck-row-cards { height: 4.7dvh }
+  @media (max-height: 610px) { :root[data-large-text] .run-deck .deck-row-cards { height: 3.6dvh } }
 }
 @media (prefers-reduced-motion: reduce) { .dealt-screen .run-screen, .is-direct .dealt-screen .run-screen { animation: none } }
 }
