@@ -20,7 +20,7 @@ Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` 
 - **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance.
 - **Iron Bear (complete):** 6 custom enemies (`Log Reaver`, `Ridge Scout`, `Briar Hound`, `Hearth Stalker`, `Gorge Angler`, `Toll-Keeper`). Half resist Nature, foreshadowing the Bear's own Nature resistance.
 - **Seraph (complete):** 6 custom enemies (`Veiled Cantor`, `Gilded Templar`, `Flame Inquisitor`, `Hymnal Wraith`, `Reliquary Archivist`, `Cloister Statue`). Half resist Fire, foreshadowing the Seraph's own Fire resistance.
-- **Frostwarden and Stone Titan:** Draw from the shared normal pool until their own families are painted. See [the enemy look](Artwork.md#enemies) before painting one.
+- **Frostwarden and Stone Titan:** Have their new portraits, but draw from the shared normal pool until their own families are painted. See [the enemy look](Artwork.md#enemies) before painting one.
 
 ## Affinity balance
 
@@ -37,6 +37,6 @@ Shared pools and bosses (excluding boss families):
 
 ## Artwork provenance
 
-- **Original Curiosa art:** The Blight Treant, the Blood Countess, the Forge Golem, the Iron Bear, the Seraph, and each of their 6 family members (2K masters in Drive under `Curiosa/Enemies/<Boss> act/Masters 2K`), exported as 720px-wide WebPs in `src/assets/enemies/`.
-- **Legacy shared roster:** The remaining 34 enemies use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency).
+- **Original Curiosa art:** All 7 bosses, and the 6 family members each of the Blight Treant, the Blood Countess, the Forge Golem, the Iron Bear, and the Seraph (2K masters in Drive under `Curiosa/Enemies/<Boss> act/Masters 2K`), exported as 720px-wide WebPs in `src/assets/enemies/`.
+- **Legacy shared roster:** The 32 shared normals use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency).
 - **Filenames:** The display name in kebab-case. Bosses keep their "The" (`the-seraph.webp`), except `iron-bear.webp`.
