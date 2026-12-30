@@ -136,7 +136,6 @@ const lineupOf = (run: RunState) => ({
   traits: run.traits,
   omen: run.omen,
   forceShifting: run.challenge === 'shifting-table',
-  noBounty: run.challenge === 'gilded-cage',
 });
 
 
@@ -211,7 +210,7 @@ export function openShop(
     ? null
     : prepared.charterAct === shopAct && prepared.shopCharter !== undefined
       ? prepared.shopCharter
-      : pickActCharter(prepared.charters ?? [], random, unlocked, prepared.challenge);
+      : pickActCharter(prepared.charters ?? [], random, unlocked);
   const bossCache = beaten.isBoss;
   const wonTrophy = beaten.second && unlocked.mechanics.includes('apothecary');
   const event = !chartersOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)

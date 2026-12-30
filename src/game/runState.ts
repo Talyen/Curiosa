@@ -138,8 +138,6 @@ export interface RunState {
   discardPile?: ArcanaCard[];
   /** Cards in this fight's deck, drawn or not. */
   deckSize: number;
-  /** Every play so far struck the enemy's weakness. */
-  fightWeakness: boolean;
   /** Cards discarded this fight. */
   discarded: number;
   /** The hand kind played on the previous play of this fight, if any. */
@@ -260,14 +258,8 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
 /** Setup and the first deal must show the same kit, even if a Curio is renamed. */
 export function challengeCurios(challenge: ChallengeId): Relic[] {
   const byId = (id: string) => RELIC_POOL.find((r) => r.id === id);
-  return challenge === 'glass-menagerie' ? [byId('glaziers-kiln')!]
-    : challenge === 'gilded-cage' ? [byId('gilded-coinpurse')!]
-    : challenge === 'all-in' ? [byId('wager-coin')!]
+  return challenge === 'all-in' ? [byId('wager-coin')!]
     : challenge === 'alchemists-gambit' ? [byId('alchemists-mortar')!]
-    : challenge === 'steady-hand' ? [byId('clockwork-key')!, byId('sundial')!]
-    : challenge === 'royal-court' ? [byId('court-mirror')!, byId('sovereign-crown')!]
-    : challenge === 'hall-of-mirrors' ? [byId('mirror-frame')!, byId('wax-seal')!]
-    : challenge === 'high-roller' ? [byId('minting-die')!]
     : [];
 }
 

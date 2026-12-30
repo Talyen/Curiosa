@@ -60,13 +60,22 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | **Lodestone** | 18 cards share one random element per run. | Win a run |
 | **Reliquary** | Starts with a random Curio from a short set that each start a build, and $0; 4 Curio slots, 1 fewer shop offer. | Win at Omen VI |
 | **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Win at Omen III |
-| **Nacre** | Card elements redraw each fight unless fixed by Salts. | Beat a boss with every play hitting weakness |
+| **Nacre** | Card elements redraw each fight unless fixed by Salts. | Win the Shifting Table challenge |
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
 | **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 8 treated or pinned cards in deck |
 
 New Run deals immediately until there is a second deck or an Omen to choose. After that it asks one thing per screen: which deck, with one word that opens the Omens on a screen of their own once there are any. An Omen not yet won names what its first win opens. Beginning sends the chosen deck to the table, where it deals the opening hand and goes up to its button. Keep challenges, seed entry and cosmetics off this screen.
 
-**Curator Challenges** open after a first win or on reaching Act III. A challenge is met only on the thing it opens: picking up Gambler's Mark in the Collection shows All In and begins it. The other nine open nothing yet, so nothing in the game starts them. Their rules stay in `challenges.ts` until each has something to open.
+**Curator Challenges** open after a first win or on reaching Act III. A challenge is met only on the thing its first win opens (`opens` in `challenges.ts`): picking that up in the Collection while it is still locked shows the rules and begins the run. Most lend what they open, so the player has used it before owning it.
+
+| Challenge | Opens | Rule |
+| --- | --- | --- |
+| **Shifting Table** | Nacre Deck | Played on it. Every opponent swaps its weakness and resistance after each play |
+| **Minimalist** | Carving Knife | 28 cards and 2 plays, which shows what a thin deck does |
+| **All In** | Gambler's Mark | Raised stakes on every fight before a Boss, with the Mark |
+| **Alchemist's Gambit** | Alchemist's Mortar | The Mortar, and room for no other Curio |
+
+Six others were cut on December 30, 2026. What they lent was already open, belonged to an Omen, or was part of a build in `BUILDS`, and a build should never wait on a whole run being won. Add a challenge only with something of its own to open.
 
 ## Difficulty levels
 
@@ -120,13 +129,13 @@ Green Felt keeps the original act colors. Tables are cosmetic. The profile store
 
 ### Curio unlocks
 
-New players start with **24 of 59 Curios** (Ward Breaker and Vessel of Ashes come with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
+New players start with **23 of 59 Curios** (Ward Breaker and Vessel of Ashes come with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
 
 Design rules for unlock conditions:
 
 - **Teach the item:** Apart from the Omen rewards, each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
 - **Reward losses too:** Keep other milestones reachable in lost runs so a failed run still feels productive.
-- **Challenges:** A challenge is named on the locked item it opens. Gambler's Mark comes from winning All In and is only sold there, since nothing else raises the stakes it grows on.
+- **Challenges:** A challenge is named on the locked item it opens. Gambler's Mark is also only sold in All In, since nothing else raises the stakes it grows on.
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
 - **Record mastery without power:** The Collection says the highest Omen each Curio has won against. Locked items keep their places in gray and say what earns them when picked up.
 
@@ -178,6 +187,8 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 - Only Reliquary clearly trails.
 
 **Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
+
+**Challenges, December 30, 2026** (`--challenges`, 200 paired seeds, ordered bot; everything unlocked, then nothing). Shifting Table 57% and 63%, Minimalist 58% and 58%, Alchemist's Gambit 56% and 62%, against 49% to 54% and 67% to 78% on the same decks played plainly. The Gambit had been 87% and 94%, and Minimalist 77% and 79%, both easier than an ordinary run. Letting the Gambit hold only the Mortar, with no free reagents or gold, and giving Minimalist 2 plays, fixed both. **All In is still 86% and 82%**, so its extra pay and the Mark outweigh the raised stakes. Taking Carving Knife out of the starting Curios moved a first run from 71% to 77% (800 seeds), and the bot plays the Knife badly.
 
 **Omen rewards, December 30, 2026** (Vellum, Omen 0, 1,600 paired seeds, ordered bot). Wins were 52% before and 54% after, and 53% with none of the four Omen Curios open. All are within chance, so holding them back costs a player without Omens almost nothing. The same change read 53% to 49% at 400 seeds, so don't act on a gap that size without more runs.
 

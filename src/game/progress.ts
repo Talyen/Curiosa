@@ -1,5 +1,5 @@
 import { at } from './list.ts';
-import { CHALLENGE_BY_ID } from './challenges.ts';
+import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
 import { isFlushHand, RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ROSTER } from './enemies.ts';
@@ -145,8 +145,6 @@ export type ProgressEvent =
       firstPlay?: boolean;
       playsLeft: number;
       discardsLeft: number;
-      /** Every play of the fight struck the enemy's weakness. */
-      allWeakness: boolean;
       /** The hand that finished it. */
       lethalKind?: HandKind;
       /** Cards discarded during the fight. */
@@ -207,6 +205,12 @@ export function omenReward(level: number): Unlock | undefined {
   return deck && { kind: 'deck', id: deck.id, name: `the ${DECK_BY_ID[deck.id as DeckId].name}` };
 }
 
+/** What a challenge opens, once it has been won. */
+const wonIn = (id: string): Condition => {
+  const challenge = CHALLENGES.find((c) => c.opens === id)!;
+  return { id, condition: `Win the ${challenge.name} challenge.`, test: (e) => e.type === 'run-won' && e.challenge === challenge.id };
+};
+
 /** Curios in the shop from the first run, enough to start every build but the two that need treated cards. */
 export const STARTING_CURIOS = [
   'ember-signet',
@@ -226,7 +230,6 @@ export const STARTING_CURIOS = [
   'collectors-loupe',
   'gilded-coinpurse',
   'runic-compass',
-  'carving-knife',
   'tally-stick',
   'harlequin-mask',
   'velvet-cord',
@@ -355,16 +358,9 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Crack or shatter 3 Crystal cards in one run.',
     test: (e) => e.type === 'holdings' && (e.crystalsTriggered ?? 0) >= 3,
   },
-  {
-    id: 'alchemists-mortar',
-    condition: 'Use 4 Reagents in one run.',
-    test: (e) => e.type === 'holdings' && (e.reagentsUsed ?? 0) >= 4,
-  },
-  {
-    id: 'wager-coin',
-    condition: 'Win the All In challenge.',
-    test: (e) => e.type === 'run-won' && e.challenge === 'all-in',
-  },
+  wonIn('alchemists-mortar'),
+  wonIn('wager-coin'),
+  wonIn('carving-knife'),
   {
     id: 'resonant-tuning-fork',
     condition: 'Play Four of a Kind.',
@@ -448,11 +444,7 @@ export const DECK_CONDITIONS: Condition[] = [
   { id: 'lodestone', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
   { id: 'reliquary', ...firstWinAt(6) },
   { id: 'marginalia', ...firstWinAt(3) },
-  {
-    id: 'nacre',
-    condition: 'Defeat a boss with every play striking its weakness.',
-    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.allWeakness,
-  },
+  wonIn('nacre'),
   {
     id: 'iron',
     condition: 'Defeat a boss with 2 plays to spare.',

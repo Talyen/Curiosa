@@ -99,17 +99,7 @@ export type FinishId = 'lustrous' | 'radiant' | 'weightless';
 /** A part of the shop that a won fight has just opened. */
 export type NewShelf = 'apothecary' | 'tomes';
 
-export type ChallengeId =
-  | 'glass-menagerie'
-  | 'gilded-cage'
-  | 'shifting-table'
-  | 'minimalist'
-  | 'all-in'
-  | 'alchemists-gambit'
-  | 'steady-hand'
-  | 'royal-court'
-  | 'hall-of-mirrors'
-  | 'high-roller';
+export type ChallengeId = 'shifting-table' | 'minimalist' | 'all-in' | 'alchemists-gambit';
 
 /** What an opponent says it will do after the next play. */
 export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 'petrify' | 'root' | 'heat' | 'thirst' | 'freeze' | 'maul' | 'purify';

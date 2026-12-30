@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { House, Search } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
-import { CHALLENGE_BY_ID } from '../game/challenges';
+import { CHALLENGES } from '../game/challenges';
 import { type CollectionArt, CURIO_SETS, type Place, PLACES } from '../collectionSets';
 import { FIND_ALL, type Finding, findPieces } from '../findPieces';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
@@ -121,9 +121,6 @@ interface CollectionDialogProps {
   onChallenge: (id: ChallengeId) => void;
 }
 
-/** A challenge is met on what it opens, and nowhere else. */
-const CHALLENGE_FOR: Record<string, ChallengeId> = { 'wager-coin': 'all-in' };
-
 /** Everything found so far, with a place kept for what is still to find. Collections down one side, and one piece in hand on the other. */
 export function CollectionDialog({ open, onClose, profile, activeTable, onTable, dailyUnderWay, replaces, onReplayRun, onChallenge }: CollectionDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -185,10 +182,11 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
   };
 
   const tableId = held.set === 'tables' ? held.id.slice('tables/'.length) : null;
-  const challenge = hasChallenges(profile) ? CHALLENGE_FOR[held.id.split('/')[1]!] : undefined;
+  // A challenge is met on what it opens, until it has, and nowhere else.
+  const challenge = !held.found && hasChallenges(profile) ? CHALLENGES.find((c) => c.opens === held.id.split('/')[1]) : undefined;
   const inHand = tableId ? { ...held, use: { active: tableId === activeTable, lay: () => onTable(tableId) } }
     : challenge ? { ...held, challenge: {
-      ...CHALLENGE_BY_ID[challenge], ends: replaces ? endsRun(replaces) : undefined, begin: () => { onClose(); onChallenge(challenge); },
+      ...challenge, ends: replaces ? endsRun(replaces) : undefined, begin: () => { onClose(); onChallenge(challenge.id); },
     } } : held;
 
   return (

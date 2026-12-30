@@ -148,8 +148,6 @@ export interface EncounterOptions {
   omen?: number;
   /** Shifting Table challenge: every opponent has the Shifting trait. */
   forceShifting?: boolean;
-  /** Gilded Cage challenge: fights pay no base gold bounty. */
-  noBounty?: boolean;
 }
 
 function draw<T>(pool: T[], count: number, random: () => number): T[] {
@@ -231,7 +229,7 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
     traits,
     maxHp: fightHealth(place, act, options),
     ...(stages > 1 ? { stages } : {}),
-    rewardGold: options.noBounty ? 0 : PLACE_TUNING[place].rewardGold + act,
+    rewardGold: PLACE_TUNING[place].rewardGold + act,
     isBoss: tier === 'boss',
   };
 }

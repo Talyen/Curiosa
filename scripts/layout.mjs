@@ -217,6 +217,11 @@ const SCENES = {
         await hold('.coll-tile:not(.is-away)');
         await look(`collection ${id}, in hand`, '.coll .closeup-words');
       }
+      // The longest rule a challenge has, on a deck.
+      if (id === 'decks') {
+        await hold('.coll-tile[data-id$="nacre"]');
+        await look('collection, a deck a challenge opens', '.closeup-challenge');
+      }
     }
     await lay('tables');
     await hold('.coll-tile:not(.is-locked):not([data-active])');

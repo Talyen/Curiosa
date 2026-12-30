@@ -50,8 +50,8 @@ test('a paid or free reroll is recorded even when every Curio returns', () => {
 });
 
 test('a challenge is named in the log', () => {
-  const run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'LOGGED', challenge: 'royal-court' });
-  assert.match(logText(addRun([], run)), /^Royal Court, Iron Deck, Omen 0/);
+  const run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'LOGGED', challenge: 'minimalist' });
+  assert.match(logText(addRun([], run)), /^Minimalist, Vellum Deck, Omen 0/);
 });
 
 test('what a crate held is logged as the choice, and not the shelf behind it', () => {

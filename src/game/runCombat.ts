@@ -6,7 +6,7 @@ import { createEncounters, raiseStakes } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
 import {
-  applyReagent, canApply, crystalChanges, type DeckChange, type ReagentId, REAGENTS,
+  applyReagent, canApply, crystalChanges, type DeckChange, REAGENTS,
   reviseFight, STARTING_REAGENTS,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
@@ -50,14 +50,7 @@ export function startRun(
   const random = rng ? () => rng.next() : (explicitRandom ?? Math.random);
 
   let template = createDeckTemplate(deck, random, attunement ?? (seed ? seedAttunement(seed) : undefined));
-  if (challenge === 'glass-menagerie') {
-    const picks = new Set(shuffle(template, random).slice(0, 8).map((c) => c.uid));
-    template = template.map((c) => (picks.has(c.uid) ? { ...c, treatment: 'crystal' as const } : c));
-  } else if (challenge === 'minimalist') {
-    template = template.filter((c) => c.rank >= 8);
-  } else if (challenge === 'royal-court') {
-    template = template.filter((c) => c.rank >= 10);
-  }
+  if (challenge === 'minimalist') template = template.filter((c) => c.rank >= 8);
 
   // A replay draws from the gifts its run was dealt with, in case they have changed since.
   const giftIds = (!dailyDate && options.reliquaryPool) || RELIQUARY_GIFTS;
@@ -65,8 +58,6 @@ export function startRun(
   const startRelics = challenge ? challengeCurios(challenge)
     : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
     : [];
-  const startSatchel: ReagentId[] =
-    challenge === 'alchemists-gambit' ? shuffle(STARTING_REAGENTS, random).slice(0, 2) : [];
 
   const rules = runRules(deck, omen, [], challenge);
   const run: RunState = {
@@ -84,13 +75,12 @@ export function startRun(
       traits,
       omen,
       forceShifting: challenge === 'shifting-table',
-      noBounty: challenge === 'gilded-cage',
     }),
     encounterIndex: 0,
     gold: rules.startingGold,
     relics: startRelics,
     ...(deck === 'reliquary' && !dailyDate ? { reliquaryPool: gifts.map(r => r.id) } : {}),
-    satchel: startSatchel,
+    satchel: [],
     pokerLevels: {},
     runStats: { tomes: 0, straights: 0, bestDamage: 0 },
     unlocks: [],
@@ -100,7 +90,6 @@ export function startRun(
     hand: [],
     drawPile: [],
     deckSize: 0,
-    fightWeakness: true,
     discarded: 0,
     shopRelics: [],
     shrineOffers: [],
@@ -144,7 +133,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     drawPile: cards.slice(limits.handSize),
     discardPile: [],
     deckSize: cards.length,
-    fightWeakness: true,
     discarded: 0,
     lastFightHand: undefined,
     fightHands: [],
@@ -632,7 +620,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       treatmentsAbsorbed: nextAbsorbed,
       playsMade: nextPlaysMade,
     },
-    fightWeakness: run.fightWeakness && score.hitWeakness,
     lastFightHand: score.patternKey,
     fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
     flushesThisFight: nextFlushes,
@@ -712,7 +699,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       firstPlay: isFirstPlay,
       playsLeft: turnsLeft,
       discardsLeft: run.discardsLeft,
-      allWeakness: next.fightWeakness,
       lethalKind: score.patternKey,
       discarded: run.discarded,
       heldFaces: next.hand.filter(isFaceCard).length,

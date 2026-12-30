@@ -5,6 +5,7 @@
 //   npm run balance                      every deck at Omen 0 and V, plus a new player's first run
 //   npm run balance -- --runs=400        more runs per row (slower, steadier)
 //   npm run balance -- --decks=iron --omens=0,3
+//   npm run balance -- --challenges      each challenge beside its own deck, with everything unlocked and with little. Name some with --challenges=minimalist,all-in
 //   npm run balance -- --tension         how close each of the nine fights came
 //   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
 //   npm run balance -- --mix             the hands played, and the Curios carried to a win
@@ -27,6 +28,7 @@ import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { createRng, seedToState } from '../src/game/rng.ts';
 import { companions, RELIC_POOL } from '../src/game/data.ts';
+import { CHALLENGES } from '../src/game/challenges.ts';
 import { DECKS } from '../src/game/decks.ts';
 import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS, trophyOf } from '../src/game/reagents.ts';
@@ -382,7 +384,7 @@ function shop(run, unlocked, played) {
   return buySpecimen(run).run;
 }
 
-function playRun({ deck, omen, start }, seed) {
+function playRun({ deck, omen, start, challenge }, seed) {
   const weighed = [];
   const builds = [];
   // Unlocks arrive during the run, as they do for a player.
@@ -395,7 +397,7 @@ function playRun({ deck, omen, start }, seed) {
   const played = {};
   const traitLog = [];
   const fights = [];
-  let run = startRun({ deck, omen, seed, traits: profile.mechanics.includes('traits') });
+  let run = startRun({ deck, omen, seed, challenge, traits: profile.mechanics.includes('traits') });
   // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
   if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
   for (;;) {
@@ -560,6 +562,17 @@ async function report(label, setup) {
 if (!isMainThread) parentPort.postMessage(playShare(workerData));
 else {
   console.log(`Curiosa balance: ${RUNS} bot runs per row\n`);
+  if ('challenges' in args) {
+    const asked = CHALLENGES.filter((c) => !args.challenges || args.challenges.split(',').includes(c.id));
+    for (const start of ['complete', 'fresh']) {
+      console.log(start === 'complete' ? 'Everything unlocked' : '\nNothing unlocked yet');
+      for (const deck of new Set(asked.map((c) => c.deck))) {
+        await report(`  ${deck}`, { deck, omen: 0, start });
+        for (const c of asked.filter((c) => c.deck === deck)) await report(`    ${c.name}`, { deck, omen: 0, start, challenge: c.id });
+      }
+    }
+    process.exit(0);
+  }
   if (ONLY !== 'unlocked') {
     console.log('First run (Vellum, nothing unlocked yet)');
     await report('  Vellum', { deck: 'vellum', omen: 0, start: 'fresh' });
