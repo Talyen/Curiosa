@@ -52,18 +52,40 @@ export function affected(files, all) {
   return wanted.size ? all.filter(scene => wanted.has(scene)) : all;
 }
 
+// Roughly how many seconds each long scene takes. Anything else counts as one. Only the sharing out depends on
+// these, so a stale figure makes a run a little longer and never skips anything.
+const seconds = { collection: 10, fight: 8, title: 4, first: 3, setup: 3, shop: 2.5, dealt: 2.5, lost: 2 };
+
+/** The widest screens take about three times as long to draw without a graphics card. */
+const cost = ({ size, scene }) => {
+  const [width, height] = size.split('x').map(Number);
+  return (seconds[scene] ?? 1) * (width * height > 4e6 ? 3 : 1);
+};
+
+/** Every scene at every size, dealt into even parts. Longest first, so no part ends waiting on one long scene. */
+export function share(sizes, scenes, part = 1, parts = 1) {
+  const piles = Array.from({ length: parts }, () => ({ total: 0, work: /** @type {{ size: string, scene: string }[]} */ ([]) }));
+  const plays = scenes.flatMap(scene => sizes.map(size => ({ size, scene })));
+  for (const play of plays.sort((a, b) => cost(b) - cost(a))) {
+    const pile = piles.reduce((least, each) => (each.total < least.total ? each : least));
+    pile.total += cost(play);
+    pile.work.push(play);
+  }
+  return piles[part - 1].work;
+}
+
 export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = changedFiles) {
   const modes = ['quick', 'check', 'full', 'size', 'part'].filter(key => key in args);
   if (modes.length > 1 || ('check' in args && 'only' in args)) throw new Error('Choose one layout mode. --check must cover all scenes.');
   const mode = modes[0] ?? (ci ? 'full' : 'quick');
   if (ci && (mode === 'quick' || mode === 'check' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
   const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
-  if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length)) throw new Error('Invalid --part');
+  if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length * all.length)) throw new Error('Invalid --part');
   const selected = mode === 'size' ? args.size?.split(',') :
-    mode === 'quick' ? quick : mode === 'check' ? check : sizes.filter((_, i) => i % parts === part - 1);
+    mode === 'quick' ? quick : mode === 'check' ? check : sizes;
   const scenes = 'only' in args ? args.only?.split(',') :
     mode === 'quick' && !ci ? affected(changes(), all) : all;
   if (!selected?.length || selected.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) ||
       !scenes?.length || scenes.some(scene => !all.includes(scene))) throw new Error('Invalid or empty layout selection.');
-  return { mode, sizes: selected, scenes };
+  return { mode, sizes: selected, scenes, work: share(selected, scenes, part, parts) };
 }

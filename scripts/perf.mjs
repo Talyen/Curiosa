@@ -20,6 +20,8 @@
 //   npm run perf -- --phone=budget       a phone's screen, with the main thread slowed to match (middling, budget, slowest)
 //   npm run perf -- --calibrate          how far to slow this machine to match a phone, measured as Chrome does it
 //   npm run motion                       faults in how things move, frame by frame, in a hidden Chrome (CI runs this)
+//   npm run motion -- --part=1/2         half the scenes, to share the work between machines
+//   npm run motion -- --lanes=3          in three Chromes at once, as CI does
 //   npm run motion -- --base=/Curiosa/   the same, for the Pages build
 //
 // "npm run motion" turns the game's clock by hand (perf-steps.mjs), so a busy machine can't change its answer.
@@ -40,6 +42,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { plainArt } from './plain-art.mjs';
 import { STEPPER } from './perf-steps.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
@@ -64,6 +67,7 @@ const DIST = args.dist ? path.resolve(args.dist) : fileURLToPath(new URL('../dis
 // Its frames are stepped by hand, so this needs no graphics card, quiet machine or Electron.
 const motion = 'motion' in args;
 const base = args.base ?? '/';
+const HEADING = 'scene       frames  jumps  flash  confl  paint';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
@@ -139,8 +143,6 @@ const SCENES = {
   },
   /** Decks chosen faster than they land, an Omen, and the chosen deck dealing the hand. */
   async setup({ press, key, idle, laid }) {
-    // An older build has another screen, and a comparison has to do the same in both.
-    if (args.against) return;
     await press('.menu-item', 'New Run');
     await idle(1600);
     for (const n of [2, 4, 3]) {
@@ -174,8 +176,6 @@ const SCENES = {
   },
   /** Pieces come out over one another, and collections open before the last has shut. */
   async collection({ press, move, key, idle }) {
-    // An older build has another one, and a comparison has to do the same in both.
-    if (args.against) return;
     await idle(600);
     await press('.menu-item', 'Collection');
     await idle(1100);
@@ -202,8 +202,6 @@ const SCENES = {
   },
   /** Every card of the pause menu is thrown, and each opens into its screen and closes again. */
   async pause({ press, move, key, idle, laid }) {
-    // An older build has another menu, and a comparison has to do the same in both.
-    if (args.against) return;
     await press('.menu-item', 'Continue');
     await laid();
     await idle(1700);
@@ -331,7 +329,32 @@ const SCENES = {
   },
 };
 const SAVES = { boss: {}, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
-const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')));
+/** An older build has other screens here, and a comparison has to do the same in both. */
+const CHANGED = ['setup', 'collection', 'pause'];
+const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
+if (!(part >= 1 && part <= parts)) {
+  console.error('Invalid --part');
+  process.exit(1);
+}
+const names = (args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')) && !(args.against && CHANGED.includes(name))))
+  .filter((_, i) => i % parts === part - 1);
+
+// The clock is turned by hand, so sharing the machine can't change what is found. A comparison also times the work,
+// which it could, so that keeps to one.
+const lanes = motion && !args.only && !args.part && !args.against && !args.home ? Math.min(names.length, Number(args.lanes ?? (process.env.CI ? 3 : 1))) : 1;
+if (!Number.isInteger(lanes) || lanes < 1) {
+  console.error('Invalid --lanes');
+  process.exit(1);
+}
+if (lanes > 1) {
+  console.log(HEADING);
+  const running = Array.from({ length: lanes }, (_, lane) => spawn(process.execPath, [
+    fileURLToPath(import.meta.url), ...process.argv.slice(2), `--part=${lane + 1}/${lanes}`, '--lane',
+  ], { stdio: 'inherit' }));
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { for (const child of running) child.kill(signal); });
+  const codes = await Promise.all(running.map((child) => new Promise((done) => child.once('exit', (code) => done(code ?? 1)))));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 
 /* ---- The browser ---- */
 
@@ -346,6 +369,9 @@ async function serve(dist, port = 0) {
     if (route === `${base}control`) return res.writeHead(200, { 'content-type': 'text/html' }).end(CONTROL);
     const file = path.join(dist, route.slice(base.length) || 'index.html');
     if (!file.startsWith(dist) || !fs.existsSync(file)) return res.writeHead(404).end();
+    // A comparison weighs the work of the real game, so it keeps the real paintings.
+    const plain = motion && !args.against && !('art' in args) && file.endsWith('.webp') && plainArt(fs.readFileSync(file));
+    if (plain) return res.writeHead(200, { 'content-type': TYPES['.svg'] }).end(plain);
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
   });
@@ -438,6 +464,7 @@ const RECORDER = `(() => {
   const tracked = new WeakMap();
   const flipHistory = new WeakMap();
   const turned = new WeakMap();
+  const animated = new WeakMap();
   const seenConflicts = new Set();
   const seenNonComp = new Set();
   const BANNED_PROPS = new Set(['width', 'height', 'top', 'left', 'right', 'bottom', 'boxShadow', 'filter', 'backdropFilter', 'maskPosition', 'backgroundPositionX', 'backgroundPositionY']);
@@ -519,19 +546,22 @@ const RECORDER = `(() => {
       if (!moving(anim)) continue;
       const target = anim.effect?.target;
       if (!target) continue;
-      const kfs = anim.effect.getKeyframes?.() || [];
       const name = anim.animationName || (anim.transitionProperty ? 'transition' : 'waapi');
-      const props = new Set();
-      for (const kf of kfs) {
-        for (const k of Object.keys(kf)) {
-          if (k === 'offset' || k === 'computedOffset' || k === 'easing' || k === 'composite') continue;
-          props.add(k);
-          if (BANNED_PROPS.has(k)) {
-            const key = labelOf(target) + ':' + k + ':' + name;
-            if (!seenNonComp.has(key)) {
-              seenNonComp.add(key);
-              p.nonComposited.push({ at, el: labelOf(target), prop: k, name });
-            }
+      // What an animation moves never changes, and asking is slow, so ask once.
+      let props = animated.get(anim.effect);
+      if (!props) {
+        props = new Set();
+        for (const kf of anim.effect.getKeyframes?.() || []) {
+          for (const k of Object.keys(kf)) {
+            if (k !== 'offset' && k !== 'computedOffset' && k !== 'easing' && k !== 'composite') props.add(k);
+          }
+        }
+        animated.set(anim.effect, props);
+        for (const k of props) {
+          const key = labelOf(target) + ':' + k + ':' + name;
+          if (BANNED_PROPS.has(k) && !seenNonComp.has(key)) {
+            seenNonComp.add(key);
+            p.nonComposited.push({ at, el: labelOf(target), prop: k, name });
           }
         }
       }
@@ -670,6 +700,14 @@ try {
   /** Lets the game's time pass: by itself, or a frame at a time when the clock is turned by hand. */
   const pass = motion ? (ms) => run(`__steps(${Math.max(1, Math.round(ms * 60 / 1000))})`) : wait;
 
+  /**
+   * Lets the game's time pass until this is true of the page, for at most this many frames. It never leaves the page
+   * between looks, so use it for something the game is getting to, not for a file still on its way.
+   */
+  const passUntil = (truth, each = 1, most = 3000) => run(`(async () => {
+    for (let left = ${most}; left > 0 && !(${truth}); left -= ${each}) await __steps(${each});
+  })()`);
+
   const counted = [];
   let pointer = { x: WIDTH / 2, y: HEIGHT / 2 };
   const mouse = (type, more = {}) => send('Input.dispatchMouseEvent', { type, ...pointer, ...more });
@@ -690,7 +728,7 @@ try {
       await wait(motion ? 15 : 100);
     }
     const { data } = await send('Page.captureScreenshot');
-    const shot = path.join(os.tmpdir(), 'curiosa-perf-failed.png');
+    const shot = path.join(os.tmpdir(), `curiosa-perf-failed-${process.pid}.png`);
     fs.writeFileSync(shot, Buffer.from(data, 'base64'));
     throw new Error(`Could not find ${selector} ${text}. The page looked like ${shot}`);
   };
@@ -714,11 +752,15 @@ try {
     scored: async () => {
       const start = Date.now();
       await pass(1000);
+      if (motion) await passUntil("!document.querySelector('.felt-arena.is-casting')", 3);
       while (await run("Boolean(document.querySelector('.felt-arena.is-casting'))")) await pass(50);
       counted.push(Date.now() - start);
       await pass(800);
     },
-    until: (selector) => find(selector),
+    until: async (selector) => {
+      if (motion) await passUntil(`document.querySelector(${JSON.stringify(selector)})`);
+      return find(selector);
+    },
     move: async (...where) => moveTo(await find(...where)),
     press: async (...where) => {
       await run(`performance.mark(${JSON.stringify('press ' + where.join(' '))})`);
@@ -843,7 +885,7 @@ try {
     // Other work on the machine can only add to a figure, so the least of them is nearest the truth.
     const least = (list) => Math.min(...list);
     const code = (dist) => fs.readdirSync(path.join(dist, 'assets')).filter((f) => /\.(js|css)$/.test(f)).reduce((sum, f) => sum + fs.statSync(path.join(dist, 'assets', f)).size, 0) / 1024;
-    const rows = [['all', 'Code KB', code(old), code(DIST), 1.05, 10]];
+    const rows = part === 1 ? [['all', 'Code KB', code(old), code(DIST), 1.05, 10]] : [];
     for (const name of names) for (const [label, key, times, margin] of MEASURES) rows.push([name, label, least(found[name][key].old), least(found[name][key].new), times, margin]);
     console.log('| Scene | Measure | Before | Now | Change |\n| --- | --- | ---: | ---: | ---: |');
     const heavier = [];
@@ -857,7 +899,7 @@ try {
     if (heavier.length) console.error(`${process.env.CI ? '::warning title=The game does more work::' : '\nMore work than before: '}${heavier.join(', ')}`);
     names.length = 0;
   }
-  if (motion && names.length) console.log('scene       frames  jumps  flash  confl  paint');
+  if (motion && names.length && !('lane' in args)) console.log(HEADING);
   if (!motion && names.length) console.log(`${WIDTH} by ${HEIGHT} window${args.slow ? `, processor slowed ${args.slow} times` : ''}, system load ${os.loadavg()[0].toFixed(1)} over ${os.cpus().length} cores\n`);
   if (!motion && names.length) console.log('scene       frames     Hz   1% low    worst   late  dropped  jumps  flash  confl  paint   busy');
   for (let round = 1; round <= ROUNDS; round++) {

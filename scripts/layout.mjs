@@ -8,12 +8,13 @@
 //   npm run layout -- --fresh                 replay even unchanged passing local checks
 //   npm run layout -- --size=390x844,1440x900   only these sizes
 //   npm run layout -- --only=shop,end           only these scenes
-//   npm run layout -- --part=1/4                a quarter of the sizes, to share the work between machines
+//   npm run layout -- --part=1/4                a quarter of the plays, to share the work between machines
 //   npm run layout -- --tabs=3                  override concurrent viewport tabs (default: 3 local, 4 CI)
 //   npm run layout -- --large                  with Larger Text and High Contrast on
 //   npm run layout -- --base=/Curiosa/          check the Pages build
 //   npm run layout -- --failures=review/layout  save just the failures
 //   npm run layout -- --shots=/tmp/shots        keep a picture of every step, to look at
+//   npm run layout -- --art                    with the real paintings, not flat stand-ins of the same size
 //
 // Set CHROME to the browser's path if it isn't found.
 
@@ -26,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { plan } from './layout-plan.mjs';
 import { acquireLayout } from './layout-lock.mjs';
 import { report } from './layout-timings.mjs';
+import { plainArt } from './plain-art.mjs';
 import { layoutCache } from './layout-cache.mjs';
 import { serializeRun } from '../src/storage.ts';
 import { locate, stable, inspect, MAY_SCROLL } from './layout-page.mjs';
@@ -490,6 +492,9 @@ const server = http.createServer((req, res) => {
   if (!cached) {
     if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
     cached = { body: fs.readFileSync(file), type: TYPES[path.extname(file)] ?? 'application/octet-stream' };
+    // Pictures to look at need the real art. The check itself only needs its size.
+    const plain = !args.shots && !('art' in args) && cached.type === 'image/webp' && plainArt(cached.body);
+    if (plain) cached = { body: plain, type: TYPES['.svg'] };
     fileCache.set(file, cached);
   }
   const headers = { 'content-type': cached.type, 'content-length': cached.body.length };
@@ -647,10 +652,9 @@ async function worker(browse) {
   return { send, run, loaded: () => browse.once('Page.loadEventFired', sessionId, 15000) };
 }
 
-async function visit({ send, run, loaded }, size, scenes) {
+async function visit({ send, run, loaded }, size, scene) {
   let checks = 0;
   const faults = [];
-  const results = {};
   const [width, height] = size.split('x').map(Number);
   const touch = Math.min(width, height) < 500;
   // Only where things are matters, so a wide screen is painted coarsely. Painting it in full takes most of the time.
@@ -734,7 +738,6 @@ async function visit({ send, run, loaded }, size, scenes) {
     // locate checks the hit target before pressing. The title itself, like
     // every other measured screen, settles in look().
   };
-  let scene = '';
   let clock;
   const shoot = async (what, failed = false) => {
     const dir = args.shots || (failed && args.failures);
@@ -766,80 +769,72 @@ async function visit({ send, run, loaded }, size, scenes) {
       await shoot(what, problems.length > 0);
     },
   };
-  for (scene of scenes) {
-    const before = checks;
-    const errorsBefore = faults.length;
-    const began = performance.now();
-    try {
-      const { profile, run: start, daily, date, play } = SCENES[scene];
-      const state = {
-        'curiosa.preferences': JSON.stringify({
-          ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
-          ...('large' in args && { largeText: true, highContrast: true }),
-        }),
-        'curiosa.profile': JSON.stringify(profile),
-        ...(start && { 'curiosa.run': serializeRun(start()), 'curiosa.log': JSON.stringify([{ seed: 'LAYOUT', title: 'A run', lines: ['A move'] }]) }),
-        ...(daily && { 'curiosa.daily': serializeRun(daily()) }),
-      };
-      // A scene that depends on the day sets the clock from the next page on.
-      clock = date && (await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const Now = Date, off = Now.parse('${date}') - Now.now(); Date = class extends Now { constructor(...a) { if (a.length) super(...a); else super(Now.now() + off); } static now() { return Now.now() + off; } }; }` })).identifier;
-      await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
-      await open();
-      if ('large' in args) await show('html[data-large-text][data-high-contrast]');
-      await play(hands);
-      const errors = await run('window.layoutErrors');
-      if (errors.length) throw new Error(errors.join(', '));
-    } catch (error) {
-      faults.push({ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
-      console.error(size, scene, error.message.split('\n')[0]);
-      await shoot(`${scene}-stopped`, true).catch(() => {});
-    } finally {
-      if (clock) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock });
-      clock = undefined;
-    }
-    const ms = Math.round(performance.now() - began);
-    samples.push({ scene, size, ms });
-    results[scene] = errorsBefore === faults.length ? checks - before : 0;
+  const began = performance.now();
+  try {
+    const { profile, run: start, daily, date, play } = SCENES[scene];
+    const state = {
+      'curiosa.preferences': JSON.stringify({
+        ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
+        ...('large' in args && { largeText: true, highContrast: true }),
+      }),
+      'curiosa.profile': JSON.stringify(profile),
+      ...(start && { 'curiosa.run': serializeRun(start()), 'curiosa.log': JSON.stringify([{ seed: 'LAYOUT', title: 'A run', lines: ['A move'] }]) }),
+      ...(daily && { 'curiosa.daily': serializeRun(daily()) }),
+    };
+    // A scene that depends on the day sets the clock from the next page on.
+    clock = date && (await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const Now = Date, off = Now.parse('${date}') - Now.now(); Date = class extends Now { constructor(...a) { if (a.length) super(...a); else super(Now.now() + off); } static now() { return Now.now() + off; } }; }` })).identifier;
+    await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
+    await open();
+    if ('large' in args) await show('html[data-large-text][data-high-contrast]');
+    await play(hands);
+    const errors = await run('window.layoutErrors');
+    if (errors.length) throw new Error(errors.join(', '));
+  } catch (error) {
+    faults.push({ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
+    console.error(size, scene, error.message.split('\n')[0]);
+    await shoot(`${scene}-stopped`, true).catch(() => {});
+  } finally {
+    if (clock) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock });
+    clock = undefined;
   }
-  return { checks, faults, results };
+  const ms = Math.round(performance.now() - began);
+  samples.push({ scene, size, ms });
+  return { checks, faults };
 }
 
 const began = Date.now();
 let failed = false;
 let browser, release;
 try {
-  const { mode, sizes, scenes } = plan(args, SIZES, Object.keys(SCENES));
-  const tabs = Math.min(sizes.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));
+  const { mode, sizes, scenes, work } = plan(args, SIZES, Object.keys(SCENES));
+  const tabs = Math.min(work.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));
   if (!Number.isInteger(tabs) || tabs < 1) throw new Error('Invalid --tabs');
-  console.log(`Layout ${mode}, ${sizes.length} sizes: ${scenes.join(', ')}`);
+  console.log(`Layout ${mode}${args.part ? ` ${args.part}` : ''}, ${work.length} plays at ${sizes.length} sizes: ${scenes.join(', ')}`);
   // Read the cache after acquiring the lock so a queued duplicate can reuse
   // the first run's work. CI jobs each have their own machine.
   if (!process.env.CI) release = await acquireLayout();
   const large = 'large' in args;
-  const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large });
+  const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large, art: 'art' in args });
   let cached = 0;
-  const queue = [];
-  for (const size of sizes) {
-    const pending = scenes.filter(scene => {
-      const count = !('fresh' in args) && cache?.read(size, scene);
-      if (count) cached += count;
-      return !count;
-    });
-    if (pending.length) queue.push({ size, pending });
-  }
-  let doneSizes = sizes.length - queue.length;
+  const queue = work.filter(({ size, scene }) => {
+    const count = !('fresh' in args) && cache?.read(size, scene);
+    if (count) cached += count;
+    return !count;
+  });
+  const total = queue.length;
+  let done = 0;
   if (cached) console.log(`  Reused ${cached} passing screens (--fresh to replay)`);
   if (queue.length) browser = await launch();
   await Promise.all(Array.from({ length: Math.min(queue.length, tabs) }, async () => {
     const tab = await worker(browser.browse);
     while (queue.length) {
-      const { size, pending } = queue.shift();
-      const { checks, faults, results } = await visit(tab, size, pending);
+      const { size, scene } = queue.shift();
+      const { checks, faults } = await visit(tab, size, scene);
       found.push(...faults);
       looked += checks;
-      cache?.write(size, results);
-      doneSizes++;
-      if (!process.env.CI) console.log(`  [${doneSizes}/${sizes.length}] ${size}`);
+      cache?.write(size, { [scene]: faults.length ? 0 : checks });
+      done++;
+      if (!process.env.CI && (done % 20 === 0 || done === total)) console.log(`  [${done}/${total}]`);
     }
   }));
   report(samples, { large, tabs, shots: args.shots, verbose: 'timings' in args, failed: found.length > 0 });

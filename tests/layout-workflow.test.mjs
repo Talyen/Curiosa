@@ -32,13 +32,18 @@ test('precommit and CI cover every scene even for isolated changes', () => {
   assert.throws(() => select({ check: undefined, only: 'title' }));
   assert.throws(() => select({ quick: undefined, part: '1/4' }));
   assert.throws(() => select({ part: '0/4' }));
+  assert.throws(() => select({ part: '5/4' }));
   assert.deepEqual(select({ full: undefined }).sizes, sizes);
   assert.throws(() => select({ quick: undefined }, [shop], true));
   assert.throws(() => select({ part: '1/4', only: 'shop' }, [shop], true));
   assert.deepEqual(select({}, [shop], true).sizes, sizes);
   const parts = [1, 2, 3, 4].map(n => select({ part: n + '/4' }, [shop], true));
   for (const part of parts) assert.deepEqual(part.scenes, scenes);
-  assert.deepEqual(parts.flatMap(p => p.sizes).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), sizes);
+  // Between them the parts play every scene at every size, once each, and none has much more to do than another.
+  const plays = parts.flatMap(p => p.work.map(({ size, scene }) => `${size} ${scene}`));
+  assert.deepEqual(plays.toSorted(), sizes.flatMap(size => scenes.map(scene => `${size} ${scene}`)).toSorted());
+  const fights = parts.map(p => p.work.filter(({ scene }) => scene === 'fight').length);
+  assert.ok(Math.max(...fights) - Math.min(...fights) <= 1, fights.join());
 });
 
 function scratch(t) {

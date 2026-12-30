@@ -9,7 +9,7 @@ test('layout reuse requires a passing viewport with identical build, fixtures, b
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-cache-test-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const files = ['dist/index.html', 'dist/assets/table.css', 'src/game/run.ts', 'scripts/layout.mjs',
-    'scripts/layout-page.mjs', 'scripts/layout-cache.mjs', 'chrome'];
+    'scripts/layout-page.mjs', 'scripts/layout-cache.mjs', 'scripts/plain-art.mjs', 'chrome'];
   for (const file of files) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), 'original');
@@ -24,7 +24,7 @@ test('layout reuse requires a passing viewport with identical build, fixtures, b
   cache().write(size, { fight: 6 });
   assert.equal(cache().read(size, 'shop'), 7);
   assert.equal(cache().read('844x390', 'shop'), 0);
-  for (const options of [{ large: true }, { base: '/Curiosa/' }]) {
+  for (const options of [{ large: true }, { base: '/Curiosa/' }, { art: true }]) {
     assert.equal(cache(options).read(size, 'shop'), 0);
   }
   for (const file of files) {

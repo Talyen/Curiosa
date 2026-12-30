@@ -54,10 +54,12 @@ jobs:
       fail-fast: false
       matrix:
         selection:
-          - --part=1/4
-          - --part=2/4
-          - --part=3/4
-          - --part=4/4
+          - --part=1/6
+          - --part=2/6
+          - --part=3/6
+          - --part=4/6
+          - --part=5/6
+          - --part=6/6
           - --large --size=320x540,360x780,768x1024,1280x600
     steps:
       - uses: actions/checkout@v7
@@ -81,7 +83,7 @@ jobs:
   # graphics card, so frame rate is measured by hand on a quiet computer with `npm run perf:gate`.
   motion:
     needs: checks
-    name: Motion & First Paint
+    name: Motion
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -94,18 +96,36 @@ jobs:
           name: production
           path: dist
       - run: node scripts/perf.mjs --motion --base=/Curiosa/
-      # Pictures and fonts must be ready before a screen shows them, on a first visit with nothing cached.
-      - if: '!cancelled()'
-        run: node scripts/fouc-audit.mjs --base=/Curiosa/
+
+  # Pictures and fonts must be ready before a screen shows them, on a first visit with nothing cached.
+  first-paint:
+    needs: checks
+    name: First Paint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: production
+          path: dist
+      - run: node scripts/fouc-audit.mjs --base=/Curiosa/
 
   # Warns when a change makes the browser do more work than the published build. A push that was cancelled
   # or failed never went out, so comparing with it would hide what it added. It never holds a deploy.
   work:
     needs: checks
-    name: Work compared with the last build
+    name: Work compared with the last build (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 8
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
     permissions:
       contents: read
       actions: read
@@ -137,7 +157,7 @@ jobs:
         shell: bash
         run: |
           echo '## Work compared with the last build' >> "$GITHUB_STEP_SUMMARY"
-          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist --part=${{ matrix.part }} | tee -a "$GITHUB_STEP_SUMMARY"
 
   balance:
     name: Balance (Omen ${{ matrix.omen }})
@@ -179,7 +199,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    needs: [checks, layout, motion, balance]
+    needs: [checks, layout, motion, first-paint, balance]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       contents: read
