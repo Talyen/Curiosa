@@ -44,7 +44,7 @@ Commit, merge and push finished work yourself. The owner has approved this for e
 2. Before committing, run `npm run lint`, `npm test`, `npm run audit:color` and `npm run build`, plus the layout, balance and play checks above that apply. Don't push if any fail.
 3. Commit only the changes that belong to the task, one commit per idea, with a message that says what changed and why. Leave changes you didn't make alone and mention them.
 4. Fetch, rebase your unpushed commits if `origin/main` has moved, then push to `main`. **A push that changes more than guides publishes the game** to GitHub Pages through `.github/workflows/deploy.yml`.
-5. Check that the CI and deploy runs for your commit pass. A push that only changes guides (`Docs/`, `.claude/`, `README.md`, `AGENTS.md`, `CLAUDE.md`) starts neither. If one fails because of your change, fix it or revert the commit, then push again.
+5. Check that the CI and deploy runs for your commit pass. Runs on `main` take turns, and a waiting one is cancelled when a newer push arrives, so then check the newest, which holds your commit too. A push that only changes guides (`Docs/`, `.claude/`, `README.md`, `AGENTS.md`, `CLAUDE.md`) starts neither. If one fails because of your change, fix it or revert the commit, then push again.
 6. Report what shipped in a line or two.
 
 Hold the push and ask only when the owner says to wait, the work is unfinished, or it would break existing saves or profiles. Always ask before force-pushing, rewriting pushed history, or deleting work you didn't create.

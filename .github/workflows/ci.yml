@@ -13,9 +13,11 @@ on:
 permissions:
   contents: read
 
+# On main a run finishes and publishes before the next begins, and only the newest push waits its turn.
+# Cancelling instead let a busy hour of pushes throw away builds that had already passed, some mid-deploy.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
