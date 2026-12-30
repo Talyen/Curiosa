@@ -7,7 +7,11 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] },
+        codeSplitting: { groups: [
+          { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          // Styles override each other by order. In one sheet they keep the order they are imported in, whichever screens share them.
+          { name: 'styles', test: /\.css$/ },
+        ] },
       },
     },
   },
