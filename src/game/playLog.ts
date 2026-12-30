@@ -1,10 +1,11 @@
 import { CHALLENGE_BY_ID } from './challenges.ts';
+import { CHARTERS } from './charters.ts';
 import { ELEMENTS } from './data.ts';
 import { DECK_BY_ID } from './decks.ts';
 import { EVENTS } from './events.ts';
 import { curioName } from './finishes.ts';
 import { getRankShort, GUIDE_HAND_ORDER, levelOf, POKER_HAND_DEFS } from './pokerEngine.ts';
-import { REAGENTS } from './reagents.ts';
+import { REAGENTS, type ReagentId } from './reagents.ts';
 import { actName } from './rules.ts';
 import { enemyOf, type Move, type Play, type RunState } from './run.ts';
 import { THREATS } from './threats.ts';
@@ -27,12 +28,21 @@ export interface LoggedRun {
 const RUNS_KEPT = 5;
 const LINES_KEPT = 400;
 
-const card = (c: CardSpec) => c.treatment === 'fossil'
+const card = (c: Omit<CardSpec, 'uid'>) => c.treatment === 'fossil'
   ? 'Fossil'
   : [getRankShort(c.rank), ELEMENTS[c.element].name, c.treatment, c.pin && `${c.pin} pin`].filter(Boolean).join(' ');
 const cards = (list: CardSpec[]) => list.map(card).join(', ') || 'nothing';
 const names = (relics: (Relic | null)[]) => relics.flatMap((r) => (r ? [curioName(r)] : [])).join(', ') || 'none';
 const isPlay = (move: Move): move is Play => 'score' in move && 'dealt' in move;
+/** The jar that left the satchel. Two can be alike. */
+function jarGone(before: ReagentId[], after: ReagentId[]) {
+  const left = [...after];
+  return before.find((id) => {
+    const at = left.indexOf(id);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
+}
 /** Rules mark their keywords, which the log has no use for. */
 const plain = (text: string) => text.replace(/\{\w+:([^}]*)\}/g, '$1');
 const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
@@ -66,6 +76,13 @@ function shopChanges(before: RunState, after: RunState): string[] {
   const gone = before.relics.filter((r) => !has(after.relics, r.id));
   if (gone.length) lines.push(`Gave up ${names(gone)}.`);
   if (after.satchel.length > before.satchel.length) lines.push(`Took ${REAGENTS[after.satchel.at(-1)!].name}.`);
+  else if ((after.runStats.reagentsUsed ?? 0) === (before.runStats.reagentsUsed ?? 0)) {
+    const sold = jarGone(before.satchel, after.satchel);
+    if (sold) lines.push(`Sold ${REAGENTS[sold].name}.`);
+  }
+  const charter = after.charters?.find((id) => !before.charters?.includes(id));
+  if (charter) lines.push(`Took the ${CHARTERS[charter].name} Charter.`);
+  if (before.specimen && !before.specimen.purchased && after.specimen?.purchased) lines.push(`Took the specimen: ${card(before.specimen.card)}.`);
   if (after.runStats.tomes > before.runStats.tomes) {
     const raised = GUIDE_HAND_ORDER.find((kind) => levelOf(after.pokerLevels, kind) > levelOf(before.pokerLevels, kind));
     lines.push(`Studied ${raised ? POKER_HAND_DEFS[raised].name : 'a hand'}.`);
@@ -92,13 +109,7 @@ export function describeMove(before: RunState, move: Move): string[] {
   }
   const used = before.satchel.length > after.satchel.length && (after.runStats.reagentsUsed ?? 0) > (before.runStats.reagentsUsed ?? 0);
   if (used) {
-    const left = [...after.satchel];
-    const spent = before.satchel.find((id) => {
-      const at = left.indexOf(id);
-      if (at < 0) return true;
-      left.splice(at, 1);
-      return false;
-    });
+    const spent = jarGone(before.satchel, after.satchel);
     if (spent) lines.push(`Used ${REAGENTS[spent].name}.`);
   }
   if (before.trophy && !after.trophy) {
@@ -110,7 +121,7 @@ export function describeMove(before: RunState, move: Move): string[] {
     lines.push(`Met ${EVENTS[before.event].name}. ${outcome}`);
   }
   if (before.phase === 'shop' && after.phase === 'shop') lines.push(...shopChanges(before, after));
-  if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`Won the fight. ${shelf(after)}`);
+  if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`${before.phase === 'victory' ? 'Went on to Endless.' : 'Won the fight.'} ${shelf(after)}`);
   if (after.phase === 'playing' && (before.phase !== 'playing' || before.encounterIndex !== after.encounterIndex)) lines.push(meets(after));
   if (after.phase !== before.phase && after.phase === 'victory') lines.push('Won the run.');
   if (after.phase !== before.phase && after.phase === 'defeat') {
