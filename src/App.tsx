@@ -517,7 +517,8 @@ export function App() {
       timer = window.setTimeout(() => {
         timer = 0;
         setHoldingRestart(false);
-        quickRestartRef.current();
+        // Something may have been opened over the table meanwhile.
+        if (!topDialog()) quickRestartRef.current();
       }, 700);
     };
     const onUp = (event: KeyboardEvent) => {
