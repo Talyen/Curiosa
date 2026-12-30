@@ -222,8 +222,8 @@ export function App() {
   const commit = (move: Move): RunState => {
     const { run: next, events } = move;
     const before = pendingRunRef.current ?? run;
-    if (events.some(event => event.type === 'run-started')) logRun(next);
-    else if (before) logMove(before, move);
+    if (events.some(event => event.type === 'run-started')) logRun(next, preferences.unlockAll);
+    else if (before) logMove(before, move, preferences.unlockAll);
     if (preferences.unlockAll) {
       pendingRunRef.current = next;
       saveRun(next, true);

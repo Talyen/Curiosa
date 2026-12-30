@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addMove, addRun, describeMove, logText } from '../src/game/playLog.ts';
-import { buyCurio, discardCards, moveCard, openShop, playCards, startFight, startRun } from '../src/game/run.ts';
+import { appendLines, addRun, describeMove, logText } from '../src/game/playLog.ts';
+import { buyCurio, discardCards, moveCard, openShop, playCards, rerollShop, startFight, startRun } from '../src/game/run.ts';
 import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { first, unlocked, win } from './run-fixtures.mjs';
 
@@ -29,12 +29,22 @@ test('the play log says what was chosen, and what it was chosen over', () => {
 test('moves join their own run, rearranging says nothing, and a loss is recorded', () => {
   const run = begin();
   let log = addRun(addRun([], run), { ...run, dailyDate: '2026-12-21' });
-  assert.equal(addMove(log, run, moveCard(run, run.hand[0].id, 3)), log);
+  assert.equal(appendLines(log, run, describeMove(run, moveCard(run, run.hand[0].id, 3))), log);
   const last = { ...run, turnsLeft: 1, enemyHp: 9999 };
-  log = addMove(log, last, playCards(last, first(last)));
+  log = appendLines(log, last, describeMove(last, playCards(last, first(last))));
   assert.equal(log[0].lines.length, 1);
   assert.match(log[1].lines.at(-1), /^Lost to .+ health left and 3 discards unused\.$/);
   assert.match(logText(log), /Vellum Deck, Omen 0, seed LOGGED\n/);
   for (let i = 0; i < 9; i++) log = addRun(log, run);
   assert.equal(log.length, 5);
+});
+
+test('a paid or free reroll is recorded even when every Curio returns', () => {
+  const shop = openShop(win(begin()).run, unlocked).run;
+  const smallPool = { ...unlocked, curios: shop.shopRelics.map(r => r.id) };
+  for (const freeRerollAvailable of [true, false]) {
+    const before = { ...shop, gold: 10, freeRerollAvailable };
+    const move = rerollShop(before, smallPool);
+    assert.match(describeMove(before, move)[0], /^Rerolled. Offered/);
+  }
 });

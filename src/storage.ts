@@ -5,7 +5,7 @@ import { completeProfile, parseProfile, type Profile } from './game/progress.ts'
 import { EVENTS } from './game/events.ts';
 import { FINISHES } from './game/finishes.ts';
 import { levelHand, sharedLevels } from './game/pokerEngine.ts';
-import { addMove, addRun, logText, type LoggedRun } from './game/playLog.ts';
+import { appendLines, addRun, describeMove, logText, type LoggedRun } from './game/playLog.ts';
 import { REAGENTS } from './game/reagents.ts';
 import type { Crate, Move, RunState } from './game/run.ts';
 import type { Enemy, EventId, FinishId, Relic } from './game/types.ts';
@@ -87,10 +87,13 @@ function writeLog(log: LoggedRun[]) {
 }
 
 /** The last few runs, move by move, for studying a playtest. It never leaves the browser unless it is copied. */
-export const logRun = (run: RunState) => writeLog(addRun(readLog(), run));
-export const logMove = (before: RunState, move: Move) => {
+export const logRun = (run: RunState, sandbox: boolean) => writeLog(addRun(readLog(), run, sandbox));
+export const logMove = (before: RunState, move: Move, sandbox: boolean) => {
+  if (unlockAll || before === move.run) return;
+  const lines = describeMove(before, move);
+  if (!lines.length) return;
   const log = readLog();
-  const next = addMove(log, before, move);
+  const next = appendLines(log, before, lines, sandbox);
   if (next !== log) writeLog(next);
 };
 export const playLogText = () => logText(readLog());
