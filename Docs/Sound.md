@@ -10,7 +10,8 @@ A card, a Curio and an unlock used to repeat the same multi-note chime. A single
 
 | Moment | What to listen for |
 | --- | --- |
-| Title, setup, pause, cabinet and options | A latch for buttons, wood for tabs, card stock for deck and Omen choices. Opening a cover cracks wax and parts paper, or draws a cloth away, then gleams. Paper sheets rustle. Felt views lift and settle. Closing into another sheet leaves room for its opening. |
+| Pause menu and its screens | Each card thrown on the pile lands as card stock. The strings that carry the settings are plucked one after another. |
+| Title, setup and cabinet | A latch for buttons, wood for tabs, card stock for deck and Omen choices. Opening a cover cracks wax and parts paper, or draws a cloth away, then gleams. Paper sheets rustle. Felt views lift and settle. Closing into another sheet leaves room for its opening. |
 | Hand and shelf | Selecting lifts in pitch and clearing drops. Reordering cards brushes their edges. Moving a Curio picks it up, ticks past its neighbors and sets it down. An ineligible pick knocks low. |
 | Deal, sort, play and discard | A fan opens, a shorter fan sorts, a snap commits and the stacks ripple back. Discard sweeps away, then the replacement flicks in. Copper pays on discard. A Censer sounds when it catches an element. |
 | Scoring | Echo clicks on the repeated step. Fossil adds wood, Etched steel, Runed fire, Gilded coins, Chimera shimmer and a held Talisman a lower resonance. Crystal cracks briefly, then breaks longer. Curio Power adds a peg knock, Mult a second glass tone and multiplication a deeper impact and shimmer. |

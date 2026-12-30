@@ -33,12 +33,13 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 
 ## Spatial grammar: felt vs. paper
 
-**Things you play lie on the felt. Things you read are paper.**
+**Things you play lie on the felt. Things you read are paper. Places you go are dealt.**
 
-- **Felt:** Cards, Curios, the satchel, opponents, the score, the deck viewer, the pause menu, and the Cabinet (`.is-felt`). No boxes or panels around played objects. Each act recuts the felt tokens (`room.css`): emerald, midnight blue, oxblood, then slate for Endless, with bosses lighting the room in their portrait's palette.
-- **Paper:** The guide, Options, and enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
+- **Felt:** Cards, Curios, the satchel, opponents, the score, the deck viewer, and the Cabinet (`.is-felt`). No boxes or panels around played objects. Each act recuts the felt tokens (`room.css`): emerald, midnight blue, oxblood, then slate for Endless, with bosses lighting the room in their portrait's palette.
+- **Dealt:** The pause menu, This Run, How to Play and Options are each one of the deck's cards, thrown down large, whose painting becomes the room. [Dealt screens](DealtScreens.md) holds the rules for the look, its motion and where else it may go.
+- **Paper:** Enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
 - **Cabinet as a room:** Shelves run as top categories with completion counts; items fill the full width beneath. Every unfound item stands under its kind's own cover (draped cloth, sealed parcel, black letter, wrapped bottle, rolled table), dimmed, and says what earns it on hover or tap without a side panel. Once earned, the cover is lit, stirs now and then and carries a wax mark, which also leads from the main menu, the tab and the deck rack. A tap takes the cover off and shows the effect. Never show the art or the effect before that. Changing shelves slides the next one in from its tab's side while the last gives way beneath it, and either can be interrupted.
-- **Guide shows before it tells (`GuideFigures.tsx`):** Illustrate poker hands with five small cards (fading non-scoring ones) and walk through one Pair to its hit. Keep sentences only for what pictures cannot show.
+- **How to Play is played (`HowToPlay.tsx`):** It lays out the real hand, buttons and score. Choosing a hand raises the cards that make it, and Play counts them to the total. Keep sentences only for what the cards cannot show.
 
 ## Combat and scoring
 
@@ -68,7 +69,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 - **Dedicated decision screens:**
   - **Trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.
   - **Meetings:** Portrait, full terms, and Walk On; touched cards transform in place.
-- **This Run:** Always accessible from the top-left pill to check the act boss, Charters, bargains, and leveled hands.
+- **This Run:** Always accessible from the top-left pill or the pause menu. It holds the opponents met and ahead, every card left to draw, the act boss, Curios, deck rule, Omens, Charters, bargains, leveled hands and the seed.
 - **Run end:** A run ends on the table where it was fought, never on a separate painting. On a win the winning hand is dealt into the place the last boss left and the room warms. On a loss the opponent stays where it stood, with the health it had left, and the last hand lies before it. The Curios carry across from the fight. A row of portraits shows everyone met, up to where the run ended. A new system lies face up because it changes the next run; everything else the run found waits in one sealed packet, which spreads its contents over the table when pressed. The next action stays pinned at the foot and never waits on the packet.
 
 ## Motion, sound, and launch
