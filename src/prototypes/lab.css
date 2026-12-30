@@ -1,0 +1,141 @@
+@layer app {
+.lab { --edge: max(1.1rem, env(safe-area-inset-left), env(safe-area-inset-right)); position: fixed; inset: 0; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; color: var(--text-light); background: #0e0d12; user-select: none; -webkit-user-select: none }
+.lab-room, .lab-room > i { position: absolute; inset: 0; z-index: -1 }
+.lab-room > i { background: radial-gradient(ellipse 90% 100% at var(--lamp, 72%) 40%, color-mix(in oklab, var(--deep) 46%, #131218), color-mix(in oklab, var(--deep) 14%, #0c0b10) 78%); animation: coatOn 420ms linear backwards }
+.lab-room > i:first-child { animation: none }
+@keyframes coatOn { from { opacity: 0 } }
+
+/* ---- Along the top ---- */
+.lab-top { position: relative; z-index: 6; display: grid; grid-template: auto / auto minmax(0, 1fr) auto; align-items: center; gap: 0 1.2rem; padding: max(0.6rem, env(safe-area-inset-top)) var(--edge) 0 }
+/* Role: action. Only for comparing the two, so it doesn't belong to either. */
+.lab-way { height: 2.1rem; padding: 0 0.75rem; border: 1px dashed rgb(var(--text-light-rgb) / 0.4); border-radius: var(--radius-pill); background: none; font: var(--weight-semibold) var(--text-xs)/1 var(--font-body); color: rgb(var(--text-light-rgb) / 0.8) }
+.lab-sets { position: relative; display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: none; mask: linear-gradient(90deg, transparent, #000 1.4rem calc(100% - 1.4rem), transparent); padding-inline: 1.4rem }
+/* Role: name */
+.lab-sets > button { flex: none; height: var(--touch-target); padding: 0 0.7rem; border: none; background: none; font: var(--weight-semibold) var(--text-md)/1 var(--font-display); letter-spacing: var(--tracking-name); color: rgb(var(--text-light-rgb) / 0.55); transition: color var(--tint) }
+.lab-sets > button:is(:hover, [aria-current]) { color: var(--text-light) }
+.lab-sets > button:first-child { margin-left: auto }
+.lab-sets > button:last-child { margin-right: auto }
+.lab-tools { display: flex }
+.lab-tools .icon-close-btn { width: var(--touch-target); height: var(--touch-target) }
+.lab-tools .icon-close-btn:hover { background: none }
+.lab-tools .icon-close-btn[aria-expanded=true] { background: var(--ivory); color: var(--card-ink) }
+
+/* ---- The one in front, and what it says ---- */
+.lab-stage { container: stage / size; position: relative; min-height: 0; touch-action: none }
+.lab .closeup-words { position: absolute; align-self: stretch; justify-self: stretch; margin: 0; align-content: center; animation: wordsIn 340ms var(--ease-arrive) 90ms backwards; transition: opacity 160ms linear }
+.lab.is-one .closeup-words { animation-delay: 200ms }
+.lab.is-box .closeup-words { animation-delay: 0ms; transition: none }
+@keyframes wordsIn { from { opacity: 0; transform: translateY(0.6rem) } }
+/* The room is quiet, so the words need no plaque of their own. */
+.lab .closeup-plaque { padding: 0; background: none; box-shadow: none }
+.lab .closeup-name { filter: none }
+.lab-front { position: absolute; z-index: 2; display: grid; place-items: center }
+.lab-held { grid-area: 1 / 1; position: relative; display: grid; place-items: center; width: 100%; height: 100% }
+.lab .lab-held > .closeup-art { grid-row: 1; align-self: center }
+.lab .closeup-art { --closeup-width: var(--front) }
+
+/* Upright: the picture above its words. */
+.lab { --lamp: 50% }
+.lab .lab-front { inset: 2.2cqh var(--edge) 37cqh; --front: min(100cqw - 4.5rem, 55cqh * 0.75) }
+.lab .closeup-words { inset: 64cqh var(--edge) 0; width: auto; justify-items: center; align-content: start; text-align: center; --name: min(5.4rem, calc((100cqw - 2 * var(--edge)) / var(--longest) * 1.7), 8cqh, calc(13cqh / var(--words))) }
+.lab .closeup-plaque { gap: 0.4rem }
+
+/* ---- The row it came from ---- */
+.lab-rail { --slot: clamp(3.1rem, 9dvh, 5.4rem); position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: 0 0.3rem max(1rem, env(safe-area-inset-bottom)); transition: opacity 160ms linear }
+.lab-row { overflow: hidden; padding-block: 0.5rem }
+.lab-track { display: flex; gap: 0.55rem; width: max-content; transition: transform 420ms var(--ease-glide); animation: coatOn 300ms linear }
+.lab-slot { position: relative; flex: none; width: var(--slot); aspect-ratio: 3 / 4; padding: 0; border: none; border-radius: 0.4rem; background: rgb(0 0 0 / 0.26) }
+.lab-slot > .cabinet-under { position: absolute; inset: 0; overflow: hidden; border-radius: inherit }
+.lab-slot img { width: 100%; height: 100%; object-fit: cover; display: block }
+.lab-slot > .cabinet-under::after { content: ''; position: absolute; inset: 0; background: #0e0d12; opacity: 0.5; transition: opacity 260ms linear }
+.lab-slot:hover > .cabinet-under::after { opacity: 0 }
+.lab-slot.is-away > .cabinet-under { visibility: hidden }
+.lab-slot.is-away > .cabinet-under::after { opacity: 0; transition: none }
+.lab .closeup-pass { position: static; translate: none; width: var(--touch-target); height: var(--touch-target) }
+.lab .closeup-pass:disabled { opacity: 0.25 }
+
+/* ---- The box ---- */
+.lab.is-box .closeup-words { inset-block-start: 70.5cqh }
+.box-area { position: absolute; display: grid; justify-items: center; align-items: end; perspective: 1400px; perspective-origin: 50% 30%; inset: 1.5cqh var(--edge) 31cqh }
+.box-card { grid-area: 1 / 1; position: relative; width: var(--card); aspect-ratio: 3 / 4; padding: 0; border: none; border-radius: calc(var(--card) * 0.045); background: none; transform-origin: 50% 0; box-shadow: 0 -0.2rem 0.9rem rgb(0 0 0 / 0.38), 0 0.8rem 1.6rem rgb(0 0 0 / 0.35) }
+.box-card > span { position: absolute; inset: 0; overflow: hidden; border-radius: inherit }
+.box-art { background: #17161c }
+.box-art img { width: 100%; height: 100%; object-fit: cover; display: block }
+.box-art::after, .box-stock::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 0.12), inset 0 1.5px 0 rgb(var(--white-rgb) / 0.26); pointer-events: none }
+.box-stock { background: linear-gradient(color-mix(in oklab, var(--deep, #56545e) 78%, #16151b), color-mix(in oklab, var(--deep, #56545e) 46%, #16151b)) }
+/* The set is named beside its first card where there is room, and otherwise drops out of sight below the edge. */
+.box-stock > span { height: var(--peek) }
+.box-card > .box-stock { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; column-gap: 1rem; padding-inline: 6% }
+.box-shade { background: #0c0b10 }
+/* Role: name */
+.box-name { font: var(--weight-semibold) clamp(0.8rem, var(--peek) * 0.52, 1.4rem)/var(--peek) var(--font-display); letter-spacing: var(--tracking-name); white-space: nowrap; color: var(--pale, rgb(var(--text-light-rgb) / 0.62)) }
+/* Role: label */
+.box-set { font: italic var(--weight-medium) clamp(0.75rem, var(--peek) * 0.42, 1.1rem)/var(--peek) var(--font-display); white-space: nowrap; color: rgb(var(--text-light-rgb) / 0.7) }
+
+/* ---- Every one by name ---- */
+.lab-index { position: absolute; z-index: 5; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); padding: calc(var(--index-top) + 0.4rem) var(--edge) 0; background: #0e0d12; animation: coatOn 160ms linear }
+.lab { --index-top: calc(max(0.6rem, env(safe-area-inset-top)) + 2 * var(--touch-target)) }
+.lab-words { display: flex; align-items: center; gap: 0.7rem; border-bottom: 1.5px solid rgb(var(--text-light-rgb) / 0.35); color: rgb(var(--text-light-rgb) / 0.6) }
+.lab-words:focus-within { border-color: var(--ivory) }
+/* Role: name */
+.lab-words input { flex: 1; min-width: 0; height: 3.2rem; padding: 0; border: none; outline: none; background: none; font: var(--weight-medium) var(--text-xl)/1 var(--font-display); color: var(--text-light) }
+.lab-words input::placeholder { color: rgb(var(--text-light-rgb) / 0.55); font-style: italic; opacity: 1 }
+.lab-choices { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; margin-inline: -0.5rem; padding-block: 0.2rem 0.4rem }
+.lab-choice { display: flex }
+/* Role: action */
+.lab-choice > button { height: var(--touch-target); padding: 0 0.5rem; border: none; background: none; font: var(--weight-semibold) var(--text-sm)/1 var(--font-body); color: rgb(var(--text-light-rgb) / 0.6) }
+.lab-choice > button:is(:hover, [aria-pressed=true]) { color: var(--ivory) }
+.lab-choice > button[aria-pressed=true] { text-decoration: underline 1.5px; text-underline-offset: 0.4em }
+.lab-list { columns: 14rem; column-gap: 2rem; padding-bottom: 2rem }
+.lab-names { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent }
+.lab-group { break-inside: avoid; margin-bottom: 1.3rem }
+/* Role: label */
+.lab-group > h2, .lab-none { margin: 0 0 0.15rem; font: italic var(--weight-medium) var(--text-base)/1.6 var(--font-display); color: rgb(var(--text-light-rgb) / 0.62) }
+/* Role: name */
+.lab-names button { display: block; width: 100%; min-height: 2.35rem; padding: 0; border: none; background: none; text-align: left; font: var(--weight-semibold) 1.45rem/1.2 var(--font-display); letter-spacing: var(--tracking-display); color: var(--text-light); break-inside: avoid }
+.lab-names button.is-missing { color: rgb(var(--text-light-rgb) / 0.42) }
+.lab-names button:is(:hover, [aria-current]) { color: var(--gold-bright) }
+
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .lab .closeup-words .curiosa-tooltip-effect { font-size: var(--text-xl) }
+  .lab .closeup-words .curiosa-tooltip-glossary { font-size: var(--text-base) }
+}
+@media (max-aspect-ratio: 1/1) {
+  .lab-top { grid-template: 'way tools' auto 'sets sets' auto / 1fr auto }
+  .lab-way { justify-self: start; grid-area: way }
+  .lab-sets { grid-area: sets; margin-inline: calc(var(--edge) * -1) }
+  .lab-tools { grid-area: tools; margin-right: -0.6rem }
+  .lab-rail > .closeup-pass { display: none }
+  .lab-rail { grid-template-columns: minmax(0, 1fr); padding-inline: 0 }
+  .lab-row { padding-inline: 0 }
+}
+
+/* On its side or on a desk: words beside the picture, and the names over the words. */
+@media (min-aspect-ratio: 1/1) {
+  .lab { --in: max(0px, (100cqw - 100rem) / 2); --lamp: 70%; --index-top: calc(max(0.6rem, env(safe-area-inset-top)) + var(--touch-target)) }
+  .lab .lab-front { inset: 2cqh calc(5cqw + var(--in)) 2cqh 54cqw; --front: min(38cqw, 86cqh * 0.75) }
+  .lab .closeup-words { inset: 0 48cqw 0 calc(max(var(--edge), 6cqw) + var(--in)); justify-items: start; align-content: center; text-align: left; gap: clamp(0.4rem, 2.4cqh, 1.4rem); --name: min(8.6rem, calc(44cqw / var(--longest) * 1.7), 22cqh, calc(48cqh / var(--words))) }
+  .lab .closeup-plaque { justify-items: start; max-width: 30rem; gap: clamp(0.3rem, 1.6cqh, 0.7rem) }
+  .lab .closeup-words .curiosa-tooltip-effect { text-wrap: pretty }
+  .box-area { inset: 2cqh calc(5cqw + var(--in)) 5cqh 54cqw }
+  .lab.is-box .closeup-words { inset-block-start: 0 }
+  .lab.is-box .lab-stage { grid-row: 2 / 4 }
+  .lab-index { right: 47%; background: linear-gradient(90deg, #0e0d12 90%, transparent); padding-right: 6% }
+  .lab[data-indexing] :is(.closeup-words, .lab-rail) { opacity: 0; animation: none }
+  .lab-rail { padding-inline: var(--edge) }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 30rem) {
+  .lab-top { padding-top: max(0.2rem, env(safe-area-inset-top)) }
+  .lab-rail { --slot: 2.5rem; padding-bottom: max(0.3rem, env(safe-area-inset-bottom)) }
+  .lab-row { padding-block: 0.2rem }
+  .lab .closeup-words .curiosa-tooltip-effect { font-size: var(--text-md) }
+  .lab .closeup-words .curiosa-tooltip-glossary { font-size: var(--text-xs) }
+  .lab-sets > button { font-size: var(--text-base); padding-inline: 0.5rem }
+  .lab-words input { height: 2.5rem; font-size: var(--text-lg) }
+  .lab-list { columns: 10rem }
+  .lab-names button { font-size: var(--text-md); min-height: 2.1rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-room > i, .lab .closeup-words, .lab-track, .lab-index { animation: none; transition: none }
+}
+}

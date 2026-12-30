@@ -22,7 +22,7 @@ const PASS_BY = 70;
 const SWIPE_PX = 44;
 
 /** The thing itself, on its card. A Curio's painting is in layers, so once it is found it can step out. */
-function HeldArt({ piece, artRef }: { piece: Piece; artRef: RefObject<HTMLDivElement | null> }) {
+export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HTMLDivElement | null> }) {
   const layers = piece.layers;
   return (
     <div
@@ -43,7 +43,7 @@ function HeldArt({ piece, artRef }: { piece: Piece; artRef: RefObject<HTMLDivEle
 }
 
 /** Its name, then everything else there is to say on one plaque. */
-function HeldWords({ piece }: { piece: Piece }) {
+export function HeldWords({ piece }: { piece: Piece }) {
   const tag = pieceTag({ ...piece, use: undefined });
   return (
     <div className={`closeup-words ${piece.found ? '' : 'is-locked'}`} aria-live="polite">
