@@ -23,7 +23,7 @@
     "dev:desktop": "electron . --dev",
     "lint": "oxlint --type-aware --deny-warnings src scripts tests desktop vite.config.ts",
     "package:desktop": "npm run build && npm run package:installer -- -c.mac.identity=- -c.mac.hardenedRuntime=false",
-    "package:installer": "npx --yes electron-builder@26.18.0"
+    "package:installer": "npx --yes electron-builder@26.18.0 --publish never"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^6.0.2",

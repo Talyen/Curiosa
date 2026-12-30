@@ -37,6 +37,8 @@ jobs:
         run: |
           if [[ "$RUNNER_OS" == "macOS" && -z "$CSC_LINK" ]]; then
             # Without a certificate, an ad hoc signature still lets the app open on Apple silicon.
+            # An unset secret arrives empty, which electron-builder would take for a file path.
+            unset CSC_LINK CSC_KEY_PASSWORD
             npm run package:installer -- -c.mac.identity=- -c.mac.hardenedRuntime=false
           else
             npm run package:installer
