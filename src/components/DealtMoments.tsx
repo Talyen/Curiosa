@@ -71,9 +71,10 @@ export function DragonEye({ layer, awake, chosen, children }: { layer: Layer; aw
         after(1100 + Math.random() * 1700, glance);
       }
     };
-    addEventListener('pointermove', follow);
+    // Heard first, since it measures. After the menu has leaned toward the pointer, that would work out every style twice.
+    addEventListener('pointermove', follow, true);
     addEventListener('pointerdown', follow);
-    return () => { clearTimeout(timer); clearTimeout(at.step); removeEventListener('pointermove', follow); removeEventListener('pointerdown', follow); };
+    return () => { clearTimeout(timer); clearTimeout(at.step); removeEventListener('pointermove', follow, true); removeEventListener('pointerdown', follow); };
   }, [awake, chosen]);
 
   return (
