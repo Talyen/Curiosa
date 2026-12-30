@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const quick = ['320x540', '360x780', '1280x600'];
-const check = [...quick, '390x844', '768x1024', '1440x900'];
+const check = [...quick, '390x844', '768x1024', '844x390'];
 
 // Only narrow iteration for components with known consumers. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
