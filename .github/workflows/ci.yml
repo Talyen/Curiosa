@@ -132,10 +132,15 @@ jobs:
   # or failed never went out, so comparing with it would hide what it added. It never holds a deploy.
   work:
     needs: checks
-    name: Work compared with the last build
+    name: Work compared with the last build (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 8
     continue-on-error: true
+    # Two jobs, because the next push waits for this one to end even after the deploy.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
     permissions:
       contents: read
       actions: read
@@ -167,7 +172,7 @@ jobs:
         shell: bash
         run: |
           echo '## Work compared with the last build' >> "$GITHUB_STEP_SUMMARY"
-          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist --part=${{ matrix.part }} | tee -a "$GITHUB_STEP_SUMMARY"
 
   balance:
     name: Balance (Omen ${{ matrix.omen }})
