@@ -643,6 +643,14 @@ export const sfx = {
     if (!playSample('goods', { gain: lifted ? 0.16 : 0.24, rate })) synthNoise(0.05, lifted ? 1300 : 800, 0.06, 1.6);
   },
 
+  /** A cover comes off something in the Cabinet: wax cracks and paper parts, or a cloth is drawn away. */
+  unveil(sealed: boolean) {
+    if (sealed) playSample('snap', { gain: 0.26, rate: 1.2 });
+    else playSample('goods', { gain: 0.2, rate: 1.1 });
+    if (!playSample('page-turn', { offset: 0.28, gain: 0.2, rate: sealed ? 1.05 : 0.8, delay: 0.08, maxDuration: 0.42 })) synthNoise(0.14, 1300, 0.06, 1.4);
+    playSample('gleam', { gain: 0.2, rate: 1.12, delay: 0.24, maxDuration: 0.6 });
+  },
+
   /** A jar set down in the satchel. */
   glass() {
     if (!playSample('glass', { gain: 0.2, rate: 0.98 + Math.random() * 0.05 })) synthTone(2200, 0.12, 'sine', 0.05);

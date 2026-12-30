@@ -27,10 +27,12 @@ import { DECK_BY_ID } from './game/decks';
 import {
   applyEvent,
   completeProfile,
+  coveredIn,
   hasFinishedRun,
   hasRunChoices,
   parseProfile,
   type Profile,
+  uncover,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import type { DailyDeal } from './game/rng';
@@ -120,12 +122,13 @@ export function App() {
   const [sandboxTable, setSandboxTable] = useState<string>();
   const profile = sandboxProfile ?? savedProfile;
   const activeTable = sandboxProfile ? sandboxTable : profile.table;
+  const covered = useMemo(() => coveredIn(profile), [profile]);
   const profileRef = useRef(profile);
   profileRef.current = profile;
   const regular = useRunSlot(false);
   const sandbox = useRunSlot(true);
-  const { run, runs, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
-  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet } = useSheets(run, newUnlocks);
+  const { run, runs, setRun, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
+  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet } = useSheets(run, covered);
   const mainRun = resumable(runs.main);
   const dailyRun = resumable(runs.daily);
   const [screen, setScreen] = useState<Screen>('title');
@@ -233,7 +236,6 @@ export function App() {
       setProfile(profileRef.current);
       saveProfile(profileRef.current);
     }
-    if (unlocks.length) setNewUnlocks((earlier) => [...earlier, ...unlocks]);
     const settled = unlocks.length ? { ...next, unlocks: [...next.unlocks, ...unlocks] } : next;
     pendingRunRef.current = settled;
     saveRun(settled, false);
@@ -354,12 +356,6 @@ export function App() {
   const handleReplaySeed = () => {
     if (!run) return;
     handleBegin(run.deck, run.omen, run.seed, run.dailyDate, run.traits, run.challenge);
-  };
-
-  const handleImportProfile = (next: Profile) => {
-    keepProfile(next);
-    // What was new to the old profile says nothing about this one.
-    setNewUnlocks([]);
   };
 
   const handleResetProfile = () => {
@@ -887,7 +883,7 @@ export function App() {
             profile={profile}
             mainRun={mainRun}
             dailyRun={dailyRun}
-            hasNewUnlocks={newUnlocks.length > 0}
+            hasCovered={covered.length > 0}
             onResume={handleResume}
             onOpenNewRun={openNewRun}
             onOpenDaily={openDaily}
@@ -900,14 +896,14 @@ export function App() {
         {screen === 'setup' && (
           <RunSetup
             profile={profile}
-            fresh={newUnlocks}
+            covered={covered}
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             replaces={mainRun}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             onBegin={(deck, omen, seed, challenge) => {
-              // The rack has shown its new decks.
-              setNewUnlocks((earlier) => earlier.filter((u) => u.kind !== 'deck'));
+              // Playing a deck opens it.
+              keepProfile(uncover(profileRef.current, 'deck', deck));
               handleBegin(deck, omen, seed, undefined, undefined, challenge);
             }}
           />
@@ -1143,7 +1139,7 @@ export function App() {
           onPreferencesChange={updatePreferences}
           onRestoreDefaults={restoreDefaults}
           profile={savedProfile}
-          onImportProfile={handleImportProfile}
+          onImportProfile={keepProfile}
           onResetProfile={handleResetProfile}
         />
       </Suspense>
@@ -1176,12 +1172,9 @@ export function App() {
           activeTable={activeTable ?? 'felt'}
           onTable={(id) => sandboxProfile ? setSandboxTable(id) : keepProfile({ ...profile, table: id })}
           open={sheet?.kind === 'cabinet'}
-          onClose={() => {
-            closeSheet('cabinet');
-            setNewUnlocks([]);
-          }}
+          onClose={() => closeSheet('cabinet')}
           profile={profile}
-          fresh={newUnlocks}
+          onUncover={(kind, id) => keepProfile(uncover(profileRef.current, kind, id))}
           dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
           onReplayRun={handleBegin}
         />

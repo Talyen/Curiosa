@@ -103,8 +103,8 @@ Design rules for unlock conditions:
 
 - **Teach the item:** Each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
 - **Reward losses too:** Keep milestones reachable in lost runs so a failed run still feels productive.
-- **Announce at run end:** Never interrupt combat for an unlock. Wrap new items in the packet at the end of the run and lead their Cabinet shelf with a gold mark until closed.
-- **Record mastery without power:** Winning with a Curio stamps it in the Cabinet with the highest Omen cleared. Locked items appear as silhouettes in place with their unlock condition on inspection.
+- **Announce at run end:** Never interrupt combat for an unlock. Wrap new items in the packet at the end of the run. In the Cabinet each stays under its cover until the player opens it (`covered` in the profile). The cover is only presentation: an unlock is in play from the moment it is earned, and beginning a run with a deck opens it.
+- **Record mastery without power:** Winning with a Curio stamps it in the Cabinet with the highest Omen cleared. Locked items stay in place under a cover with their unlock condition on inspection.
 
 ### Endless, seeds and the Daily Deal
 

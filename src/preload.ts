@@ -6,7 +6,7 @@
 import { curioArtOf } from './components/CurioArt';
 import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
 import { ELEMENT_LIST } from './game/data';
-import type { Unlock } from './game/progress';
+import type { Covered, Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
 import type { DailyDeal } from './game/rng';
@@ -15,7 +15,8 @@ import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
 export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens' | 'tables';
 
-export const FRESH_CABINET_TAB: Partial<Record<Unlock['kind'], CabinetSection>> = {
+/** Which shelf each kind of unlock stands on. */
+export const SHELF_OF: Partial<Record<Unlock['kind'], CabinetSection>> = {
   table: 'tables',
   curio: 'curios',
   deck: 'decks',
@@ -23,20 +24,28 @@ export const FRESH_CABINET_TAB: Partial<Record<Unlock['kind'], CabinetSection>> 
   omen: 'omens',
 };
 
-export function cabinetInitialTab(fresh: readonly Unlock[] = []): CabinetSection {
-  return fresh.map((u) => FRESH_CABINET_TAB[u.kind]).find(Boolean) ?? 'curios';
+/** The Cabinet opens at something waiting under a cover, if there is anything. */
+export function cabinetInitialTab(covered: readonly Covered[] = []): CabinetSection {
+  return covered.map((u) => SHELF_OF[u.kind]).find(Boolean) ?? 'curios';
 }
 
 const boards = import.meta.glob<string>('./assets/tables/*.webp', { eager: true, query: '?url', import: 'default' });
 export const tableArt = (id?: string) => boards[`./assets/tables/${id}.webp`];
 
+const covers = import.meta.glob<string>('./assets/covers/*.webp', { eager: true, query: '?url', import: 'default' });
+/** What an unlock looks like before it is opened. */
+export const coverArt = (kind: Covered['kind']) => covers[`./assets/covers/${kind}.webp`] ?? '';
+
+/** The card every treatment and pin is shown on. */
+export const SAMPLE_CARD = { element: 'arcane', rank: 14 } as const;
+
 export function cabinetTabAssets(tab: CabinetSection): string[] {
-  if (tab === 'tables') return Object.values(boards);
-  if (tab === 'curios') return curioUrls;
-  if (tab === 'decks') return deckUrls;
-  if (tab === 'apothecary') return reagentUrls;
+  if (tab === 'tables') return [...Object.values(boards), coverArt('table')];
+  if (tab === 'curios') return [...curioUrls, coverArt('curio')];
+  if (tab === 'decks') return [...deckUrls, coverArt('deck')];
+  if (tab === 'apothecary') return [...reagentUrls, coverArt('reagent'), ...cardArtOf({ ...SAMPLE_CARD, treatment: 'chimera' })];
   if (tab === 'bestiary') return enemyUrls;
-  if (tab === 'omens') return omenUrls;
+  if (tab === 'omens') return [...omenUrls, coverArt('omen')];
   return [];
 }
 
@@ -264,7 +273,7 @@ export function screenAssets(screen: 'title' | 'setup' | 'run', run: RunState | 
 export function sheetAssets(
   kind: 'guide' | 'options' | 'pause' | 'runInfo' | 'deck' | 'enemyInspect' | 'cabinet',
   run: RunState | null,
-  fresh: readonly Unlock[] = []
+  covered: readonly Covered[] = []
 ): string[] {
   if (kind === 'deck' && run) {
     const urls: string[] = [];
@@ -279,7 +288,7 @@ export function sheetAssets(
     return [enemyOf(run).art];
   }
   if (kind === 'cabinet') {
-    return cabinetTabAssets(cabinetInitialTab(fresh));
+    return cabinetTabAssets(cabinetInitialTab(covered));
   }
   return [];
 }

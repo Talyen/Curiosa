@@ -49,6 +49,8 @@ interface TooltipProps {
   /** Called when a touch long-press activates so parents (e.g. sweep-select) can cancel. */
   onLongPressStart?: () => void;
   tooltipClassName?: string;
+  /** Turning true raises it at once, for something that has just changed under the pointer or finger. */
+  summoned?: boolean;
   /** Stand to the side of the closest element matching this, not just of the trigger. */
   beside?: string;
 }
@@ -174,6 +176,7 @@ export function Tooltip({
   onOpenChange,
   onLongPressStart,
   tooltipClassName = '',
+  summoned = false,
   beside,
 }: TooltipProps) {
   const tipId = useId();
@@ -250,6 +253,17 @@ export function Tooltip({
   useEffect(() => {
     if (disabled && open) closeNow();
   }, [disabled, open, closeNow]);
+
+  const openNowRef = useRef(openNow);
+  openNowRef.current = openNow;
+  useEffect(() => {
+    if (!summoned) return;
+    // A mouse that has moved on is no longer asking.
+    const asked = triggerRef.current?.matches(':focus-visible') || lastPointerType.current === 'touch';
+    if (!asked && !triggerRef.current?.matches(':hover')) return;
+    byHover.current = !asked;
+    openNowRef.current(false);
+  }, [summoned]);
 
   // Notify parent of open state changes
   useEffect(() => {
@@ -462,7 +476,7 @@ export function Tooltip({
         return;
       }
       childProps.onClick?.(e);
-      if (disabled) return;
+      if (disabled || e.defaultPrevented) return;
       if (triggerMode !== 'inspect') {
         // The press has its own answer, which the tooltip would lie across.
         closeNow();

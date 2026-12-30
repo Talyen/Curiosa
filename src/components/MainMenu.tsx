@@ -18,7 +18,7 @@ interface MainMenuProps {
   /** The player's own run, and a Daily Deal beside it. */
   mainRun: RunState | null;
   dailyRun: RunState | null;
-  hasNewUnlocks: boolean;
+  hasCovered: boolean;
   onResume: (run: RunState) => void;
   onOpenNewRun: () => void;
   onOpenDaily: (deal: DailyDeal) => void;
@@ -36,7 +36,7 @@ export function MainMenu({
   profile,
   mainRun,
   dailyRun,
-  hasNewUnlocks,
+  hasCovered,
   onResume,
   onOpenNewRun,
   onOpenDaily,
@@ -110,7 +110,7 @@ export function MainMenu({
           <MenuItem
             onIntent={() => { void ensureImages(cabinetTabAssets('curios')); }}
             onSelect={onOpenCabinet}
-            fresh={hasNewUnlocks}
+            waiting={hasCovered}
           >
             Cabinet
           </MenuItem>

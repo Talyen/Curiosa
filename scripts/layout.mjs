@@ -63,6 +63,8 @@ const { REAGENT_LIST } = await import('../src/game/reagents.ts');
 const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
+/** The same, with one thing of every kind earned and not yet opened. */
+const sealed = { ...seeker, curios: [...seeker.curios, 'cinder-urn'], decks: ['vellum', 'iron'], reagents: [...seeker.reagents, 'iron-pin'], covered: ['curio:cinder-urn', 'deck:iron', 'reagent:iron-pin', 'omen:2'] };
 /** Has only just met the Daily Deal, on a day with the most to say: Lodestone, two Omens and tries already made. */
 const newcomer = { ...newProfile(), stats: { ...newProfile().stats, runs: 3, history: [{ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 90 }], dailies: [{ date: '2027-03-13', tries: 12, won: false, act: 2, bestDamage: 900 }] } };
 /** The longest descriptions, since those are what run out of room. */
@@ -164,8 +166,13 @@ const SCENES = {
     await press('.menu-item', 'Daily Deal');
     await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
   } },
-  cabinet: { profile: seeker, async play({ look, press }) {
+  cabinet: { profile: sealed, async play({ look, press, show }) {
+    await look('something to open', '.menu-item .wax-mark');
     await press('.menu-item', 'Cabinet');
+    await look('cabinet, ready to open', '.cabinet-item.is-covered');
+    await press('.cabinet-item.is-covered button');
+    await show('.cabinet-item.is-covered', 0);
+    await look('cabinet, opened', '.curiosa-tooltip', 'Vessel of Ashes');
     for await (const tab of press.each('.cabinet-tabs .dialog-tab')) await look(`cabinet ${tab}`);
     await press('.cabinet-tabs .dialog-tab', 'Tables');
     await press('.table-grid button[aria-pressed=false]:enabled');

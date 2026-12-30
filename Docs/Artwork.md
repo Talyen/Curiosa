@@ -17,6 +17,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Events** | `events/` | `<id>.webp` (`events.ts`) | 3:4, 480x640 | Show person and trade object clearly at thumbnail size; leave any cards in the art blank. `npm test` requires every event to have art. |
 | **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and `#enemies` below. `npm test` checks every roster slot. |
 | **Tables** | `tables/` | `<id>.webp` | 16:9, at least 1920x1080 | Keep the field dark and clear. Fit ornaments within the outer 32% on either side. Avoid figures that must stay upright. |
+| **Covers** | `covers/` | `curio`, `deck`, `omen`, `reagent`, `table` | As the kind it hides | What an unlock looks like until it is opened in the Cabinet. One picture for each kind, since a cover must give nothing away. Quiet on purpose, so three of them are over the plainness limit in `npm run audit:art`. Keep them quieter than the art beneath. |
 | **Shopkeeper** | `shop/` | `shopkeeper.webp` | 4:3, 1200x900 | The magpie of the Curio Shop. Mirrored from its master, so it faces the goods. Its head must show both in a tall crop at the right and in a wide strip across the top. |
 
 Charters and sealed crates have no image files; they are drawn in `src/components/ShopArt.tsx`. Missing card, Curio, or reagent art falls back to drawn emblems.

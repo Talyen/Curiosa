@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { Unlock } from './game/progress';
 import type { RunState } from './game/run';
 import type { DeckId } from './game/types';
 import { loadRun } from './storage';
@@ -21,8 +20,6 @@ export function useRunSlot(sandbox: boolean) {
     setRuns((held) => ({ ...held, [kind]: next }));
     setOnTable(next ? kind : 'main');
   };
-  /** What has been unlocked since the cabinet was last looked through. A resumed run brings its own. */
-  const [newUnlocks, setNewUnlocks] = useState<Unlock[]>(() => [...(runs.main?.unlocks ?? []), ...(runs.daily?.unlocks ?? [])]);
   /** The player's own last deck and Omen. A Daily Deal picks its own, so it leaves these alone. */
   const [lastChoice, setLastChoice] = useState<{ deck: DeckId; omen: number }>(() =>
     runs.main && !runs.main.challenge ? { deck: runs.main.deck, omen: runs.main.omen } : { deck: 'vellum', omen: 0 }
@@ -30,9 +27,8 @@ export function useRunSlot(sandbox: boolean) {
   const reset = () => {
     setRuns({ main: null, daily: null });
     setOnTable('main');
-    setNewUnlocks([]);
     setLastChoice({ deck: 'vellum', omen: 0 });
   };
 
-  return { run: runs[onTable], runs, setRun, newUnlocks, setNewUnlocks, lastChoice, setLastChoice, reset };
+  return { run: runs[onTable], runs, setRun, lastChoice, setLastChoice, reset };
 }

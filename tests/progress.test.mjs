@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import {
-  STARTING_CURIOS, applyEvent, completeProfile, dailyStreak, exportProfileCode, hasFinishedRun,
-  hasRunChoices, importProfileCode, newProfile, openChallenges, parseProfile,
-  unlockNote,
+  STARTING_CURIOS, applyEvent, completeProfile, coveredIn, dailyStreak, exportProfileCode, hasFinishedRun,
+  hasRunChoices, importProfileCode, isCovered, newProfile, openChallenges, parseProfile,
+  uncover, unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { discardCards, openShop, playCards, scoreCards, sellCurio } from '../src/game/run.ts';
@@ -289,4 +289,25 @@ test('a fourth deck earns Swallow Cloth once', () => {
   assert.ok(result.unlocked.some(u => u.kind === 'table' && u.id === 'birds'));
   assert.equal(parseProfile({ ...result.profile, table: 'birds' }).table, 'birds');
   assert.ok(!applyEvent(result.profile, win).unlocked.some(u => u.id === 'birds'));
+});
+
+test('an unlock stays under its cover in the Cabinet until it is opened', () => {
+  const fight = { type: 'fight-won', tier: 'normal', second: true, lethalCards: 5, playsLeft: 1, discardsLeft: 3, allWeakness: false };
+  const { profile } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
+  // The Apothecary itself is a shelf, so it has no cover of its own.
+  assert.deepEqual(coveredIn(profile).map((u) => `${u.kind} ${u.id}`), ['curio ward-breaker', 'curio cinder-urn', 'reagent chimera-blood', 'reagent warding-thread', 'reagent iron-pin']);
+  assert.ok(profile.curios.includes('cinder-urn'), 'it is already in play');
+
+  const opened = uncover(profile, 'curio', 'cinder-urn');
+  assert.ok(!isCovered(opened, 'curio', 'cinder-urn') && isCovered(opened, 'curio', 'ward-breaker'));
+  assert.deepEqual(opened.curios, profile.curios);
+  assert.equal(uncover(opened, 'curio', 'cinder-urn'), opened);
+  const all = coveredIn(profile).reduce((p, u) => uncover(p, u.kind, u.id), profile);
+  assert.equal('covered' in all, false);
+  assert.deepEqual(importProfileCode(exportProfileCode(opened)), opened);
+
+  // Profiles from before covers have opened everything, and a cover with nothing under it is dropped.
+  assert.deepEqual(coveredIn(parseProfile({ ...profile, covered: undefined })), []);
+  const odd = parseProfile({ ...newProfile(), covered: ['curio:cinder-urn', 'curio:ember-signet', 'curio:ember-signet', 'omen:0', 'omen:3', 'nonsense', 7] });
+  assert.deepEqual(odd.covered, ['curio:ember-signet']);
 });

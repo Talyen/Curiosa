@@ -12,6 +12,8 @@ const routes = [
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CabinetDialog.tsx', 'cabinet dealt'],
+  ['CabinetCover.tsx cabinet-cover.css', 'cabinet'],
+  ['WaxMark.tsx wax-mark.css', 'cabinet setup'],
   ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
   ['OptionsDialog.tsx', 'title fight'],
   ['RunSetup.tsx', 'setup'],

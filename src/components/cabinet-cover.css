@@ -1,0 +1,98 @@
+@layer app {
+/* What is not yet found or opened is the same picture for every thing of its kind. */
+.cabinet-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.cabinet-item.is-locked .cabinet-cover { opacity: 0.3 }
+.cabinet-item.is-locked :is(.cabinet-curio-art, .table-sample) { background: var(--hud-inset); box-shadow: none }
+
+/* A covered thing that is ready stirs now and then, each at its own moment. */
+.cabinet-item.is-covered .cabinet-cover { animation: coverStir 5.2s calc(var(--i) * 370ms) infinite }
+@keyframes coverStir {
+  0%, 84% { rotate: 0deg; animation-timing-function: var(--ease-glide) }
+  88% { rotate: -1.3deg; animation-timing-function: var(--ease-glide) }
+  93% { rotate: 0.9deg; animation-timing-function: var(--ease-glide) }
+  97%, 100% { rotate: 0deg }
+}
+
+/* Taking the cover off. */
+.cabinet-item.is-unveiling { --unveil: 620ms; position: relative; z-index: 2 }
+.cabinet-item.is-unveiling :is(.cabinet-curio-art, .table-sample) { overflow: visible; background: none; box-shadow: none }
+.cabinet-cover.is-lifted { animation: coverLift var(--unveil) both }
+@keyframes coverLift {
+  0% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; animation-timing-function: var(--ease-glide) }
+  18% { translate: 0 2%; rotate: 0deg; scale: 0.97 1; opacity: 1; animation-timing-function: var(--ease-glide) }
+  62% { translate: 3% -44%; rotate: 4deg; scale: 1.02; opacity: 1; animation-timing-function: linear }
+  100% { translate: 7% -72%; rotate: 9deg; scale: 0.96; opacity: 0 }
+}
+.cabinet-cover.is-left { clip-path: polygon(0 0, 53% 0, 47% 22%, 52% 41%, 48% 58%, 54% 77%, 49% 100%, 0 100%); transform-origin: 0 100%; animation: coverLeft var(--unveil) both }
+.cabinet-cover.is-right { clip-path: polygon(53% 0, 100% 0, 100% 100%, 49% 100%, 54% 77%, 48% 58%, 52% 41%, 47% 22%); transform-origin: 100% 100%; animation: coverRight var(--unveil) both }
+@keyframes coverLeft {
+  0% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-glide) }
+  18% { translate: -2% 0; rotate: -1deg; opacity: 1; animation-timing-function: var(--ease-glide) }
+  62% { translate: -26% 3%; rotate: -11deg; opacity: 1; animation-timing-function: linear }
+  100% { translate: -40% 10%; rotate: -17deg; opacity: 0 }
+}
+@keyframes coverRight {
+  0% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-glide) }
+  18% { translate: 2% 0; rotate: 1deg; opacity: 1; animation-timing-function: var(--ease-glide) }
+  62% { translate: 26% 3%; rotate: 11deg; opacity: 1; animation-timing-function: linear }
+  100% { translate: 40% 10%; rotate: 17deg; opacity: 0 }
+}
+
+/* Light gets out from behind the thing, and the thing comes forward to meet it. */
+.cabinet-glow {
+  position: absolute;
+  inset: -34%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(var(--gold-rgb) / 0.75), rgb(var(--gold-rgb) / 0.22) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: coverGlow var(--unveil) both;
+}
+@keyframes coverGlow {
+  0%, 12% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-glide) }
+  50% { opacity: 1; scale: 1; animation-timing-function: var(--ease-glide) }
+  100% { opacity: 0; scale: 1.15 }
+}
+.cabinet-item.is-unveiling .cabinet-under { animation: underRise var(--unveil) both }
+.cabinet-under { display: grid; place-items: center; position: absolute; inset: 0; border-radius: inherit }
+@keyframes underRise {
+  0%, 18% { scale: 0.9; animation-timing-function: var(--ease-arrive) }
+  100% { scale: 1 }
+}
+
+/* Broken wax. */
+.cabinet-crumb {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 40% 60% 50% 30%;
+  background: #a23c47;
+  animation: crumbFall var(--unveil) both;
+}
+.cabinet-crumb.is-0 { --x: -34px; --y: -26px }
+.cabinet-crumb.is-1 { --x: 30px; --y: -34px }
+.cabinet-crumb.is-2 { --x: -18px; --y: 26px; width: 5px }
+.cabinet-crumb.is-3 { --x: 38px; --y: 12px; width: 5px }
+.cabinet-crumb.is-4 { --x: 8px; --y: 38px }
+@keyframes crumbFall {
+  0%, 10% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-arrive) }
+  60% { translate: var(--x) var(--y); rotate: 140deg; opacity: 1; animation-timing-function: linear }
+  100% { translate: var(--x) calc(var(--y) + 16px); rotate: 190deg; opacity: 0 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cabinet-item.is-covered .cabinet-cover { animation: none }
+}
+}
