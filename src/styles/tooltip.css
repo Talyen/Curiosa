@@ -77,18 +77,6 @@
   padding: 0.7rem 0.85rem;
 }
 
-.curiosa-tooltip.is-compact {
-  width: max-content;
-  max-width: min(16rem, calc(100vw - 24px));
-  border-radius: var(--radius-sm);
-  padding: 0.35rem 0.65rem;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
 .curiosa-tooltip.is-following { animation: none }
 
 .curiosa-tooltip p {

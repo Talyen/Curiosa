@@ -622,7 +622,6 @@
 /* One shelf or page gives way to the next. */
 .guide-body[role=tabpanel] > * { animation: screenAppear var(--arrive) 90ms backwards }
 @keyframes detailRise { from { opacity: 0; transform: translateY(8px) } }
-@keyframes omenTurn { from { transform: perspective(500px) rotateY(80deg) } }
 
 @media (prefers-reduced-motion: reduce) {
   .guide-body[role=tabpanel] > *,

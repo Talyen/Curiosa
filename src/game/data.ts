@@ -59,9 +59,6 @@ function grown(start: number, step: number, times: number): RelicEffectResult {
   return { triggered: true, xMult: x, badge: `×${x}` };
 }
 
-/** Three or more scoring cards of one rank. */
-export const isKindred = (ranks: number[]) => ranks.some((r) => ranks.filter((x) => x === r).length >= 3);
-
 const mult = (addMult: number): RelicEffectResult => ({ triggered: addMult > 0, addMult, badge: '+' + addMult });
 const power = (addPower: number): RelicEffectResult => ({ triggered: addPower > 0, addPower, badge: '+' + addPower });
 const multiply = (triggered: boolean, x: number): RelicEffectResult =>

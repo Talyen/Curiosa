@@ -2,7 +2,6 @@ import { type KeyboardEvent, type ReactNode, useRef } from 'react';
 import { X } from 'lucide-react';
 import { sfx } from '../audio';
 import { useGlide } from '../useGlide';
-import { RichEffectText } from './RichEffectText';
 
 /** A dialog's title and the way out of it. */
 export function DialogHeader({ id, closeLabel, children }: { id: string; closeLabel: string; children: ReactNode }) {
@@ -14,19 +13,6 @@ export function DialogHeader({ id, closeLabel, children }: { id: string; closeLa
           <X size={18} />
         </button>
       </form>
-    </div>
-  );
-}
-
-/** One thing and what it does: its picture, then its name over its rule. */
-export function Fact({ art, name, note }: { art: ReactNode; name: ReactNode; note: ReactNode }) {
-  return (
-    <div className="fact">
-      {art}
-      <span className="fact-copy">
-        <span className="cabinet-item-name">{name}</span>
-        <span className="cabinet-item-note">{typeof note === 'string' ? <RichEffectText text={note} /> : note}</span>
-      </span>
     </div>
   );
 }

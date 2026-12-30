@@ -71,17 +71,6 @@ export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
   ));
 }
 
-/** The same, for something whose own frame would cut it off on the way: a copy travels over everything in `host`. */
-export function arriveOver(el: Element, from: DOMRect, host: Element, speedScale: number) {
-  if (prefersReducedMotion()) return;
-  const to = el.getBoundingClientRect();
-  if (!from.width || !to.width) return;
-  const ghost = copyOf(el, to, host);
-  const timing = { duration: FLIGHT_MS * speedScale, easing: LIFT };
-  released(el.animate([{ opacity: 0 }, { opacity: 0 }], timing));
-  thenGone(ghost, ghost.animate([{ translate: between(from, to), scale: String(from.width / to.width) }, { translate: '0 0', scale: '1' }], timing));
-}
-
 /**
  * Something leaves the table for a place that doesn't show it, so a copy makes the trip and sinks in.
  * `exact` puts it back over a place that does show it, at that size.

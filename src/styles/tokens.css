@@ -71,7 +71,6 @@
   /* --- Tracking --- */
   --tracking-display: -0.01em; /* large display sizes tighten slightly */
   --tracking-name: 0.005em;    /* mixed-case names: no wide spacing */
-  --tracking-snug: 0.03em;
 
   /* --- Radius --- */
   --radius-sm: 6px;        /* chips, pills with corners, small controls */
