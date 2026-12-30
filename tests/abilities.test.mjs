@@ -30,15 +30,15 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
   for (const boss of ['forge-golem', 'frostwarden']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
 
-test('an enemy with an ability has it before the first play, and none in a first run', () => {
+test('an enemy with an ability has it before the first play, in a first run too', () => {
   assert.equal(meet('molten-crawler').ailing.ids.length, 1);
   assert.equal(meet('iron-spider').ailing.ids.length, 2);
   assert.equal(meet('haunted-cage').ailing.kind, 'caged');
   assert.ok(meet('hook-hunter').hooked);
   assert.ok(meet('smoke-wraith').hushed);
   const first = meet('molten-crawler', {}, false);
-  assert.equal(first.ailing, undefined);
-  assert.equal(first.threat, null);
+  assert.equal(first.ailing.ids.length, 1);
+  assert.equal(first.threat, 'ignite');
 });
 
 test('a burning card is ash if Held, safe if played, and Frost puts the fire out', () => {
@@ -279,4 +279,19 @@ test('Ace Up the Sleeve beats the Duelist with a low card, unless it is silenced
   const set = { ...run, marked: run.hand.at(-1).id };
   assert.equal(play(set, low).foiled, 'duel');
   assert.equal(play({ ...set, hushed: 'gamblers-sleeve' }, low).acted, 'duel');
+});
+
+test('in a first run, an enemy with an ability has two stages from Act II and one before', () => {
+  let later = 0;
+  for (let i = 0; i < 40; i++) {
+    const { encounters } = startRun({ deck: 'vellum', omen: 0, traits: false, seed: `STAGES${i}` });
+    encounters.forEach((enemy, place) => {
+      if (enemy.isBoss) return;
+      const able = Boolean(abilityOf(enemy.id)) && place >= 3;
+      if (able) later++;
+      assert.equal(enemy.stages ?? 1, able ? 2 : 1, `${enemy.id} at ${place}`);
+      assert.deepEqual(enemy.traits, []);
+    });
+  }
+  assert.ok(later > 0);
 });

@@ -50,7 +50,7 @@ Each normal enemy is to have one ability of its own. The Forge Golem and Frostwa
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
-**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It replaces the enemy's first trait, and from Act II these enemies have 2 stages in either normal place. Abilities open with traits, and a run's first fight never picks an enemy that needs a Curio.
+**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It replaces the enemy's first trait, and from Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one object and nothing else.
 

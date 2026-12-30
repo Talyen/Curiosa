@@ -179,7 +179,7 @@ function fightHealth(place: Place, act: number, options: EncounterOptions): numb
 /** An act's second fight and its boss take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */
 function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = false) {
   if (place === 'first' || traits.includes('armored')) return 1;
-  // A first run learns stages at its bosses, two at a time.
+  // A first run learns stages at its bosses, two at a time, and at enemies with an ability from Act II.
   if (!traitsOpen) return place === 'boss' ? 2 : 1;
   if (place === 'second') return act >= 1 ? 2 : 1;
   return act >= 1 ? 3 : 2;
@@ -188,7 +188,7 @@ function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = f
 /** An opponent as it stands in its act, with its traits drawn. */
 function stage(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): Enemy {
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
-  const trick = tier === 'normal' && options.traits && abilityOf(opponent.id);
+  const trick = tier === 'normal' && abilityOf(opponent.id);
   const baseTraits = options.traits
     ? drawTraits(
         tier,

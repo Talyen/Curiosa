@@ -20,7 +20,7 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
 - **Stages and phases:** An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
-- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act.
+- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
 ### Between fights: shops, choices, and rewards
@@ -113,12 +113,12 @@ Each Omen should drop win rates by a steady step. Watch early losses as well as 
 
 Secondary systems unlock one per run so early runs stay clean and readable. Never unlock two major systems on the same run end, and never gate the core combat loop.
 
-1. **First runs:** Plays, discards, elemental affinities, and Curios.
+1. **First runs:** Plays, discards, elemental affinities, Curios, and enemies' own abilities.
 2. **An act's second fight won:** Apothecary (reagents and trophies).
 3. **First finished run (win or loss):** Daily Deal.
 4. **First boss defeated:** Tomes in the shop.
 5. **First win:** Lodestone Deck.
-6. **Next finished run:** Enemy traits.
+6. **Next finished run:** Enemy traits. Abilities don't wait for these.
 7. **First win with traits:** Omens.
 
 A newly opened shop shelf introduces itself once in that shop and again on the run summary.
@@ -198,6 +198,8 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 **Forge Golem family abilities, December 30, 2026** (400 paired seeds, plain bot, everything unlocked). The seven decks averaged 49.9% before and 51.1% after at Omen 0, and 20.6% and 20.1% at Omen V. No deck moved beyond chance. The bot frees cards only by luck, since it doesn't plan around fire, webs or cages, so this shows the abilities are safe and says nothing about whether they are interesting. One family is a seventh of the fights, so measure again as others follow.
 
 **Frostwarden family abilities, December 30, 2026** (the same 400 seeds and bot). The averages were 51.1% before and 50.0% after at Omen 0, and 20.1% and 20.4% at Omen V, both within chance. The bot doesn't lay out its hand against the ice or plan around the duel, the tentacles or the gale, so a player who does should fare a little better.
+
+**Abilities in first runs, December 30, 2026** (400 paired seeds, Vellum, nothing unlocked). Abilities no longer wait for traits, and their enemies have 2 stages from Act II. The plain bot won 76% before and 74% after, the careful bot 98% and 97%. Act III's first enemy fell to one hit 27% of the time instead of 42% (careful 35% instead of 50%). Runs with everything unlocked play exactly as before.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.

@@ -167,10 +167,10 @@ export function enterFight(run: RunState): Move {
 
 /* ---- Fighting ---- */
 
-/** A normal enemy's own trick, once the player has unlocked traits. */
+/** A normal enemy's own trick. Every run has these, so a new player meets them from the first fight. */
 const trickOf = (run: RunState) => {
   const enemy = enemyOf(run);
-  return run.traits && !enemy.isBoss ? abilityOf(enemy.id) : undefined;
+  return enemy.isBoss ? undefined : abilityOf(enemy.id);
 };
 /** It has begun before the first play, so a player sees what it does before choosing anything. */
 function arrive(run: RunState, random: () => number): RunState {
@@ -319,9 +319,9 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
 function announce(run: RunState, fallback: () => number, putOff = false): RunState {
   const enemy = enemyOf(run);
   const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined };
-  // A first run meets this at its bosses. The rest join in along with traits, and an act's first enemy only from act III, and only once.
-  if ((!enemy.isBoss && !run.traits) || run.turnsLeft < 2) return quiet;
   const trick = trickOf(run);
+  // Bosses and tricks are in every run. Other normal enemies join in along with traits, and an act's first only from act III, and only once.
+  if ((!enemy.isBoss && !trick && !run.traits) || run.turnsLeft < 2) return quiet;
   if (trick) {
     // Once it has its Curio it is done, and one that wants a Curio nobody has does nothing.
     if (trick.onCurios && (run.hooked?.left === 0 || !(trick.id === 'hook' ? scoringCurios(run) : run.relics).length)) return quiet;
