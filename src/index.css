@@ -20,3 +20,4 @@
 @import './styles/room.css' layer(app);
 @import './styles/paper.css' layer(app);
 @import './styles/travel.css' layer(app);
+@import './styles/sideways.css' layer(app);
