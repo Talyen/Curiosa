@@ -87,31 +87,14 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   pointer-events: none;
 }
 
-/* Keep the two primary actions centered as the last jar is used. */
-.action-dock > .satchel {
+/* They stand between Play and Discard. Their places stay for the whole fight, so neither button moves as they are used. */
+.action-dock {
   --jar: 3.1rem;
-  grid-area: 1 / 1;
-  justify-self: end;
-  z-index: 35;
+  --jars-w: calc(var(--jars, 0) * var(--jar) + (var(--jars, 1) - 1) * 0.4rem);
 }
-
-/* On phones they stand in a column at the opponent's side. It moves over for them only as far as it must, and back once they are spent. */
+.action-dock > .satchel { grid-area: 1 / 2; justify-self: center; z-index: 35 }
 @media (max-width: 650px) {
-  .battle-center {
-    --jar: max(var(--touch-target), 3.25rem - var(--pinch) / 2);
-    --aside: max(0px, var(--portrait) / 2 + 0.5rem + var(--jar) - 50vw + var(--mobile-gutter));
-  }
-  .battle-center > .satchel { position: absolute; top: var(--shelf-room); right: 0; z-index: 23; flex-direction: column }
-  .battle-center > .enemy-card-stage, .battle-center .enemy-intro { transition: translate 320ms var(--ease-glide) }
-  .battle-center[data-jars='held'] > .enemy-card-stage { translate: calc(-1 * var(--aside)) }
-  .battle-center[data-jars='held'] .enemy-intro { translate: var(--aside); transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out), translate 320ms var(--ease-glide) }
-}
-/* On the smallest phones three of them end above the opponent's weakness and resistance. */
-@media (max-width: 650px) and (max-height: 620px) {
-  .battle-center { --jar: var(--touch-target) }
-}
-@media (max-width: 650px) and (min-height: 761px) {
-  .felt-table:has(.battle-center[data-jars]) { --below: calc(393px + var(--pinch)); --portrait: min(100vw - 2 * var(--mobile-gutter) - 3.75rem, 37dvh, 364px, var(--spare)) }
+  .action-dock { --jar: var(--touch-target) }
 }
 
 /* Talismans stay in view while a hand scores, because they act from your hand. */

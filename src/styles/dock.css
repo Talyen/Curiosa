@@ -23,7 +23,7 @@
 }
 .relic-art-frame svg { width: min(44px, 62%); height: auto }
 
-/* The table: 3:4 cards and a 4:3 opponent. */
+/* The table: 3:4 cards and a 4:3 opponent, or a 16:9 boss. */
 .felt-table.is-proportional .p-card {
   width: var(--hand-card);
   height: auto;
@@ -60,6 +60,8 @@
   padding: 0.75rem 1.2rem;
   min-width: 8.25rem;
 }
+.felt-table.is-proportional :where(.action-dock[data-jars]) .dock-buttons { grid-template-columns: 1fr var(--jars-w) 1fr }
+:where(.action-dock[data-jars]) .dock-action:last-child { grid-column: 3 }
 
 /* Five across leaves no room for names on a phone. */
 

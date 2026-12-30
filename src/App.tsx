@@ -10,7 +10,7 @@ import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
-import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
+import { type ArrivalNote, type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunSetup } from './components/RunSetup';
 import { DailySetup } from './components/DailySetup';
 import { ShopPanel } from './components/ShopPanel';
@@ -715,7 +715,7 @@ export function App() {
     enemy.traits.length <= 2 &&
     !run.lastFightHand &&
     run.discardsLeft === fight.discards
-      ? enemy.traits.map((t) => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) }))
+      ? enemy.traits.map((t): ArrivalNote => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) }))
       : [];
   // Until a player has won a run, phases and stages are said the same way.
   if (
@@ -744,7 +744,7 @@ export function App() {
   // A boss's own move is unlike anything met before, so it is said as its traits are while there is room.
   if (enemy && fight && run?.phase === 'playing' && run.threat && THREATS[run.threat].by && arrivalNotes.length < 2 &&
       !run.lastFightHand && run.discardsLeft === fight.discards) {
-    arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy, true) });
+    arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy, true), move: true });
   }
 
   // The room stays as dark as the last play left it when a run is lost.

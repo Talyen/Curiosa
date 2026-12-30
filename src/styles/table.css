@@ -24,6 +24,8 @@
   --hand-pitch: calc(var(--hand-card) - 4px);
   /* The opponent's width. The Curios beside it measure from its edge. */
   --portrait: clamp(360px, min(56vw, 52dvh), 32.5rem);
+  /* The width of its frame. A boss keeps that height in a wider one. */
+  --foe-w: var(--portrait);
   --stack-side: max(clamp(230px, 25vw, 20rem), var(--hand-pitch) * 3.6);
   position: relative;
   isolation: isolate;
@@ -69,11 +71,11 @@
 }
 
 /* =========================================================
-   4:3 Landscape Monster Card with Embedded Bottom HP Bar
+   Landscape Monster Card, 4:3 or a boss's 16:9, with Embedded Bottom HP Bar
    ========================================================= */
 .enemy-card-stage {
   --bar-height: max(16px, 0.78rem);
-  --frame-height: calc(var(--portrait) * 0.75 + var(--bar-height));
+  --frame-height: calc(var(--foe-w) * var(--foe-h, 0.75) + var(--bar-height));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -81,7 +83,8 @@
   gap: 0.55rem;
 }
 
-.enemy-card-stage.is-boss { --bar-height: max(10px, 0.49rem) }
+.enemy-card-stage.is-boss { --bar-height: max(10px, 0.49rem); --foe-h: 0.5625 }
+.felt-table:has(.enemy-card-stage.is-boss) { --foe-w: min(100vw - 2 * var(--mobile-gutter), var(--portrait) * 4 / 3) }
 
 .enemy-impact-float {
   position: absolute;
@@ -109,7 +112,7 @@
 .monster-card {
   -webkit-tap-highlight-color: transparent;
   position: relative;
-  width: var(--portrait);
+  width: var(--foe-w);
   height: var(--frame-height);
   padding: 0;
   border: 0;
@@ -244,9 +247,9 @@
   position: absolute;
   top: 0;
   left: 50%;
-  width: var(--portrait);
+  width: var(--foe-w);
   height: var(--frame-height);
-  margin-left: calc(var(--portrait) / -2);
+  margin-left: calc(var(--foe-w) / -2);
   border: 3px solid var(--gold-pale);
   border-radius: var(--card-radius);
   opacity: 0;

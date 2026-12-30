@@ -50,8 +50,8 @@ interface CurioShelfProps {
   onMove: (id: string, to: number) => void;
 }
 
-/** Where a fight has room on both sides of the opponent. The same query lays them out in curio-shelf.css. */
-const FLANKS = '(min-width: 961px) and (min-height: 761px)';
+/** Where they lie on both sides of the opponent, not in a row above it. The same query lays them out in curio-shelf.css. */
+const FLANKS = '(min-width: 961px), (min-width: 651px) and (max-height: 959px)';
 const watchFlanks = (changed: () => void) => {
   const query = window.matchMedia(FLANKS);
   query.addEventListener('change', changed);

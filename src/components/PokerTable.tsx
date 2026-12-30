@@ -67,6 +67,14 @@ export interface CastingState {
 const asGlass = (card: ArcanaCard, casting: CastingState | null): ArcanaCard =>
   casting?.broken[card.id] && !card.treatment ? { ...card, treatment: 'crystal' } : card;
 
+/** One of the opponent's rules, said as it arrives. */
+export interface ArrivalNote {
+  name: string;
+  rule: string;
+  /** What it does, rather than a trait. */
+  move?: boolean;
+}
+
 interface PokerTableProps {
   hand: ArcanaCard[];
   relics: Relic[];
@@ -127,7 +135,7 @@ interface PokerTableProps {
   /** What stirs to show it can be moved. */
   nudge: 'hand' | 'curios' | 'cards' | null;
   /** The opponent's traits, said in full until the player first acts against it. */
-  arrivalNotes?: { name: string; rule: string }[];
+  arrivalNotes?: ArrivalNote[];
   /** Out of sight, to prepare the effects. It leaves the keyboard alone. */
   rehearsing?: boolean;
 }
@@ -556,9 +564,9 @@ export function PokerTable({
     </div>
   );
 
-  // The opponent keeps its size for the whole fight, even once the last reagent is used.
-  const [jars, setJars] = useState({ foe: enemy.id, had: satchel.length > 0 });
-  if (jars.foe !== enemy.id || (!jars.had && satchel.length > 0)) setJars({ foe: enemy.id, had: satchel.length > 0 });
+  // Play and Discard keep their places for the whole fight, even as the reagents between them are used.
+  const [jars, setJars] = useState({ foe: enemy.id, most: satchel.length });
+  if (jars.foe !== enemy.id || jars.most < satchel.length) setJars({ foe: enemy.id, most: satchel.length });
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
   return (
@@ -580,9 +588,8 @@ export function PokerTable({
       onClear();
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
-      <div className="battle-center" data-jars={satchel.length ? 'held' : jars.had ? 'spent' : undefined}>
+      <div className="battle-center">
         <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
-        {!isDesktop && satchelView}
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -677,7 +684,7 @@ export function PokerTable({
                 </>
               ) : arrivalNotes.length ? (
                 <span className="arrival-notes">
-                  {arrivalNotes.map((note) => <span key={note.name}><strong>{note.name}</strong> <RichEffectText text={note.rule} /></span>)}
+                  {arrivalNotes.map((note) => <span key={note.name} className={note.move ? 'is-move' : undefined}><strong>{note.name}</strong> <RichEffectText text={note.rule} /></span>)}
                 </span>
               ) : <RichEffectText text={lastHandNameRef.current || '\u00A0'} />}
             </div>
@@ -952,8 +959,7 @@ export function PokerTable({
             </div>
         </div>
 
-        <div className="action-dock">
-          {isDesktop && !casting && satchelView}
+        <div className="action-dock" data-jars={jars.most || undefined} style={{ '--jars': jars.most } as React.CSSProperties}>
           {reagent ? (
             <div className="dock-buttons">
               <div className="dock-action">
@@ -1003,7 +1009,7 @@ export function PokerTable({
               </div>
             </div>
           )}
-
+          {!casting && satchelView}
         </div>
       </div>
     </div>

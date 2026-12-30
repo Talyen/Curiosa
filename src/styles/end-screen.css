@@ -61,7 +61,7 @@
 .end-stage > * {
   --curio-w: min(8.25rem, 17dvh, (50vw - var(--edge) - var(--center) / 2 - 1.75rem - (var(--half) - 1) * var(--curio-gap)) / var(--half));
 }
-.is-defeat .end-stage > * { --portrait: min(46vw, 32.5rem, (100cqh - 1.2rem) / 0.75); --center: var(--portrait) }
+.is-defeat .end-stage > * { --portrait: min(46vw, 32.5rem, (100cqh - 1.2rem) / 0.75); --foe-w: var(--portrait); --center: var(--portrait) }
 
 /* The Curios lie on both sides of the middle, as they did in the fight. */
 .end-stage {

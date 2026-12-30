@@ -16,10 +16,11 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Omens** | `omens/` | `<name-kebab>.webp` | 3:4, 480x640 | Shared by run setup and the Collection. |
 | **New Run** | `setup/` | `<deck>-<part>.webp`, or an Omen's prop | 960x1280 for a deck's parts, 1920x1200 for its room | A deck's back in the parts it moves by, the cloth behind it, and what each Omen brings to the table. |
 | **Events** | `events/` | `<id>.webp` (`events.ts`) | 3:4, 960x1280 | Show person and trade object clearly at thumbnail size; run `python3 scripts/rooms.py` to make its room; leave any cards in the art blank. `npm test` requires every event to have art. |
-| **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and [the enemy look](#enemies). Run `python3 scripts/rooms.py` to make its room. `npm test` checks every roster slot. |
+| **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540. Bosses 16:9, 1280x720 | See [Enemies](Enemies.md) and [the enemy look](#enemies). Run `python3 scripts/rooms.py` to make its room. `npm test` checks every roster slot. |
 | **Tables** | `tables/` | `<id>.webp` | 16:9, at least 1920x1080 | Keep the field dark and clear. Fit ornaments within the outer 32% on either side. Avoid figures that must stay upright. Each needs a 640x360 copy in `tables/small/`, which the Collection lists. |
 | **Curio layers** | `cabinet/` | `<name>-fig`, `-bg`, `-room.webp`, `curios.json` | 3:4 | One Curio's painting taken apart for the close look: the thing, the place without it, and that place dimmed. Made from the painting, so a repainted Curio needs new ones. Then run `npm run audit:curios -- --write`, which measures whether the figure can leave its place cleanly and records how it moves. Movements picked by hand are listed in `scripts/curio-layers.py`. `npm run audit:art` calls most of them plain, which is expected. |
 | **Collection** | `collection/` | `<key>-banner.webp`, `<place>-room.webp` | 5:1, 900x180 and 3:4, 720x960 | A banner for each collection, named in `src/collectionSets.ts`. Its subject sits about two thirds of the way across, since the name covers the left. A room is a dim, soft copy of a painting that stands behind pieces that aren't Curios. `npm run audit:art` calls the rooms plain, which is expected. |
+| **Boss layers** | `bosses/` | `<boss id>-<part>.webp`, `layers.json` | As the painting it is cut from | See [Bosses that move](Enemies.md#bosses-that-move). |
 | **Shopkeeper** | `shop/` | `shopkeeper.webp` | 4:3, 1200x900 | The magpie of the Curio Shop. Mirrored from its master, so it faces the goods. Its head must show both in a tall crop at the right and in a wide strip across the top. |
 | **Menu** | `menu/` | `<card>-fig`, `-bg`, `-room` and moving parts | As the card it is cut from | See [Dealt screens](DealtScreens.md#making-a-card-move). |
 
@@ -74,6 +75,7 @@ Enemies sit centered at the top of the battle table looking toward the player's 
   - *Blight Treant:* colossal ancient marsh god dwarfing surrounding trees.
   - *Seraph:* feminine, beautiful, heavenly intimidating, and subtly menacing against radiant clouds or bright marble.
   - *Iron Bear:* colossal true four-legged black-iron grizzly in a highland storm.
+- **Keep a boss's middle whole.** Bosses are painted 16:9, but every screen except the fight crops them to the middle 4:3, so the figure must read inside it. To widen an old 4:3 painting, give Flow the picture on a 16:9 canvas and ask it to extend the sides. That keeps the figure as it was.
 - **Leave the songs out.** Never take props from a boss's lyrics, such as the Countess's crowns and wine.
 - **Guardrail:** Never prompt for a tall pointed hood with a pale mask.
 
