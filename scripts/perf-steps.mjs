@@ -35,10 +35,12 @@ export const STEPPER = `(() => {
 
   /** Animations this clock moves, by where each has got to. The browser sees them as paused. */
   const held = new Map();
+  /** Where one has been put, by the game or by this clock. The browser's own count runs on while a busy machine catches up. */
+  const put = new WeakMap();
   // Where the game puts one is where it goes on from. A hurried count does this to keep its place.
   const time = Object.getOwnPropertyDescriptor(Animation.prototype, 'currentTime');
   const place = (a, at) => time.set.call(a, at);
-  Object.defineProperty(Animation.prototype, 'currentTime', { ...time, set(at) { place(this, at); if (held.has(this)) held.set(this, Number(at)); } });
+  Object.defineProperty(Animation.prototype, 'currentTime', { ...time, set(at) { place(this, at); put.set(this, Number(at)); if (held.has(this)) held.set(this, Number(at)); } });
   const moveAnimations = () => {
     let ended = false;
     const seen = new Set();
@@ -49,18 +51,18 @@ export const STEPPER = `(() => {
       if (!held.has(a)) {
         // One the game itself paused stays put until it plays.
         if (a.playState !== 'running') continue;
-        const at = Number(a.currentTime) || 0;
         a.pause();
-        // A new one has already run for however long this machine took to get here.
-        held.set(a, at < 200 ? 0 : at);
+        // A new one starts from the beginning, however long this machine took to get here.
+        held.set(a, put.get(a) ?? 0);
         place(a, held.get(a));
         continue;
       }
-      if (a.playState !== 'paused') { held.delete(a); continue; }
+      if (a.playState !== 'paused') { put.set(a, held.get(a)); held.delete(a); continue; }
       const at = held.get(a) + FRAME * a.playbackRate;
       const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
       if (at >= end || at < 0) {
         held.delete(a);
+        put.delete(a);
         a.finish();
         ended = true;
       } else {
