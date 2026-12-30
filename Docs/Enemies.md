@@ -7,7 +7,7 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 ## Weakness and resistance
 
 - Each scoring card matching the enemy's **Weakness** adds `+0.25x` to the elemental multiplier.
-- Each scoring card matching its **Resistance** subtracts `-0.25x` (floor `0.5x`; [Bitter Tide](RunStructure.md#difficulty-levels) doubles the penalty from Act II with a `0.25x` floor).
+- Each scoring card matching its **Resistance** subtracts `-0.25x` (floor `0.25x`). [Bitter Tide](RunStructure.md#difficulty-levels) and the Volatile trait double the penalty, and Volatile doubles the bonus too.
 - Affinities should follow intuitive logic: Fire melts frost and burns wood/webs, Frost quenches flame and freezes liquid/metal, Nature covers living growth, venom, and acid, and Arcane breaks bindings and overcomes mundane foes.
 - Combat and defeat screens use the same 4:3 portrait with health along the bottom; inspection shows the full illustration. The shop preloads the next opponent without revealing it.
 

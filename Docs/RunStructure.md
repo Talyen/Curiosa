@@ -2,7 +2,7 @@
 
 **Every run should feel different from the first deal. Unlocks add choices, never raw power.**
 
-This guide defines how Curiosa structures a run, scales difficulty, and gates progression. Exact tables and numbers live in `src/game/` (`run.ts`, `rules.ts`, `enemies.ts`, `traits.ts`, `threats.ts`, `decks.ts`, `events.ts`, `progress.ts`) and are verified by `npm test`. Don't duplicate full item tables here; document the rules and invariants that govern them.
+This guide defines how Curiosa structures a run, scales difficulty, and gates progression. Exact tables and numbers live in `src/game/` (`run.ts` and the `runState.ts`, `runCombat.ts` and `runShop.ts` behind it, `rules.ts`, `enemies.ts`, `traits.ts`, `threats.ts`, `decks.ts`, `events.ts`, `progress.ts`) and are verified by `npm test`. Don't duplicate full item tables here; document the rules and invariants that govern them.
 
 Read [Interaction Design](InteractionDesign.md) before changing any player-facing screen described here.
 
@@ -20,12 +20,12 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
 - **Stages and phases:** An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
-- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked.
+- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
 ### Between fights: shops, choices, and rewards
 
-- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents, 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Velvet Cord) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
+- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Velvet Cord) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes leaning rarer and more often finished, and the player keeps one.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
@@ -50,11 +50,11 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | --- | --- | --- |
 | **Vellum** | Standard 52 cards (the balance baseline). | Starter |
 | **Lodestone** | 18 cards share one random element per run. | Win a run |
-| **Reliquary** | Starts with a random common Curio and $0; 4 Curio slots, 1 fewer shop offer. | Own 5 Curios at once |
+| **Reliquary** | Starts with a random Uncommon Curio and $0; 4 Curio slots, 1 fewer shop offer. | Own 5 Curios at once |
 | **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Study 10 Tomes in one run |
 | **Nacre** | Card elements redraw each fight unless fixed by Salts. | Beat a boss with every play hitting weakness |
-| **Iron** | 3 plays per fight; every hand starts with +50% Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
-| **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios and Tomes +$1. | Hold 8 treated or pinned cards in deck |
+| **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
+| **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 8 treated or pinned cards in deck |
 
 New Run skips setup and deals immediately while only Vellum and Omen 0 are unlocked. Once unlocked, **Curator Challenges** (5 after a first win or reaching Act III, plus 5 more once Omens unlock) join the setup rack with custom starting rules.
 
@@ -65,7 +65,7 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 1. **Guttering Candle:** Bosses allow 1 fewer discard.
 2. **Doubled Shadow:** Each act's last two fights gain a 2nd trait.
 3. **Tarnished Coin:** Curios cost $1 more.
-4. **Blood Moon:** Each act's last two fights have +25% health.
+4. **Blood Moon:** Breaking a boss phase no longer delays its move.
 5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
 6. **Iron Binding:** Some shop Curios are Bound and cannot be sold.
 
@@ -97,7 +97,7 @@ Green Felt keeps the original act colors. Tables are cosmetic. The profile store
 
 ### Curio unlocks
 
-New players start with **24 of 59 Curios** (Glassbreaker and Vessel of Ashes join with the Apothecary). The remaining Curios and 8 rare reagents unlock through specific deeds defined in `src/game/progress.ts`.
+New players start with **24 of 59 Curios** (Ward Breaker and Vessel of Ashes come with the same win that opens the Apothecary). The remaining Curios and 8 rare reagents unlock through specific deeds defined in `src/game/progress.ts`.
 
 Design rules for unlock conditions:
 

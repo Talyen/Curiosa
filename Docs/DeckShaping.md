@@ -69,7 +69,7 @@ Using reagents only during fights is deliberate: it puts the choice in front of 
 | Reagent | Effect | Targets | Price |
 | --- | --- | --- | ---: |
 | **Ember Salts**, **Rime Salts**, **Verdant Salts**, **Aether Salts** | Infuse with Fire, Frost, Nature or Arcane | Up to 3 | $3 |
-| **Whetstone** | Rank +1 and +4 permanent Power. An Ace can’t be raised. | Up to 2 | $3 |
+| **Whetstone** | Rank +1. An Ace can’t be raised. | Up to 2 | $3 |
 | **Brimstone** | Burn: remove from your deck for the rest of the run | Up to 2 | $3 |
 | **Quicksilver** | The card splits into two identical copies | 1 | $5 |
 | **Alembic** | The first card chosen becomes a copy of the second, with its treatment and pin | 2 | $4 |
@@ -88,7 +88,7 @@ Burned cards visibly char, curl and crumble into embers. Copies from Quicksilver
 
 ### In the shop
 
-A second shelf, the **Apothecary**, sits under the Curios, beside the Tomes. It holds two reagents, which rerolls restock along with the Curios and Tomes.
+A second shelf, the **Apothecary**, sits under the Curios, beside the Tomes. It holds two reagents, or three after a boss, which rerolls restock along with the Curios and Tomes.
 
 A **specimen** is a single prepared card, such as a Runed 9 of Frost, that joins your deck. In the All In challenge, winning a fight before a Boss puts one on this shelf, free, and a reroll leaves it there. Only the Porcelain Deck finds them for sale. Specimens use only treatments and pins the player has unlocked.
 
@@ -110,9 +110,9 @@ The deck view (the deck pile, or V) shows every card with its treatment at rest.
 - **Nacre Deck** redraws every element each fight, which would erase Infusions. Infused cards keep their element on the Nacre Deck, so its puzzle becomes deciding which cards to fix in place.
 - **Lodestone Deck** pairs naturally with Salts.
 - **Elusive** removes half the weakness cards for one fight. It never removes changed cards (treated, pinned or infused), so investment isn’t lost to a coin flip.
-- **Solo tools** act on the first single-card Play of a fight, even if a larger hand came first. Score the original card first. Golden Stamp replaces its treatment with Gilded and Silver Thimble replaces its pin with an Echo Pin. Wax Seal copies the result before Carving Knife removes the original. The last card in the deck is protected.
-- **Crystal** builds can preserve or break their cards. Glazier’s Kiln prevents shattering, Glassbreaker rewards the hand that shatters one, and Shattered Prism grows for each one broken. Vessel of Ashes returns shattered cards intact after a fight, keeping them out of the reshuffle until then.
-- **Other Curios** reward different investments. Certificate of Authenticity rewards treated cards, Pincushion rewards pins, Amber Prison repeats Fossils and Red Thread rewards keeping matching ranks in hand.
+- **Curios that change the deck** each ask for a different play. Carving Knife removes a card discarded alone. Wax Seal copies the card that wins a fight as a Solo. Silver Thimble turns the highest card held at a win into a Talisman. Essence Extractor strips the treatments that score, except Fossil, and grows for each. The last card in the deck is protected.
+- **Crystal** builds can preserve or break their cards. Glazier’s Kiln prevents shattering, and Shattered Prism grows for each one broken. Vessel of Ashes returns shattered cards intact after a fight, keeping them out of the reshuffle until then.
+- **Other Curios** reward different investments. Certificate of Authenticity rewards treated cards, Pincushion rewards pins, Assayer’s Scale pays more for Gilded cards, Amber Prison repeats Fossils and Red Thread rewards keeping matching ranks in hand.
 - **Unlocks**: the Apothecary opens after an act’s second fight is first won. The Petrifying Draught, Chimera Blood, Warding Thread, Alembic and pins each have a condition that teaches what they are for. See [the run structure](RunStructure.md#curio-unlocks).
 
 ### What a player needs to learn

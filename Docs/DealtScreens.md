@@ -29,7 +29,7 @@ Read this before changing those screens or bringing the look to another part of 
 3. Move parts as rigid pieces, a few degrees or pixels. Stretching a painted surface looks wrong. The rejected attempts were a sliding third eyelid, a scaled lid whose scales moved apart from the skin around them, and a heat shimmer.
 4. Animate only `transform`, `translate`, `scale`, `rotate` and `opacity`, one animation to an element. Nest elements when two moves combine.
 5. Decode the art before the card is thrown (`menuArt` in `preload.ts`).
-6. Run `npm run audit:art`, then `npm run motion`. Its `pause` scene throws every card and opens every screen.
+6. Run `npm run audit:art -- <file>` on each new picture, then `npm run motion`. Its `pause` scene throws every card and opens every screen.
 
 ## Bringing it elsewhere
 

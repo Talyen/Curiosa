@@ -15,7 +15,7 @@ Then open http://localhost:5173. `npm run build` type-checks and makes a product
 
 To play in its own window on macOS or Windows, run `npm run dev:desktop` for live reload or `npm run desktop` for the production build. Electron downloads itself on first use. The browser and each desktop command keep separate saves.
 
-`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It is unsigned, so macOS and Windows warn before opening it on another machine. Sign it before sharing it.
+`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It is unsigned, so macOS and Windows warn before opening it on another machine. Sign it before sharing it. Pushing a tag that starts with `v` builds both installers and publishes them as a GitHub release (`.github/workflows/release.yml`).
 
 ## Controls
 
@@ -39,7 +39,7 @@ Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc
 npm run balance
 ```
 
-The balance report plays a few hundred runs per deck and Omen with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
+The balance report plays 150 runs per deck and Omen, or as many as `--runs` says, with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
 
 To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without reading or overwriting your saved profile or run.
 
@@ -61,7 +61,7 @@ Build first. The layout check plays the production game in headless Chrome. It c
 | --- | --- | --- |
 | Iterating | `npm run layout` | Affected scenes at 320×568, 568×320 and 1440×900 |
 | Before committing layout changes | `npm run layout -- --check` | Every scene at those sizes plus 390×844, 768×1024 and 960×540 |
-| Investigating across devices | `npm run layout -- --full` | All 33 sizes |
+| Investigating across devices | `npm run layout -- --full` | All 34 sizes |
 
 Local runs take turns using Chrome across worktrees. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
 
@@ -81,7 +81,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 
 ## Where things are
 
-- `src/game/`: the rules and data. `run.ts` holds a run and every move in it, shared by the app and the balance bot.
+- `src/game/`: the rules and data. `run.ts` is the way in to a run and every move in it, shared by the app and the balance bot. The rules behind it are in `runState.ts`, `runCombat.ts` and `runShop.ts`.
 - `src/App.tsx`: presents a run and animates each move
 - `src/components/`: the table, shop and dialogs, with the styles that belong to one component beside it
 - `src/styles/`: shared styles, loaded in order by `src/index.css`. The design tokens and type roles are in `tokens.css`.
@@ -95,9 +95,14 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 
 ## Design notes
 
+- [Design principles](Docs/GameDesign.md): what makes a run worth playing again
+- [Competitive plan](Docs/CompetitivePlan.md): what is being worked on, what is on hold and the open gates
 - [Interaction design](Docs/InteractionDesign.md): how the table should behave, and what the player should and shouldn’t be told
+- [Dealt screens](Docs/DealtScreens.md): the look and motion of the pause menu and the screens it opens
 - [Runs, decks and progression](Docs/RunStructure.md): acts, enemy traits, decks, Omens, unlocks and balance
 - [Deck shaping](Docs/DeckShaping.md): card treatments, pins, reagents and specimens
 - [Enemies](Docs/Enemies.md): the roster, affinities and where the art came from
 - [Playtesting](Docs/Playtest.md): what the bot, an AI player and the owner can each tell us, with [notes from past sessions](Docs/PlaytestNotes.md)
 - [Artwork](Docs/Artwork.md): how to add card, Curio, enemy and other art
+- [Sound](Docs/Sound.md): what each sound means and where the recordings came from
+- [Design review](Docs/DesignReview.md): phone performance targets and checks that still need a real device

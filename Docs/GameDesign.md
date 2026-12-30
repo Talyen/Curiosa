@@ -18,7 +18,7 @@ Balatro’s designer worries about power that is easy to repeat, because players
 
 LocalThunk tried to hold every Joker to [four lines and 20 words](https://www.gameinformer.com/interview/2024/03/21/balatro-was-almost-called-joker-poker-and-other-details-from-its-creator). He says the limit also shaped what Jokers do: simple effects, with the strategy in how they meet.
 
-**For Curiosa:** length is already fine. Every Curio’s rule is ten words or fewer. The cost has moved into terms: Kindred, Face, Pure, Solo, Held, Streak. Each is one more thing to learn before the sentence means anything. Prefer a term the player has already met. Those six, kept in `src/game/glossary.ts`, are the limit: a new one takes another’s place. Never use “run” for ranks in a row, since it means the whole game. Prefer an effect that meets several others over one that needs its own system.
+**For Curiosa:** length is already fine. Every Curio’s rule is ten words or fewer. The cost has moved into terms: Face, Pure, Solo, Held, Streak. Each is one more thing to learn before the sentence means anything. Prefer a term the player has already met. Those five are kept in `src/game/glossary.ts`. Six is the limit, and after that a new one takes another’s place. Never use “run” for ranks in a row, since it means the whole game. Prefer an effect that meets several others over one that needs its own system.
 
 ### 3. Strong is welcome, automatic isn’t
 

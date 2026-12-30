@@ -28,14 +28,14 @@ Because physical phones aren't in the loop, `npm run perf` tests at `390x844` (3
 - **Cold-launch shader compilation:** Warm runs drop virtually zero frames (1 in 3,637 on a quiet M5 Mac), but a cold first launch (`npm run perf -- --cold --only=first`) still hitches if the player clicks New Run immediately (up to ~930 ms, or ~1800 ms continuing a late boss). Waiting 5 to 9 seconds on the title lets idle rehearsal cut worst-frame spikes to 100 to 216 ms. Performance fixes must never simplify or drop visual effects; improvements must come from consolidating shaders or preparing them earlier.
 - **Budget phone hitches:** On `budget`, frame drops remain concentrated in single transition moments (table lay, Play, opening/closing modal sheets). Slicing screen construction cut fight-entry hitches from ~83 ms to 34 to 50 ms; modal dialog restyles remain a browser cost.
 
-## Open checks (need real devices or playtesters)
+## Open checks (need real devices or the owner)
 
 These items from the review cannot be verified by headless Chrome or the balance bot alone:
 
 - **Real cold devices:** Measure time to title, first deal, and first hit on an actual phone and mobile network.
 - **Physical inputs and accessibility:** Full run with a physical gamepad, touch device, and screen reader (focus return, announced plays, non-spoiler labels, enlarged text + high contrast on a short phone).
 - **Audio mix:** Balance quiet table, busy Curio chains, and boss breaks on phone speakers and headphones; test restrained music against room ambience.
-- **Comprehension:** Verify players distinguish spending vs. scoring cards, spot pins and cracks at phone size without magnifying, understand full-shelf trades and permanent bargains, and notice Endless continuation without risking a recorded win.
+- **Comprehension:** A fresh [AI player](Playtest.md#the-ai-player) can check part of this. Verify players distinguish spending vs. scoring cards, spot pins and cracks at phone size without magnifying, understand full-shelf trades and permanent bargains, and notice Endless continuation without risking a recorded win.
 
 ## Long-term mechanical risks to watch
 

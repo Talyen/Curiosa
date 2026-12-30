@@ -2,6 +2,8 @@
 
 What past sessions found. [The playtest guide](Playtest.md) says how to run one and how far to trust it.
 
+Each entry uses the names and rules of its day. The December 28 rework changed many Curios, and some took new names: Velvet Cord is now Red Thread, Brass Vane is Weather Vane, Obsidian Urn is Vessel of Ashes and Collector’s Loupe is Magnifying Glass. Elites are now an act’s second fight.
+
 ## December 29, 2026: taking back a shop deal on a phone, one fresh AI player
 
 A prepared act I shop at 390 × 844 on a production build, played from screenshots. It was asked to read, buy, sell, go back on the sale, and sell what it had bought.
@@ -23,7 +25,7 @@ A new profile at 1440 × 900, played from screenshots. It won in one run: a Fire
 - **Etched cards and a silenced Curio are both gray**, so one look means better on a card and off on a Curio.
 - It thought Etching Acid missed one of three picked cards in the last fight. It may have misclicked. Not reproduced.
 
-## December 28, 2026. Curio themes
+## December 28, 2026: Curio themes
 
 **AI player** played through Act I on two clean profiles at 390 × 844 and 1440 × 900. The first build was based on 9f857ce and the second included 63820f7. Neither seed was visible. At phone size, a click bought Overgrowth Idol when the player expected to inspect it. Showed first-shop rules on mouse as well as touch when space permits. On desktop the player predicted Twin Fangs would count both pairs, chose Balance Scales over Venom Ring and Tally Stick, then used Two Pair twice against the Forge Golem. The player could not isolate every multiplier during the count.
 

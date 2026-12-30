@@ -10,7 +10,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | --- | --- | --- | --- | --- |
 | **Cards** | `cards/` | `<element>-<rank>.webp` (ranks 2-14) | 3:4, 480x640 | Leave upper-left corner pale and empty for rank/sigil. Save masters in Drive `Clean masters (use these)`. |
 | **Curios** | `curios/` | `<name-kebab>.webp` | 3:4, 480x640 | Full bleed to bottom edge (UI renders names/prices). Map stable ID from `src/game/data.ts` in `src/components/CurioArt.tsx`. |
-| **Reagents** | `reagents/` | `<id>.webp` (`reagents.ts`) | 1:1, 480x480 | The shop trims the sides to 3:4. Picked up automatically by Apothecary, Satchel, Cabinet, and specimens. |
+| **Reagents** | `reagents/` | `<id>.webp` (`reagents.ts`) | 1:1, 480x480 | The shop trims the sides to 3:4. Picked up automatically by Apothecary, Satchel, the Collection, and specimens. |
 | **Decks** | `decks/` | `<id>.webp` (`decks.ts`) | 3:4, 480x640 | Keep Lodestone's veins red on grayscale stone so CSS can hue-shift them to the run's element. |
 | **Tomes** | `tomes/` | `<hand_key>.webp` (`pokerEngine.ts`) | 3:4, 480x640 | The name covers the foot. The count must read at thumbnail size, so show every knight, key or star whole. Keep the subject in the upper two thirds, since a two-line name covers more on phones. Masters are in Drive `Tomes/Upright`. |
 | **Omens** | `omens/` | `<name-kebab>.webp` | 3:4, 480x640 | Shared by run setup and the Collection. |
@@ -20,6 +20,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Curio layers** | `cabinet/` | `<name>-fig`, `-bg`, `-room.webp`, `curios.json` | 3:4 | One Curio's painting taken apart for the close look: the thing, the place without it, and that place dimmed. Made from the painting, so a repainted Curio needs new ones. Then run `npm run audit:curios -- --write`, which measures whether the figure can leave its place cleanly and records how it moves. Movements picked by hand are listed in `scripts/curio-layers.py`. `npm run audit:art` calls most of them plain, which is expected. |
 | **Collection** | `collection/` | `<key>-banner.webp`, `<place>-room.webp` | 5:1, 900x180 and 3:4, 720x960 | A banner for each collection, named in `src/collectionSets.ts`. Its subject sits about two thirds of the way across, since the name covers the left. A room is a dim, soft copy of a painting that stands behind pieces that aren't Curios. `npm run audit:art` calls the rooms plain, which is expected. |
 | **Shopkeeper** | `shop/` | `shopkeeper.webp` | 4:3, 1200x900 | The magpie of the Curio Shop. Mirrored from its master, so it faces the goods. Its head must show both in a tall crop at the right and in a wide strip across the top. |
+| **Menu** | `menu/` | `<card>-fig`, `-bg`, `-room` and moving parts | As the card it is cut from | See [Dealt screens](DealtScreens.md#making-a-card-move). |
 
 Charters and sealed crates have no image files; they are drawn in `src/components/ShopArt.tsx`. Missing card, Curio, or reagent art falls back to drawn emblems.
 
