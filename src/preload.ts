@@ -78,7 +78,13 @@ export const swatchArt = (i: number) => cardUrls[i] ?? '';
 
 // Asset imports return paths, while new URL(...).href returns absolute URLs.
 // Share one request and decode even when different screens use different forms.
-const keyOf = (url: string) => new URL(url, import.meta.url).href;
+const keys = new Map<string, string>();
+/** Every screen asks about all its pictures, so each address is worked out once. */
+const keyOf = (url: string) => {
+  let key = keys.get(url);
+  if (key === undefined) keys.set(url, key = new URL(url, import.meta.url).href);
+  return key;
+};
 const decoded = new Set<string>();
 const pending = new Map<string, Promise<void>>();
 const images = new Map<string, HTMLImageElement>();
