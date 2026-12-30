@@ -48,3 +48,8 @@
   /* Buttons and jars stand in the lower corners, so the cloth shows its unbroken middle, as it does on an upright phone. */
   .felt-table:has(.felt-arena) .felt-cloth .table-clearance { width: 0 }
 }
+/* On the smallest of them a long name, its weakness and two traits draw closer to stay on one line. */
+@media (min-width: 651px) and (max-width: 700px) and (max-height: 560px) {
+  .felt-arena .enemy-intro { gap: 0.8rem }
+  .felt-arena .enemy-intro-affinities, .felt-arena .enemy-intro-traits { column-gap: 0.7rem }
+}
