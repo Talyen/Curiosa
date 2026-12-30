@@ -166,6 +166,8 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
     if (wasLooking.current === looking) return;
     wasLooking.current = looking;
     scrollShelves(list.current!, 0);
+    // A shelf caught closing never got to say it was gone.
+    setLeaving(null);
     if (looking) return;
     setOpen(held.set);
     stood.current = null;

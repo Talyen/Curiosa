@@ -148,9 +148,17 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
   const step = (by: number) => {
     const next = list[indexOf(wanted.current) + by];
     if (next) take(next);
-    return Boolean(next);
+    // Going back to the one still in hand moves nothing, so it has to settle where it was.
+    return Boolean(next) && next !== held;
   };
-  useEffect(() => () => waiting.current?.(), [open]);
+  // One that was still on its way as the screen closed never came, so the next step is counted from what is in hand.
+  useEffect(() => {
+    wanted.current = held.id;
+    dialogRef.current?.querySelectorAll<HTMLElement>('.closeup-art').forEach((art) => { art.style.translate = ''; });
+    return () => waiting.current?.();
+    // Only as the screen opens and closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const at = list.indexOf(held);
