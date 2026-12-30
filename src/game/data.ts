@@ -504,8 +504,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
-    description: '{k:Grows} {r:×0.4 Mult} for each Raised Stakes win',
-    evaluate: (ctx) => ctx.wagersWon ? grown(1, 0.4, ctx.wagersWon) : { triggered: false },
+    description: '{k:Grows} {r:×0.25 Mult} for each opponent beaten in All In',
+    evaluate: (ctx) => ctx.wagersWon ? grown(1, 0.25, ctx.wagersWon) : { triggered: false },
   },
   // Elemental rule-benders
   {

@@ -29,7 +29,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: "Opponents before a Boss have a third more health and another trait, but pay more. Start with Gambler's Mark.",
+    rule: "Every opponent has a third more health and another trait. Start with Gambler's Mark.",
     opens: 'wager-coin',
   },
   {

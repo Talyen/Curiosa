@@ -8,7 +8,7 @@ import { applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProf
 import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  WAGER_SECOND_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, continueEndless, discardCards,
+  answerEvent, continueEndless, discardCards,
   enemyOf, enterFight, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf,
   startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
@@ -251,29 +251,17 @@ test('Daily meetings use the shared pool while unversioned saves keep personal s
   assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
 });
 
-test('All In raises the stakes, which pay extra and bring a Specimen', () => {
+test('All In raises the stakes on every opponent, a Boss included, and pays nothing for it', () => {
   const plain = begin({ traits: true, seed: 'STAKES' });
-  const fight = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
-  assert.ok(fight.wageredFight);
-  assert.equal(enemyOf(fight).maxHp, Math.round((enemyOf(plain).maxHp * 1.4) / 10) * 10);
-  assert.equal(enemyOf(fight).traits.length, enemyOf(plain).traits.length + 1);
-  const shop = openShop(win(fight).run, unlocked);
-  assert.equal(shop.bounty.wagerBonus, WAGER_GOLD_BONUS);
-  assert.equal(shop.run.specimen.cost, 0, 'winning a raised fight brings a Specimen');
-  assert.equal(rerollShop({ ...shop.run, gold: 20 }, unlocked).run.specimen, shop.run.specimen, 'which a reroll leaves alone');
-  assert.equal(shop.run.crate, null, 'only bosses leave a crate');
-
-  const second = startFight(shop.run);
-  assert.ok(second.wageredFight);
-  assert.equal(enemyOf(second).maxHp, Math.round((shop.run.encounters[1].maxHp * 1.35) / 10) * 10);
-  const after = openShop(win(second).run, unlocked);
-  assert.equal(after.bounty.wagerBonus, WAGER_SECOND_GOLD_BONUS);
-  assert.ok(after.run.specimen, 'winning a raised second fight guarantees a Specimen');
-  assert.ok(!startFight({ ...after.run, trophy: null }).wageredFight, 'a Boss is never raised');
-
-  // A bet in an older save still stands.
-  const older = startFight({ ...openShop(win(plain).run, unlocked).run, wagerNext: true });
-  assert.ok(older.wageredFight && !older.wagerNext);
+  let raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
+  for (const place of [0, 1, 2]) {
+    if (place) raised = startFight({ ...openShop(win(raised).run, unlocked).run, trophy: null });
+    const usual = plain.encounters[place];
+    assert.ok(raised.wageredFight);
+    assert.equal(enemyOf(raised).maxHp, Math.round((usual.maxHp * 1.35) / 10) * 10);
+    assert.equal(enemyOf(raised).traits.length, usual.traits.length + 1);
+    assert.equal(openShop(win(raised).run, unlocked).bounty.reward, usual.rewardGold);
+  }
 });
 
 test('an act\'s second fight leaves three changes, and one can be made to the deck', () => {

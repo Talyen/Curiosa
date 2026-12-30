@@ -353,8 +353,7 @@ const SPECIMEN_PIN_CHANCE = 0.3;
 export function stockSpecimen(
   unlocked: string[],
   random = Math.random,
-  guaranteedPin = false,
-  won = false
+  guaranteedPin = false
 ): Specimen {
   const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)];
   const known = REAGENT_LIST.filter((r) => unlocked.includes(r.id));
@@ -370,7 +369,7 @@ export function stockSpecimen(
       treatment,
       ...(pin && { pin }),
     },
-    cost: won ? 0 : 3 + (rare ? 1 : 0) + (pin ? 2 : 0),
+    cost: 3 + (rare ? 1 : 0) + (pin ? 2 : 0),
     purchased: false,
   };
 }

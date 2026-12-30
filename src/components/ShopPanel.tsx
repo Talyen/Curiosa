@@ -296,7 +296,7 @@ export function ShopPanel({
   }, []);
   useEffect(() => {
     if (!bounty) return;
-    const expected = bounty.from + bounty.reward + bounty.unusedPlays + bounty.interest + bounty.mintingBonus + bounty.wagerBonus;
+    const expected = bounty.from + bounty.reward + bounty.unusedPlays + bounty.interest + bounty.mintingBonus;
     if (gold !== expected) setLedgerVisible(false);
   }, [gold, bounty]);
 
@@ -605,7 +605,6 @@ export function ShopPanel({
             {bounty.unusedPlays > 0 && <span>+${bounty.unusedPlays} unused plays</span>}
             {bounty.interest > 0 && <span>+${bounty.interest} interest</span>}
             {bounty.mintingBonus > 0 && <span>+${bounty.mintingBonus} Minting Die</span>}
-            {bounty.wagerBonus > 0 && <span>+${bounty.wagerBonus} Stakes</span>}
           </div>
         )}
       </header>

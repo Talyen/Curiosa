@@ -133,7 +133,7 @@ test('retrigger, scaling xMult, elemental rule-bender Curios, and behavioral tra
   // Scaling xMult Curios.
   assert.equal(evaluatePokerScore({ ...base, relics: [curio('prism-shard')], selectedCards: [card(5, 'fire')], shatters: 4 }).totalMult, 2.2);
   assert.equal(evaluatePokerScore({ ...base, relics: [curio('alchemists-mortar')], selectedCards: [card(5, 'fire')], reagentsUsed: 5 }).totalMult, 2.5);
-  assert.equal(evaluatePokerScore({ ...base, relics: [curio('wager-coin')], selectedCards: [card(5, 'fire')], wagersWon: 2 }).totalMult, 1.8);
+  assert.equal(evaluatePokerScore({ ...base, relics: [curio('wager-coin')], selectedCards: [card(5, 'fire')], wagersWon: 2 }).totalMult, 1.5);
 
   // Ward Breaker turns Resisted cards into Weakness hits.
   const breaker = evaluatePokerScore({ ...base, relics: [curio('ward-breaker')], selectedCards: [card(5, 'arcane'), card(5, 'arcane', { id: 'a2' })] });

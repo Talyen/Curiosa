@@ -137,7 +137,7 @@ export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | nul
         )}
         {(run.seed || payout) && (
           <div className="run-foot">
-            {payout && <p>Last payout: ${payout.reward} bounty, ${payout.unusedPlays} for spare plays, ${payout.interest} interest{payout.mintingBonus + payout.wagerBonus > 0 && `, $${payout.mintingBonus + payout.wagerBonus} bonus`}</p>}
+            {payout && <p>Last payout: ${payout.reward} bounty, ${payout.unusedPlays} for spare plays, ${payout.interest} interest{payout.mintingBonus > 0 && `, $${payout.mintingBonus} bonus`}</p>}
             {run.seed && (
               <button type="button" onClick={copySeed} aria-label={copied ? 'Seed copied' : `Copy seed ${run.seed}`}>
                 {run.dailyDate ? `Daily run, ${run.dailyDate}` : 'Seed'} <span>{run.seed}</span> {copied ? <Check size={15} /> : <Copy size={15} />}

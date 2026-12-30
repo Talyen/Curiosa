@@ -16,8 +16,6 @@ export {
   rulesOf,
   sellValue,
   sortHand,
-  WAGER_GOLD_BONUS,
-  WAGER_SECOND_GOLD_BONUS,
   type Crate,
   type CrateKind,
   type Move,

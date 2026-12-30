@@ -105,8 +105,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
   let enemy = at(encounters, encounterIndex);
-  // An older save may still hold a bet on its next fight.
-  if (run.wagerNext || run.challenge === 'all-in') {
+  if (run.challenge === 'all-in') {
     enemy = raiseStakes(enemy, Boolean(run.traits), random);
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
@@ -138,7 +137,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     fightHands: [],
     flushesThisFight: 0,
     lingering: undefined,
-    wagerNext: false,
     crate: null,
     event: null,
     paid: undefined,

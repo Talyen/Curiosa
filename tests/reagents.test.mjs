@@ -190,10 +190,9 @@ test('specimens use only what the player has unlocked', () => {
   const starter = stockSpecimen(STARTING_REAGENTS, () => 0);
   assert.equal(starter.card.pin, undefined);
   assert.ok(['gilded', 'etched', 'runed', 'crystal'].includes(starter.card.treatment));
-  const guaranteed = stockSpecimen(['gold-leaf', 'brass-pin'], () => 0.99, true, true);
+  const guaranteed = stockSpecimen(['gold-leaf', 'brass-pin'], () => 0.99, true);
   assert.equal(guaranteed.card.treatment, 'gilded');
   assert.equal(guaranteed.card.pin, 'brass');
-  assert.equal(guaranteed.cost, 0, 'a prize costs nothing');
   assert.ok(starter.cost > 0);
 });
 

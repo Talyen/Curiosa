@@ -294,17 +294,17 @@ export function createEndlessAct(
 }
 
 /** How much more health raised stakes give an opponent. */
-const raisedHealth = (enemy: Enemy) => (enemy.second ? 1.35 : 1.4);
+const RAISED_HEALTH = 1.35;
 
-/** The same opponent with the stakes raised: more health, and one more trait once a run has them. */
+/** The same opponent, boss or not, with the stakes raised: more health, and one more trait once a run has them. */
 export function raiseStakes(enemy: Enemy, traitsOpen: boolean, random: () => number): Enemy {
-  if (enemy.isBoss || enemy.raised) return enemy;
-  const pool = traitsOpen ? TRAIT_LIST.filter((t) => t.tiers.includes('normal') && !enemy.traits.includes(t.id)) : [];
+  if (enemy.raised) return enemy;
+  const pool = traitsOpen ? TRAIT_LIST.filter((t) => t.tiers.includes(enemy.isBoss ? 'boss' : 'normal') && !enemy.traits.includes(t.id)) : [];
   const extra = pool[Math.floor(random() * pool.length)]?.id;
   return {
     ...enemy,
     raised: true,
-    maxHp: Math.round((enemy.maxHp * raisedHealth(enemy)) / 10) * 10,
+    maxHp: Math.round((enemy.maxHp * RAISED_HEALTH) / 10) * 10,
     traits: extra ? [...enemy.traits, extra] : enemy.traits,
   };
 }

@@ -176,8 +176,6 @@ export interface RunState {
   charterAct?: number;
   /** Seeded sample of the deck, for applying a reagent directly in the shop. */
   shopSample?: CardSpec[];
-  /** Kept for older saves, where a bet could be made on the next fight. */
-  wagerNext?: boolean;
   /** A sealed crate for sale. Once it is opened its Curios lie on the shelf, and one of them can be taken. */
   crate?: Crate | null;
   /** True when House Favor Charter grants one free reroll in this shop. */
@@ -207,10 +205,6 @@ export function actBossOf(run: RunState): Enemy | null {
   return run.encounters.find((e) => e.act === next.act && e.isBoss) ?? null;
 }
 export const MAX_INTEREST = 4;
-export const WAGER_GOLD_BONUS = 3;
-export const WAGER_SECOND_GOLD_BONUS = 4;
-/** What beating an opponent pays on top of its bounty for having the stakes raised. */
-export const stakesGold = (enemy: Enemy) => (!enemy.raised ? 0 : enemy.second ? WAGER_SECOND_GOLD_BONUS : WAGER_GOLD_BONUS);
 export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) =>
   runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);

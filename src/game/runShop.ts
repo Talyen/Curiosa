@@ -15,7 +15,6 @@ import { actName, ROMAN, runRules } from './rules.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
   catalogue, enemyOf, holdings, interestFor, isCrateOpen, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
-  stakesGold,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
 } from './runState.ts';
 
@@ -33,14 +32,13 @@ function stockShelf(
   { mechanics, reagents }: ShopUnlocks,
   rules: ReturnType<typeof runRules>,
   random: () => number,
-  options: { wonSpecimen?: boolean; pinned?: boolean; reagentCount?: number } = {}
+  options: { pinned?: boolean; reagentCount?: number } = {}
 ): Pick<RunState, 'apothecary' | 'specimen'> {
-  const won = Boolean(options.wonSpecimen);
-  if (!mechanics.includes('apothecary') && !won && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
+  if (!mechanics.includes('apothecary') && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
   return {
     apothecary: stockApothecary(reagents, random, options.reagentCount, rules.reagentDiscount),
-    specimen: won || rules.guaranteedSpecimen
-      ? stockSpecimen(reagents, random, Boolean(rules.pinnedSpecimens || options.pinned), won) : null,
+    specimen: rules.guaranteedSpecimen
+      ? stockSpecimen(reagents, random, Boolean(rules.pinnedSpecimens || options.pinned)) : null,
   };
 }
 
@@ -121,7 +119,6 @@ export interface Bounty {
   unusedPlays: number;
   interest: number;
   mintingBonus: number;
-  wagerBonus: number;
 }
 
 /** Appends one Endless act (3 escalated fights) when the current lineup is exhausted. */
@@ -193,16 +190,14 @@ export function openShop(
   const active = (id: string) => prepared.hushed !== id && prepared.relics.some((r) => r.id === id);
   const interest = interestFor(prepared.gold, rules.interestCap) +
     (active('gilded-coinpurse') ? Math.floor(prepared.gold / 5) : 0);
-  const wagerBonus = prepared.wageredFight ? stakesGold({ ...beaten, raised: true }) : 0;
   const bounty: Bounty = {
     from: prepared.gold,
     reward: beaten.rewardGold,
     unusedPlays: prepared.turnsLeft,
     interest,
     mintingBonus: 0, // Earlier saves may still show this payout.
-    wagerBonus,
   };
-  const totalPayout = bounty.reward + bounty.unusedPlays + interest + wagerBonus;
+  const totalPayout = bounty.reward + bounty.unusedPlays + interest;
   const eggGrow = active('gilded-egg') ? 3 : 0;
   const cleared = { ...prepared, ...closed, shopRelics: [] };
   const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
@@ -216,7 +211,6 @@ export function openShop(
   const event = !chartersOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
     ? null
     : pickEvent({ ...prepared, gold: prepared.gold + totalPayout }, bossCache, sideRandom(prepared, 'WHO', random));
-  const secondWager = Boolean(prepared.wageredFight && beaten.second);
   const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
   const next: RunState = save({
     ...cleared,
@@ -233,8 +227,7 @@ export function openShop(
     shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, random),
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, {
-      wonSpecimen: Boolean(prepared.wageredFight),
-      pinned: Boolean(secondWager || (bossCache && rules.guaranteedSpecimen)),
+      pinned: bossCache && rules.guaranteedSpecimen,
       reagentCount: bossCache ? 3 : undefined,
     }),
     shopCharter: nextCharter,
@@ -243,7 +236,6 @@ export function openShop(
     met: event ? [...(prepared.met ?? []), event] : prepared.met,
     trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random), rules.pinnedSpecimens) : null,
     shopSample: drawShopSample(prepared.template, random),
-    wagerNext: false,
     wageredFight: false,
     freeRerollAvailable: rules.firstRerollFree,
     rerollCost: rules.rerollCost,
