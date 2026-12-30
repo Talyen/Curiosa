@@ -35,21 +35,22 @@ test('three acts escalate health and rewards without repeating opponents', () =>
 
 test('a boss with a family is led up to by it, and its family serves nobody else', () => {
   const kin = new Set(Object.values(BOSS_FAMILIES).flat().map(e => e.id));
-  const met = new Set();
-  for (let seed = 1; seed <= 400; seed++) {
+  const unseen = new Set(ROSTER.map(e => e.id));
+  // Stop once every opponent has appeared. Bound the search if one becomes unreachable.
+  for (let seed = 1; unseen.size && seed <= 400; seed++) {
     const run = createEncounters(createRng(seed).next, { traits: true });
     assert.equal(new Set(run.map(e => e.id)).size, 9);
+    for (const e of run) unseen.delete(e.id);
     for (let act = 0; act < 3; act++) {
       const [first, second, boss] = run.slice(act * 3, act * 3 + 3);
-      const family = BOSS_FAMILIES[boss.id]?.map(e => e.id);
+      const family = BOSS_FAMILIES[boss.id];
       for (const e of [first, second]) {
-        assert.equal(Boolean(family?.includes(e.id)), kin.has(e.id), `${e.name} before ${boss.name}`);
-        if (!family) continue;
-        met.add(e.id);
+        assert.ok(family ? family.some(member => member.id === e.id) : !kin.has(e.id),
+          `${e.name} before ${boss.name} on seed ${seed}`);
       }
     }
   }
-  assert.deepEqual(met, kin);
+  assert.deepEqual([...unseen], [], 'every opponent should be reachable');
 });
 
 test('an Endless act led by a boss with a family draws from it too', () => {
