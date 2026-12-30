@@ -3,6 +3,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Launch } from './components/Launch';
+import { readyDevice } from './device';
 import { installFoucGuard } from './foucGuard';
 import { listenForInput } from './input';
 import { ensureImages, titleAssets } from './preload';
@@ -54,13 +55,13 @@ const loadFonts = () => {
 /** Wait for fonts and initial title artwork to decode before first paint (capped at 800ms). */
 const bootReady = Specimens
   ? Promise.resolve()
-  : Promise.race([
+  : readyDevice().then(() => Promise.race([
       Promise.all([
         loadFonts(),
         ensureImages(titleAssets(loadRun(loadPreferences().unlockAll), loadProfile().table), 800),
       ]),
       new Promise<void>((resolve) => window.setTimeout(resolve, 800)),
-    ]);
+    ]));
 
 // The first number written loads the browser's number formats. Do that while the pictures are on their way, or the first
 // opponent's health would hold up the frame it is dealt in.

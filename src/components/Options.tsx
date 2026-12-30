@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { version } from '../../package.json';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
+import { inApp, shareFile } from '../device';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import { dateKeyOf } from '../game/rng';
 import { canVibrate, haptic, setVibration } from '../haptics';
@@ -144,11 +145,13 @@ export function Options({
   const handleDownloadBackup = () => {
     sfx.uiClick();
     const code = exportProfileCode(profile);
+    const name = `curiosa-save-${dateKeyOf()}.txt`;
+    if (inApp) return void shareFile(name, code);
     const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `curiosa-save-${dateKeyOf()}.txt`;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -277,7 +280,7 @@ export function Options({
                   <span className="option-label">Backup</span>
                   <span className="option-actions">
                     <button type="button" className="option-action" onClick={handleCopyBackup}>{copiedBackup ? 'Copied' : 'Copy Code'}</button>
-                    <button type="button" className="option-action" onClick={handleDownloadBackup}>Download</button>
+                    <button type="button" className="option-action" onClick={handleDownloadBackup}>{inApp ? 'Share' : 'Download'}</button>
                   </span>
                 </div>
               )}
@@ -306,7 +309,7 @@ export function Options({
             </Strings>
             <p className="option-about-copy" role="status">
               {backupStatus === 'ok' ? 'Collection restored.' : unlockAll ? 'Sandbox has no progress to back up.'
-                : 'A backup moves your collection and records to another browser. Your current run stays here.'} <span>Version {version}</span>
+                : `A backup moves your collection and records to another ${inApp ? 'device' : 'browser'}. Your current run stays here.`} <span>Version {version}</span>
             </p>
           </>
         )}

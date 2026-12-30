@@ -27,9 +27,13 @@
     "lint": "oxlint --type-aware --deny-warnings src scripts tests desktop vite.config.ts",
     "package:desktop": "npm run build && npm run package:installer -- -c.mac.identity=- -c.mac.hardenedRuntime=false",
     "package:installer": "npx --yes electron-builder@26.18.0 --publish never",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "release:ios": "node scripts/release-ios.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/preferences": "^9.0.3",
     "@fontsource-variable/fraunces": "^6.0.2",
     "@fontsource-variable/work-sans": "^6.0.1",
     "lucide-react": "^1.96.0",
@@ -37,6 +41,8 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.4.0",

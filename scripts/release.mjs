@@ -3,16 +3,12 @@
 //   npm run release                    build and check the installer in release/
 //   npm run release -- --unnotarized   the same without asking Apple, to test signing
 //   npm run release -- --publish       then tag the version, which has GitHub add Windows and publish
-import { execFileSync, spawnSync } from 'node:child_process';
-import { X509Certificate } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { appId, certificates, check, checkCommit, productName, read, root, run, step, stop, version } from './release-tools.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-const { appId, productName } = JSON.parse(readFileSync(path.join(root, 'electron-builder.json'), 'utf8'));
 const tag = `v${version}`;
 // The name the Apple sign-in for notarizing was saved under, in this Mac's keychain.
 const PROFILE = process.env.APPLE_KEYCHAIN_PROFILE || 'curiosa';
@@ -23,50 +19,14 @@ const unknown = args.find((arg) => !['--publish', '--unnotarized'].includes(arg)
 const publish = args.includes('--publish');
 const notarize = !args.includes('--unnotarized');
 
-function stop(message) {
-  console.error(`\n${message}`);
-  process.exit(1);
-}
-
-const step = (message) => console.log(`\n${message}`);
-const run = (command, params, options = {}) => execFileSync(command, params, { cwd: root, stdio: 'inherit', ...options });
-const read = (command, params) => execFileSync(command, params, { cwd: root, encoding: 'utf8' }).trim();
-
-/** Runs a check whose answer may arrive on either stream, and stops the release if it fails. */
-function check(command, params, failure, options = {}) {
-  const result = spawnSync(command, params, { cwd: root, encoding: 'utf8', ...options });
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
-  if (result.status !== 0) stop(`${failure}\n${output || result.error?.message || ''}`);
-  return output;
-}
-
 /** Picks the certificate that lasts longest, since a new one overlaps the one it replaces. Returns its fingerprint. */
 function checkSigning() {
-  const pem = check('security', ['find-certificate', '-a', '-c', 'Developer ID Application', '-p'], 'No Developer ID Application certificate in the keychain.');
-  // Only certificates whose private key is here can sign.
-  const usable = read('security', ['find-identity', '-v', '-p', 'codesigning']);
-  const [newest] = (pem.match(/-----BEGIN[\s\S]+?END CERTIFICATE-----/g) ?? [])
-    .map((text) => new X509Certificate(text))
-    .map((cert) => ({ id: cert.fingerprint.replaceAll(':', ''), ends: Date.parse(cert.validTo) }))
-    .filter(({ id }) => usable.includes(id))
-    .sort((a, b) => b.ends - a.ends);
+  const [newest] = certificates('Developer ID Application');
   if (!newest) stop('No usable Developer ID Application certificate. It has expired or its private key is missing. See the README.');
   const days = Math.floor((newest.ends - Date.now()) / DAY);
   if (days < 60) console.warn(`The Developer ID certificate expires in ${days} days. See the README to renew it.`);
   if (notarize) check('xcrun', ['notarytool', 'history', '--keychain-profile', PROFILE], `Apple did not accept the saved sign-in “${PROFILE}”. See the README.`);
   return newest.id;
-}
-
-/** Only a clean commit that is on main and passed CI may be published. */
-function checkCommit() {
-  run('git', ['fetch', '--quiet', '--tags', 'origin', 'main']);
-  if (read('git', ['status', '--porcelain'])) stop('There are uncommitted changes.');
-  const head = read('git', ['rev-parse', 'HEAD']);
-  if (head !== read('git', ['rev-parse', 'origin/main'])) stop('This commit is not the latest on main.');
-  if (read('git', ['tag', '--list', tag])) stop(`${tag} is already tagged. Raise the version in package.json and push that first.`);
-  const runs = JSON.parse(read('gh', ['run', 'list', '--workflow=ci.yml', `--commit=${head}`, '--json=conclusion']));
-  if (!runs.some((ci) => ci.conclusion === 'success')) stop('CI has not passed for this commit yet.');
-  return head;
 }
 
 /** Checks the app as a player gets it, from inside the finished installer. */
@@ -104,6 +64,7 @@ if (publish && !notarize) stop('A release that Apple has not approved cannot be 
 step('Checking the certificate');
 const identity = checkSigning();
 const head = publish ? checkCommit() : null;
+if (publish && read('git', ['tag', '--list', tag])) stop(`${tag} is already tagged. Raise the version in package.json and push that first.`);
 
 step(`Building ${tag}`);
 const installer = path.join(root, 'release', `${productName}-${version}-${process.arch}.dmg`);

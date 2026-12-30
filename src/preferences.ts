@@ -1,4 +1,5 @@
 import type { AudioSettings } from './audio';
+import { keep } from './device';
 
 const KEY = 'curiosa.preferences';
 
@@ -80,7 +81,7 @@ export function loadPreferences(): Preferences {
 
 export function savePreferences(preferences: Preferences) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(preferences));
+    keep(KEY, JSON.stringify(preferences));
   } catch {
     // Private browsing may disable storage. Keep preferences for this session.
   }

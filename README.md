@@ -30,6 +30,31 @@ The Mac installer is for Apple silicon. A Mac needs setting up once before it ca
 2. Have a Developer ID Application certificate and its private key in the login keychain. `security find-identity -v -p codesigning` lists it. To make or renew one, choose Request a Certificate from a Certificate Authority in Keychain Access, save the request to disk, upload it at [Certificates](https://developer.apple.com/account/resources/certificates/add) as Developer ID Application, then open the downloaded file. The current one lasts until January 29, 2028. Releases use whichever lasts longest and warn when it has under 60 days left. Apps signed before a certificate expires keep working.
 3. Make an app-specific password at [account.apple.com](https://account.apple.com), then run `xcrun notarytool store-credentials curiosa` with your Apple ID, that password and your team ID. It is kept in the keychain.
 
+### Release it for iPhone and iPad
+
+`ios/` wraps the production build in a small native app with [Capacitor](https://capacitorjs.com). Nothing builds it day to day, on GitHub or here. When a release is being made, run these on a Mac with Xcode and an iOS simulator:
+
+- `npm run release:ios -- --unsigned` to build it and open it in a new, hidden iPhone simulator to prove the game appears. It needs no Apple account.
+- `npm run release:ios` to do the same, then sign it for the App Store and leave the `.ipa` in `release/`.
+- `npm run release:ios -- --publish` to do all of that and send it to App Store Connect, where it shows in TestFlight. It only takes the newest commit on `main`, once CI has passed. Submitting it for review stays a press of a button there.
+
+The version comes from `package.json`, as on the Mac. The build number is the count of commits, since Apple takes each number once, so a second upload needs a new commit.
+
+Before the first signed build:
+
+1. Sign in to Xcode with the Apple account, under Settings, Accounts. Xcode then makes the App Store certificate and profile itself. The team is read from a certificate already in the keychain. Set `APPLE_TEAM_ID` to use another.
+2. Make the app at [App Store Connect](https://appstoreconnect.apple.com) with the ID `io.github.talyen.curiosa`, which can't change after the first upload.
+3. Answer its questions. The game collects nothing, tracks nobody and uses no encryption of its own (`ios/App/App/PrivacyInfo.xcprivacy` and `Info.plist` say so in the app). It has poker hands but no betting.
+
+A simulator can't show everything. Before submitting, play one run from TestFlight on a real iPhone and check:
+
+- Cards, buttons and long presses feel right under a thumb, both ways up, and hits can be felt.
+- The ring switch silences the game, and music playing from another app carries on.
+- The run is still there after the app is closed from the app switcher.
+- It stays smooth and cool through a whole boss fight.
+
+To work on it by hand, run `npm run build`, then `npx cap sync ios`, then `npx cap open ios`. `src/device.ts` holds everything the game does differently inside the app. After raising a Capacitor version, run `npx cap sync ios` and commit what changes.
+
 ## Controls
 
 Everything works by mouse or touch. Options lists the keyboard shortcuts, and the controller layout once a controller is connected. Arrow keys and controllers move focus between whatever is on the table, so new buttons need no extra wiring (`src/input.ts`). Tapping the table, or pressing Enter, hurries a hand that is scoring.
@@ -84,6 +109,7 @@ The full check runs only in CI, which holds the deploy if it fails. The default 
 - Add `--timings` for all measured scenes. Local timings in `review/layout-timings/` include startup, interaction and inspection. A warning means the same scene averaged over 50% and 250 ms longer across the measured sizes than in previous runs. Check machine load before drawing conclusions.
 - Use `npm run layout -- --size=390x844,1440x900 --only=shop,crate` for a focused pass.
 - Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
+- Add `--cutout` to check the game as an app on iPhones and iPads, where it fills the screen and has to stay clear of the camera, the clock and the home bar. It uses three of their sizes, and CI plays all 11.
 - To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --part=1/7`.
 
 CI skips pushes that only change guides. Otherwise it builds once. Seven jobs share out every scene at every standard size, an eighth checks larger text on phones, a tablet and a desktop, and three more check the iPhone and iPad app’s screens. They swap each painting for a flat picture of the same size, because drawing the art takes most of the time and can’t move anything. Screenshots of faults show those stand-ins, so add `--art` or `--shots` locally to see the real thing. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
@@ -105,11 +131,11 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `src/assets/`: illustrations and sounds
 - `public/`: the app icons, the web manifest and the service worker that lets the game run offline
 - `desktop/`: the Electron window and its icon
+- `ios/`: the iPhone and iPad app, and `src/device.ts` for what the game does differently in it
 - `tests/`: the rules, roster and style tests
 - `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion, art and first paint audits
 - `review/`: local playtest screenshots, ignored by git
 
-- Add `--cutout` to check the game as an app on iPhones and iPads, where it fills the screen and has to stay clear of the camera, the clock and the home bar. It uses three of their sizes, and CI plays all 11.
 ## Design notes
 
 - [Design principles](Docs/GameDesign.md): what makes a run worth playing again

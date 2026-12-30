@@ -1,3 +1,4 @@
+import { forget, keep } from './device.ts';
 import { ELEMENT_LIST, RELIC_POOL } from './game/data.ts';
 import { DECK_BY_ID } from './game/decks.ts';
 import { enemyArt } from './game/enemies.ts';
@@ -27,8 +28,8 @@ function legacyDaily(sandbox: boolean) {
 }
 
 function moveDaily(sandbox: boolean, raw: string) {
-  localStorage.setItem(runKey(sandbox, true), raw);
-  localStorage.removeItem(runKey(sandbox));
+  keep(runKey(sandbox, true), raw);
+  forget(runKey(sandbox));
 }
 
 function readDaily(sandbox: boolean) {
@@ -60,7 +61,7 @@ export function loadProfile(): Profile {
 export function saveProfile(profile: Profile) {
   if (unlockAll) return;
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    keep(PROFILE_KEY, JSON.stringify(profile));
   } catch {
     // Private browsing may disable storage. Keep progress for this session.
   }
@@ -80,7 +81,7 @@ function readLog(): LoggedRun[] {
 function writeLog(log: LoggedRun[]) {
   if (unlockAll) return;
   try {
-    localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    keep(LOG_KEY, JSON.stringify(log));
   } catch {
     // A play log is never worth interrupting a game for.
   }
@@ -257,7 +258,7 @@ export function saveRun(run: RunState, sandbox: boolean) {
       const legacy = legacyDaily(sandbox);
       if (legacy && localStorage.getItem(runKey(sandbox, true)) === null) moveDaily(sandbox, legacy);
     }
-    localStorage.setItem(key, serializeRun(run));
+    keep(key, serializeRun(run));
     sessionOnly.delete(key);
   } catch {
     sessionOnly.add(key);
@@ -271,9 +272,9 @@ export function clearRun(sandbox: boolean, daily = false) {
     sessionOnly.delete(key);
     if (legacyDaily(sandbox)) {
       if (!daily) return;
-      localStorage.removeItem(runKey(sandbox));
+      forget(runKey(sandbox));
     }
-    localStorage.removeItem(key);
+    forget(key);
   } catch {
     // Nothing to clear.
   }
