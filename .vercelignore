@@ -5,6 +5,7 @@
 .playwright-mcp
 node_modules
 dist
+release
 review
 desktop
 Docs
