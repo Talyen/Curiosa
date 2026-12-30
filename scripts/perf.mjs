@@ -408,6 +408,9 @@ function unknownBrowser() {
 const cold = !motion && 'cold' in args && process.platform === 'darwin';
 const browser = motion ? spawn(CHROME, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, `--window-size=${WIDTH},${HEIGHT}`,
+  // The game only sees the clock turned by hand, so the browser need not hold its own frames to a screen's sixty a
+  // second. Most of the check was waiting for them.
+  '--disable-frame-rate-limit',
   '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-extensions', '--disable-sync',
   '--disable-background-networking', '--disable-component-update', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
   ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
@@ -426,11 +429,19 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 
 async function connect() {
   const portFile = path.join(home, 'DevToolsActivePort');
-  for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await wait(100);
-  await wait(600);
-  const [port] = fs.readFileSync(portFile, 'utf8').split('\n');
-  const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const socket = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
+  const deadline = Date.now() + 30000;
+  // Electron reports its port before it has made its window.
+  if (!motion) while (!fs.existsSync(portFile) && Date.now() < deadline) await wait(100);
+  if (!motion) await wait(600);
+  // The file exists for a moment before it is written, and the browser answers before it has a page.
+  let page;
+  while (!page) {
+    if (Date.now() > deadline) throw new Error('The browser did not open its debugging port');
+    const [port, address] = fs.existsSync(portFile) ? fs.readFileSync(portFile, 'utf8').trim().split('\n') : [];
+    if (address) page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page');
+    if (!page) await wait(40);
+  }
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r, fail) => { socket.onopen = r; socket.onerror = fail; });
   const waiting = new Map();
   const heard = new Map();
@@ -685,6 +696,10 @@ try {
   if (motion) {
     await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STEPPER });
+    // Nothing may move by the browser's own clock. On a busy machine a new animation could otherwise run to its end
+    // before the hand-turned clock took hold of it, and the card it carried seemed to jump.
+    await send('Animation.enable');
+    await send('Animation.setPlaybackRate', { playbackRate: 0 });
   }
   const run = async (expression) => {
     const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
