@@ -47,9 +47,13 @@ export function useBetweenFights({
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
   /** Which of a trophy's changes was taken, until the player walks on. */
   const [won, setWon] = useState<{ choice: number; before: RunState } | null>(null);
-  const pendingShopRef = useRef(false);
+  /** Calls off a trade whose pictures are still loading. */
+  const pendingShopRef = useRef<(() => void) | null>(null);
 
   const clearBetweenFights = () => {
+    // Shown late, it would put the run just left back on the table.
+    pendingShopRef.current?.();
+    pendingShopRef.current = null;
     setMet(null);
     setWon(null);
   };
@@ -82,11 +86,13 @@ export function useBetweenFights({
     if (move.run.gold > run.gold) sfx.sold();
     sound?.();
     const settled = commit(move);
-    pendingShopRef.current = true;
-    whenReady(runAssets(settled), () => {
-      pendingShopRef.current = false;
+    let shown = false;
+    const cancel = whenReady(runAssets(settled), () => {
+      shown = true;
+      pendingShopRef.current = null;
       showRun(settled);
     });
+    if (!shown) pendingShopRef.current = cancel;
   };
 
   const handleAnswerEvent = (choice: number) => {
