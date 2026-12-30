@@ -201,7 +201,7 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 
 **Abilities in first runs, December 30, 2026** (400 paired seeds, Vellum, nothing unlocked). Abilities no longer wait for traits, and their enemies have 2 stages from Act II. The plain bot won 76% before and 74% after, the careful bot 98% and 97%. Act III's first enemy fell to one hit 27% of the time instead of 42% (careful 35% instead of 50%). Runs with everything unlocked play exactly as before.
 
-**Blight Treant family abilities, December 30, 2026** (the same 400 seeds and bot). The averages went from 50.0% to 47.7% at Omen 0 and from 20.4% to 19.7% at Omen V. No unlocked deck pulled ahead of the Vellum Deck. The bot doesn't plan around the heron or the mushrooms, and can't guess at cards in the fog.
+**Blight Treant family abilities, December 30, 2026** (the same 400 seeds and bot). The averages went from 50.0% to 47.7% at Omen 0 and from 20.4% to 19.7% at Omen V. No unlocked deck pulled ahead of the Vellum Deck. The bot doesn't plan around the heron or the mushrooms, and can't guess at cards in the fog. First runs, which meet these enemies too, went from 74% to 69%.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.
