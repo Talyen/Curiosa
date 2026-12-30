@@ -28,12 +28,28 @@ protocol.registerSchemesAsPrivileged([
 
 /** Serves the production build, and nothing outside it. */
 function serveBuild() {
-  protocol.handle('curiosa', (request) => {
+  protocol.handle('curiosa', async (request) => {
     const file = path.join(dist, decodeURIComponent(new URL(request.url).pathname));
     const missing = () => new Response('Not found', { status: 404 });
     if (!file.startsWith(dist + path.sep)) return missing();
     const page = file === dist + path.sep ? path.join(dist, 'index.html') : file;
-    return net.fetch(pathToFileURL(page).href).catch(missing);
+    const whole = await net.fetch(pathToFileURL(page).href).catch(missing);
+    // Music is asked for in pieces. Without them a song can't start partway in, or come round again.
+    const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '') ?? [];
+    if (!from || !whole.ok) return whole;
+    const body = await whole.blob();
+    const start = Number(from);
+    const end = Math.min(to ? Number(to) : Infinity, body.size - 1);
+    if (start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${body.size}` } });
+    return new Response(body.slice(start, end + 1), {
+      status: 206,
+      headers: {
+        'accept-ranges': 'bytes',
+        'content-length': String(end - start + 1),
+        'content-range': `bytes ${start}-${end}/${body.size}`,
+        'content-type': whole.headers.get('content-type') ?? 'application/octet-stream',
+      },
+    });
   });
   return `${ORIGIN}/`;
 }
