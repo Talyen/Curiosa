@@ -677,7 +677,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       goldOnWin: next.gold,
       act: enemy.act + 1,
       lethalCards: cards.length,
-      lethalAllResisted: elementsOf(cards).elements.filter((e) => e === enemy.resistance).length === cards.length,
       firstPlay: isFirstPlay,
       playsLeft: turnsLeft,
       discardsLeft: run.discardsLeft,

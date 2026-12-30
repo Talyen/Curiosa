@@ -136,8 +136,6 @@ export type ProgressEvent =
       act?: number;
       /** Cards in the play that finished the fight. */
       lethalCards: number;
-      /** Every card in that play was of the enemy's resistance. */
-      lethalAllResisted?: boolean;
       /** The fight ended on its first play. */
       firstPlay?: boolean;
       playsLeft: number;
@@ -492,7 +490,6 @@ export function hasFinishedRun({ stats, mechanics }: Profile) {
 export function hasChallenges(profile: Profile) {
   return profile.stats.wins > 0 || (profile.stats.bestAct ?? 0) >= 3;
 }
-
 
 /** There is a deck or an Omen to choose before a run. Until then, New Run deals straight away. */
 export function hasRunChoices(profile: Profile) {
