@@ -2,8 +2,7 @@
 // line of text is cut off, or one control covers another. It runs in a hidden Chrome of its own.
 //
 //   npm run build && npm run layout            affected scenes at three sizes
-//   npm run layout -- --check                  all scenes at six sizes before commit
-//   npm run layout -- --full                   all 21 sizes
+//                                              CI plays every scene at all 21 sizes on each push
 //   npm run layout -- --timings                show every measured scene
 //   npm run layout -- --fresh                 replay even unchanged passing local checks
 //   npm run layout -- --size=390x844,1440x900   only these sizes
@@ -24,8 +23,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { plan } from './layout-plan.mjs';
-import { acquireLayout } from './layout-lock.mjs';
+import { leftToCI, plan } from './layout-plan.mjs';
 import { enterGate } from './heavy-gate.mjs';
 import { report } from './layout-timings.mjs';
 import { plainArt } from './plain-art.mjs';
@@ -53,7 +51,11 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   console.error('Run `npm run build` first.');
   process.exit(1);
 }
-await enterGate({ first: acquireLayout, env: { CURIOSA_LAYOUT_HELD: '1' } });
+if (!process.env.CI && leftToCI(args)) {
+  console.error(leftToCI(args));
+  process.exit(1);
+}
+await enterGate();
 
 /* ---- Saves ---- */
 
@@ -847,15 +849,12 @@ async function visit({ send, run, loaded }, size, scene) {
 
 const began = Date.now();
 let failed = false;
-let browser, release;
+let browser;
 try {
   const { mode, sizes, scenes, work } = plan(args, SIZES, Object.keys(SCENES));
   const tabs = Math.min(work.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));
   if (!Number.isInteger(tabs) || tabs < 1) throw new Error('Invalid --tabs');
   console.log(`Layout ${mode}${args.part ? ` ${args.part}` : ''}, ${work.length} plays at ${sizes.length} sizes: ${scenes.join(', ')}`);
-  // Read the cache after acquiring the lock so a queued duplicate can reuse
-  // the first run's work. CI jobs each have their own machine.
-  if (!process.env.CI && !process.env.CURIOSA_LAYOUT_HELD) release = await acquireLayout();
   const large = 'large' in args;
   const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large, art: 'art' in args });
   let cached = 0;
@@ -895,7 +894,6 @@ try {
   console.error(error);
 } finally {
   await browser?.close();
-  release?.();
   server.close();
 }
 process.exit(failed ? 1 : 0);

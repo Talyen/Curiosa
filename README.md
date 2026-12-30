@@ -75,10 +75,10 @@ Build first. The layout check plays the production game in headless Chrome. It c
 | When | Command | Coverage |
 | --- | --- | --- |
 | Iterating | `npm run layout` | Affected scenes at 320×540, 360×780 and 1280×600 |
-| Before committing layout changes | `npm run layout -- --check` | Every scene at those sizes plus 390×844, 768×1024 and 844×390 |
-| Investigating across devices | `npm run layout -- --full` | All 21 sizes |
+| Looking closer | `npm run layout -- --only=shop --size=390x844,844x390` | The scenes and sizes named |
+| On every push, in CI | none | Every scene at all 21 sizes, and larger text at four |
 
-Local runs take turns using Chrome across worktrees. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
+The full check runs only in CI, which holds the deploy if it fails. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
 
 - Passing scenes carry over between passes for matching builds, source fixtures, runner, browser, day and text mode. Add `--fresh` to force a replay. CI and screenshot runs always replay.
 - Add `--timings` for all measured scenes. Local timings in `review/layout-timings/` include startup, interaction and inspection. A warning means the same scene averaged over 50% and 250 ms longer across the measured sizes than in previous runs. Check machine load before drawing conclusions.
@@ -88,7 +88,7 @@ Local runs take turns using Chrome across worktrees. The default pass (also `--q
 
 CI skips pushes that only change guides. Otherwise it builds once. Seven jobs share out every scene at every standard size, and an eighth checks larger text on phones, a tablet and a desktop. They swap each painting for a flat picture of the same size, because drawing the art takes most of the time and can’t move anything. Screenshots of faults show those stand-ins, so add `--art` or `--shots` locally to see the real thing. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
 
-The motion job plays the game with `npm run motion`, turning its clock one frame at a time, with the browser’s own animation clock stopped, so a slow or busy machine can’t change the answer. It fails if a card jumps, a card flashes its other face, two animations move one element at once, or an animation needs layout or paint. It uses the same stand-ins. A separate job runs `npm run audit:fouc`, which opens the main screens with nothing cached and slow pictures, and fails if one shows before its art and fonts are ready. Two more jobs play this build and the last published one side by side, with the real art, and warn if the new one needs more layout, styling, script or code. They never hold a deploy. None of these can measure frame rate.
+The motion job plays every scene with `npm run motion`, turning its clock one frame at a time, with the browser’s own animation clock stopped, so a slow or busy machine can’t change the answer. It fails if a card jumps, a card flashes its other face, two animations move one element at once, or an animation needs layout or paint. It uses the same stand-ins. Locally, name the scenes you changed, as in `npm run motion -- --only=shop,pause`. A separate job runs `npm run audit:fouc`, which opens the main screens with nothing cached and slow pictures, and fails if one shows before its art and fonts are ready. Two more jobs play this build and the last published one side by side, with the real art, and warn if the new one needs more layout, styling, script or code. They never hold a deploy. None of these can measure frame rate.
 
 On main, CI publishes the tested build through the Pages workflow after all checks pass. To rerun everything with fresh balance reports and redeploy, run **CI** manually on main.
 

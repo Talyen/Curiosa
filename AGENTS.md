@@ -18,7 +18,7 @@ For visible changes, play the affected interaction at normal size. Check what th
 
 Run `npm run build` after code changes (runs `audit:style`, `audit:motion`, `tsc`, and `vite build`). Run `npm run audit:color` after changing a color token and `npm test` after changing the enemy roster or its artwork, or the run, deck, reagent, Omen or unlock rules. Run rules belong behind `src/game/run.ts` (in `runState.ts`, `runCombat.ts` or `runShop.ts`), which the app and the balance bot share; `App.tsx` only presents them.
 
-Every animation must stay on compositor properties (`transform`/`translate`/`scale`/`rotate`/`opacity`), and no two may move the same element at once. The build checks the source for this, and CI plays the game frame by frame with `npm run motion` on every push and holds the deploy if it fails. It gives the same answer on a busy machine and takes about 20 seconds, so run it after changing motion. CI also warns when a push makes the browser do more work than the last build. Read that warning and explain or fix it.
+Every animation must stay on compositor properties (`transform`/`translate`/`scale`/`rotate`/`opacity`), and no two may move the same element at once. The build checks the source for this, and CI plays the game frame by frame with `npm run motion` on every push and holds the deploy if it fails. It gives the same answer on a busy machine and takes about 20 seconds, so after changing motion run just the scenes it touches, as in `npm run motion -- --only=shop,pause`. CI also warns when a push makes the browser do more work than the last build. Read that warning and explain or fix it.
 
 Don't run `npm run perf` or `npm run perf:gate` as a routine check: this Mac is usually busy, which makes their timing meaningless. Run them only when the owner asks or when chasing a reported stutter, on a quiet machine, and never change code because of a timing result from a busy one or an “inconclusive” gate. Performance work must be a pure win: the game looks and moves exactly as it did. Never simplify, shorten or drop an effect for speed, and never add a graphics setting or a low quality mode. If only a simpler effect would fix a slow frame, leave it and tell the owner. The goal is still full refresh rate with 0 dropped frames, 0 visual teleports and 0 3D flip flashes.
 
@@ -37,8 +37,8 @@ Read [the enemies guide](Docs/Enemies.md) before changing the roster, and [the s
 The game must never scroll. When a change adds, moves or resizes anything on screen, or changes the layout runner, use the following workflow.
 
 1. Build the current changes with `npm run build`. During iteration run `npm run layout`. It chooses scenes from Git changes and checks three sizes. Shared or unknown changes get every scene. Add new screens to `scripts/layout.mjs` and keep the affected scenes in `scripts/layout-plan.mjs` current.
-2. Before committing, run `npm run layout -- --check` against the final build. It covers every scene at six sizes. A focused pass alone is insufficient. CI replays all 21 sizes and four larger-text sizes. Use `--full` locally to investigate a wider problem.
-3. Let local runs queue across worktrees. Avoid splitting them into parallel jobs. Passing scenes are reused automatically. Use `--fresh` for intermittent failures and `--timings` for per-scene measurements. Timing warnings are diagnostic.
+2. Before pushing, that pass must be clean against the final build. CI plays every scene at all 21 sizes, plus four with larger text, and holds the deploy if any fails, so don't repeat that here. To look into a CI failure, run its scenes and sizes with `--only` and `--size`.
+3. Passing scenes are reused automatically. Use `--fresh` for intermittent failures and `--timings` for per-scene measurements. Timing warnings are diagnostic.
 
 ## Shipping
 

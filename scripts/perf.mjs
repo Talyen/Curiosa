@@ -19,9 +19,8 @@
 //   npm run perf:gate -- --full=0.5      how much of the processor may be in use before a faulty scene is played again
 //   npm run perf -- --phone=budget       a phone's screen, with the main thread slowed to match (middling, budget, slowest)
 //   npm run perf -- --calibrate          how far to slow this machine to match a phone, measured as Chrome does it
-//   npm run motion                       faults in how things move, frame by frame, in a hidden Chrome (CI runs this)
+//   npm run motion -- --only=shop,boss   faults in how things move, frame by frame, in a hidden Chrome (CI plays every scene)
 //   npm run motion -- --part=1/2         half the scenes, to share the work between machines
-//   npm run motion -- --lanes=3          in three Chromes at once, as CI does
 //   npm run motion -- --base=/Curiosa/   the same, for the Pages build
 //
 // "npm run motion" turns the game's clock by hand (perf-steps.mjs), so a busy machine can't change its answer.
@@ -62,6 +61,10 @@ if (args.phone && !phone) {
 if (phone) {
   args.slow ??= phone.slow;
   args.size ??= '390x844';
+}
+if ('motion' in args && !process.env.CI && !args.only && !args.part) {
+  console.error('CI plays every scene on each push. Here, name the ones you changed with --only.');
+  process.exit(1);
 }
 await enterGate();
 const ROUNDS = Number(args.rounds ?? 1);

@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { acquireLayout } from '../scripts/layout-lock.mjs';
 import { changedFiles, plan } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
@@ -25,15 +24,13 @@ test('iteration narrows known changes, unions scenes, and errs on the side of co
   assert.deepEqual(select({ size: '390x844' }).scenes, scenes);
 });
 
-test('precommit and CI cover every scene even for isolated changes', () => {
-  const check = select({ check: undefined });
-  assert.equal(new Set(check.sizes).size, 6);
-  assert.deepEqual(check.scenes, scenes);
-  assert.throws(() => select({ check: undefined, only: 'title' }));
+test('CI covers every scene even for isolated changes, and only CI does', () => {
+  assert.throws(() => select({ check: undefined }), /CI plays/);
+  assert.throws(() => select({ full: undefined }), /CI plays/);
   assert.throws(() => select({ quick: undefined, part: '1/4' }));
   assert.throws(() => select({ part: '0/4' }));
   assert.throws(() => select({ part: '5/4' }));
-  assert.deepEqual(select({ full: undefined }).sizes, sizes);
+  assert.deepEqual(select({ full: undefined }, [shop], true).sizes, sizes);
   assert.throws(() => select({ quick: undefined }, [shop], true));
   assert.throws(() => select({ part: '1/4', only: 'shop' }, [shop], true));
   assert.deepEqual(select({}, [shop], true).sizes, sizes);
@@ -76,36 +73,6 @@ test('scene selection considers branch commits, index, edits and untracked files
   write('untracked');
   write('two\nlines');
   assert.deepEqual(changedFiles(cwd).sort(), ['branch', 'edited', 'new name', 'renamed', 'staged', 'two\nlines', 'untracked']);
-});
-
-test('a second runner waits until the browser slot is released', async t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const file = path.join(scratch(t), 'lock');
-  const release = await acquireLayout(file);
-  let waited = false;
-  const next = acquireLayout(file, () => { waited = true; });
-  assert.ok(waited);
-  release();
-  t.mock.timers.runAll();
-  (await next)();
-});
-
-test('waiting layout runs go in the order they came, past a crashed one', async t => {
-  const file = path.join(scratch(t), 'lock.sqlite');
-  const queue = `${file}.queue`;
-  const release = await acquireLayout(file);
-  // Left behind by a crash: earlier than everyone, and held by no one.
-  fs.writeFileSync(path.join(queue, '000000000000001-1-1.ticket'), '');
-  const order = [];
-  const runs = [];
-  for (const name of ['first', 'second', 'third']) {
-    runs.push(acquireLayout(file, () => {}).then(done => { order.push(name); done(); }));
-    await new Promise(resolve => setTimeout(resolve, 5));
-  }
-  release();
-  await Promise.all(runs);
-  assert.deepEqual(order, ['first', 'second', 'third']);
-  assert.deepEqual(fs.readdirSync(queue), []);
 });
 
 test('timings rank costly scenes and flag large changes only on comparable samples', () => {

@@ -20,8 +20,8 @@ sys.exit(code)
 `);
   const script = path.join(dir, 'job.mjs');
   fs.writeFileSync(script, `import { enterGate } from ${JSON.stringify(gate)};
-await enterGate({ first: () => { console.log('locked'); return () => console.log('released'); }, env: { HELD: '1' } });
-console.log('ran', process.argv[2], process.env.HELD ?? 'alone');
+await enterGate();
+console.log('ran', process.argv[2]);
 process.exit(3);
 `);
   const clean = { ...process.env, CODEX_HEAVY_LANE_HELPER: stub };
@@ -30,17 +30,17 @@ process.exit(3);
   return { status, lines: stdout.trim().split('\n') };
 }
 
-test('a heavy script runs once inside the shared gate, holding its own lock throughout', t => {
-  assert.deepEqual(play(t, {}), { status: 3, lines: ['locked', 'admitted', 'ran --only=shop 1', 'released'] });
+test('a heavy script runs once inside the shared gate and passes on its result', t => {
+  assert.deepEqual(play(t, {}), { status: 3, lines: ['admitted', 'ran --only=shop'] });
 });
 
 test('CI, a nested run and a computer without the gate start at once', t => {
-  const alone = { status: 3, lines: ['ran --only=shop alone'] };
+  const alone = { status: 3, lines: ['ran --only=shop'] };
   assert.deepEqual(play(t, { CI: '1' }), alone);
   assert.deepEqual(play(t, { RYAN_HEAVY_LANE_ACTIVE: '1' }), alone);
   assert.deepEqual(play(t, {}, { helper: false }), alone);
 });
 
 test('a full gate starts nothing and says so in its exit code', t => {
-  assert.deepEqual(play(t, {}, { exit: 75 }), { status: 75, lines: ['locked', 'admitted', 'released'] });
+  assert.deepEqual(play(t, {}, { exit: 75 }), { status: 75, lines: ['admitted'] });
 });

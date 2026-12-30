@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { deal } from './share.mjs';
 
 const quick = ['320x540', '360x780', '1280x600'];
-const check = [...quick, '390x844', '768x1024', '844x390'];
 
 // Only narrow iteration for components with known consumers. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
@@ -68,15 +67,20 @@ const cost = ({ size, scene }) => {
 const share = (sizes, scenes, part, parts) =>
   deal(scenes.flatMap(scene => sizes.map(size => ({ size, scene }))), cost, part, parts);
 
+/** Why a pass is refused here, before it waits for a place. CI plays everything, so doing it here too only loads the Mac. */
+export const leftToCI = (args) => ('check' in args || 'full' in args) && 'CI plays every scene at every size on each push. Here, run the affected scenes, or name some with --only and --size.';
+
 export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = changedFiles) {
-  const modes = ['quick', 'check', 'full', 'size', 'part'].filter(key => key in args);
-  if (modes.length > 1 || ('check' in args && 'only' in args)) throw new Error('Choose one layout mode. --check must cover all scenes.');
+  const modes = ['quick', 'full', 'size', 'part'].filter(key => key in args);
+  const refused = !ci && leftToCI(args);
+  if (refused) throw new Error(refused);
+  if (modes.length > 1) throw new Error('Choose one layout mode.');
   const mode = modes[0] ?? (ci ? 'full' : 'quick');
-  if (ci && (mode === 'quick' || mode === 'check' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
+  if (ci && (mode === 'quick' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
   const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
   if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length * all.length)) throw new Error('Invalid --part');
   const selected = mode === 'size' ? args.size?.split(',') :
-    mode === 'quick' ? quick : mode === 'check' ? check : sizes;
+    mode === 'quick' ? quick : sizes;
   const scenes = 'only' in args ? args.only?.split(',') :
     mode === 'quick' && !ci ? affected(changes(), all) : all;
   if (!selected?.length || selected.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) ||
