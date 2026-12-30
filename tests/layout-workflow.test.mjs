@@ -90,6 +90,24 @@ test('a second runner waits until the browser slot is released', async t => {
   (await next)();
 });
 
+test('waiting layout runs go in the order they came, past a crashed one', async t => {
+  const file = path.join(scratch(t), 'lock.sqlite');
+  const queue = `${file}.queue`;
+  const release = await acquireLayout(file);
+  // Left behind by a crash: earlier than everyone, and held by no one.
+  fs.writeFileSync(path.join(queue, '000000000000001-1-1.ticket'), '');
+  const order = [];
+  const runs = [];
+  for (const name of ['first', 'second', 'third']) {
+    runs.push(acquireLayout(file, () => {}).then(done => { order.push(name); done(); }));
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  release();
+  await Promise.all(runs);
+  assert.deepEqual(order, ['first', 'second', 'third']);
+  assert.deepEqual(fs.readdirSync(queue), []);
+});
+
 test('timings rank costly scenes and flag large changes only on comparable samples', () => {
   const rows = summarize([{ scene: 'shop', size: 'a', ms: 600 }, { scene: 'shop', size: 'b', ms: 800 },
     { scene: 'title', size: 'a', ms: 300 }], { shop: { a: 300, b: 300 } });
