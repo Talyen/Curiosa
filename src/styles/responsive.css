@@ -152,8 +152,8 @@
   .card-fan .p-card-art svg { width: 26px; height: 26px }
 }
 
-/* A sixth card shakes and drops back instead of being silently ignored. */
-.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { animation: cardRefuse 380ms ease-in-out; border-color: var(--red-mult); --card-ring: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.55) }
+/* A card that can't be lifted shakes and drops back instead of being silently ignored. The shake alone moves it, even if the hand was still parting. */
+.card-fan .p-card.is-refused, .card-fan .p-card.is-refused:hover:not(:disabled) { transition: transform var(--spring); animation: cardRefuse 380ms ease-in-out; border-color: var(--red-mult); --card-ring: 0 0 0 3px rgb(var(--red-mult-rgb) / 0.55) }
 @keyframes cardRefuse {
   0%, 100% { translate: 0 0 }
   20% { translate: -6px -6px }

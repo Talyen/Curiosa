@@ -267,7 +267,8 @@ const SCENES = {
     await choose(5);
     await look('first triple', '.hand-name-whisper .whisper-name', 'Three of a Kind');
   } },
-  first: { profile: newProfile(), async play({ look, press, choose, show }) {
+  // The same first opponent every time: one that webs or freezes cards would lift them in its own way.
+  first: { profile: newProfile(), random: 0.5, async play({ look, press, choose, show }) {
     await press('.menu-item', 'Collection');
     await press('.coll-name[data-name=tables]');
     await look('tables, first visit', '.coll-tile[data-id^=tables].is-locked');
@@ -816,7 +817,7 @@ async function visit({ send, run, loaded }, size, scene) {
   };
   const began = performance.now();
   try {
-    const { profile, run: start, daily, date, play } = SCENES[scene];
+    const { profile, run: start, daily, date, random, play } = SCENES[scene];
     const state = {
       'curiosa.preferences': JSON.stringify({
         ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
@@ -828,6 +829,7 @@ async function visit({ send, run, loaded }, size, scene) {
     };
     // A scene that depends on the day sets the clock from the next page on.
     clock = date && (await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const Now = Date, off = Now.parse('${date}') - Now.now(); Date = class extends Now { constructor(...a) { if (a.length) super(...a); else super(Now.now() + off); } static now() { return Now.now() + off; } }; }` })).identifier;
+    if (random) clock = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `Math.random = () => ${random}` })).identifier;
     await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
     await open();
     if ('large' in args) await show('html[data-large-text][data-high-contrast]');

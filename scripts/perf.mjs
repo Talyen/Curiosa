@@ -880,7 +880,10 @@ try {
     await run(`for (const key of ['profile', 'run', 'preferences']) localStorage.removeItem('curiosa.' + key);
       ${name === 'first' ? '' : `localStorage.setItem('curiosa.profile', ${JSON.stringify(profile)});`}
       ${SAVES[name] ? `localStorage.setItem('curiosa.run', ${JSON.stringify(save(SAVES[name]))});` : ''}`);
+    // A new player's first opponent is drawn at random, and some hold cards still. This keeps it the same one.
+    const drawn = name === 'first' && (await send('Page.addScriptToEvaluateOnNewDocument', { source: 'Math.random = () => 0.5' })).identifier;
     await load();
+    if (drawn) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: drawn });
     const opening = Date.now();
     await find('.menu-item');
     if (args.slow) await send('Emulation.setCPUThrottlingRate', { rate: Number(args.slow) });
