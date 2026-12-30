@@ -63,8 +63,8 @@ const { REAGENT_LIST } = await import('../src/game/reagents.ts');
 const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
-/** The same, with one thing of every kind earned and not yet opened. */
-const sealed = { ...seeker, curios: [...seeker.curios, 'cinder-urn'], decks: ['vellum', 'iron'], reagents: [...seeker.reagents, 'iron-pin'], covered: ['curio:cinder-urn', 'deck:iron', 'reagent:iron-pin', 'omen:2'] };
+/** The same, with a deck and a reagent beyond the first ones. */
+const collector = { ...seeker, curios: [...seeker.curios, 'cinder-urn'], decks: ['vellum', 'iron'], reagents: [...seeker.reagents, 'iron-pin'] };
 /** Has only just met the Daily Deal, on a day with the most to say: Lodestone, two Omens and tries already made. */
 const newcomer = { ...newProfile(), stats: { ...newProfile().stats, runs: 3, history: [{ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 90 }], dailies: [{ date: '2027-03-13', tries: 12, won: false, act: 2, bestDamage: 900 }] } };
 /** The longest descriptions, since those are what run out of room. */
@@ -166,13 +166,11 @@ const SCENES = {
     await press('.menu-item', 'Daily Deal');
     await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
   } },
-  cabinet: { profile: sealed, async play({ look, press, show }) {
-    await look('something to open', '.menu-item .wax-mark');
+  cabinet: { profile: collector, async play({ look, press, show }) {
     await press('.menu-item', 'Cabinet');
-    await look('cabinet, ready to open', '.cabinet-item.is-covered');
-    await press('.cabinet-item.is-covered button');
-    await show('.cabinet-item.is-covered', 0);
-    await look('cabinet, opened', '.closeup-words .rarity-pill');
+    await look('cabinet', '.cabinet-item.is-locked');
+    await press('.cabinet-item:not(.is-locked) button');
+    await look('cabinet, up close', '.closeup-words .rarity-pill');
     await press('.closeup-pass.is-on');
     await look('cabinet, the next one', '.cabinet-closeup[open] .closeup-words');
     await press('.closeup-close');
@@ -374,14 +372,20 @@ const SCENES = {
   } },
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
+    await show('.end-earned .cabinet-item', 9);
     await look('victory', '.is-victory .end-way');
-    await press('.end-packet');
-    await show('.end-spread .end-unlock-row', 9);
-    await look('victory, packet open');
-    await press('.end-found .text-link');
-    await look('victory, put back', '.end-road');
+    await press('.end-earned button');
+    await look('victory, a find up close', '.closeup-words .end-deed');
+    await press('.closeup-close');
+    await show('.cabinet-item.is-held', 0);
   } },
-  // A hand of five and the most a loss can say: a new system face up, and a packet beside it.
+  // A first win, which can add two dozen things at once.
+  end_many: { profile: veteran, run: () => ({ ...ended('victory'), unlocks: RELIC_POOL.slice(20, 44).map((r) => ({ kind: 'curio', id: r.id, name: r.name })) }), async play({ look, press, show }) {
+    await press('.menu-item', 'Continue');
+    await show('.end-earned .cabinet-item', 24);
+    await look('first victory', '.is-victory .end-way');
+  } },
+  // A hand of five and the most a loss can say: a new system, and three finds beneath it.
   lost: { profile: seeker, run: () => { const run = fight(4, { turnsLeft: 1 }); return { ...run, enemyHp: run.enemyHp - 1, unlocks: [{ kind: 'mechanic', id: 'tomes', name: 'Tomes' }, ...RELIC_POOL.slice(20, 23).map((r) => ({ kind: 'curio', id: r.id, name: r.name }))] }; }, async play({ look, press, choose }) {
     await press('.menu-item', 'Continue');
     await look('last play', '.card-fan [data-card]:enabled');

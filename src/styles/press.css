@@ -3,7 +3,7 @@
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row, .end-packet,
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
   .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
@@ -12,7 +12,7 @@
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row, .end-packet,
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
   .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
 :is(.table-util-btn, .icon-close-btn):active:not(:disabled) { scale: 0.88 }
@@ -30,8 +30,6 @@
 @media (hover: hover) {
   .confirm-yes-btn:hover { filter: brightness(1.08) }
   .confirm-cancel-btn:hover, .cabinet-reference > summary:hover { color: var(--text-light) }
-  .cabinet-curio-art, .end-unlock-art { transition: transform var(--lift) }
-  .cabinet-curio:hover .cabinet-curio-art, button.end-unlock-row:hover .end-unlock-art { transform: translateY(-3px) }
   .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }
   .opt-seg-btn:hover:not(.is-active) { color: var(--text-light) }
   .run-progress-pill:hover .run-pip { transform: translateY(-1px) }

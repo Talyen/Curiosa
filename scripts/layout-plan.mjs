@@ -12,19 +12,18 @@ const routes = [
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CabinetDialog.tsx', 'cabinet dealt'],
-  ['CabinetCover.tsx cabinet-cover.css CabinetPiece.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'cabinet'],
-  ['WaxMark.tsx wax-mark.css', 'cabinet setup'],
+  ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'cabinet end end_many lost'],
   ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
   ['OptionsDialog.tsx', 'title fight'],
   ['RunSetup.tsx', 'setup'],
   ['DailySetup.tsx', 'daily daily_long'],
   ['SetupParts.tsx', 'setup daily daily_long'],
   ['PauseDialog.tsx DeckDialog.tsx EnemyInspectDialog.tsx RunInfoDialog.tsx', 'fight'],
-  ['EndScreen.tsx', 'end lost'],
+  ['EndScreen.tsx', 'end end_many lost'],
 ];
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
-consumers.set('src/styles/end-screen.css', ['end', 'lost']);
+consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'lost']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {

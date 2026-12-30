@@ -343,32 +343,37 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   height: 100%;
   padding: 0;
 }
-.cabinet > .felt-layer { z-index: -1 }
-.cabinet > .felt-layer::after { content: ''; position: absolute; inset: 0; background: rgb(var(--felt-deep-rgb) / 0.5) }
+/* A gallery wall after hours: dark plaster, with one light above it. The paintings bring all the color. */
+.cabinet { background: url('../assets/cabinet/plaster.webp') 0 0 / 192px, radial-gradient(ellipse 85% 75% at 50% -8%, var(--wall-lit), transparent), var(--wall-deep) }
 
-.cabinet .guide-header { grid-area: head; padding: clamp(1.25rem, 4dvh, 2.4rem) var(--cab-pad) clamp(0.4rem, 1.4dvh, 0.85rem) }
-.cabinet .guide-title { font-size: 2.125rem; line-height: 1.1 }
+.cabinet .guide-header { position: absolute; z-index: 2; top: max(0.6rem, env(safe-area-inset-top)); right: calc(var(--cab-pad) - 0.6rem); padding: 0; min-height: 0; background: none }
+.cabinet .guide-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .cabinet .icon-close-btn { width: var(--touch-target); height: var(--touch-target) }
 
 .guide-dialog.cabinet-dialog .cabinet-tabs {
   grid-area: tabs;
   flex-direction: row;
-  gap: clamp(1.1rem, 2.6vw, 2.2rem);
-  margin: 0;
-  padding: 0 var(--cab-pad);
+  gap: clamp(1.3rem, 2.6vw, 2.9rem);
+  margin: 0 calc(var(--cab-pad) + 2.4rem) 0 0;
+  padding: clamp(1.3rem, 4dvh, 2.6rem) 1.6rem 0.5rem var(--cab-pad);
+  scroll-padding-inline: var(--cab-pad) 1.6rem;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--border-hud);
-  mask: none;
+  border: none;
+  mask: linear-gradient(to left, transparent, #000 1.6rem);
   animation: none;
 }
-.guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab { display: grid; justify-items: start; gap: 0.1rem; padding: 0.35rem 0 0.65rem; font: inherit; text-align: left; flex: none }
-.cabinet-tabs .dialog-tab.is-active::after { display: block }
-/* Role: name */
-.cabinet-tab-name { font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
-/* Role: text */
-.cabinet-tab-count { font: var(--weight-regular) var(--text-xs)/1.3 var(--font-body); color: var(--text-muted) }
-.cabinet-tabs .dialog-tab.is-active .cabinet-tab-name { color: var(--gold-bright) }
+.guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab { position: relative; display: grid; align-content: start; gap: 0.45rem; padding: 0.3rem 0 0.4rem; font: inherit; text-align: left; flex: none; background: none }
+.guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab::after { display: none }
+/* Role: moment */
+.cabinet-tab-name { font: var(--weight-moment) clamp(1.55rem, 2.55vw, 2.7rem)/1.1 var(--font-display); letter-spacing: -0.03em; color: rgb(var(--ivory-rgb) / 0.55); transition: color var(--tint) }
+.cabinet-tabs .dialog-tab:hover .cabinet-tab-name, .guide-dialog .cabinet-tabs .dialog-tab.is-active .cabinet-tab-name { color: var(--ivory) }
+/* How much of each shelf is found: a groove under its name that fills with gold. */
+.cabinet-tab-share { display: block; height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: rgb(var(--ivory-rgb) / 0.16) }
+.cabinet-tab-share i { display: block; height: 100%; border-radius: inherit; background: var(--gold); opacity: 0.5; transform: translateX(calc((var(--share) - 1) * 100%)); transition: opacity var(--tint) }
+.cabinet-tabs .dialog-tab.is-active .cabinet-tab-share i, .cabinet-tab-share.is-whole i { opacity: 1 }
+.cabinet[data-first] .cabinet-tab-share i { animation: shareFill 900ms var(--ease-arrive) 160ms backwards }
+@keyframes shareFill { from { transform: translateX(-100%) } }
 
 /* Two shelves share this place while one gives way to the other. */
 .cabinet-stage { grid-area: body; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; overflow: hidden }
@@ -413,7 +418,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   gap: var(--row-gap, 1rem) var(--piece-gap, 0.95rem);
 }
 .cabinet-item { min-width: 0 }
-/* What fits lies in the middle of the table. */
+/* What fits hangs in the middle of the wall. */
 .cabinet-body[data-fits] { display: grid; align-content: center }
 .cabinet-body[data-fits] .cabinet-grid { display: flex; flex-wrap: wrap; width: calc(var(--columns) * var(--piece) + (var(--columns) - 1) * var(--piece-gap)); margin-inline: auto }
 .cabinet-body[data-fits] .cabinet-item { width: var(--piece) }
@@ -495,6 +500,15 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 .cabinet-under > svg.reagent-art { width: 64%; height: 64% }
 .cabinet-under > img.reagent-art { position: absolute; inset: 0; border-radius: inherit }
 .cabinet-curio .cabinet-curio-art { --card-radius: var(--radius-md) }
+/* Curios hang close together with no names, so the whole collection is one sight. */
+.cabinet-body[data-shelf=curios] { padding-block: clamp(0.8rem, 2.4dvh, 1.6rem) clamp(1rem, 3dvh, 2rem) }
+[data-shelf=curios] .cabinet-tile-label { display: none }
+.cabinet-curio .cabinet-curio-art { overflow: hidden; transition: transform var(--lift) }
+[data-shelf=curios] .cabinet-curio-art { --card-radius: 5px }
+[data-shelf=curios] .cabinet-seal { left: auto; right: 0.2rem; bottom: 0.2rem; min-width: 1.15rem; height: 1.15rem; padding: 0 0.2rem; translate: none; font-size: 0.75rem }
+[data-shelf=curios] .cabinet-seal.is-plain { min-width: 0.6rem; height: 0.6rem; padding: 0 }
+.cabinet-curio:is(:hover, :focus-visible) .cabinet-curio-art { transform: translateY(-3px) scale(1.05) }
+.cabinet-under { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit }
 [data-shelf=bestiary] .cabinet-curio-art { background: var(--hud-inset) }
 .cabinet-curio[data-active] .cabinet-curio-art { outline: 2px solid var(--gold-bright); outline-offset: 2px }
 .cabinet-curio[data-active] .cabinet-tile-label { color: var(--gold-bright) }
@@ -970,21 +984,13 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
 
 /* A phone on its side. */
 @media (min-width: 651px) and (max-height: 560px) {
-  .cabinet .guide-header { padding-top: 0.7rem; padding-bottom: 0.25rem }
-  .cabinet .guide-title { font-size: var(--text-xl) }
-  .guide-dialog.cabinet-dialog .cabinet-tabs { gap: 1.25rem }
-  .guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab { min-height: var(--touch-target); align-content: center; padding: 0 }
-  .cabinet-tab-name { font-size: var(--text-base) }
-  .cabinet-tab-count { display: none }
+  .guide-dialog.cabinet-dialog .cabinet-tabs { padding-top: 0.5rem; padding-bottom: 0 }
   .cabinet-body { padding-top: 0.85rem }
 }
 @media (max-width: 650px) {
   .cabinet { --cab-pad: var(--mobile-gutter) }
-  .cabinet .guide-header { padding: 0.9rem var(--mobile-gutter) 0.35rem }
-  .cabinet .guide-title { font-size: var(--text-xl) }
-  .guide-dialog.cabinet-dialog .cabinet-tabs { gap: 1.15rem }
-  .guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab { gap: 0; padding: 0.3rem 0 0.55rem }
-  .cabinet-tab-name { font-size: var(--text-base) }
+  .guide-dialog.cabinet-dialog .cabinet-tabs { padding-top: 1rem }
+  .cabinet-tab-name { font-size: 1.6rem }
   .cabinet-body { padding: 1.1rem calc(var(--mobile-gutter) - 0.3rem) 2rem }
 }
 @media (prefers-reduced-motion: reduce) {

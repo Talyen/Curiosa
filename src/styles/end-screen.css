@@ -114,41 +114,33 @@
 .end-road-seat.is-last { box-shadow: 0 0 0 2px var(--ember) }
 .end-road-seat.is-empty { background: rgb(var(--felt-deep-rgb) / 0.4); box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.14) }
 
-/* What it found: news lies face up, and the rest is wrapped. */
-.end-found { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1.75rem }
-.end-found > .end-unlocks-label { flex-basis: 100%; text-align: center }
-.end-packet {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: var(--touch-target);
-  padding: 0 0.5rem;
-  border: 0;
-  background: none;
-  color: var(--text-light);
-}
-/* Role: name */
-.end-packet-name { font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display); letter-spacing: var(--tracking-name) }
-.end-packet-art { width: auto; height: clamp(2.6rem, 7.2dvh, 4rem); overflow: visible; rotate: -4deg; transition: transform var(--lift) }
-.end-packet:hover .end-packet-art { transform: translateY(-4px) rotate(3deg) }
-.packet-under { fill: var(--shop-edge) }
-.packet-paper { fill: var(--shop-paper) }
-.packet-flap { fill: var(--paper); stroke: var(--shop-edge); stroke-width: 1; stroke-linejoin: round }
-.packet-fold { fill: none; stroke: var(--shop-edge); stroke-width: 1 }
-.packet-wax { fill: var(--shop-wine) }
-.packet-stamp { fill: none; stroke: var(--shop-foil); stroke-width: 1.5; stroke-linecap: round; transform: rotate(45deg); transform-origin: 22px 31px }
-.end-packet.is-landing { animation: earnedRise 420ms var(--ease-out) var(--at) backwards }
-.end-packet.is-landing .end-packet-art { animation: earnedLand 420ms var(--ease-out) var(--at) backwards }
-
-.end-spread { display: grid; justify-items: center; align-content: start; gap: 1.25rem; width: min(100%, 62rem); min-height: 0; overflow-y: auto; scrollbar-width: none; padding-block: 0.4rem 1.2rem; mask: linear-gradient(#000 calc(100% - 1.2rem), transparent) }
-.end-spread-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 17.5rem)); justify-content: center; gap: 1.1rem 1.75rem; width: 100% }
-
-/* Once the packet has been opened, the table behind it is only set back. */
-.end-overlay.is-seen :is(.end-heading, .end-road, .end-packet, .end-packet-art, .end-unlock-row, .end-unlock-art),
-.felt-table.is-proportional .is-seen .end-hand .p-card { animation: none }
+/* What it found, dealt out in the open. It takes what height the rest leaves it. */
+.end-found { width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem }
+.end-found.has-finds { flex: 6 1 0 }
+/* The opponent gives up some of its height, and the road its place, to what the run was worth. */
+.end-body:has(.has-finds)::before, .end-body:has(.has-finds)::after { flex-grow: 0.4 }
+.is-defeat .end-found.has-finds { flex-grow: 110 }
+.is-defeat .end-body:has(.has-finds) .end-road { display: none }
+.end-earned { flex: 1 1 0; min-height: 0; width: 100%; overflow-y: auto; scrollbar-width: none; display: grid; align-content: safe center; justify-items: center }
+.end-earned-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--piece-gap); margin: 0; padding: 0; list-style: none }
+.end-earned .cabinet-item { width: var(--piece) }
+.end-earned .cabinet-tile-label { -webkit-line-clamp: 3 }
+.end-earned:not([data-named]) .cabinet-tile-label { display: none }
+.end-earned .cabinet-under :is(img, .deck-back, .omen-art) { width: 100%; height: 100%; object-fit: cover }
+.is-new .cabinet-curio { animation: earnedRise 420ms var(--ease-out) var(--at) backwards }
+.is-new .cabinet-curio-art { animation: earnedLand 420ms var(--ease-out) var(--at) backwards }
+/* More than there is room for: the row goes on past the edge. */
+.end-earned[data-more] { align-content: start; padding-bottom: 1.4rem; mask: linear-gradient(#000 calc(100% - 1.6rem), transparent) }
+/* Its color comes in once it is down. */
+.cabinet-curio-art.piece-before { position: absolute; inset: 0 0 auto; opacity: 0; box-shadow: none; animation: colorComes 900ms linear calc(var(--at) + 260ms) backwards }
+.is-new:has(.cabinet-curio:is(:hover, :focus-visible)) .piece-before { visibility: hidden }
+@keyframes colorComes { from { opacity: 1 } }
+/* Role: text. The deed that found it. */
+.end-deed { display: flex; gap: 0.4em; margin: 0; font-size: var(--text-sm); line-height: 1.35; color: var(--text-muted) }
+.end-deed svg { flex: none; width: 1em; height: 1em; margin-top: 0.15em; color: var(--ivory) }
 
 @media (prefers-reduced-motion: reduce) {
-  .felt-table.is-proportional .end-hand .p-card, .end-dawn, .end-heading, .end-road, .end-way, .end-packet.is-landing, .end-packet.is-landing .end-packet-art { animation: none }
+  .felt-table.is-proportional .end-hand .p-card, .end-dawn, .end-heading, .end-road, .end-way, .is-new .cabinet-curio, .is-new .cabinet-curio-art { animation: none }
 }
 :root[data-reduced-motion="true"] .felt-table.is-proportional .end-hand .p-card { animation: none }
 
@@ -167,13 +159,11 @@
   .end-stage { grid-template: 'left right' auto 'center center' auto / auto auto; justify-content: center; gap: clamp(0.6rem, 2.4dvh, 1.6rem) var(--curio-gap) }
   .end-curios { flex-wrap: nowrap }
   .end-stage > :is(.end-hand, .end-foe) { justify-self: center }
-  .end-found .end-unlock-row:not(:has(.end-unlock-art)) { text-align: center }
-  .end-spread { gap: 0.8rem }
-  .end-spread-grid { row-gap: 0.6rem }
   .end-road { gap: 0.7rem }
   .end-road-act { gap: 0.2rem }
   .end-overlay .end-road-seat { width: min(7.6vw, 4.6dvh) }
   .end-overlay .end-road-seat.is-boss { width: min(9.6vw, 5.8dvh) }
+  .end-body:has(.has-finds) .end-road { display: none }
   .end-way { padding-bottom: calc(0.45rem + env(safe-area-inset-bottom)) }
 }
 /* A phone on its side. */
@@ -187,9 +177,12 @@
 
 /* The smallest windows give the opponent the room its road would take. */
 @media (max-height: 640px) and (max-width: 650px), (max-height: 420px) {
-  .is-defeat .end-road { display: none }
+  .is-defeat .end-road, .end-body:has(.has-finds) .end-road, .end-body .end-unlocks-label { display: none }
+  .is-defeat .end-body:has(.has-finds) .end-defeat-hand { display: none }
+  .felt-table > .end-overlay.is-victory:has(.has-finds) { --trophy: min(16vw, 13dvh) }
+  .is-victory:has(.has-finds) .end-stage > * { --curio-w: min(6.25rem, 7.5dvh, (100vw - 2 * var(--edge)) / (2 * var(--half)) - var(--curio-gap)) }
+  .is-defeat .has-finds .end-unlock-note { display: none }
   .end-overlay.is-defeat .end-title { font-size: var(--text-xl) }
-  .end-packet-art { height: 2.4rem }
 }
 @media (max-height: 640px) and (max-width: 650px) {
   .felt-table > .end-overlay.is-defeat { --spent: min(11vw, 7dvh) }

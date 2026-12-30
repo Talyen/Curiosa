@@ -15,11 +15,10 @@ import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { Attunement, DeckStack, OmenRules } from './SetupParts';
 import { Settle } from './Settle';
-import { hasChallenges, openChallenges, type Covered, type Profile } from '../game/progress';
+import { hasChallenges, openChallenges, type Profile } from '../game/progress';
 import { OMENS, ROMAN } from '../game/rules';
 import type { ChallengeId, DeckId } from '../game/types';
 import { endsRun } from './runPlace';
-import { WaxMark } from './WaxMark';
 import './menu.css';
 
 /** Each challenge is shown by the Curio that says most about it. */
@@ -43,7 +42,6 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 interface RunSetupProps {
   profile: Profile;
   /** Unlocked but not yet opened in the Cabinet. */
-  covered: readonly Covered[];
   initialDeck: DeckId;
   initialOmen: number;
   /** The run under way, which beginning another ends. */
@@ -55,7 +53,6 @@ interface RunSetupProps {
 /** Before a run: choose a deck and, once unlocked, an Omen, or one of the challenges. */
 export function RunSetup({
   profile,
-  covered,
   initialDeck,
   initialOmen,
   replaces,
@@ -274,7 +271,6 @@ export function RunSetup({
             {unlockedDecks.map((d, i) => {
               const best = profile.stats.deckBestOmen?.[d.id];
               const hasClear = (profile.stats.deckWins[d.id] ?? 0) > 0 || best !== undefined;
-              const isNew = covered.some((u) => u.kind === 'deck' && u.id === d.id);
               return (
                 <button
                   key={d.id}
@@ -282,7 +278,7 @@ export function RunSetup({
                   className="deck-choice"
                   style={{ '--deal-delay': `${i * 45}ms` } as React.CSSProperties}
                   aria-pressed={!challenge && deck === d.id}
-                  aria-label={isNew ? `${d.name}, new` : d.name}
+                  aria-label={d.name}
                   onClick={(e) => {
                     sfx.cardSelect(true);
                     pickUp(e.currentTarget);
@@ -296,7 +292,6 @@ export function RunSetup({
                     aria-hidden="true"
                     data-element={d.id === 'lodestone' ? attunement : undefined}
                   >
-                    {isNew && <WaxMark className="deck-wax" />}
                     {hasClear && (
                       <span className={`deck-seal ${(best ?? 0) > 0 ? 'is-omen' : ''}`}>
                         {(best ?? 0) > 0 ? ROMAN[best!] : <Check size={10} strokeWidth={3} />}

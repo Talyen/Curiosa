@@ -6,43 +6,26 @@ import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECK_BY_ID, DECKS } from '../game/decks';
 import { BOSS_FAMILIES, ENEMY_POOLS } from '../game/enemies';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
-import {
-  TABLES,
-  CURIO_CONDITIONS,
-  DECK_CONDITIONS,
-  hasFinishedRun,
-  omenCondition,
-  coveredIn,
-  isCovered,
-  REAGENT_CONDITIONS,
-  type Covered,
-  type Profile,
-  type RunRecord,
-} from '../game/progress';
+import { TABLES, hasFinishedRun, type Profile, type RunRecord } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
 import { TRAIT_LIST } from '../game/traits';
 import { PINS, TREATMENTS } from '../game/treatments';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 import type { CardSpec } from '../game/types';
-import { type CabinetSection as CabinetTab, SAMPLE_CARD, SHELF_OF, cabinetInitialTab, tableArt, cabinetTabAssets, ensureImages, whenReady } from '../preload';
-import { closeLook, curioLayers } from '../cabinetArt';
+import { type CabinetSection as CabinetTab, SAMPLE_CARD, cabinetTabAssets, ensureImages, whenReady } from '../preload';
+import { closeLook } from '../cabinetArt';
 import { fitPieces } from '../pieceFit';
 import { CabinetCloseup } from './CabinetCloseup';
-import { CabinetPiece, isOpened, type Piece } from './CabinetPiece';
+import { curioPiece, deckPiece, omenPiece, reagentPiece, tablePiece } from './cabinetPieces';
+import { CabinetPiece, type Piece } from './CabinetPiece';
 import { CardFace } from './CardFace';
 import { DialogHeader, DialogTabs } from './DialogParts';
-import { CurioArt } from './CurioArt';
-import { CurioRooms } from './CurioRooms';
 import { ElementSvg } from './FantasyArt';
-import { OmenArt } from './OmenArt';
 import { elementVars } from './PlayingCard';
-import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import { useModalDialog } from './useModalDialog';
-import { WaxMark } from './WaxMark';
 import './menu.css';
-import './cabinet-room.css';
 
 interface CabinetDialogProps {
   open: boolean;
@@ -50,8 +33,6 @@ interface CabinetDialogProps {
   profile: Profile;
   activeTable: string;
   onTable: (id: string) => void;
-  /** The player has taken the cover off something. */
-  onUncover: (kind: Covered['kind'], id: string) => void;
   /** A Daily Deal is under way, which replaying another would end. */
   dailyUnderWay: boolean;
   onReplayRun: (entry: RunRecord) => void;
@@ -76,12 +57,11 @@ const ENTER_MS = 300;
 const ENTER_BY = 44;
 
 /** Progress between runs: shelves of everything found so far, with room for what is still to find. */
-export function CabinetDialog({ activeTable, onTable, open, onClose, profile, onUncover, dailyUnderWay, onReplayRun }: CabinetDialogProps) {
+export function CabinetDialog({ activeTable, onTable, open, onClose, profile, dailyUnderWay, onReplayRun }: CabinetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const covered = coveredIn(profile);
   /** The tab that was pressed. Its shelf follows as soon as its pictures are ready. */
-  const [chosenTab, setChosenTab] = useState<CabinetTab>(() => cabinetInitialTab(covered));
+  const [chosenTab, setChosenTab] = useState<CabinetTab>('curios');
   const [shownTab, setShownTab] = useState(chosenTab);
   /** Shelves still on their way out. */
   const [leaving, setLeaving] = useState<CabinetTab[]>([]);
@@ -91,25 +71,14 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      const start = covered.length ? cabinetInitialTab(covered) : chosenTab;
-      setChosenTab(start);
-      setShownTab(start);
-      setFilling(start);
+      setShownTab(chosenTab);
+      setFilling(chosenTab);
       setLeaving([]);
     }
   }
-  /** What is in hand, and whether it is on its way back to the table. */
-  const [held, setHeld] = useState<{ shelf: CabinetTab; at: number; open: boolean; side: number } | null>(null);
-  /** The Curio whose painting is the room: the last one held, or the one the pointer rests on. */
-  const [look, setLook] = useState(() => RELIC_POOL.find((r) => profile.curios.includes(r.id) && !isCovered(profile, 'curio', r.id))?.id ?? RELIC_POOL[0]!.id);
-  const resting = useRef(0);
+  /** What is in hand, and whether it is on its way back to its shelf. */
+  const [held, setHeld] = useState<{ shelf: CabinetTab; at: number; open: boolean } | null>(null);
   const holding = useRef<(() => void) | null>(null);
-  useEffect(() => () => window.clearTimeout(resting.current), []);
-  const lookAt = (p: Piece) => (looking: boolean) => {
-    window.clearTimeout(resting.current);
-    // Long enough that crossing the shelf doesn't set the whole room turning.
-    if (looking && isOpened(p)) resting.current = window.setTimeout(() => setLook(p.id), 220);
-  };
   const pendingTabRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -135,48 +104,12 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
     onReplayRun(entry);
   };
 
-  const curioCondition = (id: string) => CURIO_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
-  const deckCondition = (id: string) => DECK_CONDITIONS.find((c) => c.id === id)?.condition ?? '';
-  const coveredTabs = new Set(covered.map((u) => SHELF_OF[u.kind]));
   const met = BESTIARY_LIST.filter((e) => profile.enemies?.includes(e.id));
-  const tables = TABLES.filter(t => t.earned(profile));
   const shelves: Record<Exclude<CabinetTab, 'ledger'>, Piece[]> = {
-    curios: RELIC_POOL.map((r) => {
-      const found = profile.curios.includes(r.id);
-      const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
-      return {
-        kind: 'curio', id: r.id, layers: curioLayers(r.id), shape: 1, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found, covered: isCovered(profile, 'curio', r.id),
-        rule: r.description, condition: curioCondition(r.id), won,
-        about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
-      };
-    }),
-    decks: DECKS.map((d) => {
-      const found = profile.decks.includes(d.id);
-      const wins = profile.stats.deckWins[d.id] ?? 0;
-      const bestOmen = profile.stats.deckBestOmen?.[d.id] ?? 0;
-      return {
-        kind: 'deck', id: d.id, shape: 3 / 4, art: <span className={`deck-back is-${d.id}`} />, name: d.name, found, covered: isCovered(profile, 'deck', d.id),
-        rule: d.rule, condition: deckCondition(d.id),
-        about: !found ? undefined : [
-          wins ? `${wins} ${wins === 1 ? 'win' : 'wins'}` : 'Not yet won', bestOmen ? `best with Omen ${ROMAN[bestOmen]}` : '',
-        ].filter(Boolean).join(', '),
-      };
-    }),
-    tables: TABLES.map((t) => {
-      const art = tableArt(t.id);
-      return {
-        kind: 'table', id: t.id, shape: 16 / 9, name: t.name, found: tables.includes(t), covered: isCovered(profile, 'table', t.id),
-        art: <span className="table-sample">{art ? <img src={art} alt="" decoding="sync" draggable={false} /> : <span className="felt-layer" />}</span>,
-        rule: '', condition: t.condition, use: { active: activeTable === t.id, lay: () => onTable(t.id) },
-      };
-    }),
-    apothecary: REAGENT_LIST.map((r) => {
-      const found = profile.reagents.includes(r.id);
-      return {
-        kind: 'reagent', id: r.id, shape: 1, art: <ReagentArt id={r.id} />, name: r.name, found, covered: isCovered(profile, 'reagent', r.id),
-        rule: r.rule, condition: REAGENT_CONDITIONS.find((c) => c.id === r.id)?.condition ?? '',
-      };
-    }),
+    curios: RELIC_POOL.map((r) => curioPiece(r, profile)),
+    decks: DECKS.map((d) => deckPiece(d.id, profile)),
+    tables: TABLES.map((t) => ({ ...tablePiece(t, profile), use: { active: activeTable === t.id, lay: () => onTable(t.id) } })),
+    apothecary: REAGENT_LIST.map((r) => reagentPiece(r.id, profile)),
     bestiary: met.map((e) => ({
       id: e.id, shape: 4 / 3, art: <img className="card-illustration" src={e.art} alt="" decoding="sync" draggable={false} />, name: e.name, found: true,
       tag: TIER_NAMES[e.tier], rule: '',
@@ -190,26 +123,20 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
         </p>
       ),
     })),
-    omens: OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => {
-      const found = o.level <= profile.omen;
-      return {
-        kind: 'omen', id: String(o.level), shape: 3 / 4, art: <OmenArt omen={o} />, name: o.name, found, covered: isCovered(profile, 'omen', String(o.level)),
-        tag: `Omen ${ROMAN[o.level]}`, rule: o.rule, condition: omenCondition(o.level),
-      };
-    }),
+    omens: OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => omenPiece(o, profile)),
   };
-  const countOf = (pieces: Piece[]) => `${pieces.filter(isOpened).length} of ${pieces.length}`;
+  const foundIn = (pieces: Piece[]) => [pieces.filter((p) => p.found).length, pieces.length] as const;
 
   // A shelf appears once there is something of its kind to put on it.
   const tabs = ([
-    ['curios', 'Curios', countOf(shelves.curios), true],
-    ['decks', 'Decks', countOf(shelves.decks), true],
-    ['tables', 'Tables', countOf(shelves.tables), true],
-    ['apothecary', 'Apothecary', countOf(shelves.apothecary), profile.mechanics.includes('apothecary')],
-    ['bestiary', 'Bestiary', `${met.length} beaten`, met.length > 0],
-    ['omens', 'Omens', `Reached ${ROMAN[profile.omen]}`, profile.omen > 0],
-    ['ledger', 'Ledger', `${profile.stats.runs} ${profile.stats.runs === 1 ? 'run' : 'runs'}`, hasFinishedRun(profile)],
-  ] as [CabinetTab, string, string, boolean][]).filter(([, , , shown]) => shown).map(([id, label, count]) => ({ id, label, count }));
+    ['curios', 'Curios', foundIn(shelves.curios), true],
+    ['decks', 'Decks', foundIn(shelves.decks), true],
+    ['tables', 'Tables', foundIn(shelves.tables), true],
+    ['apothecary', 'Apothecary', foundIn(shelves.apothecary), profile.mechanics.includes('apothecary')],
+    ['bestiary', 'Bestiary', [met.length, BESTIARY_LIST.length], met.length > 0],
+    ['omens', 'Omens', [profile.omen, OMENS.length], profile.omen > 0],
+    ['ledger', 'Ledger', undefined, hasFinishedRun(profile)],
+  ] as [CabinetTab, string, readonly [number, number] | undefined, boolean][]).filter(([, , , shown]) => shown).map(([id, label, found]) => ({ id, label, found }));
   // Resetting progress can empty the shelf that was last open.
   const onShelf = (id: CabinetTab) => tabs.some((t) => t.id === id);
   const tab = onShelf(shownTab) ? shownTab : 'curios';
@@ -257,10 +184,6 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  useEffect(() => {
-    if (open) stageRef.current?.querySelector(`#cab-panel-${tab} .is-covered`)?.scrollIntoView({ block: 'nearest' });
-  }, [open, tab]);
-
   // As large as the room allows, whatever its shape.
   const [room, setRoom] = useState({ width: 0, height: 0, rem: 16 });
   useLayoutEffect(() => {
@@ -283,11 +206,6 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
     return () => watch.disconnect();
   }, [open]);
 
-  /** The Curio in hand. What isn't opened yet keeps its place dark. */
-  const inHand = held?.open && held.shelf === 'curios' ? shelves.curios[held.at] : undefined;
-  if (inHand && isOpened(inHand) && look !== inHand.id) setLook(inHand.id);
-  const place = { id: look, dark: Boolean(inHand && !isOpened(inHand)) };
-
   /** Everything on one shelf, in the order the close-up passes through it. */
   const piecesOn = (id: CabinetTab) => (id === 'ledger' ? [] : id === 'apothecary' ? [...shelves.apothecary, ...TREATMENT_PIECES, ...PIN_PIECES] : shelves[id]);
   const fitOf = (id: CabinetTab) => {
@@ -298,8 +216,8 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
       ? [shelves.apothecary, TREATMENT_PIECES, PIN_PIECES].map((list, i) => ({ count: list.length, shape: list[0]!.shape, head: i ? 4.2 * rem : 0 }))
       : [{ count: piecesOn(id).length, shape: piecesOn(id)[0]?.shape ?? 1 }];
     if (id === 'curios') {
-      const [gap, rowGap] = [(phone ? 0.5 : 1.1) * rem, (phone ? 0.5 : 0.9) * rem];
-      return { gap, rowGap, ...fitPieces(groups, { width, height, gap, rowGap, label: 0, least: (phone ? 3.2 : low ? 3.6 : 5) * rem, most: 11 * rem }) };
+      const gap = (phone ? 0.4 : 0.8) * rem;
+      return { gap, rowGap: gap, ...fitPieces(groups, { width, height, gap, rowGap: gap, label: 0, least: (phone || low ? 2.75 : 4.5) * rem, most: 11 * rem }) };
     }
     const wide = groups[0]!.shape > 1;
     const gap = (phone ? 0.6 : 0.95) * rem;
@@ -317,11 +235,9 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
           piece={p}
           index={from + i}
           held={held?.shelf === id && held.at === from + i}
-          onLook={p.layers && lookAt(p)}
           onHold={() => {
-            window.clearTimeout(resting.current);
             holding.current?.();
-            holding.current = whenReady(closeLook(p.layers), () => setHeld({ shelf: id, at: from + i, open: true, side: 1 }));
+            holding.current = whenReady(closeLook(p.layers), () => setHeld({ shelf: id, at: from + i, open: true }));
           }}
         />
       ))}
@@ -450,8 +366,7 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
       aria-labelledby="cabinet-title"
       {...dialogProps}
     >
-      <div className={`cabinet ${inHand ? 'is-away' : ''}`} style={{ '--deep': curioLayers(place.id)?.deep } as CSSProperties}>
-        <CurioRooms id={place.id} dark={place.dark} side={held?.open ? held.side : 0} />
+      <div className="cabinet" data-first={filling ? '' : undefined}>
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
         <DialogTabs
@@ -462,8 +377,13 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
             id: t.id,
             label: (
               <>
-                <span className="cabinet-tab-name">{t.label}{coveredTabs.has(t.id) && <WaxMark />}</span>
-                <span className="cabinet-tab-count">{t.count}</span>
+                <span className="cabinet-tab-name">{t.label}</span>
+                {t.found && (
+                  <span className={`cabinet-tab-share ${t.found[0] >= t.found[1] ? 'is-whole' : ''}`}>
+                    <span className="sr-only">, {t.found[0]} of {t.found[1]} found</span>
+                    <i style={{ '--share': Math.min(1, t.found[0] / t.found[1]) } as CSSProperties} />
+                  </span>
+                )}
               </>
             ),
           }))}
@@ -499,13 +419,10 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
         list={held ? piecesOn(held.shelf) : []}
         at={held?.at ?? 0}
         shelf={held?.shelf ?? ''}
-        placeOf={(id) => stageRef.current?.querySelector<HTMLElement>(`#cab-panel-${held?.shelf} [data-piece="${id}"] :is(.cabinet-object, .cabinet-curio-art)`)}
-        onAt={(at) => {
-          setHeld((h) => h && { ...h, at, side: Math.sign(at - h.at) });
-        }}
+        placeOf={(id) => stageRef.current?.querySelector<HTMLElement>(`#cab-panel-${held?.shelf} [data-piece="${id}"] .cabinet-curio-art`)}
+        onAt={(at) => setHeld((h) => h && { ...h, at })}
         onClose={() => setHeld((h) => h && { ...h, open: false })}
         onBack={() => setHeld((h) => (h?.open ? h : null))}
-        onUncover={onUncover}
       />
     </dialog>
   );

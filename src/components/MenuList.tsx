@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { sfx } from '../audio';
-import { WaxMark } from './WaxMark';
 
 interface MenuItemProps {
   children: ReactNode;
@@ -8,15 +7,13 @@ interface MenuItemProps {
   note?: ReactNode;
   /** The way forward: one per menu. */
   lead?: boolean;
-  /** Something new is waiting here. */
-  waiting?: boolean;
   /** Optional speculative preload trigger on hover, focus, or press. */
   onIntent?: () => void;
   onSelect: () => void;
 }
 
 /** A line of the title or pause menu. */
-export function MenuItem({ children, note, lead = false, waiting = false, onIntent, onSelect }: MenuItemProps) {
+export function MenuItem({ children, note, lead = false, onIntent, onSelect }: MenuItemProps) {
   return (
     <button
       type="button"
@@ -30,7 +27,6 @@ export function MenuItem({ children, note, lead = false, waiting = false, onInte
       }}
     >
       <span className="menu-item-name">{children}</span>
-      {waiting && <WaxMark />}
       {note && <span className="menu-item-note">{note}</span>}
     </button>
   );

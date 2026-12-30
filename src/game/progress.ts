@@ -54,8 +54,6 @@ export interface Profile {
   mechanics: Mechanic[];
   /** Enemy IDs defeated at least once, for the Cabinet Bestiary. */
   enemies: string[];
-  /** Earned, but still under its cover in the Cabinet. It is only a surprise kept: everything here is already in play. */
-  covered?: string[];
   stats: {
     runs: number;
     wins: number;
@@ -188,28 +186,6 @@ export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic' | 'table';
   id: string;
   name: string;
-}
-
-/** What the Cabinet keeps under a cover until the player opens it. */
-export type Covered = Pick<Unlock, 'kind' | 'id'>;
-const COVERED_KINDS: Unlock['kind'][] = ['curio', 'reagent', 'deck', 'omen', 'table'];
-const coverKey = ({ kind, id }: Covered) => `${kind}:${id}`;
-
-export const isCovered = (profile: Profile, kind: Unlock['kind'], id: string) => Boolean(profile.covered?.includes(coverKey({ kind, id })));
-
-/** Everything still waiting to be opened, in the order it was earned. */
-export const coveredIn = (profile: Profile): Covered[] =>
-  (profile.covered ?? []).map((key) => {
-    const cut = key.indexOf(':');
-    return { kind: key.slice(0, cut) as Unlock['kind'], id: key.slice(cut + 1) };
-  });
-
-/** Takes the cover off for good. */
-export function uncover(profile: Profile, kind: Unlock['kind'], id: string): Profile {
-  if (!isCovered(profile, kind, id)) return profile;
-  const { covered, ...rest } = profile;
-  const left = covered!.filter((key) => key !== coverKey({ kind, id }));
-  return left.length ? { ...rest, covered: left } : rest;
 }
 
 interface Condition {
@@ -802,9 +778,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       unlocked.push({ kind: 'table', id: table.id, name: table.name });
     }
   }
-  const earned = unlocked.filter((u) => COVERED_KINDS.includes(u.kind)).map(coverKey);
-  if (earned.length) next.covered = [...new Set([...(next.covered ?? []), ...earned])];
-  return { profile: event.type === 'run-started' ? uncover(next, 'deck', event.deck) : next, unlocked };
+  return { profile: next, unlocked };
 }
 
 /** Accepts only a profile this version wrote; anything else starts fresh. */
@@ -923,15 +897,6 @@ export function parseProfile(raw: unknown): Profile {
         : {}),
     },
   };
-  // A cover needs something under it, and older profiles have opened everything they own.
-  const owns = ({ kind, id }: Covered) =>
-    kind === 'curio' ? parsed.curios.includes(id)
-      : kind === 'reagent' ? (parsed.reagents as string[]).includes(id)
-      : kind === 'deck' ? (parsed.decks as string[]).includes(id)
-      : kind === 'omen' ? /^[1-9]$/.test(id) && Number(id) <= parsed.omen
-      : kind === 'table' && TABLES.some((t) => t.id === id && t.earned(parsed));
-  const covered = coveredIn({ ...parsed, covered: [...new Set(strings(p.covered))] }).filter(owns).map(coverKey);
-  if (covered.length) parsed.covered = covered;
   // Keep equipped cloths through the switch to their decorated editions.
   const table = p.table === 'chestnut' ? 'oak' : p.table === 'moss' ? 'forest' : p.table === 'mulberry' ? 'moth' : p.table;
   if (table && TABLES.some(t => t.id === table && t.earned(parsed))) parsed.table = table;

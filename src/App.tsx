@@ -27,12 +27,10 @@ import { DECK_BY_ID } from './game/decks';
 import {
   applyEvent,
   completeProfile,
-  coveredIn,
   hasFinishedRun,
   hasRunChoices,
   parseProfile,
   type Profile,
-  uncover,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
 import type { DailyDeal } from './game/rng';
@@ -123,13 +121,12 @@ export function App() {
   const [sandboxTable, setSandboxTable] = useState<string>();
   const profile = sandboxProfile ?? savedProfile;
   const activeTable = sandboxProfile ? sandboxTable : profile.table;
-  const covered = useMemo(() => coveredIn(profile), [profile]);
   const profileRef = useRef(profile);
   profileRef.current = profile;
   const regular = useRunSlot(false);
   const sandbox = useRunSlot(true);
   const { run, runs, setRun, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
-  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet } = useSheets(run, covered);
+  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet } = useSheets(run);
   const mainRun = resumable(runs.main);
   const dailyRun = resumable(runs.daily);
   const [screen, setScreen] = useState<Screen>('title');
@@ -869,7 +866,6 @@ export function App() {
             profile={profile}
             mainRun={mainRun}
             dailyRun={dailyRun}
-            hasCovered={covered.length > 0}
             onResume={handleResume}
             onOpenNewRun={openNewRun}
             onOpenDaily={openDaily}
@@ -882,7 +878,6 @@ export function App() {
         {screen === 'setup' && (
           <RunSetup
             profile={profile}
-            covered={covered}
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             replaces={mainRun}
@@ -1156,7 +1151,6 @@ export function App() {
           open={sheet?.kind === 'cabinet'}
           onClose={() => closeSheet('cabinet')}
           profile={profile}
-          onUncover={(kind, id) => keepProfile(uncover(profileRef.current, kind, id))}
           dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
           onReplayRun={handleBegin}
         />

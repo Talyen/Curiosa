@@ -10,7 +10,7 @@ A card, a Curio and an unlock used to repeat the same multi-note chime. A single
 
 | Moment | What to listen for |
 | --- | --- |
-| Title, setup, pause, cabinet and options | A latch for buttons, wood for tabs, card stock for deck and Omen choices. Opening a cover cracks wax and parts paper, or draws a cloth away, then gleams. Paper sheets rustle. Felt views lift and settle. Closing into another sheet leaves room for its opening. |
+| Title, setup, pause, cabinet and options | A latch for buttons, wood for tabs, card stock for deck and Omen choices. Paper sheets rustle. Felt views lift and settle. Closing into another sheet leaves room for its opening. |
 | Hand and shelf | Selecting lifts in pitch and clearing drops. Reordering cards brushes their edges. Moving a Curio picks it up, ticks past its neighbors and sets it down. An ineligible pick knocks low. |
 | Deal, sort, play and discard | A fan opens, a shorter fan sorts, a snap commits and the stacks ripple back. Discard sweeps away, then the replacement flicks in. Copper pays on discard. A Censer sounds when it catches an element. |
 | Scoring | Echo clicks on the repeated step. Fossil adds wood, Etched steel, Runed fire, Gilded coins, Chimera shimmer and a held Talisman a lower resonance. Crystal cracks briefly, then breaks longer. Curio Power adds a peg knock, Mult a second glass tone and multiplication a deeper impact and shimmer. |
@@ -18,7 +18,7 @@ A card, a Curio and an unlock used to repeat the same multi-note chime. A single
 | Opponent | A heavy book lands on arrival. A boss adds low room resonance. Snatch pulls a card, Steal takes coins, Sap drags paper, Brace locks, Hush draws air away and Mend bubbles up. The fall lands separately when animated. |
 | Reagents | Vials clink. Burn catches fire, Whet scrapes, Pin clicks, Copy doubles, Distil pours and drops. Infuse pops the cork and sounds the element. Treatments finish in their own material. Shop samples and the satchel share these cues. |
 | Meeting and shop | A meeting turns a page. The choice acts on its materials. Dice tumble, the furnace burns and the flask pours. Gold sounds only when the purse changes. The bounty pours, goods ripple into place, a crate unlatches and purchased items sound at their destinations. |
-| Endings | A loss closes the book over a low decay. A win opens into resonant glass. The cards of the last hand, the packet and what comes out of it follow their own landings. |
+| Endings | A loss closes the book over a low decay. A win opens into resonant glass. The cards of the last hand and each thing the run found follow their own landings. |
 
 Hover, idle tilt, passive lighting, size changes, automatic focus and empty felt stay quiet. Continuous effects and purely visual echoes share the sound of the action that started them. No preview announces damage, a kill, the next draw or the contents of a crate.
 

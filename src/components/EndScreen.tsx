@@ -1,27 +1,28 @@
-import { tableArt } from '../preload';
+import { closeLook } from '../cabinetArt';
+import { fitPieces } from '../pieceFit';
+import { whenReady } from '../preload';
 import { Check } from 'lucide-react';
-import { type AnimationEvent, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type AnimationEvent, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { haptic } from '../haptics';
 import { takeKept } from '../flight';
 import { GLIDE, prefersReducedMotion } from '../motion';
-import { RELIC_POOL } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
 import { dailyOn, dailyStreak, type Profile, type Unlock, unlockNote } from '../game/progress';
-import { REAGENTS, type ReagentId } from '../game/reagents';
-import { actName, OMENS, ROMAN } from '../game/rules';
+import { actName, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
 import { stageMarks } from '../game/threats';
-import type { DeckId, Enemy, Relic } from '../game/types';
+import type { Enemy, Relic } from '../game/types';
+import { CabinetCloseup } from './CabinetCloseup';
+import { CabinetPiece, type Piece } from './CabinetPiece';
+import { unlockedPiece } from './cabinetPieces';
 import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
-import { OmenArt } from './OmenArt';
 import { elementVars } from './PlayingCard';
-import { ReagentArt } from './ReagentArt';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -33,76 +34,71 @@ const EARNED_GAP = 170;
 /** How far into its fall something earned touches down, and how far into its way back a card of the last hand does. */
 const EARNED_LANDS = 150;
 const CARD_LANDS = 430;
-/** Out of the packet, one after another. A long list doesn't keep anyone waiting. */
-const SPREAD_GAP = 55;
-const SPREAD_TURNS = 9;
-const SPREAD_MS = 420;
+/** A long list doesn't keep anyone waiting. */
+const EARNED_ALL = 1500;
 const UNLOCK_ORDER: Unlock['kind'][] = ['mechanic', 'omen', 'deck', 'curio', 'reagent', 'table'];
 
-/** What an unlock looks like, and what it does once the player asks. */
-function describe(u: Unlock): { art?: ReactNode; rule?: string } {
-  if (u.kind === 'table') return { art: <img src={tableArt(u.id)} alt="" />, rule: 'A new table in the Cabinet.' };
-  if (u.kind === 'curio') {
-    const relic = RELIC_POOL.find((r) => r.id === u.id);
-    return relic ? { art: <CurioArt relic={relic} />, rule: relic.description } : {};
-  }
-  if (u.kind === 'reagent') {
-    const reagent = REAGENTS[u.id as ReagentId];
-    return reagent ? { art: <ReagentArt id={reagent.id} />, rule: reagent.rule } : {};
-  }
-  if (u.kind === 'deck') {
-    const deck = DECK_BY_ID[u.id as DeckId];
-    return deck ? { art: <span className={`deck-back is-${deck.id} end-unlock-deck-art`} aria-hidden="true" />, rule: deck.rule } : {};
-  }
-  const omen = u.kind === 'omen' && OMENS.find((o) => o.level === Number(u.id));
-  return omen ? { art: <OmenArt omen={omen} />, rule: omen.rule } : {};
-}
-
-/** `at` is when it lands, in milliseconds. One that came out of the packet is brought by it. */
-function UnlockRow({ unlock, at }: { unlock: Unlock; at?: number }) {
-  const { art, rule } = describe(unlock);
+/** A new system has no picture. It changes the next run, so it says what it brings. */
+function NewSystem({ unlock, at }: { unlock: Unlock; at: number }) {
   const note = unlockNote(unlock);
-  // A deed is worded as something to do, so here it is ticked off. A new system says what it brings instead.
-  const isDeed = unlock.kind !== 'mechanic' && !(unlock.kind === 'omen' && unlock.id === '1');
-  const face = (
-    <>
-      {art && <span className={`end-unlock-art is-${unlock.kind}`}>{art}</span>}
-      <span className="end-unlock-words">
-        <span className="end-unlock-name">{unlock.name}</span>
-        {note && (
-          <span className={`end-unlock-note ${isDeed ? 'is-done' : ''}`}>
-            {isDeed && <Check aria-label="Done:" />}
-            <span><RichEffectText text={note} /></span>
-          </span>
-        )}
-      </span>
-    </>
-  );
-  const className = `end-unlock-row ${at === undefined ? '' : 'is-landing'}`;
-  const style = at === undefined ? undefined : { '--at': `${at}ms` } as CSSProperties;
-  if (!rule) return <div className={className} style={style}>{face}</div>;
   return (
-    <Tooltip
-      triggerMode="inspect"
-      preferred="top"
-      content={<TooltipText title={unlock.name} rule={rule} />}
-    >
-      <button type="button" className={className} style={style}>{face}</button>
-    </Tooltip>
+    <div className="end-unlock-row is-landing" style={{ '--at': `${at}ms` } as CSSProperties}>
+      <span className="end-unlock-name">{unlock.name}</span>
+      {note && <span className="end-unlock-note"><RichEffectText text={note} /></span>}
+    </div>
   );
 }
 
-/** A folded paper packet under a wax seal: what the run found, until someone looks. */
-function Packet() {
+/** Everything the run found, dealt out in the open. A press holds one up close, as in the Cabinet. */
+function Earned({ unlocks, profile, at, gap }: { unlocks: Unlock[]; profile: Profile; at: number; gap: number }) {
+  const area = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0, rem: 16 });
+  const [held, setHeld] = useState<{ at: number; open: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    const measure = () => setRoom({ width: el.clientWidth, height: el.clientHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) });
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const pieces = unlocks.map((u): Piece | undefined => {
+    const piece = unlockedPiece(u, profile);
+    const note = unlockNote(u);
+    return piece && { ...piece, facts: note && <p className="end-deed"><Check aria-label="Done:" /><span><RichEffectText text={note} /></span></p> };
+  }).filter((p) => p !== undefined);
+  // Every find is one size of card here, whatever it is on its own shelf.
+  const groups = [{ count: pieces.length, shape: 3 / 4 }];
+  const { rem } = room;
+  const spare = { width: room.width, height: room.height, gap: 0.7 * rem, rowGap: 0.6 * rem, most: 8.5 * rem };
+  const named = fitPieces(groups, { ...spare, label: 3.5 * rem, least: 5.3 * rem });
+  const fit = named.fits ? named : fitPieces(groups, { ...spare, gap: 0.45 * rem, rowGap: 0.45 * rem, label: 0, least: 2.75 * rem });
   return (
-    <svg className="end-packet-art" viewBox="0 0 48 60" aria-hidden="true">
-      <path className="packet-under" d="M8 7 45 3l3 50-37 4z" />
-      <path className="packet-paper" d="M2 5h40v53H2z" />
-      <path className="packet-fold" d="M2 58 20 34h4l18 24" />
-      <path className="packet-flap" d="M2 5h40L24 33q-2 2-4 0z" />
-      <circle className="packet-wax" cx="22" cy="31" r="7.5" />
-      <path className="packet-stamp" d="M22 27v8M18 31h8" />
-    </svg>
+    <div ref={area} className="end-earned" data-named={named.fits || undefined} data-more={!fit.fits || undefined} style={{ '--piece': `${fit.piece}px`, '--piece-gap': `${named.fits ? 0.7 * rem : 0.45 * rem}px` } as CSSProperties}>
+      <ul className="end-earned-row" style={{ maxWidth: `calc(${fit.columns} * (var(--piece) + var(--piece-gap)))` }}>
+        {pieces.map((p, i) => (
+          <CabinetPiece
+            key={p.id}
+            piece={{ ...p, shape: 3 / 4 }}
+            index={i}
+            at={at + i * gap}
+            held={held?.at === i}
+            onHold={() => { void whenReady(closeLook(p.layers), () => setHeld({ at: i, open: true })); }}
+          />
+        ))}
+      </ul>
+      <CabinetCloseup
+        open={Boolean(held?.open)}
+        list={held ? pieces : []}
+        at={held?.at ?? 0}
+        shelf="earned"
+        placeOf={(id) => area.current?.querySelector<HTMLElement>(`[data-piece="${id}"] .cabinet-curio-art`)}
+        onAt={(next) => setHeld((h) => h && { ...h, at: next })}
+        onClose={() => setHeld((h) => h && { ...h, open: false })}
+        onBack={() => setHeld((h) => (h?.open ? h : null))}
+      />
+    </div>
   );
 }
 
@@ -200,26 +196,19 @@ interface EndScreenProps {
 
 /**
  * How a run ended, on the table where it ended. A win lays the winning hand in the place the last boss left. A loss
- * leaves the opponent standing there, with the last hand before it. What the run found waits in a packet.
+ * leaves the opponent standing there, with the last hand before it. What the run found is dealt out beneath.
  */
 export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun, rehearsing = false }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
-  /** Whether the packet has been opened, and once it has been, nothing on the table arrives a second time. */
-  const [spread, setSpread] = useState(false);
-  const [seen, setSeen] = useState(false);
   const won = run.phase === 'victory';
   const hand = won ? run.winningHand : run.losingHand;
   const healthLeft = Math.ceil(enemyHp).toLocaleString();
 
-  // A winner has been shopping from the shelves this run opened, so those are no news.
-  const isNews = (u: Unlock) => u.kind === 'mechanic' && !(won && (u.id === 'apothecary' || u.id === 'tomes'));
   // The first Omen speaks for Omens as a whole.
   const unlocks = run.unlocks.filter((u) => u.id !== 'omens').sort((a, b) => UNLOCK_ORDER.indexOf(a.kind) - UNLOCK_ORDER.indexOf(b.kind));
-  // What changes the next run lies face up. The rest is wrapped, unless it is a single thing.
-  const news = unlocks.filter(isNews);
-  const others = unlocks.filter((u) => !isNews(u));
-  const open = others.length === 1 ? [...news, ...others] : news;
-  const wrapped = others.length > 1 ? others : [];
+  const systems = unlocks.filter((u) => u.kind === 'mechanic');
+  const finds = unlocks.filter((u) => u.kind !== 'mechanic');
+  const earnedGap = Math.min(EARNED_GAP, EARNED_ALL / Math.max(1, unlocks.length));
 
   // A Daily Deal is the same all day, so another try is measured against the ones before it.
   const daily = run.dailyDate ? dailyOn(profile, run.dailyDate) : undefined;
@@ -233,7 +222,6 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
   const earnedAt = won ? EARNED_AT.won : EARNED_AT.lost;
   // Each thing is heard as it lands. The sound follows the element's own animation, so a slow first frame can't part them.
   const screen = useRef<HTMLElement>(null);
-  const packet = useRef<HTMLButtonElement>(null);
   const heard = useRef(new Set<EventTarget>());
   const cardsDown = useRef(0);
   const earnedDown = useRef(0);
@@ -274,38 +262,9 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
     return () => window.clearTimeout(timer);
   }, [earned, rehearsing]);
 
-  // Everything in the packet leaves from where it lay and is dealt to its place.
-  const openedFrom = useRef<DOMRect | null>(null);
-  useLayoutEffect(() => {
-    const from = openedFrom.current;
-    openedFrom.current = null;
-    if (!spread || !from || !screen.current || prefersReducedMotion()) return;
-    const rows = [...screen.current.querySelectorAll<HTMLElement>('.end-spread .end-unlock-row')].map((el) => ({ el, to: el.getBoundingClientRect() }));
-    rows.forEach(({ el, to }, i) => {
-      const delay = Math.min(i, SPREAD_TURNS) * SPREAD_GAP;
-      el.animate(
-        [
-          { translate: `${from.left + from.width / 2 - to.left - to.width / 2}px ${from.top + from.height / 2 - to.top - to.height / 2}px`, scale: '0.3', rotate: `${i % 2 ? 9 : -9}deg`, opacity: 0 },
-          { opacity: 1, offset: 0.35 },
-          { translate: '0 0', scale: '1', rotate: '0deg', opacity: 1 },
-        ],
-        { duration: SPREAD_MS, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
-      );
-      if (i < SPREAD_TURNS) later(() => sfx.trophyCard(i), delay + SPREAD_MS * 0.35);
-    });
-  }, [spread]);
-
   const act = (go: () => void) => () => {
     sfx.uiClick();
     go();
-  };
-  const turnPacket = () => {
-    if (!spread) openedFrom.current = packet.current?.getBoundingClientRect() ?? null;
-    sfx.pageTurn();
-    haptic.tap();
-    setSeen(true);
-    setSpread(!spread);
-    requestAnimationFrame(() => packet.current?.focus({ preventScroll: true }));
   };
   const copy = async () => {
     sfx.uiClick();
@@ -332,24 +291,14 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
   return (
     <section
       ref={screen}
-      className={`end-overlay ${won ? 'is-victory' : 'is-defeat'} ${seen ? 'is-seen' : ''}`}
+      className={`end-overlay ${won ? 'is-victory' : 'is-defeat'}`}
       style={{ '--half': Math.max(1, half) } as CSSProperties}
       aria-labelledby="end-title"
       onAnimationStart={hearLanding}
     >
-      <Settle host={screen} things=".end-stage, .end-heading, .end-defeat-hand, .end-road, .end-found, .end-spread" brought=".end-spread" />
+      <Settle host={screen} things=".end-stage, .end-heading, .end-defeat-hand, .end-road, .end-found" />
       {won && <span className="end-dawn" aria-hidden="true" />}
       <div className="end-body">
-        {spread ? (
-          <div className="end-spread" role="group" aria-labelledby="end-spread-label">
-            <h1 className="sr-only" id="end-title">{won ? 'Victory' : 'Defeated'}</h1>
-            <span className="end-unlocks-label" id="end-spread-label">Added to your cabinet</span>
-            <div className="end-spread-grid">
-              {wrapped.map((u) => <UnlockRow key={`${u.kind}-${u.id}`} unlock={u} />)}
-            </div>
-          </div>
-        ) : (
-          <>
             <div className="end-stage" role="group" aria-label="The last hand and the Curios carried">
               {run.relics.length > 0 && <Carried relics={run.relics.slice(0, half)} side="left" />}
               {won ? cards : <Foe enemy={enemy} hp={enemyHp} />}
@@ -374,24 +323,11 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
             </div>
             {!won && cards && <div className="end-defeat-hand">{cards}</div>}
             <Road run={run} enemy={enemy} won={won} />
-          </>
-        )}
-        {(open.length > 0 || wrapped.length > 0) && (
-          <div className="end-found">
-            {!spread && others.length === 1 && <span className="end-unlocks-label">Added to your cabinet</span>}
-            {!spread && open.map((u, i) => <UnlockRow key={`${u.kind}-${u.id}`} unlock={u} at={earnedAt + i * EARNED_GAP} />)}
-            {wrapped.length > 0 && (
-              <button
-                ref={packet}
-                type="button"
-                className={spread ? 'text-link' : 'end-packet is-landing'}
-                style={{ '--at': `${earnedAt + open.length * EARNED_GAP}ms` } as CSSProperties}
-                aria-expanded={spread}
-                onClick={turnPacket}
-              >
-                {spread ? 'Back' : <><Packet /><span className="end-packet-name">{wrapped.length} new for your cabinet</span></>}
-              </button>
-            )}
+        {unlocks.length > 0 && (
+          <div className={`end-found ${finds.length ? 'has-finds' : ''}`} >
+            {systems.map((u, i) => <NewSystem key={u.id} unlock={u} at={earnedAt + i * earnedGap} />)}
+            {finds.length > 0 && <span className="end-unlocks-label">Added to your cabinet</span>}
+            {finds.length > 0 && <Earned unlocks={finds} profile={profile} at={earnedAt + systems.length * earnedGap} gap={earnedGap} />}
           </div>
         )}
       </div>

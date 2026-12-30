@@ -6,7 +6,7 @@
 import { curioArtOf } from './components/CurioArt';
 import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
 import { ELEMENT_LIST } from './game/data';
-import type { Covered, Unlock } from './game/progress';
+import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
 import type { DailyDeal } from './game/rng';
@@ -15,37 +15,19 @@ import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
 export type CabinetSection = 'ledger' | 'decks' | 'curios' | 'apothecary' | 'bestiary' | 'omens' | 'tables';
 
-/** Which shelf each kind of unlock stands on. */
-export const SHELF_OF: Partial<Record<Unlock['kind'], CabinetSection>> = {
-  table: 'tables',
-  curio: 'curios',
-  deck: 'decks',
-  reagent: 'apothecary',
-  omen: 'omens',
-};
-
-/** The Cabinet opens at something waiting under a cover, if there is anything. */
-export function cabinetInitialTab(covered: readonly Covered[] = []): CabinetSection {
-  return covered.map((u) => SHELF_OF[u.kind]).find(Boolean) ?? 'curios';
-}
-
 const boards = import.meta.glob<string>('./assets/tables/*.webp', { eager: true, query: '?url', import: 'default' });
 export const tableArt = (id?: string) => boards[`./assets/tables/${id}.webp`];
-
-const covers = import.meta.glob<string>('./assets/covers/*.webp', { eager: true, query: '?url', import: 'default' });
-/** What an unlock looks like before it is opened. */
-export const coverArt = (kind: Covered['kind']) => covers[`./assets/covers/${kind}.webp`] ?? '';
 
 /** The card every treatment and pin is shown on. */
 export const SAMPLE_CARD = { element: 'arcane', rank: 14 } as const;
 
 export function cabinetTabAssets(tab: CabinetSection): string[] {
-  if (tab === 'tables') return [...Object.values(boards), coverArt('table')];
-  if (tab === 'curios') return cabinetUrls;
-  if (tab === 'decks') return [...deckUrls, coverArt('deck')];
-  if (tab === 'apothecary') return [...reagentUrls, coverArt('reagent'), ...cardArtOf({ ...SAMPLE_CARD, treatment: 'chimera' })];
+  if (tab === 'tables') return Object.values(boards);
+  if (tab === 'curios') return curioUrls;
+  if (tab === 'decks') return deckUrls;
+  if (tab === 'apothecary') return [...reagentUrls, ...cardArtOf({ ...SAMPLE_CARD, treatment: 'chimera' })];
   if (tab === 'bestiary') return enemyUrls;
-  if (tab === 'omens') return [...omenUrls, coverArt('omen')];
+  if (tab === 'omens') return omenUrls;
   return [];
 }
 
@@ -53,7 +35,8 @@ const cardByKey = import.meta.glob<string>('./assets/cards/*.webp', { eager: tru
 const deckByKey = import.meta.glob<string>('./assets/decks/*.webp', { eager: true, query: '?url', import: 'default' });
 const omenByKey = import.meta.glob<string>('./assets/omens/*.webp', { eager: true, query: '?url', import: 'default' });
 const curioByKey = import.meta.glob<string>('./assets/curios/*.webp', { eager: true, query: '?url', import: 'default' });
-const cabinetByKey = import.meta.glob<string>('./assets/cabinet/*.webp', { eager: true, query: '?url', import: 'default' });
+/** Each Curio's painting in layers. They load as one is picked up. */
+export const cabinetByKey = import.meta.glob<string>('./assets/cabinet/*.webp', { eager: true, query: '?url', import: 'default' });
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -64,8 +47,6 @@ const cardUrls = Object.values(cardByKey);
 const deckUrls = Object.values(deckByKey);
 const omenUrls = Object.values(omenByKey);
 const curioUrls = Object.values(curioByKey);
-/** What stands on the Curio shelf. The rest of each painting's layers load as one is looked at. */
-const cabinetUrls = Object.entries(cabinetByKey).filter(([path]) => /-obj|stroke/.test(path)).map(([, url]) => url);
 const tomeUrls = Object.values(tomeByKey);
 const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);
@@ -190,6 +171,13 @@ const tomeArtOf = (kind: HandKind) => tomeByKey[`./assets/tomes/${kind}.webp`];
 const reagentArtOf = (id: ReagentId) => reagentByKey[`./assets/reagents/${id}.webp`];
 const eventArtOf = (id: EventId) => eventByKey[`./assets/events/${id}.webp`];
 
+const omenArtOf = (level: number) => omenByKey[`./assets/omens/${OMENS[level - 1]?.name.toLowerCase().replaceAll(' ', '-')}.webp`];
+const unlockArtOf = ({ kind, id }: Unlock) => (kind === 'curio' ? curioArtOf(id)
+  : kind === 'reagent' ? reagentArtOf(id as ReagentId)
+  : kind === 'deck' ? deckArtOf(id as DeckId)
+  : kind === 'table' ? tableArt(id)
+  : kind === 'omen' ? omenArtOf(Number(id)) : undefined);
+
 const TITLE_CARD_SPECS: ReadonlyArray<Pick<CardSpec, 'element' | 'rank'>> = [
   { element: 'nature', rank: 12 },
   { element: 'frost', rank: 14 },
@@ -252,7 +240,7 @@ export function runAssets(run: RunState | null): string[] {
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {
     for (const enemy of run.encounters.slice(0, run.encounterIndex + 1)) push(enemy.art);
-    for (const unlock of run.unlocks) if (unlock.kind === 'table') push(tableArt(unlock.id));
+    for (const unlock of run.unlocks) push(unlockArtOf(unlock));
     for (const card of (run.winningHand ?? run.losingHand)?.cards ?? []) urls.push(...cardArtOf(card));
   }
 
@@ -275,8 +263,7 @@ export function screenAssets(screen: 'title' | 'setup' | 'run', run: RunState | 
 
 export function sheetAssets(
   kind: 'guide' | 'options' | 'pause' | 'runInfo' | 'deck' | 'enemyInspect' | 'cabinet',
-  run: RunState | null,
-  covered: readonly Covered[] = []
+  run: RunState | null
 ): string[] {
   if (kind === 'deck' && run) {
     const urls: string[] = [];
@@ -291,7 +278,7 @@ export function sheetAssets(
     return [enemyOf(run).art];
   }
   if (kind === 'cabinet') {
-    return cabinetTabAssets(cabinetInitialTab(covered));
+    return cabinetTabAssets('curios');
   }
   return [];
 }

@@ -219,7 +219,7 @@ const SCENES = {
     await scored();
     await idle(4000);
   },
-  /** The opponent and the Curios stay in sight as the run ends, then the packet is spread out and put away. */
+  /** The opponent and the Curios stay in sight as the run ends, then a find is held up close, passed and put back. */
   async defeat({ press, choose, idle, scored }) {
     await press('.menu-item', 'Continue');
     await idle(1700);
@@ -227,11 +227,13 @@ const SCENES = {
     await press('.arcade-btn.is-play');
     await scored();
     await idle(4000);
-    // An older build may have no packet, and a comparison has to do the same in both.
+    // An older build may show its finds another way, and a comparison has to do the same in both.
     if (args.against) return;
-    await press('.end-packet');
+    await press('.end-earned button');
     await idle(1200);
-    await press('.end-found .text-link');
+    await press('.closeup-pass.is-on');
+    await idle(1200);
+    await press('.closeup-close');
     await idle(700);
   },
 };

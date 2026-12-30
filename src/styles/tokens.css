@@ -84,6 +84,9 @@
   /* Act I. room.css recuts these for the later acts. */
   --felt-edge: #0a2019;
   --felt-deep-rgb: 8 20 16;
+  /* The Cabinet's wall, near and far from its light. */
+  --wall-lit: #403a4d;
+  --wall-deep: #131118;
   --hud-bg: #0c1714;
   --hud-panel: #13221e;
   --hud-inset: #08110f;
