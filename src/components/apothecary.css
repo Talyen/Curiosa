@@ -64,6 +64,11 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   text-wrap: balance;
 }
 .hand-name-whisper:has(.whisper-note) { flex-wrap: wrap; gap: 0.1rem 0.6rem }
+@media (max-width: 370px) {
+  .hand-name-whisper:has(.whisper-note), .hand-name-whisper:has(.whisper-note) .whisper-start { font-size: var(--text-md); line-height: 1.1 }
+  .hand-name-whisper:has(.whisper-note) { row-gap: 0; translate: 0 0.2rem }
+  .hand-name-whisper .whisper-note { font-size: var(--text-xs); line-height: 1.15 }
+}
 
 /* Cards a reagent can't change step back while it is in hand. */
 .card-fan.is-applying .p-card.is-ineligible { filter: brightness(0.6) saturate(0.6) }

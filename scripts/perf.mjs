@@ -535,10 +535,13 @@ const RECORDER = `(() => {
           }
         }
       }
-      if (!byTarget.has(target)) byTarget.set(target, []);
-      byTarget.get(target).push({ name, props, adds: anim.effect.composite === 'add' });
+      // An element's ::before and ::after move apart from it and from each other.
+      const parts = byTarget.get(target) ?? byTarget.set(target, new Map()).get(target);
+      const part = anim.effect.pseudoElement ?? '';
+      if (!parts.has(part)) parts.set(part, []);
+      parts.get(part).push({ name, props, adds: anim.effect.composite === 'add' });
     }
-    for (const [target, anims] of byTarget) {
+    for (const [target, parts] of byTarget) for (const anims of parts.values()) {
       if (anims.length < 2) continue;
       for (let i = 0; i < anims.length; i++) {
         for (let j = i + 1; j < anims.length; j++) {

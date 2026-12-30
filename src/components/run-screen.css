@@ -72,7 +72,10 @@
   .run-road { --foe: 8.6vw }
   .run-road-act { gap: 1vw }
   .run-act { font-size: var(--text-sm) }
-  .run-deck .deck-row { --seat: min(12vw, 7dvh) }
+  /* A boss with more to say takes its room from the rows, which then show less of each card. */
+  .run-deck { grid-auto-rows: minmax(0, auto) }
+  .run-deck .deck-row { --seat: min(12vw, 7dvh); grid-template-rows: minmax(0, 1fr); min-height: 0 }
+  .run-deck .deck-row-cards { max-height: 100%; overflow: hidden; border-radius: 0.4rem }
   .run-carried { gap: 1dvh }
   .run-curios, .run-carried:has([data-many]) .run-curios { grid-template-columns: repeat(var(--n), minmax(0, min(15vw, 8dvh))); gap: 0.4rem }
   .run-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.8rem }

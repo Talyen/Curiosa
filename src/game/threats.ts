@@ -57,7 +57,7 @@ export const MEND_SHARE = 0.1;
 export const THIRST_SHARE = 0.05;
 /** What each rooted card gives back after a play. */
 export const ROOT_SHARE = 0.05;
-export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring\nHeals the Treant 5% after each Play, freed on phase break' };
+export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring\nHeals 5% each Play until a phase breaks' };
 /** What a braced opponent takes of a hand. */
 export const BRACED = 0.75;
 
