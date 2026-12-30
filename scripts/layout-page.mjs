@@ -12,6 +12,7 @@ export const MAY_SCROLL = {
 // These functions execute in the page, once per operation rather than one round trip per frame.
 export async function locate({ selector, text, count, press, timeout }) {
   const deadline = performance.now() + timeout;
+  let last;
   for (;;) {
     const matches = [...document.querySelectorAll(selector)].filter(el =>
       (!press || !el.disabled) && el.checkVisibility({ visibilityProperty: true }) && el.textContent.includes(text));
@@ -29,6 +30,13 @@ export async function locate({ selector, text, count, press, timeout }) {
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;
+      // A screen that has just opened can still be finding its places, and would move out from under the press.
+      const moved = timeout && (!last || Math.hypot(x - last.x, y - last.y) > 1);
+      last = { x, y };
+      if (moved && performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+        continue;
+      }
       const hit = document.elementFromPoint(x, y);
       if (el.contains(hit)) return { x, y };
       if (performance.now() >= deadline) throw new Error(`${selector} blocked by ${hit?.outerHTML.slice(0, 120)}`);
