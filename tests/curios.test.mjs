@@ -107,7 +107,7 @@ test('growing Curios start small and build with the run', () => {
   assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 3.75);
   assert.equal(curioStanding(later, curio('elemental-chalice')), 'Now {r:×3.75 Mult}.');
   assert.equal(curioStanding(later, curio('runic-compass')), 'Now {r:×5 Mult}.');
-  const spent = { ...base, discardsLeft: 0, runStats: { ...base.runStats, discardsMade: 10 }, relics: [curio('empty-quiver')] };
+  const spent = { ...base, discardsLeft: 0, relics: [curio('empty-quiver')] };
   assert.equal(scoreCards(spent, flush).relicTriggers[0].xMult, 2);
   assert.equal(scoreCards({ ...spent, discardsLeft: 1 }, flush).relicTriggers.length, 0);
 });

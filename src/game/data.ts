@@ -194,10 +194,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'hourglass',
     accent: '#f97316',
     description: 'Your {k:Final Play} gives {r:×3.5 Mult}',
-    evaluate: (ctx) => {
-      if (ctx.turnsLeft !== 1) return { triggered: false };
-      return { triggered: true, xMult: 3.5, badge: '×3.5' };
-    },
+    evaluate: (ctx) => multiply(ctx.turnsLeft === 1, 3.5),
   },
   {
     id: 'gilded-coinpurse',
@@ -291,11 +288,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'pin',
     accent: '#e0796b',
     description: 'Each scoring {k:Pinned} card gives {r:+6 Mult}',
-    evaluate: (ctx) => {
-      if (ctx.scoringPins === 0) return { triggered: false };
-      const mult = ctx.scoringPins * 6;
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    evaluate: (ctx) => mult(6 * ctx.scoringPins),
   },
   // These two change how cards score, in pokerEngine.ts, so their effect shows on the card.
   {
@@ -365,11 +358,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'censer',
     accent: '#8fb8a8',
     description: 'A {k:Pure} Discard gives that element {r:+4 Mult} next Play',
-    evaluate: (ctx) => {
-      const count = ctx.lingering ? countElement(ctx, ctx.lingering) : 0;
-      if (count === 0) return { triggered: false };
-      return { triggered: true, addMult: count * 4, badge: `+${count * 4}` };
-    },
+    evaluate: (ctx) => mult(ctx.lingering ? 4 * countElement(ctx, ctx.lingering) : 0),
   },
   {
     id: 'scholars-quill',
@@ -385,7 +374,6 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'flame',
     accent: '#f97316',
-    // The card turns before it scores, in pokerEngine.ts, so the glass pays at once.
     description: 'Shattered {k:Crystals} return intact after the fight',
   },
   {
@@ -488,12 +476,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'flask',
     accent: '#4ade80',
     description: '{k:Grows} {r:×0.3 Mult} for every {k:Reagent} you use',
-    evaluate: (ctx) => {
-      const used = ctx.reagentsUsed ?? 0;
-      if (used <= 0) return { triggered: false };
-      const x = Math.round((1 + used * 0.3) * 100) / 100;
-      return { triggered: true, xMult: x, badge: `×${x}` };
-    },
+    evaluate: (ctx) => ctx.reagentsUsed ? grown(1, 0.3, ctx.reagentsUsed) : { triggered: false },
   },
   {
     id: 'wager-coin',
@@ -563,12 +546,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'flask',
     accent: '#a855f7',
     description: 'Strips scoring {k:Treatments} except {k:Fossil}\n{k:Grows} {r:×0.35 Mult} each',
-    evaluate: (ctx) => {
-      const absorbed = ctx.treatmentsAbsorbed ?? 0;
-      if (absorbed <= 0) return { triggered: false };
-      const x = Math.round((1 + absorbed * 0.35) * 100) / 100;
-      return { triggered: true, xMult: x, badge: `×${x}` };
-    },
+    evaluate: (ctx) => ctx.treatmentsAbsorbed ? grown(1, 0.35, ctx.treatmentsAbsorbed) : { triggered: false },
   },
   {
     id: 'clockwork-key',
@@ -594,11 +572,7 @@ export const RELIC_POOL: Relic[] = [
     icon: 'pen',
     accent: '#4ade80',
     description: 'Gives {r:+3 Mult} per Play in a repeat-hand {k:Streak}',
-    evaluate: (ctx) => {
-      const mult = ctx.lastHand === ctx.patternKey ? (ctx.handStreak ?? 0) * 3 : 0;
-      if (mult <= 0) return { triggered: false };
-      return { triggered: true, addMult: mult, badge: `+${mult}` };
-    },
+    evaluate: (ctx) => mult(ctx.lastHand === ctx.patternKey ? 3 * (ctx.handStreak ?? 0) : 0),
   },
   {
     id: 'beggars-bowl',

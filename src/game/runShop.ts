@@ -213,7 +213,6 @@ export function openShop(
     gold: prepared.gold + totalPayout,
     runStats: {
       ...prepared.runStats,
-      goldEarned: (prepared.runStats.goldEarned ?? 0) + totalPayout,
       ...(eggGrow ? { eggBonus: (prepared.runStats.eggBonus ?? 0) + eggGrow } : {}),
     },
     shopRelics: nextShopRelics,
@@ -485,8 +484,8 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   }
 
   const next: RunState = save({
-    takeBacks: undefined,
     ...run,
+    takeBacks: undefined,
     gold,
     template,
     shopSample: nextSample,

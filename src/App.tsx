@@ -928,7 +928,7 @@ export function App() {
                 threat={run.threat}
                 overdue={run.overdue}
                 braced={run.braced}
-                bitterResistance={fight?.bitterResistance ?? false}
+                bitterResistance={fight.bitterResistance}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
@@ -1109,7 +1109,7 @@ export function App() {
           onClose={() => closeSheet('enemyInspect')}
           enemy={enemy}
           currentHp={enemyHp}
-          bitterResistance={fight?.bitterResistance ?? false}
+          bitterResistance={fight.bitterResistance}
           threat={run?.threat}
           overdue={run?.overdue}
         />

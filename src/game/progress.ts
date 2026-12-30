@@ -5,6 +5,7 @@ import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ROSTER } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
+import { dateKeyOf } from './rng.ts';
 import { actName, MAX_OMEN, OMENS, ROMAN } from './rules.ts';
 import type { ChallengeId, DeckId, EnemyTier, HandKind, TraitId } from './types.ts';
 
@@ -102,8 +103,6 @@ export type ProgressEvent =
       /** Final damage dealt by this play, for the collector's ledger. */
       damage?: number;
       deck?: DeckId;
-      /** Consecutive plays this run with no resisted scoring card. */
-      cleanStreak?: number;
       /** Played both a Flush and a Straight in this run. */
       flushAndStraight?: boolean;
       /** Flushes played in this fight, this one included. */
@@ -118,8 +117,6 @@ export type ProgressEvent =
       treatedScored?: number;
       /** Face cards held in hand during this play. */
       heldFaces?: number;
-      /** Plays made so far this run. */
-      playsMade?: number;
     }
   | { type: 'discard'; count: number; discardedThisFight?: number; /** Every card shared one element. */ oneElement?: boolean }
   | { type: 'curio-sold' }
@@ -576,10 +573,7 @@ export const dailyOn = (profile: Profile, date: string) => profile.stats.dailies
 export function dailyStreak(profile: Profile, today: string): number {
   const cleared = new Set(profile.stats.dailyClears);
   const [y = NaN, m = NaN, d = NaN] = today.split('-').map(Number);
-  const key = (back: number) => {
-    const day = new Date(y, m - 1, d - back, 12);
-    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-  };
+  const key = (back: number) => dateKeyOf(new Date(y, m - 1, d - back, 12));
   let back = cleared.has(today) ? 0 : 1;
   const from = back;
   while (cleared.has(key(back))) back++;
@@ -755,17 +749,17 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   return { profile: next, unlocked };
 }
 
-  /** A whole number that may never have been kept. */
-  const count = (key: 'bestAct' | 'streak' | 'bestStreak') => {
-    const n = p.stats?.[key];
-    return typeof n === 'number' && Number.isFinite(n) ? { [key]: Math.max(0, Math.floor(n)) } : {};
-  };
 /** Accepts only a profile this version wrote; anything else starts fresh. */
 export function parseProfile(raw: unknown): Profile {
   const fresh = newProfile();
   if (!raw || typeof raw !== 'object' || (raw as Profile).version !== 1) return fresh;
   const p = raw as Profile;
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  /** A whole number that may never have been kept. */
+  const count = (key: 'bestAct' | 'streak' | 'bestStreak') => {
+    const n = p.stats?.[key];
+    return typeof n === 'number' && Number.isFinite(n) ? { [key]: Math.max(0, Math.floor(n)) } : {};
+  };
   const mechanics = strings(p.mechanics).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
   // Anyone who has beaten a boss won the fight before it, which opens the Apothecary.
   if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');

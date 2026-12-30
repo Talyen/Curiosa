@@ -164,7 +164,6 @@ export function enterFight(run: RunState): Move {
 
 /* ---- Fighting ---- */
 
-
 /**
  * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
  * A boss whose move was put off means to do the same again, if there is still something to do it to. A heal is not
@@ -477,11 +476,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
   const isFlush = isFlushHand(score.patternKey);
   const bestDamage = Math.max(run.runStats.bestDamage ?? 0, dealt);
-  const totalDamage = (run.runStats.totalDamage ?? 0) + dealt;
-  const goldEarned = (run.runStats.goldEarned ?? 0) + score.goldEarned;
   const shatteredCount = score.cardSteps.filter((s) => s.crystal === 'shatter').length;
   const crystalHits = score.cardSteps.filter((s) => s.crystal).length;
-  const nextCleanStreak = score.hitResistance ? 0 : (run.runStats.cleanStreak ?? 0) + 1;
   const nextFlushes = (run.flushesThisFight ?? 0) + (isFlush ? 1 : 0);
   const nextHands = { ...run.runStats.hands, [score.patternKey]: (run.runStats.hands?.[score.patternKey] ?? 0) + 1 };
   const playedFlush = flushCount(nextHands) > 0;
@@ -571,7 +567,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const gathered = isLethal && owns('herbarium') && run.satchel.length < rulesOf(run).satchelSize;
   const satchel = gathered ? [...run.satchel, oneOf(STARTING_REAGENTS, random)] : run.satchel;
 
-  const nextPlaysMade = (run.runStats.playsMade ?? 0) + 1;
   const nextAbsorbed = (run.runStats.treatmentsAbsorbed ?? 0) + absorbedNow;
 
   let next = reviseCards(
@@ -601,17 +596,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       lastHand: score.patternKey,
       streak: run.runStats.lastHand === score.patternKey ? (run.runStats.streak ?? 0) + 1 : 1,
       bestDamage,
-      totalDamage,
-      goldEarned,
       hands: nextHands,
       cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
       natureScored: (run.runStats.natureScored ?? 0) + score.natureHits,
       shatters: (run.runStats.shatters ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
       finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
-      cleanStreak: nextCleanStreak,
       treatmentsAbsorbed: nextAbsorbed,
-      playsMade: nextPlaysMade,
     },
     lastFightHand: score.patternKey,
     fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
@@ -664,7 +655,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     heldTalismans: new Set(score.heldSteps.map((s) => s.id)).size,
     damage: dealt,
     deck: run.deck,
-    cleanStreak: nextCleanStreak,
     flushAndStraight: playedFlush && playedStraight,
     flushesThisFight: nextFlushes,
     echoScored: scoring.filter((c) => c.pin === 'brass').length,
@@ -672,7 +662,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     weakHits: score.weakHits,
     treatedScored: scoring.filter((c) => Boolean(c.treatment)).length,
     heldFaces: remainingHand.filter(isFaceCard).length,
-    playsMade: nextPlaysMade,
   }];
   if (score.goldEarned || changes.length || levels > 0 || gathered) {
     // The cards pay before the enemy can steal. Record what the player held then.
@@ -761,11 +750,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     discarded: run.discarded + cards.length,
     lingering: discarded,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
-    runStats: {
-      ...run.runStats,
-      discardsMade: (run.runStats.discardsMade ?? 0) + 1,
-      ...(cutCard ? { cardsLost: (run.runStats.cardsLost ?? 0) + 1 } : {}),
-    },
+    ...(cutCard ? { runStats: { ...run.runStats, cardsLost: (run.runStats.cardsLost ?? 0) + 1 } } : {}),
   };
   const trimmed = cutCard
     ? reviseCards(baseNext, run.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)

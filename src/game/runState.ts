@@ -10,7 +10,6 @@ import type {
   ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
 
-
 /**
  * A run and every move in it, with no knowledge of the screen. Each move takes a run and returns
  * the next one, already settled, with the progress events it caused. The app saves that result at
@@ -32,16 +31,10 @@ export interface RunStats {
   streak?: number;
   /** Highest single-play damage dealt during this run. */
   bestDamage?: number;
-  /** Cumulative damage dealt across all plays this run. */
-  totalDamage?: number;
-  /** Cumulative gold earned from cards, bounties, and interest this run. */
-  goldEarned?: number;
   /** How often each kind of hand was played, for the end of the run. */
   hands?: Partial<Record<HandKind, number>>;
   /** Cards burned with Brimstone or shattered as Crystal this run. */
   cardsLost?: number;
-  /** Consecutive plays this run without a resisted scoring card. */
-  cleanStreak?: number;
   /** Extra sell value accumulated by Golden Egg across won fights. */
   eggBonus?: number;
   /** Crystal cracks and shatters triggered this run. */
@@ -54,10 +47,6 @@ export interface RunStats {
   finalPlayWins?: number;
   /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;
-  /** Total plays made this run. */
-  playsMade?: number;
-  /** Total discards made this run (for Lightened Pack). */
-  discardsMade?: number;
 }
 
 export type CrateKind = 'curio' | 'apothecary' | 'tome';
@@ -232,14 +221,6 @@ export type ShopUnlocks = Pick<Profile, 'curios' | 'mechanics' | 'reagents'>;
 
 export const sizeChange = (changes: DeckChange[]) =>
   changes.reduce((n, c) => n + (c.kind === 'add' ? 1 : c.kind === 'remove' ? -1 : 0), 0);
-/** What a run asks of every lineup it deals, at the start and in Endless. */
-export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 'omen' | 'challenge'>) => ({
-  traits,
-  omen,
-  forceShifting: challenge === 'shifting-table',
-  armorCap: challenge === 'minimalist' ? TWO_PLAY_ARMOR_CAP : undefined,
-});
-
 
 export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element'): T[] {
   // Chimeras follow the four elements, and Fossils, with neither rank nor element, come last.
@@ -250,6 +231,14 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
     by === 'rank' ? rank(b) - rank(a) || order(a) - order(b) : order(a) - order(b) || rank(b) - rank(a)
   );
 }
+
+/** What a run asks of every lineup it deals, at the start and in Endless. */
+export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 'omen' | 'challenge'>) => ({
+  traits,
+  omen,
+  forceShifting: challenge === 'shifting-table',
+  armorCap: challenge === 'minimalist' ? TWO_PLAY_ARMOR_CAP : undefined,
+});
 
 /** Setup and the first deal must show the same kit, even if a Curio is renamed. */
 export function challengeCurios(challenge: ChallengeId): Relic[] {
@@ -268,7 +257,6 @@ export function resolveRng(run: Pick<RunState, 'rngState'>, explicit?: () => num
   }
   return { random: Math.random, save: <T extends RunState>(next: T): T => next };
 }
-
 
 /** Rolls for the opponent, and for a shop's extras, apart from the deal, so a seed still deals the cards it always has. */
 export function sideRandom(run: RunState, what: string, fallback: () => number) {
@@ -291,7 +279,6 @@ export const holdings = (run: RunState): ProgressEvent => ({
   satchelFull: run.satchel.length >= rulesOf(run).satchelSize,
   maxHandLevel: Math.max(1, ...Object.values(run.pokerLevels).map((v) => v ?? 1)),
 });
-
 
 /** Raises a hand, along with any that shares its level. */
 export const raiseHand = (run: RunState, kind: HandKind, by = 1): RunState['pokerLevels'] =>
