@@ -197,6 +197,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward, ...state
     } = run;
     const event = run.event ?? shopPreparation;
+    const trophy = run.trophy?.filter((id) => Object.hasOwn(REAGENTS, id));
     return {
       ...state,
       // Saves from before the Apothecary have none of these; drop unknown reagent ids.
@@ -210,7 +211,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       encounters,
       relics: run.relics.map(priced).filter(isRelic),
       event: event && Object.hasOwn(EVENTS, event) ? event : null,
-      trophy: run.trophy?.filter((id) => Object.hasOwn(REAGENTS, id)) ?? null,
+      trophy: trophy?.length ? trophy : null,
       crate: run.crate
         ? {
             ...(run.crate.kind ? { kind: run.crate.kind } : {}),

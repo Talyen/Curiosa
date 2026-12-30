@@ -196,7 +196,7 @@ describe('local storage', () => {
     Object.assign(old, {
       phase: 'shop', shopPreparation: 'duelist', pokerLevels: { flush_house: 4, full_house: 2 },
       crate: { kind: 'tome', cost: 5, items: null, tomes: ['flush_house', 'pair'] },
-      shrineOffers: [{ patternKey: 'flush_house', cost: 4 }], satchel: ['missing', 'whetstone'],
+      shrineOffers: [{ patternKey: 'flush_house', cost: 4 }], satchel: ['missing', 'whetstone'], trophy: ['missing'],
       relics: [{ id: 'missing' }], shopRelics: [{ id: 'missing' }, null],
     });
     localStorage.setItem('curiosa.run', JSON.stringify(old));
@@ -206,6 +206,7 @@ describe('local storage', () => {
     assert.equal(restored.shrineOffers[0].patternKey, 'full_house');
     assert.deepEqual(restored.crate.tomes, ['full_house', 'pair']);
     assert.deepEqual(restored.satchel, ['whetstone']);
+    assert.equal(restored.trophy, null, 'nothing left to choose from');
     assert.deepEqual(restored.relics, []);
     assert.deepEqual(restored.shopRelics, [null, null]);
   });
