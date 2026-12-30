@@ -237,7 +237,8 @@ export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 
   traits,
   omen,
   forceShifting: challenge === 'shifting-table',
-  armorCap: challenge === 'minimalist' ? TWO_PLAY_ARMOR_CAP : undefined,
+  // Two plays are the fewest there can be, so Armored gives way to them and Fleeting has none to take.
+  ...(challenge === 'minimalist' ? { armorCap: TWO_PLAY_ARMOR_CAP, barred: 'fleeting' as const } : {}),
 });
 
 /** Setup and the first deal must show the same kit, even if a Curio is renamed. */

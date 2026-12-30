@@ -39,7 +39,7 @@ Once unlocked, every act's second enemy and boss get a trait (`src/game/traits.t
 Design rules for traits:
 
 - **Visible on the table:** Traits show as ember marks on the enemy card, names beneath the opponent, and direct reactions during scoring (suppressed badges, heal numbers, missing hand seats). Never hide a trait's effect in a log.
-- **No unwinnable pairs:** Armored (40% max hit) and Fleeting (-1 play) must never appear together, or the Iron Deck (3 plays) cannot win. All In's extra trait follows the same rule, and Armor added there replaces a boss's phases. Minimalist has 2 plays, so its Armored bosses cap at 50%.
+- **No unwinnable pairs:** Armored (40% max hit) and Fleeting (-1 play) must never appear together, or the Iron Deck (3 plays) cannot win. All In's extra trait follows the same rule, and Armor added there replaces a boss's phases. Minimalist has 2 plays, so its Armored bosses cap at 50%. Fleeting would have no Play to take there, so it is never drawn.
 - **Ask a specific question:** Prefer traits that force different hands or card order (Warded, Shifting, Fickle, Exacting, Crownless, Crescendo) over flat stat walls.
 
 ### Curios have no rarity

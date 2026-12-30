@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
-import { BOSSES, raiseStakes } from '../src/game/enemies.ts';
+import { BOSSES, createEndlessAct, raiseStakes } from '../src/game/enemies.ts';
+import { lineupOf } from '../src/game/runState.ts';
 import { threatRule } from '../src/game/threats.ts';
 import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';
@@ -95,4 +96,13 @@ test('raised stakes keep Armored apart from Fleeting and from phases', () => {
     assert.equal(raised.stages, raised.traits.includes('armored') ? undefined : 3);
   }
   assert.ok(armored > 0);
+});
+
+test('Fleeting has no Play to take in Minimalist, so no Endless boss there has it', () => {
+  const bosses = (challenge) => Array.from({ length: 80 }, (_, i) =>
+    createEndlessAct(4, new Set(), seeded(i + 1), lineupOf({ traits: true, omen: 0, challenge }))[2]);
+  const fleeting = (e) => e.traits.includes('fleeting');
+  assert.ok(bosses(undefined).some(fleeting), 'other runs still meet it');
+  assert.ok(!bosses('minimalist').some(fleeting));
+  assert.ok(bosses('minimalist').every((e) => e.traits.length === 3), 'another trait takes its place');
 });

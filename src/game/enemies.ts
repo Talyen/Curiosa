@@ -128,6 +128,8 @@ export interface EncounterOptions {
   forceShifting?: boolean;
   /** The most one hit takes from an Armored opponent, if not the usual share. */
   armorCap?: number;
+  /** A trait that would do nothing under this run's rules, so no one has it. */
+  barred?: TraitId;
 }
 
 function draw<T>(pool: T[], count: number, random: () => number): T[] {
@@ -152,8 +154,8 @@ function traitCount(place: Place, act: number, omen: number) {
 /** Armored and Fleeting never meet: two plays capped at 40% each would leave the Iron Deck no way to win. */
 const RIVALS: Partial<Record<TraitId, TraitId>> = { armored: 'fleeting', fleeting: 'armored' };
 
-function drawTraits(tier: EnemyTier, count: number, random: () => number, signature?: TraitId): TraitId[] {
-  let pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
+function drawTraits(tier: EnemyTier, count: number, random: () => number, signature?: TraitId, barred?: TraitId): TraitId[] {
+  let pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier) && t.id !== barred).map((t) => t.id);
   const traits: TraitId[] = [];
   if (signature && count > 0 && pool.includes(signature)) {
     traits.push(signature);
@@ -190,7 +192,8 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
         tier,
         traitCount(place, act, options.omen ?? 0),
         random,
-        tier === 'boss' ? opponent.signatureTrait : undefined
+        tier === 'boss' ? opponent.signatureTrait : undefined,
+        options.barred
       )
     : [];
   const traits = options.forceShifting && !baseTraits.includes('shifting')
