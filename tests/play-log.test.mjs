@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { appendLines, addRun, describeMove, logText } from '../src/game/playLog.ts';
 import { buyCurio, discardCards, moveCard, openShop, playCards, rerollShop, startFight, startRun } from '../src/game/run.ts';
-import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { first, unlocked, win } from './run-fixtures.mjs';
 
-const begin = () => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: false, seed: 'LOGGED' });
+const begin = () => startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LOGGED' });
 
 test('the play log says what was chosen, and what it was chosen over', () => {
   const run = { ...begin(), enemyHp: 9999 };

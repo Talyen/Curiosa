@@ -309,25 +309,6 @@
 }
 
 /* =========================================================
-   Rarity pill
-   ========================================================= */
-
-/* Role: label */
-.rarity-pill {
-  font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
-  text-transform: capitalize;
-  color: var(--text-muted);
-}
-
-.rarity-pill.rarity-uncommon {
-  color: var(--chip-text);
-}
-
-.rarity-pill.rarity-rare {
-  color: var(--gold);
-}
-
-/* =========================================================
    Felt Arena: Center Casting Stage & Fanned Playing Cards
    ========================================================= */
 .felt-arena {

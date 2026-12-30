@@ -75,7 +75,7 @@ const curios = longest.slice(0, 6)
 /** Everything a run can gather that lasts. */
 const lasting = { charters: ['extra-hand', 'deep-tomes', 'high-interest'], extraCurioSlots: 1, handSizeMod: -1, discardPenalty: 1, pokerLevels: { flush: 6, full_house: 3, pair: 2, straight: 2, three_of_a_kind: 4 } };
 function fight(index, more = {}) {
-  const run = startRun({ deck: 'vellum', omen: 6, curios: everything.curios, traits: true, seed: 'LAYOUT' });
+  const run = startRun({ deck: 'vellum', omen: 6, traits: true, seed: 'LAYOUT' });
   // A secret hand is named wherever the hand it shares a level with is.
   run.runStats.hands = { full_house: 2, flush_house: 1 };
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
@@ -217,7 +217,7 @@ const SCENES = {
   } },
   // A first hand with a long name and both Power and Mult labels.
   first_triple: { profile: newProfile(), run: () => startFight(startRun({
-    deck: 'vellum', omen: 0, curios: newProfile().curios, traits: false, seed: 'THREE3583',
+    deck: 'vellum', omen: 0, traits: false, seed: 'THREE3583',
   }), 0), async play({ press, choose, look }) {
     await press('.menu-item', 'Continue');
     await choose(5);
@@ -299,7 +299,7 @@ const SCENES = {
   } },
   // The longest warning any opponent gives.
   first_boss: { profile: newProfile(), run: () => {
-    const run = startRun({ deck: 'vellum', omen: 0, curios: newProfile().curios, traits: false, seed: 'LAYOUT' });
+    const run = startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' });
     const foe = ENEMY_POOLS.boss.find((e) => e.id === 'blood-countess');
     return { ...startFight({ ...run, encounters: run.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits: [], stages: 2 } : e)) }, 2), threat: 'thirst' };
   }, async play({ look, press }) {
@@ -345,7 +345,7 @@ const SCENES = {
     await look('shop, a Charter bought');
   } },
   first_shop: { profile: newProfile(), run: () => {
-    const run = startFight(startRun({ deck: 'vellum', omen: 0, curios: newProfile().curios, traits: false, seed: 'LAYOUT' }), 0);
+    const run = startFight(startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' }), 0);
     const open = openShop({ ...run, enemyHp: 0 }, newProfile()).run;
     // The longest rules there are.
     return { ...open, gold: 60, event: null, shopRelics: longest.slice(0, 3) };
@@ -402,6 +402,16 @@ const SCENES = {
     await look('someone met, two choices', '.event-choice');
     await press('.event-choice');
     await look('someone met, studied', '.event-felt[data-answered]');
+  } },
+  // Naming the Curio it asks for and both finishes makes this the longest offer anyone makes.
+  collector: { profile: veteran, run: () => {
+    const run = meeting('collector')();
+    return { ...run, relics: [FINISHED[0], ...run.relics.slice(1)] };
+  }, async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('someone met, asking for a Curio', '.event-choice');
+    await press('.event-choice');
+    await look('someone met, a Curio traded', '.event-felt[data-answered]');
   } },
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');

@@ -9,7 +9,7 @@ const check = [...quick, '390x844', '768x1024', '960x540'];
 const routes = [
   ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop first_shop crate'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
-  ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
+  ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx CollectionLedger.tsx collection.css', 'collection dealt first'],
   ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many lost'],

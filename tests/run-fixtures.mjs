@@ -9,6 +9,6 @@ export const seeded = (seed = 1) => () => {
 };
 export const unlocked = { curios: STARTING_CURIOS, mechanics: ['apothecary', 'tomes'], reagents: STARTING_REAGENTS };
 export const begin = (extra = {}) =>
-  startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: false, ...extra }, seeded());
+  startRun({ deck: 'vellum', omen: 0, traits: false, ...extra }, seeded());
 export const first = (run, n = 1) => run.hand.slice(0, n).map((c) => c.id);
 export const win = (run) => playCards({ ...run, enemyHp: 1 }, first(run), seeded());

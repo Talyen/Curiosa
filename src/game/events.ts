@@ -42,7 +42,7 @@ export function favoredHand(run: RunState): HandKind {
 }
 /** The first Curio that could be given up. One that takes no slot would leave no room for what replaces it. */
 export const givenCurio = (run: RunState) =>
-  run.relics.find((r) => r.rarity !== 'rare' && r.finish !== 'weightless' && !run.boundCurios?.includes(r.id));
+  run.relics.find((r) => r.finish !== 'weightless' && !run.boundCurios?.includes(r.id));
 const givenTitle = (run: RunState) => {
   const given = givenCurio(run);
   return given ? curioTitle(given) : 'a Curio';
@@ -99,7 +99,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'collector', name: 'The Old Collector',
     able: (run) => Boolean(givenCurio(run)),
     choices: (run) => [
-      { label: 'Hand It Over', rule: `Give up ${givenTitle(run)} for a random rare Curio.`, closed: !givenCurio(run) },
+      { label: 'Hand It Over', rule: `Give up ${givenTitle(run)} for a random ${finishWord('lustrous')} or ${finishWord('radiant')} Curio.`, closed: !givenCurio(run) },
       { label: 'Appraise and Polish', rule: `Pay {g:$${POLISH_COST}}. Add ${finishWord('lustrous')} or ${finishWord('radiant')} to ${unpolishedCurio(run)?.name ?? 'a Curio'}.`, closed: run.gold < POLISH_COST || !unpolishedCurio(run) },
     ],
   },
@@ -130,6 +130,6 @@ export function pickEvent(run: RunState, boss: boolean, random: () => number): E
   return pool[Math.floor(random() * pool.length)]?.id ?? null;
 }
 
-/** Rare Curios the run doesn't hold and the shop isn't selling. The Collector can pay with any the player has found. */
-export const rareCurios = (run: RunState, unlocked: string[]) =>
-  RELIC_POOL.filter((r) => r.rarity === 'rare' && unlocked.includes(r.id) && ![...run.relics, ...run.shopRelics].some((o) => o?.id === r.id));
+/** Curios the run doesn't hold and the shop isn't selling. The Collector can pay with any the player has found. */
+export const collectorCurios = (run: RunState, unlocked: string[]) =>
+  RELIC_POOL.filter((r) => unlocked.includes(r.id) && ![...run.relics, ...run.shopRelics].some((o) => o?.id === r.id));

@@ -63,7 +63,6 @@ export function HeldWords({ piece }: { piece: Piece }) {
     <div className={`closeup-words ${piece.found ? '' : 'is-locked'}`} aria-live="polite">
       <h2 className="closeup-name"><RichEffectText text={piece.name} /></h2>
       <div className="closeup-plaque">
-        {piece.found && piece.rarity && <span className={`rarity-pill rarity-${piece.rarity}`}>{piece.rarity}</span>}
         {tag && <span className="cabinet-tier-pill">{tag}</span>}
         <RuleText rule={pieceRule(piece)} />
         {piece.about && <p className="cabinet-tip-about">{piece.about}</p>}

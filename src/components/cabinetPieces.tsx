@@ -18,7 +18,7 @@ export function curioPiece(r: Relic, profile: Profile): Piece {
   const found = profile.curios.includes(r.id);
   const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
   return {
-    id: r.id, src: unlockArtOf({ kind: 'curio', id: r.id }), layers: curioLayers(r.id), shape: 3 / 4, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found,
+    id: r.id, src: unlockArtOf({ kind: 'curio', id: r.id }), layers: curioLayers(r.id), shape: 3 / 4, art: <CurioArt relic={r} />, name: r.name, found,
     rule: r.description, condition: conditionIn(CURIO_CONDITIONS, r.id), won,
     about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
   };

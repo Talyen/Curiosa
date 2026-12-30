@@ -1,7 +1,7 @@
 import { at, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, RELIC_POOL } from './data.ts';
-import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
+import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, RELIQUARY_GIFTS, shuffle } from './decks.ts';
 import { createEncounters, raiseStakes } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
@@ -18,7 +18,7 @@ import type {
   ArcanaCard, CardSpec, ChallengeId, DeckId, ElementType, Relic, ScoreBreakdown, ScoringContext, ThreatId,
 } from './types.ts';
 import {
-  challengeCurios, DAILY_POOL, enemyOf, fightRulesOf,
+  challengeCurios, enemyOf, fightRulesOf,
   holdings, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
@@ -29,7 +29,6 @@ export function startRun(
   options: {
     deck: DeckId;
     omen: number;
-    curios: string[];
     reliquaryPool?: string[];
     traits: boolean;
     /** Lodestone's element. It comes from the seed unless given. */
@@ -43,8 +42,6 @@ export function startRun(
   const { attunement, dailyDate, challenge } = options;
   const omen = challenge ? 0 : options.omen;
   const traits = dailyDate || challenge ? true : options.traits;
-  const curios = dailyDate ? DAILY_POOL.curios
-    : Array.isArray(options.reliquaryPool) ? options.reliquaryPool : options.curios;
   const deck: DeckId = challenge ? CHALLENGE_BY_ID[challenge].deck : options.deck;
   const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
   const useSeeded = Boolean(cleanSeed) || !explicitRandom;
@@ -62,9 +59,9 @@ export function startRun(
     template = template.filter((c) => c.rank >= 10);
   }
 
-  const commons = RELIC_POOL.filter((r) => r.rarity === 'common' && curios.includes(r.id));
-  const uncommons = RELIC_POOL.filter((r) => r.rarity === 'uncommon' && curios.includes(r.id));
-  const gifts = uncommons.length ? uncommons : commons;
+  // A replay draws from the gifts its run was dealt with, in case they have changed since.
+  const giftIds = (!dailyDate && options.reliquaryPool) || RELIQUARY_GIFTS;
+  const gifts = RELIC_POOL.filter((r) => giftIds.includes(r.id));
   const startRelics = challenge ? challengeCurios(challenge)
     : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
     : [];

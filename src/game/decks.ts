@@ -25,7 +25,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
-    rule: 'Start with an Uncommon Curio and $0\nHold at most 4 Curios, 1 fewer shop offer',
+    rule: 'Start with a random Curio and $0\nHold at most 4 Curios, 1 fewer shop offer',
   },
   {
     id: 'marginalia',
@@ -47,6 +47,14 @@ export const DECKS: DeckDef[] = [
     name: 'Porcelain Deck',
     rule: '3 Satchel slots, cheaper Reagents, and a shop Specimen\nCurios cost $1 more',
   },
+];
+
+/**
+ * What the Reliquary Deck can open with. Each starts a build and works from the first hand, and every player has them all,
+ * so the gift is never a Curio that waits for cards the deck doesn't hold yet.
+ */
+export const RELIQUARY_GIFTS = [
+  'ember-signet', 'elemental-chalice', 'runic-compass', 'sovereign-crown', 'twin-fang-dagger', 'gamblers-sleeve', 'velvet-cord', 'glacial-prism',
 ];
 
 export const DECK_BY_ID = Object.fromEntries(DECKS.map((d) => [d.id, d])) as Record<DeckId, DeckDef>;

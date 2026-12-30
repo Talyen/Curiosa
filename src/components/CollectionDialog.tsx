@@ -83,8 +83,7 @@ function collectionsOf(profile: Profile): Collection[] {
   const met = BESTIARY.filter((e) => profile.enemies?.includes(e.id));
   const foe = new Map(met.map((e) => [e.id, `weak to ${ELEMENTS[e.weakness].name} resists ${ELEMENTS[e.resistance].name}`]));
   return [
-    // Every Curio is common ground here. How rare one is only matters where it is sold.
-    ...CURIO_SETS.map((s) => set(s.id, s.name, s.curios.flatMap((id) => { const p = curio.get(id); return p ? [{ ...p, rarity: undefined }] : []; }), { order: profile.curios })),
+    ...CURIO_SETS.map((s) => set(s.id, s.name, s.curios.flatMap((id) => { const p = curio.get(id); return p ? [p] : []; }), { order: profile.curios })),
     set('decks', 'Decks', DECKS.map((d) => deckPiece(d.id, profile)), { place: 'decks', order: profile.decks }),
     set('tables', 'Tables', TABLES.map((t) => tablePiece(t, profile)), { place: 'tables' }),
     ...(profile.mechanics.includes('apothecary') ? [

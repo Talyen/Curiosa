@@ -2,7 +2,6 @@ import { closeLook, type CurioLayers } from '../cabinetArt';
 import { ensureImages } from '../preload';
 import type { CSSProperties, ReactNode } from 'react';
 import { ROMAN } from '../game/rules';
-import type { Relic } from '../game/types';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
@@ -19,7 +18,6 @@ export interface Piece {
   /** The width of its picture over its height. */
   shape: number;
   name: string;
-  rarity?: Relic['rarity'];
   /** A quiet tag beside the title (tier or Omen numeral). */
   tag?: string;
   /** How it has done across past runs. */
@@ -49,7 +47,7 @@ export function PieceArt({ piece: p }: { piece: Piece }) {
 /** What there is to say about it. Until it is found, that is what earns it. */
 function PieceWords({ piece: p }: { piece: Piece }) {
   return (
-    <TooltipText title={p.name} rarity={p.found ? p.rarity : undefined} tag={pieceTag(p)} rule={pieceRule(p)}>
+    <TooltipText title={p.name} tag={pieceTag(p)} rule={pieceRule(p)}>
       {p.about && <p className="cabinet-tip-about">{p.about}</p>}
       {p.found && p.facts}
     </TooltipText>

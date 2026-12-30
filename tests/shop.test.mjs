@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RELIC_POOL } from '../src/game/data.ts';
+import { BUILDS, pickRandomShopRelics, RELIC_POOL } from '../src/game/data.ts';
+import { RELIQUARY_GIFTS } from '../src/game/decks.ts';
 import { CHARTER_LIST, pickActCharter } from '../src/game/charters.ts';
 import { STARTING_CURIOS, applyEvent, newProfile } from '../src/game/progress.ts';
 import { REAGENTS } from '../src/game/reagents.ts';
@@ -231,7 +232,7 @@ test('Illuminated Margin stocks the most-played hand', () => {
 });
 
 test('Iron Binding prevents selling a Bound Curio', () => {
-  const omen6 = startRun({ deck: 'vellum', omen: 6, curios: STARTING_CURIOS, traits: true }, seeded(30));
+  const omen6 = startRun({ deck: 'vellum', omen: 6, traits: true }, seeded(30));
   const act1Won = win({ ...omen6, encounterIndex: 0, gold: 50 }).run;
   const boundShop = openShop(act1Won, unlocked, () => 0.2).run;
   const boundId = boundShop.shopBoundCurios[0];
@@ -355,4 +356,24 @@ test('taking a free matching jar from a crate keeps the refund on the purchased 
   assert.equal(sellReagent(both, 0).run.gold, 20);
   assert.equal(sellReagent(both, 1).run.gold, 18);
   assert.equal(reagentPrice(takeBack(both).run, 0), 3);
+});
+
+test('dear Curios are scarcer on an early shelf, and as likely as any by act III', () => {
+  const all = RELIC_POOL.map((r) => r.id);
+  const share = (act) => {
+    const random = seeded(50);
+    const picked = Array.from({ length: 2000 }, () => pickRandomShopRelics([], 3, all, random, act)).flat();
+    return picked.filter((r) => r.cost >= 7).length / picked.length;
+  };
+  const even = RELIC_POOL.filter((r) => r.cost >= 7).length / RELIC_POOL.length;
+  const [first, second, third] = [0, 1, 2].map(share);
+  assert.ok(first > 0 && first < second && second < third);
+  assert.ok(Math.abs(third - even) < 0.03);
+});
+
+test('the Reliquary Deck opens with a Curio every player has, and one that starts a build', () => {
+  const starts = Object.values(BUILDS).flat();
+  for (const id of RELIQUARY_GIFTS) assert.ok(STARTING_CURIOS.includes(id) && starts.includes(id), id);
+  const gifts = new Set(Array.from({ length: 200 }, (_, i) => startRun({ deck: 'reliquary', omen: 0, traits: false, seed: `GIFT-${i}` }).relics[0].id));
+  assert.deepEqual([...gifts].sort(), [...RELIQUARY_GIFTS].sort());
 });

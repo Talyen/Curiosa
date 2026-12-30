@@ -46,14 +46,20 @@ describe('local storage', () => {
     assert.deepEqual(accesses, []);
   });
 
-  test('a Reliquary restart after a reload keeps its original gift and deal despite new unlocks', () => {
+  test('a Reliquary restart after a reload keeps its original gift and deal', () => {
     const run = begin({ seed: 'RESTART', deck: 'reliquary', traits: true });
     saveRun({ ...run, relics: [] }, false);
     const saved = loadRun(false);
-    const restarted = begin({ ...saved, curios: [...unlocked.curios, 'ward-breaker', 'gilded-tray'] });
+    const restarted = begin(saved);
     assert.deepEqual(restarted.relics, run.relics);
     assert.deepEqual(restarted.encounters, run.encounters);
     assert.deepEqual(restarted.hand, run.hand);
+
+    // Runs saved before the gifts were a fixed set drew from a longer list, which they still replay from.
+    const older = begin({ seed: 'RESTART', deck: 'reliquary', traits: true, reliquaryPool: ['bloodstone-ring', 'harlequin-mask'] });
+    assert.ok(['bloodstone-ring', 'harlequin-mask'].includes(older.relics[0].id));
+    saveRun(older, false);
+    assert.deepEqual(begin(loadRun(false)).relics, older.relics);
   });
 
   test('resuming mid-fight preserves the next deal, Curio effects and shop rolls', () => {

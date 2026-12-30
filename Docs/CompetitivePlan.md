@@ -21,7 +21,7 @@ Steps 0 through 5 were implemented on December 27, 2026. Several bot and AI-play
 | Step | Goal | Status | Open gate |
 | --- | --- | --- | --- |
 | **0. Baseline** | Add `--decisions` to `npm run balance`, ignore stray felt clicks near cards, run baseline AI playtests. | Done | — |
-| **1. Distinct builds** | Give 7 builds (One Element, Straights, Court, Kindred, Lone Card, Glass, Held Back) a common start, growing engine, and rule-bending rare; cut generic rewards. | Built, tuning needed | Bot gates missed (see below). AI players passed up higher hands for builds; owner feel check open. |
+| **1. Distinct builds** | Give 7 builds (One Element, Straights, Court, Kindred, Lone Card, Glass, Held Back) a cheap start, growing engine, and rule-bending payoff; cut generic rewards. | Built, tuning needed | Bot gates missed (see below). AI players passed up higher hands for builds; owner feel check open. |
 | **2. Deck shaping out of shop** | Trophies from each act's second fight for free deck edits; move specimens/crates to rewards; cap ordinary shops at 8 goods. | Done | 10.6 changed cards by final boss (target >=10); <=8 shop goods met. |
 | **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | No AI player has yet set off Freeze or Thirst, or reported a delayed move landing; owner recall check open. |
 | **4. Fourth act** | Evaluate 12-fight runs. | Rejected | Tanked plain bot wins (17%) without improving hand variety. Runs stay at 9 fights. |
@@ -33,15 +33,13 @@ Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 
 | Measure | Before | Current | Target |
 | --- | ---: | ---: | ---: |
-| Same cards as with no build (Act III, careful) | 50% | 42% | <= 40% |
+| Same cards as with no build (Act III, careful) | 50% | 39% | <= 40% |
 | Same cards as with no build (Act III, plain) | 54% | 53% | <= 40% |
-| High Card, Pair, and Two Pair share (careful) | 68% | 60% | <= 50% |
-| Most common Curio in careful wins | 31% | 43% | <= 30% |
+| High Card, Pair, and Two Pair share (careful) | 68% | 56% | <= 50% |
+| Most common Curio in careful wins | 31% | 30% | <= 30% |
 | Act III normals ended in one hit (careful) | 51% | 56% | <= 40% |
 
-The careful rows compare 400 paired runs immediately before and after the Curio rework on December 28. The plain row is from December 27. Twin Fangs was bought in 80% of 255 affordable offers and appeared in 43% of wins. The new rules improved hand variety, though fights still end too quickly.
-
-**These figures predate the December 29 rules.** Eleven Curios were reworked that day (Balance Scales, which paid for Two Pair, became Assayer's Scale), and some boss moves now land through a phase break. Measure again before tuning from this table.
+The careful “Before” column is from before the Curio rework on December 28. “Current” is 800 paired runs after rarity was removed on December 29. The plain row is from December 27, before eleven Curios were reworked, so measure it again before tuning from it. The first and fourth rows now sit at their targets, too close to call them settled. Lead Weight leads careful wins at 30% and is taken in 89% of offers, so watch it next. Twin Fangs fell to 23%. The new rules improved hand variety, though fights still end too quickly.
 
 **Why the bot gates are still short:**
 - **Finished builds do diverge** (complete Straight, Kindred, Held, Element, and Lone Card builds pick different cards from each other 52 to 100% of the time), but the bot shops opportunistically and rarely finishes one build.

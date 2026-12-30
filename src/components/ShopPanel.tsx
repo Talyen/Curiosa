@@ -162,10 +162,9 @@ const watchRoom = (changed: () => void) => {
 export type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
-export function Offer({ title, rule, rarity, label, className, style, price, sold, short, onBuy, to, children }: {
+export function Offer({ title, rule, label, className, style, price, sold, short, onBuy, to, children }: {
   title: string;
   rule: string;
-  rarity?: Relic['rarity'];
   label: string;
   className: string;
   style?: CSSProperties;
@@ -180,7 +179,7 @@ export function Offer({ title, rule, rarity, label, className, style, price, sol
 }) {
   return (
     <Tooltip triggerMode="tap" preferred="top" disabled={sold}
-      content={<TooltipText title={title} rarity={rarity} rule={rule} />}>
+      content={<TooltipText title={title} rule={rule} />}>
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
         disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
         {children}
@@ -325,7 +324,7 @@ export function ShopPanel({
     : crateKind === 'tome'
       ? 'Holds 3 Tomes. You keep one.'
       : 'Holds 3 Curios. You keep one.';
-  const crateNote = crateKind === 'curio' && 'More often rare or finished.';
+  const crateNote = crateKind === 'curio' && 'More often finished.';
   /** The card for sale as the deck would hold it. It has no uid until it is bought. */
   const specimenCard = specimen && { ...specimen.card, uid: '' };
   const specimenName = specimenCard ? cardName(specimenCard) : '';
@@ -664,7 +663,7 @@ export function ShopPanel({
                 return (
                   <Spot key={`${rerollCost}-${item.id}`} shelf={shelf}>
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
-                      title={curioTitle(item)} rarity={item.rarity}
+                      title={curioTitle(item)}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join(' ')}
                       label={`${unpacked ? 'Take' : 'Buy'} ${curioName(item)}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}

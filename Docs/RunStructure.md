@@ -42,15 +42,23 @@ Design rules for traits:
 - **No unwinnable pairs:** Armored (40% max hit) and Fleeting (-1 play) must never appear together, or the Iron Deck (3 plays) cannot win.
 - **Ask a specific question:** Prefer traits that force different hands or card order (Warded, Shifting, Fickle, Exacting, Crownless, Crescendo) over flat stat walls.
 
+### Curios have no rarity
+
+A Curio has a price and a rule, and nothing ranks it. Don't bring back tiers, a colored word or a “better” pool under another name. What tiers once did is now done by:
+
+- **Offers** (`pickRandomShopRelics` in `data.ts`): any unlocked Curio is as likely as another, except that those at $7 or more turn up less often in acts I and II, when the purse can rarely reach them. A crate is packed as if for the next act.
+- **The Reliquary Deck** (`RELIQUARY_GIFTS` in `decks.ts`): the gift comes from eight starting Curios that each begin a build and work from the first hand.
+- **The Old Collector** (`events.ts`): takes a named Curio for a random one that is always Lustrous or Radiant. The other offer adds a finish to the Curio you have, for $5.
+
 ## Decks
 
-A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`). Every deck rule must fit in one or two sentences on the New Run screen, and deck backs must never use gold to imply rarity (gold marks value only).
+A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`). Every deck rule must fit in one or two sentences on the New Run screen, and deck backs must never use gold (it marks value only).
 
 | Deck | Core rule | Unlock |
 | --- | --- | --- |
 | **Vellum** | Standard 52 cards (the balance baseline). | Starter |
 | **Lodestone** | 18 cards share one random element per run. | Win a run |
-| **Reliquary** | Starts with a random Uncommon Curio and $0; 4 Curio slots, 1 fewer shop offer. | Own 5 Curios at once |
+| **Reliquary** | Starts with a random Curio from a short set that each start a build, and $0; 4 Curio slots, 1 fewer shop offer. | Own 5 Curios at once |
 | **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Study 10 Tomes in one run |
 | **Nacre** | Card elements redraw each fight unless fixed by Salts. | Beat a boss with every play hitting weakness |
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
@@ -97,7 +105,7 @@ Green Felt keeps the original act colors. Tables are cosmetic. The profile store
 
 ### Curio unlocks
 
-New players start with **24 of 59 Curios** (Ward Breaker and Vessel of Ashes come with the same win that opens the Apothecary). The remaining Curios and 8 rare reagents unlock through specific deeds defined in `src/game/progress.ts`.
+New players start with **24 of 59 Curios** (Ward Breaker and Vessel of Ashes come with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
 
 Design rules for unlock conditions:
 
@@ -152,6 +160,8 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 - A first run wins 70%.
 - **The top three Omens add nothing the bot can feel.** It doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person. Bitter Tide (V) is plain arithmetic, and it only moved losses earlier: Act I's second fight ended 17% of runs, up from 8%.
 - Only Reliquary clearly trails.
+
+**Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.

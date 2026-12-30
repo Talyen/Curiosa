@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { EVENTS, EVENT_LIST, favoredHand, pickEvent } from '../src/game/events.ts';
 import { withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { STARTING_CURIOS, applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
+import { applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
 import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
@@ -16,7 +16,7 @@ import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
 test('seeded runs deal the same encounters, opening hand, and draws', () => {
-  const opts = { deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'curiosa-42' };
+  const opts = { deck: 'vellum', omen: 0, traits: true, seed: 'curiosa-42' };
   const a = startRun(opts);
   const b = startRun(opts);
   assert.equal(a.seed, 'CURIOSA-42');
@@ -74,7 +74,7 @@ test('dailyDeal is deterministic for a date and records daily clears', () => {
     omen: a.omen,
     seed: a.seed,
     dailyDate: a.dateKey,
-    curios: STARTING_CURIOS,
+   
     traits: true,
   });
   run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1 };
@@ -86,7 +86,7 @@ test('dailyDeal is deterministic for a date and records daily clears', () => {
 });
 
 test('formatRunSummary formats a spoiler-free shareable summary', () => {
-  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234', dailyDate: '2026-12-21', curios: STARTING_CURIOS, traits: true });
+  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234', dailyDate: '2026-12-21', traits: true });
   run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1, relics: [RELIC_POOL[0]] };
   const won = playCards(run, first(run, 1));
   const summary = formatRunSummary(won.run);
@@ -99,7 +99,7 @@ test('formatRunSummary formats a spoiler-free shareable summary', () => {
 });
 
 test('a seed deals the same Lodestone Deck every time, and a replay keeps its traits', () => {
-  const options = { deck: 'lodestone', omen: 0, curios: STARTING_CURIOS, traits: true };
+  const options = { deck: 'lodestone', omen: 0, traits: true };
   const a = startRun({ ...options, seed: 'ABCD-EFGH' });
   const b = startRun({ ...options, seed: ' abcd-efgh ' });
   assert.deepEqual(b.template, a.template);
@@ -173,7 +173,7 @@ test('a seed copied by hand deals the same run with or without its hyphen', () =
 
 test('everyone met asks for something, says what came of it, and can be passed', () => {
   const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(33)).run;
-  const shop = { ...beaten, gold: 20, relics: [RELIC_POOL.find((r) => r.rarity === 'common')], pokerLevels: { pair: 3 }, runStats: { ...beaten.runStats, hands: { pair: 4 } } };
+  const shop = { ...beaten, gold: 20, relics: [curio('velvet-cord')], pokerLevels: { pair: 3 }, runStats: { ...beaten.runStats, hands: { pair: 4 } } };
   for (const event of EVENT_LIST) {
     const met = { ...shop, event: event.id };
     assert.ok(event.able?.(met) ?? true);
@@ -210,18 +210,19 @@ test('every event has a portrait of its own', () => {
 
 test('the Collector gives nothing the shop is selling, and asks for nothing that takes no slot', () => {
   const shop = openShop(win(begin({ seed: 'COLLECT-1' })).run, unlocked).run;
-  const [first, second] = RELIC_POOL.filter((r) => r.rarity === 'rare');
-  const common = curio('gilded-egg');
-  const rares = { ...unlocked, curios: [first.id, second.id] };
-  const at = { ...shop, event: 'collector', relics: [common], shopRelics: [first, null], runStats: { ...shop.runStats, eggBonus: 9 } };
+  const [first, second] = [curio('lone-wolf'), curio('sundial')];
+  const egg = curio('gilded-egg');
+  const found = { ...unlocked, curios: [first.id, second.id, egg.id] };
+  const at = { ...shop, event: 'collector', relics: [egg], shopRelics: [first, null], runStats: { ...shop.runStats, eggBonus: 9 } };
   for (let seed = 1; seed < 8; seed++) {
-    const { run } = answerEvent(at, 0, rares, seeded(seed));
+    const { run } = answerEvent(at, 0, found, seeded(seed));
     assert.deepEqual(run.relics.map((r) => r.id), [second.id]);
+    assert.ok(['lustrous', 'radiant'].includes(run.relics[0].finish), 'what the Collector gives is always finished');
     assert.equal(run.runStats.eggBonus, 0);
   }
-  const light = { ...at, relics: [withFinish(common, 'weightless')] };
+  const light = { ...at, relics: [withFinish(egg, 'weightless')] };
   assert.equal(EVENTS.collector.able(light), false);
-  assert.equal(answerEvent(light, 0, rares).run, light);
+  assert.equal(answerEvent(light, 0, found).run, light);
 });
 
 test('formatRunSummary names the active Curator Challenge', () => {
@@ -234,7 +235,7 @@ test('Daily catalogue is identical across profiles, including opening gifts, cra
   const veteran = completeProfile();
   for (const deck of ['lodestone', 'reliquary', 'porcelain']) {
     const play = profile => {
-      const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: profile.mechanics.includes('traits'), curios: profile.curios });
+      const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: profile.mechanics.includes('traits') });
       const shop = openShop({ ...run, encounterIndex: 2, enemyHp: 0, gold: 40 }, profile).run;
       assert.ok(shop.crate, 'a boss leaves one');
       return [run, shop, openCrate(shop, profile).run, rerollShop(shop, profile).run];
@@ -253,9 +254,9 @@ test('Daily meetings use the shared pool while unversioned saves keep personal s
   assert.equal(ordinary.apothecary.length, 0);
   assert.ok(ordinary.shopRelics.every(item => !item || starter.curios.includes(item.id)));
   const shop = openShop({ ...daily, enemyHp: 0 }, starter).run;
-  const meeting = { ...shop, event: 'collector', relics: [RELIC_POOL.find(r => r.rarity === 'common')] };
+  const meeting = { ...shop, event: 'collector', relics: [curio('velvet-cord')] };
   const traded = answerEvent(meeting, 0, starter);
-  assert.equal(traded.run.relics[0].rarity, 'rare');
+  assert.notEqual(traded.run.relics[0].id, 'velvet-cord');
   assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
 });
 

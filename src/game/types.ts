@@ -187,7 +187,6 @@ export interface RelicEffectResult {
 export interface Relic {
   id: string;
   name: string;
-  rarity: 'common' | 'uncommon' | 'rare';
   cost: number;
   icon: string;
   accent: string;

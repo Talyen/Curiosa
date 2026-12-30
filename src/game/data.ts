@@ -71,7 +71,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'ember-signet',
     name: 'Pyre Heart',
-    rarity: 'common',
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
@@ -81,7 +80,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'glacial-prism',
     name: 'Frostbite Prism',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'snowflake',
     accent: '#38bdf8',
@@ -91,7 +89,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'thornwood-idol',
     name: 'Overgrowth Idol',
-    rarity: 'common',
     cost: 4,
     icon: 'leaf',
     accent: '#34d399',
@@ -101,7 +98,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'astral-astrolabe',
     name: 'Astral Astrolabe',
-    rarity: 'rare',
     cost: 8,
     icon: 'sparkles',
     accent: '#c084fc',
@@ -110,7 +106,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'dragonscale-brooch',
     name: "Archmage's Portal",
-    rarity: 'rare',
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
@@ -119,7 +114,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'sovereign-crown',
     name: 'Royal Decree',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'shield',
     accent: '#fbbf24',
@@ -128,7 +122,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'twin-fang-dagger',
     name: 'Twin Fangs',
-    rarity: 'common',
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
@@ -146,7 +139,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'runic-compass',
     name: 'Wayfarer Compass',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'compass',
     accent: '#60a5fa',
@@ -161,7 +153,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'elemental-chalice',
     name: 'Brimming Chalice',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'goblet',
     accent: '#a78bfa',
@@ -176,7 +167,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'prismatic-lens',
     name: 'Prismatic Lens',
-    rarity: 'rare',
     cost: 7,
     icon: 'gem',
     accent: '#e879f9',
@@ -186,7 +176,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'alchemist-flask',
     name: "Hoarder's Satchel",
-    rarity: 'common',
     cost: 4,
     icon: 'flask',
     accent: '#4ade80',
@@ -195,7 +184,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'empty-quiver',
     name: 'Empty Satchel',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'swords',
     accent: '#fb923c',
@@ -205,7 +193,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'obsidian-hourglass',
     name: 'Hourglass',
-    rarity: 'rare',
     cost: 7,
     icon: 'hourglass',
     accent: '#f97316',
@@ -218,7 +205,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'gilded-coinpurse',
     name: 'Bottomless Purse',
-    rarity: 'common',
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
@@ -227,7 +213,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'bloodstone-ring',
     name: 'Venom Ring',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'ring',
     accent: '#f43f5e',
@@ -237,7 +222,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'lone-wolf',
     name: 'Lone Wolf',
-    rarity: 'rare',
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
@@ -247,7 +231,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'ward-breaker',
     name: 'Ward Breaker',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'hammer',
     accent: '#f59e0b',
@@ -256,7 +239,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'hunters-ledger',
     name: 'Bounty Book',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'book',
     accent: '#b45309',
@@ -265,7 +247,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'winnowing-fan',
     name: 'Winnowing Fan',
-    rarity: 'common',
     cost: 4,
     icon: 'wind',
     accent: '#a3e635',
@@ -274,7 +255,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'sundial',
     name: 'Sundial',
-    rarity: 'common',
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
@@ -284,7 +264,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'mimics-tooth',
     name: "Mimic's Tooth",
-    rarity: 'rare',
     cost: 7,
     icon: 'bone',
     accent: '#e2e8f0',
@@ -293,7 +272,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'collectors-loupe',
     name: 'Magnifying Glass',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'loupe',
     accent: '#93c5fd',
@@ -303,7 +281,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'curators-seal',
     name: 'Certificate of Authenticity',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'stamp',
     accent: '#d98c5f',
@@ -313,7 +290,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'pincushion',
     name: 'Pincushion',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'pin',
     accent: '#e0796b',
@@ -328,7 +304,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'assayers-scale',
     name: "Assayer's Scale",
-    rarity: 'uncommon',
     cost: 5,
     icon: 'scale',
     accent: '#e3b94f',
@@ -337,7 +312,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'glaziers-kiln',
     name: "Glazier's Kiln",
-    rarity: 'rare',
     cost: 7,
     icon: 'flame',
     accent: '#8fdcec',
@@ -346,7 +320,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'amber-matrix',
     name: 'Amber Prison',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'gem',
     accent: '#d99b43',
@@ -356,7 +329,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'chimera-crest',
     name: 'Chimera Crest',
-    rarity: 'rare',
     cost: 7,
     icon: 'sparkles',
     accent: '#c084fc',
@@ -366,7 +338,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'velvet-cord',
     name: 'Red Thread',
-    rarity: 'common',
     cost: 4,
     icon: 'ring',
     accent: '#f43f5e',
@@ -376,7 +347,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'harlequin-mask',
     name: 'Masquerade',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'mask',
     accent: '#c792d9',
@@ -386,7 +356,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'gamblers-sleeve',
     name: 'Ace Up the Sleeve',
-    rarity: 'common',
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
@@ -395,7 +364,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'lingering-censer',
     name: 'Lingering Incense',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'censer',
     accent: '#8fb8a8',
@@ -409,7 +377,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'scholars-quill',
     name: "Scholar's Quill",
-    rarity: 'uncommon',
     cost: 6,
     icon: 'feather',
     accent: '#60a5fa',
@@ -418,7 +385,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'cinder-urn',
     name: 'Vessel of Ashes',
-    rarity: 'common',
     cost: 5,
     icon: 'flame',
     accent: '#f97316',
@@ -428,7 +394,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'unbroken-seal',
     name: 'Crimson Arch',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
@@ -437,7 +402,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'mirror-frame',
     name: 'Enchanted Mirror',
-    rarity: 'rare',
     cost: 8,
     icon: 'copy',
     accent: '#e2e8f0',
@@ -446,7 +410,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'four-pointed-star',
     name: 'Four-Pointed Star',
-    rarity: 'rare',
     cost: 7,
     icon: 'compass',
     accent: '#38bdf8',
@@ -455,7 +418,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'gilded-tray',
     name: 'Serving Tray',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'scale',
     accent: '#f5b841',
@@ -464,7 +426,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'twin-prism',
     name: 'Fire and Ice',
-    rarity: 'rare',
     cost: 7,
     icon: 'gem',
     accent: '#c084fc',
@@ -473,7 +434,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'minting-die',
     name: 'Minting Die',
-    rarity: 'common',
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
@@ -482,7 +442,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'gilded-egg',
     name: 'Golden Egg',
-    rarity: 'common',
     cost: 4,
     icon: 'egg',
     accent: '#eab308',
@@ -492,7 +451,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'metronome',
     name: 'Brass Metronome',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'repeat',
     accent: '#d9a441',
@@ -502,7 +460,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'court-mirror',
     name: 'Royal Summons',
-    rarity: 'rare',
     cost: 7,
     icon: 'bell',
     accent: '#fbbf24',
@@ -512,7 +469,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'silver-thimble',
     name: 'Silver Thimble',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'ring',
     accent: '#cbd5e1',
@@ -522,7 +478,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'prism-shard',
     name: 'Shattered Prism',
-    rarity: 'rare',
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
@@ -532,7 +487,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'alchemists-mortar',
     name: "Alchemist's Mortar",
-    rarity: 'rare',
     cost: 7,
     icon: 'flask',
     accent: '#4ade80',
@@ -547,7 +501,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'wager-coin',
     name: "Gambler's Mark",
-    rarity: 'uncommon',
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
@@ -558,7 +511,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'resonant-tuning-fork',
     name: 'Tuning Fork',
-    rarity: 'rare',
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
@@ -568,7 +520,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'null-prism',
     name: 'Void Prism',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'shield',
     accent: '#94a3b8',
@@ -577,7 +528,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'weathervane',
     name: 'Weather Vane',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'compass',
     accent: '#8fb8a8',
@@ -587,7 +537,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'carving-knife',
     name: 'Carving Knife',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'scissors',
     accent: '#cbd5e1',
@@ -596,7 +545,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'wax-seal',
     name: 'Wax Seal',
-    rarity: 'rare',
     cost: 7,
     icon: 'stamp',
     accent: '#fb7185',
@@ -605,7 +553,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'herbarium',
     name: 'Field Press',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'bookmark',
     accent: '#34d399',
@@ -615,7 +562,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'siphon-vial',
     name: 'Essence Extractor',
-    rarity: 'rare',
     cost: 7,
     icon: 'flask',
     accent: '#a855f7',
@@ -630,7 +576,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'clockwork-key',
     name: 'Winding Key',
-    rarity: 'rare',
     cost: 7,
     icon: 'key',
     accent: '#f59e0b',
@@ -639,7 +584,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'lead-plummet',
     name: 'Lead Weight',
-    rarity: 'uncommon',
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
@@ -649,7 +593,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'tally-stick',
     name: 'Tally Stick',
-    rarity: 'uncommon',
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
@@ -663,7 +606,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'beggars-bowl',
     name: "Beggar's Bowl",
-    rarity: 'uncommon',
     cost: 5,
     icon: 'cup',
     accent: '#d98c5f',
@@ -673,7 +615,6 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'mourning-locket',
     name: 'Mourning Locket',
-    rarity: 'common',
     cost: 4,
     icon: 'heart',
     accent: '#fb7185',
@@ -701,11 +642,13 @@ export function computeElementalMultiplier(
   return { mult, hitWeakness: effectiveWeak > 0, hitResistance: effectiveResist > 0 };
 }
 
-const RARITY_WEIGHTS: Record<Relic['rarity'], [number, number, number]> = {
-  common: [65, 55, 45],
-  uncommon: [28, 33, 38],
-  rare: [7, 12, 17],
-};
+/**
+ * A Curio at $7 or more turns up less often in the early acts, where it would fill a shelf with things the purse can't reach.
+ * The player sees only the price.
+ */
+const DEAR = 7;
+const DEAR_ODDS = [0.35, 0.7, 1];
+const offerOdds = (r: Relic, act: number) => (r.cost < DEAR ? 1 : DEAR_ODDS[Math.min(2, Math.max(0, act))]!);
 
 /** What a Curio is for, beyond helping any hand. */
 export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
@@ -722,7 +665,7 @@ export const BUILDS: Record<BuildId, string[]> = {
 export const companions = (ids: string[]) =>
   [...new Set(Object.values(BUILDS).filter((build) => build.some((id) => ids.includes(id))).flat())].filter((id) => !ids.includes(id));
 
-/** Offers come only from the Curios the player has unlocked, weighted by rarity and act. */
+/** Offers come only from the Curios the player has unlocked, any as likely as another but for the dear ones early on. */
 export function pickRandomShopRelics(
   ownedIds: string[],
   count: number,
@@ -731,12 +674,11 @@ export function pickRandomShopRelics(
   act = 0
 ): Relic[] {
   const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id));
-  const tierIdx = Math.min(2, Math.max(0, act)) as 0 | 1 | 2;
   const picked: Relic[] = [];
   while (picked.length < count && available.length) {
-    const total = available.reduce((sum, r) => sum + RARITY_WEIGHTS[r.rarity][tierIdx], 0);
+    const total = available.reduce((sum, r) => sum + offerOdds(r, act), 0);
     let roll = random() * total;
-    let idx = available.findIndex((r) => (roll -= RARITY_WEIGHTS[r.rarity][tierIdx]) < 0);
+    let idx = available.findIndex((r) => (roll -= offerOdds(r, act)) < 0);
     if (idx < 0) idx = available.length - 1;
     picked.push(...available.splice(idx, 1));
   }

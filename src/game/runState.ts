@@ -82,7 +82,7 @@ export interface RunState {
   /** Shareable run seed and current PRNG state for deterministic replays. */
   seed?: string;
   rngState?: number;
-  /** Opening gift pool for a personal Reliquary restart. Later unlocks still reach the shop. */
+  /** What a Reliquary run's first Curio was drawn from, so a restart is dealt the same one. */
   reliquaryPool?: string[];
   /** Whether enemy traits are active in this run (preserved for Endless acts). */
   traits?: boolean;

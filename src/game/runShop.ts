@@ -4,7 +4,7 @@ import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics } from './data.ts';
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEndlessAct } from './enemies.ts';
-import { ALCHEMIST_GILD_COST, canGild, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
+import { ALCHEMIST_GILD_COST, canGild, CINDER_GOLD, collectorCurios, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, curioName, curioTitle, finishWord, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
 import { playsByLevel, POKER_HAND_ORDER } from './pokerEngine.ts';
 import {
@@ -65,6 +65,9 @@ function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number,
   return finished(offers, SHELF_FINISH, sideRandom(run, `FINISH-${offers.map((r) => r.id).join()}`, random));
 }
 
+/** Either finish the Collector works in. */
+const polish = (random: () => number) => (random() < 0.5 ? 'lustrous' : 'radiant');
+
 const finished = (offers: Relic[], chance: number, random: () => number) =>
   offers.map((r) => (random() < chance ? withFinish(r, pickFinish(random)) : r));
 
@@ -102,7 +105,7 @@ export function openCrate(run: RunState, unlocked: ShopUnlocks, fallback: () => 
   }
   const shown = [...run.relics, ...run.shopRelics].flatMap((r) => (r ? [r.id] : []));
   const act = run.encounters[run.encounterIndex + 1]?.act ?? enemyOf(run).act;
-  // It is packed for the act after this one, so it leans to what is rarer.
+  // It is packed for the act after this one, so dear Curios turn up in it sooner.
   const picked = pickRandomShopRelics(shown, 3, unlocked.curios, random, act + 1);
   if (!picked.length) return refused(run);
   return { run: { ...run, takeBacks: undefined, gold: run.gold - crate.cost, crate: { ...crate, kind, items: finished(picked, CRATE_FINISH, random) } }, events: [] };
@@ -468,20 +471,21 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   } else if (id === 'collector') {
     if (choice === 1) {
       const target = unpolishedCurio(run)!;
-      const finish = random() < 0.5 ? 'lustrous' : 'radiant';
+      const finish = polish(random);
       gold -= POLISH_COST;
       relics = run.relics.map((r) => (r === target ? { ...r, finish } : r));
       outcome = `${target.name} is now ${finishWord(finish)}.`;
     } else {
       const given = givenCurio(run)!;
-      const rares = rareCurios(run, unlocked.curios);
-      const found = rares[Math.floor(random() * rares.length)];
+      const others = collectorCurios(run, unlocked.curios);
+      const plain = others[Math.floor(random() * others.length)];
+      const found = plain && withFinish(plain, polish(random));
       // What the Egg had gained goes with it, as when it is sold.
       if (given.id === 'gilded-egg') eggBonus = 0;
-      // With no rare one left to give, the Collector pays well instead.
+      // With nothing left to give, the Collector pays well instead.
       if (!found) gold += CRUCIBLE_GOLD;
       relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
-      outcome = found ? `You gave up ${curioTitle(given)} and got ${found.name}.` : `You gave up ${curioTitle(given)}. No rare Curios are left, so you gain $${CRUCIBLE_GOLD}.`;
+      outcome = found ? `You gave up ${curioTitle(given)} and got ${curioTitle(found)}.` : `You gave up ${curioTitle(given)}. The Collector has none left, so you gain $${CRUCIBLE_GOLD}.`;
     }
   } else if (id === 'duelist') {
     if (choice === 1) {

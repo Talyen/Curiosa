@@ -85,7 +85,7 @@ const [{ RELIC_POOL }, { completeProfile }, { startFight, startRun }] = await Pr
   ['data', 'progress', 'run'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
 function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'], found = 0, ...rest } = {}) {
-  let run = startRun({ deck: 'vellum', omen: 0, curios: [], traits: true, seed: 'SMOOTH' });
+  let run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'SMOOTH' });
   run = {
     ...run,
     gold: 60,

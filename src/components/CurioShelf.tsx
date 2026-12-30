@@ -272,7 +272,6 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
             content={
               <TooltipText
                 title={curioTitle(relic)}
-                rarity={relic.rarity}
                 rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null, relic.id === heatedId ? `Heated: gives {r:×${HEATED_X} Mult} if it triggers, then is silenced for a Play.` : null].filter(Boolean).join(' ')}
               />
             }
@@ -286,7 +285,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               data-curio={relic.id}
               data-keep={`curio-${relic.id}`}
               className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${relic.id === hushedId ? 'is-hushed' : ''} ${!locked && relic.id === hushTargetId ? 'is-hush-target' : ''} ${!locked && relic.id === heatedId ? 'is-heated' : ''} ${i === half ? 'is-across' : ''}`}
-              aria-label={`${curioName(relic)}, ${relic.rarity}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}${relic.id === hushTargetId ? ', targeted for silence' : ''}${relic.id === heatedId ? ', heated' : ''}`}
+              aria-label={`${curioName(relic)}${isBound ? ', Bound' : ''}${relic.id === hushedId ? ', silenced' : ''}${relic.id === hushTargetId ? ', targeted for silence' : ''}${relic.id === heatedId ? ', heated' : ''}`}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
               onKeyDown={(e) => {
                 if (!e.shiftKey || locked) return;

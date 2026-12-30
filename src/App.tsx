@@ -309,10 +309,10 @@ export function App() {
   const handleBegin = ({ deck, omen, seed, dailyDate, traits, challenge, reliquaryPool }:
     Pick<RunState, 'deck' | 'omen' | 'seed' | 'dailyDate' | 'traits' | 'challenge' | 'reliquaryPool'>) => {
     if (leavingRef.current) return;
-    const { curios, mechanics } = profileRef.current;
+    const { mechanics } = profileRef.current;
     if (!dailyDate && !challenge) setLastChoice({ deck, omen });
     const dealt = commit(enterFight(startRun({
-      deck, omen, seed, dailyDate, challenge, curios, reliquaryPool,
+      deck, omen, seed, dailyDate, challenge, reliquaryPool,
       traits: traits ?? mechanics.includes('traits'),
     })));
     combat.clearTimers();

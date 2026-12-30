@@ -18,7 +18,7 @@
 //
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
 // It plays the highest-damage hand, discards when a weak hand won't win in time, buys
-// the rarest Curio it can afford, studies Tomes for the hands it plays most, and spends spare gold on
+// the dearest Curio it can afford, studies Tomes for the hands it plays most, and spends spare gold on
 // reagents and specimens. It uses a reagent as soon as it draws a fitting card, and passes over Curios
 // that build on cards it doesn't have. --reagents=off leaves the Apothecary
 // shut, to see what it adds. A careful player does better, so read its win rate as a floor and compare rows, not absolute numbers.
@@ -61,7 +61,6 @@ const ORDERED = CAREFUL || 'ordered' in args;
 const MEETS = args.events !== 'off';
 const ENDLESS_CAP = Number(args.endless ?? 0);
 
-const RARITY = { common: 0, uncommon: 1, rare: 2 };
 const WEAK_HANDS = new Set(['high_card', 'pair', 'two_pair']);
 const SLOTS = ['I·1', 'I·2', 'I·B', 'II·1', 'II·2', 'II·B', 'III·1', 'III·2', 'III·B'];
 
@@ -288,7 +287,7 @@ function buyCurios(run) {
 function pickCurios(run) {
   if (CAREFUL) return buyCuriosCarefully(run);
   const offers = run.shopRelics.filter((r) => r && (NEEDS[r.id]?.(run.template, run) ?? true))
-    .sort((a, b) => RARITY[b.rarity] - RARITY[a.rarity] || b.cost - a.cost);
+    .sort((a, b) => b.cost - a.cost);
   for (const r of offers) run = buyCurio(run, r.id).run;
   return ORDERED ? orderCurios(run) : run;
 }
@@ -314,7 +313,7 @@ function openBox(run, unlocked) {
   if (kind === 'apothecary' && run.satchel.length >= rulesOf(run).satchelSize) return run;
   const open = openCrate(run, unlocked).run;
   if (open.crate?.items) {
-    const best = [...open.crate.items].sort((a, b) => Number(Boolean(b.finish)) - Number(Boolean(a.finish)) || RARITY[b.rarity] - RARITY[a.rarity])[0];
+    const best = [...open.crate.items].sort((a, b) => Number(Boolean(b.finish)) - Number(Boolean(a.finish)) || b.cost - a.cost)[0];
     const taken = buyCurio(open, best.id).run;
     return taken === open ? leaveCrate(open).run : taken;
   }
@@ -396,7 +395,7 @@ function playRun({ deck, omen, start }, seed) {
   const played = {};
   const traitLog = [];
   const fights = [];
-  let run = startRun({ deck, omen, seed, curios: profile.curios, traits: profile.mechanics.includes('traits') });
+  let run = startRun({ deck, omen, seed, traits: profile.mechanics.includes('traits') });
   // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
   if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
   for (;;) {
@@ -488,11 +487,11 @@ function reportDecisions(results) {
 
 /** A Curio nobody takes isn't in the game. One in most wins is crowding out the rest. */
 function reportOffers(counted, mix) {
-  const rows = RELIC_POOL.map(({ id, name, rarity }) => ({ name, rarity, seen: counted[`seen:${id}`] ?? 0, took: counted[`took:${id}`] ?? 0, wins: mix.curios[id] ?? 0 }))
+  const rows = RELIC_POOL.map(({ id, name, cost }) => ({ name, cost, seen: counted[`seen:${id}`] ?? 0, took: counted[`took:${id}`] ?? 0, wins: mix.curios[id] ?? 0 }))
     .sort((a, b) => a.took / Math.max(1, a.seen) - b.took / Math.max(1, b.seen));
-  console.log('    Curio                 rarity     taken when within reach   in wins');
+  console.log('    Curio                         price  taken when within reach   in wins');
   for (const r of rows) {
-    console.log(`    ${r.name.padEnd(21)} ${r.rarity.padEnd(10)} ${(r.seen ? `${share(r.took, r.seen).padStart(5)} of ${r.seen}` : '    not offered').padEnd(24)} ${share(r.wins, mix.wins).padStart(6)}`);
+    console.log(`    ${r.name.padEnd(28)} ${`$${r.cost}`.padStart(6)}  ${(r.seen ? `${share(r.took, r.seen).padStart(5)} of ${r.seen}` : '    not offered').padEnd(24)} ${share(r.wins, mix.wins).padStart(6)}`);
   }
 }
 

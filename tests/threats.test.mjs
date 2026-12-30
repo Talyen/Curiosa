@@ -1,14 +1,13 @@
 import { unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { ENEMY_POOLS } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
 import { fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
-const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, curios: STARTING_CURIOS, traits: true, seed: 'THREATEN', ...extra });
+const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
 const boss = (more = {}) => {
   const run = startFight({ ...begin(), gold: 9, relics: RELIC_POOL.slice(0, 2) }, 2);
