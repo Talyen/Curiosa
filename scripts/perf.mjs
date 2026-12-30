@@ -137,7 +137,8 @@ const SCENES = {
   },
   async menus({ press, idle }) {
     await idle(600);
-    for (const name of ['Collection', 'How to Play', 'Options']) {
+    // The Collection had another name in the build before it, and a comparison has to do the same in both.
+    for (const name of [...(args.against ? [] : ['Collection']), 'How to Play', 'Options']) {
       await press('.menu-item', name);
       await idle(700);
       await press('dialog[open] :is(form[method="dialog"] button, .dealt-back, .coll-home)');
