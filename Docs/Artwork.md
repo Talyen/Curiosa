@@ -15,7 +15,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Tomes** | `tomes/` | `<hand_key>.webp` (`pokerEngine.ts`) | 3:4, 480x640 | The name covers the foot. The count must read at thumbnail size, so show every knight, key or star whole. Keep the subject in the upper two thirds, since a two-line name covers more on phones. Masters are in Drive `Tomes/Upright`. |
 | **Omens** | `omens/` | `<name-kebab>.webp` | 3:4, 480x640 | Shared by run setup and the Collection. |
 | **Events** | `events/` | `<id>.webp` (`events.ts`) | 3:4, 480x640 | Show person and trade object clearly at thumbnail size; leave any cards in the art blank. `npm test` requires every event to have art. |
-| **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and `#enemies` below. `npm test` checks every roster slot. |
+| **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and [the enemy look](#enemies). `npm test` checks every roster slot. |
 | **Tables** | `tables/` | `<id>.webp` | 16:9, at least 1920x1080 | Keep the field dark and clear. Fit ornaments within the outer 32% on either side. Avoid figures that must stay upright. Each needs a 640x360 copy in `tables/small/`, which the Collection lists. |
 | **Curio layers** | `cabinet/` | `<name>-fig`, `-bg`, `-room.webp`, `curios.json` | 3:4 | One Curio's painting taken apart for the close look: the thing, the place without it, and that place dimmed. Made from the painting, so a repainted Curio needs new ones. Then run `npm run audit:curios -- --write`, which measures whether the figure can leave its place cleanly and records how it moves. Movements picked by hand are listed in `scripts/curio-layers.py`. `npm run audit:art` calls most of them plain, which is expected. |
 | **Collection** | `collection/` | `<key>-banner.webp`, `<place>-room.webp` | 5:1, 900x180 and 3:4, 720x960 | A banner for each collection, named in `src/collectionSets.ts`. Its subject sits about two thirds of the way across, since the name covers the left. A room is a dim, soft copy of a painting that stands behind pieces that aren't Curios. `npm run audit:art` calls the rooms plain, which is expected. |
@@ -54,7 +54,7 @@ Keep the Style Wrapper opening and closing; spend 4–6 sentences on the scene b
 **Closing:**
 > Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible transformation obvious at thumbnail size. `<Aspect>` (`Portrait 3:4` for cards/Curios/Omens/events, `Landscape 4:3` for enemies, `Square 1:1` for reagents). Full bleed. Let luminous pale tinted light breathe through the image against jewel-rich shadows. No text, labels, borders or frame.
 
-*Character note:* Avoid ordinary humans in stock RPG costumes—give figures a non-flesh material or one unmistakable magical-realist transformation (`king-fire` wax, key-shingled coat, living pine-needle thicket inside a woodsman's coat).
+*Character note:* Avoid ordinary humans in stock RPG costumes—give figures a non-flesh material or one unmistakable magical-realist transformation (the wax king of `fire-13`, a key-shingled coat, a living pine-needle thicket inside a woodsman's coat).
 
 ## Enemies
 
@@ -86,7 +86,7 @@ Enemies sit centered at the top of the battle table looking toward the player's 
 - **Prompt settings:** Thinking level `Medium`, text-only prompts (never attach reference images), 1 candidate while exploring, 4 only when refining a chosen direction. Space prompts out to avoid rate limits.
 - **Calibrate before batching:** When starting a new boss or family, generate **2 test shots first** and check them in Flow before running a full batch of 6 so style drift is caught early.
 - **Generate-only while exploring:** Never download unpicked 1K candidates while the owner is reviewing live in Flow. Only download (at 2K) the exact tiles the owner favorites.
-- **Reject** any candidate with ink outlines (outside enemies), a cut-glass sky, comic-book/cartoon drift, or an idea lost at `96px`.
+- **Reject** any candidate with ink outlines, a cut-glass sky or background, comic-book/cartoon drift, or an idea lost at `96px`.
 - **Audit before keeping:**
   1. `npm run audit:art -- <file>` — rejects images that are >40% flat.
   2. `npm run audit:art -- --board` — inspect `review/art-board.html` beside its set and the favorites. If it blends into a neighbor, change the place, camera, or palette.

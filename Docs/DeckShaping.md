@@ -60,11 +60,11 @@ A specimen is pinned to its board. At most one pin per card, shown as a pin head
 
 ## Getting changes: reagents
 
-**Reagents** are single-use preparations bought in the shop and carried in a **satchel** with two slots. During a fight, tap a reagent, then its targets in your hand. The last card it can take uses it, and its button uses it on fewer. It costs no play and no discard. The card changes on the spot, in your hand, with its animation. The change is permanent for the run. In the shop, a reagent you carry sells for half its price, which makes room for another. It can also be used there, on seven cards laid out from the deck.
+**Reagents** are single-use preparations bought in the shop and carried in a **satchel** with two slots. During a fight, tap a reagent, then its targets in your hand. The last card it can take uses it, and its button uses it on fewer. It costs no play and no discard. The card changes on the spot, in your hand, with its animation. The change is permanent for the run. In the shop, a reagent you carry sells for half its price, or for all of it if it was [bought there](RunStructure.md#between-fights-shops-choices-and-rewards), which makes room for another. It can also be used there, on seven cards laid out from the deck.
 
 Cards the reagent can’t change step back while it is in hand. Burning doesn’t draw a replacement until the next play or discard. A split card’s copy goes into the draw pile.
 
-Using reagents only during fights is deliberate: it puts the choice in front of the cards you can see, and asks whether to use one now on this hand or hold it.
+Either way, the choice is about the cards in front of you: use it now on these, or hold it for better ones. Only a fight can also ask whether it saves this hand.
 
 | Reagent | Effect | Targets | Price |
 | --- | --- | --- | ---: |
@@ -82,7 +82,7 @@ Using reagents only during fights is deliberate: it puts the choice in front of 
 | **Warding Thread** | Talisman | 1 | $4 |
 | **Echo Pin**, **Toll Pin**, **Anchor Pin**, **Scribe’s Pin** | Mount the pin | 1 | $5, $3, $4, $5 |
 
-The Alembic goes by the order cards are chosen, because the hand sorts itself and left and right aren’t the player’s to set. After the first card, the table says what the next one will do: “4 of Nature becomes the next card you choose.”
+The Alembic goes by the order cards are chosen, because the hand sorts itself and left and right aren’t the player’s to set. After the first card, the table says what the next one will do: “4 of Nature becomes a copy of the second.”
 
 Burned cards visibly char, curl and crumble into embers. Copies from Quicksilver slide out from under the original, as if it had split like a bead of mercury.
 

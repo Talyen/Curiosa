@@ -25,7 +25,7 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 
 ### Between fights: shops, choices, and rewards
 
-- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Velvet Cord) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
+- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes leaning rarer and more often finished, and the player keeps one.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
@@ -56,7 +56,7 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
 | **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 8 treated or pinned cards in deck |
 
-New Run skips setup and deals immediately while only Vellum and Omen 0 are unlocked. Once unlocked, **Curator Challenges** (5 after a first win or reaching Act III, plus 5 more once Omens unlock) join the setup rack with custom starting rules.
+New Run skips setup and deals immediately until there is a second deck, an Omen or a challenge to choose. **Curator Challenges** (5 after a first win or reaching Act III, plus 5 more once Omens unlock) join the setup rack with custom starting rules.
 
 ## Difficulty levels
 
@@ -85,7 +85,7 @@ Secondary systems unlock one per run so early runs stay clean and readable. Neve
 2. **An act's second fight won:** Apothecary (reagents and trophies).
 3. **First finished run (win or loss):** Daily Deal.
 4. **First boss defeated:** Tomes in the shop.
-5. **First win:** Lodestone Deck (and the New Run setup screen).
+5. **First win:** Lodestone Deck.
 6. **Next finished run:** Enemy traits.
 7. **First win with traits:** Omens.
 

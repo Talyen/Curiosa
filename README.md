@@ -15,7 +15,7 @@ Then open http://localhost:5173. `npm run build` type-checks and makes a product
 
 To play in its own window on macOS or Windows, run `npm run dev:desktop` for live reload or `npm run desktop` for the production build. Electron downloads itself on first use. The browser and each desktop command keep separate saves.
 
-`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It is unsigned, so macOS and Windows warn before opening it on another machine. Sign it before sharing it. Pushing a tag that starts with `v` builds both installers and publishes them as a GitHub release (`.github/workflows/release.yml`).
+`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It has no developer certificate, so macOS and Windows warn before opening it on another machine. Pushing a tag builds both installers and publishes them as a GitHub release (`.github/workflows/release.yml`). The tag must be `v` and the version in `package.json`, such as `v0.1.0`. The Mac installer is signed when the repository has an Apple certificate in its secrets. The Windows one never is.
 
 ## Controls
 
@@ -50,6 +50,8 @@ npm run audit:color
 ```
 
 The color audit checks the token pairs from `src/styles/tokens.css` for contrast and color-blind separation. Update its pairs in `scripts/color-audit.mjs` when you add a color token or use one on a new surface. `npm run audit:style` checks `src/` for banned punctuation and stock phrases, and runs as part of the tests and the build.
+
+`npm run audit:art` looks for pictures that are too plain, and `npm run audit:curios` checks that each Curio's painting comes apart cleanly up close. Both need Python with Pillow, and the second also needs numpy and scipy. [The artwork guide](Docs/Artwork.md) says when to run them.
 
 ```bash
 npm run layout
@@ -90,7 +92,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `src/assets/`: illustrations and sounds
 - `desktop/`: the Electron window and its icon
 - `tests/`: the rules, roster and style tests
-- `scripts/`: the balance report, the layout and smoothness checks, and the color and style audits
+- `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion and art audits
 - `review/`: local playtest screenshots, ignored by git
 
 ## Design notes

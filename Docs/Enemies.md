@@ -17,10 +17,10 @@ Each act should ultimately belong to its boss. A boss family in `BOSS_FAMILIES` 
 
 - **Blight Treant (complete):** 6 custom enemies (`Spore Cap`, `Blight Heron`, `Wicker Sentinel`, `Mire Toad`, `Blight Beetle`, `Fen Ferryman`). Half resist Nature, foreshadowing the Treant's own Nature resistance.
 - **Blood Countess (complete):** 6 custom enemies (`Blood Serpent`, `Stone Angel`, `Ghost Bride`, `Death Moth`, `Tomb Knight`, `Belfry Owl`). Half resist Arcane, foreshadowing the Countess's own Arcane resistance.
-- **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance. See [the enemy look](Artwork.md#enemies) for the visual standard.
+- **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance.
 - **Iron Bear (complete):** 6 custom enemies (`Log Reaver`, `Ridge Scout`, `Briar Hound`, `Hearth Stalker`, `Gorge Angler`, `Toll-Keeper`). Half resist Nature, foreshadowing the Bear's own Nature resistance.
 - **Seraph (complete):** 6 custom enemies (`Veiled Cantor`, `Gilded Templar`, `Flame Inquisitor`, `Hymnal Wraith`, `Reliquary Archivist`, `Cloister Statue`). Half resist Fire, foreshadowing the Seraph's own Fire resistance.
-- **Other bosses:** Draw from the shared normal pool until their own families are painted.
+- **Other bosses:** Draw from the shared normal pool until their own families are painted. See [the enemy look](Artwork.md#enemies) before painting one.
 
 ## Affinity balance
 
@@ -38,4 +38,5 @@ Shared pools and bosses (excluding boss families):
 ## Artwork provenance
 
 - **Original Curiosa art:** The Blight Treant, the Blood Countess, the Forge Golem, the Iron Bear, the Seraph, and each of their 6 family members (2K masters in Drive under `Curiosa/Enemies/<Boss> act/Masters 2K`), exported as 720px-wide WebPs in `src/assets/enemies/`.
-- **Legacy shared roster:** The remaining 34 enemies use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency). Filenames are lowercased kebab-case except `iron-bear.webp` (display name keeps "The Iron Bear", and "Will-o-Wisp" keeps its exact casing).
+- **Legacy shared roster:** The remaining 34 enemies use static 720x538 left-facing WebPs imported from the earlier Alchemy project (no runtime dependency).
+- **Filenames:** The display name in kebab-case. Bosses keep their "The" (`the-seraph.webp`), except `iron-bear.webp`.
