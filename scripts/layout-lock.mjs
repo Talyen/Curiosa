@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { setTimeout as delay } from 'node:timers/promises';
+import timers from 'node:timers/promises';
 import path from 'node:path';
 import os from 'node:os';
 
@@ -19,7 +19,7 @@ export async function acquireLayout(file = path.join(os.homedir(), '.curiosa-lay
       }
       if (!queued) waiting('Another layout run is using Chrome. Waiting for it to finish.');
       queued = true;
-      await delay(300);
+      await timers.setTimeout(300);
     }
   }
 }

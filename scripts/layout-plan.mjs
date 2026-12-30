@@ -30,11 +30,11 @@ consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   try {
-    const base = git('merge-base', 'HEAD', 'origin/main').trim();
-    const diff = rev => git('diff', '--name-only', '--no-renames', '-z', rev, '--');
-    // Include branch commits even when checking an otherwise clean worktree.
-    return [...new Set([diff(base), diff('HEAD'), git('ls-files', '-o', '--exclude-standard', '-z')]
-      .flatMap(list => list.split('\0')).filter(Boolean))];
+    // Compare commits separately so local edits that undo a branch change
+    // cannot hide it. Disable rename detection to include both paths.
+    const branch = git('diff', '--name-only', '--no-renames', '-z', 'origin/main...HEAD', '--');
+    const local = git('status', '--porcelain=v1', '--no-renames', '-z', '-uall');
+    return [...new Set([...branch.split('\0'), ...local.split('\0').map(entry => entry.slice(3))].filter(Boolean))];
   } catch {
     return [];
   }

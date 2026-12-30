@@ -52,27 +52,32 @@ test('scene selection considers branch commits, index, edits and untracked files
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
     '-c', 'commit.gpgSign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd });
   git('init', '-q');
-  git('commit', '-qm', 'base', '--allow-empty');
-  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   const write = name => fs.writeFileSync(path.join(cwd, name), name);
-  write('branch');
   write('edited');
+  write('renamed');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  write('branch');
   git('add', '.');
   git('commit', '-qm', 'fixture');
   write('staged');
-  git('add', 'staged');
+  fs.renameSync(path.join(cwd, 'renamed'), path.join(cwd, 'new name'));
+  git('add', '-A');
   fs.appendFileSync(path.join(cwd, 'edited'), 'change');
   write('untracked');
-  assert.deepEqual(changedFiles(cwd).sort(), ['branch', 'edited', 'staged', 'untracked']);
+  assert.deepEqual(changedFiles(cwd).sort(), ['branch', 'edited', 'new name', 'renamed', 'staged', 'untracked']);
 });
 
 test('a second runner waits until the browser slot is released', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const file = path.join(scratch(t), 'lock');
   const release = await acquireLayout(file);
   let waited = false;
   const next = acquireLayout(file, () => { waited = true; });
   assert.ok(waited);
   release();
+  t.mock.timers.runAll();
   (await next)();
 });
 
