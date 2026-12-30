@@ -10,6 +10,7 @@ import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
 import { DuelCard, ToadBelly, WickerFire } from './Ailments';
 import { ElementScar } from './ElementScar';
+import { throwSparks } from '../sparks';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -403,6 +404,7 @@ export function EnemyStage({
   const flashRef = useRef<HTMLSpanElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
   const scarRef = useRef<HTMLSpanElement>(null);
+  const sparksRef = useRef<HTMLSpanElement>(null);
   const over = impactDamage === null ? 0 : overkill(impactDamage, enemy);
   useEffect(() => {
     if (impactDamage === null || prefersReducedMotion()) return;
@@ -412,6 +414,8 @@ export function EnemyStage({
         : [{ opacity: 0.35 + hitWeight * 0.35 }, { opacity: 0 }],
       { duration: (vanquished ? 380 : 240) * hitScale, easing: 'ease-out' }
     ));
+    // They outlast the recoil, so they are left to finish by themselves.
+    if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
     released(scarRef.current?.animate(
@@ -555,6 +559,7 @@ export function EnemyStage({
       aria-label={`Enemy: ${enemy.name}`}
     >
       <span ref={ringRef} className="monster-ring" aria-hidden="true" />
+      <span ref={sparksRef} className="hit-sparks" data-element={impactElement ?? undefined} aria-hidden="true" />
       {/* The hit, as it lands */}
       {impactDamage !== null && (
         <div

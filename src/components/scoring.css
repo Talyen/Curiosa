@@ -92,6 +92,19 @@
   will-change: transform;
 }
 
+/* What a hit throws off. It flies over the picture and under the number. */
+.hit-sparks { --hot: var(--struck, var(--gold)); position: absolute; inset: 0; z-index: 29; pointer-events: none }
+.hit-sparks > i { position: absolute; left: 50%; top: 50%; pointer-events: none }
+.hit-ray { width: 17rem; height: 0.7rem; margin-top: -0.35rem; transform-origin: 0 50%; clip-path: polygon(0 50%, 22% 0, 100% 50%, 22% 100%); background: linear-gradient(90deg, rgb(var(--white-rgb)), color-mix(in srgb, var(--hot) 45%, rgb(var(--white-rgb))) 35%, transparent) }
+/* The white head leads, and the tail takes the color of what struck. */
+.hit-streak { width: 5.5rem; height: 0.36rem; margin: -0.18rem 0 0 -4.6rem; transform-origin: 84% 50%; clip-path: polygon(0 50%, 78% 6%, 94% 0, 100% 50%, 94% 100%, 78% 94%); background: linear-gradient(90deg, transparent, var(--hot) 40% 72%, color-mix(in srgb, var(--hot) 30%, rgb(var(--white-rgb))) 86%, rgb(var(--white-rgb)) 94%) }
+.hit-piece { width: 0.7rem; height: 0.7rem; margin: -0.35rem 0 0 -0.35rem; background: var(--hot) }
+[data-element=fire] > .hit-piece, .hit-sparks:not([data-element]) > .hit-piece { border-radius: 50%; background: radial-gradient(circle, rgb(var(--white-rgb)), color-mix(in srgb, var(--hot) 55%, var(--gold-pale)) 28%, color-mix(in srgb, var(--hot) 60%, transparent) 48%, transparent 70%) }
+[data-element=fire] > .hit-piece { width: 1.35rem; height: 1.35rem; margin: -0.675rem 0 0 -0.675rem }
+[data-element=frost] > .hit-piece { width: 0.95rem; height: 1.8rem; clip-path: polygon(50% 0, 100% 34%, 68% 100%, 12% 62%); background: linear-gradient(105deg, rgb(var(--white-rgb)) 38%, color-mix(in srgb, var(--hot) 45%, rgb(var(--white-rgb))) 40% 62%, var(--hot) 64%) }
+[data-element=nature] > .hit-piece { width: 1.55rem; height: 0.95rem; border-radius: 0 100% 0 100%; background: linear-gradient(28deg, color-mix(in srgb, var(--hot) 70%, rgb(var(--felt-deep-rgb))) 48%, color-mix(in srgb, var(--hot) 70%, rgb(var(--white-rgb))) 50%) }
+[data-element=arcane] > .hit-piece { width: 1.9rem; height: 1.9rem; margin: -0.95rem 0 0 -0.95rem; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); background: radial-gradient(circle, rgb(var(--white-rgb)) 22%, color-mix(in srgb, var(--hot) 60%, rgb(var(--white-rgb))) 50%) }
+
 @media (max-width: 650px) {
   .spell-equation { --total-limit: 3rem; flex-wrap: wrap; gap: 0.5rem 1.1rem }
   .eq-hand { width: 100%; text-align: center; font-size: var(--text-md) }
