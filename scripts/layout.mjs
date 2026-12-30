@@ -3,7 +3,7 @@
 //
 //   npm run build && npm run layout            affected scenes at three sizes
 //   npm run layout -- --check                  all scenes at six sizes before commit
-//   npm run layout -- --full                   all 34 sizes
+//   npm run layout -- --full                   all 19 sizes
 //   npm run layout -- --timings                show every measured scene
 //   npm run layout -- --fresh                 replay even unchanged passing local checks
 //   npm run layout -- --size=390x844,1440x900   only these sizes
@@ -34,16 +34,14 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** The windows the game must fit. A phone's browser takes some of its screen, so both are here. */
+/** The windows the game must fit. Docs/InteractionDesign.md says who has them. */
 const SIZES = [
-  // Phones held upright: the screen, or what the browser's own bars leave of it.
-  '320x568', '344x882', '360x640', '360x800', '375x553', '375x667', '390x664', '390x844', '412x915', '430x932',
-  // Phones on their side.
-  '568x320', '667x331', '667x375', '740x360', '844x340', '844x390', '932x430',
-  // Tablets and folding phones.
-  '717x820', '756x745', '768x1024', '820x1180', '1024x768', '1180x820', '1024x1366',
-  // Desktop windows, from the smallest the desktop game allows to the widest screens.
-  '960x540', '1280x600', '1280x720', '1366x650', '1440x900', '1920x1080', '2560x1080', '2560x1440', '3440x1440', '3840x2160',
+  // Phones held upright. Modern ones set to larger text are 320 wide.
+  '320x540', '360x640', '360x780', '360x800', '384x832', '390x844', '414x896', '440x956',
+  // Tablets, either way up.
+  '601x962', '768x1024', '800x1280', '1180x820',
+  // Computer windows, from the smallest the desktop game allows to the widest screens.
+  '1280x600', '1366x650', '1440x900', '1920x1080', '2560x1440', '3440x1440', '3840x2160',
 ];
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
@@ -647,7 +645,7 @@ async function visit({ send, run, loaded }, size, scenes) {
   const faults = [];
   const results = {};
   const [width, height] = size.split('x').map(Number);
-  const touch = Math.min(width, height) < 500 || width === 717;
+  const touch = Math.min(width, height) < 500;
   // Only where things are matters, so a wide screen is painted coarsely. Painting it in full takes most of the time.
   const deviceScaleFactor = args.shots || width * height < 1.5e6 ? 1 : 0.4;
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: touch });

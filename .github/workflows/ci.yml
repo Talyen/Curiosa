@@ -58,7 +58,7 @@ jobs:
           - --part=2/4
           - --part=3/4
           - --part=4/4
-          - --large --size=320x568,568x320,768x1024,1440x900
+          - --large --size=320x540,360x780,768x1024,1280x600
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -74,9 +74,9 @@ Build first. The layout check plays the production game in headless Chrome. It c
 
 | When | Command | Coverage |
 | --- | --- | --- |
-| Iterating | `npm run layout` | Affected scenes at 320×568, 568×320 and 1440×900 |
-| Before committing layout changes | `npm run layout -- --check` | Every scene at those sizes plus 390×844, 768×1024 and 960×540 |
-| Investigating across devices | `npm run layout -- --full` | All 34 sizes |
+| Iterating | `npm run layout` | Affected scenes at 320×540, 360×780 and 1280×600 |
+| Before committing layout changes | `npm run layout -- --check` | Every scene at those sizes plus 390×844, 768×1024 and 1440×900 |
+| Investigating across devices | `npm run layout -- --full` | All 19 sizes |
 
 Local runs take turns using Chrome across worktrees. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
 
