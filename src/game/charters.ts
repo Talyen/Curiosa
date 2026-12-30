@@ -1,6 +1,6 @@
 import { oneOf } from './list.ts';
 import { REAGENTS } from './reagents.ts';
-import type { CharterId } from './types.ts';
+import type { ChallengeId, CharterId } from './types.ts';
 
 export interface CharterDef {
   id: CharterId;
@@ -66,12 +66,15 @@ export const CHARTER_LIST = Object.values(CHARTERS);
 export function pickActCharter(
   owned: CharterId[],
   random = Math.random,
-  unlocked?: { mechanics: string[]; reagents: string[] }
+  unlocked?: { mechanics: string[]; reagents: string[] },
+  challenge?: ChallengeId
 ): CharterId | null {
   const hasTomes = !unlocked || unlocked.mechanics.includes('tomes');
   const hasPins = !unlocked || unlocked.reagents.some((id) => REAGENTS[id as keyof typeof REAGENTS]?.effect.kind === 'pin');
   const pool = CHARTER_LIST.filter((c) =>
     !owned.includes(c.id) &&
+    // High Roller already earns more interest than the Vault allows.
+    (c.id !== 'high-interest' || challenge !== 'high-roller') &&
     (c.id !== 'deep-tomes' || hasTomes) &&
     (c.id !== 'pinned-specimens' || hasPins)
   );

@@ -208,7 +208,7 @@ export function openShop(
     ? null
     : prepared.charterAct === shopAct && prepared.shopCharter !== undefined
       ? prepared.shopCharter
-      : pickActCharter(prepared.charters ?? [], random, unlocked);
+      : pickActCharter(prepared.charters ?? [], random, unlocked, prepared.challenge);
   const bossCache = beaten.isBoss;
   const wonTrophy = beaten.second && unlocked.mechanics.includes('apothecary');
   const event = !chartersOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)

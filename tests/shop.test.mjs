@@ -268,6 +268,12 @@ for (const id of ['deep-tomes', 'pinned-specimens']) {
   });
 }
 
+test('High Roller is never sold a Gilded Vault, which would pay less than it already earns', () => {
+  const owned = CHARTER_LIST.map(c => c.id).filter(c => c !== 'high-interest');
+  assert.equal(pickActCharter(owned, () => 0, unlocked), 'high-interest');
+  assert.equal(pickActCharter(owned, () => 0, unlocked, 'high-roller'), null);
+});
+
 /** Everything about a run except how it got there. */
 const standing = ({ takeBacks: _takeBacks, ...run }) => run;
 
