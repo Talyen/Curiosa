@@ -6,42 +6,36 @@ const PAGE = './index.html';
 const bundlesOf = (html) =>
   [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((match) => new URL(match[1], self.location.href).href);
 
-/** Lazy JS and CSS chunks named by the entry scripts. */
-const chunksOf = (source) =>
-  [...source.matchAll(/assets\/([\w.-]+\.(?:js|css))/g)].map((match) => new URL(`./assets/${match[1]}`, self.location.href).href);
-
-/** Fetches only URLs not already held in this cache. */
-async function cacheMissing(cache, urls) {
-  const unique = [...new Set(urls)];
-  const hits = await Promise.all(unique.map((url) => cache.match(url)));
-  const missing = unique.filter((_, i) => !hits[i]);
-  if (missing.length) await cache.addAll(missing);
-}
-
-/** Hashed resources already in this cache survive a release without a network round trip. */
+/** Follow lazy bundles before committing the page. Keep art and fonts named by any
+ * reachable script or stylesheet, without downloading those assets again. */
 async function cacheBundles(cache, html) {
-  const entry = bundlesOf(html);
-  await cacheMissing(cache, entry);
-  const scripts = await Promise.all(entry.filter((url) => /\.js$/.test(url)).map((url) => cache.match(url)));
-  const texts = await Promise.all(scripts.filter(Boolean).map((res) => res.text()));
-  await cacheMissing(cache, texts.flatMap(chunksOf));
+  const files = new Set();
+  const seen = new Set();
+  let pending = bundlesOf(html);
+  if (!pending.some(url => url.endsWith('.js'))) throw new Error('Missing Curiosa entry script');
+  while (pending.length) {
+    const batch = [...new Set(pending)].filter(url => !seen.has(url));
+    pending = [];
+    const hits = await Promise.all(batch.map(url => cache.match(url)));
+    const missing = batch.filter((_, i) => !hits[i]);
+    if (missing.length) await cache.addAll(missing);
+    await Promise.all(batch.map(async (url, i) => {
+      seen.add(url);
+      files.add(new URL(url).pathname.split('/').pop());
+      if (!/\.(js|css)$/.test(url)) return;
+      const response = hits[i] ?? await cache.match(url);
+      if (!response) throw new Error('Missing Curiosa bundle');
+      const source = await response.text();
+      for (const [, file] of source.matchAll(/assets\/([\w.-]+)/g)) {
+        files.add(file);
+        if (/\.(js|css)$/.test(file)) pending.push(new URL(`./assets/${file}`, self.location.href).href);
+      }
+    }));
+  }
+  return files;
 }
 
-/**
- * Lets go of assets from earlier builds. The page, its script and its styles name every asset of the
- * current one, so nothing is removed unless all of them are here to say so.
- */
-async function dropOldAssets(cache) {
-  const page = await cache.match(PAGE);
-  if (!page) return;
-  const html = await page.text();
-  const bundles = await Promise.all(bundlesOf(html).map((url) => cache.match(url)));
-  if (!bundles.length || bundles.some((bundle) => !bundle)) return;
-  // Preloaded fonts and cards are named by the page itself. Only scripts and styles name more files.
-  const sources = bundles.filter((bundle) => /\.(js|css)$/.test(bundle.url));
-  const named = [html, ...(await Promise.all(sources.map((bundle) => bundle.text())))].join('\n');
-  // Scan the sources once instead of searching the whole game for each cached picture.
-  const files = new Set(Array.from(named.matchAll(/assets\/([\w.-]+)/g), (match) => match[1]));
+async function dropOldAssets(cache, files) {
   const stale = (await cache.keys()).filter(({ url }) => {
     const { pathname } = new URL(url);
     return pathname.includes('/assets/') && !files.has(pathname.split('/').pop());
@@ -56,9 +50,9 @@ async function keepPage(res, installing = false) {
   const last = await cache.match(PAGE);
   if (!installing && last && (await last.text()) === html) return;
   // Bundles first: until they are all here, the last build is the one that opens offline.
-  await cacheBundles(cache, html);
+  const files = await cacheBundles(cache, html);
   await cache.put(PAGE, res);
-  await dropOldAssets(cache);
+  await dropOldAssets(cache, files);
 }
 
 self.addEventListener('install', (event) => {

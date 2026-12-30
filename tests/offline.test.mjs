@@ -8,7 +8,7 @@ const base = 'https://example.org/Curiosa/';
 const asset = (file) => base + 'assets/' + file;
 const page = '<link href="/Curiosa/assets/react.js"><script src="/Curiosa/assets/game.js"></script>';
 
-function worker() {
+function worker(html = page) {
   const events = {};
   const deleted = [];
   const files = new Map([
@@ -16,6 +16,13 @@ function worker() {
     [asset('react.js'), 'runtime'],
     [asset('old.js'), 'previous game'],
     [asset('ace.webp'), 'art'],
+    [asset('dialog.webp'), 'dialog art'],
+    [asset('font.woff2'), 'dialog font'],
+  ]);
+  const network = new Map([
+    [asset('game.js'), '"/Curiosa/assets/ace.webp" "assets/dialog.js" "assets/dialog.css"'],
+    [asset('dialog.js'), '"assets/dialog.webp" "assets/detail.js"'],
+    [asset('dialog.css'), 'url(/Curiosa/assets/font.woff2)'],
   ]);
   const fetched = [];
   const cache = {
@@ -23,9 +30,7 @@ function worker() {
     addAll: async urls => {
       for (const url of urls) {
         fetched.push(url);
-        files.set(url, url === asset('game.js')
-          ? '"/Curiosa/assets/ace.webp" "assets/dialog.js" "assets/dialog.css"'
-          : 'chunk');
+        files.set(url, network.get(url) ?? 'chunk');
       }
     },
     put: async (url, response) => files.set(url, await response.text()),
@@ -41,7 +46,7 @@ function worker() {
     addEventListener: (type, handler) => { events[type] = handler; },
     skipWaiting: async () => {},
   };
-  runInNewContext(source, { self, caches, URL, fetch: async () => new Response(page) });
+  runInNewContext(source, { self, caches, URL, fetch: async () => new Response(html) });
   const dispatch = async type => {
     const pending = [];
     events[type]({ waitUntil: task => pending.push(task) });
@@ -54,15 +59,19 @@ test('an update reuses hashed bundles and retains art named by the new game', as
   const { dispatch, files, fetched, deleted } = worker();
   await dispatch('install');
   await dispatch('activate');
-  assert.deepEqual(fetched.filter(url => url.includes('/assets/')), [
+  const assets = fetched.filter(url => url.includes('/assets/'));
+  assert.equal(assets.length, 4);
+  assert.deepEqual(new Set(assets), new Set([
     asset('game.js'),
     asset('dialog.js'),
     asset('dialog.css'),
-  ]);
+    asset('detail.js'),
+  ]));
   assert.equal(files.get('./index.html'), page);
   assert.equal(files.get(asset('ace.webp')), 'art');
-  assert.equal(files.get(asset('dialog.js')), 'chunk');
-  assert.equal(files.get(asset('dialog.css')), 'chunk');
+  assert.equal(files.get(asset('detail.js')), 'chunk');
+  assert.equal(files.get(asset('dialog.webp')), 'dialog art');
+  assert.equal(files.get(asset('font.woff2')), 'dialog font');
   assert.ok(!files.has(asset('old.js')));
   assert.deepEqual(deleted, ['curiosa-v1']);
 });
@@ -71,10 +80,17 @@ test('an interrupted update leaves the previous offline game usable', async () =
   const { dispatch, files, cache } = worker();
   const add = cache.addAll;
   cache.addAll = async urls => {
-    if (urls.includes(asset('game.js'))) throw new Error('offline');
+    if (urls.includes(asset('detail.js'))) throw new Error('offline');
     await add(urls);
   };
   await assert.rejects(dispatch('install'), /offline/);
+  assert.equal(files.get('./index.html'), 'previous page');
+  assert.equal(files.get(asset('old.js')), 'previous game');
+});
+
+test('a successful HTTP response without the game cannot replace the offline copy', async () => {
+  const { dispatch, files } = worker('<html>Temporarily unavailable</html>');
+  await assert.rejects(dispatch('install'));
   assert.equal(files.get('./index.html'), 'previous page');
   assert.equal(files.get(asset('old.js')), 'previous game');
 });
