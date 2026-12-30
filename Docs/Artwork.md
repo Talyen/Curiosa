@@ -64,13 +64,22 @@ Keep the opening and closing; spend 4-7 sentences on the scene between them (nam
 
 ## Enemies
 
-Enemies use a distinct graphic style from cards: bold silhouettes, strong dark shapes, crisp flat color planes, small lit eyes, mostly hidden faces, rich saturated color, and no grey. Dark outlines are welcome here.
+Enemies use a distinct graphic style from cards: bold silhouettes, huge pitch-black shadow masses, crisp flat color planes, one strong colored light source, rich saturated color, and no grey. Dark outlines are welcome here.
 
+- **Keep prompts short and graphic (3–4 sentences between opening and closing).** State one bold silhouette/hook, a clear camera or moment, one strong light source, and a simple glowing or saturated backdrop. Long 100+ word anatomy/armor essays and extra style buzzwords (such as `"Editorial fantasy poster graphic style"`) push Flow into generic daytime comic-book or RPG concept art.
 - **Design the boss first.** Crop bosses tight enough to run off the frame; stillness reads more imposing than an attack pose.
-- **Each act belongs to its boss.** Normals share the boss's world (materials, light, motifs) without sharing its silhouette or armor — only the boss should look like the boss.
-- **Instant read:** Pick immediately legible concepts (smoke wraith, haunted cage, hook hunter). Skip heavy symbolism, cute animals, gross detail, and open mouths.
-- **Don't over-specify backgrounds:** A simple glowing backdrop can beat a busy room. Keep approved art as-is rather than repainting for uniformity.
-- **Each boss has its own appeal.** The hidden face and hunched pose are the Golem's. The Blood Countess must be beautiful and seductive, with her face in full view, and frightens through glamour.
+- **Give normal enemies a moment, not a character sheet.** Reserve centered stillness for bosses. Normal enemies should use dynamic angles, foreground thrust, or motion (`Hook Hunter`, `Iron Spider`, `Smoke Wraith`) instead of standing motionless dead-center on a detailed landscape.
+- **Each act belongs to its boss, without uniform clones.** Normals share the boss's world (materials, motifs, atmosphere) without sharing its silhouette or armor — only the boss should look like the boss. Vary the place, time of day, and palette across the 6 normals so they don't blend into the same hallway, while staying unmistakably inside the boss's world.
+- **Vary faces and eyes.** Don't default to glowing yellow/gold eyes on every enemy. Mix natural fierce eyes, unlit/blank carved statue eyes, solid unlit blindfolds, faceless shadowed hollows, and different glow colors.
+- **Keep beasts quadrupedal.** For four-legged beasts (bears, wolves, rams, stags), ask explicitly for true four-legged anatomy on all four paws and avoid humanoid terms (`broad-shouldered torso`, `pauldrons`, `hunched shoulders`), which turn beasts into bipedal cartoon brutes.
+- **Instant read, no clichés:** Pick immediately legible concepts (`Hook Hunter`, `Smoke Wraith`, `Haunted Cage`, `Blood Serpent`, `Stone Angel`). Skip heavy symbolism, cute animals, gross detail, open mouths, glowing neon bark cracks, swirling cartoon smoke, and awkward heavenly animals or inanimate objects with eyes stuck on them.
+- **Don't over-specify backgrounds:** A simple glowing backdrop beats a busy, evenly lit room. Keep approved art as-is rather than repainting for uniformity.
+- **Each boss has its own appeal:**
+  - *Forge Golem:* hidden face, hunched silhouette, industrial furnace scale.
+  - *Blood Countess:* beautiful and seductive with her face in full view, frightening through glamour.
+  - *Blight Treant:* colossal ancient marsh god dwarfing surrounding trees, dark-poster restraint (no neon cracks).
+  - *Seraph:* feminine, beautiful, heavenly intimidating, and subtly menacing against radiant clouds or bright marble.
+  - *Iron Bear:* colossal true four-legged black-iron grizzly in a highland storm.
 - **Leave the songs out.** Never take props from a boss's lyrics, such as the Countess's crowns and wine.
 - **Guardrail:** Never prompt for a tall pointed hood with a pale mask.
 
@@ -87,16 +96,19 @@ Enemies use a distinct graphic style from cards: bold silhouettes, strong dark s
   2. `Nano Banana 3` at 1K — **always upscale keepers via Flow's More -> Download -> 2K** before saving to Drive and exporting WebPs (watch the menu position; Move to trash is nearby).
   3. `Nano Banana 2.1` or `2 Lite` only as a last resort; note which pieces used them so they can be repainted on `Nano Banana 3`.
 - **Prompt settings:** Thinking level `Medium`, text-only prompts (never attach reference images), 1 candidate while exploring, 4 only when refining a chosen direction. Space prompts out to avoid rate limits.
-- **Reject** any candidate with ink outlines (outside enemies), a cut-glass sky, or an idea lost at `96px`.
+- **Calibrate before batching:** When starting a new boss or family, generate **2 test shots first** and check them in Flow before running a full batch of 6 so style drift is caught early.
+- **Generate-only while exploring:** Never download unpicked 1K candidates while the owner is reviewing live in Flow. Only download (at 2K) the exact tiles the owner favorites.
+- **Reject** any candidate with ink outlines (outside enemies), a cut-glass sky, comic-book/cartoon drift, or an idea lost at `96px`.
 - **Audit before keeping:**
   1. `npm run audit:art -- <file>` — rejects images that are >40% flat.
   2. `npm run audit:art -- --board` — inspect `review/art-board.html` beside its set and the favorites. If it blends into a neighbor, change the place, camera, or palette.
 
 ### Tables
 
-For tables, use Nano Banana 3 and the illustration prompt with landscape 16:9. If capped, check the other resolution (1K or 2K). Use the full illustration opening and describe the material first. The owner prefers visible painted fibers, like Red Velvet, because a smooth gradient loses the feel of a real game table. Describe short pile or a fine weave catching two related hues in soft broken strokes. Keep the cloth taut and dark, full bleed, without seams, folds or a baked-in vignette. The game adds soft center lighting and darker edges. Copperleaf alone keeps its carved frame. Plain materials use a continuous centered crop. For decorated cloths, generate one complete painting including both lower corners. Keep them equally small, with the middle half and upper half entirely clear. Woven details share the cloth grain. For loose objects use contrasting materials and short contact shadows. The owner prefers both decorations to disappear on crowded screens over clipping or showing just one. Size the slices in room.css to include both designs and their shadows. Review the same hand on a phone, a nearly square screen and an ultrawide desktop.
-
-The illustration flatness limit would penalize the space kept clear for cards. For tables, the audit reports that score and checks dimensions and the central field instead. Keep the brightest sample in the middle third below or at 100 out of 255 before lighting. Check contrast again in play.
+- **Model & prompt:** Use `Nano Banana 3` with the card/illustration opening in landscape `16:9` (if capped at one resolution, try the other). Describe the material first—visible painted fibers (short pile or fine weave catching two related hues in soft broken strokes, like Red Velvet) read better than smooth gradients.
+- **Cloth & lighting:** Keep the cloth taut, dark, and full bleed without seams, folds, or a baked-in vignette (the game adds soft center lighting and darker edges; Copperleaf alone keeps its carved frame). Keep the brightest sample in the middle third at or below `100 / 255` before lighting, and check contrast again in play.
+- **Decorated cloths:** Plain materials use a continuous centered crop. For decorated cloths, paint one complete scene with small decorations confined to the two lower corners (leaving the middle half and upper half clear). Woven details share the cloth grain; loose objects use contrasting materials and short contact shadows. Size the slices in `room.css` to include both decorations and their shadows so crowded screens drop both cleanly rather than clipping one. Review on a phone, a nearly square screen, and an ultrawide desktop.
+- **Audit:** `npm run audit:art` checks dimensions and the central field for tables rather than the illustration flatness limit.
 
 ## Sounds
 
