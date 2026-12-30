@@ -1,11 +1,11 @@
-import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { HeldArt, HeldWords, settle } from './CabinetCloseup';
 import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
+import { SWIPE_PX, useSwipe } from '../useSwipe';
 import { type Kept, lookOf } from './CollectionDialog';
 
 const OUT_MS = 480;
 const BACK_MS = 380;
-const SWIPE_PX = 44;
 
 /** Where a piece lies on the shelves once they have settled, or its collection's name when that is shut. */
 function placeOf(piece: Kept, stage: HTMLElement) {
@@ -33,7 +33,6 @@ export function CollectionHeld({ held, onStep }: CollectionHeldProps) {
   if (front.piece.id !== held.id) setOut([...out.slice(-4), { key: front.key + 1, piece: held }]);
   const stage = useRef<HTMLDivElement>(null);
   const first = useRef(true);
-  const drag = useRef<{ id: number; x: number; y: number; by: number; sideways: boolean } | null>(null);
 
   const poseAt = (piece: Kept, art: HTMLElement) => {
     const place = placeOf(piece, stage.current!);
@@ -77,29 +76,17 @@ export function CollectionHeld({ held, onStep }: CollectionHeldProps) {
   }, [front.key]);
 
   const inHand = () => [...stage.current!.querySelectorAll<HTMLElement>('.closeup-art')].pop()!;
-  const handleMove = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const [x, y] = [e.clientX - d.x, e.clientY - d.y];
-    if (!d.sideways) {
-      if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(y)) return;
-      d.sideways = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    d.by = x;
+  const swipe = useSwipe((x) => {
     inHand().style.translate = `${x}px`;
-  };
-  const handleUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d?.sideways) return;
-    if (Math.abs(d.by) > SWIPE_PX && onStep(-Math.sign(d.by))) return;
+    return x;
+  }, (by) => {
+    if (Math.abs(by) > SWIPE_PX && onStep(-Math.sign(by))) return;
     const art = inHand();
     art.style.translate = '';
-    if (!prefersReducedMotion()) released(art.animate([{ translate: `${d.by}px` }, { translate: '0px' }], { duration: 220, easing: ARRIVE }));
-  };
+    if (!prefersReducedMotion()) released(art.animate([{ translate: `${by}px` }, { translate: '0px' }], { duration: 220, easing: ARRIVE }));
+  });
   return (
-    <div className="coll-stage" ref={stage} onPointerDown={(e) => { if (e.button === 0) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, sideways: false }; }} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={handleUp}>
+    <div className="coll-stage" ref={stage} {...swipe}>
       <div className="coll-front">
         {out.map((s) => <div key={s.key} className="coll-held" style={lookOf(s.piece)}><HeldArt piece={s.key === front.key ? held : s.piece} /></div>)}
       </div>

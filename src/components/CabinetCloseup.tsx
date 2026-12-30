@@ -1,9 +1,10 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
 import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 import { ensureImages } from '../preload';
+import { SWIPE_PX, useSwipe } from '../useSwipe';
 import { type Piece, PieceArt, pieceRule, pieceTag } from './CabinetPiece';
 import { CurioRooms } from './CurioRooms';
 import { RichEffectText } from './RichEffectText';
@@ -18,8 +19,6 @@ const RETURN_MS = 240;
 const PASS_OUT_MS = 110;
 const PASS_IN_MS = 260;
 const PASS_BY = 70;
-/** A thumb that has moved this far means the next one. */
-const SWIPE_PX = 44;
 
 /** Puts one part back as it was painted, from wherever it had got to. */
 function straighten(el: Element | null, duration: number) {
@@ -111,7 +110,6 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
     if (open) setTimes(times + 1);
   }
   const passing = useRef<Animation | null>(null);
-  const drag = useRef<{ id: number; x: number; y: number; by: number; sideways: boolean } | null>(null);
   const piece = list[at];
 
   const overPlace = () => {
@@ -189,31 +187,17 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
     pass(by);
   };
 
-  const handleDown = (e: PointerEvent) => {
-    if (e.button === 0 && !passing.current) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, sideways: false };
-  };
-  const handleMove = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId || !bodyRef.current) return;
-    const [x, y] = [e.clientX - d.x, e.clientY - d.y];
-    if (!d.sideways) {
-      if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(y)) return;
-      d.sideways = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
+  const swipe = useSwipe((x) => {
     // It pulls against the hand where there is nothing more on that side.
-    d.by = list[at - Math.sign(x)] ? x : x / 4;
-    bodyRef.current.style.translate = `${d.by}px`;
-  };
-  const handleUp = () => {
-    const d = drag.current;
-    drag.current = null;
+    const by = list[at - Math.sign(x)] ? x : x / 4;
+    if (bodyRef.current) bodyRef.current.style.translate = `${by}px`;
+    return by;
+  }, (by) => {
     const body = bodyRef.current;
-    if (!d?.sideways || !body) return;
-    if (Math.abs(d.by) > SWIPE_PX && pass(-Math.sign(d.by), d.by)) return;
+    if (!body || (Math.abs(by) > SWIPE_PX && pass(-Math.sign(by), by))) return;
     body.style.translate = '';
-    if (!prefersReducedMotion()) released(body.animate([{ translate: `${d.by}px` }, { translate: '0px' }], { duration: 200, easing: ARRIVE }));
-  };
+    if (!prefersReducedMotion()) released(body.animate([{ translate: `${by}px` }, { translate: '0px' }], { duration: 200, easing: ARRIVE }));
+  });
 
   return (
     <dialog ref={dialogRef} tabIndex={-1} className="cabinet-closeup is-felt" aria-label={piece?.name} onKeyDown={handleKey} {...dialogProps}>
@@ -221,10 +205,8 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
       {piece && <div
         className="closeup-room"
         style={{ '--shape': piece.shape, '--deep': piece.layers?.deep, '--bright': piece.layers?.bright, '--pale': piece.layers?.pale, '--longest': Math.max(...piece.name.split(/[ -]/).map((w) => w.length)), '--words': piece.name.split(' ').length } as CSSProperties}
-        onPointerDown={handleDown}
-        onPointerMove={handleMove}
-        onPointerUp={handleUp}
-        onPointerCancel={handleUp}
+        {...swipe}
+        onPointerDown={(e) => { if (!passing.current) swipe.onPointerDown(e); }}
       >
         <div ref={bodyRef} className="closeup-body">
           <HeldArt key={piece.id} piece={piece} artRef={artRef} />
