@@ -511,22 +511,15 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const changes: DeckChange[] = [...crystalResult.changes];
 
   // Essence Extractor consumes the treatment that scored, before new ones are applied.
-  let absorbedNow = 0;
-  if (owns('siphon-vial') && scoring.length > 0) {
-    const seen = new Set<string>();
-    for (const sc of scoring) {
-      if (seen.has(sc.uid) || !sc.treatment || sc.treatment === 'fossil') continue;
-      seen.add(sc.uid);
-      const orig = template.find((c) => c.uid === sc.uid);
-      if (orig && orig.treatment && orig.treatment !== 'fossil') {
-        const stripped: CardSpec = { ...orig, treatment: undefined, cracked: undefined };
-        template = template.map((c) => (c.uid === sc.uid ? stripped : c));
-        changes.push({ kind: 'revise', uid: sc.uid, card: stripped });
-        absorbedNow++;
-      }
-    }
+  const absorbedNow = score.absorbedUids?.length ?? 0;
+  if (absorbedNow) {
+    template = template.map((card) => {
+      if (!score.absorbedUids?.includes(card.uid)) return card;
+      const stripped = { ...card, treatment: undefined, cracked: undefined };
+      changes.push({ kind: 'revise', uid: card.uid, card: stripped });
+      return stripped;
+    });
   }
-  // Scribe's Pin: if held in hand on your winning play, levels up that hand by 1 per pin.
   // A rooted card that didn't score is pulled back, unless this hand tore the roots out.
   const stuck = broke || isLethal ? [] : cards.filter((c) => run.rooted?.includes(c.id) && !score.scoringIds.includes(c.id));
   const spent = cards.filter((c) => !stuck.includes(c));
@@ -572,6 +565,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance } : e));
   }
 
+  // Scribe's Pins level the winning hand once per held pin.
   const scribePins = isLethal ? remainingHand.filter((c) => c.pin === 'silver').length : 0;
   const studied = isLethal && owns('scholars-quill');
   const levels = scribePins + Number(studied);

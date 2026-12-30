@@ -248,6 +248,8 @@ export interface ScoreBreakdown {
   goldEarned: number;
   /** Distinct Curios that acted, including those that scored through cards. */
   scoringCurios: string[];
+  /** Surviving cards whose treatments Essence Extractor consumes after scoring. */
+  absorbedUids?: string[];
   relicTriggers: RelicTriggerLog[];
   /** The Curio the opponent heated went off, so this hand gets past more of its armor. */
   heated: boolean;

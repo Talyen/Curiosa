@@ -483,6 +483,11 @@ export function evaluatePokerScore(params: {
     }
     return steps;
   });
+  // Stripping a treatment triggers Heat even before the first multiplier is earned.
+  const absorbedUids = owns('siphon-vial') ? scoringCards
+    .filter(c => c.treatment && c.treatment !== 'fossil' && !cardSteps.some(s => s.id === c.id && s.crystal === 'shatter'))
+    .map(c => c.uid) : undefined;
+  if (absorbedUids?.length) scoringCurios.add('siphon-vial');
   const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
 
   const heldTalismanCards = (params.heldCards ?? []).filter((c) => c.treatment === 'talisman');
@@ -638,6 +643,7 @@ export function evaluatePokerScore(params: {
     cardMult,
     goldEarned,
     scoringCurios: [...scoringCurios],
+    absorbedUids,
     relicTriggers,
     heated: Boolean(hot),
     weakHits,

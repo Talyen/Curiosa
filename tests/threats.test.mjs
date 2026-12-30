@@ -327,3 +327,14 @@ test('a last Crystal shattering before a snatch cannot strand the next Play', ()
   assert.deepEqual(next.hand.map(c => c.uid), [other.uid]);
   assert.ok(playCards(next, one(next)));
 });
+
+test('Heat fires when Essence Extractor strips its first treatment, but not on a plain card', () => {
+  const vial = RELIC_POOL.find(r => r.id === 'siphon-vial');
+  const run = holding('forge-golem', [[9, 'fire', 'gilded'], [4, 'nature']]);
+  const hot = { ...run, relics: [vial], threat: 'heat', marked: vial.id };
+  assert.equal(playCards(hot, [hold(hot, 1)]).acted, null);
+  const absorbed = playCards(hot, one(hot));
+  assert.equal(absorbed.run.runStats.treatmentsAbsorbed, 1);
+  assert.equal(absorbed.score.totalMult, 1.5);
+  assert.equal(absorbed.run.hushed, vial.id);
+});
