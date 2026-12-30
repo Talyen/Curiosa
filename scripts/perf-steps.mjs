@@ -35,6 +35,10 @@ export const STEPPER = `(() => {
 
   /** Animations this clock moves, by where each has got to. The browser sees them as paused. */
   const held = new Map();
+  // Where the game puts one is where it goes on from. A hurried count does this to keep its place.
+  const time = Object.getOwnPropertyDescriptor(Animation.prototype, 'currentTime');
+  const place = (a, at) => time.set.call(a, at);
+  Object.defineProperty(Animation.prototype, 'currentTime', { ...time, set(at) { place(this, at); if (held.has(this)) held.set(this, Number(at)); } });
   const moveAnimations = () => {
     let ended = false;
     const seen = new Set();
@@ -49,7 +53,7 @@ export const STEPPER = `(() => {
         a.pause();
         // A new one has already run for however long this machine took to get here.
         held.set(a, at < 200 ? 0 : at);
-        a.currentTime = held.get(a);
+        place(a, held.get(a));
         continue;
       }
       if (a.playState !== 'paused') { held.delete(a); continue; }
@@ -61,7 +65,7 @@ export const STEPPER = `(() => {
         ended = true;
       } else {
         held.set(a, at);
-        a.currentTime = at;
+        place(a, at);
       }
     }
     for (const a of held.keys()) if (!seen.has(a)) held.delete(a);

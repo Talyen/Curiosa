@@ -1,4 +1,5 @@
 import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
 import { DeckDialog } from './components/DeckDialog';
@@ -68,7 +69,7 @@ import { stagesOf, threatRule, THREATS } from './game/threats';
 import { TRAITS } from './game/traits';
 import type { ChallengeId, DeckId, ElementType, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
-import { prefersReducedMotion } from './motion';
+import { keepingPlace, prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
 import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
@@ -980,7 +981,7 @@ export function App() {
             onCancelReagent={putReagentBack}
             onApplyReagent={() => combat.applyReagent()}
             onOpenPause={() => setSheet({ kind: 'pause' })}
-            onHurry={() => combat.casting && combat.hurry()}
+            onHurry={() => { if (combat.casting && !combat.hurried) keepingPlace(() => flushSync(combat.hurry)); }}
             nudge={nudge}
             arrivalNotes={arrivalNotes}
           />

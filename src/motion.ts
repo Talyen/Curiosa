@@ -14,3 +14,19 @@ export function prefersReducedMotion() {
 /* The same curves as in tokens.css, for what is moved by script. */
 export const GLIDE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 export const ARRIVE = 'cubic-bezier(0.25, 0.6, 0.3, 1)';
+
+const lengthOf = (a: Animation) => Number(a.effect?.getComputedTiming().endTime ?? 0);
+
+/**
+ * Makes a change that shortens or lengthens CSS animations, such as a new `--game-speed`, while they run.
+ * Each keeps the share of its way it had covered, so nothing jumps. The change must reach the page before it returns.
+ */
+export function keepingPlace(change: () => void) {
+  const before = document.getAnimations().filter((a) => a instanceof CSSAnimation).map((a) => [a, lengthOf(a)] as const);
+  change();
+  for (const [a, was] of before) {
+    const is = lengthOf(a);
+    if (is === was || !Number.isFinite(was) || !Number.isFinite(is) || !was || a.currentTime === null) continue;
+    a.currentTime = Number(a.currentTime) * is / was;
+  }
+}

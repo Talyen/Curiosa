@@ -195,6 +195,20 @@ const SCENES = {
     await press('.shop-next');
     await idle(1900);
   },
+  // The count is hurried at different moments while the played cards fold.
+  async hurry({ press, move, choose, idle, scored, until }) {
+    await press('.menu-item', 'Continue');
+    await idle(1700);
+    for (const after of [60, 300, 460]) {
+      await choose(5);
+      await press('.arcade-btn.is-play');
+      await move('.enemy-stage, .felt-arena');
+      await until('.is-folding');
+      await idle(after);
+      await press('.felt-arena');
+      await scored();
+    }
+  },
   async victory({ press, choose, idle, scored }) {
     await press('.menu-item', 'Continue');
     await idle(1700);
@@ -204,7 +218,7 @@ const SCENES = {
     await idle(4000);
   },
 };
-const SAVES = { boss: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 } };
+const SAVES = { boss: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 } };
 const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || name !== 'first'));
 
 /* ---- The browser ---- */
@@ -566,6 +580,7 @@ try {
       counted.push(Date.now() - start);
       await pass(800);
     },
+    until: (selector) => find(selector),
     move: async (...where) => moveTo(await find(...where)),
     press: async (...where) => {
       await run(`performance.mark(${JSON.stringify('press ' + where.join(' '))})`);
