@@ -755,6 +755,11 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   return { profile: next, unlocked };
 }
 
+  /** A whole number that may never have been kept. */
+  const count = (key: 'bestAct' | 'streak' | 'bestStreak') => {
+    const n = p.stats?.[key];
+    return typeof n === 'number' && Number.isFinite(n) ? { [key]: Math.max(0, Math.floor(n)) } : {};
+  };
 /** Accepts only a profile this version wrote; anything else starts fresh. */
 export function parseProfile(raw: unknown): Profile {
   const fresh = newProfile();
@@ -768,8 +773,8 @@ export function parseProfile(raw: unknown): Profile {
   const parsed: Profile = {
     version: 1,
     curios,
-    decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => id in DECK_BY_ID) as DeckId[],
-    reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => id in REAGENTS),
+    decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => Object.hasOwn(DECK_BY_ID, id)) as DeckId[],
+    reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => Object.hasOwn(REAGENTS, id)),
     omen: Math.max(0, Math.min(MAX_OMEN, Math.floor(Number(p.omen) || 0))),
     mechanics,
     enemies: Array.from(new Set(strings(p.enemies))).filter((id) => ALL_ENEMY_IDS.includes(id)),
@@ -780,7 +785,7 @@ export function parseProfile(raw: unknown): Profile {
         typeof p.stats?.deckWins === 'object' && p.stats.deckWins && !Array.isArray(p.stats.deckWins)
           ? (Object.fromEntries(
               Object.entries(p.stats.deckWins)
-                .filter(([k, v]) => k in DECK_BY_ID && typeof v === 'number' && Number.isFinite(v) && v >= 0)
+                .filter(([k, v]) => Object.hasOwn(DECK_BY_ID, k) && typeof v === 'number' && Number.isFinite(v) && v >= 0)
                 .map(([k, v]) => [k, Math.floor(v as number)])
             ) as Partial<Record<DeckId, number>>)
           : {},
@@ -788,7 +793,7 @@ export function parseProfile(raw: unknown): Profile {
         ? {
             deckBestOmen: Object.fromEntries(
               Object.entries(p.stats.deckBestOmen)
-                .filter(([k, v]) => k in DECK_BY_ID && typeof v === 'number' && Number.isFinite(v))
+                .filter(([k, v]) => Object.hasOwn(DECK_BY_ID, k) && typeof v === 'number' && Number.isFinite(v))
                 .map(([k, v]) => [k, Math.max(0, Math.min(MAX_OMEN, Math.floor(v as number)))])
             ) as Partial<Record<DeckId, number>>,
           }
@@ -807,9 +812,9 @@ export function parseProfile(raw: unknown): Profile {
       typeof p.stats.bestHand.damage === 'number' &&
       Number.isFinite(p.stats.bestHand.damage) &&
       typeof p.stats.bestHand.kind === 'string' &&
-      p.stats.bestHand.kind in POKER_HAND_DEFS &&
+      Object.hasOwn(POKER_HAND_DEFS, p.stats.bestHand.kind) &&
       typeof p.stats.bestHand.deck === 'string' &&
-      p.stats.bestHand.deck in DECK_BY_ID
+      Object.hasOwn(DECK_BY_ID, p.stats.bestHand.deck)
         ? {
             bestHand: {
               damage: Math.max(0, Math.floor(p.stats.bestHand.damage)),
@@ -818,9 +823,7 @@ export function parseProfile(raw: unknown): Profile {
             },
           }
         : {}),
-      ...(typeof p.stats?.bestAct === 'number' && Number.isFinite(p.stats.bestAct) ? { bestAct: Math.max(0, Math.floor(p.stats.bestAct)) } : {}),
-      ...(typeof p.stats?.streak === 'number' && Number.isFinite(p.stats.streak) ? { streak: Math.max(0, Math.floor(p.stats.streak)) } : {}),
-      ...(typeof p.stats?.bestStreak === 'number' && Number.isFinite(p.stats.bestStreak) ? { bestStreak: Math.max(0, Math.floor(p.stats.bestStreak)) } : {}),
+      ...count('bestAct'), ...count('streak'), ...count('bestStreak'),
       ...(Array.isArray(p.stats?.history)
         ? {
             history: p.stats.history
@@ -829,7 +832,7 @@ export function parseProfile(raw: unknown): Profile {
                   Boolean(r) &&
                   typeof r === 'object' &&
                   typeof r.deck === 'string' &&
-                  r.deck in DECK_BY_ID &&
+                  Object.hasOwn(DECK_BY_ID, r.deck) &&
                   typeof r.omen === 'number' &&
                   Number.isFinite(r.omen) &&
                   typeof r.won === 'boolean' &&
@@ -849,7 +852,7 @@ export function parseProfile(raw: unknown): Profile {
                 ...(typeof r.traits === 'boolean' ? { traits: r.traits } : {}),
                 ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
                 ...(typeof r.dailyDate === 'string' ? { dailyDate: r.dailyDate } : {}),
-                ...(typeof r.challenge === 'string' && r.challenge in CHALLENGE_BY_ID ? { challenge: r.challenge } : {}),
+                ...(typeof r.challenge === 'string' && Object.hasOwn(CHALLENGE_BY_ID, r.challenge) ? { challenge: r.challenge } : {}),
               })),
           }
         : {}),
@@ -865,7 +868,7 @@ export function parseProfile(raw: unknown): Profile {
       ...(Array.isArray(p.stats?.challengeClears)
         ? {
             challengeClears: Array.from(new Set(strings(p.stats.challengeClears))).filter(
-              (c): c is ChallengeId => c in CHALLENGE_BY_ID
+              (c): c is ChallengeId => Object.hasOwn(CHALLENGE_BY_ID, c)
             ),
           }
         : {}),

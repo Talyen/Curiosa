@@ -164,6 +164,24 @@ test('parseProfile sanitizes malformed omen, deckWins, bestHand, and history fie
   assert.equal(dirty.stats.history[0].omen, 1);
 });
 
+test('parseProfile drops names every object carries', () => {
+  for (const name of ['constructor', 'toString', 'valueOf']) {
+    const dirty = parseProfile({
+      version: 1,
+      decks: [name],
+      reagents: [name],
+      challengeClears: [name],
+      stats: {
+        deckWins: { [name]: 2 },
+        bestHand: { damage: 500, kind: name, deck: name },
+        history: [{ deck: name, omen: 0, won: true, act: 3, bestDamage: 10 }, { deck: 'vellum', challenge: name, omen: 0, won: true, act: 3, bestDamage: 10 }],
+      },
+    });
+    assert.ok(!JSON.stringify(dirty).includes(name), name);
+    assert.ok(!Object.hasOwn(dirty.stats.deckWins, name));
+  }
+});
+
 test('Lingering Censer is earned by the discard it rewards', () => {
   const ids = (event) => applyEvent(newProfile(), event).unlocked.map((u) => u.id);
   assert.ok(ids({ type: 'discard', count: 4, oneElement: true }).includes('lingering-censer'));
