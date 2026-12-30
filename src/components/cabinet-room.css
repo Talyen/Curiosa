@@ -1,0 +1,133 @@
+@layer app {
+/* The room is the painting's own place. Nothing lies on felt here. */
+.cabinet > .curio-rooms { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #0b0d12 }
+/* Wide enough that the slant never shows a corner, however tall the screen. */
+.curio-room, .curio-room > div { --spare: calc(4vw + 14vh); position: absolute; inset: 0 calc(var(--spare) * -1) }
+.curio-room { overflow: hidden; transform: skewX(-14deg); animation: roomLight 420ms linear backwards }
+.curio-room > div { inset: 0; transform: skewX(14deg) }
+.curio-room.is-first { animation: none }
+.curio-room.is-swept { animation: roomSweep 640ms cubic-bezier(0.3, 0.1, 0.15, 1) backwards }
+.curio-room.is-swept > div { animation: roomHold 640ms cubic-bezier(0.3, 0.1, 0.15, 1) backwards }
+.curio-room.is-back { --from: -120%; --hold: 120% }
+@keyframes roomLight { from { opacity: 0 } }
+@keyframes roomSweep { from { transform: translateX(var(--from, 120%)) skewX(-14deg) } }
+@keyframes roomHold { from { transform: skewX(14deg) translateX(var(--hold, -120%)) } }
+.curio-room img { position: absolute; left: var(--spare); top: 0; width: 100vw; height: 100%; object-fit: cover; object-position: 50% 62% }
+/* Quieter behind the whole collection than behind one of it. */
+.cabinet > .curio-rooms::after { content: ''; position: absolute; inset: 0; background: rgb(9 10 16 / 0.34); transition: opacity 260ms linear }
+.cabinet.is-away > .curio-rooms::after { opacity: 0 }
+.curio-room.is-dark { background: #0b0d12 }
+.curio-room.is-dark img { opacity: 0.16 }
+
+/* The collection steps back while one of it is in hand. */
+.cabinet :is(.guide-header, .cabinet-tabs, .cabinet-stage) { transition: opacity 220ms linear }
+.cabinet.is-away :is(.guide-header, .cabinet-tabs, .cabinet-stage) { opacity: 0 }
+
+/* ---- The names of its parts, large enough to be the only furniture ---- */
+.cabinet .guide-header { position: absolute; z-index: 2; top: max(0.6rem, env(safe-area-inset-top)); right: calc(var(--cab-pad) - 0.6rem); padding: 0; min-height: 0; background: none }
+.cabinet .guide-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.guide-dialog.cabinet-dialog .cabinet-tabs { gap: clamp(1.3rem, 2.6vw, 2.9rem); padding: clamp(1.3rem, 4dvh, 2.6rem) 1.6rem 0.4rem var(--cab-pad); margin-right: calc(var(--cab-pad) + 2.4rem); scroll-padding-inline: var(--cab-pad) 1.6rem; border: none; mask: linear-gradient(to left, transparent, #000 1.6rem) }
+/* The seal sits at a name's shoulder, clear of the next name. */
+.cabinet .cabinet-tab-name .wax-mark { top: 0.28em; left: calc(100% + 0.05em) }
+.guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab { position: relative; isolation: isolate; padding: 0.3rem 0 0.4rem; background: none }
+.guide-dialog.cabinet-dialog .cabinet-tabs .dialog-tab::after { display: none }
+/* Role: moment */
+.cabinet-tab-name { font: var(--weight-moment) clamp(1.55rem, 2.55vw, 2.7rem)/1.1 var(--font-display); letter-spacing: -0.03em; color: rgb(var(--ivory-rgb) / 0.62); text-shadow: 0 0.06em 0.4em rgb(0 0 0 / 0.5); transition: color var(--tint) }
+.cabinet-tabs .dialog-tab:hover .cabinet-tab-name, .cabinet-tabs .dialog-tab.is-active .cabinet-tab-name { color: var(--ivory) }
+.cabinet-tab-count { color: var(--ivory); opacity: 0; transition: opacity var(--tint) }
+.cabinet-tabs .dialog-tab.is-active .cabinet-tab-count { opacity: 0.85 }
+/* One pull of a loaded brush lies under the chosen one, in the room's own color. */
+.cabinet-tabs .dialog-tab::before { content: ''; position: absolute; z-index: -1; left: -1.1rem; right: -1.3rem; top: -0.15rem; height: clamp(2.5rem, 4.3vw, 4.4rem); background: var(--deep); mask: url('../assets/cabinet/stroke.webp') 0 0 / 100% 100%; transform-origin: 0 50%; transform: rotate(-1.4deg) scaleX(0); opacity: 0; transition: transform 200ms var(--ease-glide), opacity 200ms linear }
+.cabinet-tabs .dialog-tab.is-active::before { transform: rotate(-1.4deg) scaleX(1); opacity: 1; transition: transform 420ms var(--ease-arrive), opacity 40ms linear }
+
+/* ---- Things standing free ---- */
+.cabinet-object { position: relative; display: block; width: 100%; aspect-ratio: 1; transition: transform var(--lift) }
+.cabinet-object img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100% }
+.cabinet-body[data-shelf=curios] { padding-block: clamp(0.8rem, 2.4dvh, 1.6rem) clamp(1rem, 3dvh, 2rem) }
+[data-shelf=curios] .cabinet-curio:is(:hover, :focus-visible) .cabinet-object { transform: translateY(-4%) scale(1.14) }
+/* Only the outline of what isn't found. One that is ready has light behind it. */
+.cabinet-item.is-locked .cabinet-object img { filter: brightness(0) drop-shadow(0 0 1px rgb(var(--ivory-rgb) / 0.75)); opacity: 0.55 }
+.cabinet-item.is-covered .cabinet-object img { filter: brightness(0) drop-shadow(0 0 1px var(--gold-bright)) drop-shadow(0 0 0.5rem rgb(var(--gold-rgb) / 0.75)); animation: coverStir 5.2s calc(var(--i) * 370ms) infinite }
+.cabinet-item.is-held .cabinet-object { visibility: hidden }
+
+/* ---- One in hand ---- */
+.cabinet-closeup.is-curio::backdrop { background: none }
+.is-curio .closeup-art { container-type: inline-size }
+.curio-card, .curio-scene, .curio-window, .curio-rise { position: absolute; inset: 0; display: block }
+.curio-card { --round: 4.4cqw; transform: rotate(3.5deg) }
+/* A real card: the picture to its edge, and the thickness of good board. */
+.curio-scene { border-radius: var(--round); box-shadow: 0 1px 0 #fffaf0, 0 4px 0 #cdbb93, 0 5px 0 #6d5c3c, 0 1.4vmin 2vmin rgb(0 0 0 / 0.35), 0 5vmin 9vmin rgb(0 0 0 / 0.45); overflow: hidden }
+.curio-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+/* The thing may leave by the top of its card, never by its sides. */
+.curio-window { clip-path: inset(-40% 0 0 0 round 0 0 var(--round) var(--round)) }
+.curio-rise { transform-origin: var(--foot); transform: scale(var(--rise)); animation: stepForward 760ms backwards }
+@keyframes stepForward { 0%, 36% { transform: scale(1); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1) } 74% { transform: scale(calc(var(--rise) + 0.035)); animation-timing-function: ease-in-out } }
+.curio-rise img { position: absolute; inset: 0; width: 100%; height: 100% }
+/* Light runs once along the varnish as it lands. */
+.curio-scene i { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0.4) 50%, rgb(255 255 255 / 0.1) 54%, transparent 58%); transform: translateX(60%); animation: varnishRun 900ms var(--ease-glide) 260ms backwards }
+@keyframes varnishRun { from { transform: translateX(-60%) } }
+
+/* Not opened: an outline in the dark, with a little light behind it. */
+.curio-shade { filter: brightness(0) }
+.closeup-art:is(.is-locked, .is-covered) .curio-scene { opacity: 0 }
+.closeup-art:is(.is-locked, .is-covered) .curio-card::before { content: ''; position: absolute; inset: -12% -22%; background: radial-gradient(closest-side, rgb(var(--ivory-rgb) / 0.26), rgb(var(--ivory-rgb) / 0.09) 55%, transparent) }
+.closeup-art.is-covered .curio-card::before { background: radial-gradient(closest-side, rgb(var(--gold-rgb) / 0.55), rgb(var(--gold-rgb) / 0.16) 55%, transparent) }
+.closeup-cover.curio-open { position: absolute; inset: 0; z-index: 1 }
+.closeup-art .curio-shade { opacity: 1 }
+.closeup-art:not(.is-locked, .is-covered) .curio-shade { opacity: 0; animation: shadeLift 620ms linear }
+@keyframes shadeLift { 0%, 22% { opacity: 1 } 70% { opacity: 0 } }
+.closeup-art.is-unveiling .curio-scene { animation: placeOpens 620ms both }
+@keyframes placeOpens { 0%, 22% { opacity: 0; transform: scale(0.8); animation-timing-function: var(--ease-arrive) } 100% { opacity: 1; transform: none } }
+.closeup-art.is-unveiling .curio-card::after { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 260cqw; aspect-ratio: 1; margin: -130cqw; background: radial-gradient(closest-side, var(--pale), var(--bright) 24%, color-mix(in srgb, var(--deep) 60%, transparent) 52%, transparent); pointer-events: none; animation: openingFlare 620ms both }
+@keyframes openingFlare { 0% { opacity: 0; transform: scale(0.35); animation-timing-function: var(--ease-arrive) } 30% { opacity: 0.85; transform: scale(0.95); animation-timing-function: var(--ease-glide) } 100% { opacity: 0; transform: scale(1.35) } }
+
+/* Its name, as large as the longest word allows, with the painting's light on it. */
+.is-curio .closeup-words { --name: min(8.2rem, calc((100vw - 2 * var(--pad)) / var(--longest) * 1.75), 9.5dvh, calc(20dvh / var(--words))); width: 100%; margin-top: -2.2rem }
+.is-curio .closeup-words .curiosa-tooltip-head { position: relative; isolation: isolate; gap: 0.5rem; margin-bottom: 0.8rem }
+/* Role: moment */
+.is-curio .closeup-words .curiosa-tooltip-title { font: var(--weight-moment) var(--name)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; margin-inline: -0.06em; padding: 0.04em 0.06em 0.12em; background: linear-gradient(170deg, var(--pale) 34%, var(--bright) 84%); background-clip: text; color: transparent; filter: drop-shadow(0 0.04em 0.12em rgb(0 0 0 / 0.45)) }
+/* The arrows stay on top of the paint. */
+.is-curio .closeup-pass { z-index: 2 }
+.is-curio .curiosa-tooltip-head::before { content: ''; pointer-events: none; position: absolute; z-index: -1; left: 50%; bottom: 1.1rem; width: min(100vw, calc(var(--name) * 6)); height: calc(var(--name) * 1.35); margin-left: calc(min(100vw, var(--name) * 6) / -2); background: var(--deep); mask: url('../assets/cabinet/stroke.webp') 0 0 / 100% 100%; transform: rotate(-1.6deg) }
+.is-curio .is-sealed .curiosa-tooltip-title { background: none; color: rgb(var(--ivory-rgb) / 0.8) }
+.is-curio .is-sealed .curiosa-tooltip-head::before { display: none }
+.is-curio .closeup-words .curiosa-tooltip-effect { text-shadow: 0 1px 0.6rem rgb(0 0 0 / 0.6) }
+
+/* Upright, the arrows wait at either side of the card and the words have all the rest. */
+@media (max-aspect-ratio: 1/1) {
+  .is-curio { --card-share: 57 }
+  .is-curio .closeup-body { grid-template-rows: 3.5rem calc(var(--card-share) * 1dvh - 3.5rem) minmax(0, 1fr); row-gap: 0; padding-top: 0 }
+  .is-curio .closeup-art { --closeup-width: min(100vw - 2 * var(--pad) - 1.5rem, (var(--card-share) * 1dvh - 3.5rem) * var(--shape), 34rem) }
+  .is-curio .closeup-words { margin-top: -1.4rem }
+  .is-curio .closeup-pass { top: calc(var(--card-share) * 0.5dvh + 0.2rem); bottom: auto }
+  .is-curio .closeup-pass.is-back { left: 0 }
+  .is-curio .closeup-pass.is-on { right: 0 }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+  .is-curio { --card-share: 55 }
+  .is-curio .closeup-words { --name: min(calc((100vw - 2 * var(--pad)) / var(--longest) * 1.75), 7.6dvh, calc(15dvh / var(--words))) }
+  .is-curio .closeup-words .curiosa-tooltip-head { gap: 0.2rem; margin-bottom: 0.4rem }
+  .is-curio .closeup-words .curiosa-tooltip-effect { font-size: var(--text-md) }
+  .is-curio .closeup-words .curiosa-tooltip-glossary { margin-top: 0.4rem; font-size: var(--text-xs) }
+  .is-curio .closeup-words .cabinet-tip-about { margin-top: 0.3rem }
+}
+@media (min-aspect-ratio: 1/1) {
+  .is-curio .closeup-body { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: clamp(1rem, 3vw, 3.5rem) }
+  .is-curio .closeup-art { --closeup-width: min(34vw, 80dvh * var(--shape), 40rem); grid-area: 1 / 2; justify-self: center; align-self: center; margin-top: 3dvh }
+  .is-curio .closeup-words { --name: min(9rem, calc(42vw / var(--longest) * 1.75), 20dvh, calc(48dvh / var(--words))); grid-area: 1 / 1; margin-top: 0; justify-self: stretch }
+  .is-curio .closeup-words .curiosa-tooltip-effect { max-width: 34rem }
+  .is-curio .curiosa-tooltip-head::before { left: -4vw; margin-left: 0; width: min(52vw, calc(var(--name) * 6)) }
+}
+@media (max-width: 650px) {
+  .guide-dialog.cabinet-dialog .cabinet-tabs { padding-top: 1rem }
+  .cabinet-tab-name { font-size: 1.6rem }
+  .cabinet-tabs .dialog-tab::before { left: -0.8rem; right: -0.9rem }
+}
+@media (max-height: 560px) {
+  .guide-dialog.cabinet-dialog .cabinet-tabs { padding-top: 0.5rem; padding-bottom: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curio-room, .curio-room > div, .curio-rise, .curio-scene i, .closeup-art .curio-shade, .closeup-art.is-unveiling :is(.curio-scene, .curio-card::after), .cabinet-item.is-covered .cabinet-object img { animation: none !important }
+  .cabinet :is(.guide-header, .cabinet-tabs, .cabinet-stage), .cabinet-tabs .dialog-tab::before { transition: none !important }
+}
+}

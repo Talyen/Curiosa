@@ -1,3 +1,5 @@
+import { closeLook, type CurioLayers } from '../cabinetArt';
+import { ensureImages } from '../preload';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Covered } from '../game/progress';
 import { ROMAN } from '../game/rules';
@@ -13,6 +15,8 @@ export interface Piece {
   kind?: Covered['kind'];
   id: string;
   art: ReactNode;
+  /** Its painting in layers, which lets it stand free of any frame. */
+  layers?: CurioLayers;
   /** The width of its picture over its height. */
   shape: number;
   name: string;
@@ -37,6 +41,11 @@ export interface Piece {
 
 export const isOpened = (p: Piece) => p.found && !p.covered;
 export const pieceState = (p: Piece) => `cabinet-thing ${p.found ? '' : 'is-locked'} ${p.covered ? 'is-covered' : ''}`;
+
+/** The thing itself, out of its painting. Until it is opened there is only its outline. */
+export function PieceObject({ layers }: { layers: CurioLayers }) {
+  return <span className="cabinet-object" aria-hidden="true"><img src={layers.obj} alt="" decoding="sync" draggable={false} /></span>;
+}
 
 /** Its picture, or the cover it is under. While the cover comes off, both. */
 export function PieceArt({ piece: p, lifting = false }: { piece: Piece; lifting?: boolean }) {
@@ -67,7 +76,7 @@ export function PieceWords({ piece: p, sealed = !isOpened(p) }: { piece: Piece; 
 }
 
 /** One thing lying on the table. A press picks it up. */
-export function CabinetPiece({ piece: p, index, held, onHold }: { piece: Piece; index: number; held: boolean; onHold: () => void }) {
+export function CabinetPiece({ piece: p, index, held, onHold, onLook }: { piece: Piece; index: number; held: boolean; onHold: () => void; onLook?: (looking: boolean) => void }) {
   const opened = isOpened(p);
   return (
     <li
@@ -82,9 +91,16 @@ export function CabinetPiece({ piece: p, index, held, onHold }: { piece: Piece; 
           aria-label={opened ? `${p.name}${p.won === undefined ? '' : `, ${p.about}`}${p.use?.active ? ', in use' : ''}` : `${p.name}, ${p.covered ? 'ready to open' : 'not yet found'}. ${p.condition}`}
           data-active={p.use?.active || undefined}
           onClick={onHold}
+          onPointerMove={onLook && ((e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) onLook(true); })}
+          onPointerLeave={onLook && (() => onLook(false))}
+          onPointerDown={onLook && (() => { void ensureImages(closeLook(p.layers)); })}
         >
-          <PieceArt piece={p} />
-          <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>
+          {p.layers ? <PieceObject layers={p.layers} /> : (
+            <>
+              <PieceArt piece={p} />
+              <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>
+            </>
+          )}
           {p.covered && <WaxMark />}
         </button>
       </Tooltip>

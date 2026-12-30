@@ -1,8 +1,10 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { sfx } from '../audio';
+import { closeLook } from '../cabinetArt';
 import type { Covered } from '../game/progress';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
+import { ensureImages } from '../preload';
 import { useUnveil } from './CabinetCover';
 import { isOpened, type Piece, PieceArt, pieceState, PieceWords } from './CabinetPiece';
 import { useModalDialog } from './useModalDialog';
@@ -42,15 +44,29 @@ function Held({ piece, artRef, opens, onUncover }: HeldProps) {
     if (phase !== 'rest') artRef.current?.closest('dialog')?.focus();
   }, [phase, artRef]);
   const sealed = !isOpened(piece) || lifting;
+  const layers = piece.layers;
   return (
     <>
-      <div ref={artRef} className={`closeup-art ${pieceState(piece)} ${lifting ? 'is-unveiling' : ''}`} style={{ '--i': 0 } as CSSProperties}>
-        {piece.covered
+      <div ref={artRef} className={`closeup-art ${pieceState(piece)} ${lifting ? 'is-unveiling' : ''}`} style={{ '--i': 0, '--rise': layers?.rise, '--foot': layers && `${layers.foot[0]! * 100}% ${layers.foot[1]! * 100}%` } as CSSProperties}>
+        {layers ? (
+          <>
+            {piece.covered && <button type="button" className="closeup-cover curio-open" aria-label={`Open ${piece.name}`} onClick={() => press()} />}
+            <span className="curio-card" aria-hidden="true">
+              <span className="curio-scene"><img src={layers.bg} alt="" decoding="sync" draggable={false} /><i /></span>
+              <span className="curio-window">
+                <span className="curio-rise">
+                  <img src={layers.fig} alt="" decoding="sync" draggable={false} />
+                  {(sealed || phase !== 'rest') && <img className="curio-shade" src={layers.fig} alt="" decoding="sync" draggable={false} />}
+                </span>
+              </span>
+            </span>
+          </>
+        ) : piece.covered
           ? <button type="button" className="closeup-cover" aria-label={`Open ${piece.name}`} onClick={() => press()}><PieceArt piece={piece} /></button>
           : <PieceArt piece={piece} lifting={lifting} />}
       </div>
       <div className="closeup-words" aria-live="polite">
-        <div key={sealed ? 'sealed' : 'open'} className={phase === 'shown' ? 'is-told' : ''}><PieceWords piece={{ ...piece, use: undefined }} sealed={sealed} /></div>
+        <div key={sealed ? 'sealed' : 'open'} className={sealed ? 'is-sealed' : phase === 'shown' ? 'is-told' : ''}><PieceWords piece={{ ...piece, use: undefined }} sealed={sealed} /></div>
         {!sealed && piece.use && (piece.use.active
           ? <p className="closeup-use closeup-in-use">In use</p>
           : <button type="button" className="arcade-btn is-next closeup-use" onClick={(e) => { sfx.uiClick(); e.currentTarget.closest('dialog')?.focus(); piece.use!.lay(); }}>Use table</button>
@@ -93,6 +109,15 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
     place.scrollIntoView({ block: 'nearest' });
     const [from, to] = [place.getBoundingClientRect(), art.getBoundingClientRect()];
     if (!from.width || !to.width) return null;
+    const box = piece.layers?.box;
+    if (box) {
+      // The thing lands exactly on itself, wherever it stands in its painting.
+      const [x, y, w, h] = box as [number, number, number, number];
+      const shape = (w * 3) / (h * 4);
+      const wide = Math.min(from.width, from.height * shape);
+      const scale = wide / (w * to.width);
+      return { transform: `translate(${from.left + (from.width - wide) / 2 - to.left - x * to.width * scale}px, ${from.bottom - wide / shape - to.top - y * to.height * scale}px) scale(${scale})` };
+    }
     return { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` };
   };
 
@@ -100,9 +125,17 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
     const down = prefersReducedMotion() ? null : overPlace();
     onClose();
     if (!down) return onBack();
+    // Its place closes behind it first.
+    artRef.current!.querySelector('.curio-scene')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: RETURN_MS * 0.5, easing: 'linear', fill: 'forwards' });
+    artRef.current!.querySelector('.curio-rise')?.animate([{ transform: 'scale(1)' }], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
     const back = artRef.current!.animate([{ transform: 'none' }, down], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
     back.onfinish = () => { onBack(); back.cancel(); };
   });
+
+  // The ones to either side are ready before anyone reaches them.
+  useEffect(() => {
+    if (open) void ensureImages([at, at + 1, at - 1].flatMap((i) => closeLook(list[i]?.layers)));
+  }, [open, at, list]);
 
   // After the dialog is shown, and before it is first painted.
   useEffect(() => {
@@ -111,7 +144,10 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
     setPickedUp(piece?.id ?? null);
     const from = prefersReducedMotion() ? null : overPlace();
     artRef.current?.getAnimations().forEach((a) => a.cancel());
-    if (from) artRef.current?.animate([from, { transform: 'none' }], { duration: LIFT_MS, easing: ARRIVE });
+    if (from) {
+      artRef.current?.animate([from, { transform: 'none' }], { duration: LIFT_MS, easing: ARRIVE });
+      if (piece?.layers && isOpened(piece)) artRef.current?.querySelector('.curio-scene')?.animate([{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 0, transform: 'scale(0.86)', offset: 0.35 }, { opacity: 1, transform: 'none' }], { duration: LIFT_MS + 160, easing: ARRIVE });
+    }
     // Only being picked up sets this going, and not a pass from one to the next.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -177,10 +213,10 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
   };
 
   return (
-    <dialog ref={dialogRef} tabIndex={-1} className="cabinet-closeup is-felt" aria-label={piece?.name} data-shelf={shelf} onKeyDown={handleKey} {...dialogProps}>
+    <dialog ref={dialogRef} tabIndex={-1} className={`cabinet-closeup is-felt ${piece?.layers ? 'is-curio' : ''}`} aria-label={piece?.name} data-shelf={shelf} onKeyDown={handleKey} {...dialogProps}>
       {piece && <div
         className="closeup-room"
-        style={{ '--shape': piece.shape } as CSSProperties}
+        style={{ '--shape': piece.layers ? 3 / 4 : piece.shape, '--deep': piece.layers?.deep, '--bright': piece.layers?.bright, '--pale': piece.layers?.pale, '--longest': Math.max(...piece.name.split(/[ -]/).map((w) => w.length)), '--words': piece.name.split(' ').length } as CSSProperties}
         onPointerDown={handleDown}
         onPointerMove={handleMove}
         onPointerUp={handleUp}

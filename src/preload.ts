@@ -41,7 +41,7 @@ export const SAMPLE_CARD = { element: 'arcane', rank: 14 } as const;
 
 export function cabinetTabAssets(tab: CabinetSection): string[] {
   if (tab === 'tables') return [...Object.values(boards), coverArt('table')];
-  if (tab === 'curios') return [...curioUrls, coverArt('curio')];
+  if (tab === 'curios') return cabinetUrls;
   if (tab === 'decks') return [...deckUrls, coverArt('deck')];
   if (tab === 'apothecary') return [...reagentUrls, coverArt('reagent'), ...cardArtOf({ ...SAMPLE_CARD, treatment: 'chimera' })];
   if (tab === 'bestiary') return enemyUrls;
@@ -53,6 +53,7 @@ const cardByKey = import.meta.glob<string>('./assets/cards/*.webp', { eager: tru
 const deckByKey = import.meta.glob<string>('./assets/decks/*.webp', { eager: true, query: '?url', import: 'default' });
 const omenByKey = import.meta.glob<string>('./assets/omens/*.webp', { eager: true, query: '?url', import: 'default' });
 const curioByKey = import.meta.glob<string>('./assets/curios/*.webp', { eager: true, query: '?url', import: 'default' });
+const cabinetByKey = import.meta.glob<string>('./assets/cabinet/*.webp', { eager: true, query: '?url', import: 'default' });
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -63,6 +64,8 @@ const cardUrls = Object.values(cardByKey);
 const deckUrls = Object.values(deckByKey);
 const omenUrls = Object.values(omenByKey);
 const curioUrls = Object.values(curioByKey);
+/** What stands on the Curio shelf. The rest of each painting's layers load as one is looked at. */
+const cabinetUrls = Object.entries(cabinetByKey).filter(([path]) => /-obj|stroke/.test(path)).map(([, url]) => url);
 const tomeUrls = Object.values(tomeByKey);
 const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);

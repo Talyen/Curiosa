@@ -410,7 +410,7 @@ dialog.guide-dialog.cabinet-dialog { transform: none !important }
   display: grid;
   grid-template-columns: repeat(var(--columns, 4), var(--piece, 7.4rem));
   justify-content: center;
-  gap: 1rem var(--piece-gap, 0.95rem);
+  gap: var(--row-gap, 1rem) var(--piece-gap, 0.95rem);
 }
 .cabinet-item { min-width: 0 }
 /* What fits lies in the middle of the table. */

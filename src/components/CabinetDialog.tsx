@@ -26,13 +26,14 @@ import { PINS, TREATMENTS } from '../game/treatments';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 import type { CardSpec } from '../game/types';
 import { type CabinetSection as CabinetTab, SAMPLE_CARD, SHELF_OF, cabinetInitialTab, tableArt, cabinetTabAssets, ensureImages, whenReady } from '../preload';
+import { closeLook, curioLayers } from '../cabinetArt';
 import { fitPieces } from '../pieceFit';
 import { CabinetCloseup } from './CabinetCloseup';
 import { CabinetPiece, isOpened, type Piece } from './CabinetPiece';
 import { CardFace } from './CardFace';
 import { DialogHeader, DialogTabs } from './DialogParts';
-import { TableSurface } from './FeltCloth';
 import { CurioArt } from './CurioArt';
+import { CurioRooms } from './CurioRooms';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { elementVars } from './PlayingCard';
@@ -41,6 +42,7 @@ import { RichEffectText } from './RichEffectText';
 import { useModalDialog } from './useModalDialog';
 import { WaxMark } from './WaxMark';
 import './menu.css';
+import './cabinet-room.css';
 
 interface CabinetDialogProps {
   open: boolean;
@@ -97,7 +99,17 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
     }
   }
   /** What is in hand, and whether it is on its way back to the table. */
-  const [held, setHeld] = useState<{ shelf: CabinetTab; at: number; open: boolean } | null>(null);
+  const [held, setHeld] = useState<{ shelf: CabinetTab; at: number; open: boolean; side: number } | null>(null);
+  /** The Curio whose painting is the room: the last one held, or the one the pointer rests on. */
+  const [look, setLook] = useState(() => RELIC_POOL.find((r) => profile.curios.includes(r.id) && !isCovered(profile, 'curio', r.id))?.id ?? RELIC_POOL[0]!.id);
+  const resting = useRef(0);
+  const holding = useRef<(() => void) | null>(null);
+  useEffect(() => () => window.clearTimeout(resting.current), []);
+  const lookAt = (p: Piece) => (looking: boolean) => {
+    window.clearTimeout(resting.current);
+    // Long enough that crossing the shelf doesn't set the whole room turning.
+    if (looking && isOpened(p)) resting.current = window.setTimeout(() => setLook(p.id), 220);
+  };
   const pendingTabRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -133,7 +145,7 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
       const found = profile.curios.includes(r.id);
       const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
       return {
-        kind: 'curio', id: r.id, shape: 3 / 4, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found, covered: isCovered(profile, 'curio', r.id),
+        kind: 'curio', id: r.id, layers: curioLayers(r.id), shape: 1, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found, covered: isCovered(profile, 'curio', r.id),
         rule: r.description, condition: curioCondition(r.id), won,
         about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
       };
@@ -271,6 +283,11 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
     return () => watch.disconnect();
   }, [open]);
 
+  /** The Curio in hand. What isn't opened yet keeps its place dark. */
+  const inHand = held?.open && held.shelf === 'curios' ? shelves.curios[held.at] : undefined;
+  if (inHand && isOpened(inHand) && look !== inHand.id) setLook(inHand.id);
+  const place = { id: look, dark: Boolean(inHand && !isOpened(inHand)) };
+
   /** Everything on one shelf, in the order the close-up passes through it. */
   const piecesOn = (id: CabinetTab) => (id === 'ledger' ? [] : id === 'apothecary' ? [...shelves.apothecary, ...TREATMENT_PIECES, ...PIN_PIECES] : shelves[id]);
   const fitOf = (id: CabinetTab) => {
@@ -280,9 +297,13 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
     const groups = id === 'apothecary'
       ? [shelves.apothecary, TREATMENT_PIECES, PIN_PIECES].map((list, i) => ({ count: list.length, shape: list[0]!.shape, head: i ? 4.2 * rem : 0 }))
       : [{ count: piecesOn(id).length, shape: piecesOn(id)[0]?.shape ?? 1 }];
+    if (id === 'curios') {
+      const [gap, rowGap] = [(phone ? 0.5 : 1.1) * rem, (phone ? 0.5 : 0.9) * rem];
+      return { gap, rowGap, ...fitPieces(groups, { width, height, gap, rowGap, label: 0, least: (phone ? 3.2 : low ? 3.6 : 5) * rem, most: 11 * rem }) };
+    }
     const wide = groups[0]!.shape > 1;
     const gap = (phone ? 0.6 : 0.95) * rem;
-    return { gap, ...fitPieces(groups, {
+    return { gap, rowGap: rem, ...fitPieces(groups, {
       width, height, gap, rowGap: rem, label: 2.6 * rem,
       least: (wide ? (phone ? 7 : low ? 8 : 11) : phone ? 4.6 : low ? 5.4 : id === 'apothecary' ? 5.7 : 6.5) * rem, most: (wide ? 24 : 15) * rem,
     }) };
@@ -296,7 +317,12 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
           piece={p}
           index={from + i}
           held={held?.shelf === id && held.at === from + i}
-          onHold={() => setHeld({ shelf: id, at: from + i, open: true })}
+          onLook={p.layers && lookAt(p)}
+          onHold={() => {
+            window.clearTimeout(resting.current);
+            holding.current?.();
+            holding.current = whenReady(closeLook(p.layers), () => setHeld({ shelf: id, at: from + i, open: true, side: 1 }));
+          }}
         />
       ))}
     </ul>
@@ -424,10 +450,8 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
       aria-labelledby="cabinet-title"
       {...dialogProps}
     >
-      <div className="cabinet">
-        <div className="felt-layer" aria-hidden="true">
-          <TableSurface id={activeTable} />
-        </div>
+      <div className={`cabinet ${inHand ? 'is-away' : ''}`} style={{ '--deep': curioLayers(place.id)?.deep } as CSSProperties}>
+        <CurioRooms id={place.id} dark={place.dark} side={held?.open ? held.side : 0} />
         <DialogHeader id="cabinet-title" closeLabel="Close cabinet">Cabinet</DialogHeader>
 
         <DialogTabs
@@ -461,7 +485,7 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
               data-shelf={id}
               data-filling={filling === id || undefined}
               data-fits={fit?.fits || undefined}
-              style={fit ? { '--columns': fit.columns, '--piece': `${fit.piece}px`, '--piece-gap': `${fit.gap}px` } as CSSProperties : undefined}
+              style={fit ? { '--columns': fit.columns, '--piece': `${fit.piece}px`, '--piece-gap': `${fit.gap}px`, '--row-gap': `${fit.rowGap}px` } as CSSProperties : undefined}
               inert={id !== tab}
             >
               {contentsOf(id)}
@@ -475,8 +499,10 @@ export function CabinetDialog({ activeTable, onTable, open, onClose, profile, on
         list={held ? piecesOn(held.shelf) : []}
         at={held?.at ?? 0}
         shelf={held?.shelf ?? ''}
-        placeOf={(id) => stageRef.current?.querySelector<HTMLElement>(`#cab-panel-${held?.shelf} [data-piece="${id}"] .cabinet-curio-art`)}
-        onAt={(at) => setHeld((h) => h && { ...h, at })}
+        placeOf={(id) => stageRef.current?.querySelector<HTMLElement>(`#cab-panel-${held?.shelf} [data-piece="${id}"] :is(.cabinet-object, .cabinet-curio-art)`)}
+        onAt={(at) => {
+          setHeld((h) => h && { ...h, at, side: Math.sign(at - h.at) });
+        }}
         onClose={() => setHeld((h) => h && { ...h, open: false })}
         onBack={() => setHeld((h) => (h?.open ? h : null))}
         onUncover={onUncover}
