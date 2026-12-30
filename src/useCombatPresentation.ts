@@ -299,7 +299,6 @@ export function useCombatPresentation({
       sfx.strike();
       changeCasting(() => ({ phase: 'strike' }));
       setImpactDamage(dealt);
-      setImpactTag(stopped);
       setImpactElement(leadingElement(cards.filter((c) => score.scoringIds.includes(c.id))));
     });
     delay += STRIKE_FLIGHT_MS;
@@ -314,6 +313,8 @@ export function useCombatPresentation({
         weakness: score.elementalMult > 1,
         resisted: score.elementalMult < 1,
       });
+      // What the hit did is said as it lands, never on the way.
+      setImpactTag(stopped);
       setShownHp(hpAfter);
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
