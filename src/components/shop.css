@@ -184,7 +184,7 @@
 }
 .goods-spot:nth-child(2) > .tome.shop-offer { --leather: var(--shop-indigo) }
 .tome .offer-price { top: calc(100% + 0.6rem) }
-.tome-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 12% 50%; border-radius: inherit; pointer-events: none }
+.tome-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none }
 .tome .offer-title { border-radius: 0 0 var(--radius-sm) var(--radius-sm) }
 
 /* A deed for the whole run, with its name written under what it grants. */
