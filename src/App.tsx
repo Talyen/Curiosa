@@ -420,7 +420,7 @@ export function App() {
 
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
   const openNewRun = () => {
-    if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'), setupAssets());
+    if (hasRunChoices(profileRef.current)) leave(() => setScreen('setup'), setupAssets(lastChoice.deck, lastChoice.omen));
     else handleBegin({ deck: 'vellum', omen: 0 });
   };
 
@@ -437,7 +437,7 @@ export function App() {
       if (run) clearRun(preferences.unlockAll, kindOf(run) === 'daily');
       setRun(null);
       setScreen('setup');
-    }, setupAssets());
+    }, setupAssets(lastChoice.deck, lastChoice.omen));
   };
 
   const preview = useMemo(
@@ -864,6 +864,7 @@ export function App() {
             profile={profile}
             mainRun={mainRun}
             dailyRun={dailyRun}
+            lastChoice={lastChoice}
             onResume={handleResume}
             onOpenNewRun={openNewRun}
             onOpenDaily={openDaily}
@@ -880,7 +881,8 @@ export function App() {
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             replaces={mainRun}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
-            onBegin={(deck, omen, seed, challenge) => handleBegin({ deck, omen, seed, challenge })}
+            pace={speedScale}
+            onBegin={(deck, omen, seed) => handleBegin({ deck, omen, seed })}
           />
         )}
 
@@ -1121,7 +1123,9 @@ export function App() {
           onClose={() => closeSheet('collection')}
           profile={profile}
           dailyUnderWay={Boolean(unfinishedDeal)}
+          replaces={mainRun}
           onReplayRun={handleBegin}
+          onChallenge={(challenge) => handleBegin({ deck: CHALLENGE_BY_ID[challenge].deck, omen: 0, challenge })}
         />
       </Suspense>
     </div>

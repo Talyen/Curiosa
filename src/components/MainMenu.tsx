@@ -4,7 +4,7 @@ import { dailyRecord, hasFinishedRun, hasRunChoices, type Profile } from '../gam
 import type { DailyDeal } from '../game/rng';
 import { ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
-import type { CardSpec } from '../game/types';
+import type { CardSpec, DeckId } from '../game/types';
 import { collectionAssets, dailyAssets, ensureImages, runAssets, setupAssets } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
@@ -18,6 +18,7 @@ interface MainMenuProps {
   /** The player's own run, and a Daily Deal beside it. */
   mainRun: RunState | null;
   dailyRun: RunState | null;
+  lastChoice: { deck: DeckId; omen: number };
   onResume: (run: RunState) => void;
   onOpenNewRun: () => void;
   onOpenDaily: (deal: DailyDeal) => void;
@@ -35,6 +36,7 @@ export function MainMenu({
   profile,
   mainRun,
   dailyRun,
+  lastChoice,
   onResume,
   onOpenNewRun,
   onOpenDaily,
@@ -74,7 +76,7 @@ export function MainMenu({
           )}
           <MenuItem
             lead={!mainRun}
-            onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets()); }}
+            onIntent={() => { if (hasRunChoices(profile)) void ensureImages(setupAssets(lastChoice.deck, lastChoice.omen)); }}
             onSelect={onOpenNewRun}
           >
             New Run

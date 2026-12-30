@@ -137,6 +137,31 @@ const SCENES = {
     await press('.arcade-btn.is-play');
     await scored();
   },
+  /** Decks chosen faster than they land, an Omen, and the chosen deck dealing the hand. */
+  async setup({ press, key, idle, laid }) {
+    // An older build has another screen, and a comparison has to do the same in both.
+    if (args.against) return;
+    await press('.menu-item', 'New Run');
+    await idle(1600);
+    for (const n of [2, 4, 3]) {
+      await press(`.nr-row button:nth-child(${n})`);
+      await idle(180);
+    }
+    await idle(1800);
+    await key('ArrowLeft');
+    await idle(900);
+    await press('.nr-omen');
+    await idle(600);
+    for (const n of [2, 6, 7]) {
+      await press(`.nr-row button:nth-child(${n})`);
+      await idle(900);
+    }
+    await press('.nr-do');
+    await idle(600);
+    await press('.nr-do');
+    await laid();
+    await idle(2600);
+  },
   async menus({ press, idle }) {
     await idle(600);
     // The Collection had another name in the build before it, and a comparison has to do the same in both.

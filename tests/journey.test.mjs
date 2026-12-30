@@ -5,7 +5,7 @@ import { EVENTS, EVENT_LIST, favoredHand, pickEvent } from '../src/game/events.t
 import { withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
-import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/game/rng.ts';
+import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
   WAGER_SECOND_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, continueEndless, discardCards,
@@ -160,14 +160,6 @@ test('the Daily Deal keeps the best of each day, and counts days cleared in a ro
   assert.equal(dailyRecord(profile, '2027-01-02'), undefined, 'nothing to say until it has been tried');
   assert.equal(dailyStreak(profile, '2027-01-03'), 0);
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))).stats.dailies, profile.stats.dailies);
-});
-
-test('a seed copied by hand deals the same run with or without its hyphen', () => {
-  const seed = generateSeed(seeded());
-  for (const typed of [seed, seed.toLowerCase(), seed.replace('-', ''), ` ${seed.replace('-', ' ')} `]) assert.equal(enteredSeed(typed), seed);
-  assert.equal(enteredSeed('daily-20261225'), 'DAILY-20261225');
-  assert.equal(enteredSeed('my own seed'), 'MYOWNSEED');
-  assert.equal(enteredSeed('  '), '');
 });
 
 test('everyone met asks for something, says what came of it, and can be passed', () => {

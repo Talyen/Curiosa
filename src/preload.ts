@@ -5,7 +5,6 @@
  */
 import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
-import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
 import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
 import { ELEMENT_LIST } from './game/data';
 import type { Unlock } from './game/progress';
@@ -31,6 +30,7 @@ const curioByKey = import.meta.glob<string>('./assets/curios/*.webp', { eager: t
 /** Each Curio's painting in layers. They load as one is picked up. */
 export const cabinetByKey = import.meta.glob<string>('./assets/cabinet/*.webp', { eager: true, query: '?url', import: 'default' });
 const collectionByKey = import.meta.glob<string>('./assets/collection/*.webp', { eager: true, query: '?url', import: 'default' });
+const setupByKey = import.meta.glob<string>('./assets/setup/*.webp', { eager: true, query: '?url', import: 'default' });
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -192,12 +192,20 @@ export const cardArtOf = (card: Pick<CardSpec, 'element' | 'rank' | 'treatment'>
   return url ? [url] : [];
 };
 
-const deckArtOf = (deck: DeckId) => deckByKey[`./assets/decks/${deck}.webp`];
+/** One layer of a deck's back, its room or an Omen's scene, on New Run. */
+export const setupArt = (name: string) => setupByKey[`./assets/setup/${name}.webp`] ?? '';
+const isDeckPart = (path: string) => /\/(vellum|lodestone|reliquary|marginalia|nacre|iron|porcelain)-/.test(path);
+/** A deck held up large, in the parts it moves by. */
+export const setupDeckAssets = (deck: DeckId) => Object.entries(setupByKey).filter(([path]) => path.includes(`/${deck}-`)).map(([, url]) => url);
+/** What each Omen brings to the table. */
+export const omenSceneAssets = () => Object.entries(setupByKey).filter(([path]) => !isDeckPart(path)).map(([, url]) => url);
+
+export const deckArtOf = (deck: DeckId) => deckByKey[`./assets/decks/${deck}.webp`];
 const tomeArtOf = (kind: HandKind) => tomeByKey[`./assets/tomes/${kind}.webp`];
 const reagentArtOf = (id: ReagentId) => reagentByKey[`./assets/reagents/${id}.webp`];
 const eventArtOf = (id: EventId) => eventByKey[`./assets/events/${id}.webp`];
 
-const omenArtOf = (level: number) => omenByKey[`./assets/omens/${OMENS[level - 1]?.name.toLowerCase().replaceAll(' ', '-')}.webp`];
+export const omenArtOf = (level: number) => omenByKey[`./assets/omens/${OMENS[level - 1]?.name.toLowerCase().replaceAll(' ', '-')}.webp`];
 export const unlockArtOf = ({ kind, id }: Pick<Unlock, 'kind' | 'id'>) => (kind === 'curio' ? curioArtOf(id)
   : kind === 'reagent' ? reagentArtOf(id as ReagentId)
   : kind === 'deck' ? deckArtOf(id as DeckId)
@@ -228,12 +236,9 @@ export function dailyAssets({ deck, omen }: DailyDeal): string[] {
   return [...(back ? [back] : []), ...OMENS.slice(0, omen).map((o) => omenByKey[`./assets/omens/${o.name.toLowerCase().replaceAll(' ', '-')}.webp`]).filter((u): u is string => Boolean(u))];
 }
 
-export function setupAssets(): string[] {
-  return [
-    ...deckUrls,
-    ...omenUrls,
-    ...CHALLENGE_EMBLEM_IDS.map(curioArtOf).filter((u): u is string => Boolean(u)),
-  ];
+/** What New Run needs to open on a deck, and on the Omen it was last played with. */
+export function setupAssets(deck: DeckId, omen: number): string[] {
+  return [...deckUrls, ...omenUrls, ...setupDeckAssets(deck), ...(omen ? omenSceneAssets() : [])];
 }
 
 export function runAssets(run: RunState | null): string[] {
@@ -332,7 +337,7 @@ export function warmGameAssets(run: RunState | null = null) {
   warmed = true;
 
   const queue = [...new Set([
-    ...runAssets(run), ...menuUrls, ...setupAssets(), ...enemyUrls, ...cardUrls, ...curioUrls,
+    ...runAssets(run), ...menuUrls, ...deckUrls, ...omenUrls, ...Object.values(setupByKey), ...enemyUrls, ...cardUrls, ...curioUrls,
     ...shopUrls, ...tomeUrls, ...reagentUrls, ...eventUrls,
   ].map(keyOf))];
 

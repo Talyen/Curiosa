@@ -1,5 +1,5 @@
 import { at } from './list.ts';
-import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
+import { CHALLENGE_BY_ID } from './challenges.ts';
 import { isFlushHand, RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ROSTER } from './enemies.ts';
@@ -197,6 +197,15 @@ const firstWinAt = (level: number): Omit<Condition, 'id'> => ({
   condition: `Win a run at Omen ${ROMAN[level]}.`,
   test: (e, before) => e.type === 'run-won' && e.omen >= level && before.omen >= level,
 });
+
+/** What the first win at an Omen opens. */
+export function omenReward(level: number): Unlock | undefined {
+  const { condition } = firstWinAt(level);
+  const curio = CURIO_CONDITIONS.find((c) => c.condition === condition);
+  if (curio) return { kind: 'curio', id: curio.id, name: RELIC_POOL.find((r) => r.id === curio.id)!.name };
+  const deck = DECK_CONDITIONS.find((c) => c.condition === condition);
+  return deck && { kind: 'deck', id: deck.id, name: `the ${DECK_BY_ID[deck.id as DeckId].name}` };
+}
 
 /** Curios in the shop from the first run, enough to start every build but the two that need treated cards. */
 export const STARTING_CURIOS = [
@@ -495,14 +504,10 @@ export function hasChallenges(profile: Profile) {
   return profile.stats.wins > 0 || (profile.stats.bestAct ?? 0) >= 3;
 }
 
-/** A first win brings five, and the rest wait for the Omens, so the shelf never fills all at once. One already won stays. */
-export function openChallenges(profile: Profile) {
-  return CHALLENGES.filter((c, i) => i < 5 || profile.mechanics.includes('omens') || profile.stats.challengeClears?.includes(c.id));
-}
 
-/** There is a deck, challenge or Omen to choose before a run. Until then, New Run deals straight away. */
+/** There is a deck or an Omen to choose before a run. Until then, New Run deals straight away. */
 export function hasRunChoices(profile: Profile) {
-  return profile.decks.length > 1 || profile.omen > 0 || hasChallenges(profile);
+  return profile.decks.length > 1 || profile.omen > 0;
 }
 
 export function omenCondition(level: number) {

@@ -64,7 +64,9 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
 | **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 8 treated or pinned cards in deck |
 
-New Run skips setup and deals immediately until there is a second deck, an Omen or a challenge to choose. **Curator Challenges** (5 after a first win or reaching Act III, plus 5 more once Omens unlock) join the setup rack with custom starting rules.
+New Run deals immediately until there is a second deck or an Omen to choose. After that it asks one thing per screen: which deck, with one word that opens the Omens on a screen of their own once there are any. An Omen not yet won names what its first win opens. Beginning sends the chosen deck to the table, where it deals the opening hand and goes up to its button. Keep challenges, seed entry and cosmetics off this screen.
+
+**Curator Challenges** open after a first win or on reaching Act III. A challenge is met only on the thing it opens: picking up Gambler's Mark in the Collection shows All In and begins it. The other nine open nothing yet, so nothing in the game starts them. Their rules stay in `challenges.ts` until each has something to open.
 
 ## Difficulty levels
 

@@ -14,9 +14,9 @@ const routes = [
   ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx CollectionLedger.tsx collection.css', 'collection dealt first'],
   ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many lost'],
   ['DealtMenu.tsx DealtMoments.tsx dealt.css HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
-  ['RunSetup.tsx', 'setup'],
+  ['RunSetup.tsx run-setup.css', 'setup setup_first'],
   ['DailySetup.tsx', 'daily daily_long'],
-  ['SetupParts.tsx', 'setup daily daily_long'],
+  ['SetupParts.tsx', 'daily daily_long'],
   ['DeckDialog.tsx EnemyInspectDialog.tsx', 'fight'],
   ['EndScreen.tsx', 'end end_many lost'],
 ];

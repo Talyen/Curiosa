@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import {
   STARTING_CURIOS, applyEvent, completeProfile, dailyStreak, exportProfileCode, hasFinishedRun,
-  hasRunChoices, importProfileCode, newProfile, openChallenges, parseProfile,
+  hasRunChoices, importProfileCode, newProfile, omenReward, parseProfile,
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
@@ -205,18 +205,16 @@ test('the ledger keeps which challenge a run was, so a replay deals the same one
   assert.equal(parseProfile(profile).stats.history[0].challenge, undefined);
 });
 
-test('reaching Act III opens run choices', () => {
-  const fresh = newProfile();
-  const reachedAct3 = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
-  assert.equal(hasRunChoices(reachedAct3), true, 'reaching Act III opens Challenges in New Run');
+test('New Run deals straight away until there is a deck or an Omen to choose', () => {
+  const reachedAct3 = applyEvent(newProfile(), { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
+  assert.equal(hasRunChoices(reachedAct3), false);
+  assert.equal(hasRunChoices({ ...newProfile(), decks: ['vellum', 'iron'] }), true);
+  assert.equal(hasRunChoices({ ...newProfile(), omen: 1 }), true);
 });
 
-test('a first win opens five challenges, and the rest wait for the Omens', () => {
-  const fresh = newProfile();
-  const won = { ...fresh, stats: { ...fresh.stats, wins: 1 } };
-  assert.equal(openChallenges(won).length, 5);
-  assert.equal(openChallenges({ ...won, stats: { ...won.stats, challengeClears: ['high-roller'] } }).length, 6);
-  assert.equal(openChallenges(completeProfile()).length, 10);
+test('each Omen names what its first win opens', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((level) => omenReward(level).id), ['weathervane', 'mirror-frame', 'marginalia', 'clockwork-key', 'null-prism', 'reliquary']);
+  assert.equal(omenReward(3).kind, 'deck');
 });
 
 test('the ledger preserves a final hand across backups and reads older entries', () => {

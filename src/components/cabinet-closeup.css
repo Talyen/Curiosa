@@ -68,6 +68,11 @@ dialog.cabinet-closeup {
 .closeup-words .curiosa-tooltip-glossary { border: none; padding: 0; font-size: var(--text-sm) }
 .closeup-words .cabinet-tip-about { font-size: var(--text-base) }
 .closeup-words .shop-boss-facts { justify-content: center }
+/* What a challenge asks, under what winning it opens. */
+.closeup-challenge { display: grid; justify-items: inherit; gap: clamp(0.3rem, 1.4cqh, 0.8rem) }
+/* Role: text */
+.closeup-terms { margin: 0; font-size: var(--text-base); line-height: 1.35; color: var(--text-light); white-space: pre-line; text-wrap: balance }
+.closeup-words:has(.closeup-challenge) .cabinet-tier-pill { display: none }
 .closeup-use { display: inline-grid; place-items: center; min-width: 11rem; min-height: var(--touch-target) }
 /* Role: label */
 .closeup-in-use { font: var(--weight-semibold) var(--text-base)/1.3 var(--font-body); color: var(--gold-bright) }

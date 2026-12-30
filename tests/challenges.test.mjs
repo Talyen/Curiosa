@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { discardCards, enemyOf, enterFight, fightRulesOf, openShop, playCards, rulesOf, scoreCards, startFight } from '../src/game/run.ts';
-import { applyEvent, hasChallenges, hasFinishedRun, newProfile, openChallenges, TABLES } from '../src/game/progress.ts';
+import { applyEvent, hasChallenges, hasFinishedRun, newProfile, TABLES } from '../src/game/progress.ts';
 import { seeded, begin, first, win, unlocked } from './run-fixtures.mjs';
 
 test('Shifting Table swaps affinities after a play', () => {
@@ -96,14 +96,13 @@ test('a challenge replaces the selected deck and Omen even when started from an 
   assert.equal(run.encounters[1].traits.length, 1);
 });
 
-test('arriving in Act III opens the first challenges before a fight ends', () => {
+test('arriving in Act III opens challenges before a fight ends', () => {
   const run = begin({ seed: 'ARRIVAL' });
   const arrive = (profile, index) => enterFight(startFight(run, index)).events.reduce((p, e) => applyEvent(p, e).profile, profile);
   const second = arrive(newProfile(), 3);
   assert.equal(hasChallenges(second), false);
   const third = arrive(second, 6);
   assert.equal(hasChallenges(third), true);
-  assert.equal(openChallenges(third).length, 5);
   assert.ok(TABLES.find((t) => t.id === 'hearth').earned(third));
   assert.equal(hasFinishedRun(third), false);
 });

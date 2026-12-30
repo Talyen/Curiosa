@@ -301,10 +301,10 @@ try {
   await runScenario('new-run-fight', null, async ({ waitFor, click, setStage }) => {
     await setStage('setup');
     await click('.menu-item', 'New Run');
-    await waitFor('.setup-felt');
+    await waitFor('.new-run');
 
     await setStage('fight');
-    await click('.setup-go');
+    await click('.nr-do');
     await waitFor('.enemy-card-stage');
     await waitFor('.card-fan .p-card');
 

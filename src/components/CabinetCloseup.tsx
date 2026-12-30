@@ -67,6 +67,13 @@ export function HeldWords({ piece }: { piece: Piece }) {
         <RuleText rule={pieceRule(piece)} />
         {piece.about && <p className="cabinet-tip-about">{piece.about}</p>}
         {piece.found && piece.facts}
+        {piece.challenge && (
+          <div className="closeup-challenge">
+            <p className="closeup-terms"><RichEffectText text={piece.challenge.rule} /></p>
+            <button type="button" className="arcade-btn is-next closeup-use" onClick={() => { sfx.uiClick(); piece.challenge!.begin(); }}>Begin {piece.challenge.name}</button>
+            {piece.challenge.ends && <p className="cabinet-tip-about">{piece.challenge.ends}</p>}
+          </div>
+        )}
         {piece.found && piece.use && (piece.use.active
           ? <p className="closeup-use closeup-in-use">In use</p>
           : <button type="button" className="arcade-btn is-next closeup-use" onClick={(e) => { sfx.uiClick(); e.currentTarget.closest('dialog')?.focus(); piece.use!.lay(); }}>Use table</button>

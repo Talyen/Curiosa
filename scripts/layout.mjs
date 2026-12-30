@@ -149,17 +149,36 @@ const SCENES = {
   } },
   setup: { profile: veteran, run: () => fight(7), async play({ look, press }) {
     await press('.menu-item', 'New Run');
-    await look('new run', '.setup-felt');
-    await press('.omen-row button:last-child');
-    await look('six omens', '.omen-choice:last-child[aria-current=step]');
-    await press('.omen-none');
-    await look('no omens', '.omen-none[aria-pressed=true]');
-    await press('.setup-seed-toggle');
-    await look('seed', '.setup-seed-input');
-    await press('[aria-labelledby=setup-challenges] .deck-choice');
-    await look('challenge', '[aria-labelledby=setup-challenges] [aria-pressed=true]');
-    await press('[aria-labelledby=setup-challenges] .deck-choice[aria-label="Royal Court"]');
-    await look('Royal Court, replacing a run', '.setup-felt:has([aria-label="Royal Court"][aria-pressed=true]) .setup-go[aria-describedby=setup-replace]');
+    await look('new run, ending another', '.nr-do[aria-describedby=setup-replace]');
+    // The longest rules, with an Omen's name beside Begin.
+    for (const name of ['Porcelain Deck', 'Reliquary Deck', 'Lodestone Deck']) {
+      await press(`.nr-row [aria-label="${name}"]`);
+      await look(`new run, ${name}`, `.nr-row [aria-label="${name}"][aria-pressed=true]`);
+    }
+    await press('.nr-omen');
+    await press('.nr-row button:first-child');
+    await look('no Omen', '.on-omens .nr-row button:first-child[aria-pressed=true]');
+    for (const level of [2, 6, 7]) {
+      await press(`.nr-row button:nth-child(${level})`);
+      await look(`Omen ${level - 1}`, `.nr-row button:nth-child(${level})[aria-pressed=true]`);
+    }
+    await press('.nr-do');
+    await look('new run with six Omens', '.on-deck .nr-omen', 'Iron Binding');
+    await press('.nr-home');
+    await look('title after New Run', '.title-screen');
+  } },
+  // Two decks, and the first Omens with what each would open.
+  setup_first: { profile: { ...veteran, decks: ['vellum', 'lodestone'], curios: newProfile().curios, omen: 3 }, async play({ look, press }) {
+    await press('.menu-item', 'New Run');
+    await look('new run, two decks', '.new-run .nr-row button:nth-child(2)');
+    await press('.nr-omen');
+    for (const level of [3, 4]) {
+      await press(`.nr-row button:nth-child(${level})`);
+      await look(`Omen ${level - 1}, still to win`, '.nr-opens');
+    }
+    await press('.nr-do');
+    await press('.nr-do');
+    await look('first fight of a chosen deck', '.card-fan .p-card');
   } },
   daily: { profile: newcomer, run: () => fight(7), daily: () => fight(4, { dailyDate: '2026-01-01' }), date: '2027-03-13T12:00:00', async play({ look, press }) {
     await press('.menu-item', 'Daily Deal');
@@ -171,7 +190,7 @@ const SCENES = {
     await press('.menu-item', 'Daily Deal');
     await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
   } },
-  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, async play({ look, press, type, show, escape }) {
+  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape }) {
     /** Opens a collection and lets the last one go. */
     const lay = async (id) => {
       await press(`.coll-name[data-name=${id}][aria-expanded=false]`);
@@ -191,6 +210,10 @@ const SCENES = {
     for (const id of ['road', 'court', 'hunt', 'time', 'workshop', 'luck', 'decks', 'tables', 'apothecary', 'treatments', 'pins', 'bestiary', 'traits', 'omens', 'ledger']) {
       await lay(id);
       await look(`collection ${id}`);
+      if (id === 'luck') {
+        await hold('.coll-tile[data-id$="wager-coin"]');
+        await look('collection, a challenge to play', '.closeup-challenge');
+      }
       // One of each kind, since they differ in shape and in what they say.
       if (['decks', 'apothecary', 'treatments', 'pins', 'bestiary', 'omens'].includes(id)) {
         await hold('.coll-tile:not(.is-away)');

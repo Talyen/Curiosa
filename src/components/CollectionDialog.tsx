@@ -2,16 +2,18 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { House, Search } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
+import { CHALLENGE_BY_ID } from '../game/challenges';
 import { type CollectionArt, CURIO_SETS, type Place, PLACES } from '../collectionSets';
 import { FIND_ALL, type Finding, findPieces } from '../findPieces';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECKS } from '../game/decks';
 import { BOSS_FAMILIES, ENEMY_POOLS } from '../game/enemies';
-import { hasFinishedRun, type Profile, type RunRecord, TABLES } from '../game/progress';
+import { hasChallenges, hasFinishedRun, type Profile, type RunRecord, TABLES } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
 import { OMENS, TIER_NAMES } from '../game/rules';
 import { PINS, TREATMENTS } from '../game/treatments';
-import type { CardSpec } from '../game/types';
+import type { RunState } from '../game/run';
+import type { CardSpec, ChallengeId } from '../game/types';
 import { cardArtOf, ensureImages, placeArt, SAMPLE_CARD, whenReady } from '../preload';
 import { type Piece } from './CabinetPiece';
 import { curioPiece, deckPiece, omenPiece, reagentPiece, tablePiece } from './cabinetPieces';
@@ -23,6 +25,7 @@ import { CurioRooms } from './CurioRooms';
 import { ElementSvg } from './FantasyArt';
 import { elementVars } from './PlayingCard';
 import { stripEffectMarkup } from './RichEffectText';
+import { endsRun } from './runPlace';
 import { useModalDialog } from './useModalDialog';
 import './collection.css';
 
@@ -112,11 +115,17 @@ interface CollectionDialogProps {
   onTable: (id: string) => void;
   /** A Daily Deal is under way, which replaying another would end. */
   dailyUnderWay: boolean;
+  /** The run under way, which a challenge would end. */
+  replaces: RunState | null;
   onReplayRun: (entry: RunRecord) => void;
+  onChallenge: (id: ChallengeId) => void;
 }
 
+/** A challenge is met on what it opens, and nowhere else. */
+const CHALLENGE_FOR: Record<string, ChallengeId> = { 'wager-coin': 'all-in' };
+
 /** Everything found so far, with a place kept for what is still to find. Collections down one side, and one piece in hand on the other. */
-export function CollectionDialog({ open, onClose, profile, activeTable, onTable, dailyUnderWay, onReplayRun }: CollectionDialogProps) {
+export function CollectionDialog({ open, onClose, profile, activeTable, onTable, dailyUnderWay, replaces, onReplayRun, onChallenge }: CollectionDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
   const sets = useMemo(() => collectionsOf(profile), [profile]);
@@ -176,7 +185,11 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
   };
 
   const tableId = held.set === 'tables' ? held.id.slice('tables/'.length) : null;
-  const inHand = tableId ? { ...held, use: { active: tableId === activeTable, lay: () => onTable(tableId) } } : held;
+  const challenge = hasChallenges(profile) ? CHALLENGE_FOR[held.id.split('/')[1]!] : undefined;
+  const inHand = tableId ? { ...held, use: { active: tableId === activeTable, lay: () => onTable(tableId) } }
+    : challenge ? { ...held, challenge: {
+      ...CHALLENGE_BY_ID[challenge], ends: replaces ? endsRun(replaces) : undefined, begin: () => { onClose(); onChallenge(challenge); },
+    } } : held;
 
   return (
     <dialog

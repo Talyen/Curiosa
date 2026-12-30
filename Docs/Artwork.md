@@ -14,6 +14,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Decks** | `decks/` | `<id>.webp` (`decks.ts`) | 3:4, 480x640 | Keep Lodestone's veins red on grayscale stone so CSS can hue-shift them to the run's element. |
 | **Tomes** | `tomes/` | `<hand_key>.webp` (`pokerEngine.ts`) | 3:4, 480x640 | The name covers the foot. The count must read at thumbnail size, so show every knight, key or star whole. Keep the subject in the upper two thirds, since a two-line name covers more on phones. Masters are in Drive `Tomes/Upright`. |
 | **Omens** | `omens/` | `<name-kebab>.webp` | 3:4, 480x640 | Shared by run setup and the Collection. |
+| **New Run** | `setup/` | `<deck>-<part>.webp`, or an Omen's prop | 960x1280 for a deck's parts, 1920x1200 for its room | A deck's back in the parts it moves by, the cloth behind it, and what each Omen brings to the table. |
 | **Events** | `events/` | `<id>.webp` (`events.ts`) | 3:4, 480x640 | Show person and trade object clearly at thumbnail size; leave any cards in the art blank. `npm test` requires every event to have art. |
 | **Enemies** | `enemies/` | `<name-kebab>.webp` | 4:3, 720x540 | See [Enemies](Enemies.md) and [the enemy look](#enemies). `npm test` checks every roster slot. |
 | **Tables** | `tables/` | `<id>.webp` | 16:9, at least 1920x1080 | Keep the field dark and clear. Fit ornaments within the outer 32% on either side. Avoid figures that must stay upright. Each needs a 640x360 copy in `tables/small/`, which the Collection lists. |

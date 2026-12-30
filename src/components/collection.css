@@ -146,6 +146,23 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
   .coll .closeup-words .curiosa-tooltip-glossary { font-size: var(--text-md) }
 }
 
+/* A challenge has more to say, so its name and picture give up some room. */
+@container stage not ((min-aspect-ratio: 1.12) or ((max-height: 24rem) and (min-aspect-ratio: 1))) {
+  .coll-front:has(+ .closeup-words .closeup-challenge) { inset-block: 3cqh 56cqh }
+  .coll .coll-front:has(+ .closeup-words .closeup-challenge) .coll-held > .closeup-art { --front: min(74cqw, 38cqh * var(--shape)) }
+  .coll .closeup-words:has(.closeup-challenge) { inset-block-start: 46cqh; --name: min(4.6rem, 8.5cqh, calc((100cqw - 2 * var(--edge)) / var(--letters) * 2)) }
+}
+@container stage (min-aspect-ratio: 1.12) or ((max-height: 24rem) and (min-aspect-ratio: 1)) {
+  .coll .closeup-words:has(.closeup-challenge) { --name: min(4.6rem, calc((52cqw - var(--edge)) / var(--longest) * 1.5), 11cqh) }
+}
+
+@container stage (max-height: 24rem) {
+  .coll .closeup-words:has(.closeup-challenge) { gap: 0.2rem }
+  .coll .closeup-words:has(.closeup-challenge) .curiosa-tooltip-effect { font-size: var(--text-base) }
+  .coll .closeup-challenge { gap: 0.3rem }
+  .coll .closeup-challenge :is(.closeup-terms, .cabinet-tip-about) { font-size: var(--text-sm); line-height: 1.25; text-wrap: pretty }
+}
+
 /* Upright, what is found needs the room a keyboard leaves. */
 @media (max-aspect-ratio: 1/1) {
   .coll.is-finding .coll-side { grid-row: 2 / 4 }

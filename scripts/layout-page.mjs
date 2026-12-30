@@ -2,10 +2,8 @@
 export const MAY_SCROLL = {
   '.coll-shelves': 'y', // every collection and what is in the open one
   '.guide-body': 'y', // sheets the player reads: rules, options, the deck
-  '.omen-rules': 'y<960', // up to six Omens in force, on a phone or a small tablet
   '.end-earned[data-more]': 'y', // a first win can add two dozen things, more than a phone has room for
   '.shop-detail': 'y', // a picked-out thing's choices, on a phone
-  '.setup-rack': 'x', // decks and challenges slide past under a thumb
   '.dialog-tabs': 'x', // section names, on a phone
 };
 
@@ -55,7 +53,7 @@ export async function locate({ selector, text, count, press, timeout }) {
 // time only counts once there were enough frames to see it move. A layout that really
 // keeps moving uses those up at once on any machine that draws them.
 export async function stable() {
-  const screen = document.querySelector('.setup-felt, .felt-arena, .shop-felt, .end-overlay');
+  const screen = document.querySelector('.new-run, .setup-felt, .felt-arena, .shop-felt, .end-overlay');
   const entering = screen && screen !== window.lastLayoutScreen;
   window.lastLayoutScreen = screen;
   let since = performance.now();

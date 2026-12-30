@@ -2,7 +2,7 @@
    `scale` is separate from `transform`, so a control keeps whatever lift it already has. */
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
-  .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
+  .text-link, .dialog-tab,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
@@ -10,7 +10,7 @@
 }
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
-  .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
+  .text-link, .dialog-tab,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
   .end-build-curio
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
@@ -22,8 +22,6 @@
 .curio-seat:not(.is-dragging):active .curio-seat-face { transform: scale(0.96) }
 .monster-card.is-full-art:active { transform: scale(0.99); transition-duration: var(--press-time) }
 .end-build-curio { transition: transform var(--lift), scale var(--spring) }
-.deck-choice, .omen-choice { transition: transform var(--lift), scale var(--spring) }
-.deck-choice:active, .omen-choice:active { scale: 0.96 }
 
 @media (hover: hover) {
   .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }

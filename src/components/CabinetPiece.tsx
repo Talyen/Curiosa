@@ -30,6 +30,8 @@ export interface Piece {
   found: boolean;
   /** The highest Omen it has won with, or 0 for a win without one. */
   won?: number;
+  /** The challenge that opens it, once challenges can be played. */
+  challenge?: { name: string; rule: string; ends?: string; begin: () => void };
   /** A table can be played on. */
   use?: { active: boolean; lay: () => void };
 }

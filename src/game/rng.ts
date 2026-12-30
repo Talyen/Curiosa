@@ -19,16 +19,9 @@ export function generateSeed(random = Math.random): string {
   return out;
 }
 
-/** Normalizes user-entered seeds so spacing and letter case don't matter. */
+/** One seed is one run, however it was written down. */
 export function normalizeSeed(raw: string): string {
   return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
-}
-
-/** Reads a seed typed by hand. One written like ours may leave out the hyphen. */
-export function enteredSeed(raw: string): string {
-  const seed = normalizeSeed(raw);
-  const ours = seed.length === 8 && seed.split('').every((c) => ALPHABET.includes(c));
-  return ours ? `${seed.slice(0, 4)}-${seed.slice(4)}` : seed;
 }
 
 /** Hashes a seed string to a non-zero 32-bit state. */
