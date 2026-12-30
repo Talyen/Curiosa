@@ -7,7 +7,7 @@ import { type CollectionArt, CURIO_SETS, type Place, PLACES } from '../collectio
 import { FIND_ALL, type Finding, findPieces } from '../findPieces';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECKS } from '../game/decks';
-import { BOSS_FAMILIES, ENEMY_POOLS } from '../game/enemies';
+import { BOSS_FAMILIES, BOSSES } from '../game/enemies';
 import { hasChallenges, hasFinishedRun, type Profile, type RunRecord, TABLES } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
 import { OMENS, TIER_NAMES } from '../game/rules';
@@ -43,8 +43,8 @@ export interface Collection {
 }
 
 const BESTIARY = [
-  ...[ENEMY_POOLS.normal, ...Object.values(BOSS_FAMILIES)].flat().map((e) => ({ ...e, tier: 'normal' as const })),
-  ...ENEMY_POOLS.boss.map((e) => ({ ...e, tier: 'boss' as const })),
+  ...Object.values(BOSS_FAMILIES).flat().map((e) => ({ ...e, tier: 'normal' as const })),
+  ...BOSSES.map((e) => ({ ...e, tier: 'boss' as const })),
 ];
 
 /** Every treatment and pin is shown on the same card, so only the difference between them stands out. */

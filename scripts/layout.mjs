@@ -53,7 +53,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 
 /* ---- Saves ---- */
 
-const { ENEMY_POOLS } = await import('../src/game/enemies.ts');
+const { BOSSES } = await import('../src/game/enemies.ts');
 const { RELIC_POOL } = await import('../src/game/data.ts');
 const { completeProfile, newProfile } = await import('../src/game/progress.ts');
 const { openShop, startFight, startRun } = await import('../src/game/run.ts');
@@ -83,7 +83,7 @@ function fight(index, more = {}) {
 /** The last boss, as this one. */
 function against(id) {
   const run = fight(8);
-  const foe = ENEMY_POOLS.boss.find((e) => e.id === id);
+  const foe = BOSSES.find((e) => e.id === id);
   const encounters = run.encounters.map((e, i) => (i === 8 ? { ...e, ...foe, traits: [foe.signatureTrait], stages: id === 'forge-golem' ? 1 : 3 } : e));
   return startFight({ ...run, relics: [...curios.slice(1), RELIC_POOL.find((r) => r.id === 'gilded-coinpurse')], encounters }, 8);
 }
@@ -98,7 +98,7 @@ const usual = () => ({ ...stocked(5), shopRelics: FINISHED, shrineOffers: TOMES.
 /** The last shop before a boss, the one whose name is longest on the way forward. */
 const shop = () => {
   const run = stocked(4);
-  const boss = ENEMY_POOLS.boss.find((e) => e.id === 'blood-countess');
+  const boss = BOSSES.find((e) => e.id === 'blood-countess');
   return { ...run, encounters: run.encounters.map((e, i) => (i === 5 ? { ...e, ...boss, traits: [boss.signatureTrait] } : e)) };
 };
 const meeting = (id) => () => ({ ...stocked(5), event: id, gold: 88 });
@@ -245,7 +245,7 @@ const SCENES = {
   } },
   // A first hand with a long name and both Power and Mult labels.
   first_triple: { profile: newProfile(), run: () => startFight(startRun({
-    deck: 'vellum', omen: 0, traits: false, seed: 'THREE3583',
+    deck: 'vellum', omen: 0, traits: false, seed: 'THREE1478',
   }), 0), async play({ press, choose, look }) {
     await press('.menu-item', 'Continue');
     await choose(5);
@@ -328,7 +328,7 @@ const SCENES = {
   // The longest warning any opponent gives.
   first_boss: { profile: newProfile(), run: () => {
     const run = startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' });
-    const foe = ENEMY_POOLS.boss.find((e) => e.id === 'blood-countess');
+    const foe = BOSSES.find((e) => e.id === 'blood-countess');
     return { ...startFight({ ...run, encounters: run.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits: [], stages: 2 } : e)) }, 2), threat: 'thirst' };
   }, async play({ look, press }) {
     await press('.menu-item', 'Continue');

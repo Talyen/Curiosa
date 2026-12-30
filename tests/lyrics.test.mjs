@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ENEMY_POOLS } from '../src/game/enemies.ts';
+import { BOSSES } from '../src/game/enemies.ts';
 import { lyricAt, readRow } from '../src/lyrics.ts';
 
 const music = new URL('../src/assets/music/', import.meta.url);
 
 test('every boss has a song, and words timed to that very recording', () => {
-  for (const { id } of ENEMY_POOLS.boss) {
+  for (const { id } of BOSSES) {
     const song = readFileSync(new URL(`bosses/${id}.mp3`, music));
     const sheet = JSON.parse(readFileSync(new URL(`lyrics/${id}.json`, music), 'utf8'));
     assert.equal(sheet.audioSha256, createHash('sha256').update(song).digest('hex'), id);

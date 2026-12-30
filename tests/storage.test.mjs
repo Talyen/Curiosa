@@ -225,7 +225,7 @@ describe('local storage', () => {
     const shop = openShop(win(begin({ seed: 'CHOICE' })).run, unlocked).run;
     saveRun({ ...shop, event: null }, false);
     const old = JSON.parse(localStorage.getItem('curiosa.run'));
-    Object.assign(old, { rival: { ...old.encounters[1], id: 'mimic' }, rivalChosen: true, choosingFight: true, skipReward: 'crate' });
+    Object.assign(old, { rival: { ...old.encounters[1], id: 'mire-toad' }, rivalChosen: true, choosingFight: true, skipReward: 'crate' });
     delete old.runStats.wagersWon;
     old.runStats.finalPlayWins = 3;
     localStorage.setItem('curiosa.run', JSON.stringify(old));

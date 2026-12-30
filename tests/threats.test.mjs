@@ -1,7 +1,7 @@
 import { unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ENEMY_POOLS } from '../src/game/enemies.ts';
+import { BOSSES } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
@@ -74,7 +74,8 @@ test('each threat is carried out after a hand that breaks nothing', () => {
 
   const braced = after('brace').run;
   const plain = scoreCards({ ...braced, braced: false }, [braced.hand[0]]).finalDamage;
-  assert.equal(scoreCards(braced, [braced.hand[0]]).finalDamage, Math.round(plain * 0.75));
+  // Damage is rounded once, after bracing, so the plain hand's own rounding can put it out by one.
+  assert.ok(Math.abs(scoreCards(braced, [braced.hand[0]]).finalDamage - plain * 0.75) <= 1);
   assert.equal(playCards({ ...braced, threat: 'steal' }, one(braced)).run.braced, false);
 
   const purse = RELIC_POOL.find((r) => r.id === 'beggars-bowl');
@@ -85,7 +86,7 @@ test('each threat is carried out after a hand that breaks nothing', () => {
 
 test('the Stone Titan opens with its own move, and makes a held card a Fossil for the run', () => {
   const base = begin();
-  const titan = ENEMY_POOLS.boss.find((e) => e.id === 'stone-titan');
+  const titan = BOSSES.find((e) => e.id === 'stone-titan');
   const met = startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, ...titan, traits: [], maxHp: 1e6, stages: 2 } : e)) }, 2);
   assert.equal(met.threat, 'petrify');
   const other = met.hand.find((c) => c.id !== met.marked);
@@ -105,7 +106,7 @@ test('the Stone Titan opens with its own move, and makes a held card a Fossil fo
 /** Meets this boss in act I, with health to spare. */
 const meet = (id, more = {}, traits = []) => {
   const base = { ...begin(), ...more };
-  const foe = ENEMY_POOLS.boss.find((e) => e.id === id);
+  const foe = BOSSES.find((e) => e.id === id);
   return startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits, maxHp: 1e6, stages: 2 } : e)) }, 2);
 };
 

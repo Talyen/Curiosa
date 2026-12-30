@@ -94,7 +94,7 @@ test('the title screen adds choices only once there are some', () => {
   const begun = { ...fresh, stats: { ...fresh.stats, runs: 1 } };
   assert.equal(hasFinishedRun(begun), false, 'starting a run is not finishing one');
 
-  const ahead = applyEvent(begun, { type: 'fight-won', act: 1, tier: 'normal', enemyId: 'zealot', enemyTraits: [] }).profile;
+  const ahead = applyEvent(begun, { type: 'fight-won', act: 1, tier: 'normal', enemyId: 'spore-cap', enemyTraits: [] }).profile;
   assert.equal(ahead.stats.bestAct, 1);
   assert.equal(hasFinishedRun(ahead), false, 'winning a fight is not finishing a run');
   assert.equal(hasFinishedRun(completeProfile()), true);

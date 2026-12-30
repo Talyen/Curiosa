@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { createRng } from '../src/game/rng.ts';
-import { createEncounters, createEndlessAct, BOSS_FAMILIES, ENEMY_POOLS, ROSTER } from '../src/game/enemies.ts';
+import { createEncounters, createEndlessAct, BOSS_FAMILIES, BOSSES, ROSTER } from '../src/game/enemies.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
   const roster = ROSTER;
@@ -34,8 +34,8 @@ test('three acts escalate health and rewards without repeating opponents', () =>
 });
 
 test('every boss is led up to by its own family, which serves nobody else', () => {
-  assert.deepEqual(Object.keys(BOSS_FAMILIES).sort(), ENEMY_POOLS.boss.map(e => e.id).sort());
-  const unseen = new Set([...ENEMY_POOLS.boss, ...Object.values(BOSS_FAMILIES).flat()].map(e => e.id));
+  assert.deepEqual(Object.keys(BOSS_FAMILIES).sort(), BOSSES.map(e => e.id).sort());
+  const unseen = new Set(ROSTER.map(e => e.id));
   // Stop once every opponent has appeared. Bound the search if one becomes unreachable.
   for (let seed = 1; unseen.size && seed <= 400; seed++) {
     const run = createEncounters(createRng(seed).next, { traits: true });
@@ -54,7 +54,7 @@ test('every boss is led up to by its own family, which serves nobody else', () =
 });
 
 test('an Endless act led by a boss with a family draws from it too', () => {
-  const seen = new Set(ENEMY_POOLS.boss.map(e => e.id).filter(id => id !== 'forge-golem'));
+  const seen = new Set(BOSSES.map(e => e.id).filter(id => id !== 'forge-golem'));
   const act = createEndlessAct(3, seen, () => 0.4, { traits: true });
   const family = BOSS_FAMILIES['forge-golem'].map(e => e.id);
   assert.equal(act[2].id, 'forge-golem');
@@ -75,8 +75,8 @@ test('Doubled Shadow adds a second trait to the last two fights of every act wit
 
 test('Endless avoids recent enemies until there are none left, then still deals a fight', () => {
   const recent = new Set(ROSTER.map(e => e.id));
-  const boss = ENEMY_POOLS.boss[0];
-  const remaining = (BOSS_FAMILIES[boss.id] ?? ENEMY_POOLS.normal).at(-1).id;
+  const boss = BOSSES[0];
+  const remaining = BOSS_FAMILIES[boss.id].at(-1).id;
   recent.delete(remaining);
   const act = createEndlessAct(3, recent, () => 0, { traits: true });
   assert.deepEqual(act.map(e => e.tier), ['normal', 'normal', 'boss']);
@@ -86,8 +86,8 @@ test('Endless avoids recent enemies until there are none left, then still deals 
 });
 
 test('every Endless boss keeps its signature and leaves Iron a path to victory', () => {
-  const seen = new Set(ENEMY_POOLS.boss.map(e => e.id));
-  for (const boss of ENEMY_POOLS.boss) {
+  const seen = new Set(BOSSES.map(e => e.id));
+  for (const boss of BOSSES) {
     seen.delete(boss.id);
     // Sweep the bonus trait choices even when the signature is already Armored.
     for (let i = 0; i < 16; i++) {

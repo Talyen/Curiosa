@@ -16,56 +16,17 @@ function opponent(
   return { id, name, weakness, resistance, art, ...(signatureTrait ? { signatureTrait } : {}) };
 }
 
-export const ENEMY_POOLS = {
-  normal: [
-    opponent('bandit', 'Bandit', 'arcane', 'nature'),
-    opponent('banshee', 'Banshee', 'arcane', 'frost'),
-    opponent('dire-wolf', 'Dire Wolf', 'fire', 'frost'),
-    opponent('earth-elemental', 'Earth Elemental', 'nature', 'fire'),
-    opponent('fire-imp', 'Fire Imp', 'frost', 'fire'),
-    opponent('giant-spider', 'Giant Spider', 'fire', 'nature'),
-    opponent('goblin', 'Goblin', 'fire', 'nature'),
-    opponent('inquisitor', 'Inquisitor', 'nature', 'arcane'),
-    opponent('skeleton', 'Skeleton', 'arcane', 'nature'),
-    opponent('slime', 'Slime', 'frost', 'nature'),
-    opponent('winter-wolf', 'Winter Wolf', 'fire', 'frost'),
-    opponent('zealot', 'Zealot', 'nature', 'arcane'),
-    opponent('blood-cultist', 'Blood Cultist', 'nature', 'arcane'),
-    opponent('brawler', 'Brawler', 'arcane', 'nature'),
-    opponent('cleric', 'Cleric', 'nature', 'arcane'),
-    opponent('fire-elemental', 'Fire Elemental', 'frost', 'fire'),
-    opponent('frost-elemental', 'Frost Elemental', 'fire', 'frost'),
-    opponent('giant-snake', 'Giant Snake', 'frost', 'nature'),
-    opponent('hellhound', 'Hellhound', 'frost', 'fire'),
-    opponent('ice-wraith', 'Ice Wraith', 'arcane', 'frost'),
-    opponent('living-armor', 'Living Armor', 'arcane', 'frost'),
-    opponent('mimic', 'Mimic', 'fire', 'arcane'),
-    opponent('mud-elemental', 'Mud Elemental', 'frost', 'fire'),
-    opponent('necromancer', 'Necromancer', 'nature', 'arcane'),
-    opponent('ogre', 'Ogre', 'arcane', 'nature'),
-    opponent('paladin', 'Paladin', 'nature', 'arcane'),
-    opponent('plague-doctor', 'Plague Doctor', 'fire', 'nature'),
-    opponent('pyromancer', 'Pyromancer', 'frost', 'fire'),
-    opponent('stone-golem', 'Stone Golem', 'nature', 'fire'),
-    opponent('vampire', 'Vampire', 'fire', 'frost'),
-    opponent('will-o-wisp', 'Will-o-Wisp', 'arcane', 'nature'),
-    opponent('yeti', 'Yeti', 'fire', 'frost'),
-  ],
-  boss: [
-    opponent('blight-treant', 'The Blight Treant', 'fire', 'nature', 'the-blight-treant', 'mending'),
-    opponent('blood-countess', 'The Blood Countess', 'nature', 'arcane', 'the-blood-countess', 'fickle'),
-    opponent('forge-golem', 'The Forge Golem', 'frost', 'fire', 'the-forge-golem', 'armored'),
-    opponent('frostwarden', 'The Frostwarden', 'fire', 'frost', 'the-frostwarden', 'austere'),
-    opponent('iron-bear', 'The Iron Bear', 'arcane', 'nature', 'iron-bear', 'exacting'),
-    opponent('seraph', 'The Seraph', 'arcane', 'fire', 'the-seraph', 'shifting'),
-    opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan', 'dull'),
-  ],
-};
+export const BOSSES: Opponent[] = [
+  opponent('blight-treant', 'The Blight Treant', 'fire', 'nature', 'the-blight-treant', 'mending'),
+  opponent('blood-countess', 'The Blood Countess', 'nature', 'arcane', 'the-blood-countess', 'fickle'),
+  opponent('forge-golem', 'The Forge Golem', 'frost', 'fire', 'the-forge-golem', 'armored'),
+  opponent('frostwarden', 'The Frostwarden', 'fire', 'frost', 'the-frostwarden', 'austere'),
+  opponent('iron-bear', 'The Iron Bear', 'arcane', 'nature', 'iron-bear', 'exacting'),
+  opponent('seraph', 'The Seraph', 'arcane', 'fire', 'the-seraph', 'shifting'),
+  opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan', 'dull'),
+];
 
-/**
- * Enemies who belong to one boss. They fill both fights before it and appear in no other act. Every boss has one, so the shared
- * normals no longer stand in a fight. Their pool still decides who comes, and keeps their art for saved runs and collections.
- */
+/** Every normal enemy belongs to one boss. They fill both fights before it and appear in no other act. */
 export const BOSS_FAMILIES: Record<string, Opponent[]> = {
   'blight-treant': [
     opponent('spore-cap', 'Spore Cap', 'fire', 'nature'),
@@ -126,7 +87,7 @@ export const BOSS_FAMILIES: Record<string, Opponent[]> = {
 };
 
 /** Everyone who can be met. */
-export const ROSTER: Opponent[] = [...Object.values(ENEMY_POOLS), ...Object.values(BOSS_FAMILIES)].flat();
+export const ROSTER: Opponent[] = [...BOSSES, ...Object.values(BOSS_FAMILIES).flat()];
 
 /** An act's three fights. Any normal enemy can stand in either of the first two, and the second is the harder place. */
 const PLACES = ['first', 'second', 'boss'] as const;
@@ -251,29 +212,20 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
   };
 }
 
-/**
- * Swaps a drawn act's first two opponents for two of its boss's family. The places they held in the shared pool choose
- * who comes, so this takes no roll of its own and a seed still deals the cards it always has.
- */
-function gather([first, second, boss]: Opponent[], seenIds?: Set<string>): Opponent[] {
-  const all = boss && BOSS_FAMILIES[boss.id];
-  if (!first || !second || !all) return [first, second, boss].filter((e) => e !== undefined);
-  const fresh = all.filter((e) => !seenIds?.has(e.id));
-  const openerPool = fresh.length ? fresh : all;
-  const opener = at(openerPool, ENEMY_POOLS.normal.indexOf(first) % openerPool.length);
-  const secondFresh = fresh.filter((e) => e !== opener);
-  const rest = secondFresh.length ? secondFresh : all.filter((e) => e !== opener);
-  return [opener, at(rest, ENEMY_POOLS.normal.indexOf(second) % rest.length), boss];
+/** An act's three opponents: two of the boss's family, then the boss. Those already met come only once the rest have. */
+function gather(boss: Opponent, random: () => number, seenIds?: Set<string>): Opponent[] {
+  const family = BOSS_FAMILIES[boss.id] ?? [];
+  const order = draw(family, family.length, random);
+  const fresh = order.filter((e) => !seenIds?.has(e.id));
+  return [...[...fresh, ...order.filter((e) => !fresh.includes(e))].slice(0, 2), boss];
 }
 
 /** Nine fights: two normal enemies and a boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
-  const normals = draw(ENEMY_POOLS.normal, ACTS * 2, random);
-  const bosses = draw(ENEMY_POOLS.boss, ACTS, random);
-  return Array.from({ length: ACTS }, (_, act) => {
-    const met = gather([at(normals, act), at(normals, act + ACTS), at(bosses, act)]);
+  return draw(BOSSES, ACTS, random).flatMap((boss, act) => {
+    const met = gather(boss, random);
     return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
-  }).flat();
+  });
 }
 
 /** Three escalated fights for an Endless act (Act IV and beyond), avoiding recent repeats when possible. */
@@ -283,13 +235,8 @@ export function createEndlessAct(
   random = Math.random,
   options: EncounterOptions = {}
 ): Enemy[] {
-  const pick = (pool: Opponent[]) => {
-    const fresh = pool.filter((e) => !seenIds.has(e.id));
-    return oneOf(fresh.length ? fresh : pool, random);
-  };
-  const first = pick(ENEMY_POOLS.normal);
-  const second = pick(ENEMY_POOLS.normal.filter((e) => e !== first));
-  const met = gather([first, second, pick(ENEMY_POOLS.boss)], seenIds);
+  const fresh = BOSSES.filter((e) => !seenIds.has(e.id));
+  const met = gather(oneOf(fresh.length ? fresh : BOSSES, random), random, seenIds);
   return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
 }
 
