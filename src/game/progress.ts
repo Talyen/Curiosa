@@ -546,6 +546,8 @@ export const TABLES = [
   { id: 'garnet', name: 'Garnet Hoard', condition: 'Defeat 15 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 15 },
   { id: 'orchard', name: 'Fey Orchard', condition: 'Collect 45 Curios.', earned: (p: Profile) => p.curios.length >= 45 },
   { id: 'keep', name: 'Violet Keep', condition: 'Collect 5 decks.', earned: (p: Profile) => p.decks.length >= 5 },
+  { id: 'ember', name: 'Ember Court', condition: 'Defeat 20 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 20 },
+  { id: 'stars', name: 'Sunken Stars', condition: 'Collect 50 Curios.', earned: (p: Profile) => p.curios.length >= 50 },
   { id: 'moth', name: 'Briar Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
 ];
 

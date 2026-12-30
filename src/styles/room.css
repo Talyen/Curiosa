@@ -237,6 +237,7 @@
     border-image-source: var(--painting);
     border-image-slice: 0 28% 49.78% fill;
   }
+  [data-miniatures] [data-weave="stars"] { border-image-slice: 0 30% 53.33% fill }
   [data-miniatures] [data-weave="garnet"] { border-image-slice: 0 31.5% 56% fill }
   [data-miniatures] [data-weave="wishes"] { border-image-slice: 0 32% 56.89% fill }
 }
