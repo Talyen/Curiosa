@@ -102,8 +102,14 @@ const url = `http://127.0.0.1:${server.address().port}${base}`;
 
 async function connect(home) {
   const file = path.join(home, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !fs.existsSync(file); i++) await wait(50);
-  const [port, pathPart] = fs.readFileSync(file, 'utf8').trim().split('\n');
+  // A busy machine can take a while to start Chrome, and the file exists for a moment before it is written.
+  const deadline = Date.now() + 30000;
+  let port, pathPart;
+  while (!pathPart) {
+    if (Date.now() > deadline) throw new Error('Chrome did not open its debugging port');
+    if (fs.existsSync(file)) [port, pathPart] = fs.readFileSync(file, 'utf8').trim().split('\n');
+    if (!pathPart) await wait(50);
+  }
   const ws = new WebSocket(`ws://127.0.0.1:${port}${pathPart}`);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   let nextId = 0;
