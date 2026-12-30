@@ -28,8 +28,6 @@
 .deck-choice:active, .omen-choice:active { scale: 0.96 }
 
 @media (hover: hover) {
-  .confirm-yes-btn:hover { filter: brightness(1.08) }
-  .confirm-cancel-btn:hover, .cabinet-reference > summary:hover { color: var(--text-light) }
   .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }
   .opt-seg-btn:hover:not(.is-active) { color: var(--text-light) }
   .run-progress-pill:hover .run-pip { transform: translateY(-1px) }

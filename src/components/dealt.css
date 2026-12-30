@@ -1,0 +1,340 @@
+@layer app {
+/* ---- The menu ---- */
+.dealt-menu { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--text-light); --beat: calc(1ms * var(--game-speed, 1)) }
+.dealt-menu::backdrop { background: none }
+
+/* The painting's own place is drawn across the last one. Its frame and the picture in it move against each other,
+   so the picture holds still while the edge crosses, as the cloth does between acts. */
+.dealt-rooms { position: absolute; inset: 0; overflow: hidden; transition: opacity calc(240 * var(--beat)) linear calc(120 * var(--beat)) }
+/* Behind them all, for when names go by faster than rooms can. */
+.dealt-rooms::before { content: ''; position: absolute; inset: 0; background: var(--felt-edge); animation: weatherIn 100ms linear calc(600 * var(--beat)) backwards }
+/* Wide enough that the slant never shows a corner, however tall the screen. */
+.dealt-sweep, .dealt-sweep > div { --spare: calc(4vw + 14vh); position: absolute; inset: 0 calc(var(--spare) * -1) }
+.dealt-sweep { overflow: hidden; transform: translateX(0) skewX(-14deg); animation: sweepOver calc(620 * var(--beat)) cubic-bezier(0.3, 0.1, 0.15, 1) backwards; will-change: transform }
+.dealt-sweep > div { inset: 0; transform: skewX(14deg) translateX(0); animation: sweepHold calc(620 * var(--beat)) cubic-bezier(0.3, 0.1, 0.15, 1) backwards; will-change: transform }
+@keyframes sweepOver { from { transform: translateX(120%) skewX(-14deg) } }
+@keyframes sweepHold { from { transform: skewX(14deg) translateX(-120%) } }
+.dealt-sweep img { position: absolute; left: var(--spare); top: 0; width: 100vw; height: 100%; object-fit: cover; transform: translate(calc(var(--px, 0) * -1.6vw), calc(var(--py, 0) * -1.6vh)) scale(1.06); transition: transform 420ms var(--ease-out) }
+
+/* ---- The painting's weather ---- */
+.dealt-weather { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: weatherIn calc(700 * var(--beat)) linear calc(260 * var(--beat)) backwards }
+@keyframes weatherIn { from { opacity: 0 } }
+.dealt-weather i { position: absolute; width: calc(var(--size) * 1.9vmin); height: calc(var(--size) * 1.9vmin); animation: driftAway var(--time) linear var(--wait) infinite backwards }
+.dealt-weather b { position: absolute; inset: 0; animation: tumble calc(var(--time) * 0.6) ease-in-out var(--wait) infinite alternate }
+.dealt-weather.is-near i { width: calc(var(--size) * 4.2vmin); height: calc(var(--size) * 4.2vmin) }
+.dealt-weather.is-near b { filter: blur(0.35vmin) }
+@keyframes driftAway { 0% { opacity: 0; transform: translate(0, 0) } 14%, 72% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) } }
+@keyframes tumble { from { transform: rotate(var(--turn)) rotateX(10deg) } to { transform: rotate(calc(var(--turn) + 150deg)) rotateX(40deg) } }
+/* Splinters are long and thin, and catch the light on one side. */
+.is-ice b, .is-shard b { inset: 0 34%; clip-path: polygon(52% 0, 100% 34%, 60% 100%, 0 58%) }
+.is-ice b { background: linear-gradient(100deg, #f4fdff 50%, #58a9de 53%) }
+.is-shard b { background: linear-gradient(100deg, #f1deff 50%, #7a45d0 53%) }
+.is-petal b { border-radius: 100% 8% 100% 14%; background: linear-gradient(135deg, #fffef4 40%, #c9e8ae) }
+.is-leaf b { border-radius: 4% 92% 6% 92%; background: linear-gradient(135deg, #a8d469 49%, #4f8f3a 51%) }
+.is-ember i { width: calc(var(--size) * 1.1vmin); height: calc(var(--size) * 1.1vmin) }
+.is-ember.is-near i { width: calc(var(--size) * 2.4vmin); height: calc(var(--size) * 2.4vmin) }
+.is-ember b { border-radius: 50%; background: radial-gradient(circle, #fff3c4 0 18%, #ff9a2e 38%, rgb(255 80 20 / 0) 70%) }
+
+/* ---- The pile ---- */
+.dealt-pile { position: absolute; --w: min(59dvh, 40vw); left: 73%; top: 53.5%; width: var(--w); aspect-ratio: 3 / 4; margin: calc(var(--w) * -0.667) 0 0 calc(var(--w) * -0.5); perspective: 1500px; animation: pileSway 7s ease-in-out infinite alternate }
+@keyframes pileSway { from { transform: translateY(-0.7dvh) rotate(-0.6deg) } to { transform: translateY(0.7dvh) rotate(0.6deg) } }
+.dealt-lean { position: absolute; inset: 0; transition: transform 260ms var(--ease-out) }
+/* Each card turns in its own space, so one landing never cuts through the one beneath. */
+.dealt-seat { position: absolute; inset: 0; perspective: 1500px; transform: rotate(var(--tilt)); transition: transform calc(560 * var(--beat)) cubic-bezier(0.5, 0, 0.12, 1) }
+.dealt-flight { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform }
+/* A real card: the picture to its edge, a corner index, and the thickness of good board. */
+.dealt-face, .dealt-back-face { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--round); backface-visibility: hidden; container-type: inline-size;
+  box-shadow: 0 0.12vmin 0 #fffaf0, 0 0.42vmin 0 #cdbb93, 0 0.56vmin 0 #6d5c3c, 0 1.4vmin 2vmin rgb(0 0 0 / 0.4), 0 5vmin 9vmin rgb(0 0 0 / 0.5) }
+.dealt-pile { --round: 3dvh }
+.dealt-back-face { transform: rotateY(180deg) }
+.dealt-scene, .dealt-varnish { position: absolute; inset: 0; overflow: hidden; border-radius: inherit }
+.dealt-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translate(calc(var(--px, 0) * -1.6%), calc(var(--py, 0) * -1.2%)) scale(1.04); transition: transform 420ms var(--ease-out) }
+.dealt-corner { --card-rank: 17cqw; transition: opacity calc(200 * var(--beat)) linear }
+.dealt-window { position: absolute; inset: 0; clip-path: inset(-40% 0 0 0 round 0 0 var(--round) var(--round)) }
+.dealt-near { position: absolute; inset: 0; transform: translate(calc(var(--px, 0) * 2.6%), calc(var(--py, 0) * 1.8%)); transition: transform 420ms var(--ease-out) }
+/* It lands as a picture. Then the figure steps out of it. */
+.dealt-rise { position: absolute; inset: 0; transform-origin: var(--foot); transition: transform calc(420 * var(--beat)) var(--ease-glide) }
+.is-top .dealt-rise, .is-open .dealt-rise { transform: scale(var(--rise)); animation: stepOut calc(980 * var(--beat)) backwards }
+@keyframes stepOut { 0%, 34% { transform: scale(1); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1) } 68% { transform: scale(calc(var(--rise) + 0.045)); animation-timing-function: ease-in-out } }
+.dealt-figure > img, .dealt-orca > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1.6vmin 1.6vmin rgb(0 0 0 / 0.24)) }
+.dealt-figure { position: absolute; inset: 0; transform-origin: var(--foot); animation: breathe 4.6s ease-in-out infinite alternate }
+.is-under .dealt-figure, .is-gone .dealt-figure, .is-under .dealt-figure *, .is-gone .dealt-figure * { animation-play-state: paused }
+@keyframes breathe { from { transform: scale(1) rotate(-0.35deg) } to { transform: scale(1.018, 1.026) rotate(0.45deg) } }
+/* ---- The dragon's eye. It sits behind the painting, which has a hole where the eye was, so the painted rim covers every edge. */
+.dealt-eye { position: absolute; left: 25%; top: 36.72%; width: 52.5%; height: 31.25%; overflow: hidden }
+.dealt-eye img { position: absolute; left: 0; top: 0; width: 100%; height: 100% }
+.dealt-ball { position: absolute; inset: 0; transition: transform 150ms cubic-bezier(0.2, 0.8, 0.3, 1) }
+.dealt-eye .dealt-pupil { left: 41.27%; top: 15%; width: 14.68%; height: 58.5%; transform: rotate(-3deg) scaleX(1.12); transition: transform calc(520 * var(--beat)) var(--ease-glide) }
+.is-wide .dealt-pupil { transform: rotate(-3deg) scaleX(2.5) }
+/* You fall in. The pupil is close to the middle of the card, so growing the card is enough. */
+.dealt-menu.on-run .dealt-seat.is-open { transform: translate3d(-23vw, 2dvh, 0) rotate(0deg) scale(13); transition: transform calc(640 * var(--beat)) cubic-bezier(0.75, 0, 0.95, 0.35) }
+.on-run .is-open .dealt-figure > img { filter: none }
+.on-run .dealt-weather { opacity: 0; transition: opacity 200ms linear }
+.dealt-dark { position: absolute; inset: 0; background: #0b0302; opacity: 0; pointer-events: none; transition: opacity calc(220 * var(--beat)) linear }
+.on-run .dealt-dark { opacity: 1; transition: opacity calc(200 * var(--beat)) linear calc(540 * var(--beat)) }
+/* Then your eyes get used to the dark. */
+.on-run .dealt-shade { opacity: 0.5; mask-image: none; transition: opacity calc(700 * var(--beat)) linear calc(760 * var(--beat)) }
+.is-top .dealt-pupil { animation: narrowIn calc(1150 * var(--beat)) backwards }
+@keyframes narrowIn { 0%, 40% { transform: rotate(-3deg) scaleX(1.6); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1) } 78% { transform: rotate(-3deg) scaleX(0.98); animation-timing-function: ease-in-out } }
+/* The strip of lids slides one whole picture at a time, so it never needs a transition. */
+.dealt-lids { position: absolute; left: 14.792%; top: 27.031%; width: 68.75%; height: 45.938%; overflow: hidden }
+.dealt-lids img { position: absolute; left: 0; top: 0; width: 1100%; height: 100% }
+
+/* ---- The Queen's mask turns in her hand ---- */
+.dealt-figure .dealt-piece { position: absolute; inset: auto; filter: none }
+.dealt-mask, .dealt-mask > span, .dealt-music, .dealt-arm, .dealt-fore, .dealt-bow, .dealt-water, .dealt-orca, .dealt-leaves { position: absolute; inset: 0 }
+.dealt-mask, .dealt-mask > span { transform-origin: 52.6% 61.7% }
+.is-top .dealt-mask { animation: unmask calc(1700 * var(--beat)) backwards }
+@keyframes unmask { 0%, 56% { transform: translate(-2.4%, -4.1%) rotate(-30deg); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1) } 88% { transform: rotate(2.5deg); animation-timing-function: ease-in-out } }
+.dealt-mask > span { animation: maskSway 3.8s ease-in-out infinite alternate }
+@keyframes maskSway { from { transform: rotate(-0.7deg) } to { transform: rotate(0.9deg) } }
+
+/* ---- The mantis plays. Shoulder, elbow and bow share one count, so the hand never leaves the bow. */
+.dealt-arm { transform-origin: 42.7% 31.3% }
+.dealt-fore { transform-origin: 29.3% 36.25% }
+.dealt-arm, .dealt-fore, .dealt-bow { animation: bowArm 2.7s ease-in-out infinite }
+.dealt-fore { animation-name: bowFore }
+.dealt-bow { animation-name: bowDraw }
+@keyframes bowArm { 0%, 100% { transform: rotate(10.5deg) } 36% { transform: rotate(-10.5deg) } 48% { transform: rotate(-2deg) } 60% { transform: rotate(-9deg) } }
+@keyframes bowFore { 0%, 100% { transform: rotate(5.05deg) } 36% { transform: rotate(-5.05deg) } 48% { transform: rotate(-0.96deg) } 60% { transform: rotate(-4.33deg) } }
+@keyframes bowDraw { 0%, 100% { transform: translate(-2.08%, 1.25%) } 36% { transform: translate(2.08%, -1.25%) } 48% { transform: translate(0.4%, -0.24%) } 60% { transform: translate(1.78%, -1.07%) } }
+.is-silent * { animation-play-state: paused }
+
+/* ---- The orca leaps from an empty sea, behind the waves in front of it ---- */
+.dealt-water { clip-path: inset(-45% -20% 16% -20%) }
+.dealt-wing, .dealt-wing > span, .dealt-crown { position: absolute; inset: 0 }
+.dealt-orca { transform-origin: 44% 84% }
+.is-top .dealt-orca { animation: leap calc(1250 * var(--beat)) backwards }
+@keyframes leap { 0%, 22% { transform: translate(-5%, 82%) rotate(-9deg); animation-timing-function: cubic-bezier(0.15, 0.7, 0.35, 1) } 62% { transform: translate(0.5%, -5%) rotate(2deg); animation-timing-function: ease-in-out } }
+.is-left, .is-left > span { transform-origin: 35% 40.6% }
+.is-right, .is-right > span { transform-origin: 68.2% 43.75% }
+/* Folded in the water, thrown wide in the air. */
+.is-top .is-left { animation: openLeft calc(1450 * var(--beat)) backwards }
+.is-top .is-right { animation: openRight calc(1450 * var(--beat)) backwards }
+@keyframes openLeft { 0%, 34% { transform: rotate(-32deg) } 70% { transform: rotate(9deg); animation-timing-function: ease-in-out } }
+@keyframes openRight { 0%, 34% { transform: rotate(30deg) } 70% { transform: rotate(-9deg); animation-timing-function: ease-in-out } }
+.is-left > span { animation: beatLeft 3.6s ease-in-out infinite alternate }
+.is-right > span { animation: beatRight 3.6s ease-in-out infinite alternate }
+@keyframes beatLeft { from { transform: rotate(-2.6deg) } to { transform: rotate(3deg) } }
+@keyframes beatRight { from { transform: rotate(2.6deg) } to { transform: rotate(-3deg) } }
+.dealt-crown { transform-origin: 46% 86% }
+.is-top .dealt-crown { animation: crown calc(1250 * var(--beat)) backwards }
+@keyframes crown { 0%, 18% { transform: scale(0.8, 0.45) } 40% { transform: scale(1.2, 1.75); animation-timing-function: ease-in } 74% { transform: scale(1, 0.9); animation-timing-function: ease-out } }
+.dealt-spray { position: absolute; left: 45%; top: 78%; width: 10%; height: 4%; opacity: 0 }
+.is-top .dealt-spray { animation: sprayOut calc(900 * var(--beat)) linear calc(300 * var(--beat) + var(--wait)) }
+@keyframes sprayOut { from { transform: translateX(0); opacity: 1 } 80% { opacity: 1 } to { transform: translateX(var(--x)); opacity: 0 } }
+.dealt-spray b { position: absolute; left: 50%; width: calc(var(--size) * 1cqw); aspect-ratio: 0.8; border-radius: 60% 60% 50% 50%; background: linear-gradient(#fff, #9fe0f2) }
+.is-top .dealt-spray b { animation: sprayUp calc(900 * var(--beat)) calc(300 * var(--beat) + var(--wait)) }
+@keyframes sprayUp { from { transform: translateY(0); animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1) } 48% { transform: translateY(calc(var(--y) * 2)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5) } to { transform: translateY(80%) } }
+
+/* ---- The dragon in the walnut ---- */
+.dealt-leaves { transform-origin: 50.7% 33.4%; animation: leafSway 3.4s ease-in-out infinite alternate }
+@keyframes leafSway { from { transform: rotate(-1.6deg) } to { transform: rotate(1.8deg) } }
+.dealt-doze { position: absolute; left: 35.2%; top: 59.2%; width: 4.9%; height: 2%; transform: rotate(21deg) }
+.dealt-doze img { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 82%; transform: scaleY(0); animation: peek 8s ease-in-out 2.4s infinite }
+@keyframes peek { 0%, 6% { transform: scaleY(0) } 10%, 20% { transform: scaleY(0.5) } 24%, 100% { transform: scaleY(0) } }
+.is-woken img { transform: scaleY(0); animation: wake calc(760 * var(--beat)) ease-in-out backwards }
+@keyframes wake { 0%, 12% { transform: scaleY(0) } 34%, 74% { transform: scaleY(1) } 92%, 100% { transform: scaleY(0) } }
+/* It has one look at you, sinks back into its card, and the card goes back to a hand. */
+.dealt-menu:not(.is-leaving) .is-near.dealt-seat { transform: rotate(0deg) scale(1.12) }
+.is-near .dealt-rise { transform: none; transition-delay: calc(420 * var(--beat)); transition-duration: calc(300 * var(--beat)) }
+/* The card stays until the room has cleared, then the same painting lies there in the title's own hand. */
+.is-home .dealt-pile { visibility: hidden; transition: visibility 0s calc(200 * var(--beat)) }
+.is-home :is(.dealt-rooms, .dealt-weather) { opacity: 0; transition: opacity calc(240 * var(--beat)) linear }
+.is-waking .dealt-names { transform: translateX(-70vw); visibility: hidden; transition: transform calc(340 * var(--beat)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(310 * var(--beat)) }
+
+/* ---- The king's candles ---- */
+.dealt-candle { position: absolute; width: 6.25%; height: 12.5%; pointer-events: none }
+.dealt-flame, .dealt-flame b { position: absolute; inset: 0; transform-origin: 50% 87% }
+/* They catch again one after another. */
+.dealt-flame { transition: transform 240ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--turn) * 45ms), opacity 90ms linear calc(var(--turn) * 45ms) }
+.is-out .dealt-flame { transform: scale(0.3, 0.05); opacity: 0; transition: transform 150ms ease-in, opacity 60ms linear 90ms }
+.dealt-flame b { background-size: 600% 100%; animation: flicker var(--flick) ease-in-out infinite alternate }
+@keyframes flicker { 0% { transform: scale(1, 1) } 22% { transform: scale(0.97, 1.05) skewX(1.5deg) } 41% { transform: scale(1.03, 0.96) } 63% { transform: scale(0.96, 1.08) skewX(-2deg) } 82% { transform: scale(1.02, 0.98) skewX(1deg) } 100% { transform: scale(0.98, 1.04) skewX(-1deg) } }
+.dealt-halo { position: absolute; left: -110%; top: 0; width: 320%; height: 120%; background: radial-gradient(closest-side, rgb(255 150 50 / 0.42), rgb(255 110 30 / 0.12) 55%, transparent); transition: opacity 260ms linear calc(var(--turn) * 45ms) }
+.is-out .dealt-halo { opacity: 0; transition: opacity 140ms linear }
+.dealt-wisp { position: absolute; left: -40%; bottom: 12%; width: 180%; height: 200%; transform-origin: 50% 100%; opacity: 0; animation: wisp 1500ms ease-out }
+@keyframes wisp { from { transform: translateY(6%) scale(0.5, 0.2); opacity: 0 } 18% { opacity: 0.9 } to { transform: translateY(-22%) scale(1.15, 1.05); opacity: 0 } }
+/* Without them the dark comes in. */
+.dealt-dusk { position: absolute; inset: 0; background: #0a0204; mask-size: 100% 100%; transition: opacity 260ms linear }
+.dealt-night { position: absolute; inset: 0; background: #050102; transition: opacity 260ms linear }
+.dealt-names button { touch-action: manipulation; user-select: none; -webkit-touch-callout: none }
+
+/* Light runs once along the varnish as it lands. */
+.dealt-varnish i { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.12) 46%, rgb(255 255 255 / 0.5) 50%, rgb(255 255 255 / 0.12) 54%, transparent 58%); transform: translateX(60%); animation: varnish calc(900 * var(--beat)) var(--ease-glide) calc(300 * var(--beat)) backwards }
+@keyframes varnish { from { transform: translateX(-60%) } }
+.dealt-seat.is-gone { transform: translate3d(140vw, 20vh, 0) rotate(60deg) }
+/* The chosen one swings square and goes to the place its screen keeps for it, whole. */
+.is-placed .dealt-seat.is-open { transform: translate3d(var(--place-x, 0), var(--place-y, 0), 0) rotate(0deg) scale(var(--place-size, 1)) }
+.is-leaving .dealt-seat { transform: translate3d(70vw, 40vh, 0) rotate(70deg); transition-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); transition-duration: calc(380 * var(--beat)) }
+.is-leaving .dealt-rooms, .is-leaving .dealt-weather { opacity: 0 }
+
+/* The room closes over the far side of the painting, so the two are one place. */
+.dealt-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transform: scale(1.06); filter: brightness(0.62); mask-image: linear-gradient(to right, transparent 27vw, #000 49vw); transition: opacity calc(260 * var(--beat)) linear }
+
+/* ---- The choices, held like a hand ---- */
+.dealt-names { --line: min(13.2dvh, 7.2rem); position: absolute; left: 6vw; top: 50%; display: grid; margin-top: calc(var(--line) * -3) }
+.dealt-names button { position: relative; height: var(--line); padding: 0; border: 0; background: none; text-align: left; color: inherit; transform: rotate(calc((var(--i) - 2.5) * 1.1deg)); transform-origin: -30vw 50%; min-width: 34vw }
+.dealt-name { display: inline-grid; transform-origin: 0 55%; transition: transform calc(300 * var(--beat)) cubic-bezier(0.3, 1.7, 0.5, 1), color 120ms linear; animation: nameIn calc(380 * var(--beat)) var(--ease-out) calc((60 + var(--i) * 34) * var(--beat)) backwards }
+/* Role: moment */
+.dealt-word { position: relative; font: var(--weight-moment) calc(var(--line) * 0.56)/1.12 var(--font-display); letter-spacing: -0.035em; white-space: nowrap; color: var(--ivory); text-shadow: 0 0.1em 0.35em rgb(0 0 0 / 0.45) }
+/* The chosen name takes the painting's light. */
+.dealt-lit { position: absolute; inset: 0 -0.1em -0.1em 0; opacity: 0; text-shadow: none; background: linear-gradient(170deg, var(--pale) 30%, var(--bright) 78%); background-clip: text; color: transparent; transition: opacity var(--tint) }
+.is-active .dealt-lit { opacity: 1 }
+/* One pull of a loaded brush lies under it. */
+.dealt-stroke { position: absolute; left: -7vw; top: -16%; width: calc(var(--line) * 5.6); height: 132%; mask: url("../assets/menu/stroke.webp") 0 0 / 100% 100%; transform-origin: 0 50%; transform: rotate(-1.2deg) scaleX(0); opacity: 0; transition: transform calc(200 * var(--beat)) var(--ease-glide), opacity calc(200 * var(--beat)) linear }
+.is-active .dealt-stroke { transform: rotate(-1.2deg) scaleX(var(--left, 1)); opacity: 1; transition: transform calc(420 * var(--beat)) cubic-bezier(0.2, 0.7, 0.2, 1), opacity 40ms linear }
+/* Role: text */
+.dealt-name > small { position: relative; color: var(--ivory); font: var(--weight-medium) var(--text-sm)/1.2 var(--font-body); margin-top: max(0.85rem, var(--line) * 0.17) }
+.is-active .dealt-name { transform: translateX(1.6vw) scale(1.24) }
+.dealt-names button:active .dealt-name { transform: translateX(1.6vw) scale(1.16) }
+@keyframes nameIn { from { opacity: 0; translate: -40vw 0 } }
+.dealt-names { transition: transform calc(340 * var(--beat)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s }
+.is-opened .dealt-names, .is-leaving .dealt-names { transform: translateX(-70vw); visibility: hidden; transition: transform calc(340 * var(--beat)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(310 * var(--beat)) }
+:root[data-keyboard] .dealt-names button:focus-visible { outline: none }
+
+/* ---- The screen it becomes ---- */
+.dealt-screen { position: absolute; inset: 0 5vw 0 50vw; display: grid; align-content: center; gap: 0.4rem }
+.dealt-screen > * { animation: rowIn calc(420 * var(--beat)) var(--ease-out) calc(260 * var(--beat)) backwards }
+@keyframes rowIn { from { opacity: 0; translate: 16vw 0 } }
+/* Role: moment */
+.dealt-screen h1 { margin: 0 0 0.6rem; font: var(--weight-moment) min(7.4rem, 9vw, 17dvh)/0.95 var(--font-display); letter-spacing: -0.045em; background: linear-gradient(170deg, var(--pale) 30%, var(--bright) 80%); background-clip: text; color: transparent; padding-bottom: 0.12em }
+.dealt-screen > p { margin: 0; font-size: var(--text-md) }
+/* Role: action */
+.dealt-back { position: absolute; top: 2rem; right: 0; min-height: var(--touch-target); min-width: var(--touch-target); border: 0; background: none; font: var(--weight-semibold) var(--text-xl)/1 var(--font-display); color: var(--text-light) }
+.dealt-back:hover { color: var(--bright) }
+.dealt-screen .option-list { display: grid; gap: 0; max-width: none; animation: none }
+.dealt-screen .option-list > * { min-height: min(4.3rem, 9.4dvh); padding: 0; border: 0; animation: rowIn calc(420 * var(--beat)) var(--ease-out) calc((300 + var(--r, 0) * 36) * var(--beat)) backwards }
+.dealt-screen .option-list > :nth-child(2) { --r: 1 }
+.dealt-screen .option-list > :nth-child(3) { --r: 2 }
+.dealt-screen .option-list > :nth-child(4) { --r: 3 }
+.dealt-screen .option-list > :nth-child(5) { --r: 4 }
+.dealt-screen .option-list > :nth-child(n + 6) { --r: 5 }
+/* Role: name */
+.dealt-screen .option-label { font: var(--weight-semibold) min(1.75rem, 4.4dvh)/1.1 var(--font-display); color: var(--text-light) }
+.dealt-screen .option-segmented { padding: 4px; border-radius: 12px }
+/* Role: number */
+.dealt-screen .opt-seg-btn { min-width: 3.1rem; min-height: 2.5rem; font: var(--weight-semibold) var(--text-md)/1 var(--font-num); font-variant-numeric: lining-nums; border-radius: 9px }
+.dealt-screen .option-switch, .dealt-screen [role=switch] { flex-shrink: 0 }
+.dealt-screen:not(.is-guide) { --gold: var(--bright); --gold-bright: var(--bright); --hud-inset: rgb(0 0 0 / 0.28) }
+
+@media (max-width: 760px) and (min-height: 521px), (max-aspect-ratio: 21/20) and (min-height: 521px) {
+  .dealt-pile { --w: min(67vw, 29dvh); left: 57%; top: 24.5dvh }
+  .dealt-pile { --round: 4.4vw }
+  .dealt-menu.on-run .dealt-seat.is-open { transform: translate3d(-7vw, 24dvh, 0) rotate(0deg) scale(15) }
+  .dealt-names { --line: min(17vw, 8dvh); left: max(1.4rem, 6vw); top: auto; bottom: max(7dvh, 2.6rem, 11vw); margin: 0 }
+  .dealt-names button { min-width: 80vw; transform-origin: -70vw 50%; transform: rotate(calc((var(--i) - 2.5) * 1.3deg)) }
+  .is-active .dealt-name { transform: translateX(3vw) scale(1.22) }
+  .dealt-screen { inset: 24dvh 1.4rem 2dvh; align-content: end; grid-template-columns: 1fr auto }
+  .dealt-screen > * { grid-column: 1 / -1 }
+  .dealt-screen h1 { grid-area: 1 / 1; font-size: min(18vw, 10dvh); margin-bottom: 0.6rem }
+  .dealt-screen .option-list > * { min-height: max(var(--touch-target), 6.8dvh) }
+  .dealt-screen .option-label { font-size: 1.3rem; white-space: nowrap }
+  .dealt-screen .opt-seg-btn { min-width: 2.75rem; padding-inline: 0 }
+}
+@media (max-height: 520px) {
+  .dealt-screen { align-content: start; padding-top: 0.6rem }
+  .dealt-screen h1 { font-size: 2.6rem; margin-bottom: 0.2rem }
+  .dealt-screen .option-list > * { min-height: var(--touch-target) }
+}
+/* ---- The three screens share where their name, their pages and the way back stand ---- */
+.dealt-menu button { -webkit-tap-highlight-color: transparent }
+.dealt-screen > .dealt-back { position: absolute; grid-area: auto; z-index: 3; top: 1rem; right: 2rem; animation: none }
+/* Role: name */
+.dealt-screen :is(.practice, .run-screen) > h1 { position: absolute; z-index: 2; grid-area: auto; top: 1.55rem; left: 2rem; margin: 0; padding: 0; font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-display); letter-spacing: var(--tracking-name); background: none; color: var(--text-light) }
+.dialog-tabs.dealt-tabs { z-index: 2; gap: 1.6rem; padding: 0; border: 0 }
+.dealt-tabs .dialog-tab { min-height: var(--touch-target); padding: 0; font: var(--weight-semibold) var(--text-md)/1 var(--font-display); color: var(--text-muted) }
+.dealt-tabs .dialog-tab:hover { color: var(--text-light) }
+.dealt-tabs .dialog-tab.is-active { color: var(--bright) }
+.dealt-tabs .dialog-tab.is-active::after { inset-block-end: 0.35rem; border-color: var(--bright) }
+.practice > .dealt-tabs { position: absolute; top: 1rem; left: 50%; translate: -50% 0 }
+
+/* ---- Options: the mantis at one side, its strings running out under the settings ---- */
+.dealt-screen.is-options { inset: 0; padding: 0 5vw; grid-template: minmax(0, 1fr) / minmax(0, 0.8fr) minmax(0, 1fr); column-gap: 6vw; align-content: stretch; align-items: center }
+.dealt-screen.is-options > .dealt-place { align-self: stretch; margin: 13dvh 0 9dvh; animation: none }
+.dealt-screen.is-options > .dealt-settings { animation: none; min-width: 0 }
+.dealt-settings h1 { margin-bottom: 0.1rem; font-size: min(6.4rem, 8vw, 15dvh); animation: nameIn calc(420 * var(--beat)) var(--ease-out) calc(160 * var(--beat)) backwards }
+.dealt-settings .dealt-tabs { margin-bottom: 0.4rem }
+/* The same room on every page, so the name and the pages stand still while the list changes. */
+.dealt-settings [role=tabpanel] { min-height: calc(5 * min(4.3rem, 9.4dvh) + 4.4rem) }
+.on-options .dealt-night { opacity: 0.42 !important }
+.dealt-strings { position: relative }
+.dealt-strings svg { position: absolute; left: -2vw; top: calc((var(--s) + 1) * 100% / var(--n)); width: calc(100% + 7vw); height: 10px; overflow: visible; pointer-events: none; transform-origin: 0 0; animation: stringOut calc(340 * var(--beat)) cubic-bezier(0.2, 0.7, 0.2, 1) calc((150 + var(--s) * 48) * var(--beat)) backwards }
+@keyframes stringOut { from { transform: scaleX(0) } }
+.dealt-strings path { fill: none; stroke: #f3dfae; opacity: 0.6; transform: scaleY(0.01) }
+.dealt-screen .dealt-strings .option-list > * { flex-wrap: nowrap; height: min(4.3rem, 9.4dvh); min-height: 0; animation: settleOn calc(300 * var(--beat)) var(--ease-out) calc((330 + var(--r, 0) * 48) * var(--beat)) backwards }
+@keyframes settleOn { from { opacity: 0; translate: 0 -0.8rem } }
+.dealt-settings[data-turned] .dealt-strings svg { animation-duration: calc(200 * var(--beat)); animation-delay: calc(var(--s) * 20 * var(--beat)) }
+.dealt-settings[data-turned] .dealt-strings .option-list > * { animation-duration: calc(180 * var(--beat)); animation-delay: calc((40 + var(--r, 0) * 24) * var(--beat)) }
+.dealt-settings .option-actions { flex-wrap: nowrap }
+.dealt-settings .option-action { min-width: 0; min-height: 2.5rem; padding: 0.4rem 0.9rem; border-color: rgb(var(--parchment-rgb) / 0.4); background: var(--hud-inset); white-space: nowrap }
+.dealt-settings .option-action:hover { background: rgb(0 0 0 / 0.45) }
+.dealt-settings .option-action.is-danger { border-color: rgb(var(--red-mult-rgb) / 0.7); color: var(--mult-text) }
+.dealt-settings .option-action:disabled { opacity: 0.5 }
+.dealt-settings .option-volume .option-label { flex: none; width: 13rem; white-space: nowrap }
+.dealt-settings .option-range { flex: 1; min-width: 0 }
+.dealt-settings .option-slider-val { flex: none; width: 3.2rem; text-align: right; font-size: var(--text-md) }
+/* Role: text */
+.dealt-settings .option-about-copy { margin: 1.1rem 0 0; padding: 0; border: 0; text-align: left; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
+.dealt-settings .option-about-copy span { color: var(--text-muted); white-space: nowrap }
+.dealt-settings .shortcuts-list { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 0 0.8rem; margin: 0.6rem 0 0 }
+.dealt-settings .shortcut-row { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: center; min-height: min(2.9rem, 6.4dvh); padding: 0; border: 0; background: none }
+.dealt-settings .shortcut-row dd { margin: 0; text-align: left; color: var(--text-light) }
+.dealt-settings .shortcut-kbd { white-space: nowrap; background: rgb(0 0 0 / 0.35) }
+.option-panel { display: grid; align-content: start; gap: 0.9rem; padding-top: 1.4rem; animation: screenAppear 200ms var(--ease-out) backwards }
+/* Role: name */
+.option-panel h2 { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.3 var(--font-display); color: var(--text-light); text-wrap: balance }
+.option-panel p { min-height: 1.4em; margin: 0; font-size: var(--text-sm); color: var(--ember-text) }
+.option-panel .option-backup-input { min-height: var(--touch-target); background: rgb(0 0 0 / 0.4) }
+
+@media (max-aspect-ratio: 21/20) {
+  .dealt-screen > .dealt-back { top: 0.2rem; right: 1rem }
+  .dealt-screen :is(.practice, .run-screen) > h1 { top: 0.75rem; left: 1rem }
+  .dialog-tabs.dealt-tabs { justify-content: space-between; gap: 0.3rem }
+  .dealt-tabs .dialog-tab { font-size: min(4.1vw, var(--text-md)) }
+  .practice > .dealt-tabs { top: 2.9rem; left: 1rem; right: 1rem; translate: none; justify-content: space-evenly }
+  .dealt-screen.is-options { inset: 0; padding: 0 1.4rem 1.6dvh; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); align-content: stretch }
+  .dealt-screen.is-options > .dealt-place { grid-area: 1 / 1; margin: 7dvh 0 1.4dvh }
+  .dealt-screen.is-options > .dealt-settings { grid-area: 2 / 1 }
+  .dealt-settings h1 { font-size: min(14vw, 7dvh) }
+  .dealt-settings [role=tabpanel] { min-height: calc(5 * max(var(--touch-target), 6.4dvh) + 4.6rem) }
+  .dealt-screen .dealt-strings .option-list > * { height: max(var(--touch-target), 6.4dvh) }
+  .dealt-screen .option-label { font-size: min(5vw, 1.45rem) }
+  .dealt-settings .option-volume .option-label { width: min(38vw, 11rem) }
+  .dealt-settings .option-action { padding-inline: 0.7rem }
+  .dealt-settings .option-about-copy { margin-top: 0.7rem }
+}
+/* A phone on its side: the name and the pages stand along the top, over both halves. */
+@media (min-aspect-ratio: 21/20) and (max-height: 560px) {
+  .dealt-screen > .dealt-back { top: 0.1rem; right: 1.2rem }
+  .dealt-screen :is(.practice, .run-screen) > h1, .dealt-screen .dealt-settings > h1 { position: absolute; top: 0.6rem; left: 1.2rem; margin: 0; font-size: min(var(--text-xl), 3vw) }
+  .practice > .dealt-tabs, .dealt-settings > .dealt-tabs { position: absolute; top: 0.1rem; left: 52.5%; margin: 0; translate: -50% 0; gap: min(1.6rem, 2vw) }
+  .dealt-tabs .dialog-tab { font-size: min(var(--text-md), 2.7vw) }
+  .dealt-screen.is-options { padding: 2.9rem 1.4rem 0.4rem; column-gap: 4vw; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr) }
+  .dealt-screen.is-options > .dealt-place { margin: 0.6rem 0 1rem }
+  .dealt-settings [role=tabpanel] { min-height: 0 }
+  .dealt-screen .dealt-strings .option-list > * { height: max(2.6rem, 11dvh) }
+  .dealt-screen .option-label { font-size: min(1.3rem, 5.4dvh) }
+  .dealt-settings .option-about-copy { margin-top: 0.7rem; font-size: var(--text-xs); line-height: 1.25 }
+  .dealt-settings .option-volume .option-label { width: 10.6rem }
+  .option-panel { gap: 0.5rem; padding-top: 0 }
+  .dealt-settings .shortcut-row { min-height: 5.8dvh }
+  .dealt-settings .shortcut-row dd { font-size: var(--text-xs); line-height: 1.15 }
+}
+/* Opened by itself: its card is thrown straight to its place, and leaves with the room. */
+/* This Run is asked for in the middle of a hand, so it only fades up. */
+.is-direct.on-run .dealt-pile { visibility: hidden }
+.is-direct.on-run .dealt-sweep, .is-direct.on-run .dealt-sweep > div, .is-direct.on-run .dealt-rooms::before { animation: none }
+.is-direct.on-run :is(.dealt-rooms, .dealt-dark) { animation: screenAppear calc(220 * var(--beat)) linear backwards }
+.is-direct.on-run.is-leaving .dealt-dark { opacity: 0; transition: opacity calc(240 * var(--beat)) linear }
+.is-direct .dealt-screen { transition: opacity calc(200 * var(--beat)) linear }
+.is-direct.is-leaving .dealt-screen { opacity: 0 }
+
+@media (prefers-reduced-motion: reduce) {
+  .dealt-strings svg, .dealt-screen .dealt-strings .option-list > *, .dealt-settings h1, .dealt-name { animation: none }
+  .dealt-pile, .dealt-sweep, .dealt-sweep > div, .dealt-rise, .dealt-figure, .dealt-figure *, .dealt-varnish i { animation: none !important }
+  .dealt-weather { display: none }
+  .dealt-seat, .dealt-names, .dealt-names :is(button, .dealt-name, .dealt-word, .dealt-lit, .dealt-stroke, small), .is-opened .dealt-names, .is-leaving .dealt-names { transition: none }
+}
+:root[data-reduced-motion="true"] .dealt-weather { display: none }
+}

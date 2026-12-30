@@ -33,13 +33,14 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 
 ## Spatial grammar: felt vs. paper
 
-**Things you play lie on the felt. Things you read are paper.**
+**Things you play lie on the felt. Things you read are paper. Places you go are dealt.**
 
-- **Felt:** Cards, Curios, the satchel, opponents, the score, the deck viewer, and the pause menu (`.is-felt`). No boxes or panels around played objects. Each act recuts the felt tokens (`room.css`): emerald, midnight blue, oxblood, then slate for Endless, with bosses lighting the room in their portrait's palette.
-- **Paper:** The guide, Options, and enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
+- **Felt:** Cards, Curios, the satchel, opponents, the score, the deck viewer(`.is-felt`). No boxes or panels around played objects. Each act recuts the felt tokens (`room.css`): emerald, midnight blue, oxblood, then slate for Endless, with bosses lighting the room in their portrait's palette.
+- **Dealt:** The pause menu, This Run, How to Play and Options are each one of the deck's cards, thrown down large, whose painting becomes the room. [Dealt screens](DealtScreens.md) holds the rules for the look, its motion and where else it may go.
+- **Paper:** Enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
 - **Collection as an album:** Everything found is bound into one leather album. Categories are painted dividers along its top, and the sets of Curios are bookmarks down its side. Each set or category opens on a painting of its own with its name across it, and that name turns to gold foil once everything there is found. There are no counts or bars. A page holds at most nine pictures, each full-bleed in a well cut in the page and never smaller than in a fight. What isn't found is the same whole picture in gray, and says what earns it. Nothing is marked new. A page turns on its spine, a jump further riffles three, and either can be interrupted. One page shows at a time on an upright screen. Curios can be searched, narrowed and put in order from a card at the top, which lays the matches out on plain pages. New Curios must join a set in `src/collectionSets.ts`.
 - **Up close:** A press holds one thing up on a panel over the dimmed page. Its card tilts in the light, a Curio stands in the place it was painted and steps out of its frame, and the words lie on one smoked plaque with the usual keyword colors. A swipe or an arrow passes to the next, through the whole category, and the album follows to its page.
-- **Guide shows before it tells (`GuideFigures.tsx`):** Illustrate poker hands with five small cards (fading non-scoring ones) and walk through one Pair to its hit. Keep sentences only for what pictures cannot show.
+- **How to Play is played (`HowToPlay.tsx`):** It lays out the real hand, buttons and score. Choosing a hand raises the cards that make it, and Play counts them to the total. Keep sentences only for what the cards cannot show.
 
 ## Combat and scoring
 
@@ -69,7 +70,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 - **Dedicated decision screens:**
   - **Trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.
   - **Meetings:** Portrait, full terms, and Walk On; touched cards transform in place.
-- **This Run:** Always accessible from the top-left pill to check the act boss, Charters, bargains, and leveled hands.
+- **This Run:** Always accessible from the top-left pill or the pause menu. It holds the opponents met and ahead, every card left to draw, the act boss, Curios, deck rule, Omens, Charters, bargains, leveled hands and the seed.
 - **Run end:** A run ends on the table where it was fought, never on a separate painting. On a win the winning hand is dealt into the place the last boss left and the room warms. On a loss the opponent stays where it stood, with the health it had left, and the last hand lies before it. The Curios carry across from the fight. A row of portraits shows everyone met, up to where the run ended. Everything the run found is dealt out beneath, in gray as the Collection showed it until then, and its color comes in as it lands. A new system says what it brings. A press holds a find up close with its effect and the deed that earned it. When there are finds, the opponent, the portraits and on small screens the last hand give up room to them. The next action stays pinned at the foot and never waits on any of it.
 
 ## Motion, sound, and launch

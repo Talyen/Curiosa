@@ -757,6 +757,14 @@ export const sfx = {
     if (!playSample('peg', { gain: 0.12, rate: vary(1.27) })) synthTone(520, 0.05, 'sine', 0.06);
   },
 
+  /** A violin string plucked in the options. The top one is the highest. */
+  pluck(string: number) {
+    const freq = [659.3, 440, 293.7, 196, 146.8][Math.max(0, string) % 5]!;
+    synthTone(freq, 0.62, 'triangle', 0.05);
+    synthTone(freq * 2.003, 0.2, 'sine', 0.018);
+    synthNoise(0.02, 2600, 0.03, 2);
+  },
+
   /** Short chime preview when adjusting the SFX volume slider. */
   sfxPreview() {
     nextPulse();

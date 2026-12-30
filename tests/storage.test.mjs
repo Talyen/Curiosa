@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { describe, beforeEach } from 'node:test';
-import { clearRun, isSessionOnly, loadProfile, loadRun, saveProfile, saveRun } from '../src/storage.ts';
+import { clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, playLogText, saveProfile, saveRun } from '../src/storage.ts';
 import { newProfile } from '../src/game/progress.ts';
-import { continueEndless, discardCards, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
+import { continueEndless, discardCards, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
 import { begin, first, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -21,6 +21,29 @@ describe('local storage', () => {
       if (original) Object.defineProperty(globalThis, 'localStorage', original);
       else delete globalThis.localStorage;
     });
+  });
+
+  test('a regular loss and a Sandbox discard stay separate even on the same seed', () => {
+    const run = { ...begin({ seed: 'SAME' }), enemyHp: 9999, turnsLeft: 1 };
+    logRun(run, false);
+    logRun(run, true);
+    logMove(run, playCards(run, first(run)), false);
+    logMove(run, discardCards(run, first(run)), true);
+    const [sandbox, regular] = playLogText().split('\n\n');
+    assert.match(regular, /Lost to/);
+    assert.doesNotMatch(regular, /Discarded/);
+    assert.match(sandbox, /Sandbox/);
+    assert.match(sandbox, /Discarded/);
+    assert.doesNotMatch(sandbox, /Lost to/);
+  });
+
+  test('rearranging cards leaves the play history untouched', () => {
+    const run = begin();
+    logRun(run, false);
+    const accesses = [];
+    localStorage.getItem = localStorage.setItem = key => accesses.push(key);
+    logMove(run, moveCard(run, run.hand[0].id, 3), false);
+    assert.deepEqual(accesses, []);
   });
 
   test('a Reliquary restart after a reload keeps its original gift and deal despite new unlocks', () => {
@@ -211,7 +234,12 @@ describe('local storage', () => {
   test('unreadable and incompatible saves are ignored without destroying them', () => {
     saveRun(begin(), false);
     const valid = JSON.parse(localStorage.getItem('curiosa.run'));
-    for (const change of [{ version: 99 }, { encounters: [{ id: 'retired' }] }, { template: [{}] }, { phase: 'defeat' }]) {
+    for (const change of [
+      { version: 99 }, { encounters: [{ id: 'retired' }] }, { template: [{}] }, { phase: 'defeat' },
+      { deck: 'constructor' }, { hand: [null] }, { drawPile: [{ ...valid.hand[0], rank: 20 }] },
+      { discardPile: [{ ...valid.hand[0], element: 'unknown' }] }, { shrineOffers: [{ patternKey: 'retired' }] },
+      { crate: { tomes: ['unknown'] } }, { specimen: { card: {} } }, { shopSample: [null] },
+    ]) {
       const raw = JSON.stringify({ ...valid, ...change });
       localStorage.setItem('curiosa.run', raw);
       assert.equal(loadRun(false), null, JSON.stringify(change));

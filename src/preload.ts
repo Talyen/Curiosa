@@ -35,6 +35,18 @@ const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: t
 const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
+const menuByKey = import.meta.glob<string>('./assets/menu/*.webp', { eager: true, query: '?url', import: 'default' });
+
+/** One layer of a painting the menu is dealt from. */
+export const menuArt = (name: string) => menuByKey[`./assets/menu/${name}.webp`] ?? '';
+const menuUrls = Object.values(menuByKey);
+/** The pieces each menu painting moves by, besides its figure, scene and room. */
+const MENU_PIECES: Record<string, string> = { 'fire-14': 'eye-', 'arcane-12': 'queen-', 'nature-11': 'mantis-' };
+const menuPainting = (card: string) => menuUrls.filter((_, i) => {
+  const name = Object.keys(menuByKey)[i]!.replace('./assets/menu/', '');
+  return name.startsWith(`${card}-`) || name.startsWith(MENU_PIECES[card] ?? '?');
+});
+
 const cardUrls = Object.values(cardByKey);
 const deckUrls = Object.values(deckByKey);
 const omenUrls = Object.values(omenByKey);
@@ -270,6 +282,19 @@ export function screenAssets(screen: 'title' | 'setup' | 'run', run: RunState | 
   return runAssets(run);
 }
 
+/** Everything This Run shows: who has been met, the whole deck, and what is carried. */
+export function overviewAssets(run: RunState): string[] {
+  const boss = actBossOf(run);
+  return [
+    menuArt('fire-14-room'),
+    ...run.encounters.slice(0, run.encounterIndex + 1).map((e) => e.art),
+    ...(boss ? [boss.art] : []),
+    ...run.relics.map((r) => curioArtOf(r.id)).filter((u): u is string => Boolean(u)),
+    ...omenUrls,
+    ...sheetAssets('deck', run),
+  ];
+}
+
 export function sheetAssets(
   kind: 'guide' | 'options' | 'pause' | 'runInfo' | 'deck' | 'enemyInspect' | 'cabinet',
   run: RunState | null
@@ -283,6 +308,11 @@ export function sheetAssets(
     }
     return urls;
   }
+  // A painting never lands with half of itself missing.
+  if (kind === 'pause') return [...menuUrls, ...(run ? [deckArtOf(run.deck) ?? ''] : [])];
+  if (kind === 'guide') return menuPainting('arcane-12');
+  if (kind === 'options') return menuPainting('nature-11');
+  if (kind === 'runInfo' && run) return overviewAssets(run);
   if (kind === 'enemyInspect' && run) {
     return [enemyOf(run).art];
   }
@@ -303,7 +333,7 @@ export function warmGameAssets(run: RunState | null = null) {
   warmed = true;
 
   const queue = [...new Set([
-    ...runAssets(run), ...setupAssets(), ...enemyUrls, ...cardUrls, ...curioUrls,
+    ...runAssets(run), ...menuUrls, ...setupAssets(), ...enemyUrls, ...cardUrls, ...curioUrls,
     ...shopUrls, ...tomeUrls, ...reagentUrls, ...eventUrls,
   ].map(keyOf))];
 

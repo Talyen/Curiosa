@@ -1,14 +1,14 @@
-import { RELIC_POOL } from './game/data.ts';
+import { ELEMENT_LIST, RELIC_POOL } from './game/data.ts';
 import { DECK_BY_ID } from './game/decks.ts';
 import { enemyArt } from './game/enemies.ts';
 import { completeProfile, parseProfile, type Profile } from './game/progress.ts';
 import { EVENTS } from './game/events.ts';
 import { FINISHES } from './game/finishes.ts';
-import { levelHand, sharedLevels } from './game/pokerEngine.ts';
-import { addMove, addRun, logText, type LoggedRun } from './game/playLog.ts';
+import { levelHand, POKER_HAND_DEFS, sharedLevels } from './game/pokerEngine.ts';
+import { appendLines, addRun, describeMove, logText, type LoggedRun } from './game/playLog.ts';
 import { REAGENTS } from './game/reagents.ts';
 import type { Crate, Move, RunState } from './game/run.ts';
-import type { Enemy, EventId, FinishId, Relic } from './game/types.ts';
+import type { ArcanaCard, CardSpec, Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
 /** A Daily Deal is kept apart from the player's own run, so neither can end the other. */
@@ -87,10 +87,13 @@ function writeLog(log: LoggedRun[]) {
 }
 
 /** The last few runs, move by move, for studying a playtest. It never leaves the browser unless it is copied. */
-export const logRun = (run: RunState) => writeLog(addRun(readLog(), run));
-export const logMove = (before: RunState, move: Move) => {
+export const logRun = (run: RunState, sandbox: boolean) => writeLog(addRun(readLog(), run, sandbox));
+export const logMove = (before: RunState, move: Move, sandbox: boolean) => {
+  if (unlockAll || before === move.run) return;
+  const lines = describeMove(before, move);
+  if (!lines.length) return;
   const log = readLog();
-  const next = addMove(log, before, move);
+  const next = appendLines(log, before, lines, sandbox);
   if (next !== log) writeLog(next);
 };
 export const playLogText = () => logText(readLog());
@@ -129,7 +132,35 @@ const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 
 function priced(item: PricedId | null): Relic | null {
   const relic = item && RELIC_POOL.find((r) => r.id === item.id);
-  return relic ? { ...relic, cost: item.cost, ...(item.finish && item.finish in FINISHES && { finish: item.finish }) } : null;
+  return relic ? { ...relic, cost: item.cost, ...(item.finish && Object.hasOwn(FINISHES, item.finish) && { finish: item.finish }) } : null;
+}
+
+/** Check the cards before a resume can reach sorting, drawing or scoring. */
+function validFace(card: Pick<CardSpec, 'rank' | 'element'>) {
+  return card && Number.isInteger(card.rank) && card.rank >= 2 && card.rank <= 14 && ELEMENT_LIST.includes(card.element);
+}
+
+function validCard(card: CardSpec) {
+  return validFace(card) && typeof card.uid === 'string' && card.uid.length > 0;
+}
+
+function validPile(pile: ArcanaCard[]) {
+  return Array.isArray(pile) && pile.every(card => validCard(card) && typeof card.id === 'string' && card.id.length > 0);
+}
+
+function validCards(run: SavedRun) {
+  return Array.isArray(run.template) && run.template.every(validCard) &&
+    validPile(run.hand) && validPile(run.drawPile) &&
+    (run.discardPile === undefined || validPile(run.discardPile)) &&
+    (run.shopSample === undefined || (Array.isArray(run.shopSample) && run.shopSample.every(validCard))) &&
+    (!run.specimen || validFace(run.specimen.card));
+}
+
+function validTomes(run: SavedRun) {
+  const known = (kind: string) => Object.hasOwn(POKER_HAND_DEFS, kind);
+  const tomes = run.crate?.tomes;
+  return Array.isArray(run.shrineOffers) && run.shrineOffers.every(o => o && known(o.patternKey)) &&
+    (!tomes || (Array.isArray(tomes) && tomes.every(known)));
 }
 
 export function loadRun(sandbox: boolean, daily = false): RunState | null {
@@ -143,17 +174,14 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       Boolean(run.dailyDate) !== daily ||
       run.version !== 1 ||
       (run.phase !== 'playing' && run.phase !== 'shop' && run.phase !== 'victory') ||
-      !(run.deck in DECK_BY_ID) ||
+      !Object.hasOwn(DECK_BY_ID, run.deck) ||
       !Array.isArray(run.encounters) ||
       !run.encounters[run.encounterIndex] ||
-      !Array.isArray(run.template) ||
-      !Array.isArray(run.hand) ||
-      !Array.isArray(run.drawPile) ||
+      !validCards(run) ||
+      !validTomes(run) ||
       !Array.isArray(run.relics) ||
       !Array.isArray(run.shopRelics) ||
-      !Array.isArray(run.shrineOffers) ||
       !Array.isArray(run.unlocks) ||
-      (run.discardPile !== undefined && !Array.isArray(run.discardPile)) ||
       !run.pokerLevels ||
       typeof run.pokerLevels !== 'object' ||
       Array.isArray(run.pokerLevels) ||
@@ -163,8 +191,6 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
     ) {
       return null;
     }
-    // Runs saved before cards had lasting uids can't take deck changes; start fresh.
-    if (!run.template.every((c) => c && typeof c === 'object' && typeof c.uid === 'string' && c.uid)) return null;
     const encounters = run.encounters.map((e) => ({ ...placed(e), art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     const {
@@ -177,8 +203,8 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       ...state,
       runStats: finalPlayWins === undefined ? runStats : { ...runStats, wagersWon: runStats.wagersWon ?? finalPlayWins },
       // Saves from before the Apothecary have none of these; drop unknown reagent ids.
-      satchel: (run.satchel ?? []).filter((id) => id in REAGENTS),
-      apothecary: (run.apothecary ?? []).filter((o) => o && o.reagent in REAGENTS),
+      satchel: (run.satchel ?? []).filter((id) => Object.hasOwn(REAGENTS, id)),
+      apothecary: (run.apothecary ?? []).filter((o) => o && Object.hasOwn(REAGENTS, o.reagent)),
       specimen: run.specimen ?? null,
       // Secret hands once had levels and Tomes of their own.
       pokerLevels: sharedLevels(run.pokerLevels),
@@ -186,14 +212,14 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       discarded: run.discarded ?? 0,
       encounters,
       relics: run.relics.map(priced).filter(isRelic),
-      event: event && event in EVENTS ? event : null,
-      trophy: run.trophy?.filter((id) => id in REAGENTS) ?? null,
+      event: event && Object.hasOwn(EVENTS, event) ? event : null,
+      trophy: run.trophy?.filter((id) => Object.hasOwn(REAGENTS, id)) ?? null,
       crate: run.crate
         ? {
             ...(run.crate.kind ? { kind: run.crate.kind } : {}),
             cost: run.crate.cost,
             items: run.crate.items?.map(priced).filter(isRelic) ?? null,
-            ...(run.crate.reagents ? { reagents: run.crate.reagents.filter((id) => id in REAGENTS) } : {}),
+            ...(run.crate.reagents ? { reagents: run.crate.reagents.filter((id) => Object.hasOwn(REAGENTS, id)) } : {}),
             ...(run.crate.tomes ? { tomes: run.crate.tomes.map(levelHand) } : {}),
           }
         : null,

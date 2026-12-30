@@ -15,6 +15,7 @@ import type { CardSpec, Relic } from './types.ts';
 
 export interface LoggedRun {
   seed: string;
+  sandbox?: boolean;
   dailyDate?: string | null;
   title: string;
   lines: string[];
@@ -47,6 +48,29 @@ function shelf(run: RunState): string {
   return `Offered, with $${run.gold}: ${goods.join(', ') || 'nothing'}.`;
 }
 
+function shopChanges(before: RunState, after: RunState): string[] {
+  const lines: string[] = [];
+  if ((after.takeBacks?.length ?? 0) < (before.takeBacks?.length ?? 0) && after.takeBacks) {
+    lines.push(`Took back the last deal, with $${after.gold} again.`);
+    return lines;
+  }
+  const bought = after.relics.filter((r) => !has(before.relics, r.id));
+  const passed = before.shopRelics.filter((r) => r && !has(bought, r.id) && r.cost <= before.gold);
+  if (bought.length) lines.push(`Took ${names(bought)}, with $${after.gold} left. Could also have bought: ${names(passed)}.`);
+  const gone = before.relics.filter((r) => !has(after.relics, r.id));
+  if (gone.length) lines.push(`Gave up ${names(gone)}.`);
+  if (after.satchel.length > before.satchel.length) lines.push(`Took ${REAGENTS[after.satchel.at(-1)!].name}.`);
+  if (after.runStats.tomes > before.runStats.tomes) {
+    const tome = before.shrineOffers.find((o) => !o.purchased && !after.shrineOffers.some((x) => x.id === o.id && !x.purchased));
+    lines.push(`Studied ${tome ? POKER_HAND_DEFS[tome.patternKey].name : 'a hand'}.`);
+  }
+  // A small catalogue can refill the shelf with exactly the same Curios.
+  if (after.rerollCost > before.rerollCost || (before.freeRerollAvailable && !after.freeRerollAvailable)) {
+    lines.push(`Rerolled. ${shelf(after)}`);
+  }
+  return lines;
+}
+
 /** What one move changed, in the order a reader would want it. Nothing for a move that only rearranged things. */
 export function describeMove(before: RunState, move: Move): string[] {
   const after = move.run;
@@ -75,22 +99,7 @@ export function describeMove(before: RunState, move: Move): string[] {
     const changed = after.template.filter((c) => !before.template.includes(c));
     lines.push(`Trophies: ${before.trophy.map((id) => REAGENTS[id].name).join(', ')}. ${changed.length ? `Changed to ${cards(changed)}` : 'Took none'}.`);
   }
-  if ((after.takeBacks?.length ?? 0) < (before.takeBacks?.length ?? 0) && after.phase === 'shop' && after.takeBacks) {
-    lines.push(`Took back the last deal, with $${after.gold} again.`);
-  } else if (before.phase === 'shop' && after.phase === 'shop') {
-    const bought = after.relics.filter((r) => !has(before.relics, r.id));
-    const passed = before.shopRelics.filter((r) => r && !has(bought, r.id) && r.cost <= before.gold);
-    if (bought.length) lines.push(`Took ${names(bought)}, with $${after.gold} left. Could also have bought: ${names(passed)}.`);
-    const gone = before.relics.filter((r) => !has(after.relics, r.id));
-    if (gone.length) lines.push(`Gave up ${names(gone)}.`);
-    if (after.satchel.length > before.satchel.length) lines.push(`Took ${REAGENTS[after.satchel.at(-1)!].name}.`);
-    if (after.runStats.tomes > before.runStats.tomes) {
-      const tome = before.shrineOffers.find((o) => !o.purchased && !after.shrineOffers.some((x) => x.id === o.id && !x.purchased));
-      lines.push(`Studied ${tome ? POKER_HAND_DEFS[tome.patternKey].name : 'a hand'}.`);
-    }
-    const fresh = after.shopRelics.some((r) => r && !before.shopRelics.some((b) => b?.id === r.id));
-    if (fresh) lines.push(`Rerolled. ${shelf(after)}`);
-  }
+  if (before.phase === 'shop' && after.phase === 'shop') lines.push(...shopChanges(before, after));
   if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`Won the fight. ${shelf(after)}`);
   if (after.phase === 'playing' && (before.phase !== 'playing' || before.encounterIndex !== after.encounterIndex)) lines.push(meets(after));
   if (after.phase !== before.phase && after.phase === 'victory') lines.push('Won the run.');
@@ -101,21 +110,22 @@ export function describeMove(before: RunState, move: Move): string[] {
 }
 
 /** A new run's entry. */
-export const openLog = (run: RunState): LoggedRun => ({
+export const openLog = (run: RunState, sandbox: boolean): LoggedRun => ({
+  sandbox,
   seed: run.seed ?? '',
   dailyDate: run.dailyDate ?? null,
-  title: `${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
+  title: `${sandbox ? 'Sandbox: ' : ''}${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
   lines: [meets(run)],
 });
 
 /** Newest first. */
-export const addRun = (log: LoggedRun[], run: RunState): LoggedRun[] => [openLog(run), ...log].slice(0, RUNS_KEPT);
+export const addRun = (log: LoggedRun[], run: RunState, sandbox = false): LoggedRun[] => [openLog(run, sandbox), ...log].slice(0, RUNS_KEPT);
 
 /** Adds a move to the run it belongs to, which may not be the newest. */
-export function addMove(log: LoggedRun[], before: RunState, move: Move): LoggedRun[] {
-  const lines = before === move.run ? [] : describeMove(before, move);
+export function appendLines(log: LoggedRun[], before: RunState, lines: string[], sandbox = false): LoggedRun[] {
   // Legacy entries predate the slot marker. New entries always identify their slot.
   const at = log.findIndex(r => r.seed === (before.seed ?? '') &&
+    (r.sandbox === undefined || r.sandbox === sandbox) &&
     (r.dailyDate === undefined || r.dailyDate === (before.dailyDate ?? null)));
   if (!lines.length || at < 0) return log;
   return log.map((entry, i) => {

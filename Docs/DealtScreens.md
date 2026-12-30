@@ -1,0 +1,38 @@
+# Dealt screens
+
+**The deck deals the screen.** The pause menu, This Run, How to Play and Options are not sheets laid over the game. Each is one of the deck's own cards, thrown down large, and the whole screen takes on that card's painting. The owner chose this over paper inserts, reference cards, felt menus and painted scenes, which read as ordinary menus with a texture on them.
+
+Read this before changing those screens or bringing the look to another part of the game. The code is in `DealtMenu.tsx` and `DealtMoments.tsx`, with the art in `src/assets/menu/`.
+
+## What makes it work
+
+- **One card leads.** Each choice belongs to one card with a reason to be there. The orca breaches for Resume, the dragon watches for This Run, the Arcane Queen teaches, the mantis plays for Options, the walnut dragon sleeps at the Main Menu and the Fire King's candles measure Restart. Choosing another item throws its card onto the pile.
+- **The card makes the room.** The background is the card's own painting, enlarged and out of focus, and the text takes its color from it. There are no panels, frames, boxes or felt. Words sit straight on the room.
+- **Type is large and few things are said.** Names are set at display size, slightly turned, with a dry brush stroke behind the chosen one. The size is what lets one layout work on a phone and a wide desktop.
+- **The painting moves, not the furniture.** One part of each picture does one thing that suits it: a breach, a glance, a bow, a breath, a flame. It happens once on arrival, then rests with small idle life. A picture that is still at rest is better than one that loops.
+- **Pressing goes into the picture.** The screen that opens comes out of the card. The view goes through the dragon's pupil to This Run. The Queen stands aside and deals a practice hand. The mantis draws its bow and the settings hang on the strings. The walnut dragon becomes the card in the title's hand. The way back runs the same path in reverse and is quicker.
+- **The action is the feedback.** Holding Restart puts the king's candles out one by one, and letting go lights them again. Nothing else explains or confirms it.
+
+## How it behaves
+
+- **The table makes way.** The hand slides off as the menu arrives, and slides back and settles as it leaves. Restart and Main Menu lead straight into the next deal.
+- **Never wait for the show.** Every item can be pressed as soon as it is on screen, a second press overtakes the first, and Escape or Back works in the middle of a move. Opening takes under a second and closing about half that.
+- **Quick questions get quick answers.** Opened from the table instead of the menu, a screen skips the pile. This Run only fades up, because it is asked for mid-hand. Turning a page in Options plucks new strings without the long first draw.
+- **Show the picture whole.** Never crop a figure halfway or fade part of it out. The card stays clear of the screen's edges.
+- **Play teaches better than text.** How to Play lays out the real hand with the real buttons and score. Choosing a hand name raises the cards that make it, and Play counts them.
+- **Reduced motion** keeps every room and picture and drops the travel.
+
+## Making a card move
+
+1. Start from the finished card and keep its composition. The player should recognize the card they draw.
+2. Split it into a figure (`-fig`), the painting behind it with the figure's place painted in (`-bg`), and an enlarged soft copy for the room (`-room`). Cut a moving part separately and paint in what it uncovers.
+3. Move parts as rigid pieces, a few degrees or pixels. Stretching a painted surface looks wrong. The rejected attempts were a sliding third eyelid, a scaled lid whose scales moved apart from the skin around them, and a heat shimmer.
+4. Animate only `transform`, `translate`, `scale`, `rotate` and `opacity`, one animation to an element. Nest elements when two moves combine.
+5. Decode the art before the card is thrown (`menuArt` in `preload.ts`).
+6. Run `npm run audit:art`, then `npm run motion`. Its `pause` scene throws every card and opens every screen.
+
+## Bringing it elsewhere
+
+Ask which card, Curio or opponent already belongs to the moment. If one does, let its painting fill the room and let the press go into it. If none does, the screen probably wants the plain table.
+
+Use it for places the player goes, not things they glance at. The fight, the shop's goods and tooltips stay on the felt, where the cards in play must be the brightest things on screen. Give each screen one picture. Several moving at once compete, and a wall of art was rejected in the Cabinet.

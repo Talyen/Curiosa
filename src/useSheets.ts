@@ -1,20 +1,24 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
-import type { GuideTab } from './components/GuideDialog';
+import type { MenuPage } from './components/DealtMenu';
 import type { RunState } from './game/run';
 import { sheetAssets, whenReady } from './preload';
 
 export type ActiveSheet =
-  | { kind: 'guide'; tab: GuideTab }
-  | { kind: 'options'; returnToPause?: boolean }
+  | { kind: 'guide' }
+  | { kind: 'options' }
   | { kind: 'pause' }
-  | { kind: 'runInfo'; returnToPause?: boolean }
+  | { kind: 'runInfo' }
   | { kind: 'deck' }
   | { kind: 'enemyInspect' }
   | { kind: 'cabinet' };
 
 const RUN_SHEETS: ReadonlySet<ActiveSheet['kind']> = new Set(['pause', 'deck', 'enemyInspect', 'runInfo']);
 
-/** Coordinates modal sheets, asset-gated opens, and return-to-pause behavior. */
+/** Which screen of the dealt menu a sheet is, if it is one. */
+export const menuPage = (sheet: ActiveSheet | null): MenuPage | null =>
+  sheet?.kind === 'pause' ? 'menu' : sheet?.kind === 'runInfo' ? 'run' : sheet?.kind === 'guide' || sheet?.kind === 'options' ? sheet.kind : null;
+
+/** Coordinates modal sheets and asset-gated opens. */
 export function useSheets(run: RunState | null) {
   const [sheet, setSheet] = useState<ActiveSheet | null>(null);
   const pendingSheetRef = useRef<(() => void) | null>(null);
@@ -35,11 +39,8 @@ export function useSheets(run: RunState | null) {
     });
   };
 
-  const closeSheet = (kind: ActiveSheet['kind']) =>
-    setSheet((prev) => {
-      if (prev?.kind !== kind) return prev;
-      return 'returnToPause' in prev && prev.returnToPause ? { kind: 'pause' } : null;
-    });
+  const closeSheet = (kind: ActiveSheet['kind']) => setSheet((prev) => (prev?.kind === kind ? null : prev));
+  const closeMenu = () => setSheet((prev) => (menuPage(prev) ? null : prev));
 
   const closeRunSheets = () =>
     setSheet((prev) => (prev && RUN_SHEETS.has(prev.kind) ? null : prev));
@@ -47,5 +48,5 @@ export function useSheets(run: RunState | null) {
   // A whole deck of cards takes more than one frame to build, so the table keeps moving meanwhile.
   const openDeck = () => openSheet({ kind: 'deck' }, true);
 
-  return { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet };
+  return { sheet, setSheet, openSheet, openDeck, closeSheet, closeMenu, closeRunSheets, cancelPendingSheet };
 }

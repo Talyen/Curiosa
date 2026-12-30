@@ -49,24 +49,28 @@ function scratch(t) {
 
 test('scene selection considers branch commits, index, edits and untracked files', t => {
   const cwd = scratch(t);
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
-    '-c', 'commit.gpgSign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd });
-  git('init', '-q');
+  const git = (args, input) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', ...args], { cwd, input });
   const write = name => fs.writeFileSync(path.join(cwd, name), name);
-  write('edited');
-  write('renamed');
-  git('add', '.');
-  git('commit', '-qm', 'base');
-  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-  write('branch');
-  git('add', '.');
-  git('commit', '-qm', 'fixture');
+  git(['init', '-q', '-b', 'fixture']);
+  // Build both commits in one process. The index and worktree below are real Git state.
+  const commit = (ref, files, parent) => [
+    'commit refs/' + ref,
+    'committer Test <test@example.invalid> 1 +0000',
+    'data 0',
+    ...(parent ? ['from refs/' + parent] : []),
+    ...files.flatMap(name => ['M 100644 inline ' + name, 'data ' + Buffer.byteLength(name), name]),
+    '',
+  ].join('\n');
+  const main = 'remotes/origin/main';
+  git(['fast-import', '--quiet'], commit(main, ['edited', 'renamed']) + commit('heads/fixture', ['branch'], main) + 'done\n');
+  git(['reset', '--hard', 'HEAD']);
   write('staged');
   fs.renameSync(path.join(cwd, 'renamed'), path.join(cwd, 'new name'));
-  git('add', '-A');
+  git(['add', '-A']);
   fs.appendFileSync(path.join(cwd, 'edited'), 'change');
   write('untracked');
-  assert.deepEqual(changedFiles(cwd).sort(), ['branch', 'edited', 'new name', 'renamed', 'staged', 'untracked']);
+  write('two\nlines');
+  assert.deepEqual(changedFiles(cwd).sort(), ['branch', 'edited', 'new name', 'renamed', 'staged', 'two\nlines', 'untracked']);
 });
 
 test('a second runner waits until the browser slot is released', async t => {

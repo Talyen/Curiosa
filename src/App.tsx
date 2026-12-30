@@ -10,9 +10,7 @@ import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
-import { PauseDialog } from './components/PauseDialog';
 import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
-import { RunInfoDialog } from './components/RunInfoDialog';
 import { RunSetup } from './components/RunSetup';
 import { DailySetup } from './components/DailySetup';
 import { ShopPanel } from './components/ShopPanel';
@@ -36,8 +34,6 @@ import { canApply, REAGENTS } from './game/reagents';
 import type { DailyDeal } from './game/rng';
 import { actName, ROMAN } from './game/rules';
 import {
-  actBossOf,
-  bitterAhead,
   applyShopReagent,
   type Bounty,
   buyCharter,
@@ -82,20 +78,17 @@ import { useBetweenFights } from './useBetweenFights';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
 import { kindOf, useRunSlot } from './useRunSlot';
-import { useSheets } from './useSheets';
+import { menuPage, useSheets } from './useSheets';
 import { HURRY } from './useTimeline';
 
 const CabinetDialog = lazy(() => import('./components/CabinetDialog').then((m) => ({ default: m.CabinetDialog })));
-const GuideDialog = lazy(() => import('./components/GuideDialog').then((m) => ({ default: m.GuideDialog })));
-const OptionsDialog = lazy(() => import('./components/OptionsDialog').then((m) => ({ default: m.OptionsDialog })));
+const loadMenu = () => import('./components/DealtMenu').then((m) => ({ default: m.DealtMenu }));
+const DealtMenu = lazy(loadMenu);
 
 const CabinetSheet = whileOpen(CabinetDialog);
 const DeckSheet = whileOpen(DeckDialog);
 const EnemyInspectSheet = whileOpen(EnemyInspectDialog);
-const GuideSheet = whileOpen(GuideDialog);
-const OptionsSheet = whileOpen(OptionsDialog);
-const PauseSheet = whileOpen(PauseDialog);
-const RunInfoSheet = whileOpen(RunInfoDialog);
+const MenuSheet = whileOpen(DealtMenu);
 
 type Screen = 'title' | 'setup' | 'daily' | 'run';
 
@@ -126,7 +119,7 @@ export function App() {
   const regular = useRunSlot(false);
   const sandbox = useRunSlot(true);
   const { run, runs, setRun, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
-  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeRunSheets, cancelPendingSheet } = useSheets(run);
+  const { sheet, setSheet, openSheet, openDeck, closeSheet, closeMenu, closeRunSheets, cancelPendingSheet } = useSheets(run);
   const mainRun = resumable(runs.main);
   const dailyRun = resumable(runs.daily);
   const [screen, setScreen] = useState<Screen>('title');
@@ -219,8 +212,8 @@ export function App() {
   const commit = (move: Move): RunState => {
     const { run: next, events } = move;
     const before = pendingRunRef.current ?? run;
-    if (events.some(event => event.type === 'run-started')) logRun(next);
-    else if (before) logMove(before, move);
+    if (events.some(event => event.type === 'run-started')) logRun(next, preferences.unlockAll);
+    else if (before) logMove(before, move, preferences.unlockAll);
     if (preferences.unlockAll) {
       pendingRunRef.current = next;
       saveRun(next, true);
@@ -371,9 +364,10 @@ export function App() {
     }, runAssets(opened));
   };
 
-  const handleSaveAndExit = () => {
+  /** The pause menu stays up until the title is laid, since its cards become the title's hand. */
+  const handleSaveAndExit = (fromMenu = false) => {
     combat.clearTimers();
-    closeRunSheets();
+    if (!fromMenu) closeRunSheets();
     const pending = pendingRunRef.current;
     const left = pending ?? run;
     pendingRunRef.current = null;
@@ -458,6 +452,7 @@ export function App() {
   useEffect(() => {
     warmAudio();
     warmGameAssets(run);
+    void loadMenu();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -555,7 +550,7 @@ export function App() {
 
       if (event.key === 'h' || event.key === 'H') {
         sfx.uiClick();
-        setSheet({ kind: 'guide', tab: 'hands' });
+        openSheet({ kind: 'guide' });
         return;
       }
       if ((event.key === 'v' || event.key === 'V') && inRun) {
@@ -568,7 +563,7 @@ export function App() {
         if (!document.querySelector('.shop-detail')) {
           event.preventDefault();
           sfx.uiClick();
-          setSheet({ kind: 'pause' });
+          openSheet({ kind: 'pause' });
         }
       }
     };
@@ -768,7 +763,7 @@ export function App() {
               type="button"
               className="run-progress-pill"
               data-linger="progress"
-              onClick={() => setSheet({ kind: 'runInfo' })}
+              onClick={() => openSheet({ kind: 'runInfo' }, true)}
               aria-label={`Run overview: ${actName(enemy.act)}, ${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}, $${phase === 'shop' ? run.gold : purse}`}
             >
               <span className="run-progress-act">{actName(enemy.act)}</span>
@@ -835,7 +830,7 @@ export function App() {
                   className="table-util-btn"
                   onClick={() => {
                     sfx.uiClick();
-                    setSheet({ kind: 'guide', tab: 'hands' });
+                    openSheet({ kind: 'guide' });
                   }}
                   data-hands-book
                   aria-label="Poker hands"
@@ -850,7 +845,7 @@ export function App() {
                   data-pause
                   onClick={() => {
                     sfx.uiClick();
-                    setSheet({ kind: 'pause' });
+                    openSheet({ kind: 'pause' });
                   }}
                   aria-label="Pause"
                 >
@@ -870,7 +865,7 @@ export function App() {
             onOpenNewRun={openNewRun}
             onOpenDaily={openDaily}
             onOpenCabinet={() => openSheet({ kind: 'cabinet' }, true)}
-            onOpenHowToPlay={() => openSheet({ kind: 'guide', tab: 'rules' })}
+            onOpenHowToPlay={() => openSheet({ kind: 'guide' })}
             onOpenOptions={() => openSheet({ kind: 'options' })}
           />
         )}
@@ -959,7 +954,7 @@ export function App() {
             onPickReagent={handlePickReagent}
             onCancelReagent={putReagentBack}
             onApplyReagent={() => combat.applyReagent()}
-            onOpenPause={() => setSheet({ kind: 'pause' })}
+            onOpenPause={() => openSheet({ kind: 'pause' })}
             onHurry={() => { if (combat.casting && !combat.hurried) keepingPlace(() => flushSync(combat.hurry)); }}
             nudge={nudge}
             arrivalNotes={arrivalNotes}
@@ -1026,7 +1021,7 @@ export function App() {
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
             boss={run.encounters[run.encounterIndex + 1]?.isBoss ? run.encounters[run.encounterIndex + 1]! : null}
-            onInspectBoss={() => openSheet({ kind: 'runInfo' })}
+            onInspectBoss={() => openSheet({ kind: 'runInfo' }, true)}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
             onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
@@ -1050,7 +1045,7 @@ export function App() {
             profile={profile}
             enemy={enemy}
             enemyHp={enemyHp}
-            onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
+            onMenu={run.phase === 'victory' ? () => handleSaveAndExit() : handleAbandonRun}
             onEndless={handleContinueEndless}
             onReplay={handleReplaySeed}
             onNewRun={startAfterEnd}
@@ -1059,65 +1054,35 @@ export function App() {
       </main>
 
       <Suspense fallback={null}>
-        <GuideSheet
-          open={sheet?.kind === 'guide'}
-          onClose={() => closeSheet('guide')}
-          initialTab={sheet?.kind === 'guide' ? sheet.tab : 'hands'}
-          pokerLevels={(inRun && run?.pokerLevels) || {}}
-          handsPlayed={(inRun && run?.runStats.hands) || {}}
-          interestCap={inRun && rules ? rules.interestCap : undefined}
-          multScale={inRun && rules ? rules.multScale : 1}
-          bitterResistance={(inRun && fight?.bitterResistance) || false}
-        />
-      </Suspense>
-
-      {run && enemy && (
-        <PauseSheet
-          open={sheet?.kind === 'pause'}
-          onClose={() => closeSheet('pause')}
-          onOpenRunInfo={() => setSheet({ kind: 'runInfo', returnToPause: true })}
-          onOpenOptions={() => setSheet({ kind: 'options', returnToPause: true })}
-          sessionOnly={isSessionOnly(preferences.unlockAll, Boolean(run.dailyDate))}
-          onRestartRun={handleReplaySeed}
-          onSaveAndExit={handleSaveAndExit}
-        />
-      )}
-
-      {run && (
-        <RunInfoSheet
-          open={sheet?.kind === 'runInfo'}
-          onClose={() => closeSheet('runInfo')}
-          deck={run.deck}
-          challenge={run.challenge}
-          omen={run.omen}
-          encounters={run.encounters}
-          encounterIndex={run.encounterIndex}
-          phase={run.phase}
-          charters={run.charters ?? []}
-          extraCurioSlots={run.extraCurioSlots ?? 0}
-          handSizeMod={run.handSizeMod ?? 0}
-          discardPenalty={run.discardPenalty ?? 0}
-          pokerLevels={run.pokerLevels}
-          handsPlayed={run.runStats.hands ?? {}}
-          seed={run.seed}
-          dailyDate={run.dailyDate}
+        <MenuSheet
+          open={menuPage(sheet) !== null}
+          page={menuPage(sheet) ?? 'menu'}
+          run={run}
           payout={bounty}
-          actBoss={actBossOf(run)}
-          bitterResistance={bitterAhead(run)}
-        />
-      )}
-
-      <Suspense fallback={null}>
-        <OptionsSheet
-          open={sheet?.kind === 'options'}
-          onClose={() => closeSheet('options')}
-          preferences={preferences}
-          atTitle={screen === 'title'}
-          onPreferencesChange={updatePreferences}
-          onRestoreDefaults={restoreDefaults}
-          profile={savedProfile}
-          onImportProfile={keepProfile}
-          onResetProfile={handleResetProfile}
+          pace={speedScale}
+          sessionOnly={isSessionOnly(preferences.unlockAll, Boolean(run?.dailyDate))}
+          atTitle={screen === 'title' && !leaving}
+          guide={inRun && run && rules ? {
+            pokerLevels: run.pokerLevels,
+            handsPlayed: run.runStats.hands,
+            multScale: rules.multScale,
+            deckId: run.deck,
+            deckElement: lodestoneElement,
+            interestCap: rules.interestCap,
+            bitterResistance: fight?.bitterResistance,
+          } : {}}
+          options={{
+            atTitle: screen === 'title',
+            preferences,
+            onPreferencesChange: updatePreferences,
+            onRestoreDefaults: restoreDefaults,
+            profile: savedProfile,
+            onImportProfile: keepProfile,
+            onResetProfile: handleResetProfile,
+          }}
+          onClose={closeMenu}
+          onRestart={handleReplaySeed}
+          onMainMenu={() => handleSaveAndExit(true)}
         />
       </Suspense>
 

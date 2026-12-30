@@ -46,3 +46,18 @@ test('Hourglass only multiplies on the final play', () => {
   assert.equal(score(hand, relics, 2).totalMult, 1);
   assert.equal(score(hand, relics, 1).totalMult, 3.5);
 });
+
+test('Four-Pointed Star scores the first copy of a duplicate in hand order', () => {
+  const star = [curio('four-pointed-star')];
+  const hand = cards([[3, 'fire'], [4, 'nature'], [5, 'frost'], [6, 'fire'], [6, 'arcane']]);
+  assert.equal(score(hand, star).patternKey, 'straight');
+  assert.deepEqual(score(hand, star).scoringIds, ['c0', 'c1', 'c2', 'c3']);
+  assert.deepEqual(score(hand.toReversed(), star).scoringIds, ['c4', 'c2', 'c1', 'c0']);
+});
+
+test('a low Ace can finish a four-card straight, but a longer straight with Crimson Arch takes priority', () => {
+  const star = [curio('four-pointed-star')];
+  const low = cards([[14, 'fire'], [2, 'nature'], [3, 'frost'], [4, 'fire'], [6, 'arcane']]);
+  assert.deepEqual(score(low, star).scoringIds, ['c0', 'c1', 'c2', 'c3']);
+  assert.equal(score(low, [curio('unbroken-seal'), ...star]).scoringIds.length, 5);
+});

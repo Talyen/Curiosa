@@ -242,33 +242,41 @@ function findFlushGroups(cards: ArcanaCard[], minLen: number, opts: HandOptions)
   return groups.sort((a, b) => b.length - a.length);
 }
 
-function findStraightCards(cards: ArcanaCard[], minLen: number, opts: HandOptions): ArcanaCard[] | null {
-  if (cards.length < minLen) return null;
-  const byRank = new Map<number, ArcanaCard>();
-  for (const c of cards) {
-    if (!byRank.has(c.rank)) byRank.set(c.rank, c);
+/** Prefer the highest natural straight, then Ace-low, before applying Curios. */
+function straightRanks(length: number) {
+  const lines: number[][] = [];
+  for (let high = 14; high > length; high--) {
+    lines.push(Array.from({ length }, (_, i) => high - i));
   }
-  const check = (ranks: number[]): ArcanaCard[] | null => {
-    if (ranks.every((r) => byRank.has(r))) return ranks.map((r) => byRank.get(r)!);
-    return null;
-  };
-  for (let len = Math.min(5, cards.length); len >= minLen; len--) {
-    for (let high = 14; high >= len + 1; high--) {
-      const seq = Array.from({ length: len }, (_, i) => high - i);
-      const hit = check(seq);
-      if (hit) return hit;
+  lines.push([14, ...Array.from({ length: length - 1 }, (_, i) => i + 2)]);
+  return lines;
+}
+
+const longStraights = straightRanks(5);
+const shortStraights = straightRanks(4);
+
+function groupByRank(cards: ArcanaCard[]) {
+  const byRank = new Map<number, ArcanaCard[]>();
+  for (const card of cards) {
+    const group = byRank.get(card.rank);
+    if (group) group.push(card);
+    else byRank.set(card.rank, [card]);
+  }
+  return byRank;
+}
+
+function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, opts: HandOptions): ArcanaCard[] | null {
+  for (let len = Math.min(5, byRank.size); len >= minLen; len--) {
+    for (const ranks of len === 5 ? longStraights : shortStraights) {
+      if (ranks.every(rank => byRank.has(rank))) return ranks.map(rank => byRank.get(rank)![0]!);
     }
-    // Ace-low straight: A, 2, 3, 4(, 5)
-    const low = [14, ...Array.from({ length: len - 1 }, (_, i) => i + 2)];
-    const lowHit = check(low);
-    if (lowHit) return lowHit;
     if (!opts.skip && !opts.wrap) continue;
     // Walk down from an actual card. Ace may end a low Straight or bridge 2 to King.
     for (const high of byRank.keys()) {
       const line: ArcanaCard[] = [];
       let skipped = false;
       for (let rank = high; rank >= (opts.wrap ? high - len : 1); rank--) {
-        const card = byRank.get(rank < 2 ? rank + 13 : rank);
+        const card = byRank.get(rank < 2 ? rank + 13 : rank)?.[0];
         if (!card) {
           if (!opts.skip || skipped || rank === 1) break;
           skipped = true;
@@ -282,7 +290,7 @@ function findStraightCards(cards: ArcanaCard[], minLen: number, opts: HandOption
   return null;
 }
 
-function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
+export function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
 } {
@@ -302,13 +310,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
     return { kind: 'high_card', scoringCards: [] };
   }
 
-  const byRank = new Map<number, ArcanaCard[]>();
-  for (const c of cards) {
-    const group = byRank.get(c.rank) ?? [];
-    group.push(c);
-    byRank.set(c.rank, group);
-  }
-
+  const byRank = groupByRank(cards);
   const groups = Array.from(byRank.values()).sort(
     (a, b) => b.length - a.length || at(b, 0).rank - at(a, 0).rank
   );
@@ -316,10 +318,9 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   const minLen = opts.shortHands ? 4 : 5;
   const flushGroups = findFlushGroups(cards, minLen, opts);
   const flushCards = flushGroups[0] ?? null;
-  const straightCards = findStraightCards(cards, minLen, opts);
   let straightFlushCards: ArcanaCard[] | null = null;
   for (const group of flushGroups) {
-    const hit = findStraightCards(group, minLen, opts);
+    const hit = findStraightCards(groupByRank(group), minLen, opts);
     if (hit && (!straightFlushCards || hit.length > straightFlushCards.length)) {
       straightFlushCards = hit;
     }
@@ -339,6 +340,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
     return { kind: isFlush ? 'flush_house' : 'full_house', scoringCards: house };
   }
   if (flushCards) return { kind: 'flush', scoringCards: flushCards };
+  const straightCards = findStraightCards(byRank, minLen, opts);
   if (straightCards) return { kind: 'straight', scoringCards: straightCards };
   if (largest.length === 3) return { kind: 'three_of_a_kind', scoringCards: largest };
   if (largest.length === 2 && second?.length === 2) {
@@ -346,8 +348,8 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   }
   if (largest.length === 2) return { kind: 'pair', scoringCards: largest };
 
-  const highest = at([...cards].sort((a, b) => b.rank - a.rank), 0);
-  return { kind: 'high_card', scoringCards: [highest] };
+  // With no pairs, the first group holds just the highest card.
+  return { kind: 'high_card', scoringCards: largest };
 }
 
 export function scoringTarget(relics: Relic[], index: number, hushed?: string) {

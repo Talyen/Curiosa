@@ -140,9 +140,37 @@ const SCENES = {
     for (const name of ['Collection', 'How to Play', 'Options']) {
       await press('.menu-item', name);
       await idle(700);
-      await press('dialog[open] form[method="dialog"] button');
+      await press('dialog[open] :is(form[method="dialog"] button, .dealt-back)');
       await idle(450);
     }
+  },
+  /** Every card of the pause menu is thrown, and each opens into its screen and closes again. */
+  async pause({ press, move, key, idle, laid }) {
+    // An older build has another menu, and a comparison has to do the same in both.
+    if (args.against) return;
+    await press('.menu-item', 'Continue');
+    await laid();
+    await idle(1700);
+    await press('[data-pause]');
+    await idle(900);
+    // One after another, faster than they land.
+    for (const id of ['run', 'guide', 'options', 'home', 'restart', 'resume']) {
+      await move(`[data-choice=${id}]`);
+      await idle(120);
+    }
+    await idle(700);
+    for (const id of ['run', 'guide', 'options']) {
+      await press(`[data-choice=${id}]`);
+      await idle(1500);
+      await press('.dealt-back');
+      await idle(700);
+    }
+    await key('Escape');
+    await idle(700);
+    await press('[data-pause]');
+    await idle(700);
+    await press('[data-choice=home]');
+    await idle(2600);
   },
   async boss({ press, move, choose, key, idle, scored, laid }) {
     await press('.menu-item', 'Continue');
@@ -237,7 +265,7 @@ const SCENES = {
     await idle(700);
   },
 };
-const SAVES = { boss: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { boss: {}, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')));
 
 /* ---- The browser ---- */

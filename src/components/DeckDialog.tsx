@@ -32,13 +32,11 @@ interface Row {
   cards: (DeckCard & { spent: boolean })[];
 }
 
-/** The whole deck at once, a row to each suit. Cards already drawn this fight are dimmed. */
-export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, effects }: DeckDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const dialogProps = useModalDialog(dialogRef, open, onClose);
+type DeckRowsProps = Pick<DeckDialogProps, 'deck' | 'drawPile' | 'drawn' | 'deckId' | 'effects'>;
 
+/** A row to each suit. Cards already drawn this fight are dimmed. */
+export function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
   const rows = useMemo<Row[]>(() => {
-    if (!open) return [];
     const waiting = new Set(drawPile?.map((c) => c.uid));
     const inPlay = new Map(drawn?.map((c) => [c.uid, c]));
     const cards = drawPile
@@ -56,20 +54,9 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, effec
       { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(cards.filter(mixed), 'rank') },
     ];
     return all.filter((row) => row.cards.length > 0);
-  }, [open, deck, drawPile, drawn]);
+  }, [deck, drawPile, drawn]);
 
-  return (
-    <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
-      <div className="guide-dialog-inner">
-        <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
-          Deck
-            <span className="deck-title-count">
-              {drawPile ? `${drawPile.length} of ${deck.length} left` : `${deck.length} cards`}
-            </span>
-        </DialogHeader>
-
-        <div className="guide-body">
-          {rows.map((row) => {
+  return rows.map((row) => {
             const left = row.cards.filter((c) => !c.spent).length;
             return (
               <div key={row.key} className="deck-row" role="group" aria-label={`${row.label}, ${left}`}>
@@ -108,7 +95,26 @@ export function DeckDialog({ open, onClose, deck, drawPile, drawn, deckId, effec
                 </div>
               </div>
             );
-          })}
+  });
+}
+
+/** The whole deck at once. */
+export function DeckDialog({ open, onClose, deck, drawPile, ...rest }: DeckDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogProps = useModalDialog(dialogRef, open, onClose);
+
+  return (
+    <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
+      <div className="guide-dialog-inner">
+        <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
+          Deck
+            <span className="deck-title-count">
+              {drawPile ? `${drawPile.length} of ${deck.length} left` : `${deck.length} cards`}
+            </span>
+        </DialogHeader>
+
+        <div className="guide-body">
+          <DeckRows deck={deck} drawPile={drawPile} {...rest} />
         </div>
       </div>
     </dialog>
