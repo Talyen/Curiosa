@@ -496,14 +496,14 @@ async function launch() {
   }
 }
 
-for (const signal of ['SIGINT', 'SIGTERM']) {
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.on(signal, () => {
     for (const { browser, home } of activeChildren) {
       try { browser.kill('SIGKILL'); } catch {}
       try { fs.rmSync(home, { recursive: true, force: true }); } catch {}
     }
     server.close();
-    process.exit(128 + (signal === 'SIGINT' ? 2 : 15));
+    process.exit(128 + os.constants.signals[signal]);
   });
 }
 

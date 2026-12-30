@@ -353,6 +353,14 @@ const browser = motion ? spawn(CHROME, [
   fileURLToPath(new URL('perf-window.mjs', import.meta.url)), String(WIDTH), String(HEIGHT), home, 'front' in args ? 'front' : 'behind', 'uncapped' in args ? 'uncapped' : 'capped',
 ], { stdio: 'ignore' });
 const exited = new Promise((r) => browser.once('exit', r));
+// Stopped early, it must not leave a browser running.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.once(signal, () => {
+    browser.kill('SIGKILL');
+    if (!args.home) fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    process.exit(128 + os.constants.signals[signal]);
+  });
+}
 
 async function connect() {
   const portFile = path.join(home, 'DevToolsActivePort');
@@ -373,8 +381,14 @@ async function connect() {
     if (m.error) fail(new Error(m.error.message));
     else done(m.result);
   };
+  // A browser that dies would otherwise leave every question waiting for ever.
+  socket.onclose = () => {
+    for (const { fail } of waiting.values()) fail(new Error('The browser closed'));
+    waiting.clear();
+  };
   return {
     send: (method, params = {}) => new Promise((done, fail) => {
+      if (socket.readyState !== WebSocket.OPEN) return fail(new Error('The browser closed'));
       waiting.set(++id, { done, fail });
       socket.send(JSON.stringify({ id, method, params }));
     }),
