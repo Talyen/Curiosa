@@ -26,5 +26,5 @@ test('CI only ignores rule files the balance bot never loads', () => {
     assert.ok(fs.existsSync(path.join(root, file)), `${file} no longer exists`);
     assert.ok(!files.has(file), `The bot now loads ${file}, so CI must count it`);
   }
-  for (const file of files) assert.match(file, /^(src\/game\/|scripts\/balance\.mjs$)/, 'CI must also count this file');
+  for (const file of files) assert.match(file, /^(src\/game\/|scripts\/(balance|heavy-gate)\.mjs$)/, 'CI must also count this file');
 });

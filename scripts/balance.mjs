@@ -40,6 +40,9 @@ import {
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
+import { enterGate } from './heavy-gate.mjs';
+
+if (isMainThread) await enterGate();
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const paired = 'paired' in args;
@@ -47,8 +50,8 @@ let sample = Math.random;
 let counters;
 let firstEdit = new Set();
 const RUNS = Number(args.runs ?? 150);
-/** Leaves two cores for everything else. */
-const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, availableParallelism() - 2)));
+/** Half the cores, since another heavy job may have the rest. */
+const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, Math.floor(availableParallelism() / 2))));
 const DECISIONS = 'decisions' in args;
 const STARTS = { fresh: newProfile, complete: completeProfile };
 /** Skip the new player's run, or play only that. */

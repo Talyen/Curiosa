@@ -30,6 +30,8 @@ Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art
 
 Read [the enemies guide](Docs/Enemies.md) before changing the roster, and [the sound guide](Docs/Sound.md) before adding or changing a sound.
 
+`npm run layout`, `motion`, `balance` and `perf` enter the gate this Mac's projects share by themselves (`scripts/heavy-gate.mjs`), which runs two heavy jobs at a time. Don't wrap them in `heavy_lane.py`. They may wait up to 15 minutes for a place and are stopped after 15 minutes of running, so run them in the background. Exit code 75 means no place came free and nothing ran, so run it again. Never delete the gate's files to get in: a crashed job frees its own place.
+
 ## Layout checks
 
 The game must never scroll. When a change adds, moves or resizes anything on screen, or changes the layout runner, use the following workflow.

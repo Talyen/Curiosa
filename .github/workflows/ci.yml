@@ -204,7 +204,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         with:
           path: balance.txt
-          key: balance-${{ steps.node.outputs.node-version }}-${{ matrix.args }}-${{ hashFiles('src/game/**', '!src/game/playLog.ts', '!src/game/glossary.ts', 'scripts/balance.mjs') }}
+          key: balance-${{ steps.node.outputs.node-version }}-${{ matrix.args }}-${{ hashFiles('src/game/**', '!src/game/playLog.ts', '!src/game/glossary.ts', 'scripts/balance.mjs', 'scripts/heavy-gate.mjs') }}
       - name: Simulate 300 paired runs per row
         if: steps.report.outputs.cache-hit != 'true'
         run: node scripts/balance.mjs ${{ matrix.args }} > balance.txt

@@ -45,6 +45,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { plainArt } from './plain-art.mjs';
 import { STEPPER } from './perf-steps.mjs';
 import { deal } from './share.mjs';
+import { enterGate } from './heavy-gate.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 /**
@@ -62,6 +63,7 @@ if (phone) {
   args.slow ??= phone.slow;
   args.size ??= '390x844';
 }
+await enterGate();
 const ROUNDS = Number(args.rounds ?? 1);
 const [WIDTH, HEIGHT] = (args.size ?? '1440x860').split('x').map(Number);
 const DIST = args.dist ? path.resolve(args.dist) : fileURLToPath(new URL('../dist', import.meta.url));

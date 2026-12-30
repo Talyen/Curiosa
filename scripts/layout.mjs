@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plan } from './layout-plan.mjs';
 import { acquireLayout } from './layout-lock.mjs';
+import { enterGate } from './heavy-gate.mjs';
 import { report } from './layout-timings.mjs';
 import { plainArt } from './plain-art.mjs';
 import { layoutCache } from './layout-cache.mjs';
@@ -52,6 +53,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   console.error('Run `npm run build` first.');
   process.exit(1);
 }
+await enterGate({ first: acquireLayout, env: { CURIOSA_LAYOUT_HELD: '1' } });
 
 /* ---- Saves ---- */
 
@@ -853,7 +855,7 @@ try {
   console.log(`Layout ${mode}${args.part ? ` ${args.part}` : ''}, ${work.length} plays at ${sizes.length} sizes: ${scenes.join(', ')}`);
   // Read the cache after acquiring the lock so a queued duplicate can reuse
   // the first run's work. CI jobs each have their own machine.
-  if (!process.env.CI) release = await acquireLayout();
+  if (!process.env.CI && !process.env.CURIOSA_LAYOUT_HELD) release = await acquireLayout();
   const large = 'large' in args;
   const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large, art: 'art' in args });
   let cached = 0;
