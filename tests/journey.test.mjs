@@ -9,7 +9,7 @@ import { dailyDeal, enteredSeed, generateSeed, seedAttunement } from '../src/gam
 import { actName } from '../src/game/rules.ts';
 import {
   WAGER_SECOND_GOLD_BONUS, WAGER_GOLD_BONUS, answerEvent, continueEndless, discardCards,
-  enemyOf, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf,
+  enemyOf, enterFight, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf,
   startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
@@ -51,6 +51,8 @@ test('continueEndless extends a victorious run into Act IV+ and updates the ledg
   assert.deepEqual(carried.run.unlocks, [], 'the win already announced them');
 
   const act4 = startFight(endlessShop.run, 9, seeded());
+  profile = enterFight(act4).events.reduce((p, e) => applyEvent(p, e).profile, profile);
+  assert.equal(profile.stats.history[0].act, 4, 'the win keeps Act IV even if the player stops here');
   const lost = playCards({ ...act4, enemyHp: 99999, turnsLeft: 1 }, first(act4, 1), seeded());
   assert.equal(lost.run.phase, 'defeat');
   profile = lost.events.reduce((p, e) => applyEvent(p, e).profile, profile);
@@ -318,4 +320,25 @@ test('Boss bargains trade hand size or cards for shelf space or gold', () => {
   const afterCrucible = answerEvent(crucibleShop, 0, unlocked, seeded(26)).run;
   assert.equal(afterCrucible.gold, 17);
   assert.equal(afterCrucible.template.length, crucibleShop.template.length - 3);
+});
+
+test('Endless credits its banked victory even after the other save slot finishes the same seed', () => {
+  const base = { deck: 'vellum', omen: 0, seed: 'DAILY-20261221', traits: true };
+  const daily = { ...base, dailyDate: '2026-12-21' };
+  const challenge = { ...base, challenge: 'minimalist' };
+  let profile = applyEvent(newProfile(), { ...challenge, type: 'run-won', finalHand: 'pair' }).profile;
+  profile = applyEvent(profile, { ...daily, type: 'run-won', finalHand: 'flush' }).profile;
+  profile = parseProfile(JSON.parse(JSON.stringify(profile)));
+  const finish = (attempt, act, bestDamage) => {
+    profile = applyEvent(profile, { ...attempt, type: 'run-lost', endless: true, act, bestDamage }).profile;
+  };
+  profile = applyEvent(profile, { ...daily, type: 'act-reached', endless: true, act: 4, bestDamage: 400 }).profile;
+  assert.equal(dailyOn(profile, daily.dailyDate).act, 4);
+  finish(challenge, 5, 900);
+  finish(daily, 4, 500);
+  assert.deepEqual(profile.stats.history.map(r => [r.finalHand, r.act, r.bestDamage]), [['flush', 4, 500], ['pair', 5, 900]]);
+  assert.deepEqual(profile.stats.challengeClears, ['minimalist']);
+  assert.equal(profile.stats.wins, 2);
+  assert.equal(profile.stats.streak, 2);
+  assert.equal(dailyOn(profile, daily.dailyDate).tries, 1);
 });

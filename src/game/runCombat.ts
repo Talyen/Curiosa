@@ -175,6 +175,18 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   }, random));
 }
 
+/** Commit an opening deal once, before any cards can be spent or a run can be left. */
+export function enterFight(run: RunState): Move {
+  if (run.encounterIndex === 0) return { run, events: [{ type: 'run-started', deck: run.deck }, holdings(run)] };
+  const enemy = enemyOf(run);
+  if (enemy.act === run.encounters[run.encounterIndex - 1]?.act) return { run, events: [] };
+  const { deck, omen, seed, dailyDate, challenge, endless } = run;
+  return { run, events: [{
+    type: 'act-reached', act: enemy.act + 1, bestDamage: run.runStats.bestDamage ?? 0,
+    deck, omen, seed, dailyDate, challenge, endless,
+  }] };
+}
+
 /* ---- Fighting ---- */
 
 

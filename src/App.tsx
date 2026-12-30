@@ -49,6 +49,7 @@ import {
   continueEndless,
   curioStanding,
   enemyOf,
+  enterFight,
   fightRulesOf,
   leaveCrate,
   type Move,
@@ -221,7 +222,8 @@ export function App() {
   const commit = (move: Move): RunState => {
     const { run: next, events } = move;
     const before = pendingRunRef.current ?? run;
-    if (before) logMove(before, move);
+    if (events.some(event => event.type === 'run-started')) logRun(next);
+    else if (before) logMove(before, move);
     if (preferences.unlockAll) {
       pendingRunRef.current = next;
       saveRun(next, true);
@@ -317,14 +319,12 @@ export function App() {
   const handleBegin = ({ deck, omen, seed, dailyDate, traits, challenge, reliquaryPool }:
     Pick<RunState, 'deck' | 'omen' | 'seed' | 'dailyDate' | 'traits' | 'challenge' | 'reliquaryPool'>) => {
     if (leavingRef.current) return;
-    const { stats, curios, mechanics } = profileRef.current;
-    keepProfile({ ...profileRef.current, stats: { ...stats, runs: stats.runs + 1 } });
+    const { curios, mechanics } = profileRef.current;
     if (!dailyDate && !challenge) setLastChoice({ deck, omen });
-    const dealt = commit({ run: startRun({
+    const dealt = commit(enterFight(startRun({
       deck, omen, seed, dailyDate, challenge, curios, reliquaryPool,
       traits: traits ?? mechanics.includes('traits'),
-    }), events: [] });
-    logRun(dealt);
+    })));
     combat.clearTimers();
     closeRunSheets();
     leave(() => {
@@ -887,10 +887,7 @@ export function App() {
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             replaces={mainRun}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
-            onBegin={(deck, omen, seed, challenge) => {
-              keepProfile(uncover(profileRef.current, 'deck', deck));
-              handleBegin({ deck, omen, seed, challenge });
-            }}
+            onBegin={(deck, omen, seed, challenge) => handleBegin({ deck, omen, seed, challenge })}
           />
         )}
 

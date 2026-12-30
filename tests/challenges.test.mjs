@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { discardCards, enemyOf, fightRulesOf, openShop, playCards, rulesOf, scoreCards } from '../src/game/run.ts';
+import { discardCards, enemyOf, enterFight, fightRulesOf, openShop, playCards, rulesOf, scoreCards, startFight } from '../src/game/run.ts';
+import { applyEvent, hasChallenges, hasFinishedRun, newProfile, openChallenges } from '../src/game/progress.ts';
 import { seeded, begin, first, win, unlocked } from './run-fixtures.mjs';
 
 test('Shifting Table swaps affinities after a play', () => {
@@ -93,4 +94,26 @@ test('a challenge replaces the selected deck and Omen even when started from an 
   assert.equal(run.omen, 0);
   assert.equal(rulesOf(run).priceBump, 0);
   assert.equal(run.encounters[1].traits.length, 1);
+});
+
+test('arriving in Act III opens the first challenges before a fight ends', () => {
+  const run = begin({ seed: 'ARRIVAL' });
+  const arrive = (profile, index) => enterFight(startFight(run, index)).events.reduce((p, e) => applyEvent(p, e).profile, profile);
+  const second = arrive(newProfile(), 3);
+  assert.equal(hasChallenges(second), false);
+  const third = arrive(second, 6);
+  assert.equal(hasChallenges(third), true);
+  assert.equal(openChallenges(third).length, 5);
+  assert.ok(third.covered.includes('table:hearth'));
+  assert.equal(hasFinishedRun(third), false);
+});
+
+test('the opening deal credits challenge holdings before the first Play', () => {
+  const deal = challenge => enterFight(begin({ challenge })).events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
+  const glass = deal('glass-menagerie');
+  assert.ok(glass.decks.includes('porcelain'));
+  assert.ok(glass.curios.includes('curators-seal'));
+  assert.equal(glass.stats.runs, 1);
+  assert.equal(glass.stats.wins, 0);
+  assert.ok(deal('gilded-cage').curios.includes('minting-die'));
 });

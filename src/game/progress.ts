@@ -79,6 +79,8 @@ export interface Profile {
 }
 
 export type ProgressEvent =
+  | { type: 'run-started'; deck: DeckId }
+  | ({ type: 'act-reached'; endless?: boolean } & Omit<RunRecord, 'won'>)
   | {
       type: 'play';
       kind: HandKind;
@@ -646,10 +648,10 @@ export function dailyRecord(profile: Profile, date: string): string | undefined 
 }
 
 /** A finished try at the Daily Deal, kept beside the day's best. Playing on after a win is the same try. */
-function recordDaily(kept: DailyRecord[] = [], event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' }>): DailyRecord[] {
+function recordDaily(kept: DailyRecord[] = [], event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' | 'act-reached' }>): DailyRecord[] {
   const date = event.dailyDate!;
   const before = kept.find((d) => d.date === date);
-  const goesOn = event.type === 'run-lost' && event.endless && before;
+  const goesOn = event.type !== 'run-won' && event.endless && before;
   const now: DailyRecord = {
     date,
     tries: (before?.tries ?? 0) + (goesOn ? 0 : 1),
@@ -736,7 +738,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       next.stats.bestHand = { damage: event.damage, kind: event.kind, deck: event.deck };
     }
   }
-  if ((event.type === 'run-won' || event.type === 'run-lost') && event.dailyDate) {
+  if ((event.type === 'run-won' || event.type === 'run-lost' || (event.type === 'act-reached' && event.endless)) && event.dailyDate) {
     next.stats.dailies = recordDaily(next.stats.dailies, event);
   }
   if (event.type === 'run-won') {
@@ -775,18 +777,22 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
     }
   }
-  if (event.type === 'run-lost') {
+  if (event.type === 'run-started') {
+    next.stats.runs++;
+    next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, 1);
+  }
+  if (event.type === 'run-lost' || event.type === 'act-reached') {
     next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act);
     if (event.endless) {
-      // Already recorded as a win after Act III; update that top ledger entry with the Endless act reached.
-      const [latest, ...rest] = next.stats.history ?? [];
-      if (latest && latest.won && latest.deck === event.deck && latest.seed === event.seed) {
-        next.stats.history = [
-          { ...latest, act: Math.max(latest.act, event.act), bestDamage: Math.max(latest.bestDamage, event.bestDamage) },
-          ...rest,
-        ];
+      // The other save slot may have finished since this win, even on the same seed.
+      const history = next.stats.history ?? [];
+      const index = history.findIndex(r => r.won && r.seed === event.seed && r.deck === event.deck &&
+        r.omen === event.omen && r.dailyDate === event.dailyDate && r.challenge === event.challenge);
+      const won = history[index];
+      if (won) {
+        history[index] = { ...won, act: Math.max(won.act, event.act), bestDamage: Math.max(won.bestDamage, event.bestDamage) };
       }
-    } else {
+    } else if (event.type === 'run-lost') {
       next.stats.streak = 0;
       next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
     }
@@ -798,7 +804,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   }
   const earned = unlocked.filter((u) => COVERED_KINDS.includes(u.kind)).map(coverKey);
   if (earned.length) next.covered = [...new Set([...(next.covered ?? []), ...earned])];
-  return { profile: next, unlocked };
+  return { profile: event.type === 'run-started' ? uncover(next, 'deck', event.deck) : next, unlocked };
 }
 
 /** Accepts only a profile this version wrote; anything else starts fresh. */

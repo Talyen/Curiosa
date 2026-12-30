@@ -34,7 +34,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -400,6 +400,7 @@ function playRun({ deck, omen, start }, seed) {
   // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
   if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
   for (;;) {
+    note(enterFight(run));
     const hits = [];
     builds.push(buildOf(run));
     run = playFight(run, played, note, hits, weighed);

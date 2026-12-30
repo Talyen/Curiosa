@@ -31,6 +31,7 @@ export {
   applyFromSatchel,
   curioStanding,
   discardCards,
+  enterFight,
   playCards,
   scoreCards,
   startFight,

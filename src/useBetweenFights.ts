@@ -4,6 +4,7 @@ import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
 import {
   answerEvent,
+  enterFight,
   leaveTrophy,
   type Move,
   moveCurio,
@@ -63,7 +64,7 @@ export function useBetweenFights({
 
   const handleNextFight = () => {
     if (!run || leavingRef.current) return;
-    const next = commit({ run: startFight(run), events: [] });
+    const next = commit(enterFight(startFight(run)));
     leave(() => {
       settleTable();
       onNextFightIntro();
