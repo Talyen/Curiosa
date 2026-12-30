@@ -43,15 +43,19 @@ export async function locate({ selector, text, count, press, timeout }) {
 
 // A newly mounted screen can retain the previous screen's geometry for several
 // frames on a busy renderer. Require quiet time on entry, not on every press.
+// Without a graphics card a wide screen can take a second to draw, so running out of
+// time only counts once there were enough frames to see it move. A layout that really
+// keeps moving uses those up at once on any machine that draws them.
 export async function stable() {
   const screen = document.querySelector('.setup-felt, .felt-arena, .shop-felt, .end-overlay');
   const entering = screen && screen !== window.lastLayoutScreen;
   window.lastLayoutScreen = screen;
   let since = performance.now();
-  const deadline = performance.now() + 3000;
-  let last, frames = 0;
+  const began = performance.now();
+  let last, frames = 0, drawn = 0, waited;
   do {
     await new Promise(requestAnimationFrame);
+    drawn++;
     const boxes = [...document.querySelectorAll('button, h1, h2, input')].map(el => {
       const { x, y, width, height } = el.getBoundingClientRect();
       return [x, y, width, height].map(Math.round).join();
@@ -63,8 +67,9 @@ export async function stable() {
       return true;
     }
     last = boxes;
-  } while (performance.now() < deadline);
-  throw new Error('layout never settled');
+    waited = performance.now() - began;
+  } while (waited < 3000 || (drawn < 30 && waited < 20000));
+  throw new Error(`layout never settled in ${drawn} frames over ${Math.round(waited)}ms`);
 }
 
 /* ---- What must hold. This runs in the page. ---- */
