@@ -1,5 +1,5 @@
 import { Component, type RefObject } from 'react';
-import { copyOf } from '../flight';
+import { copiesOf } from '../flight';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 
 const SLIDE_MS = 320;
@@ -86,10 +86,11 @@ export class Settle extends Component<SettleProps> {
 
     // Copies are laid once the slides are set, for a box that slides becomes the frame they are measured from.
     const gone = new Set<Element>([...before.lay.keys()].filter((node) => !node.isConnected));
-    before.lay.forEach(({ at, parent, scroll, sheet }, node) => {
-      if (node.isConnected || away(node, gone)) return;
-      const ghost = copyOf(node, at, parent?.isConnected ? parent : host);
-      ghost.scrollTop = scroll;
+    const left = [...before.lay].filter(([node]) => gone.has(node) && !away(node, gone));
+    copiesOf(left.map(([source, { at, parent }]) => ({ source, from: at, host: parent?.isConnected ? parent : host }))).forEach((ghost, i) => {
+      const { scroll, sheet } = left[i]![1];
+      // Setting this lays the page out again, and few of them scroll.
+      if (scroll) ghost.scrollTop = scroll;
       const leave = ghost.animate(
         sheet ? [{ translate: '0 0' }, { translate: '0 100%' }] : [{ opacity: 1 }, { opacity: 0 }],
         { duration: sheet ? SHEET_MS : LEAVE_MS, easing: GLIDE, fill: 'forwards' }

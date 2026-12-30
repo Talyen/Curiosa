@@ -9,8 +9,9 @@ const SETTLE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const between = (from: DOMRect, to: DOMRect) =>
   `${from.left + from.width / 2 - to.left - to.width / 2}px ${from.top + from.height / 2 - to.top - to.height / 2}px`;
 
-/** A copy of something, laid exactly over the place it had. It can't be pressed, read out or found by its name. */
-export function copyOf(source: Element, from: DOMRect, host: Element) {
+interface Copied { source: Element; from: DOMRect; host: Element }
+
+function layCopy({ source, from, host }: Copied) {
   const ghost = source.cloneNode(true) as HTMLElement;
   // What a drawing takes its colors from is found by id, so those stay.
   for (const node of [ghost, ...ghost.querySelectorAll('[id]:not(defs *), [data-curio], [data-keep], [data-linger]')]) {
@@ -27,14 +28,29 @@ export function copyOf(source: Element, from: DOMRect, host: Element) {
     transform: 'none', translate: 'none', rotate: 'none',
   });
   host.append(ghost);
-  // Inside a frame that contains fixed things, the copy is off by where that frame lies.
-  const laid = ghost.getBoundingClientRect();
-  if (Math.abs(laid.left - from.left) > 0.5 || Math.abs(laid.top - from.top) > 0.5) {
-    ghost.style.left = `${from.left * 2 - laid.left}px`;
-    ghost.style.top = `${from.top * 2 - laid.top}px`;
-  }
   return ghost;
 }
+
+/**
+ * Copies of things, each laid exactly over the place it had. They can't be pressed, read out or found by name.
+ * All are laid before any is measured, so the page is laid out once and not once for each.
+ */
+export function copiesOf(things: Copied[]) {
+  const ghosts = things.map(layCopy);
+  const laid = ghosts.map((ghost) => ghost.getBoundingClientRect());
+  ghosts.forEach((ghost, i) => {
+    const { from } = things[i]!;
+    const { left, top } = laid[i]!;
+    // Inside a frame that contains fixed things, the copy is off by where that frame lies.
+    if (Math.abs(left - from.left) > 0.5 || Math.abs(top - from.top) > 0.5) {
+      ghost.style.left = `${from.left * 2 - left}px`;
+      ghost.style.top = `${from.top * 2 - top}px`;
+    }
+  });
+  return ghosts;
+}
+
+export const copyOf = (source: Element, from: DOMRect, host: Element) => copiesOf([{ source, from, host }])[0]!;
 
 function thenGone(ghost: HTMLElement, trip: Animation) {
   trip.onfinish = () => ghost.remove();
@@ -97,8 +113,7 @@ export function sendTo(source: Element, target: Element | null, speedScale: numb
 export function sweepLater(things: Iterable<Element>, host: Element | null, speedScale: number) {
   if (!host || prefersReducedMotion()) return () => {};
   const lying = [...things].map((node) => ({ node, from: node.getBoundingClientRect() })).filter(({ from }) => from.width);
-  return () => lying.filter(({ node }) => !node.isConnected).forEach(({ node, from }, order) => {
-    const ghost = copyOf(node, from, host);
+  return () => copiesOf(lying.filter(({ node }) => !node.isConnected).map(({ node, from }) => ({ source: node, from, host }))).forEach((ghost, order) => {
     // What comes next is laid over it.
     ghost.style.zIndex = host.matches('main') ? '0' : '-1';
     thenGone(ghost, ghost.animate(
@@ -160,7 +175,7 @@ export function pourCoins(purse: Element | null, worth: number) {
    the same name, or `data-kept="name"`, that one sets out from there. Otherwise the copy fades. `data-linger` marks
    what belongs to the table’s edge, which should fade and not blink out when the next screen has no use for it. */
 
-interface Kept { node: Element; from: DOMRect; ghost?: HTMLElement }
+interface Kept { node: HTMLElement; from: DOMRect; ghost?: HTMLElement }
 let kept = new Map<string, Kept>();
 
 const inSight = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
@@ -182,9 +197,10 @@ export function holdKept(table: Element | null) {
   for (const node of table.querySelectorAll<HTMLElement>('[data-keep], [data-linger]')) {
     const name = node.dataset.keep ?? `edge-${node.dataset.linger}`;
     if (kept.has(name) || !inSight(node) || isUnder(node, sheet)) continue;
-    const from = node.getBoundingClientRect();
-    kept.set(name, { node, from, ghost: node.dataset.keep === undefined ? undefined : copyOf(node, from, table) });
+    kept.set(name, { node, from: node.getBoundingClientRect() });
   }
+  const crossing = [...kept.values()].filter(({ node }) => node.dataset.keep !== undefined);
+  copiesOf(crossing.map(({ node, from }) => ({ source: node, from, host: table }))).forEach((ghost, i) => { crossing[i]!.ghost = ghost; });
 }
 
 function dropKept() {
