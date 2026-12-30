@@ -28,68 +28,54 @@ Charters and sealed crates have no image files; they are drawn in `src/component
 
 ## Visual style and Google Flow rules
 
-Every illustration should feel like the same painter visiting a different place: sculptural planes of jewel-rich color on the subject, smooth painterly surroundings, no outer ink outlines, and one impossible idea legible at thumbnail size. Vary the place, camera, light, palette, and materials from piece to piece.
+Every illustration should feel like the same painter visiting a different place: interlocking planes of rich color, long sharp facets beside large quiet curves, refracted prism light along edges, highlights contained within the facets, no outer ink outline, luminous pale tinted light breathing against jewel-rich shadows, and one impossible idea legible at thumbnail size.
 
 **Reference favorites in Flow:** mouse on the piano (`arcane-7`), dreaming ram (`arcane-10`), unicorn (`arcane-14`), candle-crowned king (`fire-13`), orca (`frost-14`), snake and frog (`nature-8`), mantis violinist (`nature-11`), river king (`nature-13`), and dragon in a walnut (`nature-14`).
 
-### Plan the scene first
+### Creative prompt process
 
-Before prompting, set all six elements and vary at least three from recent pieces in the same set:
+Keep the **Style Wrapper** constant (it defines Curiosa's hand) and force every new piece to earn its own identity through **concept-first design** and a **Contrast Matrix**:
 
-- **Idea:** One impossible transformation readable at `96px` (a king made of melting wax; a goblin coat lined with stolen windows).
-- **Place:** A specific location you could walk into (rainy rooftop, birch wood in snow, stone staircase), never a bare horizon by default.
-- **Camera:** Close, low, overhead, interior, or strongly foreshortened — don't default to centered eye-level.
-- **Moment:** Something happening, not a static pose.
-- **Light and palette:** Time of day, weather, and 2-3 primary colors.
-- **Materials:** Name textures explicitly (chalky bone, tarnished brass, damp velvet).
+1. **Pitch the concept in text before touching Flow.** Start from a **Weird Truth + Micro-Story** (a king whose melting wax beard pools into a kneeling figure; a toll-collector whose coat is shingled in confiscated rusted keys), never an `[Adjective] + [Noun]` RPG label (`Iron Miner`, `Chain Warden`). Vet 4–6 one-sentence pitches in plain text before burning Flow quota.
+2. **Fill a Contrast Matrix across the set.** Before prompting, vary at least three of these from recent pieces in the same set:
+   - **Body plan / silhouette:** tall/gaunt, wide/heavy, hunched/low, floating/drifting, multi-part, or beast—never repeat the same silhouette twice in a row.
+   - **Place & weather:** a specific location and distinct weather/time of day (frost-morning birch woods, sunlit cedar clearing, twilight turf mound, slate mine mouth)—never default to fog or rain on every piece.
+   - **Camera & moment:** close-up portrait, overhead foreshortened, framed through an arch/boughs, or quiet intimate moment—never repeat `"dramatic low three-quarter angle"` across a batch.
+   - **Palette & materials:** 2–3 primary hues + explicit textures (chalky bone, tarnished brass, damp wool, hammered iron).
+3. **Steer positively—avoid `"No X, Y, Z"` laundry lists.** Negative prompt stacks choke off good natural uses and flatten style. Describe what *is* in the scene positively, keeping only minimal format hygiene (`No text, labels, borders or frame.`). Leave out overused motifs (gold rings/halos, sun/moon discs behind the subject, flat single-color backdrops) simply by designing better scenes.
 
-### Avoid overused habits
+### Standard prompt template (Cards, Curios, Enemies, and items)
 
-Leave these out unless the subject explicitly demands them (and never in more than 1 in 10 pieces):
-
-- Gold rings, halos, or orbits.
-- Large sun or moon discs behind the subject.
-- Faceted, cut-glass, or low-poly skies, grounds, or backdrops (clean sculptural planes belong on the figure only).
-- Flat single-color backdrops or a lone object on an empty horizon.
-
-### Card, Curio, and item prompt template
-
-Keep the opening and closing; spend 4-7 sentences on the scene between them (name, idea, place, camera, moment, light, materials, ending with 2-3 mood words):
+Keep the Style Wrapper opening and closing; spend 4–6 sentences on the scene between them (name, impossible transformation, place, camera, moment, 2–3 color palette, materials, and 3 mood words):
 
 **Opening:**
-> Bold hand-painted 2D fantasy illustration. The figure alone is sculpted from interlocking planes of rich color, long clean facets beside large quiet curves, with light splitting into a second hue along a few edges. Everything around the figure is soft, smooth and painterly, with no facets at all. Sculptural anime drawing with no outer ink outline, edges made by one color meeting another, deep colored shadow masses. Dreamlike magical realism.
+> Bold fantasy illustration built from interlocking planes of rich color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, long sharp facets beside large quiet curves. Refracted light splits into a second hue at the edge like a prism. Keep highlights contained within the facets. Graphic hand-painted 2D. Dreamlike magical realism.
 
 **Closing:**
-> Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible idea obvious at thumbnail size. Portrait 3:4. Full bleed to every edge. No sun or moon, halo, ring, stars, frame or decorative sky motifs. No text, labels, borders or mockup.
+> Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible transformation obvious at thumbnail size. `<Aspect>` (`Portrait 3:4` for cards/Curios/Omens/events, `Landscape 4:3` for enemies, `Square 1:1` for reagents). Full bleed. Let luminous pale tinted light breathe through the image against jewel-rich shadows. No text, labels, borders or frame.
 
-*Character note:* For humanoid figures, ask for fewer planes and make the figure from a single non-flesh material (soot, rust, wax) with `"No ordinary human in costume, no natural flesh tones"` and `"Let luminous pale tinted light breathe through the image against rich shadows"` so it doesn't turn into comic-book armor. If a scene comes back busy, simplify and push the camera closer.
+*Character note:* Avoid ordinary humans in stock RPG costumes—give figures a non-flesh material or one unmistakable magical-realist transformation (`king-fire` wax, key-shingled coat, living pine-needle thicket inside a woodsman's coat).
 
 ## Enemies
 
-Enemies use a distinct graphic style from cards: bold silhouettes, huge pitch-black shadow masses, crisp flat color planes, one strong colored light source, rich saturated color, and no grey. Dark outlines are welcome here.
+Enemies sit centered at the top of the battle table looking toward the player's hand below, so framing and presence matter as much as style:
 
-- **Keep prompts short and graphic (3–4 sentences between opening and closing).** State one bold silhouette/hook, a clear camera or moment, one strong light source, and a simple glowing or saturated backdrop. Long 100+ word anatomy/armor essays and extra style buzzwords (such as `"Editorial fantasy poster graphic style"`) push Flow into generic daytime comic-book or RPG concept art.
+- **Fill >50% of the frame.** Keep enemies close and commanding (roughly 60–75% of the frame) so they never feel tiny or distant in the battle portrait.
+- **Angled body, viewer-directed attention.** Vary poses and cameras freely so enemies aren't stiff mugshots, while turning the head, gaze, or focal action toward the camera (or subtly down toward the player's table) rather than pure sideways profiles walking off a side edge.
 - **Design the boss first.** Crop bosses tight enough to run off the frame; stillness reads more imposing than an attack pose.
-- **Give normal enemies a moment, not a character sheet.** Reserve centered stillness for bosses. Normal enemies should use dynamic angles, foreground thrust, or motion (`Hook Hunter`, `Iron Spider`, `Smoke Wraith`) instead of standing motionless dead-center on a detailed landscape.
-- **Each act belongs to its boss, without uniform clones.** Normals share the boss's world (materials, motifs, atmosphere) without sharing its silhouette or armor — only the boss should look like the boss. Vary the place, time of day, and palette across the 6 normals so they don't blend into the same hallway, while staying unmistakably inside the boss's world.
-- **Vary faces and eyes.** Don't default to glowing yellow/gold eyes on every enemy. Mix natural fierce eyes, unlit/blank carved statue eyes, solid unlit blindfolds, faceless shadowed hollows, and different glow colors.
-- **Keep beasts quadrupedal.** For four-legged beasts (bears, wolves, rams, stags), ask explicitly for true four-legged anatomy on all four paws and avoid humanoid terms (`broad-shouldered torso`, `pauldrons`, `hunched shoulders`), which turn beasts into bipedal cartoon brutes.
-- **Instant read, no clichés:** Pick immediately legible concepts (`Hook Hunter`, `Smoke Wraith`, `Haunted Cage`, `Blood Serpent`, `Stone Angel`). Skip heavy symbolism, cute animals, gross detail, open mouths, glowing neon bark cracks, swirling cartoon smoke, and awkward heavenly animals or inanimate objects with eyes stuck on them.
-- **Don't over-specify backgrounds:** A simple glowing backdrop beats a busy, evenly lit room. Keep approved art as-is rather than repainting for uniformity.
+- **Each act belongs to its boss, without uniform clones.** Normals share the boss's world (materials, motifs, atmosphere) without sharing its silhouette or armor—only the boss should look like the boss. Use the Contrast Matrix above so all 6 normals feel distinct in palette, weather, and silhouette while staying unmistakably inside the boss's world.
+- **Vary faces, eyes, and tropes.** Don't repeat glowing yellow eyes or molten rib cages across designs—mix natural eyes, unlit/blank carved eyes, solid blindfolds, faceless hollows, and varied colors.
+- **Keep beasts quadrupedal.** For four-legged beasts (bears, wolves, boars, stags), specify true four-legged anatomy on all four paws and avoid humanoid terms (`broad-shouldered torso`, `pauldrons`, `hunched shoulders`), which turn beasts into bipedal cartoon brutes.
 - **Each boss has its own appeal:**
   - *Forge Golem:* hidden face, hunched silhouette, industrial furnace scale.
   - *Blood Countess:* beautiful and seductive with her face in full view, frightening through glamour.
-  - *Blight Treant:* colossal ancient marsh god dwarfing surrounding trees, dark-poster restraint (no neon cracks).
+  - *Blight Treant:* colossal ancient marsh god dwarfing surrounding trees.
   - *Seraph:* feminine, beautiful, heavenly intimidating, and subtly menacing against radiant clouds or bright marble.
   - *Iron Bear:* colossal true four-legged black-iron grizzly in a highland storm.
 - **Leave the songs out.** Never take props from a boss's lyrics, such as the Countess's crowns and wine.
 - **Guardrail:** Never prompt for a tall pointed hood with a pale mask.
 
-**Opening:**
-> Bold graphic stylized fantasy game enemy illustration with rich saturated color and strong dark shapes.
-
-**Closing:**
-> Shapes cut into big clean angular planes of color, crisp edges, few small details, no grey anywhere. Landscape 4:3, full bleed. No open mouth, no realistic rendering, no text, border, ring, halo or frame.
+*(Note: Earlier enemies—Forge Golem, Blood Countess, Blight Treant, and Seraph acts—were painted with a separate bold-outlined graphic enemy prompt. Going forward, prefer the unified Curiosa Style Wrapper above so enemies feel hand-painted by the same artist as the cards and Curios.)*
 
 ## Working in Flow and auditing
 
