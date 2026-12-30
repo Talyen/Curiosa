@@ -79,7 +79,8 @@ export function useModalDialog(
 
     const onCancel = (e: Event) => {
       dismissAllTooltips();
-      if (supportsTopLayerExit()) return;
+      // Prevented by the dialog itself, which has gone back a step of its own.
+      if (e.defaultPrevented || supportsTopLayerExit()) return;
       e.preventDefault();
       void closeTopLayer(dialog);
     };
