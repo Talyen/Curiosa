@@ -84,7 +84,7 @@ const rules = fs.existsSync(theirs) ? theirs : fileURLToPath(new URL('../src/gam
 const [{ RELIC_POOL }, { completeProfile }, { startFight, startRun }] = await Promise.all(
   ['data', 'progress', 'run'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
-function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'], found = 0, ...rest } = {}) {
+function save({ fight = 5, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, ...rest } = {}) {
   let run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'SMOOTH' });
   run = {
     ...run,
@@ -95,6 +95,8 @@ function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'], found = 0
   };
   run = startFight(run, fight);
   run.enemyHp = hp ?? 1e6;
+  // One more point of damage ends the first phase.
+  if (breaking) run.enemyHp = Math.round((1e6 * (run.encounters[fight].stages - 1)) / run.encounters[fight].stages) + 1;
   run.encounters = run.encounters.map((e, i) => (i === fight ? { ...e, maxHp: hp ? e.maxHp : 1e6 } : e));
   return JSON.stringify({
     ...run,
@@ -221,6 +223,15 @@ const SCENES = {
     await key('Escape');
     await idle(450);
   },
+  // A boss turns over as its phase breaks, all the way round.
+  async phase({ press, choose, idle, scored }) {
+    await press('.menu-item', 'Continue');
+    await idle(1700);
+    await choose(5);
+    await press('.arcade-btn.is-play');
+    await scored();
+    await idle(1900);
+  },
   async reagents({ press, idle }) {
     await press('.menu-item', 'Continue');
     await idle(1700);
@@ -294,7 +305,7 @@ const SCENES = {
     await idle(700);
   },
 };
-const SAVES = { boss: {}, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { boss: {}, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')));
 
 /* ---- The browser ---- */
@@ -401,6 +412,7 @@ const RECORDER = `(() => {
   const p = window.__perf = { frames: [], long: [], teleports: [], flipFlashes: [], conflicts: [], nonComposited: [] };
   const tracked = new WeakMap();
   const flipHistory = new WeakMap();
+  const turned = new WeakMap();
   const seenConflicts = new Set();
   const seenNonComp = new Set();
   const BANNED_PROPS = new Set(['width', 'height', 'top', 'left', 'right', 'bottom', 'boxShadow', 'filter', 'backdropFilter', 'maskPosition', 'backgroundPositionX', 'backgroundPositionY']);
@@ -466,6 +478,14 @@ const RECORDER = `(() => {
         if (hist.length > 6) hist.shift();
         flipHistory.set(inner, hist);
       }
+    }
+
+    // A turn cut short leaves the back for the front with nothing in between.
+    for (const card of document.querySelectorAll('.monster-flipper')) {
+      const facing = readFacing(card);
+      const last = turned.get(card);
+      if (last && last.facing < -0.5 && facing > 0.5 && now - last.t < 40) p.flipFlashes.push({ at, el: labelOf(card), ms: Math.round(now - last.t), cls: card.className });
+      turned.set(card, { facing, t: now });
     }
 
     // 3. Check active Web/CSS animations for conflicting animations on the same target or non-composited properties.

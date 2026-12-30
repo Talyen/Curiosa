@@ -191,11 +191,17 @@ export function EnemyStage({
   const bossPhased = enemy.isBoss && totalPhases > 1;
   const actualPhase = bossPhased ? phaseIndexOf(enemy, currentHp) : 0;
   const [displayPhase, setDisplayPhase] = useState(actualPhase);
+  /** The same, for the flip to read. It turns the card's face halfway through, which must not start it over. */
+  const facing = useRef(actualPhase);
+  const face = (phase: number) => {
+    facing.current = phase;
+    setDisplayPhase(phase);
+  };
   const [flipping, setFlipping] = useState(false);
 
   // Reset displayed phase whenever a fresh opponent arrives.
   useEffect(() => {
-    setDisplayPhase(actualPhase);
+    face(actualPhase);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enemy.id, introKey]);
 
@@ -446,14 +452,14 @@ export function EnemyStage({
 
   // When a boss phase bar empties, pause briefly at 0% then flip the boss card over into its awakened phase.
   useEffect(() => {
-    if (!bossPhased || actualPhase === displayPhase) return;
-    if (actualPhase < displayPhase || vanquished) {
-      setDisplayPhase(actualPhase);
+    if (!bossPhased || actualPhase === facing.current) return;
+    if (actualPhase < facing.current || vanquished) {
+      face(actualPhase);
       return;
     }
     if (prefersReducedMotion()) {
       if (!rehearsing) sfx.bossPhaseFlip();
-      setDisplayPhase(actualPhase);
+      face(actualPhase);
       return;
     }
     let flipAnim: Animation | undefined;
@@ -472,7 +478,7 @@ export function EnemyStage({
         ],
         { duration: dur }
       ));
-      swapTimer = window.setTimeout(() => setDisplayPhase(actualPhase), Math.round(dur * 0.5));
+      swapTimer = window.setTimeout(() => face(actualPhase), Math.round(dur * 0.5));
       landTimer = window.setTimeout(() => {
         released(ringRef.current?.animate(
           [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.26)', opacity: 0 }],
@@ -489,7 +495,9 @@ export function EnemyStage({
       flipAnim?.cancel();
       setFlipping(false);
     };
-  }, [bossPhased, actualPhase, displayPhase, vanquished, hitScale, rehearsing]);
+    // Runs once for each phase broken, at the speed it began with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bossPhased, actualPhase, vanquished]);
 
   const hpPct = Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
   const weak = ELEMENTS[enemy.weakness];
