@@ -1,5 +1,5 @@
 import { takeKept } from '../flight';
-import { prefersReducedMotion } from '../motion';
+import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
@@ -204,10 +204,10 @@ export function EnemyStage({
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return;
     // While it is larger than its place, its name would lie over the words beneath, so that is set down after it lands.
-    const nameAfter = (ms: number) => stageRef.current?.querySelector('.enemy-intro')?.animate(
+    const nameAfter = (ms: number) => released(stageRef.current?.querySelector('.enemy-intro')?.animate(
       [{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }],
       { duration: 240 * speedScale, delay: ms * speedScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
-    );
+    ));
     const seen = rehearsing ? null : takeKept(`foe-${enemy.id}`);
     const stage = stageRef.current?.getBoundingClientRect();
     const card = stageRef.current?.querySelector('.monster-card')?.getBoundingClientRect();
@@ -222,7 +222,7 @@ export function EnemyStage({
       const [length, lands] = isBoss ? [1000, 0.8] : [540, 0.76];
       // It swells no wider than the window, which it nearly fills on a phone.
       const loom = Math.min(isBoss ? 1.3 : 1.07, Math.max(1, (window.innerWidth - 8) / card.width));
-      const crossing = stageRef.current!.animate(
+      const crossing = released(stageRef.current!.animate(
         [
           { transform: start, zIndex: 40, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
           { transform: `translate(0, ${isBoss ? 0 : -10}px) scale(${loom})`, offset: isBoss ? 0.5 : 0.56, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
@@ -230,7 +230,7 @@ export function EnemyStage({
           { transform: 'none' },
         ],
         { duration: length * speedScale }
-      );
+      ));
       nameAfter(length * lands);
       const landing = window.setTimeout(() => (isBoss ? sfx.bossArrive() : sfx.opponentArrive()), length * lands * speedScale);
       return () => {
@@ -239,14 +239,14 @@ export function EnemyStage({
       };
     }
     if (!enemy.isBoss) {
-      const arrival = stageRef.current?.animate(
+      const arrival = released(stageRef.current?.animate(
         [
           { transform: 'translateY(-26px) scale(1.06)', opacity: 0, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
           { transform: 'translateY(2px) scale(0.99)', opacity: 1, offset: 0.62, easing: 'ease-out' },
           { transform: 'none' },
         ],
         { duration: 440 * speedScale }
-      );
+      ));
       const landing = window.setTimeout(() => !rehearsing && sfx.opponentArrive(), 265 * speedScale);
       return () => {
         arrival?.cancel();
@@ -254,7 +254,7 @@ export function EnemyStage({
       };
     }
     nameAfter(800);
-    const arrival = stageRef.current?.animate(
+    const arrival = released(stageRef.current?.animate(
       [
         { transform: 'scale(1.55)', opacity: 0, easing: 'ease-out' },
         { transform: 'scale(1.4)', opacity: 1, offset: 0.4, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
@@ -262,7 +262,7 @@ export function EnemyStage({
         { transform: 'scale(1)' },
       ],
       { duration: 1000 * speedScale }
-    );
+    ));
     const landing = window.setTimeout(() => !rehearsing && sfx.bossArrive(), 800 * speedScale);
     return () => {
       arrival?.cancel();
@@ -277,7 +277,7 @@ export function EnemyStage({
     const closer = menace > lastMenace.current;
     lastMenace.current = menace;
     if (!closer || prefersReducedMotion()) return;
-    stageRef.current?.animate(
+    released(stageRef.current?.animate(
       [
         { scale: '1' },
         { scale: '0.985', offset: 0.2, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)' },
@@ -285,7 +285,7 @@ export function EnemyStage({
         { scale: '1' },
       ],
       { duration: 620 * speedScale }
-    );
+    ));
   }, [menace, speedScale]);
 
   // Ease into the centered scoring layout independently of the hit recoil.
@@ -297,10 +297,10 @@ export function EnemyStage({
     const delta = (previousTop.current ?? top) - top;
     previousTop.current = top;
     if (!delta || prefersReducedMotion()) return;
-    const movement = stage.animate(
+    const movement = released(stage.animate(
       [{ translate: `0 ${delta}px` }, { translate: '0 0' }],
       { duration: 260 * speedScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-    );
+    ));
     return () => movement.cancel();
   }, [casting, speedScale]);
 
@@ -342,7 +342,7 @@ export function EnemyStage({
     if (tension < 0.12 || impactDamage !== null || shudder.current || prefersReducedMotion()) return;
     const swell = 1 + 0.09 * tension;
     const shiver = 1.6 * tension;
-    const shake = braceRef.current?.animate(
+    const shake = released(braceRef.current?.animate(
       [
         { transform: 'scale(1)', easing: 'ease-in-out' },
         { transform: `scale(${swell}) translateX(${-shiver}%)`, offset: 0.2, easing: 'ease-in-out' },
@@ -351,10 +351,11 @@ export function EnemyStage({
         { transform: 'scale(1)' },
       ],
       { duration: 300 * hitScale }
-    );
+    ));
     if (!shake) return;
     shudder.current = shake;
-    shake.onfinish = shake.oncancel = () => { shudder.current = undefined; };
+    // Letting go of it is announced a frame late, when the next one may have begun.
+    shake.onfinish = shake.oncancel = () => { if (shudder.current === shake) shudder.current = undefined; };
   }, [tension, impactDamage, hitScale]);
 
   // Recoil and flash without remounting the opponent, so the health bar glides across every hit.
@@ -365,15 +366,15 @@ export function EnemyStage({
   const over = impactDamage === null ? 0 : overkill(impactDamage, enemy);
   useEffect(() => {
     if (impactDamage === null || prefersReducedMotion()) return;
-    flashRef.current?.animate(
+    released(flashRef.current?.animate(
       vanquished
         ? [{ opacity: 0.75 }, { opacity: 0.6, offset: 0.25 }, { opacity: 0 }]
         : [{ opacity: 0.35 + hitWeight * 0.35 }, { opacity: 0 }],
       { duration: (vanquished ? 380 : 240) * hitScale, easing: 'ease-out' }
-    );
+    ));
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
-    scarRef.current?.animate(
+    released(scarRef.current?.animate(
       [
         { opacity: 0, transform: 'scale(0.55)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
         { opacity: bite, transform: 'scale(1)', offset: 0.18, easing: 'linear' },
@@ -381,28 +382,28 @@ export function EnemyStage({
         { opacity: 0, transform: 'scale(1.05)' },
       ],
       { duration: 700 * hitScale }
-    );
+    ));
     if (vanquished) {
       // The finishing blow: the number punches, and a ring of light leaves the card.
-      burstRef.current?.animate(
+      released(burstRef.current?.animate(
         [{ scale: '1' }, { scale: String(1.3 + 0.2 * over), offset: 0.25 }, { scale: '1' }],
         { duration: 420 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-      );
-      ringRef.current?.animate(
+      ));
+      released(ringRef.current?.animate(
         [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${(enemy.isBoss ? 1.5 : 1.3) + 0.35 * over})`, opacity: 0 }],
         { duration: (enemy.isBoss ? 760 : 520) * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-      );
+      ));
     } else if (impactTag === 'Broken') {
-      ringRef.current?.animate(
+      released(ringRef.current?.animate(
         [{ transform: 'scale(1)', opacity: 0.8 }, { transform: `scale(${1.18 + 0.22 * over})`, opacity: 0 }],
         { duration: 460 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-      );
+      ));
     }
     if (!stageRef.current) return;
     // Only a heavy hit or the last one is felt through the whole table.
     const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) + 7 * over : hitWeight >= 0.4 ? 1 + hitWeight * 3 + 4 * over : 0) : 0;
     if (jolt) {
-      stageRef.current.closest('.felt-arena')?.animate(
+      released(stageRef.current.closest('.felt-arena')?.animate(
         [
           { translate: '0 0' },
           { translate: `0 ${jolt}px`, offset: 0.2 },
@@ -410,12 +411,12 @@ export function EnemyStage({
           { translate: '0 0' },
         ],
         { duration: 280 * hitScale, easing: 'ease-out' }
-      );
+      ));
     }
     if (vanquished) {
       const blown = `translate(${-6 - 6 * over}px, ${-16 - 18 * over}px) scale(${0.95 - 0.04 * over}) rotate(${1.5 + 3 * over}deg)`;
       // Struck, it hangs for a moment at the far end of the blow before it gives way.
-      const blow = stageRef.current.animate(
+      const blow = released(stageRef.current.animate(
         [
           { transform: 'translate(0, 0) scale(1)' },
           { transform: blown, offset: 0.14 },
@@ -424,11 +425,11 @@ export function EnemyStage({
           { transform: 'translate(0, 0) scale(1)' },
         ],
         { duration: (enemy.isBoss ? 520 : 360) * hitScale, easing: 'ease-out' }
-      );
+      ));
       return () => blow.cancel();
     }
     const k = 0.5 + hitWeight * 1.5 + over * 0.8;
-    const recoil = stageRef.current.animate(
+    const recoil = released(stageRef.current.animate(
       [
         { transform: 'translate(0, 0) scale(1)' },
         { transform: `translate(${-4 * k}px, ${-9 * k}px) scale(${1 - 0.02 * k})`, offset: 0.18 },
@@ -437,7 +438,7 @@ export function EnemyStage({
         { transform: 'translate(0, 0) scale(1)' },
       ],
       { duration: 340 * hitScale, easing: 'ease-out' }
-    );
+    ));
     return () => recoil.cancel();
     // Runs once for each hit, as it lands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -463,20 +464,20 @@ export function EnemyStage({
       if (!rehearsing) sfx.bossPhaseFlip();
       setFlipping(true);
       const dur = Math.round(760 * hitScale);
-      flipAnim = flipperRef.current?.animate(
+      flipAnim = released(flipperRef.current?.animate(
         [
           { transform: 'rotateY(0deg) scale(1) translateY(0)', easing: 'cubic-bezier(0.45, 0, 0.8, 0.5)' },
           { transform: 'rotateY(180deg) scale(1.08) translateY(-12px)', offset: 0.5, easing: 'cubic-bezier(0.2, 0.55, 0.3, 1)' },
           { transform: 'rotateY(360deg) scale(1) translateY(0)' },
         ],
         { duration: dur }
-      );
+      ));
       swapTimer = window.setTimeout(() => setDisplayPhase(actualPhase), Math.round(dur * 0.5));
       landTimer = window.setTimeout(() => {
-        ringRef.current?.animate(
+        released(ringRef.current?.animate(
           [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.26)', opacity: 0 }],
           { duration: Math.round(520 * hitScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
+        ));
       }, Math.round(dur * 0.92));
       endTimer = window.setTimeout(() => setFlipping(false), dur + 20);
     }, Math.round(340 * hitScale));

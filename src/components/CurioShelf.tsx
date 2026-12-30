@@ -4,7 +4,7 @@ import { haptic } from '../haptics';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { HEATED_X } from '../game/traits';
 import type { Relic } from '../game/types';
-import { GLIDE, prefersReducedMotion } from '../motion';
+import { GLIDE, prefersReducedMotion, released } from '../motion';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -103,10 +103,10 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
         const seat = seats.current.get(id)!;
         // Its sale goes with it.
         for (const el of [seat, seat.parentElement!.querySelector('.sell-tag')]) {
-          el?.animate(
+          released(el?.animate(
             [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
             { duration: 280, easing: GLIDE }
-          );
+          ));
         }
       });
     }
@@ -209,7 +209,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
       const from = el.style.translate;
       el.style.translate = '';
       if (!prefersReducedMotion()) {
-        el.animate([{ translate: from }, { translate: '0 0' }], { duration: 280, easing: GLIDE });
+        released(el.animate([{ translate: from }, { translate: '0 0' }], { duration: 280, easing: GLIDE }));
       }
     }
     suppressClick.current = true;

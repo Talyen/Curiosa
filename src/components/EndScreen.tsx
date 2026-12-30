@@ -7,7 +7,7 @@ import { sfx } from '../audio';
 import { copyText } from '../clipboard';
 import { haptic } from '../haptics';
 import { takeKept } from '../flight';
-import { GLIDE, prefersReducedMotion } from '../motion';
+import { GLIDE, prefersReducedMotion, released } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
@@ -133,13 +133,13 @@ function Foe({ enemy, hp }: { enemy: Enemy; hp: number }) {
     const el = card.current;
     const to = el?.getBoundingClientRect();
     if (!from || !el || !to?.width || prefersReducedMotion()) return;
-    const move = el.animate(
+    const move = released(el.animate(
       [
         { transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})` },
         { transform: 'none' },
       ],
       { duration: 620, easing: GLIDE }
-    );
+    ));
     return () => move.cancel();
   }, []);
   return (

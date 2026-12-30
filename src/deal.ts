@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion, released } from './motion';
 import type { DeckId, ElementType } from './game/types';
 
 /* How drawn cards reach the hand. They come up from under the table's near edge, where the player sits. */
@@ -40,11 +40,11 @@ function start() {
     const first = legs[0];
     const last = legs[legs.length - 1];
     if (!first || !last) continue;
-    const trip = el.animate([
+    const trip = released(el.animate([
       ...(first.offset > 0 ? [{ ...first, offset: 0, easing: 'linear' }] : []),
       ...legs,
       ...(last.offset < 1 ? [{ ...last, offset: 1 }] : []),
-    ], { duration: total });
+    ], { duration: total }));
     running.push(trip);
     trip.onfinish = trip.oncancel = () => {
       running = running.filter((other) => other !== trip);

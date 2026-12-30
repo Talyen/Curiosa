@@ -1,6 +1,6 @@
 import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { HeldArt, HeldWords, settle } from './CabinetCloseup';
-import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
+import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 import { type Kept, lookOf } from './CollectionDialog';
 
 const OUT_MS = 480;
@@ -55,10 +55,10 @@ export function CollectionHeld({ held, onStep }: CollectionHeldProps) {
     const still = prefersReducedMotion();
     const from = still ? null : poseAt(held, coming);
     if (from) {
-      coming.animate([from, { transform: 'none', opacity: 1 }], { duration: OUT_MS, easing: ARRIVE });
-      coming.querySelector('.closeup-card')?.animate([{ transform: 'none' }, {}], { duration: OUT_MS, easing: ARRIVE });
+      released(coming.animate([from, { transform: 'none', opacity: 1 }], { duration: OUT_MS, easing: ARRIVE }));
+      released(coming.querySelector('.closeup-card')?.animate([{ transform: 'none' }, {}], { duration: OUT_MS, easing: ARRIVE }));
     } else {
-      coming.animate([{ opacity: 0, transform: still ? 'none' : 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ARRIVE });
+      released(coming.animate([{ opacity: 0, transform: still ? 'none' : 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: ARRIVE }));
     }
     // Whatever was in hand goes home from wherever it had got to.
     const last = out[out.length - 2];
@@ -96,7 +96,7 @@ export function CollectionHeld({ held, onStep }: CollectionHeldProps) {
     if (Math.abs(d.by) > SWIPE_PX && onStep(-Math.sign(d.by))) return;
     const art = inHand();
     art.style.translate = '';
-    if (!prefersReducedMotion()) art.animate([{ translate: `${d.by}px` }, { translate: '0px' }], { duration: 220, easing: ARRIVE });
+    if (!prefersReducedMotion()) released(art.animate([{ translate: `${d.by}px` }, { translate: '0px' }], { duration: 220, easing: ARRIVE }));
   };
   return (
     <div className="coll-stage" ref={stage} onPointerDown={(e) => { if (e.button === 0) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, sideways: false }; }} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={handleUp}>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ELEMENTS } from '../game/data';
-import { prefersReducedMotion } from '../motion';
+import { prefersReducedMotion, released } from '../motion';
 import { ElementSvg } from './FantasyArt';
 import type { CastingState, LiveScoreDisplay } from './PokerTable';
 import { RollingNumber } from './RollingNumber';
@@ -18,11 +18,12 @@ function useSwell(value: number, duration: number, times = 1) {
     previous.current = value;
     if (prefersReducedMotion()) return;
     // The next change takes over from the size this one had reached.
-    const from = swelling.current && swelling.current.playState !== 'finished' && ref.current ? getComputedStyle(ref.current).transform : 'scale(1)';
+    const under = swelling.current && !['finished', 'idle'].includes(swelling.current.playState);
+    const from = under && ref.current ? getComputedStyle(ref.current).transform : 'scale(1)';
     swelling.current?.cancel();
     if (times > 1) {
       const leap = Math.min(1.75, 1.2 + 0.2 * Math.log2(times));
-      swelling.current = ref.current?.animate(
+      swelling.current = released(ref.current?.animate(
         [
           { transform: from, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
           { transform: `scale(${leap})`, offset: 0.3, easing: 'linear' },
@@ -31,13 +32,13 @@ function useSwell(value: number, duration: number, times = 1) {
           { transform: 'scale(1)' },
         ],
         { duration: duration * 2 }
-      );
+      ));
       return;
     }
-    swelling.current = ref.current?.animate(
+    swelling.current = released(ref.current?.animate(
       [{ transform: from }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
       { duration, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
-    );
+    ));
   }, [value, duration, times]);
   return ref;
 }

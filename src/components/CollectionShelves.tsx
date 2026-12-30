@@ -1,7 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import type { Finding } from '../findPieces';
-import { ARRIVE, prefersReducedMotion } from '../motion';
+import { ARRIVE, prefersReducedMotion, released } from '../motion';
 import { bannerArt, ensureImages, whenReady } from '../preload';
 import { type Collection, drawnFor, type Kept } from './CollectionDialog';
 
@@ -10,7 +10,7 @@ const ORDER = [['set', 'Collection'], ['name', 'Name'], ['newest', 'Newest']] as
 const SLIDE_MS = 340;
 const scrollShelves = (box: HTMLElement, to: number) => { box.scrollTop = to; };
 const slide = (el: Element, by: number) => {
-  if (Math.abs(by) > 1 && !prefersReducedMotion()) el.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: ARRIVE });
+  if (Math.abs(by) > 1 && !prefersReducedMotion()) released(el.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: ARRIVE }));
 };
 
 function Tabs<T extends string>({ label, options, value, onPick }: { label: string; options: readonly (readonly [T, string])[]; value: string; onPick: (to: T) => void }) {

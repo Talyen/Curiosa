@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from 'react';
-import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion, released } from './motion';
 
 const WAIT = 1800;
 const REST = 5200;
@@ -25,11 +25,11 @@ export function useNudge(host: RefObject<HTMLElement | null>, things: string, ho
       // Someone already reaching for one doesn't need to be shown.
       if (!prefersReducedMotion() && !all.some((el) => el.matches(':hover, :focus-visible'))) {
         const { frames, duration } = MOVES[how];
-        all.forEach((el, i) => el.animate(
+        all.forEach((el, i) => released(el.animate(
           frames.map((translate) => ({ translate, easing: 'ease-in-out' })),
           // Added to where each already is, since the cards beside one being reached for step aside.
           { duration, delay: i * STAGGER, composite: 'add' }
-        ));
+        )));
       }
       if (again) timer = window.setTimeout(stir, REST);
     };

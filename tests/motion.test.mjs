@@ -35,3 +35,11 @@ test('motion-audit catches non-composited CSS/WAAPI properties and multi-stop ea
   );
   assert.ok(tsViolations.some((v) => v.rule.includes('height')));
 });
+
+test('motion-audit catches a script animation that keeps hold of its element', () => {
+  const held = (code) => scanTsFile('virtual.ts', code).some((v) => v.rule.includes('never released'));
+  assert.ok(held(`el.animate([{ scale: '1' }, { scale: '2' }], { duration: 200 });`));
+  assert.ok(held(`released(a.animate([{ scale: '1' }], 200)); b.animate([{ scale: '1' }], 200);`));
+  assert.ok(!held(`const a = released(ref.current?.animate([{ scale: '1' }, { scale: '2' }], { duration: 200 }));`));
+  assert.ok(!held(`el.animate([{ scale: '1' }, { scale: '2' }], { duration: 200, fill: 'forwards' });`));
+});

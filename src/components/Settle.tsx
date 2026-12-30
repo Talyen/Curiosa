@@ -1,6 +1,6 @@
 import { Component, type RefObject } from 'react';
 import { copiesOf } from '../flight';
-import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
+import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 
 const SLIDE_MS = 320;
 const ARRIVE_MS = 300;
@@ -81,7 +81,7 @@ export class Settle extends Component<SettleProps> {
       const by = carrier && moved.get(carrier);
       const [dx, dy] = [x - (by?.x ?? 0), y - (by?.y ?? 0)];
       if (Math.hypot(dx, dy) < 1.5) return;
-      slides.set(node, node.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: SLIDE_MS, easing: GLIDE }));
+      slides.set(node, released(node.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: SLIDE_MS, easing: GLIDE })));
     });
 
     // Copies are laid once the slides are set, for a box that slides becomes the frame they are measured from.
@@ -102,7 +102,7 @@ export class Settle extends Component<SettleProps> {
       // Its own entrance, or that of the parts it is made of, is enough.
       if (this.props.brought && node.matches(this.props.brought)) continue;
       if (away(node, fresh) || [node, ...node.children].some((el) => el.getAnimations().length)) continue;
-      slides.set(node, node.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: ARRIVE_MS, delay: 100, easing: ARRIVE, fill: 'backwards' }));
+      slides.set(node, released(node.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: ARRIVE_MS, delay: 100, easing: ARRIVE, fill: 'backwards' })));
     }
   }
 

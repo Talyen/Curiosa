@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion, released } from './motion';
 
 /** How long something takes to cross the table, at normal speed. */
 export const FLIGHT_MS = 380;
@@ -62,13 +62,13 @@ export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
   if (prefersReducedMotion()) return;
   const to = el.getBoundingClientRect();
   if (!from.width || !to.width) return;
-  el.animate(
+  released(el.animate(
     [
       { translate: between(from, to), scale: String(from.width / to.width), zIndex: 40 },
       { translate: '0 0', scale: '1', zIndex: 40 },
     ],
     { duration: FLIGHT_MS * speedScale, easing: LIFT }
-  );
+  ));
 }
 
 /** The same, for something whose own frame would cut it off on the way: a copy travels over everything in `host`. */
@@ -78,7 +78,7 @@ export function arriveOver(el: Element, from: DOMRect, host: Element, speedScale
   if (!from.width || !to.width) return;
   const ghost = copyOf(el, to, host);
   const timing = { duration: FLIGHT_MS * speedScale, easing: LIFT };
-  el.animate([{ opacity: 0 }, { opacity: 0 }], timing);
+  released(el.animate([{ opacity: 0 }, { opacity: 0 }], timing));
   thenGone(ghost, ghost.animate([{ translate: between(from, to), scale: String(from.width / to.width) }, { translate: '0 0', scale: '1' }], timing));
 }
 
@@ -126,16 +126,16 @@ export function sweepLater(things: Iterable<Element>, host: Element | null, spee
 /** A place takes something in, or gives it up. */
 export function swell(el: Element | null | undefined, to = 1.14, delay = 0) {
   if (!el || prefersReducedMotion()) return;
-  el.animate(
+  released(el.animate(
     [{ scale: '1' }, { scale: String(to), offset: 0.35 }, { scale: '1' }],
     { duration: 300, delay, easing: SETTLE }
-  );
+  ));
 }
 
 /** It won't budge. */
 export function shake(el: Element | null | undefined) {
   if (!el || prefersReducedMotion()) return;
-  el.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 260, easing: 'ease-out' });
+  released(el.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 260, easing: 'ease-out' }));
 }
 
 /** A few coins leave where the opponent fell and arc into the purse, as the count begins to climb. */

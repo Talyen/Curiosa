@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
-import { prefersReducedMotion } from '../motion';
+import { prefersReducedMotion, released } from '../motion';
 
 /** What one painting in the dealt menu does that no other can. Each lives inside its figure and is measured against it. */
 
@@ -184,7 +184,7 @@ export function Strings({ pace, quick = false, children }: { pace: number; quick
     if (!delay && i >= 0) sfx.pluck(i);
     if (prefersReducedMotion()) return;
     const swing = [0.01, 1, -0.82, 0.66, -0.5, 0.36, -0.24, 0.14, -0.07, 0.01];
-    box.current?.querySelectorAll<SVGPathElement>('svg path')[i]?.animate(swing.map((y) => ({ transform: `scaleY(${y * reach})` })), { duration: 620, delay });
+    released(box.current?.querySelectorAll<SVGPathElement>('svg path')[i]?.animate(swing.map((y) => ({ transform: `scaleY(${y * reach})` })), { duration: 620, delay }));
   }, []);
   useEffect(() => { for (let i = 0; i < count; i++) pluck(i, 1.5, (quick ? 40 + i * 24 : 230 + i * 48) * pace); }, [count, pace, quick, pluck]);
   const touched = (e: SyntheticEvent) => {

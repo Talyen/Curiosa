@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'rea
 import { sfx } from './audio';
 import { hushTooltips } from './components/Tooltip';
 import { haptic } from './haptics';
-import { GLIDE, prefersReducedMotion } from './motion';
+import { GLIDE, prefersReducedMotion, released } from './motion';
 
 /** How far a press travels before it carries something and is no longer a press. A finger is less steady. */
 const CARRY_START = { mouse: 6, touch: 10 };
@@ -124,7 +124,7 @@ export function useShopDrag(shop: RefObject<HTMLElement | null>, traded: unknown
       el.style.transition = '';
       sfx.goods(false);
       if (prefersReducedMotion() || !el.isConnected) return;
-      el.animate([{ translate: from }, { translate: '0 0' }], { duration: 280, easing: GLIDE });
+      released(el.animate([{ translate: from }, { translate: '0 0' }], { duration: 280, easing: GLIDE }));
     };
     const cancel = () => {
       const el = end();

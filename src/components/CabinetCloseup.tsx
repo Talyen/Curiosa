@@ -2,7 +2,7 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObje
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
-import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
+import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 import { ensureImages } from '../preload';
 import { type Piece, PieceArt, pieceRule, pieceTag } from './CabinetPiece';
 import { CurioRooms } from './CurioRooms';
@@ -143,8 +143,8 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
     const from = prefersReducedMotion() ? null : overPlace();
     artRef.current?.getAnimations().forEach((a) => a.cancel());
     if (from) {
-      artRef.current?.animate([from, { transform: 'none' }], { duration: LIFT_MS, easing: ARRIVE });
-      artRef.current?.querySelector('.closeup-card')?.animate([{ transform: 'none' }, {}], { duration: LIFT_MS, easing: ARRIVE });
+      released(artRef.current?.animate([from, { transform: 'none' }], { duration: LIFT_MS, easing: ARRIVE }));
+      released(artRef.current?.querySelector('.closeup-card')?.animate([{ transform: 'none' }, {}], { duration: LIFT_MS, easing: ARRIVE }));
     }
     // Only being picked up sets this going, and not a pass from one to the next.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,7 +169,7 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
     out.onfinish = () => {
       swap();
       body.style.translate = '';
-      body.animate([{ translate: `${side * PASS_BY}px`, opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: PASS_IN_MS, easing: ARRIVE });
+      released(body.animate([{ translate: `${side * PASS_BY}px`, opacity: 0 }, { translate: '0px', opacity: 1 }], { duration: PASS_IN_MS, easing: ARRIVE }));
       out.cancel();
       passing.current = null;
     };
@@ -206,7 +206,7 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
     if (!d?.sideways || !body) return;
     if (Math.abs(d.by) > SWIPE_PX && pass(-Math.sign(d.by), d.by)) return;
     body.style.translate = '';
-    if (!prefersReducedMotion()) body.animate([{ translate: `${d.by}px` }, { translate: '0px' }], { duration: 200, easing: ARRIVE });
+    if (!prefersReducedMotion()) released(body.animate([{ translate: `${d.by}px` }, { translate: '0px' }], { duration: 200, easing: ARRIVE }));
   };
 
   return (

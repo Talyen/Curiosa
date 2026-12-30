@@ -3,7 +3,7 @@ import { topDialog } from '../dialogs';
 import { dealIn, finishDeal } from '../deal';
 import { swell } from '../flight';
 import { haptic } from '../haptics';
-import { prefersReducedMotion } from '../motion';
+import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
@@ -428,10 +428,10 @@ export function PokerTable({
       const to = seats.get(card.id);
       if (!from || !to || (from.left === to.left && from.top === to.top)) return;
       const el = handNodeMap.current.get(card.id)!;
-      (el.closest<HTMLElement>('.card-flip-slot') ?? el).animate(
+      released((el.closest<HTMLElement>('.card-flip-slot') ?? el).animate(
         [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
         { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)' }
-      );
+      ));
     });
     // Only as cards move, with the speed and deck of that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -451,7 +451,7 @@ export function PokerTable({
       const dx = origin.left - dest.left;
       const dy = origin.top - dest.top;
 
-      el.animate(
+      released(el.animate(
         [
           {
             transform: `translate(${dx}px, ${dy}px) rotate(${origin.rot}deg) scale(1.02)`,
@@ -466,7 +466,7 @@ export function PokerTable({
           easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)',
           fill: 'backwards',
         }
-      );
+      ));
     });
   }, [casting, speedScale]);
 

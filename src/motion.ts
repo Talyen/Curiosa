@@ -15,6 +15,16 @@ export function prefersReducedMotion() {
 export const GLIDE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 export const ARRIVE = 'cubic-bezier(0.25, 0.6, 0.3, 1)';
 
+/**
+ * Lets go of an element once its animation has run. Until then a finished one still counts as moving it, so the next CSS
+ * animation of the same kind there is worked out on the main thread, frame by frame, and stutters when that is busy.
+ * One that has to hold its last frame is left alone.
+ */
+export function released<T extends Animation | undefined>(moving: T): T {
+  moving?.addEventListener('finish', () => moving.cancel());
+  return moving;
+}
+
 const lengthOf = (a: Animation) => Number(a.effect?.getComputedTiming().endTime ?? 0);
 
 /**

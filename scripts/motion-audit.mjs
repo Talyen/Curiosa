@@ -168,8 +168,30 @@ export function scanTsFile(fullPath, raw) {
   const rel = path.relative(process.cwd(), fullPath).replace(/\\/g, '/');
   const lines = raw.split('\n');
   const violations = [];
-  const animateRe = /\.animate\s*\(\s*\[/g;
+  // A finished animation still counts as moving its element, which keeps the next CSS animation there off the compositor.
+  const callRe = /\.animate\s*\(/g;
   let match;
+  while ((match = callRe.exec(raw)) !== null) {
+    if (/\b(released|thenGone)\([^;{}]*$/.test(raw.slice(Math.max(0, match.index - 200), match.index))) continue;
+    const openIdx = match.index + match[0].length - 1;
+    let depth = 0;
+    let endIdx = openIdx;
+    for (; endIdx < raw.length; endIdx++) {
+      if (raw[endIdx] === '(') depth++;
+      else if (raw[endIdx] === ')' && --depth === 0) break;
+    }
+    if (/\bfill:\s*['"](forwards|both)['"]/.test(raw.slice(openIdx, endIdx))) continue;
+    const ln = lineOf(raw, match.index);
+    if (ALLOW_RE.test(lines[ln - 1] ?? '') || ALLOW_RE.test(lines[ln - 2] ?? '')) continue;
+    violations.push({
+      file: rel,
+      line: ln,
+      rule: 'script animation is never released',
+      hint: 'wrap it in released() from src/motion.ts, or give it a forwards fill if it has to hold its last frame',
+      text: (lines[ln - 1] ?? '').trim(),
+    });
+  }
+  const animateRe = /\.animate\s*\(\s*\[/g;
   while ((match = animateRe.exec(raw)) !== null) {
     const startIdx = match.index + match[0].length - 1;
     let depth = 0;

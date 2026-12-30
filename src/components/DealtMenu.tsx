@@ -3,7 +3,7 @@ import { sfx } from '../audio';
 import { getRankShort } from '../game/pokerEngine';
 import type { Bounty, RunState } from '../game/run';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
-import { prefersReducedMotion } from '../motion';
+import { prefersReducedMotion, released } from '../motion';
 import { ensureImages, menuArt as layer, overviewAssets } from '../preload';
 import { Candles, CANDLES, DragonEye, MantisBow, OrcaLeap, QueenMask, SleepingDragon } from './DealtMoments';
 import { ElementSvg } from './FantasyArt';
@@ -57,11 +57,11 @@ function ThrownCard({ drifts, thrown, place, pace, out, woken, playing, deckId }
   const c = thrown.choice;
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return;
-    const trip = flight.current?.animate([
+    const trip = released(flight.current?.animate([
       { transform: 'translate3d(46vw, 34vh, 0) rotate(38deg) rotateY(-200deg) scale(0.9)', easing: THROWN },
       { transform: 'translate3d(0, 0, 0) rotate(0deg) rotateY(0deg) scale(1.07)', offset: 0.76, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' },
       { transform: 'translate3d(0, 0, 0) rotate(0deg) rotateY(0deg) scale(1)' },
-    ], { duration: 460 * speed.current });
+    ], { duration: 460 * speed.current }));
     return () => trip?.cancel();
   }, []);
   const picture = <img src={layer(`${artOf(c)}-fig`)} alt="" draggable={false} />;
@@ -258,7 +258,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
       // It comes back from wherever it had got to, and settles as it lands.
       const from = getComputedStyle(fan).translate;
       hand.cancel();
-      if (fan.isConnected) fan.animate([{ translate: from }, { translate: '0 0' }], { duration: 400 * pace, easing: 'cubic-bezier(0.35, 0, 0.15, 1)' });
+      if (fan.isConnected) released(fan.animate([{ translate: from }, { translate: '0 0' }], { duration: 400 * pace, easing: 'cubic-bezier(0.35, 0, 0.15, 1)' }));
     }
     const done = window.setTimeout(shut, prefersReducedMotion() ? 0 : (direct ? 280 : 420) * pace);
     return () => window.clearTimeout(done);
@@ -328,10 +328,10 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
       const at = card.getBoundingClientRect();
       const x = from.left + from.width / 2 - at.left - at.width / 2, y = from.top + from.height / 2 - at.top - at.height / 2;
       const a = (-turn * Math.PI) / 180;
-      return card.animate([
+      return released(card.animate([
         { transformOrigin: '50% 50%', transform: `translate(${x * Math.cos(a) - y * Math.sin(a)}px, ${x * Math.sin(a) + y * Math.cos(a)}px) rotate(${-turn}deg) scale(${from.width / card.offsetWidth})` },
         { transformOrigin: '50% 50%', transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
-      ], { duration: 640 * pace, delay: (HANDOVER + (cards.length - 1 - i) * 34) * pace, fill: 'backwards', easing: 'cubic-bezier(0.45, 0, 0.15, 1)' });
+      ], { duration: 640 * pace, delay: (HANDOVER + (cards.length - 1 - i) * 34) * pace, fill: 'backwards', easing: 'cubic-bezier(0.45, 0, 0.15, 1)' }));
     });
     void Promise.allSettled(flights.map((f) => f.finished)).then(() => { shut(); onClose(); });
     // The fan opens once.
