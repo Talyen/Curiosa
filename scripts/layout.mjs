@@ -388,7 +388,8 @@ const SCENES = {
       // Fire sets one alight. The other swallows two cards, then Frost empties it.
       if (id === 'mire-toad') {
         await playOne('Arcane');
-        await show('.toad-belly > span', 1);
+        // On a slow machine the hand is still on its way back up here, and a press would miss the card.
+        await look('a card in the toad', '.toad-belly > span');
       }
       await playOne('Fire');
       if (id === 'mire-toad') await look('cards in the toad', '.toad-belly > span:nth-child(2)');
