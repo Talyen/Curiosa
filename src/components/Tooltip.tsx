@@ -72,7 +72,6 @@ let activeId: string | null = null;
 let activeClose: (() => void) | null = null;
 let lastClosedAt = 0;
 
-/** Immediately close any open tooltip across the app (e.g. on cast start or dialog open). */
 /** Something is being carried, and paper would lie across where it is going. */
 let hushed = false;
 export function hushTooltips(on: boolean) {
@@ -80,6 +79,7 @@ export function hushTooltips(on: boolean) {
   if (on) activeClose?.();
 }
 
+/** Immediately close any open tooltip across the app (e.g. on cast start or dialog open). */
 export function dismissAllTooltips() {
   activeClose?.();
 }
