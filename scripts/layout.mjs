@@ -114,6 +114,12 @@ function family(id) {
   const template = run.template.map((c, i) => ({ ...c, treatment: changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
   return startFight({ ...run, relics: curios.slice(0, 4), template, encounters }, 4);
 }
+/** A first run's opening fight against one of a boss's family. */
+function firstFoe(id) {
+  const run = startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' });
+  const foe = ROSTER.find((e) => e.id === id);
+  return startFight({ ...run, relics: curios.slice(0, 1), encounters: run.encounters.map((e, i) => (i ? e : { ...e, ...foe, traits: [], stages: undefined })) }, 0);
+}
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
 const TOMES = ['full_house', 'pair', 'three_of_a_kind', 'straight_flush'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
@@ -457,6 +463,15 @@ const SCENES = {
     await buy('.shop-offer.charter');
     await show('.shop-offer.charter', 0);
     await look('shop, a Charter bought');
+  } },
+  // The longest abilities, met on a first run: no traits, no reagents, and the portrait at its largest.
+  first_ability: { profile: newProfile(), run: () => firstFoe('spore-cap'), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('an ability in a first run', '.arrival-notes');
+  } },
+  first_ability_long: { profile: newProfile(), run: () => firstFoe('wicker-sentinel'), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('the longest ability in a first run', '.arrival-notes');
   } },
   first_shop: { profile: newProfile(), run: () => {
     const run = startFight(startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' }), 0);
