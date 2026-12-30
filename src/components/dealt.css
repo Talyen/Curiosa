@@ -1,3 +1,7 @@
+/* Where the pointer is, set on each layer that drifts with it and passed no further down. */
+@property --px { syntax: '<number>'; inherits: false; initial-value: 0 }
+@property --py { syntax: '<number>'; inherits: false; initial-value: 0 }
+
 @layer app {
 /* ---- The menu ---- */
 .dealt-menu { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--text-light); --beat: calc(1ms * var(--game-speed, 1)) }

@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefCallback, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { getRankShort } from '../game/pokerEngine';
 import type { Bounty, RunState } from '../game/run';
@@ -51,7 +51,7 @@ const THROWN = 'cubic-bezier(0.16, 0.84, 0.3, 1)';
 interface Thrown { key: number; choice: Choice; tilt: number }
 
 /** One card in flight: it comes in spinning, turns face up, and lands with its weight. */
-function ThrownCard({ thrown, place, pace, out, woken, playing, deckId }: { thrown: Thrown; deckId: DeckId; place: 'top' | 'under' | 'open' | 'gone'; pace: number; out: number; woken: boolean; playing: boolean }) {
+function ThrownCard({ drifts, thrown, place, pace, out, woken, playing, deckId }: { drifts: RefCallback<HTMLElement>; thrown: Thrown; deckId: DeckId; place: 'top' | 'under' | 'open' | 'gone'; pace: number; out: number; woken: boolean; playing: boolean }) {
   const flight = useRef<HTMLDivElement>(null);
   const speed = useRef(pace);
   const c = thrown.choice;
@@ -78,14 +78,14 @@ function ThrownCard({ thrown, place, pace, out, woken, playing, deckId }: { thro
     <div className={`dealt-seat is-${place} ${woken ? 'is-near' : ''}`} style={{ '--tilt': `${thrown.tilt}deg`, '--rise': c.rise, '--foot': c.foot } as CSSProperties}>
       <div ref={flight} className="dealt-flight">
         <div className="dealt-face">
-          <span className="dealt-scene"><img src={layer(`${artOf(c)}-bg`)} alt="" draggable={false} />{out > 0 && <i className="dealt-dusk" style={{ opacity: (out / CANDLES) * 0.7 }} />}</span>
+          <span className="dealt-scene"><img ref={drifts} src={layer(`${artOf(c)}-bg`)} alt="" draggable={false} />{out > 0 && <i className="dealt-dusk" style={{ opacity: (out / CANDLES) * 0.7 }} />}</span>
           <span className="p-card-corner dealt-corner" style={elementVars({ element: c.card[1] })}>
             <span className="p-card-rank">{getRankShort(c.card[0])}</span>
             <ElementSvg element={c.card[1]} className="p-card-suit" />
           </span>
           {/* The figure may leave by the top of the card, never by its sides. */}
           <span className="dealt-window">
-            <span className="dealt-near"><span className="dealt-rise"><span className="dealt-figure">
+            <span ref={drifts} className="dealt-near"><span className="dealt-rise"><span className="dealt-figure">
               {figure}
             </span></span></span>
           </span>
@@ -145,6 +145,21 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
   const names = useRef<(HTMLButtonElement | null)[]>([]);
   const backButton = useRef<HTMLButtonElement>(null);
   const lean = useRef<HTMLDivElement>(null);
+  /** Where the pointer was last, and each layer that drifts with it. Told to the whole dialog, every move would restyle everything in it. */
+  const pointed = useRef<[string, string] | null>(null);
+  const drifting = useRef(new Set<HTMLElement>());
+  const drift = useCallback((el: HTMLElement) => {
+    if (!pointed.current) return;
+    el.style.setProperty('--px', pointed.current[0]);
+    el.style.setProperty('--py', pointed.current[1]);
+  }, []);
+  const drifts = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const all = drifting.current;
+    all.add(el);
+    drift(el);
+    return () => { all.delete(el); };
+  }, [drift]);
   const [phase, setPhase] = useState<'closed' | 'menu' | 'leaving'>('closed');
   /** Where it was opened. A screen opened by itself has no menu to go back to. */
   const [entry, setEntry] = useState<MenuPage>('menu');
@@ -404,14 +419,14 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
         const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
         lean.current.style.transform = `rotateY(${x * 13}deg) rotateX(${-y * 9}deg)`;
         // Near things pass far ones.
-        e.currentTarget.style.setProperty('--px', x.toFixed(3));
-        e.currentTarget.style.setProperty('--py', y.toFixed(3));
+        pointed.current = [x.toFixed(3), y.toFixed(3)];
+        drifting.current.forEach(drift);
       }}>
       {phase !== 'closed' && top && (
         <>
           <div className="dealt-rooms" aria-hidden="true">
             {pile.slice(-4).map((t) => (
-              <div key={t.key} className="dealt-sweep"><div><img src={layer(`${artOf(t.choice)}-room`)} alt="" draggable={false} /></div></div>
+              <div key={t.key} className="dealt-sweep"><div><img ref={drifts} src={layer(`${artOf(t.choice)}-room`)} alt="" draggable={false} /></div></div>
             ))}
             <i className="dealt-night" style={{ opacity: (out / CANDLES) * 0.72 }} />
           </div>
@@ -420,7 +435,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
           <div className="dealt-pile" aria-hidden="true">
             <div ref={lean} className="dealt-lean">
               {pile.map((t, i) => (
-                <ThrownCard key={t.key} thrown={t} pace={pace} deckId={deckId} out={t.choice.id === 'restart' ? out : 0} playing={!options.preferences.audio.muted} woken={waking && i === pile.length - 1}
+                <ThrownCard key={t.key} drifts={drifts} thrown={t} pace={pace} deckId={deckId} out={t.choice.id === 'restart' ? out : 0} playing={!options.preferences.audio.muted} woken={waking && i === pile.length - 1}
                   place={i === pile.length - 1 ? (opened ? 'open' : 'top') : opened ? 'gone' : 'under'} />
               ))}
             </div>
