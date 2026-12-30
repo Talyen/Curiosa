@@ -52,12 +52,16 @@ function NewSystem({ unlock, at }: { unlock: Unlock; at: number }) {
 /** Everything the run found, dealt out in the open. A press holds one up close, as in the Collection. */
 function Earned({ unlocks, profile, at, gap }: { unlocks: Unlock[]; profile: Profile; at: number; gap: number }) {
   const area = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState({ width: 0, height: 0, rem: 16 });
+  const [room, setRoom] = useState({ width: 0, height: 0, rem: 16, small: 14 });
   const [held, setHeld] = useState<{ at: number; open: boolean } | null>(null);
   useLayoutEffect(() => {
     const el = area.current;
     if (!el) return;
-    const measure = () => setRoom({ width: el.clientWidth, height: el.clientHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) });
+    const measure = () => {
+      const root = getComputedStyle(document.documentElement);
+      const rem = parseFloat(root.fontSize);
+      setRoom({ width: el.clientWidth, height: el.clientHeight, rem, small: parseFloat(root.getPropertyValue('--text-xs')) * rem });
+    };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
@@ -70,9 +74,11 @@ function Earned({ unlocks, profile, at, gap }: { unlocks: Unlock[]; profile: Pro
   }).filter((p) => p !== undefined);
   // Every find is one size of card here, whatever it is on its own shelf.
   const groups = [{ count: pieces.length, shape: 3 / 4 }];
-  const { rem } = room;
+  const { rem, small } = room;
+  // A name takes up to three lines beneath its picture, and Larger Text makes them taller.
+  const label = 0.4 * rem + 3 * 1.18 * small;
   const spare = { width: room.width, height: room.height, gap: 0.7 * rem, rowGap: 0.6 * rem, most: 8.5 * rem };
-  const named = fitPieces(groups, { ...spare, label: 3.5 * rem, least: 5.3 * rem });
+  const named = fitPieces(groups, { ...spare, label, least: 5.3 * rem });
   const fit = named.fits ? named : fitPieces(groups, { ...spare, gap: 0.45 * rem, rowGap: 0.45 * rem, label: 0, least: 2.75 * rem });
   return (
     <div ref={area} className="end-earned" data-named={named.fits || undefined} data-more={!fit.fits || undefined} style={{ '--piece': `${fit.piece}px`, '--piece-gap': `${named.fits ? 0.7 * rem : 0.45 * rem}px` } as CSSProperties}>
