@@ -83,9 +83,6 @@ interface ShopPanelProps {
   bounty: Bounty | null;
   /** No run has been finished yet, so nothing has said what a Curio is. */
   firstRun: boolean;
-  /** On a touch screen, until the player has held something to read it. */
-  teachHold: boolean;
-  onHold: () => void;
   /** What a shelf that has just opened sells. */
   newShelf: NewShelf | null;
   onBuyRelic: (id: string) => void;
@@ -163,8 +160,8 @@ const watchRoom = (changed: () => void) => {
 
 export type Press = MouseEvent<HTMLButtonElement>;
 
-/** One thing for sale. A press buys it. Resting on it says what it does, as holding it does on a touch screen. */
-export function Offer({ title, rule, rarity, label, className, style, price, sold, short, onBuy, onHold, eager, children }: {
+/** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
+export function Offer({ title, rule, rarity, label, className, style, price, sold, short, onBuy, to, children }: {
   title: string;
   rule: string;
   rarity?: Relic['rarity'];
@@ -176,16 +173,15 @@ export function Offer({ title, rule, rarity, label, className, style, price, sol
   /** The purse can't reach it. */
   short?: boolean;
   onBuy: (event: Press) => void;
-  onHold: () => void;
-  /** Nobody has held anything yet, so its paper starts to rise under any press that lingers. */
-  eager?: boolean;
+  /** Where it will go. A free place there lights while a finger reads this, since dragging it there buys it. */
+  to?: Full;
   children: ReactNode;
 }) {
   return (
-    <Tooltip triggerMode="long-press" eager={eager} preferred="top" disabled={sold} onLongPressStart={onHold}
+    <Tooltip triggerMode="tap" preferred="top" disabled={sold}
       content={<TooltipText title={title} rarity={rarity} rule={rule} />}>
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
-        disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} onClick={onBuy}>
+        disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
         {children}
         {price && <span className="offer-price" data-tooltip-foot="">{price}</span>}
       </button>
@@ -254,8 +250,6 @@ export function ShopPanel({
   onInspectBoss,
   bounty,
   firstRun,
-  teachHold,
-  onHold,
   newShelf,
   onBuyRelic,
   onBuyShrine,
@@ -399,7 +393,8 @@ export function ShopPanel({
     const now = performance.now();
     const last = pressed.current;
     pressed.current = { x: event.clientX, y: event.clientY, at: now };
-    return now < acceptsAt || (now - last.at < 350 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24);
+    // A drag presses from nowhere, and nobody drags twice by accident.
+    return now < acceptsAt || (event.isTrusted && now - last.at < 350 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24);
   };
 
   /** Shakes what stands in the way. When that is a full shelf or satchel, what is in it lights its price to be sold. */
@@ -642,8 +637,8 @@ export function ShopPanel({
                 const { name, rule } = REAGENTS[reagentId];
                 return (
                   <Spot key={`crate-${i}`} shelf={i ? undefined : crateLabel}>
-                    <Offer className="curio" title={name} rule={rule} label={`Take ${name}`}
-                      style={dealt(i)} onHold={onHold} eager={teachHold} onBuy={(event) => buyJar(event, `crate-reagent-${i}`, 0)}>
+                    <Offer className="curio" to="satchel" title={name} rule={rule} label={`Take ${name}`}
+                      style={dealt(i)} onBuy={(event) => buyJar(event, `crate-reagent-${i}`, 0)}>
                       <ReagentArt id={reagentId} />
                       <span className="offer-title">{name}</span>
                     </Offer>
@@ -654,7 +649,7 @@ export function ShopPanel({
                 return (
                   <Spot key={`crate-${i}`} shelf={i ? undefined : crateLabel}>
                     <Offer className="curio tome" title={`Tome of ${name}`} rule={tomeRule(kind)} label={`Study Tome of ${name}`}
-                      style={dealt(i)} onHold={onHold} eager={teachHold} onBuy={(event) => study(event, `crate-tome-${i}`, 0)}>
+                      style={dealt(i)} onBuy={(event) => study(event, `crate-tome-${i}`, 0)}>
                       <img className="tome-cover" src={tomeCoverOf(kind)} alt="" decoding="sync" draggable={false} />
                       <span className="offer-title"><RichEffectText text={name} /></span>
                     </Offer>
@@ -666,13 +661,13 @@ export function ShopPanel({
                 const isBound = shopBoundCurios.includes(item.id);
                 return (
                   <Spot key={`${rerollCost}-${item.id}`} shelf={shelf}>
-                    <Offer className={`curio ${isBound ? 'is-bound' : ''}`}
+                    <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
                       title={curioTitle(item)} rarity={item.rarity}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join(' ')}
                       label={`${unpacked ? 'Take' : 'Buy'} ${curioName(item)}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
                       price={unpacked ? undefined : `$${item.cost}`} short={!unpacked && gold < item.cost}
-                      onHold={onHold} eager={teachHold} onBuy={(event) => buyRelic(event, item)}>
+                      onBuy={(event) => buyRelic(event, item)}>
                       <CurioArt relic={item} />
                       {isBound && <span className="offer-bound">Bound</span>}
                       <span className="offer-title"><RichEffectText text={curioTitle(item)} /></span>
@@ -690,7 +685,7 @@ export function ShopPanel({
                   <Offer key={shopCharterDef.id} className="charter" title={shopCharterDef.name} rule={`${shopCharterDef.rule}\nLasts the rest of the run`}
                     label={`Buy Charter ${shopCharterDef.name}, $${shopCharterDef.cost}`}
                     style={dealt(onShelf.length)}
-                    price={`$${shopCharterDef.cost}`} short={gold < shopCharterDef.cost} onHold={onHold} eager={teachHold}
+                    price={`$${shopCharterDef.cost}`} short={gold < shopCharterDef.cost}
                     onBuy={(event) => buyFor(event, shopCharterDef.cost, '.charter-art', '.run-progress-pill', () => sfx.goods(false), () => onBuyCharter(shopCharterDef.id))}>
                     <CharterArt id={shopCharterDef.id} />
                     <span className="offer-title">{breakable(shopCharterDef.name)}</span>
@@ -704,7 +699,7 @@ export function ShopPanel({
                   <Offer className="crate" title={crateLabel} rule={[crateRule, crateNote].filter(Boolean).join(' ')}
                     label={`Open ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
                     style={dealt(onShelf.length + (lay.charter ? 1 : 0))}
-                    price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost} onHold={onHold} eager={teachHold}
+                    price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
                     onBuy={(event) => {
                       if (!pays(event, crate.cost)) return;
                       sweepGoods('.curio-row .shop-offer');
@@ -723,11 +718,11 @@ export function ShopPanel({
                   const { name, rule } = REAGENTS[item.reagent];
                   return (
                     <Spot key={`${rerollCost}-${item.id}`} shelf={i ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
-                      <Offer className="reagent-offer" title={name} rule={rule}
+                      <Offer className="reagent-offer" to="satchel" title={name} rule={rule}
                         label={item.purchased ? `${name}, bought` : `Buy ${name}, $${item.cost}`}
                         style={dealt(above + i)}
                         price={item.purchased ? 'Bought' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
-                        onHold={onHold} eager={teachHold} onBuy={(event) => buyJar(event, item.id, item.cost)}>
+                        onBuy={(event) => buyJar(event, item.id, item.cost)}>
                         <ReagentArt id={item.reagent} />
                         <span className="offer-title">{name}</span>
                       </Offer>
@@ -740,7 +735,7 @@ export function ShopPanel({
                       label={specimen.purchased ? `${specimenName}, taken` : specimen.cost ? `Buy ${specimenName}, $${specimen.cost}` : `Take ${specimenName}`}
                       style={dealt(above + apothecary.length)}
                       price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
-                      onHold={onHold} eager={teachHold}
+                     
                       onBuy={(event) => buyFor(event, specimen.cost, '.specimen-card', '[data-deck]', () => sfx.cardSelect(false), onBuySpecimen)}>
                       <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={specimenCard!} preview /></span>
                     </Offer>
@@ -758,7 +753,7 @@ export function ShopPanel({
                         label={item.purchased ? `Studied ${name}` : `Study Tome of ${name}, $${item.cost}`}
                         style={dealt(above + below - shrineOffers.length + i)}
                         price={item.purchased ? 'Studied' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
-                        onHold={onHold} eager={teachHold} onBuy={(event) => study(event, item.id, item.cost)}>
+                        onBuy={(event) => study(event, item.id, item.cost)}>
                         <img className="tome-cover" src={tomeCoverOf(item.patternKey)} alt="" decoding="sync" draggable={false} />
                         <span className="offer-title"><RichEffectText text={name} /></span>
                       </Offer>

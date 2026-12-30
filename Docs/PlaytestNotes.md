@@ -8,7 +8,9 @@ A prepared act I shop at 390 × 844 on a production build, played from screensho
 
 - **It managed every step at the first try.** The arrow that appeared after its purchase told it what Undo was for. It predicted the full refund exactly from the price on the Curio.
 - **Selling by drag was a guess.** Tapping an owned Curio reads it and says nothing of selling. The shopkeeper suggested carrying it there, at 60% sure.
-- **One tap bought Twin Fangs when it expected to read it.** The December 28 phone run did the same with Overgrowth Idol, so this is now a repeated mistake. Undo makes it cheap. It doesn't make it clear. **Not changed yet.**
+- **One tap bought Twin Fangs when it expected to read it.** The December 28 phone run did the same with Overgrowth Idol, so this is now a repeated mistake. Undo makes it cheap. It doesn't make it clear. **Changed:** under a finger a tap now reads goods and a drag buys them.
+
+**A second fresh AI player** tried that version from the same shop. It read all eight goods without buying any, then bought a Curio with its first drag, led by the free place that lit when it tapped. Its Charter took two tries: nothing lit for it, and open felt just above the shelf didn't count as the player's side. **Changed:** goods that take no place light the whole shelf, and the player's side starts halfway up the open felt. Not yet tried by a fresh player.
 
 ## December 29, 2026: impact and the boss in the shop, one fresh AI player
 

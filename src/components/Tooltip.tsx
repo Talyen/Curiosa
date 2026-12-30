@@ -32,8 +32,9 @@ type TooltipVariant = 'rich' | 'compact';
  * - 'hover': Mouse/pen hover and keyboard focus. Touch never triggers hover.
  * - 'inspect': Hover/focus on desktop/keyboard + tap toggle on touch.
  * - 'long-press': Hover/focus on desktop/keyboard + press-and-hold peek on touch.
+ * - 'tap': As 'long-press', and a tap on touch reads it as well, in place of pressing it. Only for what a finger can use another way.
  */
-type TooltipTriggerMode = 'hover' | 'inspect' | 'long-press';
+type TooltipTriggerMode = 'hover' | 'inspect' | 'long-press' | 'tap';
 
 interface TooltipProps {
   children: ReactElement;
@@ -47,8 +48,6 @@ interface TooltipProps {
   onOpenChange?: (open: boolean) => void;
   /** Called when a touch long-press activates so parents (e.g. sweep-select) can cancel. */
   onLongPressStart?: () => void;
-  /** Begin to rise under any touch that lingers, well before a long press. It doesn't stop the press. */
-  eager?: boolean;
   tooltipClassName?: string;
   /** Stand to the side of the closest element matching this, not just of the trigger. */
   beside?: string;
@@ -64,8 +63,6 @@ const COMPACT_OPEN_DELAY = 250;
 /** This soon after one closes, the next opens at once and without an entrance. It covers the gap between neighbors. */
 const WARM_WINDOW_MS = 300;
 const LONG_PRESS_MS = 350;
-/** A press this long shows there is something to read. Let go before a long press, it still presses. */
-const GLIMPSE_MS = 130;
 const MOVE_CANCEL_PX = 8;
 
 // Only one is ever open
@@ -176,7 +173,6 @@ export function Tooltip({
   omitAriaDescription = false,
   onOpenChange,
   onLongPressStart,
-  eager = false,
   tooltipClassName = '',
   beside,
 }: TooltipProps) {
@@ -197,14 +193,6 @@ export function Tooltip({
 
   const openTimer = useRef<number>(0);
   const longPressTimer = useRef<number>(0);
-  const glimpseTimer = useRef<number>(0);
-  /** It rose under a press that isn't long yet. */
-  const glimpsed = useRef(false);
-  const endGlimpse = () => {
-    window.clearTimeout(glimpseTimer.current);
-    if (glimpsed.current) closeNow();
-    glimpsed.current = false;
-  };
   const pressOrigin = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didLongPress = useRef(false);
   const stillPointer = useRef(false);
@@ -218,7 +206,6 @@ export function Tooltip({
   const clearTimers = useCallback(() => {
     window.clearTimeout(openTimer.current);
     window.clearTimeout(longPressTimer.current);
-    window.clearTimeout(glimpseTimer.current);
   }, []);
 
   const closeNow = useCallback(() => {
@@ -391,6 +378,7 @@ export function Tooltip({
   }
 
   const childProps = children.props as TriggerElementProps;
+  const holds = triggerMode === 'long-press' || triggerMode === 'tap';
 
   const mergedProps: TriggerElementProps = {
     ref: (node: HTMLElement | null) => {
@@ -401,30 +389,18 @@ export function Tooltip({
       lastPointerType.current = e.pointerType;
       childProps.onPointerDown?.(e);
 
-      if (e.pointerType === 'touch' && triggerMode === 'long-press' && !disabled) {
+      if (e.pointerType === 'touch' && holds && !disabled) {
         didLongPress.current = false;
         pressOrigin.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
         window.clearTimeout(longPressTimer.current);
-        window.clearTimeout(glimpseTimer.current);
-        glimpsed.current = false;
-        const hold = () => {
+        longPressTimer.current = window.setTimeout(() => {
           didLongPress.current = true;
           haptic.tap();
           suppressClick.current = true;
           onLongPressStart?.();
           byHover.current = false;
-          if (!glimpsed.current) openNow(true);
-        };
-        longPressTimer.current = window.setTimeout(hold, LONG_PRESS_MS);
-        if (eager) {
-          glimpseTimer.current = window.setTimeout(() => {
-            glimpsed.current = true;
-            byHover.current = false;
-            // Opening clears every timer, so the long press is counted on from here.
-            openNow(true);
-            longPressTimer.current = window.setTimeout(hold, LONG_PRESS_MS - GLIMPSE_MS);
-          }, GLIMPSE_MS);
-        }
+          openNow(true);
+        }, LONG_PRESS_MS);
       }
     },
     onPointerMove: (e) => {
@@ -438,7 +414,6 @@ export function Tooltip({
         if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > MOVE_CANCEL_PX) {
           window.clearTimeout(longPressTimer.current);
           pressOrigin.current = null;
-          if (!didLongPress.current) endGlimpse();
         }
       }
     },
@@ -446,7 +421,6 @@ export function Tooltip({
       childProps.onPointerUp?.(e);
       window.clearTimeout(longPressTimer.current);
       pressOrigin.current = null;
-      if (!didLongPress.current) endGlimpse();
       if (didLongPress.current) {
         didLongPress.current = false;
         closeNow();
@@ -459,7 +433,6 @@ export function Tooltip({
       childProps.onPointerCancel?.(e);
       window.clearTimeout(longPressTimer.current);
       pressOrigin.current = null;
-      if (!didLongPress.current) endGlimpse();
       if (didLongPress.current) {
         didLongPress.current = false;
         suppressClick.current = false;
@@ -467,7 +440,7 @@ export function Tooltip({
       }
     },
     onContextMenu: (e) => {
-      if (triggerMode === 'long-press' && (lastPointerType.current === 'touch' || didLongPress.current)) {
+      if (holds && (lastPointerType.current === 'touch' || didLongPress.current)) {
         e.preventDefault();
       }
       childProps.onContextMenu?.(e);
@@ -477,6 +450,15 @@ export function Tooltip({
         e.preventDefault();
         e.stopPropagation();
         suppressClick.current = false;
+        return;
+      }
+      // A press made by a drag, a key or a screen reader has no tap behind it, and goes through.
+      const reads = triggerMode === 'tap' && !disabled && e.isTrusted && e.detail > 0 && lastPointerType.current === 'touch';
+      if (reads) {
+        sfx.goods(!open);
+        byHover.current = false;
+        if (open) closeNow();
+        else openNow(true);
         return;
       }
       childProps.onClick?.(e);

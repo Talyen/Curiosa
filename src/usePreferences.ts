@@ -27,7 +27,7 @@ export function usePreferences() {
   const restoreDefaults = () =>
     setPreferences((prev) => ({
       ...DEFAULT_PREFERENCES, unlockAll: prev.unlockAll,
-      movedCurio: prev.movedCurio, movedCard: prev.movedCard, heldToRead: prev.heldToRead,
+      movedCurio: prev.movedCurio, movedCard: prev.movedCard,
     }));
 
   const toggleMute = () => {

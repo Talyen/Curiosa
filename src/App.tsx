@@ -371,7 +371,7 @@ export function App() {
     regular.reset();
     sandbox.reset();
     pendingRunRef.current = null;
-    updatePreferences({ movedCurio: false, movedCard: false, heldToRead: false, unlockAll: false });
+    updatePreferences({ movedCurio: false, movedCard: false, unlockAll: false });
     setBounty(null);
     clearBetweenFights();
     setNewShelf(null);
@@ -1025,8 +1025,6 @@ export function App() {
             deck={run.deck}
             firstRun={!hasFinishedRun(profile)}
             newShelf={newShelf}
-            teachHold={!preferences.heldToRead && window.matchMedia('(pointer: coarse)').matches}
-            onHold={() => { if (!preferences.heldToRead) updatePreferences({ heldToRead: true }); }}
             gold={run.gold}
             relics={run.relics}
             shopRelics={run.shopRelics}

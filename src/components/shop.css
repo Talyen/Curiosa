@@ -251,6 +251,22 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 .shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-word { color: inherit }
 /* Over your side its foot may be past the window's edge or under a finger, so the price lies along the head. */
 .shop-felt[data-deal] .shop-offer.is-held .offer-price { top: auto; bottom: 100%; padding-block: 0.15rem }
+/* Read under a finger, it leans toward your side of the table, and the place it would take there lights. */
+@media (hover: none) {
+  .shop-felt .shop-offer[aria-describedby]:enabled { transform: translateY(6px) scale(1.03) }
+  /* Its rule is written close beneath. */
+  .shop-felt .shop-display[data-spelled] .shop-offer[aria-describedby]:enabled { transform: none }
+  .curio-seat.is-free, .satchel-slot.is-free { transition: background-color var(--tint), outline-color var(--tint) }
+  .curio-seat.is-free, .shop-felt .satchel-slot.is-free { outline: 2px solid transparent; outline-offset: -2px }
+  /* A Tome, a Charter, a card or a crate takes no place, so the whole shelf lights. */
+  .shop-felt .curio-shelf { border-radius: var(--radius-sm); outline: 2px solid transparent; outline-offset: 3px; transition: outline-color var(--tint) }
+  .shop-felt:has(.shop-offer:not([data-to])[aria-describedby]) .curio-shelf { outline-color: var(--gold-pale) }
+  .shop-felt:has(.shop-offer[data-to='shelf'][aria-describedby]) .curio-shelf > :is(.is-free:first-child, :not(.is-free) + .is-free),
+  .shop-felt:has(.shop-offer[data-to='satchel'][aria-describedby]) .satchel > :is(.is-free:first-child, :not(.is-free) + .is-free) {
+    background-color: rgb(var(--parchment-rgb) / 0.16);
+    outline-color: var(--gold-pale);
+  }
+}
 /* Where there is no room beneath, only what it brings lies along the foot of the picture, clear of its middle. */
 @media (max-width: 650px), (max-height: 820px) {
   .carried-spot > * { grid-area: 1 / 1 }

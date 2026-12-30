@@ -6,7 +6,7 @@ import { GLIDE, prefersReducedMotion } from './motion';
 
 /** How far a press travels before it carries something and is no longer a press. A finger is less steady. */
 const CARRY_START = { mouse: 6, touch: 10 };
-/** The player's side of the table begins a little above their own things. */
+/** The player's side of the table begins at least this far above their own things. */
 const EDGE = 24;
 /** A deal that never came through gives the thing back. */
 const GIVE_UP_MS = 700;
@@ -22,9 +22,13 @@ export interface ShopDrag {
   accept: () => void;
 }
 
-/** Where the player's own side begins, wherever the window has put their things. */
-const edgeOf = (host: HTMLElement) =>
-  Math.min(...[...host.querySelectorAll('.curio-shelf, .satchel')].map((el) => el.getBoundingClientRect().top)) - EDGE;
+/** Where the player's own side begins, wherever the window has put their things: halfway across any open felt above them. */
+const edgeOf = (host: HTMLElement) => {
+  const boxes = (what: string) => [...host.querySelectorAll(what)].map((el) => el.getBoundingClientRect());
+  const mine = Math.min(...boxes('.curio-shelf, .satchel').map((r) => r.top));
+  const goods = Math.max(...boxes('.goods-spot').map((r) => r.bottom));
+  return Math.min(mine - EDGE, (goods + mine) / 2);
+};
 
 const isGoods = (el: HTMLElement) => el.matches('.shop-offer');
 

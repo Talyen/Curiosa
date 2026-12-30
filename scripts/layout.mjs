@@ -261,10 +261,11 @@ const SCENES = {
     await press('.monster-card');
     await look('Frostwarden', 'dialog.enemy-plate[open]');
   } },
-  shop: { profile: veteran, run: shop, async play({ look, press, show }) {
+  shop: { profile: veteran, run: shop, async play({ look, press, buy, show }) {
     await press('.menu-item', 'Continue');
     await look('shop', '.shop-offer');
-    await press('.curio-row .shop-offer');
+    if (await buy.reads('.curio-row .shop-offer')) await look('shop, goods read by a tap', '.curiosa-tooltip');
+    await buy('.curio-row .shop-offer');
     await look('shop, no room for a Curio', '[data-full=shelf] .curio-shelf');
     await press('[data-full=shelf] .curio-shelf button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
@@ -272,18 +273,18 @@ const SCENES = {
     await press('[data-undo]');
     await show('.shop-carried [data-curio]', curios.length);
     await look('shop, the sale undone');
-    await press('.curio-row .shop-offer');
+    await buy('.curio-row .shop-offer');
     await press('[data-full] .curio-shelf button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
     await press('.shop-carried .satchel-slot');
     await look('shop, a reagent in use', '.shop-detail');
     await press('.shop-put-back');
     await show('.shop-detail', 0);
-    await press('.shop-offer.tome');
+    await buy('.shop-offer.tome');
     await look('shop, a Tome bought', '.shop-offer.tome:disabled');
-    await press('.shop-offer.is-specimen');
+    await buy('.shop-offer.is-specimen');
     await look('shop, a specimen bought', '.shop-offer.is-specimen:disabled');
-    await press('.shop-offer.charter');
+    await buy('.shop-offer.charter');
     await show('.shop-offer.charter', 0);
     await look('shop, a Charter bought');
   } },
@@ -292,10 +293,11 @@ const SCENES = {
     const open = openShop({ ...run, enemyHp: 0 }, newProfile()).run;
     // The longest rules there are.
     return { ...open, gold: 60, event: null, shopRelics: longest.slice(0, 3) };
-  }, async play({ look, press, show }) {
+  }, async play({ look, press, buy, show }) {
     await press('.menu-item', 'Continue');
     await look('first shop', '.shop-offer');
-    await press('.curio-row .shop-offer');
+    if (await buy.reads('.curio-row .shop-offer')) await look('first shop, goods read by a tap', '.curiosa-tooltip');
+    await buy('.curio-row .shop-offer');
     await show('.shop-carried [data-curio]', 1);
     await show('.curio-row .shop-offer', 2);
     await look('first shop, a Curio bought');
@@ -312,18 +314,18 @@ const SCENES = {
     await press('.trophy-actions .is-next');
     await look('trophy, cards changed', '.trophy-card.is-changed');
   } },
-  crate: { profile: veteran, run: usual, async play({ look, press, show }) {
+  crate: { profile: veteran, run: usual, async play({ look, press, buy, show }) {
     await press('.menu-item', 'Continue');
     await show('.shop-offer.crate');
     await look('usual shop');
-    await press('.shop-offer.crate');
+    await buy('.shop-offer.crate');
     await show('.curio-row[data-crate] .shop-offer', 3);
     await look('shop, a crate opened', '.shop-next:disabled');
     // A Weightless one always fits, so it would not be refused, and selling the first of these frees no room.
-    await press('.curio-row .shop-offer:not(:has(.is-weightless))');
+    await buy('.curio-row .shop-offer:not(:has(.is-weightless))');
     await press('[data-full=shelf] .carried-spot:nth-child(2) button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
-    await press('.curio-row .shop-offer');
+    await buy('.curio-row .shop-offer');
     await show('.shop-carried [data-curio]', curios.length);
     await look('shop, a Curio taken from the crate', '.curio-row:not([data-crate]) .shop-offer');
   } },
@@ -572,6 +574,22 @@ async function visit({ send, run, loaded }, size, scenes) {
     if (at) await click(at);
     return Boolean(at);
   };
+  /** Goods are pressed with a mouse. A finger carries them to the player's side, since its tap only reads them. */
+  const buy = async (selector) => {
+    if (!touch) return press(selector);
+    const from = await find(selector, { press: true });
+    const y = await run(`(() => { const r = document.querySelector('.shop-felt .curio-shelf').getBoundingClientRect(); return r.top + r.height / 2; })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (const part of [0.3, 0.7, 1]) {
+      await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x, y: from.y + (y - from.y) * part }] });
+    }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  /** Taps goods to read them, where a tap does that. */
+  buy.reads = async (selector) => {
+    if (touch) await press(selector);
+    return touch;
+  };
   // Use the same mouse/touch path as other controls and verify the selected tab.
   press.each = async function* (selector) {
     await show(selector);
@@ -608,7 +626,7 @@ async function visit({ send, run, loaded }, size, scenes) {
     fs.writeFileSync(path.join(dir, `${size}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(data, 'base64'));
   };
   const hands = {
-    press, show,
+    buy, press, show,
     /** As a player would: with its own button where there is one. */
     close: async () => {
       if (!await press.maybe('dialog[open] form[method=dialog] button')) await escape();
