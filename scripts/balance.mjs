@@ -223,7 +223,7 @@ const NEEDS = {
   'amber-matrix': (deck) => deck.some((c) => c.treatment === 'fossil'),
   'prism-shard': (deck, run) => (run.runStats.shatters ?? 0) >= 1 || deck.some((c) => c.treatment === 'crystal'),
   'alchemists-mortar': (_deck, run) => (run.runStats.reagentsUsed ?? 0) >= 2,
-  'wager-coin': (_deck, run) => (run.runStats.wagersWon ?? 0) >= 1,
+  'wager-coin': (_deck, run) => (run.runStats.finalPlayWins ?? 0) >= 1,
   'siphon-vial': (deck) => deck.filter((c) => c.treatment && c.treatment !== 'fossil').length >= 3,
   // It rewards planning a discard, which this bot never does.
   'lingering-censer': () => false,

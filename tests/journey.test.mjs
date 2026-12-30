@@ -127,16 +127,19 @@ test('leaving a shop leads straight to the fight in the lineup', () => {
   const met = startFight(shop);
   assert.equal(enemyOf(met).id, won.run.encounters[1].id);
   assert.equal(met.encounterIndex, 1);
-  assert.ok(!met.wageredFight);
 });
 
-test("Gambler's Mark grows only when Raised Stakes are won", () => {
+test('All In has its extra trait even before traits are met elsewhere', () => {
+  assert.equal(enemyOf(begin({ challenge: 'all-in' })).traits.length, 1);
+});
+
+test("Gambler's Mark grows only when a fight is won on the Final Play", () => {
   const run = { ...begin(), enemyHp: 1 };
-  const plain = playCards(run, first(run, 1)).run;
-  assert.equal(plain.runStats.wagersWon, 0);
-  const wagered = { ...run, wageredFight: true };
-  const won = playCards(wagered, first(wagered, 1));
-  assert.equal(won.run.runStats.wagersWon, 1);
+  assert.equal(playCards(run, first(run, 1)).run.runStats.finalPlayWins, 0);
+  const last = { ...run, turnsLeft: 1 };
+  assert.equal(playCards(last, first(last, 1)).run.runStats.finalPlayWins, 1);
+  const lost = { ...last, enemyHp: 1e6 };
+  assert.equal(playCards(lost, first(lost, 1)).run.runStats.finalPlayWins, 0);
 });
 
 test('the Daily Deal keeps the best of each day, and counts days cleared in a row', () => {
@@ -251,14 +254,14 @@ test('Daily meetings use the shared pool while unversioned saves keep personal s
   assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
 });
 
-test('All In raises the stakes on every opponent, a Boss included, and pays nothing for it', () => {
+test('All In gives every opponent another trait, a Boss included, and pays nothing for it', () => {
   const plain = begin({ traits: true, seed: 'STAKES' });
   let raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
   for (const place of [0, 1, 2]) {
     if (place) raised = startFight({ ...openShop(win(raised).run, unlocked).run, trophy: null });
     const usual = plain.encounters[place];
-    assert.ok(raised.wageredFight);
-    assert.equal(enemyOf(raised).maxHp, Math.round((usual.maxHp * 1.35) / 10) * 10);
+    assert.ok(enemyOf(raised).raised);
+    assert.equal(enemyOf(raised).maxHp, usual.maxHp);
     assert.equal(enemyOf(raised).traits.length, usual.traits.length + 1);
     assert.equal(openShop(win(raised).run, unlocked).bounty.reward, usual.rewardGold);
   }

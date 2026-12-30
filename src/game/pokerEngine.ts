@@ -385,7 +385,7 @@ export function evaluatePokerScore(params: {
   shatters?: number;
   lingering?: ElementType;
   reagentsUsed?: number;
-  wagersWon?: number;
+  finalPlayWins?: number;
   treatmentsAbsorbed?: number;
   runHands?: Partial<Record<HandKind, number>>;
   /** The opponent braced itself against this hand. */
@@ -569,7 +569,7 @@ export function evaluatePokerScore(params: {
     handStreak: params.handStreak ?? 0,
     lingering: params.lingering,
     reagentsUsed: params.reagentsUsed ?? 0,
-    wagersWon: params.wagersWon ?? 0,
+    finalPlayWins: params.finalPlayWins ?? 0,
     treatmentsAbsorbed: params.treatmentsAbsorbed ?? 0,
     runHands: params.runHands,
   };

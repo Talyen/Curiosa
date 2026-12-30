@@ -158,8 +158,8 @@ export interface ScoringContext {
   lingering?: ElementType;
   /** Reagents applied so far this run. */
   reagentsUsed?: number;
-  /** Raised Stakes fights won so far this run. */
-  wagersWon?: number;
+  /** Fights won on the Final Play so far this run. */
+  finalPlayWins?: number;
   /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;
   /** How often each kind of hand was played this run, before this play. */

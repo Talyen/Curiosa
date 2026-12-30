@@ -122,14 +122,11 @@ test('the first win at each Omen opens one thing, and nothing else opens it', ()
   });
 });
 
-test('Gambler’s Mark comes from All In and is only ever sold there', () => {
+test('Gambler’s Mark comes from All In, and is then sold in any run', () => {
   const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'all-in' });
   assert.ok(won.profile.curios.includes('wager-coin'));
   assert.ok(!applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'minimalist' }).profile.curios.includes('wager-coin'));
-  const everything = completeProfile();
-  assert.ok(!catalogue(begin(), everything).curios.includes('wager-coin'));
-  assert.ok(!catalogue(begin({ dailyDate: '2026-12-26', seed: 'MARK' }), everything).curios.includes('wager-coin'));
-  assert.ok(catalogue(begin({ challenge: 'all-in' }), everything).curios.includes('wager-coin'));
+  assert.ok(catalogue(begin(), won.profile).curios.includes('wager-coin'));
 });
 
 test('Daily Deal Omens advance one at a time, lost Dailies keep dailyDate, and Porcelain opens the Apothecary', () => {

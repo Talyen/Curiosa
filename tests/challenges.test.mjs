@@ -13,9 +13,9 @@ test('Shifting Table swaps affinities after a play', () => {
   assert.equal(enemyOf(afterShift).resistance, eBefore.weakness);
 });
 
-test('All In starts with a wager', () => {
+test('All In raises the first opponent and lends the Mark', () => {
   const allIn = begin({ challenge: 'all-in' });
-  assert.equal(allIn.wageredFight, true);
+  assert.equal(enemyOf(allIn).raised, true);
   assert.ok(allIn.relics.some((r) => r.id === 'wager-coin'));
 });
 

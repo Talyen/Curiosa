@@ -106,7 +106,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   let encounters = run.encounters;
   let enemy = at(encounters, encounterIndex);
   if (run.challenge === 'all-in') {
-    enemy = raiseStakes(enemy, Boolean(run.traits), random);
+    enemy = raiseStakes(enemy, random);
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
   const limits = fightRules(enemy, run.deck, run.omen, run.charters ?? [], run.challenge, {
@@ -141,7 +141,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     event: null,
     paid: undefined,
     takeBacks: undefined,
-    wageredFight: Boolean(enemy.raised),
     fightDiscards: 0,
     weakHits: 0,
     discardedFaces: 0,
@@ -378,7 +377,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       discardedFaces: run.discardedFaces ?? 0,
       weakHits: run.weakHits ?? 0,
       reagentsUsed: run.runStats.reagentsUsed ?? 0,
-      wagersWon: run.runStats.wagersWon ?? 0,
+      finalPlayWins: run.runStats.finalPlayWins ?? 0,
       treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     } as ScoringContext);
     if (!result.triggered) return 'Adds nothing now.';
@@ -421,7 +420,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     discardedFaces: run.discardedFaces,
     lingering: run.lingering,
     reagentsUsed: run.runStats.reagentsUsed ?? 0,
-    wagersWon: run.runStats.wagersWon ?? 0,
+    finalPlayWins: run.runStats.finalPlayWins ?? 0,
     treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     runHands: run.runStats.hands,
     braced: run.braced,
@@ -613,7 +612,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       natureScored: (run.runStats.natureScored ?? 0) + score.natureHits,
       shatters: (run.runStats.shatters ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
-      wagersWon: (run.runStats.wagersWon ?? 0) + (isLethal && run.wageredFight ? 1 : 0),
+      finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
       cleanStreak: nextCleanStreak,
       treatmentsAbsorbed: nextAbsorbed,
       playsMade: nextPlaysMade,

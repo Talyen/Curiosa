@@ -49,8 +49,8 @@ export interface RunStats {
   natureScored?: number;
   /** Reagents applied this run (in fights or in the shop). */
   reagentsUsed?: number;
-  /** Raised Stakes fights won this run. */
-  wagersWon?: number;
+  /** Fights won on the Final Play this run. */
+  finalPlayWins?: number;
   /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;
   /** Total plays made this run. */
@@ -148,8 +148,6 @@ export interface RunState {
   flushesThisFight?: number;
   /** The one element of the last discard, until the next play. */
   lingering?: ElementType;
-  /** Whether the current fight was entered with Raised Stakes. */
-  wageredFight?: boolean;
   fightDiscards?: number;
   discardedFaces?: number;
   weakHits?: number;
@@ -224,13 +222,8 @@ export const DAILY_POOL: ShopUnlocks = {
   mechanics: ['apothecary', 'tomes', 'traits', 'omens'],
 };
 
-/** Gambler's Mark grows on Raised Stakes, which only All In has. Anywhere else it would do nothing. */
-export const usableCurios = (curios: string[], challenge?: ChallengeId) =>
-  challenge === 'all-in' ? curios : curios.filter((id) => id !== 'wager-coin');
-
 export function catalogue(run: RunState, personal: ShopUnlocks): ShopUnlocks {
-  const { curios, reagents, mechanics } = run.dailyPool === 1 ? DAILY_POOL : personal;
-  return { curios: usableCurios(curios, run.challenge), reagents, mechanics };
+  return run.dailyPool === 1 ? DAILY_POOL : personal;
 }
 
 /** What the player has unlocked decides what the shop can stock. */

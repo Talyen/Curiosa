@@ -11,6 +11,7 @@ import { REAGENTS } from './game/reagents';
 import {
   applyFromSatchel,
   type Bounty,
+  curioStanding,
   discardCards,
   enemyOf,
   fightRulesOf,
@@ -308,6 +309,15 @@ export function useCombatPresentation({
     if (isLethal && !prefersReducedMotion()) {
       const { isBoss } = currentEnemy;
       after(delay + (isBoss ? 520 + 1050 * 0.8 : 360 + 520 * 0.8), () => sfx.topple(isBoss));
+    }
+    // Gambler's Mark only ever grows as a fight ends, so it says so then, as the opponent falls.
+    const mark = run.relics.find((r) => r.id === 'wager-coin');
+    if (mark && settled.phase !== 'victory' && (play.run.runStats.finalPlayWins ?? 0) > (run.runStats.finalPlayWins ?? 0)) {
+      const badge = curioStanding(play.run, mark)?.match(/×[\d.]+/)?.[0] ?? '';
+      after(delay + 260, () => {
+        sfx.curioFlare(0);
+        setRelicFlare({ relicId: mark.id, badge, kind: 'xmult', key: performance.now() });
+      });
     }
     const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
     // A beaten boss closes an act, and a boss phase break flips the card over before the hand returns.

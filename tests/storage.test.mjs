@@ -226,14 +226,10 @@ describe('local storage', () => {
     saveRun({ ...shop, event: null }, false);
     const old = JSON.parse(localStorage.getItem('curiosa.run'));
     Object.assign(old, { rival: { ...old.encounters[1], id: 'mire-toad' }, rivalChosen: true, choosingFight: true, skipReward: 'crate' });
-    delete old.runStats.wagersWon;
-    old.runStats.finalPlayWins = 3;
     localStorage.setItem('curiosa.run', JSON.stringify(old));
     const restored = loadRun(false);
     assert.equal(restored.phase, 'shop');
     for (const gone of ['rival', 'rivalChosen', 'choosingFight', 'skipReward']) assert.ok(!(gone in restored), gone);
-    assert.equal(restored.runStats.wagersWon, 3, "Gambler's Mark keeps what it had gained");
-    assert.ok(!('finalPlayWins' in restored.runStats));
     assert.equal(startFight(restored).encounters[1].id, shop.encounters[1].id);
   });
 

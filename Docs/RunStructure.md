@@ -72,7 +72,7 @@ New Run deals immediately until there is a second deck or an Omen to choose. Aft
 | --- | --- | --- |
 | **Shifting Table** | Nacre Deck | Played on it. Every opponent swaps its weakness and resistance after each play |
 | **Minimalist** | Carving Knife | 28 cards and 2 plays, which shows what a thin deck does |
-| **All In** | Gambler's Mark | Raised stakes on every opponent, with the Mark |
+| **All In** | Gambler's Mark | Another trait on every opponent, with the Mark |
 | **Alchemist's Gambit** | Alchemist's Mortar | The Mortar, and room for no other Curio |
 
 Six others were cut on December 30, 2026. What they lent was already open, belonged to an Omen, or was part of a build in `BUILDS`, and a build should never wait on a whole run being won. Add a challenge only with something of its own to open.
@@ -135,7 +135,7 @@ Design rules for unlock conditions:
 
 - **Teach the item:** Apart from the Omen rewards, each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
 - **Reward losses too:** Keep other milestones reachable in lost runs so a failed run still feels productive.
-- **Challenges:** A challenge is named on the locked item it opens. Gambler's Mark is also only sold in All In, since nothing else raises the stakes it grows on.
+- **Challenges:** A challenge is named on the locked item it opens.
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
 - **Record mastery without power:** The Collection says the highest Omen each Curio has won against. Locked items keep their places in gray and say what earns them when picked up.
 
@@ -189,7 +189,7 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 
 **Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
 
-**Challenges, December 30, 2026** (`--challenges`, 200 paired seeds, ordered bot; everything unlocked, then nothing). Shifting Table 57% and 63%, Minimalist 58% and 58%, Alchemist's Gambit 56% and 62%, against 49% to 54% and 67% to 78% on the same decks played plainly. The Gambit had been 87% and 94%, and Minimalist 77% and 79%, both easier than an ordinary run. Letting the Gambit hold only the Mortar, with no free reagents or gold, and giving Minimalist 2 plays, fixed both. All In was 86% and 82%. Dropping its extra gold alone only reached 83% and 78%, since the Mark's growth was what won. Raising bosses too, paying nothing extra, and cutting the Mark from ×0.4 to ×0.25 a win brought it to **54% and 64%** (400 seeds, against 49% and 78% for Vellum played plainly). Taking Carving Knife out of the starting Curios moved a first run from 71% to 77% (800 seeds), and the bot plays the Knife badly.
+**Challenges, December 30, 2026** (`--challenges`, 200 paired seeds, ordered bot; everything unlocked, then nothing). Shifting Table 57% and 63%, Minimalist 58% and 58%, Alchemist's Gambit 56% and 62%, against 49% to 54% and 67% to 78% on the same decks played plainly. The Gambit had been 87% and 94%, and Minimalist 77% and 79%, both easier than an ordinary run. Letting the Gambit hold only the Mortar, with no free reagents or gold, and giving Minimalist 2 plays, fixed both. All In was 86% and 82%. Dropping its extra gold alone only reached 83% and 78%, since the Mark's growth was what won. The Mark then changed to grow ×0.5 on a **Final Play** win, so that it works in any run. All In no longer needed extra health: another trait on every opponent, bosses included, wins **48% and 56%** (400 seeds, against 55% and 76% for Vellum played plainly). The bot never holds a winning hand back, so a person should do better with the Mark than it does. Starting an ordinary Vellum run with the Mark wins 63% against 55% without, where Runic Compass wins 54% and Elemental Chalice 57%. If every win counted it would be 91%, so if players stall through easy fights to grow it, count only an act's second fight and boss. Taking Carving Knife out of the starting Curios moved a first run from 71% to 77% (800 seeds), and the bot plays the Knife badly.
 
 **Omen rewards, December 30, 2026** (Vellum, Omen 0, 1,600 paired seeds, ordered bot). Wins were 52% before and 54% after, and 53% with none of the four Omen Curios open. All are within chance, so holding them back costs a player without Omens almost nothing. The same change read 53% to 49% at 400 seeds, so don't act on a gap that size without more runs.
 

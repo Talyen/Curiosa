@@ -236,7 +236,6 @@ export function openShop(
     met: event ? [...(prepared.met ?? []), event] : prepared.met,
     trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random), rules.pinnedSpecimens) : null,
     shopSample: drawShopSample(prepared.template, random),
-    wageredFight: false,
     freeRerollAvailable: rules.firstRerollFree,
     rerollCost: rules.rerollCost,
     restocked: 0,
