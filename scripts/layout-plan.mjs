@@ -14,12 +14,11 @@ const routes = [
   ['CabinetDialog.tsx', 'cabinet dealt'],
   ['CabinetCover.tsx cabinet-cover.css', 'cabinet'],
   ['WaxMark.tsx wax-mark.css', 'cabinet setup'],
-  ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
-  ['OptionsDialog.tsx', 'title fight'],
+  ['DealtMenu.tsx DealtMoments.tsx dealt.css HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
   ['RunSetup.tsx', 'setup'],
   ['DailySetup.tsx', 'daily daily_long'],
   ['SetupParts.tsx', 'setup daily daily_long'],
-  ['PauseDialog.tsx DeckDialog.tsx EnemyInspectDialog.tsx RunInfoDialog.tsx', 'fight'],
+  ['DeckDialog.tsx EnemyInspectDialog.tsx', 'fight'],
   ['EndScreen.tsx', 'end lost'],
 ];
 const consumers = new Map(routes.flatMap(([files, scenes]) =>

@@ -125,8 +125,13 @@ const SCENES = {
     await close();
     await press('.menu-item', 'Options');
     for await (const tab of press.each('dialog[open] .dialog-tab')) await look(`options ${tab}`);
+    await press('#opt-tab-data');
     await press('.option-action', 'Enter Code');
     await look('restore cabinet', '.option-backup-input');
+    await press('.option-action', 'Cancel');
+    await press('.option-action', 'Reset');
+    await look('reset progress', '.option-panel .is-danger');
+    await press('#opt-tab-gameplay');
     await press('.option-switch', 'Sandbox');
     await look('sandbox', '.option-switch[aria-checked=true]', 'Sandbox');
     await close();
@@ -222,7 +227,16 @@ const SCENES = {
     await show('.card-fan [aria-pressed=true]', 5);
     await buy.carry('.card-fan [data-card]', '.card-fan');
     await press('[data-pause]');
-    await look('paused', 'dialog.pause-dialog[open]');
+    await look('paused', '.dealt-menu[open] .dealt-names');
+    // It is the same screen the pill opens, so only the way there and back is new.
+    for (const [name, screen] of [['This Run', 'run'], ['How to Play', 'guide'], ['Options', 'options']]) {
+      await press('.dealt-names button', name);
+      await look(`paused, ${name}`, `.dealt-screen.is-${screen}`);
+      await press('.dealt-back');
+      await show('.dealt-names:not([inert])');
+    }
+    await press('.dealt-names button', 'Main Menu');
+    await look('main menu from a pause', '.title-screen');
   } },
   satchel: { profile: { ...veteran, table: 'wishes' }, run: () => {
     const relics = ['alchemist-flask', 'winnowing-fan', 'mourning-locket', 'clockwork-key', 'herbarium']
@@ -652,7 +666,7 @@ async function visit({ send, run, loaded }, size, scenes) {
     buy, press, show,
     /** As a player would: with its own button where there is one. */
     close: async () => {
-      if (!await press.maybe('dialog[open] form[method=dialog] button')) await escape();
+      if (!await press.maybe('dialog[open] :is(form[method=dialog] button, .dealt-back)')) await escape();
       await show('dialog', 0);
     },
     choose: async (count) => {

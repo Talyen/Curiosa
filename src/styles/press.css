@@ -28,8 +28,7 @@
 .deck-choice:active, .omen-choice:active { scale: 0.96 }
 
 @media (hover: hover) {
-  .confirm-yes-btn:hover { filter: brightness(1.08) }
-  .confirm-cancel-btn:hover, .cabinet-reference > summary:hover { color: var(--text-light) }
+  .cabinet-reference > summary:hover { color: var(--text-light) }
   .cabinet-curio-art, .end-unlock-art { transition: transform var(--lift) }
   .cabinet-curio:hover .cabinet-curio-art, button.end-unlock-row:hover .end-unlock-art { transform: translateY(-3px) }
   .table-util-btn:hover > svg, .icon-close-btn:hover > svg { transform: scale(1.12) }

@@ -75,7 +75,8 @@ function closeTop(): boolean {
   if (!dialog) return false;
   const closeBtn = dialog.querySelector<HTMLElement>('form[method="dialog"] button');
   if (closeBtn) closeBtn.click();
-  else dialog.close();
+  // A dialog of several screens answers by going back one.
+  else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
   return true;
 }
 

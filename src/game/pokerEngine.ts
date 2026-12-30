@@ -290,7 +290,7 @@ function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, op
   return null;
 }
 
-function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
+export function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
 } {

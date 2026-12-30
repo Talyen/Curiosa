@@ -1,0 +1,142 @@
+@layer app {
+.dealt-screen.is-run { inset: 0; padding: 0; display: block }
+.dealt-screen.is-run > * { animation: none }
+/* The fall carries on for a moment on the far side of the pupil. */
+.dealt-screen .run-screen { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.5fr) minmax(0, 1fr); gap: 3dvh 4vw; padding: 4.4rem 4vw 2.4dvh; animation: fallThrough calc(620 * var(--beat)) cubic-bezier(0.1, 0.7, 0.2, 1) calc(680 * var(--beat)) backwards }
+@keyframes fallThrough { from { opacity: 0; transform: scale(0.72) } 45% { opacity: 1 } }
+/* Opened by itself, nothing dives through the eye. */
+.is-direct .dealt-screen .run-screen { animation: screenAppear calc(260 * var(--beat)) var(--ease-out) calc(120 * var(--beat)) backwards }
+
+.run-road { --foe: min(7.2vw, 14.5dvh); grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: end; margin: 0; padding: 0; list-style: none }
+.run-road > li { display: grid; justify-items: center; gap: 0.4rem }
+.run-road-act { display: flex; align-items: center; gap: min(0.9vw, 0.8rem) }
+.run-foe { position: relative; width: var(--foe); aspect-ratio: 3 / 4; border-radius: calc(var(--foe) * 0.08); background: #2a0d0b; box-shadow: inset 0 0 0 1px rgb(255 190 120 / 0.22), 0 6px 16px rgb(0 0 0 / 0.5) }
+.run-foe > :is(img, .deck-back) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; box-shadow: none }
+.run-foe.is-beaten img { filter: brightness(0.4) saturate(0.35) }
+.run-foe.is-hidden .deck-back { filter: sepia(0.5) brightness(0.36) }
+.run-foe.is-here { width: calc(var(--foe) * 1.22); box-shadow: 0 0 0 2px var(--bright), 0 0 34px rgb(255 140 40 / 0.45) }
+/* Role: label */
+.run-act { font: italic var(--weight-medium) var(--text-md)/1.2 var(--font-display); color: var(--text-muted) }
+
+.run-deck { display: grid; align-content: space-evenly; gap: 0.4rem; min-height: 0 }
+.run-deck .deck-row { --seat: min(5.6vw, 9.2dvh) }
+.run-carried { display: grid; align-content: space-evenly; gap: 1.6dvh; min-width: 0; min-height: 0 }
+
+/* The amber keeps to the edges, so everything over it can be read. */
+.run-screen::before { content: ''; position: absolute; z-index: -1; inset: -40%; background: rgb(12 3 2 / 0.66) }
+/* The boss at the end of this act. */
+.run-ahead { display: grid; gap: 0.3rem }
+/* Role: name */
+.run-ahead > strong { font: var(--weight-semibold) var(--text-lg)/1.15 var(--font-display); color: var(--text-light) }
+/* Role: text */
+.run-ahead :is(p, .run-ahead-meets) { margin: 0; font-size: var(--text-sm); line-height: 1.35; color: var(--text-light) }
+.run-ahead b { font-weight: var(--weight-semibold); color: var(--bright) }
+.run-ahead-meets { display: flex; flex-wrap: wrap; gap: 0.1rem 1.2rem }
+.run-ahead-meets > span { display: inline-flex; align-items: center; gap: 0.35rem }
+
+/* What is carried. */
+.run-curios { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 13dvh)); gap: 0.6rem }
+/* A run that has gathered a lot shows its Curios smaller, so everything fits. */
+.run-carried:has([data-many]) .run-curios { grid-template-columns: repeat(var(--n), minmax(0, 8.4dvh)) }
+.run-carried:has([data-many]) { gap: 0.9dvh }
+.run-kept { position: relative; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left }
+.run-kept-art { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5) }
+.run-kept-art > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
+.is-curio .run-kept-copy { display: none }
+.run-rules { display: grid; gap: 1.2dvh }
+.run-kept.is-rule { display: flex; align-items: center; gap: 0.9rem; min-height: var(--touch-target) }
+.is-rule .run-kept-art { flex: none; width: min(3.2rem, 6dvh); border-radius: 0.4rem }
+.run-kept-copy { display: grid; gap: 0.15rem; min-width: 0 }
+/* Role: name */
+.run-kept-copy strong { font: var(--weight-semibold) var(--text-md)/1.15 var(--font-display); color: var(--text-light) }
+/* Role: text */
+.run-kept-copy small { font: var(--weight-regular) var(--text-sm)/1.35 var(--font-body); color: var(--text-light) }
+/* Many of them stand as pictures alone, and each says its rule when it is read. */
+.run-rules[data-many] { grid-template-columns: repeat(auto-fill, minmax(min(3.4rem, 7dvh), 1fr)); gap: 0.5rem }
+.run-rules[data-many] .run-kept-copy { display: none }
+.run-rules[data-many] .run-kept-art { width: min(100%, 3.4rem, 7dvh) }
+/* Role: name */
+.run-levels { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 0; padding: 0; list-style: none; font: var(--weight-semibold) var(--text-base)/1.25 var(--font-display); color: var(--text-light) }
+.run-levels b { font-weight: inherit; color: var(--bright) }
+/* Role: text */
+.run-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.1rem 1.2rem; font-size: var(--text-xs); line-height: 1.35; color: var(--text-muted) }
+.run-foot p { margin: 0 }
+.run-foot button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; padding: 0; border: 0; background: none; font: inherit; color: inherit }
+.run-foot button > span { font-family: var(--font-num); font-variant-numeric: lining-nums; color: var(--text-light) }
+.run-foot button:hover { color: var(--text-light) }
+
+/* Taller than wide: the road runs across the top, the deck fills the middle, and what is carried lies below. */
+@media (max-aspect-ratio: 21/20) {
+  .dealt-screen .run-screen { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1.4dvh; padding: 3.4rem 1rem 1.2dvh }
+  .run-screen::before { background: rgb(12 3 2 / 0.74) }
+  .run-road { --foe: 8.6vw }
+  .run-road-act { gap: 1vw }
+  .run-act { font-size: var(--text-sm) }
+  .run-deck .deck-row { --seat: min(12vw, 7dvh) }
+  .run-carried { gap: 1dvh }
+  .run-curios, .run-carried:has([data-many]) .run-curios { grid-template-columns: repeat(var(--n), minmax(0, min(15vw, 8dvh))); gap: 0.4rem }
+  .run-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.8rem }
+  .run-rules[data-many] { grid-template-columns: repeat(auto-fill, var(--touch-target)) }
+  .run-kept.is-rule { gap: 0.5rem }
+  .is-rule .run-kept-art { width: 1.9rem }
+  .run-rules[data-many] .run-kept-art { width: 2.2rem }
+  .is-rule .run-kept-copy small { display: none }
+  .run-kept-copy strong { font-size: var(--text-sm) }
+  .run-levels { font-size: var(--text-sm); gap: 0 0.9rem }
+  :root[data-large-text] .run-deck { gap: 0.2rem }
+  :root[data-large-text] .run-deck .deck-row { --seat: min(10.4vw, 7.4dvh) }
+}
+/* A phone on its side, or a short window: the road and the deck on the left, what is carried on the right. */
+@media (min-aspect-ratio: 21/20) and (max-height: 680px) {
+  .dealt-screen .run-screen { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.12fr); gap: 0.6rem 3vw; padding: 2.9rem 1.4rem 0.5rem }
+  .run-road { --foe: min(3.9vw, 12dvh); grid-column: 1 }
+  .run-road-act { gap: 0.35vw }
+  .run-act { font-size: var(--text-xs) }
+  .run-deck { grid-area: 2 / 1 }
+  .run-deck .deck-row { --seat: min(5vw, 12dvh) }
+  .run-carried { grid-area: 1 / 2 / 3 / 3; gap: 0.3rem }
+  .run-ahead { gap: 0.05rem }
+  .run-carried { gap: 0.7dvh }
+  .run-foot button { min-height: 1.5rem }
+  .run-ahead > strong { font-size: var(--text-base) }
+  .run-ahead :is(p, .run-ahead-meets) { font-size: var(--text-xs); line-height: 1.25 }
+  .run-curios, .run-carried:has([data-many]) .run-curios { grid-template-columns: repeat(var(--n), minmax(0, min(11dvh, 2.6rem))); gap: 0.4rem }
+  .run-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem 0.6rem }
+  .run-rules[data-many] { grid-template-columns: repeat(auto-fill, min(3.2rem, 11dvh)); gap: 0.3rem }
+  .run-kept.is-rule { gap: 0.4rem; min-height: 11dvh }
+  .is-rule .run-kept-art { width: 1.6rem }
+  .run-rules[data-many] .run-kept-art { width: 90% }
+  .is-rule .run-kept-copy small { display: none }
+  .run-kept-copy strong { font-size: var(--text-xs) }
+  .run-levels { font-size: var(--text-xs); line-height: 1.15; gap: 0 0.8rem }
+  /* The seed stands along the top, beside the way back. */
+  .run-foot button { position: absolute; top: 0.45rem; right: 6.4rem }
+}
+@media (max-aspect-ratio: 21/20) and (max-height: 820px) {
+  .run-deck { gap: 0.2rem }
+  .run-deck .deck-row { --seat: min(10.4vw, 7dvh) }
+}
+@media (min-aspect-ratio: 21/20) and (max-height: 375px) {
+  .run-deck { gap: 0.15rem }
+  .run-deck .deck-row { --seat: min(5vw, 10.6dvh) }
+  .run-deck .deck-row-cards { height: 13dvh; overflow: hidden; border-radius: 0.4rem }
+}
+/* Nearly square, the rows are wide for their height, so they show the tops of the cards. */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 21/20) {
+  .run-deck .deck-row-cards { height: 6dvh; overflow: hidden; border-radius: 0.4rem }
+}
+/* The smallest phones: a card's corner says which it is, so the rows close up under one another. */
+@media (max-aspect-ratio: 21/20) and (max-height: 700px) {
+  .run-act { display: none }
+  .run-deck .deck-row-cards { height: 5.8dvh; overflow: hidden; border-radius: 0.4rem }
+  .run-ahead :is(p, .run-ahead-meets) { font-size: var(--text-xs); line-height: 1.25 }
+  .run-ahead { gap: 0.1rem }
+  .run-ahead > strong { font-size: var(--text-md) }
+  .run-rules[data-many] { grid-template-columns: repeat(auto-fill, 2.05rem); gap: 0.35rem }
+  .run-rules[data-many] .run-kept.is-rule { min-height: 2.5rem }
+  .run-rules[data-many] .run-kept-art { width: 1.85rem }
+  @media (max-height: 610px) { .run-deck .deck-row-cards { height: 4.4dvh } }
+  :root[data-large-text] .run-deck .deck-row-cards { height: 4.7dvh }
+}
+@media (prefers-reduced-motion: reduce) { .dealt-screen .run-screen, .is-direct .dealt-screen .run-screen { animation: none } }
+}

@@ -1,0 +1,87 @@
+@layer app {
+/* The guide is laid out as the table is: whoever faces you above, your hand below. */
+.dealt-screen.is-guide { inset: 0; padding: 0; display: flex }
+.dealt-screen.is-guide > * { animation: none }
+.dealt-screen .practice { background: none; animation: screenAppear calc(300ms * var(--game-speed, 1)) calc(220ms * var(--game-speed, 1)) backwards }
+.practice-top { --row: min(1.35rem, 3.2dvh, 1.75vw); flex: 1; align-self: stretch; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 33dvh minmax(0, 1fr); gap: 0.8rem min(4vw, 4rem); align-items: center; padding-top: 3.6rem }
+.practice-queen { position: relative; align-self: stretch }
+/* No Curios here, so their room is hers. */
+.dealt-screen .practice .battle-center { padding-top: 0 }
+/* Role: text */
+.practice-said { grid-column: 1 / -1; min-height: 1.4em; margin: 0; text-align: center; font-size: var(--text-md); line-height: 1.4; color: var(--ivory); transition: opacity 120ms linear }
+.practice .is-casting .practice-said { opacity: 0 }
+
+/* Either side of her: hands, elements or keywords to deal, or what a card and a win are worth. */
+.practice-side { display: grid; align-content: center; width: min(100%, 17rem); min-width: 0 }
+.practice-side.is-left { justify-self: end }
+.practice[data-page=hands] .practice-side { width: min(100%, 18.5rem) }
+/* Role: name */
+.practice-side button { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; min-height: var(--touch-target); padding: 0; border: 0; background: none; font: var(--weight-semibold) var(--row)/1 var(--font-display); color: var(--text-light); text-align: left; white-space: nowrap }
+.practice-side button > span { display: inline-flex; align-items: center; gap: 0.5rem; transform-origin: 0 50%; transition: transform var(--spring) }
+.practice-side :is(.is-now, button:hover) > span { color: var(--bright) }
+.practice-side .is-now > span { transform: scale(1.12) }
+.practice-side button i { margin-left: 0.1em; font: var(--weight-semibold) 0.8em/1 var(--font-num); font-variant-numeric: lining-nums; color: var(--gold-bright) }
+/* Role: number */
+.practice-side button small { display: flex; gap: 0.35rem; font: var(--weight-semibold) var(--text-md)/1 var(--font-num); font-variant-numeric: lining-nums }
+/* Role: name */
+.practice-head { margin: 0 0 0.5rem; font: var(--weight-semibold) var(--row)/1.2 var(--font-display); color: var(--ivory) }
+/* Role: text */
+.practice-head small { font: var(--weight-regular) var(--text-sm)/1.2 var(--font-body); color: var(--text-muted); white-space: nowrap }
+.practice-side :is(dl, ol) { margin: 0; padding: 0; list-style: none }
+.practice-side :is(dl > div, li) { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0; font-size: var(--text-md); line-height: 1.3; color: var(--text-light) }
+.practice-side ol { counter-reset: turn }
+.practice-side ol > li { justify-content: flex-start; gap: 0.8rem }
+.practice-side li::before { counter-increment: turn; content: counter(turn); color: var(--bright); font: var(--weight-semibold) 1em/1 var(--font-num); font-variant-numeric: lining-nums }
+/* Role: number */
+.practice-side dd { margin: 0; font: var(--weight-semibold) 1.1em/1.2 var(--font-num); font-variant-numeric: lining-nums; white-space: nowrap; color: var(--ivory) }
+.practice[data-page=scoring] .practice-side dd { color: var(--chip-text) }
+/* Role: text */
+.practice-meaning { margin: 0; font-size: var(--text-lg); line-height: 1.4; color: var(--ivory); text-wrap: pretty; animation: screenAppear calc(200ms * var(--game-speed, 1)) var(--ease-out) backwards }
+
+/* Taller than wide: she stands above the list instead of between its halves. */
+@media (max-aspect-ratio: 21/20) {
+  .practice-top { --row: min(3.9vw, 2.2dvh, 1.5rem); width: 100%; padding-top: 3.4rem; grid-template: minmax(0, 1fr) minmax(calc(5 * min(4dvh, var(--touch-target))), auto) 2.8em / minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem 1.4rem }
+  .practice-queen { grid-area: 1 / 1 / auto / -1 }
+  .practice-side, .practice-side.is-left, .practice[data-page=hands] .practice-side { grid-row: 2; grid-column: auto; width: 100%; justify-self: stretch; align-self: start }
+  .practice-side button { min-height: min(4dvh, var(--touch-target)); gap: 0.3rem }
+  .practice-side button small { gap: 0.2rem; font-size: min(3.4vw, 1.9dvh, 1.2rem) }
+  /* Two by two, and all in a row, so she is the same size on every page. */
+  .practice[data-page=elements] .practice-side { --row: min(3.6vw, 2.2dvh, 1.5rem); grid-template-columns: auto auto; column-gap: 0.5rem }
+  .practice[data-page=elements] svg { width: 1.1em; height: auto }
+  .practice[data-page=elements] .practice-head { grid-column: 1 / -1 }
+  .practice:is([data-page=elements], [data-page=keywords]) .practice-side button { min-height: min(5.6dvh, var(--touch-target)) }
+  .practice[data-page=keywords] .practice-side { grid-column: 1 / -1 }
+  .practice[data-page=keywords] .is-left { display: flex; justify-content: space-between; padding-inline: 0.4rem; --row: min(5vw, 2.8dvh, 1.5rem) }
+  .practice[data-page=keywords] .is-left .is-now > span { transform-origin: 50% 50% }
+  .practice[data-page=keywords] .is-right { margin-top: min(7dvh, 3.4rem); text-align: center }
+  .practice-head { margin-bottom: 0.2rem; font-size: min(4.4vw, 2.4dvh, 1.5rem) }
+  .practice-head small { display: block }
+  .practice-side :is(dl > div, li) { padding: 0.6dvh 0; font-size: min(3.9vw, var(--text-md)); gap: 0.5rem }
+  .practice-meaning { font-size: min(4.2vw, var(--text-lg)) }
+  .practice-said { grid-row: 3 }
+  /* A play is counted where the hand was, so she keeps her size. */
+  .practice .battle-center .spell-stage { position: absolute; top: 100%; left: 0; width: 100%; margin-top: 0.8rem }
+}
+/* The smallest phones: what the hand is called says enough, and she takes the room. */
+@media (max-aspect-ratio: 21/20) and (max-height: 700px) {
+  .practice-top { padding-top: 2.6rem; grid-template-rows: minmax(0, 1fr) minmax(calc(5 * 4dvh), auto) }
+  .practice-said { display: none }
+}
+/* A phone on its side: the hand's name says enough, and the rows close up. */
+@media (min-aspect-ratio: 21/20) and (max-height: 640px) {
+  .practice-top { --row: min(1.05rem, 4dvh); padding-top: 0; grid-template-rows: minmax(0, 1fr) }
+  .practice-queen { margin-top: 2.2rem }
+  .practice-side, .practice[data-page=hands] .practice-side { margin-top: 2.3rem }
+  .practice-side button { min-height: 6.4dvh }
+  .practice-side button small { font-size: var(--text-sm) }
+  .practice-head { margin-bottom: 0.2rem }
+  .practice-side :is(dl > div, li) { padding: 0.8dvh 0; font-size: var(--text-sm) }
+  .practice-meaning { font-size: var(--text-sm); line-height: 1.35 }
+  .practice-said { display: none }
+}
+@media (min-aspect-ratio: 21/20) and (max-height: 375px) {
+  .practice-top { --row: 3.7dvh }
+  .practice-side button { min-height: 5.2dvh; line-height: 1 }
+  .practice-side button small { font-size: 0.8rem; line-height: 1 }
+}
+}
