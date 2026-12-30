@@ -2,6 +2,8 @@
 
 **The deck deals the screen.** The pause menu, This Run, How to Play and Options are not sheets laid over the game. Each is one of the deck's own cards, thrown down large, and the whole screen takes on that card's painting. The owner chose this over paper inserts, reference cards, felt menus and painted scenes, which read as ordinary menus with a texture on them.
 
+The owner then approved the look for meetings, trophies, enemy details and the Daily Deal on 2026-12-30, after comparing each with the screen it replaced.
+
 Read this before changing those screens or bringing the look to another part of the game. The code is in `DealtMenu.tsx` and `DealtMoments.tsx`, with the art in `src/assets/menu/`.
 
 New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up large in a room of its own cloth, then goes to the table to deal. Its art is in `src/assets/setup/`, and [the run guide](RunStructure.md#decks) says what the screen may ask.
@@ -24,6 +26,19 @@ New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up l
 - **Play teaches better than text.** How to Play lays out the real hand with the real buttons and score. Choosing a hand name raises the cards that make it, and Play counts them.
 - **Reduced motion** keeps every room and picture and drops the travel.
 
+## The other rooms
+
+- **Rooms.** `scripts/rooms.py` makes a dim, soft room from every meeting and enemy painting. Run it after adding or repainting one. Rooms are small and lossless, because compression shows as blocks once they fill a screen. The limits at the top of the script keep words readable on any part of one.
+- **Meetings (`EventPanel.tsx`).** The person stands in their own room and each choice is a large name with its full terms beneath. The words start level with the picture, so nothing above an answer moves when it comes. The Furnace takes its cards into the fire and flares.
+- **Trophies (`TrophyPanel.tsx`).** The beaten enemy keeps the room. Offers are the reagents' own pictures, and the one taken stays lit.
+- **Enemy details (`EnemyInspectDialog.tsx`).** A look in the middle of a fight, so it only fades up and a press anywhere puts it away. What the enemy does next comes before its lasting rules. On a phone the words take what they need and the whole picture fits in the rest.
+- **Daily Deal (`DailySetup.tsx`).** New Run's screen with the choices already made.
+- **This Run.** The act's boss leads. Cards left and hand levels have screens of their own, so it only counts the cards.
+
+## Ways out
+
+`WayOut.tsx` is the only way out drawn on a screen, always top right. The house leads to the main menu and nothing else. The arrow returns to where the player was. Don't bring back the word Back or an X.
+
 ## Making a card move
 
 1. Start from the finished card and keep its composition. The player should recognize the card they draw.
@@ -37,4 +52,4 @@ New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up l
 
 Ask which card, Curio or opponent already belongs to the moment. If one does, let its painting fill the room and let the press go into it. If none does, the screen probably wants the plain table.
 
-Use it for places the player goes, not things they glance at. The fight, the shop's goods and tooltips stay on the felt, where the cards in play must be the brightest things on screen. Give each screen one picture. Several moving at once compete, and a wall of art was rejected in the Collection.
+Use it for places the player goes, not things they glance at. The fight, the shop's goods, the deck viewer and tooltips stay on the felt, where the cards in play must be the brightest things on screen. Give each screen one picture. Several moving at once compete, and a wall of art was rejected in the Collection.
