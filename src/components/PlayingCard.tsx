@@ -25,6 +25,9 @@ export const elementVars = (card: Pick<CardSpec, 'element'>) => {
   return { '--el-color': el.color, '--el-ink': el.ink, '--el-bg': el.bg } as CSSProperties;
 };
 
+/** Everything that shows on a card's face, so a change to it can be seen to happen. */
+export const faceKey = (c: CardSpec) => [c.rank, c.element, c.treatment, c.pin, c.bonusPower].join();
+
 export function cardName(card: CardSpec): string {
   const name = [
     card.pin && `${PINS[card.pin].name.replace(' Pin', '')}-pinned`,

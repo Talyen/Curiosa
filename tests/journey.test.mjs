@@ -342,3 +342,20 @@ test('Endless credits its banked victory even after the other save slot finishes
   assert.equal(profile.stats.streak, 2);
   assert.equal(dailyOn(profile, daily.dailyDate).tries, 1);
 });
+
+test('the Alchemist gilds only cards that are not Gilded yet', () => {
+  const shop = openShop(win(begin()).run, unlocked, seeded()).run;
+  const lay = (gilded) => {
+    const uids = shop.shopSample.slice(0, gilded).map((c) => c.uid);
+    const gild = (c) => (uids.includes(c.uid) ? { ...c, treatment: 'gilded' } : c);
+    return { ...shop, event: 'transmutation', gold: 20, template: shop.template.map(gild), shopSample: shop.shopSample.map(gild) };
+  };
+  const gilded = (run) => run.template.filter((c) => c.treatment === 'gilded').length;
+  for (let seed = 1; seed < 12; seed++) {
+    const { run, outcome } = answerEvent(lay(3), 1, unlocked, seeded(seed));
+    assert.equal(gilded(run), 5);
+    assert.equal(outcome, '2 cards are now Gilded.');
+  }
+  const full = lay(5);
+  assert.equal(answerEvent(full, 1, unlocked).run, full, 'with nothing left to gild it takes no gold');
+});

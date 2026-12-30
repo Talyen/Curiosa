@@ -4,17 +4,15 @@ import { sfx } from '../audio';
 import { shake } from '../flight';
 import { canApply, type ReagentId, trophyOf } from '../game/reagents';
 import type { RunState } from '../game/run';
-import type { CardSpec, Enemy } from '../game/types';
+import type { Enemy } from '../game/types';
 import { haptic } from '../haptics';
 import { CardFace } from './CardFace';
-import { cardName, elementVars } from './PlayingCard';
+import { cardName, elementVars, faceKey } from './PlayingCard';
 import { ReagentArt } from './ReagentArt';
 import { RichEffectText } from './RichEffectText';
 import { Settle } from './Settle';
 import './event.css';
 import './trophy.css';
-
-const face = (c: CardSpec) => [c.rank, c.element, c.treatment, c.pin, c.bonusPower].join();
 
 /** What an act's second enemy leaves: one change of three, made to cards laid out from the deck. */
 export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTake, onLeave }: {
@@ -86,7 +84,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
         <div className="event-cards trophy-cards" role="group" aria-label="Cards from your deck">
           {cards.map((card, i) => {
             const now = run.template.find((c) => c.uid === card.uid) ?? card;
-            const changed = face(now) !== face(card);
+            const changed = faceKey(now) !== faceKey(card);
             return (
               <button key={card.uid} type="button" className={`event-card trophy-card ${changed ? 'is-changed' : ''}`} style={{ '--i': i } as CSSProperties}
                 aria-label={cardName(now)} aria-pressed={!done && chosen.includes(card.uid)}
@@ -96,7 +94,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
                 {changed && (
                   <span className="p-card event-face is-before" style={elementVars(card)} aria-hidden="true"><CardFace card={card} preview /></span>
                 )}
-                <span key={face(now)} className="p-card event-face" style={elementVars(now)} aria-hidden="true"><CardFace card={now} preview /></span>
+                <span key={faceKey(now)} className="p-card event-face" style={elementVars(now)} aria-hidden="true"><CardFace card={now} preview /></span>
               </button>
             );
           })}

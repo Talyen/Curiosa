@@ -7,7 +7,7 @@ import type { RunState } from '../game/run';
 import type { EventId } from '../game/types';
 import { CardFace } from './CardFace';
 import { EventArt } from './EventArt';
-import { cardName, elementVars } from './PlayingCard';
+import { cardName, elementVars, faceKey } from './PlayingCard';
 import { RichEffectText } from './RichEffectText';
 import { Settle } from './Settle';
 import './event.css';
@@ -43,14 +43,14 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
           <div className="event-cards" role="group" aria-label="The cards laid out">
             {(before.shopSample ?? []).slice(0, 5).map((card, i) => {
               const now = run.template.find((c) => c.uid === card.uid);
-              const changed = now && (now.rank !== card.rank || now.element !== card.element);
+              const changed = now && faceKey(now) !== faceKey(card);
               return (
                 <span key={card.uid} className={`event-card ${!now ? 'is-gone' : changed ? 'is-changed' : ''}`} style={{ '--i': i } as CSSProperties}
                   role="img" aria-label={now ? cardName(now) : `${cardName(card)}, burned`}>
                   {changed && (
                     <span className="p-card event-face is-before" style={elementVars(card)} aria-hidden="true"><CardFace card={card} preview /></span>
                   )}
-                  <span key={now ? `${now.rank}${now.element}` : 'gone'} className="p-card event-face" style={elementVars(now ?? card)} aria-hidden="true">
+                  <span key={now ? faceKey(now) : 'gone'} className="p-card event-face" style={elementVars(now ?? card)} aria-hidden="true">
                     <CardFace card={now ?? card} preview />
                   </span>
                 </span>

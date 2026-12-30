@@ -4,7 +4,7 @@ import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics } from './data.ts';
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEndlessAct } from './enemies.ts';
-import { ALCHEMIST_GILD_COST, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
+import { ALCHEMIST_GILD_COST, canGild, CINDER_GOLD, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, rareCurios, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, curioName, curioTitle, finishWord, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
 import { playsByLevel, POKER_HAND_ORDER } from './pokerEngine.ts';
 import {
@@ -441,11 +441,11 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     nextSample = [...kept, ...extras];
   } else if (id === 'transmutation') {
     if (choice === 1) {
-      const eligible = sample.filter((c) => c.treatment !== 'fossil');
-      const picked = shuffle(eligible, random).slice(0, 2);
+      const picked = shuffle(sample.filter(canGild), random).slice(0, 2);
       const targetUids = new Set(picked.map((c) => c.uid));
-      template = template.map((c) => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: false } : c));
-      nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: false } : c));
+      const gild = (c: CardSpec): CardSpec => (targetUids.has(c.uid) ? { ...c, treatment: 'gilded', cracked: undefined } : c);
+      template = template.map(gild);
+      nextSample = fullSample.map(gild);
       gold -= ALCHEMIST_GILD_COST;
       outcome = `${countOf(picked)} now Gilded.`;
     } else {
