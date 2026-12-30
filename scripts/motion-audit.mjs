@@ -109,7 +109,8 @@ export function scanCssFile(fullPath, raw) {
   }
 
   // 2. Scan transition declarations for banned properties.
-  const transRe = /\btransition(?:-property)?\s*:([^;{}]+);/g;
+  // The last declaration in a rule often has no semicolon.
+  const transRe = /\btransition(?:-property)?\s*:([^;{}]+)(?=[;}])/g;
   while ((match = transRe.exec(clean)) !== null) {
     const ln = lineOf(clean, match.index);
     if (ALLOW_RE.test(lines[ln - 1] ?? '') || ALLOW_RE.test(lines[ln - 2] ?? '')) continue;
@@ -141,7 +142,7 @@ export function scanCssFile(fullPath, raw) {
   }
 
   // 3. Flag multi-stop keyframes driven by an ease-out timing function (causes mid-flight stalls).
-  const animRe = /\banimation\s*:([^;{}]+);/g;
+  const animRe = /\banimation\s*:([^;{}]+)(?=[;}])/g;
   while ((match = animRe.exec(clean)) !== null) {
     const ln = lineOf(clean, match.index);
     if (ALLOW_RE.test(lines[ln - 1] ?? '') || ALLOW_RE.test(lines[ln - 2] ?? '')) continue;

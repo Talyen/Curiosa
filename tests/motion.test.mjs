@@ -36,6 +36,14 @@ test('motion-audit catches non-composited CSS/WAAPI properties and multi-stop ea
   assert.ok(tsViolations.some((v) => v.rule.includes('height')));
 });
 
+test('motion-audit reads the last declaration of a rule, which needs no semicolon', () => {
+  const rules = (css) => scanCssFile('virtual.css', css).map((v) => v.rule);
+  assert.match(rules('.card { color: red; transition: opacity 1s, box-shadow 1s }').join(), /box-shadow/);
+  assert.match(rules(`.card { animation: hop 1s ease-out }
+    @keyframes hop { from { scale: 1 } 50% { scale: 2 } to { scale: 1 } }`).join(), /multi-stop/);
+  assert.deepEqual(rules('.card { transition: opacity 1s }'), []);
+});
+
 test('motion-audit catches a script animation that keeps hold of its element', () => {
   const held = (code) => scanTsFile('virtual.ts', code).some((v) => v.rule.includes('never released'));
   assert.ok(held(`el.animate([{ scale: '1' }, { scale: '2' }], { duration: 200 });`));

@@ -91,7 +91,6 @@
   animation: shelfDeal calc(240ms * var(--game-speed, 1)) var(--ease-out) calc(var(--deal-delay) * var(--game-speed, 1)) backwards;
 }
 .deck-choice:hover { transform: translateY(-4px) }
-.deck-choice > :is(.deck-back, .setup-emblem) { transition: box-shadow var(--tint) }
 .deck-choice[aria-pressed=true] { transform: translateY(-5px) }
 .deck-choice[aria-pressed=true] > :is(.deck-back, .setup-emblem) { outline: 2px solid var(--select); outline-offset: 3px }
 
@@ -158,6 +157,7 @@
 /* Omens lie face down in shadow until they are turned over. Each brings every one before it. */
 .omen-row { display: flex; gap: 0.65rem }
 .omen-choice { position: relative; padding: 0; border: none; background: none; border-radius: var(--radius-sm); transition: transform var(--lift) }
+/* motion-audit: allow. The ring turns with the picture, which can't hold a second element to fade instead. */
 .omen-choice .omen-art { display: block; width: clamp(2.75rem, min(9.2dvh, 5.2vw), 5rem); opacity: 0.5; box-shadow: 0 0 0 0 transparent, var(--shop-shadow); transition: opacity var(--tint), box-shadow var(--tint) }
 .omen-choice-num {
   transition: color var(--tint), opacity var(--tint);

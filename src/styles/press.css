@@ -22,7 +22,7 @@
 .curio-seat:not(.is-dragging):active .curio-seat-face { transform: scale(0.96) }
 .monster-card.is-full-art:active { transform: scale(0.99); transition-duration: var(--press-time) }
 .end-build-curio { transition: transform var(--lift), scale var(--spring) }
-.deck-choice, .omen-choice { transition: transform var(--lift), filter var(--tint), scale var(--spring) }
+.deck-choice, .omen-choice { transition: transform var(--lift), scale var(--spring) }
 .deck-choice:active, .omen-choice:active { scale: 0.96 }
 
 @media (hover: hover) {
