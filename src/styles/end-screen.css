@@ -1,87 +1,93 @@
-/* The end of a run, on the table where it ended. The room, the Curios and a standing opponent carry over from the fight. */
+/* The end of a run, on the table where it ended, under one word that crosses it. The Curios and a standing opponent carry
+   over from the fight. EndScreen.tsx says when each part begins, as --word-at and the rest. */
 .felt-table > .end-overlay {
-  --edge: max(clamp(1.25rem, 3.2vw, 3.2rem), var(--safe-side));
-  /* A card of the winning hand, and one of the hand that wasn't enough. */
-  --trophy: min(9vw, 23dvh, 11.5rem);
-  --spent: min(6vw, 9.5dvh, 5.5rem);
-  /* What lies between the Curios, and the room left on each side of it. */
-  --center: calc(var(--trophy) * 4.5);
-  --curio-gap: 0.7rem;
+  --beat: calc(1ms * var(--game-speed, 1));
+  --edge: max(clamp(1.25rem, 4.5vw, 5rem), var(--safe-side));
   position: absolute;
   inset: 0;
+  isolation: isolate;
   overflow: hidden;
   display: grid;
-  grid-template: 'body' minmax(0, 1fr) 'way' auto / minmax(0, 1fr);
+  grid-template: 'title title title' auto 'curios hero said' auto 'found found found' minmax(0, 1fr) 'way way way' auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2dvh 3.4vw;
+  padding: calc(3.5dvh + var(--safe-top)) var(--edge) calc(2.4dvh + var(--safe-bottom));
 }
+.end-overlay > * { min-width: 0; min-height: 0 }
+/* With nothing found, the word and what lies under it have the table. */
+.felt-table > .end-overlay:not(.has-finds) { grid-template-rows: auto auto auto minmax(3rem, auto); align-content: space-evenly }
 
-/* The dread lifts, and light comes in over the far edge. */
-.end-dawn {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+/* ---- The light ---- */
+
+.end-dusk, .end-dawn, .end-motes { position: absolute; inset: 0; z-index: -1; pointer-events: none }
+/* A win goes quiet before it is struck. A loss stays dark round the one who won. */
+.end-dusk { background: rgb(0 0 0 / 0.66) }
+.is-victory .end-dusk { opacity: 0; animation: endHush calc(1300 * var(--beat)) linear }
+@keyframes endHush { 0%, 100% { opacity: 0 } 16%, 62% { opacity: 1 } }
+.is-defeat .end-dusk { background: radial-gradient(ellipse 62% 66% at 50% 46%, transparent 20%, rgb(0 0 0 / 0.62)); animation: screenAppear calc(1100 * var(--beat)) linear backwards }
+.end-dawn { background: radial-gradient(ellipse 95% 80% at 50% 12%, rgb(var(--parchment-rgb) / 0.2), transparent); animation: screenAppear calc(1300 * var(--beat)) linear calc(1050 * var(--beat)) backwards }
+/* It spreads from the word, and is clear well before its own edge. */
+.end-dawn i { position: absolute; inset: -25% -10% 5%; background: radial-gradient(closest-side, rgb(var(--gold-rgb) / 0.36), rgb(var(--gold-rgb) / 0.13) 52%, transparent); animation: dawn calc(1500 * var(--beat)) var(--ease-out) calc(1050 * var(--beat)) backwards }
+@keyframes dawn { from { opacity: 0; transform: scale(0.3) } }
+.end-motes i { position: absolute; border-radius: 50%; background: rgb(var(--gold-rgb) / 0.9); opacity: 0; animation: endMote var(--s) linear calc(var(--way-at) + var(--i) * 700ms) infinite }
+@keyframes endMote { 0% { opacity: 0; transform: none } 20%, 70% { opacity: 0.5 } 100% { opacity: 0; transform: translate(1.6rem, -7rem) } }
+.is-defeat .end-motes i { background: rgb(var(--ivory-rgb) / 0.55); animation-name: endAsh }
+@keyframes endAsh { 0% { opacity: 0; transform: none } 20%, 70% { opacity: 0.4 } 100% { opacity: 0; transform: translate(-1.4rem, 7rem) } }
+
+/* ---- The word ---- */
+
+/* Role: moment */
+.end-title { grid-area: title; justify-self: center; margin: 0; rotate: -1.6deg; font: var(--weight-moment) min(21vw, 32dvh)/0.86 var(--font-display); letter-spacing: -0.045em; white-space: nowrap; color: var(--ivory); pointer-events: none }
+.is-defeat .end-title { font-size: min(17vw, 27dvh) }
+.end-overlay .end-title.is-long { font-size: min(12vw, 22dvh); line-height: 1 }
+.end-letter { position: relative; display: inline-block }
+.end-letter > span { display: inline-block }
+/* Letters on their own lose what the font takes in between a pair. */
+.end-letter.is-v { margin-right: -0.035em }
+.end-letter.is-r { margin-right: -0.02em }
+.is-victory .end-letter > span { animation: endSlam calc(420 * var(--beat)) calc(var(--word-at) + var(--i) * var(--letter-at)) backwards }
+@keyframes endSlam {
+  0% { opacity: 0; transform: translateY(-0.34em) scale(1.85) rotate(-7deg); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5) }
+  30% { opacity: 1 }
+  55% { opacity: 1; transform: translateY(0.02em) scale(0.97); animation-timing-function: ease-out }
+  100% { transform: none }
+}
+.is-victory.may-shake { animation: endShake calc(420 * var(--beat)) linear calc(1060 * var(--beat)) }
+@keyframes endShake { 0%, 100% { transform: none } 14% { transform: translate(-7px, 5px) } 32% { transform: translate(6px, -4px) } 52% { transform: translate(-4px, 2px) } 74% { transform: translate(2px, -1px) } }
+/* Gold is knocked out of the table as each letter lands. */
+.end-dust {
+  position: absolute; z-index: -1; left: 50%; bottom: -0.02em; width: 0.9em; height: 0.5em; margin-left: -0.45em; opacity: 0; transform-origin: 50% 90%;
   background:
-    radial-gradient(ellipse 42% 46% at 50% 30%, rgb(var(--gold-rgb) / 0.28), transparent),
-    radial-gradient(ellipse 85% 70% at 50% 0%, rgb(var(--parchment-rgb) / 0.2), transparent);
-  pointer-events: none;
-  animation: dawn 1600ms var(--ease-out) backwards;
+    radial-gradient(circle at 12% 52%, var(--gold-pale) 0 0.019em, transparent 0.024em), radial-gradient(circle at 25% 22%, var(--gold) 0 0.027em, transparent 0.031em),
+    radial-gradient(circle at 38% 60%, var(--gold-pale) 0 0.015em, transparent 0.019em), radial-gradient(circle at 50% 10%, var(--gold) 0 0.019em, transparent 0.024em),
+    radial-gradient(circle at 63% 48%, var(--gold-pale) 0 0.027em, transparent 0.031em), radial-gradient(circle at 76% 18%, var(--gold) 0 0.017em, transparent 0.021em),
+    radial-gradient(circle at 89% 56%, var(--gold-pale) 0 0.022em, transparent 0.026em), radial-gradient(ellipse 50% 34% at 50% 92%, rgb(var(--gold-rgb) / 0.75), transparent);
+  animation: endDust calc(760 * var(--beat)) var(--ease-out) calc(var(--word-at) + var(--i) * var(--letter-at) + 225 * var(--beat));
 }
-@keyframes dawn { from { opacity: 0 } }
+@keyframes endDust { from { opacity: 1; transform: scale(0.35, 0.2) } to { opacity: 0; transform: translateY(-0.12em) scale(1.7, 1.6) } }
 
-/* What happened, then how, then what next. */
-:is(.end-heading, .end-road, .end-way) { animation: endRise 520ms var(--ease-out) calc(var(--step, 0) * 110ms) backwards }
-.end-heading { --step: 8 }
-.is-defeat .end-heading { --step: 3 }
-.end-road { --step: 10 }
-.end-way { --step: 11 }
-.is-defeat .end-road { --step: 8 }
-.is-defeat .end-way { --step: 9 }
-@keyframes endRise { from { opacity: 0; transform: translateY(14px) } }
-
-.end-body {
-  grid-area: body;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(0.6rem, 3dvh, 2rem);
-  padding: clamp(0.75rem, 4dvh, 3rem) var(--edge) 0.5rem;
-}
-.end-body::before, .end-body::after { content: ''; flex: 1 }
-.end-way {
-  grid-area: way;
-  display: grid;
-  justify-items: center;
-  gap: 0.15rem;
-  padding: 0.5rem var(--edge) clamp(0.5rem, 2.2dvh, 1.5rem);
+/* A loss comes up slowly and whole, and one letter doesn't hold. */
+.is-defeat .end-letter { animation: endSink calc(1000 * var(--beat)) var(--ease-glide) var(--word-at) backwards }
+@keyframes endSink { from { opacity: 0; transform: translateY(-0.1em) scale(1.08) } }
+.end-letter.is-slipped > span { transform-origin: 12% 88%; rotate: 9deg; translate: -0.02em 0.035em; animation: endSlip calc(620 * var(--beat)) calc(var(--word-at) + 1050 * var(--beat)) backwards }
+@keyframes endSlip {
+  0% { rotate: 0deg; translate: 0 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6) }
+  55% { rotate: 13deg; translate: -0.02em 0.035em; animation-timing-function: ease-out }
+  78% { rotate: 7.5deg; translate: -0.02em 0.035em; animation-timing-function: ease-in-out }
+  100% { rotate: 9deg; translate: -0.02em 0.035em }
 }
 
-/* The standing opponent takes whatever height the rest leaves it. */
-.is-defeat .end-body { gap: clamp(0.5rem, 2dvh, 1.4rem) }
-.is-defeat .end-stage { container-type: size; flex: 100 1 0; max-height: 25.5rem }
-.end-stage > * {
-  --curio-w: min(8.25rem, 17dvh, (50vw - var(--edge) - var(--center) / 2 - 1.75rem - (var(--half) - 1) * var(--curio-gap)) / var(--half));
-}
-.is-defeat .end-stage > * { --portrait: min(46vw, 32.5rem, (100cqh - 1.2rem) / 0.75); --foe-w: var(--portrait); --center: var(--portrait) }
+/* ---- What lies under it ---- */
 
-/* The Curios lie on both sides of the middle, as they did in the fight. */
-.end-stage {
-  display: grid;
-  grid-template: 'left center right' auto / minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 1.75rem;
-  width: 100%;
-}
-.end-stage > :is(.end-hand, .end-foe) { grid-area: center }
-/* A save from before hands were kept has only its Curios to show. */
-.end-stage:not(:has(.end-hand, .end-foe)) { display: flex; justify-content: center; gap: var(--curio-gap) }
-.end-curios { display: flex; flex-wrap: wrap; gap: var(--curio-gap) }
-.end-curios.is-left { grid-area: left; justify-content: flex-end }
-.end-curios.is-right { grid-area: right }
-
-/* The last hand comes back out of the middle, where it was gathered up, and fans open. */
-.end-hand { display: flex; justify-content: center; padding-bottom: calc(var(--card-w) * 0.09) }
-.end-overlay { --card-w: var(--trophy) }
-.end-defeat-hand { --card-w: var(--spent) }
+.end-hero { grid-area: hero; position: relative; z-index: 1; --card-w: min(10.5vw, 20dvh); display: grid; justify-items: center }
+/* The tail of the y stays clear of the last card. */
+.is-victory .end-hero { margin-top: 1.6dvh }
+.end-foe { --foe-w: var(--portrait); --portrait: min(29vw, 40dvh) }
+.end-overlay:not(.has-finds) .end-foe { --portrait: min(33vw, 50dvh) }
+.end-overlay:not(.has-finds) .end-hero { --card-w: min(11.5vw, 25dvh) }
+.end-hand { pointer-events: none; display: flex; justify-content: center; padding-bottom: calc(var(--card-w) * 0.09) }
+.end-hand.is-spent { --card-w: min(4.6vw, 9dvh); justify-self: start; margin: 1dvh 0 0 calc(var(--card-w) * 0.12) }
+/* The winning hand sweeps up from where it was played and fans open. */
 .felt-table.is-proportional .end-hand .p-card {
   position: relative;
   flex: none;
@@ -91,136 +97,154 @@
   margin: 0 calc(var(--card-w) * -0.09);
   rotate: calc(var(--seat) * 4deg);
   translate: 0 calc(var(--seat) * var(--seat) * 0.022 * var(--card-w));
-  animation: handReturn 640ms cubic-bezier(0.22, 0.9, 0.3, 1) calc(160ms + (var(--seat) + 2) * 80ms) backwards;
+  animation: handReturn calc(640 * var(--beat)) cubic-bezier(0.22, 0.9, 0.3, 1) calc(var(--hand-at) + (var(--seat) + 2) * 75 * var(--beat)) backwards;
 }
 @keyframes handReturn {
-  from { opacity: 0; translate: calc(var(--seat) * -100%) 42dvh; rotate: 0deg; scale: 0.8 }
+  from { opacity: 0; translate: calc(var(--seat) * -100%) 58dvh; rotate: 0deg; scale: 0.75 }
   30% { opacity: 1 }
 }
-.felt-table.is-proportional .end-defeat-hand .p-card { animation-name: handSpent; animation-delay: calc(620ms + (var(--seat) + 2) * 60ms); animation-duration: 420ms }
-@keyframes handSpent { from { opacity: 0; translate: 0 34px } }
+/* The hand that wasn't enough is dropped. */
+.felt-table.is-proportional .end-hand.is-spent .p-card { animation: handSpent calc(340 * var(--beat)) cubic-bezier(0.5, 0, 0.8, 0.6) calc(var(--hand-at) + (var(--seat) + 2) * 60 * var(--beat)) backwards }
+@keyframes handSpent { from { opacity: 0; translate: 0 -3.4rem; rotate: 0deg } 40% { opacity: 1 } }
+.end-glint { position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: inherit; pointer-events: none }
+.end-glint i { position: absolute; inset: -20% 0; opacity: 0; background: linear-gradient(105deg, transparent 32%, rgb(var(--white-rgb) / 0.62) 50%, transparent 68%); animation: endGlint calc(520 * var(--beat)) var(--ease-glide) calc(var(--hand-at) + (880 + (var(--seat) + 2) * 75) * var(--beat)) }
+@keyframes endGlint { from { opacity: 1; transform: translateX(-100%) } to { opacity: 1; transform: translateX(100%) } }
 
-/* The one still standing. Its bar is the whole fight, so what was left of it is plain. */
+/* Its bar is the whole fight, so what was left of it is plain. It swells once, to be seen. */
 .end-foe .hud-hp-fill { display: block; transform: scaleX(max(0.012, var(--left))); transform-origin: 0 50% }
+.end-left { position: absolute; inset: 0; right: calc(100% * (1 - max(0.012, var(--left)))); background: var(--ivory); opacity: 0; animation: endLeft calc(900 * var(--beat)) ease-in-out calc(1250 * var(--beat)) }
+@keyframes endLeft { 0%, 50%, 100% { opacity: 0 } 25%, 75% { opacity: 0.75 } }
 
-/* Everyone met on the way. */
-.end-road { display: flex; justify-content: center; align-items: center; gap: 1.1rem }
-.end-road-act { display: flex; align-items: center; gap: 0.3rem }
-.end-road-seat { flex: none; width: clamp(1.7rem, 5.6dvh, 3.5rem); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.28) }
-.end-road-seat.is-boss { width: clamp(2.1rem, 7.2dvh, 4.5rem) }
-.is-defeat .end-road-seat { width: clamp(1.7rem, 4.4dvh, 2.6rem) }
-.is-defeat .end-road-seat.is-boss { width: clamp(2.1rem, 5.6dvh, 3.25rem) }
-.end-road-seat img { display: block; width: 100%; height: 100%; object-fit: cover }
-.end-road-seat.is-last { box-shadow: 0 0 0 2px var(--ember) }
-.end-road-seat.is-empty { background: rgb(var(--felt-deep-rgb) / 0.4); box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.14) }
+.end-said { grid-area: said; display: grid; gap: 1.1dvh }
+.end-said p { margin: 0 }
+/* Role: name */
+.end-winning-hand { font: var(--weight-semibold) min(2.2rem, 4.4dvh)/1.1 var(--font-display); animation: endSaid calc(420 * var(--beat)) var(--ease-out) calc(var(--count-at) - 160 * var(--beat)) backwards }
+/* Role: number */
+.end-damage { display: grid; width: max-content; margin-top: 0.14em; font: var(--weight-bold) min(4.4rem, 5vw, 8.4dvh)/1.08 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale); transform-origin: 0 60% }
+.end-damage > span { grid-area: 1 / 1 }
+.end-damage > .is-held { opacity: 0 }
+.end-damage[data-stamped] { animation: endStamp calc(380 * var(--beat)) var(--ease-out) }
+@keyframes endStamp { from { transform: scale(1.3) } }
+/* Role: text */
+.end-line { font-size: min(1.3rem, 2.8dvh); line-height: 1.4; text-wrap: balance; color: var(--text-light); animation: endSaid calc(420 * var(--beat)) var(--ease-out) calc(var(--hand-at) + 260 * var(--beat)) backwards }
+.is-victory .end-line { animation-delay: calc(var(--count-at) + 420 * var(--beat)) }
+@keyframes endSaid { from { opacity: 0; transform: translateX(2.4rem) } }
 
-/* What it found, dealt out in the open. It takes what height the rest leaves it. */
-.end-found { width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem }
-.end-found.has-finds { flex: 6 1 0 }
-/* The opponent gives up some of its height, and the road its place, to what the run was worth. */
-.end-body:has(.has-finds)::before, .end-body:has(.has-finds)::after { flex-grow: 0.4 }
-.is-defeat .end-found.has-finds { flex-grow: 110 }
-.is-defeat .end-body:has(.has-finds) .end-road { display: none }
+/* The Curios glide here from the fight. A win lights them one by one, and a loss puts them out. */
+.end-curios { --curio-w: min(5.2rem, 4.8vw, 10dvh); grid-area: curios; justify-self: end; display: flex; flex-wrap: wrap; gap: 0.6rem; max-width: calc(3 * var(--curio-w) + 1.3rem) }
+.end-curios[style*="--n: 7"], .end-curios[style*="--n: 8"] { max-width: calc(4 * var(--curio-w) + 1.9rem) }
+.end-build-curio { overflow: visible }
+.end-curio-face, .end-curio-spark, .end-curio-dim { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit }
+.end-curio-face { overflow: hidden }
+/* It gives off its own colors. */
+.end-curio-spark { z-index: -1; filter: blur(10px) saturate(1.7) brightness(1.5); opacity: 0; animation: curioAnswer calc(760 * var(--beat)) var(--ease-out) calc(var(--curios-at) + var(--i) * 90 * var(--beat)) }
+@keyframes curioAnswer { from { opacity: 1; transform: scale(0.9) } to { opacity: 0; transform: scale(1.6) } }
+.end-curio-dim { background: rgb(0 0 0 / 0.5); animation: screenAppear calc(420 * var(--beat)) linear calc(var(--curios-at) + var(--i) * 90 * var(--beat)) backwards; transition: opacity var(--tint) }
+.end-build-curio:is(:hover, :focus-visible) .end-curio-dim { opacity: 0 }
+
+/* ---- What it found ---- */
+
+/* Each lies face down until it is turned over. It takes what height the rest leaves it. */
+.end-found { grid-area: found; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.9dvh; animation: screenAppear calc(300 * var(--beat)) linear calc(var(--finds-at) - 250 * var(--beat)) backwards }
+.end-overlay .end-unlocks-label { font-size: min(1.15rem, 2.4dvh); color: var(--text-light) }
 .end-earned { flex: 1 1 0; min-height: 0; width: 100%; overflow-y: auto; scrollbar-width: none; display: grid; align-content: safe center; justify-items: center }
 .end-earned-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--piece-gap); margin: 0; padding: 0; list-style: none }
 .end-earned .cabinet-item { width: var(--piece) }
 .end-earned .cabinet-tile-label { -webkit-line-clamp: 3 }
 .end-earned:not([data-named]) .cabinet-tile-label { display: none }
 .end-earned .cabinet-under :is(img, .deck-back, .omen-art) { width: 100%; height: 100%; object-fit: cover }
-.is-new .cabinet-curio { animation: earnedRise 420ms var(--ease-out) var(--at) backwards }
-.is-new .cabinet-curio-art { animation: earnedLand 420ms var(--ease-out) var(--at) backwards }
+.is-new .cabinet-curio-art:not(.piece-before) { animation: endFaceUp calc(260 * var(--beat)) var(--ease-out) calc(var(--at) + 150 * var(--beat)) backwards }
+.is-new .cabinet-curio-art.piece-before { position: absolute; inset: 0 0 auto; rotate: y 90deg; box-shadow: none; animation: endFaceDown calc(150 * var(--beat)) cubic-bezier(0.5, 0, 0.9, 0.6) var(--at) backwards }
+@keyframes endFaceDown { from { rotate: y 0deg } }
+@keyframes endFaceUp { from { rotate: y 90deg; scale: 1.18 } }
+/* Its color floods in with a flash. */
+.is-new .cabinet-curio-art:not(.piece-before)::after { content: ''; position: absolute; inset: 0; background: rgb(var(--ivory-rgb) / 0.9); opacity: 0; animation: endFlash calc(620 * var(--beat)) var(--ease-out) calc(var(--at) + 150 * var(--beat)) backwards }
+@keyframes endFlash { from { opacity: 1 } }
+.is-new .cabinet-tile-label { animation: screenAppear calc(300 * var(--beat)) linear calc(var(--at) + 300 * var(--beat)) backwards }
 /* More than there is room for: the row goes on past the edge. */
 .end-earned[data-more] { align-content: start; padding-bottom: 1.4rem; mask: linear-gradient(#000 calc(100% - 1.6rem), transparent) }
-/* Its color comes in once it is down. */
-.cabinet-curio-art.piece-before { position: absolute; inset: 0 0 auto; opacity: 0; box-shadow: none; animation: colorComes 900ms linear calc(var(--at) + 260ms) backwards }
-.is-new:has(.cabinet-curio:is(:hover, :focus-visible)) .piece-before { visibility: hidden }
-@keyframes colorComes { from { opacity: 1 } }
 /* Role: text. The deed that found it. */
 .end-deed { display: flex; gap: 0.4em; margin: 0; font-size: var(--text-sm); line-height: 1.35; color: var(--text-muted) }
 .end-deed svg { flex: none; width: 1em; height: 1em; margin-top: 0.15em; color: var(--ivory) }
 
-@media (prefers-reduced-motion: reduce) {
-  .felt-table.is-proportional .end-hand .p-card, .end-dawn, .end-heading, .end-road, .end-way, .is-new .cabinet-curio, .is-new .cabinet-curio-art { animation: none }
-}
-:root[data-reduced-motion="true"] .felt-table.is-proportional .end-hand .p-card { animation: none }
+/* ---- The way on ---- */
 
-/* Held upright, the Curios keep their row above the middle. */
-@media (max-width: 650px), (max-aspect-ratio: 1/1) {
-  .felt-table > .end-overlay {
-    --edge: var(--mobile-gutter);
-    --trophy: min(19.5vw, 17dvh, 10rem);
-    --spent: min(14vw, 9dvh, 6rem);
-    --curio-gap: 0.4rem;
-  }
-  .end-stage > * { --curio-w: min(6.25rem, 9.5dvh, (100vw - 2 * var(--edge)) / (2 * var(--half)) - var(--curio-gap)) }
-  .is-defeat .end-stage { max-height: none }
-  .is-defeat .end-stage:has(.end-curios) > * { --portrait: min(88vw, 32.5rem, (100cqh - 1.2rem - var(--curio-w) * 4 / 3 - clamp(0.6rem, 2.4dvh, 1.6rem)) / 0.75) }
-  .is-defeat .end-stage > * { --portrait: min(88vw, 32.5rem, (100cqh - 1.2rem) / 0.75) }
-  .end-stage { grid-template: 'left right' auto 'center center' auto / auto auto; justify-content: center; gap: clamp(0.6rem, 2.4dvh, 1.6rem) var(--curio-gap) }
-  .end-curios { flex-wrap: nowrap }
-  .end-stage > :is(.end-hand, .end-foe) { justify-self: center }
-  .end-road { gap: 0.7rem }
-  .end-road-act { gap: 0.2rem }
-  .end-overlay .end-road-seat { width: min(7.6vw, 4.6dvh) }
-  .end-overlay .end-road-seat.is-boss { width: min(9.6vw, 5.8dvh) }
-  .end-body:has(.has-finds) .end-road { display: none }
-  .end-way { padding-bottom: calc(0.45rem + env(safe-area-inset-bottom)) }
+/* It is there with the word, and never waits for the rest. */
+.end-way { grid-area: way; position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 2.4rem; animation: endRise calc(460 * var(--beat)) var(--ease-out) var(--way-at) backwards }
+@keyframes endRise { from { opacity: 0; transform: translateY(1.4rem) } }
+/* Role: action */
+.end-do { min-height: var(--touch-target); padding: 0; border: 0; background: none; font: var(--weight-semibold) min(1.6rem, 3.4dvh)/1.1 var(--font-display); color: var(--text-light); transition: transform var(--spring), color var(--tint); -webkit-tap-highlight-color: transparent }
+.end-do.is-next { font-size: min(3.2rem, 6.4dvh); letter-spacing: -0.025em; color: var(--gold-pale) }
+.end-do.is-quiet { font-size: min(1.2rem, 2.6dvh); color: var(--text-muted) }
+.end-do:active { transform: scale(0.96) }
+@media (hover: hover) {
+  .end-do:hover { transform: scale(1.06); color: var(--ivory) }
+}
+
+/* ---- Other shapes ---- */
+
+/* Held upright, everything stands in one column. */
+@media (max-aspect-ratio: 1/1) {
+  .felt-table > .end-overlay { --edge: max(1.1rem, var(--safe-side)); grid-template: 'title' auto 'hero' auto 'said' auto 'curios' auto 'found' minmax(0, 1fr) 'way' auto / minmax(0, 1fr); justify-items: center; gap: 1.3dvh; padding-block: calc(2dvh + var(--safe-top)) calc(1.2dvh + var(--safe-bottom)); text-align: center }
+  .felt-table > .end-overlay:not(.has-finds) { grid-template-rows: none }
+  .end-title { font-size: min(29vw, 17dvh) }
+  .is-defeat .end-title { font-size: min(23.5vw, 14dvh) }
+  .end-overlay .end-title.is-long { font-size: min(14.5vw, 10dvh) }
+  .end-hero { --card-w: min(20.5vw, 13dvh) }
+  .is-victory .end-hero { margin-top: 1.4dvh }
+  .end-overlay:not(.has-finds) .end-hero { --card-w: min(20.5vw, 17dvh) }
+  .end-foe { --portrait: min(62vw, 27dvh) }
+  .end-overlay:not(.has-finds) .end-foe { --portrait: min(84vw, 44dvh) }
+  .end-winning-hand { display: flex; align-items: baseline; justify-content: center; gap: 0.35em; font-size: min(6.4vw, 3.2dvh) }
+  .end-damage { font-size: 1.15em; transform-origin: 50% 60% }
+  .end-line { font-size: clamp(0.9rem, 2dvh, 1.3rem) }
+  .end-hand.is-spent { --card-w: min(13vw, 7.5dvh); justify-self: center; margin: 0.4dvh 0 0 }
+  .end-overlay .end-curios { --curio-w: min(6rem, 9dvh, (100vw - 2 * var(--edge) - (var(--n) - 1) * 0.5rem) / var(--n)); flex-wrap: nowrap; justify-self: center; gap: 0.5rem; max-width: none }
+  .end-found { width: 100% }
+  .end-way { gap: 0 min(1.4rem, 4vw) }
+  .end-do { font-size: min(5.4vw, 2.7dvh) }
+  .end-do.is-next { flex-basis: 100%; font-size: min(9.5vw, 4.8dvh) }
+  .end-do.is-quiet { font-size: min(4.2vw, 2.2dvh) }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .felt-table > .end-overlay { gap: 0.9dvh; padding-top: calc(1.4dvh + var(--safe-top)) }
+  .end-overlay.has-finds .end-title { font-size: min(25vw, 13dvh) }
+  .end-overlay.has-finds.is-defeat .end-title { font-size: min(21vw, 11dvh) }
+  .has-finds .end-hero { --card-w: min(18vw, 11dvh) }
+  .has-finds .end-foe { --portrait: min(56vw, 22dvh) }
+  .has-finds .end-hand.is-spent { display: none }
+  .end-overlay.has-finds .end-curios { --curio-w: min(2.6rem, 7dvh, (100vw - 2 * var(--edge) - (var(--n) - 1) * 0.5rem) / var(--n)) }
+  .end-overlay .end-unlock-note, .has-finds .end-unlocks-label { display: none }
+}
+/* A low window gives its height to what was found. */
+@media (min-aspect-ratio: 1/1) and (max-height: 680px) {
+  .has-finds .end-title { font-size: min(19vw, 27dvh) }
+  .has-finds.is-defeat .end-title { font-size: min(15vw, 23dvh) }
+  .has-finds .end-hero { --card-w: min(9.5vw, 17.5dvh) }
 }
 /* A phone on its side. */
-@media (min-width: 561px) and (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .felt-table > .end-overlay { --edge: max(1.1rem, var(--safe-side)); --curio-gap: 0.3rem }
-  .end-body { gap: 0.35rem; padding-block: 0.5rem 0.2rem }
-  .end-overlay .end-title { font-size: var(--text-xl) }
-  .end-heading { gap: 0.1rem }
-  .end-way { grid-auto-flow: column; justify-content: center; align-items: center; gap: 1rem; padding-block: 0.2rem 0.4rem }
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .felt-table > .end-overlay { --edge: max(1.2rem, var(--safe-side)); gap: 0.7dvh 2.4vw; padding-block: calc(1.6dvh + var(--safe-top)) calc(0.6dvh + var(--safe-bottom)) }
+  .end-overlay .end-title { font-size: min(16vw, 24dvh) }
+  .end-overlay.is-defeat .end-title { font-size: min(13vw, 21dvh) }
+  .end-overlay .end-hero { --card-w: min(8vw, 17dvh) }
+  .end-foe { --portrait: min(22vw, 34dvh) }
+  .end-curios { --curio-w: min(2.4rem, 12dvh); gap: 0.35rem; max-width: calc(3 * var(--curio-w) + 0.8rem) }
+  .end-said { gap: 0.3dvh }
+  .end-line { font-size: var(--text-xs); line-height: 1.3 }
+  .end-hand.is-spent { --card-w: min(3.6vw, 10dvh) }
+  .end-winning-hand { font-size: 1.1rem }
+  .end-damage { font-size: 1.7rem }
+  .end-overlay .end-unlock-note, .end-overlay .has-finds .end-unlocks-label, .has-finds .end-unlocks-label { display: none }
+  .end-do.is-next { font-size: 1.6rem }
+  .end-do { font-size: 1.1rem }
+  .end-do.is-quiet { font-size: 0.95rem }
 }
 
-/* The smallest windows give the opponent the room its road would take. */
-@media (max-height: 640px) and (max-width: 650px), (max-height: 420px) {
-  .is-defeat .end-road, .end-body:has(.has-finds) .end-road, .end-body .end-unlocks-label { display: none }
-  .is-defeat .end-body:has(.has-finds) .end-defeat-hand { display: none }
-  .felt-table > .end-overlay.is-victory:has(.has-finds) { --trophy: min(16vw, 13dvh) }
-  .is-victory:has(.has-finds) .end-stage > * { --curio-w: min(6.25rem, 7.5dvh, (100vw - 2 * var(--edge)) / (2 * var(--half)) - var(--curio-gap)) }
-  .is-defeat .has-finds .end-unlock-note { display: none }
-  .end-overlay.is-defeat .end-title { font-size: var(--text-xl) }
+/* Everything is there at once, and nothing drifts. */
+@media (prefers-reduced-motion: reduce) {
+  .end-overlay, .end-overlay :is(.end-dusk, .end-dawn, .end-letter, .end-letter > span, .end-dust, .end-glint i, .end-left, .end-winning-hand, .end-damage, .end-line, .end-dawn i, .end-curio-spark, .end-curio-dim, .end-found, .end-way, .cabinet-curio-art, .cabinet-tile-label), .is-new .cabinet-curio-art::after, .felt-table.is-proportional .end-hand .p-card { animation: none !important }
+  .end-motes { display: none }
 }
-@media (max-height: 640px) and (max-width: 650px) {
-  .felt-table > .end-overlay.is-defeat { --spent: min(11vw, 7dvh) }
-  .is-defeat .end-stage > * { --curio-w: min(6.25rem, 7.5dvh, (100vw - 2 * var(--edge)) / (2 * var(--half)) - var(--curio-gap)) }
-}
-
-/* Role: name, then number */
-.end-winning-hand { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-display); color: var(--text-light) }
-.end-winning-damage { margin-left: 0.4rem; font-family: var(--font-num); font-weight: var(--weight-bold); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
-
-.end-heading { display: grid; gap: 0.4rem; text-align: center }
-/* Role: moment */
-.end-title {
-  margin: 0;
-  font: var(--weight-moment) var(--moment-size)/1 var(--font-display);
-  letter-spacing: -0.03em;
-  color: var(--ivory);
-}
-/* Role: text */
-.end-line { margin: 0; text-wrap: balance; font-size: var(--text-base); color: var(--text-muted) }
-
-.end-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.6rem }
-/* Role: action. For anything that shouldn't compete with the way forward. */
-.text-link {
-  min-height: var(--touch-target);
-  padding: 0 0.7rem;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-.text-link:hover { color: var(--text-light) }
-
-.end-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-}
-.end-actions .arcade-btn { flex: 1; padding-inline: 1rem; white-space: nowrap }
+:root[data-reduced-motion="true"] .end-motes { display: none }
+:root[data-reduced-motion="true"] .felt-table.is-proportional .end-hand .p-card { animation: none }

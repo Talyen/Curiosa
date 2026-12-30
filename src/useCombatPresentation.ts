@@ -382,9 +382,8 @@ export function useCombatPresentation({
           settle();
           setLeaving(false);
           onClearTableControls();
-          if (settled.phase === 'victory' || settled.phase === 'defeat') haptic.ending(settled.phase === 'victory');
-          if (settled.phase === 'victory') sfx.victory();
-          else if (settled.phase === 'defeat') sfx.defeat();
+          // An ending makes its own sounds, as its word lands.
+          if (settled.phase === 'victory' || settled.phase === 'defeat') sfx.endHush();
           else if (!isLethal) {
             sfx.cardBookendUnfold(speedScale);
             if (!prefersReducedMotion()) sfx.approach(settled.turnsLeft === 1);

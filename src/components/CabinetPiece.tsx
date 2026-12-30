@@ -2,6 +2,7 @@ import { closeLook, type CurioLayers } from '../cabinetArt';
 import { ensureImages } from '../preload';
 import type { CSSProperties, ReactNode } from 'react';
 import { ROMAN } from '../game/rules';
+import type { DeckId } from '../game/types';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
@@ -65,10 +66,12 @@ interface CabinetPieceProps {
   onHold: () => void;
   /** When it is dealt out as a new find, in milliseconds. */
   at?: number;
+  /** The back it lies on until then. */
+  back?: DeckId;
 }
 
 /** One thing in its place. A press picks it up. */
-export function CabinetPiece({ piece: p, index, held, onHold, at }: CabinetPieceProps) {
+export function CabinetPiece({ piece: p, index, held, onHold, at, back }: CabinetPieceProps) {
   return (
     <li
       className={`cabinet-item ${p.found ? '' : 'is-locked'} ${held ? 'is-held' : ''} ${at === undefined ? '' : 'is-new'}`}
@@ -84,8 +87,8 @@ export function CabinetPiece({ piece: p, index, held, onHold, at }: CabinetPiece
           onPointerDown={p.layers && (() => { void ensureImages(closeLook(p.layers)); })}
         >
           <PieceArt piece={p} />
-          {/* A find arrives as the Collection showed it until now, and its color comes in. */}
-          {at !== undefined && <span className="cabinet-curio-art piece-before" aria-hidden="true"><span className="cabinet-under">{p.art}</span></span>}
+          {/* A find is dealt face down and turned over. */}
+          {at !== undefined && <span className="cabinet-curio-art piece-before" aria-hidden="true"><span className="cabinet-under"><span className={`deck-back is-${back}`} /></span></span>}
           <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>
         </button>
       </Tooltip>

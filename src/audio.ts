@@ -858,6 +858,34 @@ export const sfx = {
     ring(0.5 * rise(index), 0.3, 0.72);
   },
 
+  /** The room goes quiet before the word that ends a run. */
+  endHush() {
+    duckAmbience(1.6);
+  },
+
+  /** A letter of the word struck into the table, each a little higher than the last. */
+  endLetter(index: number) {
+    if (!playSample('boom', { gain: 0.2, rate: 1.15 + index * 0.07, maxDuration: 0.3 })) synthTone(120 + index * 14, 0.12, 'sine', 0.12, 60);
+    playSample('latch', { gain: 0.12, rate: 0.7 + index * 0.04 });
+  },
+
+  /** The last letter of a loss gives way on one side. */
+  endSlip() {
+    if (!playSample('peg', { gain: 0.22, rate: 0.62 })) synthTone(180, 0.08, 'triangle', 0.08);
+  },
+
+  /** The winning damage, stamped down once it has been counted. */
+  endStamp() {
+    nextPulse();
+    playSample('boom', { gain: 0.16, rate: 1.5, maxDuration: 0.25 });
+    ring(1, 0.36);
+  },
+
+  /** A Curio lights as the win is counted. */
+  endCurio(index: number) {
+    if (!playSample('gleam', { gain: 0.06, rate: 1 + index * 0.06, maxDuration: 0.35 })) synthTone(900 + index * 80, 0.08, 'sine', 0.02);
+  },
+
   victory() {
     duckAmbience(2);
     playSample('gleam', { gain: 0.22, rate: 0.82 });

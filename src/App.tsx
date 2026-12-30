@@ -1095,6 +1095,8 @@ export function App() {
             onEndless={handleContinueEndless}
             onReplay={handleReplaySeed}
             onNewRun={startAfterEnd}
+            pace={speedScale}
+            shake={preferences.shake}
           />
         )}
       </main>

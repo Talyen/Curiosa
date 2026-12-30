@@ -70,7 +70,7 @@
 @keyframes varnishRun { from { transform: translateX(-60%) } }
 
 /* Not found yet: the whole painting, without its color, here and on its shelf. */
-.is-locked .cabinet-under, .closeup-art.is-locked :is(.curio-scene, .curio-rise) > img, .piece-before .cabinet-under { filter: grayscale(1) brightness(0.62) }
+.is-locked .cabinet-under, .closeup-art.is-locked :is(.curio-scene, .curio-rise) > img { filter: grayscale(1) brightness(0.62) }
 .is-locked .closeup-card { --side: #35343a; --under: #17161a }
 
 /* ---- What it says ---- */

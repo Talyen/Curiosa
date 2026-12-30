@@ -29,10 +29,9 @@
 /* Each thing earned is set down in its turn, and EndScreen.tsx sounds it as it lands. */
 .end-unlock-row.is-landing { animation: earnedRise 420ms var(--ease-out) var(--at) backwards }
 @keyframes earnedRise { from { opacity: 0 } }
-@keyframes earnedLand { from { translate: 0 -26px; scale: 1.5; rotate: -7deg } }
 .end-swap { display: inline-block; animation: tipFadeIn var(--arrive) }
 @media (prefers-reduced-motion: reduce) {
   .end-unlock-row.is-landing, .end-swap { animation: none }
 }
 /* The in-game setting shortens motion but not its delay, and nothing should be kept waiting unseen. */
-:root[data-reduced-motion="true"] :is(.end-unlock-row.is-landing, .is-new .cabinet-curio, .is-new .cabinet-curio-art) { animation: none }
+:root[data-reduced-motion="true"] .end-unlock-row.is-landing { animation: none }
