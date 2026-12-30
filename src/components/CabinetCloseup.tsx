@@ -22,13 +22,18 @@ const PASS_BY = 70;
 const SWIPE_PX = 44;
 
 /** The thing itself, on its card. A Curio's painting is in layers, so once it is found it can step out. */
+/** Sets the figure and its place back where they were painted, for the way home. */
+export function settle(art: HTMLElement, duration: number) {
+  for (const el of art.querySelectorAll('.curio-rise, .curio-rise > img, .curio-scene > img')) el.animate([{ transform: 'none' }], { duration, easing: GLIDE, fill: 'forwards' });
+}
+
 export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HTMLDivElement | null> }) {
   const layers = piece.layers;
   return (
     <div
       ref={artRef}
-      className={`closeup-art ${piece.found ? '' : 'is-locked'}`}
-      style={{ '--rise': piece.found ? layers?.rise : 1, '--foot': layers && `${layers.foot[0]! * 100}% ${layers.foot[1]! * 100}%` } as CSSProperties}
+      className={`closeup-art ${piece.found ? '' : 'is-locked'} ${layers?.way ? `is-${layers.way}` : ''}`}
+      style={{ '--rise': piece.found ? layers?.rise : 1, '--hang': layers?.hang && `${layers.hang[0]! * 100}% ${layers.hang[1]! * 100}%`, '--foot': layers && `${layers.foot[0]! * 100}% ${layers.foot[1]! * 100}%` } as CSSProperties}
     >
       <span className="closeup-lean"><span className="closeup-card" aria-hidden="true">
         {layers ? (
@@ -113,7 +118,7 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
     onClose();
     if (!down) return onBack();
     // It steps back into its card and straightens as it goes, so it lands as the picture it was.
-    artRef.current!.querySelector('.curio-rise')?.animate([{ transform: 'scale(1)' }], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
+    settle(artRef.current!, RETURN_MS);
     artRef.current!.querySelector('.closeup-card')?.animate([{ transform: 'none' }], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
     const back = artRef.current!.animate([{ transform: 'none' }, down], { duration: RETURN_MS, easing: GLIDE, fill: 'forwards' });
     back.onfinish = () => { onBack(); back.cancel(); };

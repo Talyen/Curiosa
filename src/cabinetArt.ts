@@ -12,6 +12,10 @@ export interface CurioLayers {
   foot: number[];
   /** How far it grows to step past the top of its card. */
   rise: number;
+  /** How it moves. `npm run audit:curios` settles this, so no painting comes apart. */
+  way?: string;
+  /** What it swings from. */
+  hang?: number[];
   deep: string;
   bright: string;
   pale: string;

@@ -39,8 +39,32 @@
 .curio-window { clip-path: inset(-40% 0 0 0 round 0 0 var(--round) var(--round)) }
 .curio-rise { transform-origin: var(--foot); transform: scale(var(--rise)); animation: stepForward 760ms backwards }
 @keyframes stepForward { 0%, 36% { transform: scale(1); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1) } 74% { transform: scale(calc(var(--rise) + 0.035)); animation-timing-function: ease-in-out } }
-.is-locked .curio-rise { animation: none }
 .curio-rise img { position: absolute; inset: 0; width: 100%; height: 100% }
+/* Painted as part of its place, so the place comes along and nothing between them tears. */
+.is-near .curio-scene > img { transform-origin: var(--foot); transform: scale(var(--rise)); animation: stepForward 760ms backwards }
+/* It hangs from the top of its painting, and only swings. */
+.is-sway .curio-rise { transform: none; animation: none }
+.is-sway .curio-rise > img, .is-ring .curio-rise > img { transform-origin: var(--hang); animation: swingStill 3200ms 260ms backwards }
+.is-ring .curio-rise > img { --swing: 5deg; animation-delay: 560ms }
+@keyframes swingStill {
+  0%, 100% { transform: rotate(0); animation-timing-function: ease-out }
+  10% { transform: rotate(var(--swing, 3deg)); animation-timing-function: ease-in-out }
+  28% { transform: rotate(calc(var(--swing, 3deg) * -0.7)); animation-timing-function: ease-in-out }
+  47% { transform: rotate(calc(var(--swing, 3deg) * 0.42)); animation-timing-function: ease-in-out }
+  66% { transform: rotate(calc(var(--swing, 3deg) * -0.22)); animation-timing-function: ease-in-out }
+  84% { transform: rotate(calc(var(--swing, 3deg) * 0.08)); animation-timing-function: ease-in-out }
+}
+/* It never quite comes to rest. */
+.is-float .curio-rise > img { animation: hangInAir 3200ms ease-in-out 760ms infinite alternate }
+@keyframes hangInAir { to { transform: translateY(-1.8%) rotate(0.6deg) } }
+/* It looms, and its weight brings it down. Its foot never leaves the ground, or the bare paint under it would show. */
+.is-land .curio-rise { animation-name: dropIn }
+@keyframes dropIn {
+  0%, 30% { transform: scale(1); animation-timing-function: cubic-bezier(0.2, 0, 0.3, 1) }
+  60% { transform: scale(calc(var(--rise) * 1.13)); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7) }
+  78% { transform: scale(calc(var(--rise) * 1.025), calc(var(--rise) * 0.965)); animation-timing-function: ease-out }
+}
+.is-locked :is(.curio-rise, .curio-rise > img, .curio-scene > img) { animation: none !important }
 /* Light runs once along the varnish as it lands. */
 .curio-scene i { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0.4) 50%, rgb(255 255 255 / 0.1) 54%, transparent 58%); transform: translateX(60%); animation: varnishRun 900ms var(--ease-glide) 260ms backwards }
 @keyframes varnishRun { from { transform: translateX(-60%) } }
@@ -91,7 +115,7 @@
   .closeup-plaque { gap: 0.3rem; padding: 0.6rem 1rem 0.7rem }
 }
 @media (prefers-reduced-motion: reduce) {
-  .curio-room, .curio-room > div, .curio-rise, .curio-scene i { animation: none !important }
+  .curio-room, .curio-room > div, .curio-rise, .curio-rise > img, .curio-scene > img, .curio-scene i { animation: none !important }
   .cabinet-closeup > .curio-rooms { transition: none !important }
 }
 }

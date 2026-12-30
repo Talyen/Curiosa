@@ -12,6 +12,7 @@
     "audit:style": "node scripts/style-audit.mjs",
     "audit:motion": "node scripts/motion-audit.mjs",
     "audit:art": "node scripts/art-audit.mjs",
+    "audit:curios": "python3 scripts/curio-layers.py",
     "audit:fouc": "node scripts/fouc-audit.mjs",
     "balance": "node scripts/balance.mjs",
     "layout": "node scripts/layout.mjs",

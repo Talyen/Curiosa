@@ -1,5 +1,5 @@
 import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
-import { HeldArt, HeldWords } from '../components/CabinetCloseup';
+import { HeldArt, HeldWords, settle } from '../components/CabinetCloseup';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 import { type LabPiece, lookOf } from './CollectionLab';
 
@@ -70,7 +70,7 @@ export function Held({ held, onStep }: HeldProps) {
     const home = still ? null : poseAt(last.piece, going);
     const back = going.animate([start, home ? { ...home, translate: '0px' } : { ...start, opacity: 0 }], { duration: home ? BACK_MS : 160, easing: GLIDE, fill: 'forwards' });
     if (home) {
-      going.querySelector('.curio-rise')?.animate([{ transform: 'scale(1)' }], { duration: BACK_MS * 0.6, easing: GLIDE, fill: 'forwards' });
+      settle(going, BACK_MS * 0.6);
       going.querySelector('.closeup-card')?.animate([{ transform: 'none' }], { duration: BACK_MS, easing: GLIDE, fill: 'forwards' });
     }
     back.onfinish = () => setOut((was) => was.filter((s) => s.key !== last.key || s === was[was.length - 1]));
