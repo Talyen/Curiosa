@@ -90,6 +90,14 @@ export const BOSS_FAMILIES: Record<string, Opponent[]> = {
     opponent('iron-spider', 'Iron Spider', 'frost', 'nature'),
     opponent('brander', 'Brander', 'nature', 'fire'),
   ],
+  'iron-bear': [
+    opponent('log-reaver', 'Log Reaver', 'arcane', 'nature'),
+    opponent('ridge-scout', 'Ridge Scout', 'fire', 'frost'),
+    opponent('briar-hound', 'Briar Hound', 'fire', 'nature'),
+    opponent('hearth-stalker', 'Hearth Stalker', 'frost', 'fire'),
+    opponent('gorge-angler', 'Gorge Angler', 'arcane', 'nature'),
+    opponent('toll-keeper', 'Toll-Keeper', 'nature', 'arcane'),
+  ],
   'seraph': [
     opponent('veiled-cantor', 'Veiled Cantor', 'nature', 'arcane'),
     opponent('gilded-templar', 'Gilded Templar', 'arcane', 'fire'),
