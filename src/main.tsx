@@ -27,8 +27,8 @@ listenForInput();
 listenForTilt();
 fitSmallScreens();
 
-// In development, /?specimens shows every card treatment and reagent effect for review, and /?collection=one or =box
-// tries out a way to browse the Curios.
+// In development, /?specimens shows every card treatment and reagent effect for review, and /?collection
+// tries out a way to browse the Curios (/?collection=many with far more of them).
 const asked = new URLSearchParams(location.search);
 const Specimens = import.meta.env.DEV && asked.has('specimens')
   ? lazy(() => import('./components/SpecimenSheet').then((m) => ({ default: m.SpecimenSheet })))
