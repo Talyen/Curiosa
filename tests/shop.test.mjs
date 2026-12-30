@@ -176,6 +176,7 @@ test('Act Charters persist across rerolls, apply permanent rules, and Bosses lea
   assert.equal(bossShop.apothecary.length, 3);
   assert.equal(bossShop.crate.cost, 0);
   assert.equal(bossShop.specimen, null);
+  assert.equal(rerollShop({ ...bossShop, crate: null, event: null, gold: 50 }, unlocked, seeded(5)).run.apothecary.length, 3, 'a reroll restocks all three');
 });
 
 test('a crate is paid for once, and gives up one of three Curios', () => {

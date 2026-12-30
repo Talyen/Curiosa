@@ -32,13 +32,13 @@ function stockShelf(
   { mechanics, reagents }: ShopUnlocks,
   rules: ReturnType<typeof runRules>,
   random: () => number,
-  options: { pinned?: boolean; reagentCount?: number } = {}
+  afterBoss: boolean
 ): Pick<RunState, 'apothecary' | 'specimen'> {
   if (!mechanics.includes('apothecary') && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
   return {
-    apothecary: stockApothecary(reagents, random, options.reagentCount, rules.reagentDiscount),
+    apothecary: stockApothecary(reagents, random, afterBoss ? 3 : undefined, rules.reagentDiscount),
     specimen: rules.guaranteedSpecimen
-      ? stockSpecimen(reagents, random, Boolean(rules.pinnedSpecimens || options.pinned)) : null,
+      ? stockSpecimen(reagents, random, Boolean(rules.pinnedSpecimens || afterBoss)) : null,
   };
 }
 
@@ -219,10 +219,7 @@ export function openShop(
     shopRelics: nextShopRelics,
     shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, random),
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
-    ...stockShelf(unlocked, rules, random, {
-      pinned: bossCache && rules.guaranteedSpecimen,
-      reagentCount: bossCache ? 3 : undefined,
-    }),
+    ...stockShelf(unlocked, rules, random, bossCache),
     shopCharter: nextCharter,
     charterAct: shopAct,
     event,
@@ -665,8 +662,8 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       shopRelics: nextShopRelics,
       shopBoundCurios: rollBoundCurios(nextShopRelics, run.omen, random),
       shrineOffers: stockTomes(run, unlocked, rulesOf(run), random),
-      ...stockShelf(unlocked, rulesOf(run), random),
-      // What was won stays until it is taken.
+      ...stockShelf(unlocked, rulesOf(run), random, enemyOf(run).isBoss),
+      // Older All In saves may hold a card that was won. It stays until it is taken.
       ...(run.specimen?.cost === 0 ? { specimen: run.specimen } : {}),
       shopSample: drawShopSample(run.template, random),
       freeRerollAvailable: false,
