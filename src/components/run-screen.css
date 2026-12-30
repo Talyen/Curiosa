@@ -61,6 +61,8 @@
   .run-act { font-size: var(--text-sm) }
   .run-ahead { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2.2dvh }
   .run-ahead-art { width: min(68vw, 33dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
+  /* Larger words, and a boss with two long traits, need some of the picture's room. */
+  :root[data-large-text] .run-ahead-art { width: min(68vw, 25dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
   .run-ahead-words { width: 100%; gap: 0.7dvh }
   .run-ahead-words > strong { font-size: min(8vw, 4dvh, 2.6rem) }
   .run-ahead-words :is(p, span) { font-size: clamp(var(--text-xs), 1.9dvh, var(--text-md)) }
