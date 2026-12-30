@@ -161,7 +161,7 @@ export function useCombatPresentation({
       payout = shop.bounty;
       settled = commit(shop);
     }
-    // Start decoding the destination phase (shop, event, rival, ending, or next hand) during the animation.
+    // Start decoding the destination phase (shop, event, ending, or next hand) during the animation.
     const nextArtReady = ensureImages(runAssets(settled));
     const gen = runGenRef.current;
 

@@ -136,7 +136,7 @@ export function actHealthMultiplier(act: number, place: Place = 'boss'): number 
 export interface EncounterOptions {
   /** An act's second fight and its boss have traits once the player has unlocked them. */
   traits?: boolean;
-  /** Difficulty level, 0–5. */
+  /** Difficulty level, 0 to 6. */
   omen?: number;
   /** Shifting Table challenge: every opponent has the Shifting trait. */
   forceShifting?: boolean;

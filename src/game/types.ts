@@ -96,8 +96,6 @@ export type EventId =
 /** A rare extra on a Curio. */
 export type FinishId = 'lustrous' | 'radiant' | 'weightless';
 
-/** What passing by a fight brings. */
-
 /** A part of the shop that a won fight has just opened. */
 export type NewShelf = 'apothecary' | 'tomes';
 

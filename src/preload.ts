@@ -275,12 +275,6 @@ export function runAheadAssets(run: RunState | null): string[] {
   return urls;
 }
 
-export function screenAssets(screen: 'title' | 'setup' | 'run', run: RunState | null): string[] {
-  if (screen === 'title') return titleAssets(run);
-  if (screen === 'setup') return setupAssets();
-  return runAssets(run);
-}
-
 /** Everything This Run shows: who has been met, the whole deck, and what is carried. */
 export function overviewAssets(run: RunState): string[] {
   const boss = actBossOf(run);

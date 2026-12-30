@@ -152,14 +152,10 @@ export interface RunState {
   lingering?: ElementType;
   /** Whether the current fight was entered with Raised Stakes. */
   wageredFight?: boolean;
-  soloUsed?: boolean;
-  herbUsed?: boolean;
   fightDiscards?: number;
   discardedFaces?: number;
   weakHits?: number;
   ashes?: CardSpec[];
-  /** Whether Mimic's Tooth has made its copy in this fight. */
-  toothUsed?: boolean;
   /** What the opponent will do after the next play, and the card or Curio it has its eye on. */
   threat?: ThreatId | null;
   marked?: string;
@@ -180,7 +176,7 @@ export interface RunState {
   shopCharter?: CharterId | null;
   /** 0-indexed act for which `shopCharter` was stocked. */
   charterAct?: number;
-  /** Seeded 5-card sample of the deck, for applying a reagent directly in the shop. */
+  /** Seeded sample of the deck, for applying a reagent directly in the shop. */
   shopSample?: CardSpec[];
   /** Kept for older saves, where a bet could be made on the next fight. */
   wagerNext?: boolean;
@@ -285,12 +281,6 @@ export function sideRandom(run: RunState, what: string, fallback: () => number) 
   const rng = createRng(seedToState(`${run.seed}-${what}-${run.encounterIndex}-${run.turnsLeft}`));
   return () => rng.next();
 }
-
-/**
- * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
- * A boss whose move was put off means to do the same again, if there is still something to do it to. A heal is not
- * put off, since the next break would leave it nothing to mend, so something else takes its place.
- */
 
 export const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;
 export const holdings = (run: RunState): ProgressEvent => ({

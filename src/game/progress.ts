@@ -49,7 +49,7 @@ export interface Profile {
   curios: string[];
   decks: DeckId[];
   reagents: ReagentId[];
-  /** Highest difficulty level unlocked, 0–5. */
+  /** Highest difficulty level unlocked, 0 to 6. */
   omen: number;
   mechanics: Mechanic[];
   /** Enemy IDs defeated at least once, for the Cabinet Bestiary. */

@@ -60,7 +60,7 @@ interface ShopPanelProps {
   boundCurios: string[];
   /** Shop Curio IDs that are Bound (Omen VI). */
   shopBoundCurios: string[];
-  /** Seeded 5-card deck sample for applying a reagent directly in the shop. */
+  /** Seeded deck sample for applying a reagent directly in the shop. */
   shopSample: CardSpec[];
   satchel: ReagentId[];
   rerollCost: number;

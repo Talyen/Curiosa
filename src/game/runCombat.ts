@@ -159,13 +159,10 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     paid: undefined,
     takeBacks: undefined,
     wageredFight: Boolean(enemy.raised),
-    soloUsed: false,
-    herbUsed: false,
     fightDiscards: 0,
     weakHits: 0,
     discardedFaces: 0,
     ashes: [],
-    toothUsed: false,
     threat: null,
     marked: undefined,
     overdue: undefined,
@@ -190,6 +187,11 @@ export function enterFight(run: RunState): Move {
 /* ---- Fighting ---- */
 
 
+/**
+ * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
+ * A boss whose move was put off means to do the same again, if there is still something to do it to. A heal is not
+ * put off, since the next break would leave it nothing to mend, so something else takes its place.
+ */
 function announce(run: RunState, fallback: () => number, putOff = false): RunState {
   const enemy = enemyOf(run);
   const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined };
@@ -691,7 +693,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     flushesThisFight: nextFlushes,
     echoScored: scoring.filter((c) => c.pin === 'brass').length,
     scoringFaces: scoring.filter(isFaceCard).length,
-    weakHits: elements.filter((e) => e === enemy.weakness).length + chimeras,
+    weakHits: score.weakHits,
     treatedScored: scoring.filter((c) => Boolean(c.treatment)).length,
     heldFaces: remainingHand.filter(isFaceCard).length,
     playsMade: nextPlaysMade,

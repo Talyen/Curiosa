@@ -1,7 +1,7 @@
 import { ELEMENTS } from './data.ts';
 import { DECK_BY_ID } from './decks.ts';
 import { curioName } from './finishes.ts';
-import { POKER_HAND_DEFS } from './pokerEngine.ts';
+import { getRankShort, POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENTS } from './reagents.ts';
 import { actName } from './rules.ts';
 import { enemyOf, type Move, type Play, type RunState } from './run.ts';
@@ -25,10 +25,9 @@ export interface LoggedRun {
 const RUNS_KEPT = 5;
 const LINES_KEPT = 400;
 
-const RANKS: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 const card = (c: CardSpec) => c.treatment === 'fossil'
   ? 'Fossil'
-  : [RANKS[c.rank] ?? c.rank, ELEMENTS[c.element].name, c.treatment, c.pin && `${c.pin} pin`].filter(Boolean).join(' ');
+  : [getRankShort(c.rank), ELEMENTS[c.element].name, c.treatment, c.pin && `${c.pin} pin`].filter(Boolean).join(' ');
 const cards = (list: CardSpec[]) => list.map(card).join(', ') || 'nothing';
 const names = (relics: (Relic | null)[]) => relics.flatMap((r) => (r ? [curioName(r)] : [])).join(', ') || 'none';
 const isPlay = (move: Move): move is Play => 'score' in move && 'dealt' in move;

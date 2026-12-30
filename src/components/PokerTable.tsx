@@ -114,7 +114,6 @@ interface PokerTableProps {
   onOpenPause?: () => void;
   /** Speeds up the scoring being shown. */
   onHurry: () => void;
-  /** A line for a first run, while nothing is selected. */
   /** What stirs to show it can be moved. */
   nudge: 'hand' | 'curios' | 'cards' | null;
   /** The opponent's traits, said in full until the player first acts against it. */

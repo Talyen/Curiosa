@@ -143,7 +143,6 @@ interface EnemyStageProps {
   menace: number;
   /** What it did after the hand: health it restored, a threat it carried out, or both. */
   answer: { healed: number; deed: ThreatId | null; key: number } | null;
-  earnsDiscard?: boolean;
   /** What it will do after the next play, and whether it is braced against that play. */
   threat?: ThreatId | null;
   /** A broken phase has put it off already, so the next won't. */
@@ -176,7 +175,6 @@ export function EnemyStage({
   introKey,
   menace,
   answer,
-  earnsDiscard = true,
   threat = null,
   overdue = false,
   braced = false,
@@ -526,7 +524,7 @@ export function EnemyStage({
           {impactTag && (
             <span className="enemy-impact-tag">
               {impactTag === 'Broken'
-                ? `${enemy.isBoss ? 'Phase' : 'Stage'} broken${earnsDiscard ? '. +1 Discard' : ''}`
+                ? `${enemy.isBoss ? 'Phase' : 'Stage'} broken. +1 Discard`
                 : impactTag}
             </span>
           )}
@@ -625,7 +623,7 @@ export function EnemyStage({
                     <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
                   </li>
                 ))}
-                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy, earnsDiscard)}</span></li>}
+                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy)}</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}

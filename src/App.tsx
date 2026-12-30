@@ -468,7 +468,6 @@ export function App() {
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const spoils = !meeting && screen === 'run' && run?.phase === 'shop' ? won?.before.trophy ?? run.trophy : null;
   const rules = run ? rulesOf(run) : null;
-  const earnsDiscard = Boolean(run);
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
 
@@ -707,11 +706,11 @@ export function App() {
       enemy.isBoss
         ? {
             name: 'Phases',
-            rule: 'Breaks delay most moves' + (earnsDiscard ? ', +1 Discard' : ''),
+            rule: 'Breaks delay most moves, +1 Discard',
           }
         : {
             name: 'Stages',
-            rule: 'No hand reaches past a notch. Breaking one stops its next move' + (earnsDiscard ? ' and gains 1 Discard.' : '.'),
+            rule: 'No hand reaches past a notch. Breaking one stops its next move and gains 1 Discard.',
           }
     );
   }
@@ -918,7 +917,6 @@ export function App() {
                 introKey={introKey}
                 menace={menace}
                 answer={combat.answer}
-                earnsDiscard={earnsDiscard}
                 threat={run.threat}
                 overdue={run.overdue}
                 braced={run.braced}
@@ -1103,7 +1101,6 @@ export function App() {
           enemy={enemy}
           currentHp={enemyHp}
           bitterResistance={fight?.bitterResistance ?? false}
-          earnsDiscard={earnsDiscard}
           threat={run?.threat}
           overdue={run?.overdue}
         />
