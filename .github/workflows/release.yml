@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Installers and the app take their version from package.json, whatever the tag says.
+      - name: Match the tag to the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          [[ "$GITHUB_REF_NAME" == "$VERSION" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($VERSION)"; exit 1; }
       - run: npm ci
       - run: npm run build
       - name: Build installer
