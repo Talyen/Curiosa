@@ -10,6 +10,7 @@
 //   npm run layout -- --part=1/4                a quarter of the plays, to share the work between machines
 //   npm run layout -- --tabs=3                  override concurrent viewport tabs (default: 3 local, 4 CI)
 //   npm run layout -- --large                  with Larger Text and High Contrast on
+//   npm run layout -- --cutout                  as an app on Apple's phones and tablets, clear of the camera and corners
 //   npm run layout -- --base=/Curiosa/          check the Pages build
 //   npm run layout -- --failures=review/layout  save just the failures
 //   npm run layout -- --shots=/tmp/shots        keep a picture of every step, to look at
@@ -46,6 +47,16 @@ const SIZES = [
   // Computer windows, from the smallest the desktop game allows to the widest screens.
   '1280x600', '1366x650', '1440x900', '1920x1080', '2560x1440', '3440x1440', '3840x2160',
 ];
+
+/**
+ * What Apple's screens keep for the clock, the camera and the home bar, as an app that fills the screen meets them:
+ * above, below and at each side. The smallest and largest of each kind.
+ */
+const CUTOUTS = {
+  '320x693': [51, 28, 0], '375x667': [20, 0, 0], '375x812': [50, 34, 0], '420x912': [68, 34, 0], '440x956': [62, 34, 0],
+  '667x375': [0, 0, 0], '812x375': [0, 21, 50], '912x420': [0, 21, 68],
+  '744x1133': [24, 20, 0], '1133x744': [24, 20, 0], '1032x1376': [32, 20, 0],
+};
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   console.error('Run `npm run build` first.');
@@ -736,6 +747,8 @@ async function visit({ send, run, loaded }, size, scene) {
   const deviceScaleFactor = args.shots || width * height < 1.5e6 ? 1 : 0.4;
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: touch });
   await send('Emulation.setTouchEmulationEnabled', { enabled: touch });
+  const [above, below, aside] = ('cutout' in args && CUTOUTS[size]) || [0, 0, 0];
+  if ('cutout' in args) await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: above, bottom: below, left: aside, right: aside } });
   const mouse = (type, at, more = {}) => send('Input.dispatchMouseEvent', { type, ...at, ...more });
   // Only a press may scroll its target into reach. Observing a screen must never fix it.
   const find = (selector, { text = '', count, press = false, timeout = 5000 } = {}) =>
@@ -839,7 +852,7 @@ async function visit({ send, run, loaded }, size, scene) {
       if (!touch) await mouse('mouseMoved', { x: 1, y: height - 1 });
       await still();
       checks++;
-      const problems = await run(`(${inspect.toString()})(${JSON.stringify(MAY_SCROLL)})`);
+      const problems = await run(`(${inspect.toString()})(${JSON.stringify(MAY_SCROLL)}, ${JSON.stringify([above, aside, below])})`);
       for (const problem of problems) faults.push({ size, what, problem });
       await shoot(what, problems.length > 0);
     },
@@ -882,12 +895,12 @@ const began = Date.now();
 let failed = false;
 let browser;
 try {
-  const { mode, sizes, scenes, work } = plan(args, SIZES, Object.keys(SCENES));
+  const { mode, sizes, scenes, work } = plan(args, 'cutout' in args ? Object.keys(CUTOUTS) : SIZES, Object.keys(SCENES));
   const tabs = Math.min(work.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));
   if (!Number.isInteger(tabs) || tabs < 1) throw new Error('Invalid --tabs');
   console.log(`Layout ${mode}${args.part ? ` ${args.part}` : ''}, ${work.length} plays at ${sizes.length} sizes: ${scenes.join(', ')}`);
   const large = 'large' in args;
-  const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large, art: 'art' in args });
+  const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large, cutout: 'cutout' in args, art: 'art' in args });
   let cached = 0;
   const queue = work.filter(({ size, scene }) => {
     const count = !('fresh' in args) && cache?.read(size, scene);

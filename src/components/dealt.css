@@ -178,7 +178,7 @@
 .dealt-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transform: scale(1.06); filter: brightness(0.62); mask-image: linear-gradient(to right, transparent 27vw, #000 49vw); transition: opacity calc(260 * var(--beat)) linear }
 
 /* ---- The choices, held like a hand ---- */
-.dealt-names { --line: min(13.2dvh, 7.2rem); position: absolute; left: 6vw; top: 50%; display: grid; margin-top: calc(var(--line) * -3) }
+.dealt-names { --line: min(13.2dvh - var(--safe-bottom) / 4, 7.2rem); position: absolute; left: max(6vw, var(--safe-side) + 0.5rem); top: 50%; display: grid; margin-top: calc(var(--line) * -3) }
 .dealt-names button { position: relative; height: var(--line); padding: 0; border: 0; background: none; text-align: left; color: inherit; transform: rotate(calc((var(--i) - 2.5) * 1.1deg)); transform-origin: -30vw 50%; min-width: 34vw }
 .dealt-name { display: inline-grid; transform-origin: 0 55%; transition: transform calc(300 * var(--beat)) cubic-bezier(0.3, 1.7, 0.5, 1), color 120ms linear; animation: nameIn calc(380 * var(--beat)) var(--ease-out) calc((60 + var(--i) * 34) * var(--beat)) backwards }
 /* Role: moment */
@@ -199,7 +199,7 @@
 :root[data-keyboard] .dealt-names button:focus-visible { outline: none }
 
 /* ---- The screen it becomes ---- */
-.dealt-screen { position: absolute; inset: 0 5vw 0 50vw; display: grid; align-content: center; gap: 0.4rem }
+.dealt-screen { position: absolute; inset: 0 max(5vw, var(--safe-side)) 0 50vw; display: grid; align-content: center; gap: 0.4rem }
 .dealt-screen > * { animation: rowIn calc(420 * var(--beat)) var(--ease-out) calc(260 * var(--beat)) backwards }
 @keyframes rowIn { from { opacity: 0; translate: 16vw 0 } }
 /* Role: moment */
@@ -227,7 +227,7 @@
   .dealt-names { --line: min(17vw, 8dvh); left: max(1.4rem, 6vw); top: auto; bottom: max(7dvh, 2.6rem, 11vw); margin: 0 }
   .dealt-names button { min-width: 80vw; transform-origin: -70vw 50%; transform: rotate(calc((var(--i) - 2.5) * 1.3deg)) }
   .is-active .dealt-name { transform: translateX(3vw) scale(1.22) }
-  .dealt-screen { inset: 24dvh 1.4rem 2dvh; align-content: end; grid-template-columns: 1fr auto }
+  .dealt-screen { inset: 24dvh 1.4rem max(2dvh, var(--safe-bottom)); align-content: end; grid-template-columns: 1fr auto }
   .dealt-screen > * { grid-column: 1 / -1 }
   .dealt-screen h1 { grid-area: 1 / 1; font-size: min(18vw, 10dvh); margin-bottom: 0.6rem }
   .dealt-screen .option-list > * { min-height: max(var(--touch-target), 6.8dvh) }
@@ -243,16 +243,16 @@
 .dealt-menu button { -webkit-tap-highlight-color: transparent }
 .dealt-screen > .dealt-back { animation: none }
 /* Role: name */
-.dealt-screen :is(.practice, .run-screen) > h1 { position: absolute; z-index: 2; grid-area: auto; top: 1.55rem; left: 2rem; margin: 0; padding: 0; font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-display); letter-spacing: var(--tracking-name); background: none; color: var(--text-light) }
+.dealt-screen :is(.practice, .run-screen) > h1 { position: absolute; z-index: 2; grid-area: auto; top: calc(1.55rem + var(--safe-top)); left: max(2rem, var(--safe-side)); margin: 0; padding: 0; font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-display); letter-spacing: var(--tracking-name); background: none; color: var(--text-light) }
 .dialog-tabs.dealt-tabs { z-index: 2; gap: 1.6rem; padding: 0; border: 0 }
 .dealt-tabs .dialog-tab { min-height: var(--touch-target); padding: 0; font: var(--weight-semibold) var(--text-md)/1 var(--font-display); color: var(--text-muted) }
 .dealt-tabs .dialog-tab:hover { color: var(--text-light) }
 .dealt-tabs .dialog-tab.is-active { color: var(--bright) }
 .dealt-tabs .dialog-tab.is-active::after { inset-block-end: 0.35rem; border-color: var(--bright) }
-.practice > .dealt-tabs { position: absolute; top: 1rem; left: 50%; translate: -50% 0 }
+.practice > .dealt-tabs { position: absolute; top: calc(1rem + var(--safe-top)); left: 50%; translate: -50% 0 }
 
 /* ---- Options: the mantis at one side, its strings running out under the settings ---- */
-.dealt-screen.is-options { inset: 0; padding: 0 5vw; grid-template: minmax(0, 1fr) / minmax(0, 0.8fr) minmax(0, 1fr); column-gap: 6vw; align-content: stretch; align-items: center }
+.dealt-screen.is-options { inset: 0; padding: 0 max(5vw, var(--safe-side)); grid-template: minmax(0, 1fr) / minmax(0, 0.8fr) minmax(0, 1fr); column-gap: 6vw; align-content: stretch; align-items: center }
 .dealt-screen.is-options > .dealt-place { align-self: stretch; margin: 13dvh 0 9dvh; animation: none }
 .dealt-screen.is-options > .dealt-settings { animation: none; min-width: 0 }
 .dealt-settings h1 { margin-bottom: 0.1rem; font-size: min(6.4rem, 8vw, 15dvh); animation: nameIn calc(420 * var(--beat)) var(--ease-out) calc(160 * var(--beat)) backwards }
@@ -290,12 +290,12 @@
 .option-panel .option-backup-input { min-height: var(--touch-target); background: rgb(0 0 0 / 0.4) }
 
 @media (max-aspect-ratio: 21/20) {
-  .dealt-screen :is(.practice, .run-screen) > h1 { top: 0.75rem; left: 1rem }
+  .dealt-screen :is(.practice, .run-screen) > h1 { top: calc(0.75rem + var(--safe-top)); left: 1rem }
   .dialog-tabs.dealt-tabs { justify-content: space-between; gap: 0.3rem }
   .dealt-tabs .dialog-tab { font-size: min(4.1vw, var(--text-md)) }
-  .practice > .dealt-tabs { top: 2.9rem; left: 1rem; right: 1rem; translate: none; justify-content: space-evenly }
-  .dealt-screen.is-options { inset: 0; padding: 0 1.4rem 1.6dvh; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); align-content: stretch }
-  .dealt-screen.is-options > .dealt-place { grid-area: 1 / 1; margin: 7dvh 0 1.4dvh }
+  .practice > .dealt-tabs { top: calc(2.9rem + var(--safe-top)); left: 1rem; right: 1rem; translate: none; justify-content: space-evenly }
+  .dealt-screen.is-options { inset: 0; padding: 0 1.4rem max(1.6dvh, var(--safe-bottom)); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); align-content: stretch }
+  .dealt-screen.is-options > .dealt-place { grid-area: 1 / 1; margin: calc(7dvh + var(--safe-top)) 0 1.4dvh }
   .dealt-screen.is-options > .dealt-settings { grid-area: 2 / 1 }
   .dealt-settings h1 { font-size: min(14vw, 7dvh) }
   .dealt-settings [role=tabpanel] { min-height: calc(5 * max(var(--touch-target), 6.4dvh) + 4.6rem) }
@@ -307,10 +307,10 @@
 }
 /* A phone on its side: the name and the pages stand along the top, over both halves. */
 @media (min-aspect-ratio: 21/20) and (max-height: 560px) {
-  .dealt-screen :is(.practice, .run-screen) > h1, .dealt-screen .dealt-settings > h1 { position: absolute; top: 0.6rem; left: 1.2rem; margin: 0; font-size: min(var(--text-xl), 3vw) }
+  .dealt-screen :is(.practice, .run-screen) > h1, .dealt-screen .dealt-settings > h1 { position: absolute; top: calc(0.6rem + var(--safe-top)); left: max(1.2rem, var(--safe-side)); margin: 0; font-size: min(var(--text-xl), 3vw) }
   .practice > .dealt-tabs, .dealt-settings > .dealt-tabs { position: absolute; top: 0.1rem; left: 52.5%; margin: 0; translate: -50% 0; gap: min(1.6rem, 2vw) }
   .dealt-tabs .dialog-tab { font-size: min(var(--text-md), 2.7vw) }
-  .dealt-screen.is-options { padding: 2.9rem 1.4rem 0.4rem; column-gap: 4vw; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr) }
+  .dealt-screen.is-options { padding: 2.9rem max(1.4rem, var(--safe-side)) max(0.4rem, var(--safe-bottom)); column-gap: 4vw; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr) }
   .dealt-screen.is-options > .dealt-place { margin: 0.6rem 0 1rem }
   .dealt-settings [role=tabpanel] { min-height: 0 }
   .dealt-screen .dealt-strings .option-list > * { height: max(2.6rem, 11dvh) }

@@ -24,7 +24,7 @@ test('layout reuse requires a passing viewport with identical build, fixtures, b
   cache().write(size, { fight: 6 });
   assert.equal(cache().read(size, 'shop'), 7);
   assert.equal(cache().read('844x390', 'shop'), 0);
-  for (const options of [{ large: true }, { base: '/Curiosa/' }, { art: true }]) {
+  for (const options of [{ large: true }, { base: '/Curiosa/' }, { art: true }, { cutout: true }]) {
     assert.equal(cache(options).read(size, 'shop'), 0);
   }
   for (const file of files) {

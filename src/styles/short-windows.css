@@ -14,7 +14,7 @@
 }
 /* A phone on its side, or a very short window. */
 @media (min-width: 651px) and (max-height: 560px) {
-  .felt-table { --hand-card: min(6.375rem, 11.9vw, 21dvh); padding-block: 10px 14px }
+  .felt-table { --hand-card: min(6.375rem, 11.9vw, 21dvh); padding-block: 10px max(14px, var(--safe-bottom)) }
   .battle-center { min-height: 0; padding-bottom: 0 }
   .whisper-stage-slot .spell-equation { translate: 0 }
   .action-dock > .satchel, .dock-buttons { margin-bottom: 0 }
@@ -31,7 +31,7 @@
 }
 /* An upright phone: traits take a second line under the name, so the portrait gives up the room. */
 @media (max-width: 650px) {
-  .felt-table:has(.enemy-intro-traits) { --below: 380px; --portrait: min(86vw, 37dvh, 364px, var(--spare)) }
+  .felt-table:has(.enemy-intro-traits) { --below: calc(380px + var(--pinch)); --portrait: min(86vw, 37dvh, 364px, var(--spare)) }
 }
 /* The smallest phones: the portrait gives way so Play and Discard stay on the screen. */
 @media (max-width: 650px) and (max-height: 620px) {

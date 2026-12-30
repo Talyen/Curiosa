@@ -177,9 +177,9 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
 @media (min-aspect-ratio: 1/1) {
   .coll { --edge: max(1.4rem, 3.4vw, env(safe-area-inset-left), env(safe-area-inset-right)); grid-template: auto minmax(0, 1fr) / minmax(0, 43fr) minmax(0, 57fr) }
   .coll-shade { background: linear-gradient(90deg, rgb(8 7 11 / 0.72), rgb(8 7 11 / 0.6) 40%, rgb(8 7 11 / 0.2) 62%) }
-  .coll-top { grid-area: 1 / 1; padding: max(1.4dvh, env(safe-area-inset-top)) 0.4rem 0.5rem var(--edge) }
+  .coll-top { grid-area: 1 / 1; padding: max(1.4dvh, var(--safe-top) + 0.25rem) 0.4rem 0.5rem var(--edge) }
   .coll-top h1 { font-size: min(3.3rem, 8dvh); letter-spacing: -0.03em }
-  .coll-home { top: calc(max(1.4dvh, env(safe-area-inset-top)) + min(3.3rem, 8dvh) * 0.6 - var(--touch-target) / 2) }
+  .coll-home { top: calc(max(1.4dvh, var(--safe-top) + 0.25rem) + min(3.3rem, 8dvh) * 0.6 - var(--touch-target) / 2) }
   .coll-words { font-size: min(2.1rem, 6.4dvh); height: calc(min(3.3rem, 8dvh) * 1.2) }
   .coll-side { grid-area: 2 / 1 }
   .coll-shelves, .coll-choices { padding-right: 0.6rem }

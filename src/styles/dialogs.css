@@ -37,8 +37,8 @@ dialog.guide-dialog {
   border-radius: var(--radius-lg);
   background: var(--hud-bg);
   color: var(--text-light);
-  width: min(var(--dialog-width, 32.5rem), calc(100vw - 2rem));
-  max-height: min(86dvh, var(--dialog-height, 41.25rem));
+  width: min(var(--dialog-width, 32.5rem), calc(100vw - 2 * max(1rem, var(--safe-side))));
+  max-height: min(86dvh, 100dvh - 2 * var(--safe-top), var(--dialog-height, 41.25rem));
   box-shadow: 0 28px 68px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.1);
   opacity: 0;
   transition-property: opacity, transform, display, overlay;

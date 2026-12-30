@@ -75,7 +75,7 @@
 
 /* Upright: they stand over what they say. */
 @media (max-aspect-ratio: 1/1), (max-width: 650px) {
-  .event-felt { --tall: min(34dvh, 88vw); grid-template-columns: minmax(0, 34rem); align-content: start; justify-items: center; gap: clamp(0.6rem, 2dvh, 1.4rem); padding: 3.4rem 0.3rem 0.5rem }
+  .event-felt { --tall: min(34dvh - var(--safe-top) - var(--safe-bottom), 88vw); grid-template-columns: minmax(0, 34rem); align-content: start; justify-items: center; gap: clamp(0.6rem, 2dvh, 1.4rem); padding: 3.4rem 0.3rem 0.5rem }
   .event-words { width: 100%; padding: 0; gap: clamp(0.45rem, 1.5dvh, 1.2rem) }
   .event-name { font-size: min(10vw, 6dvh, 5rem); white-space: nowrap }
   .event-card { flex-basis: min(17vw, 9.5dvh) }
@@ -89,10 +89,10 @@
 }
 /* With no cards to show, the person has the room. */
 @media (max-aspect-ratio: 3/4) and (min-height: 700px) {
-  .event-felt:not(:has(.event-cards, .trophy-offers)) { --tall: min(43dvh, 96vw) }
+  .event-felt:not(:has(.event-cards, .trophy-offers)) { --tall: min(43dvh - var(--safe-top) - var(--safe-bottom), 96vw) }
 }
 @media (max-width: 650px) and (max-height: 700px) {
-  .event-felt { --tall: 25dvh; padding-top: 2.9rem }
+  .event-felt { --tall: calc(25dvh - var(--safe-top)); padding-top: 2.9rem }
 }
 /* A phone on its side. */
 @media (min-aspect-ratio: 1/1) and (max-height: 600px) {

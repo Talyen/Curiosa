@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { deal } from './share.mjs';
 
 const quick = ['320x540', '360x780', '1280x600'];
+/** As an app on Apple's screens: one phone each way up, and a tablet. */
+const cutouts = ['375x812', '812x375', '744x1133'];
 
 // Only narrow iteration for components with known consumers. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
@@ -80,7 +82,7 @@ export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = c
   const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
   if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length * all.length)) throw new Error('Invalid --part');
   const selected = mode === 'size' ? args.size?.split(',') :
-    mode === 'quick' ? quick : sizes;
+    mode !== 'quick' ? sizes : 'cutout' in args ? cutouts : quick;
   const scenes = 'only' in args ? args.only?.split(',') :
     mode === 'quick' && !ci ? affected(changes(), all) : all;
   if (!selected?.length || selected.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) ||

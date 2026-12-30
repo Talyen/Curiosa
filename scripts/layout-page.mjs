@@ -86,7 +86,7 @@ export async function stable() {
 
 /* ---- What must hold. This runs in the page. ---- */
 
-export function inspect(allowed) {
+export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
   const problems = [];
   const W = window.innerWidth;
   const H = window.innerHeight;
@@ -121,7 +121,12 @@ export function inspect(allowed) {
   const risen = (el) => el.closest('.shop-detail, .shop-bounty, .finder-slip');
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
+  /** The home bar is a thin line at the very foot of the room kept for it. */
+  const foot = H - Math.min(below, 16);
   const outside = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;
+
+  /** Rounding aside, and measured from the middle, since a control's reach may be wider than what is drawn. */
+  const hidden = (r) => (r.top + r.bottom) / 2 < above + 4 || (r.left + r.right) / 2 < aside + 4 || (r.left + r.right) / 2 > W - aside - 4;
 
   for (const el of top.querySelectorAll('button, summary, input, a, [role=button]')) {
     const r = el.getBoundingClientRect();
@@ -130,6 +135,7 @@ export function inspect(allowed) {
       problems.push(`${name(el)} is cut off at ${[r.left, r.top, r.right, r.bottom].map(Math.round).join(' ')}`);
       continue;
     }
+    if (hidden(r)) problems.push(`${name(el)} is under the camera or clock at ${[r.left, r.top].map(Math.round).join(' ')}`);
     if (el.disabled || getComputedStyle(el).pointerEvents === 'none') continue;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (hit && !el.contains(hit) && !hit.contains(el) && !el.closest('label')?.contains(hit) && !hit.closest('.card-fan') && (!risen(hit) || risen(el))) problems.push(`${name(el)} is covered by ${name(hit)}`);
@@ -144,6 +150,7 @@ export function inspect(allowed) {
     const r = range.getBoundingClientRect();
     if (!r.width) continue;
     if (outside(r) && !el.closest('button')) problems.push(`the words ${name(el)} are cut off at ${[r.left, r.top, r.right, r.bottom].map(Math.round).join(' ')}`);
+    if (r.top < above - 3 || r.left < aside - 3 || r.right > W - aside + 3 || (r.bottom > foot && !outside(r))) problems.push(`the words ${name(el)} are under the camera, clock or home bar at ${[r.left, r.top].map(Math.round).join(' ')}`);
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (hit && getComputedStyle(el).pointerEvents !== 'none' && !el.contains(hit) && !hit.contains(el) && (!risen(hit) || risen(el))) problems.push(`the words ${name(el)} are covered by ${name(hit)}`);
     lines.push({ el, r });

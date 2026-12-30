@@ -98,7 +98,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 /* On phones they stand in a column at the opponent's side. It moves over for them only as far as it must, and back once they are spent. */
 @media (max-width: 650px) {
   .battle-center {
-    --jar: 3.25rem;
+    --jar: max(var(--touch-target), 3.25rem - var(--pinch) / 2);
     --aside: max(0px, var(--portrait) / 2 + 0.5rem + var(--jar) - 50vw + var(--mobile-gutter));
   }
   .battle-center > .satchel { position: absolute; top: var(--shelf-room); right: 0; z-index: 23; flex-direction: column }
@@ -111,7 +111,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   .battle-center { --jar: var(--touch-target) }
 }
 @media (max-width: 650px) and (min-height: 761px) {
-  .felt-table:has(.battle-center[data-jars]) { --below: 393px; --portrait: min(100vw - 2 * var(--mobile-gutter) - 3.75rem, 37dvh, 364px, var(--spare)) }
+  .felt-table:has(.battle-center[data-jars]) { --below: calc(393px + var(--pinch)); --portrait: min(100vw - 2 * var(--mobile-gutter) - 3.75rem, 37dvh, 364px, var(--spare)) }
 }
 
 /* Talismans stay in view while a hand scores, because they act from your hand. */

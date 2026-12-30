@@ -2,7 +2,7 @@
 .dealt-screen.is-run { inset: 0; padding: 0; display: block }
 .dealt-screen.is-run > * { animation: none }
 /* The fall carries on for a moment on the far side of the pupil. */
-.dealt-screen .run-screen { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr); gap: 5dvh 5vw; padding: 5rem 4vw 4dvh; animation: fallThrough calc(620 * var(--beat)) cubic-bezier(0.1, 0.7, 0.2, 1) calc(680 * var(--beat)) backwards }
+.dealt-screen .run-screen { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr); gap: 5dvh 5vw; padding: calc(5rem + var(--safe-top)) max(4vw, var(--safe-side)) max(4dvh, var(--safe-bottom)); animation: fallThrough calc(620 * var(--beat)) cubic-bezier(0.1, 0.7, 0.2, 1) calc(680 * var(--beat)) backwards }
 @keyframes fallThrough { from { opacity: 0; transform: scale(0.72) } 45% { opacity: 1 } }
 /* Opened by itself, nothing dives through the eye. */
 .is-direct .dealt-screen .run-screen { animation: screenAppear calc(260 * var(--beat)) var(--ease-out) calc(120 * var(--beat)) backwards }
@@ -55,12 +55,12 @@
 
 /* Taller than wide: the road, the boss and what is carried, one under another. */
 @media (max-aspect-ratio: 21/20) {
-  .dealt-screen .run-screen { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 2.4dvh; padding: 4rem 1rem 1.6dvh }
+  .dealt-screen .run-screen { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 2.4dvh; padding: calc(4rem + var(--safe-top)) 1rem max(1.6dvh, var(--safe-bottom)) }
   .run-road { --foe: 8.8vw }
   .run-road-act { gap: 1vw }
   .run-act { font-size: var(--text-sm) }
   .run-ahead { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2.2dvh }
-  .run-ahead-art { width: min(68vw, 33dvh) }
+  .run-ahead-art { width: min(68vw, 33dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
   .run-ahead-words { width: 100%; gap: 0.7dvh }
   .run-ahead-words > strong { font-size: min(8vw, 4dvh, 2.6rem) }
   .run-ahead-words :is(p, span) { font-size: clamp(var(--text-xs), 1.9dvh, var(--text-md)) }
@@ -72,10 +72,10 @@
   .run-foot button { min-height: 2rem }
 }
 @media (max-aspect-ratio: 21/20) and (max-height: 700px) {
-  .dealt-screen .run-screen { gap: 1.2dvh; padding-top: 3.2rem; padding-bottom: 0.4dvh }
+  .dealt-screen .run-screen { gap: 1.2dvh; padding-top: calc(3.2rem + var(--safe-top)); padding-bottom: max(0.4dvh, var(--safe-bottom)) }
   .run-act { display: none }
   .run-ahead { gap: 1dvh }
-  .run-ahead-art { width: 24dvh }
+  .run-ahead-art { width: calc(24dvh - var(--safe-top)) }
   .run-ahead-words { gap: 0.2dvh }
   .run-ahead-words :is(p, span) { line-height: 1.25 }
   .run-carried { gap: 0.6dvh }
@@ -86,7 +86,7 @@
 }
 /* A phone on its side, or a short window. */
 @media (min-aspect-ratio: 21/20) and (max-height: 680px) {
-  .dealt-screen .run-screen { gap: 0.8rem 3vw; padding: 3.2rem 1.4rem 0.5rem }
+  .dealt-screen .run-screen { gap: 0.8rem 3vw; padding: calc(3.2rem + var(--safe-top)) max(1.4rem, var(--safe-side)) max(0.5rem, var(--safe-bottom)) }
   .run-road { --foe: min(6vw, 16dvh) }
   .run-act { display: none }
   .run-ahead { gap: 1.2rem }

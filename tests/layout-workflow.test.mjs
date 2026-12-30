@@ -31,6 +31,9 @@ test('CI covers every scene even for isolated changes, and only CI does', () => 
   assert.throws(() => select({ part: '0/4' }));
   assert.throws(() => select({ part: '5/4' }));
   assert.deepEqual(select({ full: undefined }, [shop], true).sizes, sizes);
+  // Apple's screens have three sizes of their own to iterate on, and CI plays them all.
+  assert.deepEqual(select({ cutout: undefined }).sizes, ['375x812', '812x375', '744x1133']);
+  assert.deepEqual(select({ cutout: undefined }, [shop], true).sizes, sizes);
   assert.throws(() => select({ quick: undefined }, [shop], true));
   assert.throws(() => select({ part: '1/4', only: 'shop' }, [shop], true));
   assert.deepEqual(select({}, [shop], true).sizes, sizes);

@@ -31,7 +31,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 1rem 2rem max(18px, 0.875rem);
+  padding: calc(1rem + var(--safe-top)) max(2rem, var(--safe-side)) max(18px, 0.875rem, var(--safe-bottom));
   overflow: hidden;
 }
 

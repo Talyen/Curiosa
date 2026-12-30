@@ -23,7 +23,7 @@ export function layoutCache(chrome, selection, root = project) {
     hash.update(JSON.stringify([file, bytes.length])).update(bytes);
   }
   const key = hash.digest('hex');
-  const result = viewport => path.join(directory, (selection.large ? 'large-' : '') + viewport);
+  const result = viewport => path.join(directory, (selection.large ? 'large-' : '') + (selection.cutout ? 'cutout-' : '') + viewport);
   const entries = new Map();
   function counts(viewport) {
     if (!entries.has(viewport)) {

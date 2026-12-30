@@ -37,7 +37,7 @@ Read [the enemies guide](Docs/Enemies.md) before changing the roster, and [the s
 The game must never scroll. When a change adds, moves or resizes anything on screen, or changes the layout runner, use the following workflow.
 
 1. Build the current changes with `npm run build`. During iteration run `npm run layout`. It chooses scenes from Git changes and checks three sizes. Shared or unknown changes get every scene. Add new screens to `scripts/layout.mjs` and keep the affected scenes in `scripts/layout-plan.mjs` current.
-2. Before pushing, that pass must be clean against the final build. CI plays every scene at all 21 sizes, plus four with larger text, and holds the deploy if any fails, so don't repeat that here. To look into a CI failure, run its scenes and sizes with `--only` and `--size`.
+2. Before pushing, that pass must be clean against the final build. If the change touches a screen's edges or its height, so must `npm run layout -- --cutout`, which is the same on iPhones and iPads, clear of the camera. CI plays every scene at all 21 sizes, plus four with larger text and 11 of Apple's, and holds the deploy if any fails, so don't repeat that here. To look into a CI failure, run its scenes and sizes with `--only` and `--size`.
 3. Passing scenes are reused automatically. Use `--fresh` for intermittent failures and `--timings` for per-scene measurements. Timing warnings are diagnostic.
 
 ## Shipping

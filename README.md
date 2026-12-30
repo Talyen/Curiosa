@@ -86,7 +86,7 @@ The full check runs only in CI, which holds the deploy if it fails. The default 
 - Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
 - To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --part=1/7`.
 
-CI skips pushes that only change guides. Otherwise it builds once. Seven jobs share out every scene at every standard size, and an eighth checks larger text on phones, a tablet and a desktop. They swap each painting for a flat picture of the same size, because drawing the art takes most of the time and can’t move anything. Screenshots of faults show those stand-ins, so add `--art` or `--shots` locally to see the real thing. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
+CI skips pushes that only change guides. Otherwise it builds once. Seven jobs share out every scene at every standard size, an eighth checks larger text on phones, a tablet and a desktop, and three more check the iPhone and iPad app’s screens. They swap each painting for a flat picture of the same size, because drawing the art takes most of the time and can’t move anything. Screenshots of faults show those stand-ins, so add `--art` or `--shots` locally to see the real thing. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
 
 The motion job plays every scene with `npm run motion`, turning its clock one frame at a time, with the browser’s own animation clock stopped, so a slow or busy machine can’t change the answer. It fails if a card jumps, a card flashes its other face, two animations move one element at once, or an animation needs layout or paint. It uses the same stand-ins. Locally, name the scenes you changed, as in `npm run motion -- --only=shop,pause`. A separate job runs `npm run audit:fouc`, which opens the main screens with nothing cached and slow pictures, and fails if one shows before its art and fonts are ready. Two more jobs play this build and the last published one side by side, with the real art, and warn if the new one needs more layout, styling, script or code. They never hold a deploy. None of these can measure frame rate.
 
@@ -109,6 +109,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion, art and first paint audits
 - `review/`: local playtest screenshots, ignored by git
 
+- Add `--cutout` to check the game as an app on iPhones and iPads, where it fills the screen and has to stay clear of the camera, the clock and the home bar. It uses three of their sizes, and CI plays all 11.
 ## Design notes
 
 - [Design principles](Docs/GameDesign.md): what makes a run worth playing again

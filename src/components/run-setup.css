@@ -1,7 +1,7 @@
 @layer app {
 .new-run { inset: 0; overflow: hidden; background: #08070c; color: var(--ivory); --soft: rgb(246 242 233 / 0.76); --beat: calc(1ms * var(--game-speed, 1));
   --gap: min(1.1vw, 1.9dvh); --wide: 44vw; --high: 43dvh; --block: calc(var(--lines) * (var(--seat) * 1.3334 + var(--gap)) - var(--gap));
-  --w: min(54dvh, 32vw); --cx: 74vw; --cy: 47dvh; --left: 6vw; --sea: max(70vw, 118dvh); --foot: max(3.6dvh, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none }
+  --w: min(54dvh, 32vw); --cx: 74vw; --cy: 47dvh; --left: max(6vw, var(--safe-side) + 0.5rem); --sea: max(70vw, 118dvh); --foot: max(3.6dvh, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none }
 .new-run button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer }
 .nr-place, .nr-rooms, .nr-room, .nr-room > div, .nr-day, .nr-night, .nr-red, .nr-red > *, .nr-green { position: absolute; inset: 0 }
 .nr-rooms { overflow: hidden }
@@ -212,7 +212,7 @@
 }
 /* ---- Upright: the deck above, the words beneath, and the row along the foot ---- */
 @media (max-aspect-ratio: 1/1) {
-  .new-run { --w: min(28dvh, 56vw); --cx: 50vw; --cy: 24.5dvh; --wide: 88vw; --high: min(26.5dvh, calc(42dvh - 128px)); --left: 6vw; --sea: 200vw; --gap: min(1.8vw, 1.1dvh) }
+  .new-run { --w: min(28dvh, 56vw); --cx: 50vw; --cy: 24.5dvh; --wide: 88vw; --high: min(26.5dvh, calc(42dvh - 128px)); --left: max(6vw, var(--safe-side) + 0.5rem); --sea: 200vw; --gap: min(1.8vw, 1.1dvh) }
   .nr-words { width: auto; right: var(--left); top: 45.5dvh; bottom: calc(var(--foot) + var(--block) + 1.8dvh); align-content: space-between; justify-items: center; text-align: center; gap: 1dvh }
   .new-run:has(.nr-note) { --w: min(25dvh, 56vw); --cy: 21.5dvh; --high: min(26.5dvh, calc(42dvh - 134px)) } .new-run:has(.nr-note) .nr-words { top: 39.5dvh }
   .nr-about { display: grid; justify-items: center }
