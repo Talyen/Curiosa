@@ -24,11 +24,20 @@ function Tabs<T extends string>({ label, options, value, onPick }: { label: stri
 /** What a collection shows as it opens. */
 const firstOf = (s: Collection) => s.pieces.slice(0, 24).flatMap((p) => (p.small ? [p.small] : p.layers ? [p.src] : drawnFor(p)));
 
-interface GridProps { pieces: Kept[]; held: Kept; cols: number; activeTable: string; leaving?: boolean; onTake: (p: Kept) => void; onGone?: () => void }
+interface GridProps { pieces: Kept[]; held: Kept; cols: number; activeTable: string; leaving?: boolean; inSteps?: boolean; onTake: (p: Kept) => void; onGone?: () => void }
 
 /** What a collection holds. However much that is, it is one run of pictures under its name. */
-function Grid({ pieces, held, cols, activeTable, leaving, onTake, onGone }: GridProps) {
+function Grid({ pieces, held, cols, activeTable, leaving, inSteps, onTake, onGone }: GridProps) {
   const box = useRef<HTMLDivElement>(null);
+  // Everything there is takes longer than a frame to lay. A screenful comes first, and what lies below it over the next few.
+  // A row and the gap under it are never less than 100px, so this is never short of a screen.
+  const screenful = cols * Math.ceil(innerHeight / 100);
+  const [laid, setLaid] = useState(inSteps ? screenful : Infinity);
+  useEffect(() => {
+    if (laid >= pieces.length) return;
+    const next = requestAnimationFrame(() => setLaid(laid + screenful));
+    return () => cancelAnimationFrame(next);
+  }, [laid, pieces.length, screenful]);
   useEffect(() => {
     // What shows first is ready to be picked up. The rest are read as they are pointed at.
     if (!leaving) void ensureImages(pieces.slice(0, 15).flatMap(drawnFor));
@@ -47,7 +56,7 @@ function Grid({ pieces, held, cols, activeTable, leaving, onTake, onGone }: Grid
   return (
     <div className={`coll-grid ${leaving ? 'is-leaving' : ''}`} inert={leaving} aria-hidden={leaving} onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) onGone?.(); }}>
       <div ref={box} className="coll-tiles" style={{ '--cols': across, '--shape': shape } as CSSProperties}>
-        {pieces.map((p, i) => (
+        {pieces.slice(0, laid).map((p, i) => (
           <button key={p.id} type="button" data-id={p.id} className={`coll-tile ${p.id === held.id && !leaving ? 'is-away' : ''} ${p.found ? '' : 'is-locked'}`} style={{ '--i': Math.min(i, 24) } as CSSProperties}
             aria-label={p.found ? `${p.name}${p.id === activeTable ? ', in use' : ''}` : `${p.name}, not yet found`} aria-current={p.id === held.id || undefined} data-active={p.id === activeTable || undefined}
             onPointerEnter={() => { void ensureImages(drawnFor(p)); }}
@@ -206,7 +215,7 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
         box.dataset.cut = String([...box.querySelectorAll<HTMLElement>('.coll-set:not(.is-open)')].some((el) => el.offsetTop < box.scrollTop - 2 && el.offsetTop + el.offsetHeight > box.scrollTop + 2));
       }}>
         <i className="coll-measure" aria-hidden="true" />
-        {finding && found ? (found.length ? <Grid pieces={found} held={held} cols={cols} activeTable={activeTable} onTake={takeFound} /> : <p className="coll-none">Nothing here</p>) : sets.map((s) => {
+        {finding && found ? (found.length ? <Grid inSteps pieces={found} held={held} cols={cols} activeTable={activeTable} onTake={takeFound} /> : <p className="coll-none">Nothing here</p>) : sets.map((s) => {
           const isOpen = s.id === open;
           const got = s.pieces.filter((p) => p.found).length;
           return (
