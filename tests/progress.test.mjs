@@ -7,7 +7,9 @@ import {
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
+import { ROMAN } from '../src/game/rules.ts';
 import { discardCards, openShop, playCards, scoreCards, sellCurio } from '../src/game/run.ts';
+import { catalogue } from '../src/game/runState.ts';
 import { begin, first, seeded, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -101,6 +103,33 @@ test('the title screen adds choices only once there are some', () => {
   assert.deepEqual([hasFinishedRun(lost), hasRunChoices(lost)], [true, false]);
   const won = applyEvent(fresh, { type: 'run-won', deck: 'vellum', omen: 0 }).profile;
   assert.deepEqual([hasFinishedRun(won), hasRunChoices(won)], [true, true]);
+});
+
+test('the first win at each Omen opens one thing, and nothing else opens it', () => {
+  const rewards = [['curio', 'weathervane'], ['curio', 'mirror-frame'], ['deck', 'marginalia'], ['curio', 'clockwork-key'], ['curio', 'null-prism'], ['deck', 'reliquary']];
+  const earned = (r) => r.unlocked.filter((u) => u.kind === 'curio' || u.kind === 'deck').map((u) => [u.kind, u.id]);
+  const win = (omen, more) => ({ type: 'run-won', deck: 'vellum', omen, ...more });
+  let profile = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits', 'omens'], decks: ['vellum', 'lodestone'], omen: 1 };
+  assert.deepEqual(earned(applyEvent(profile, win(0))), [], 'a win with no Omen');
+  assert.deepEqual(earned(applyEvent(profile, { type: 'run-lost', deck: 'vellum', omen: 1, act: 3, bestDamage: 90 })), [], 'a loss');
+  assert.deepEqual(earned(applyEvent(newProfile(), win(2, { dailyDate: '2026-04-06' }))), [['deck', 'lodestone']], 'a Daily Deal before Omens are open');
+  rewards.forEach((reward, i) => {
+    const won = applyEvent(profile, win(i + 1));
+    assert.deepEqual(earned(won), [reward]);
+    assert.equal(unlockNote({ kind: reward[0], id: reward[1] }), `Win a run at Omen ${ROMAN[i + 1]}.`);
+    assert.deepEqual(earned(applyEvent(won.profile, win(i + 1))), [], 'only once');
+    profile = won.profile;
+  });
+});
+
+test('Gambler’s Mark comes from All In and is only ever sold there', () => {
+  const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'all-in' });
+  assert.ok(won.profile.curios.includes('wager-coin'));
+  assert.ok(!applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'minimalist' }).profile.curios.includes('wager-coin'));
+  const everything = completeProfile();
+  assert.ok(!catalogue(begin(), everything).curios.includes('wager-coin'));
+  assert.ok(!catalogue(begin({ dailyDate: '2026-12-26', seed: 'MARK' }), everything).curios.includes('wager-coin'));
+  assert.ok(catalogue(begin({ challenge: 'all-in' }), everything).curios.includes('wager-coin'));
 });
 
 test('Daily Deal Omens advance one at a time, lost Dailies keep dailyDate, and Porcelain opens the Apothecary', () => {

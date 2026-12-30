@@ -137,7 +137,6 @@ test("Gambler's Mark grows only when Raised Stakes are won", () => {
   const wagered = { ...run, wageredFight: true };
   const won = playCards(wagered, first(wagered, 1));
   assert.equal(won.run.runStats.wagersWon, 1);
-  assert.equal(won.events.find((e) => e.type === 'fight-won').wagersWon, 1);
 });
 
 test('the Daily Deal keeps the best of each day, and counts days cleared in a row', () => {

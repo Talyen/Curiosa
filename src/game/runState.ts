@@ -232,8 +232,13 @@ export const DAILY_POOL: ShopUnlocks = {
   mechanics: ['apothecary', 'tomes', 'traits', 'omens'],
 };
 
-export function catalogue(run: RunState, personal: ShopUnlocks) {
-  return run.dailyPool === 1 ? DAILY_POOL : personal;
+/** Gambler's Mark grows on Raised Stakes, which only All In has. Anywhere else it would do nothing. */
+export const usableCurios = (curios: string[], challenge?: ChallengeId) =>
+  challenge === 'all-in' ? curios : curios.filter((id) => id !== 'wager-coin');
+
+export function catalogue(run: RunState, personal: ShopUnlocks): ShopUnlocks {
+  const { curios, reagents, mechanics } = run.dailyPool === 1 ? DAILY_POOL : personal;
+  return { curios: usableCurios(curios, run.challenge), reagents, mechanics };
 }
 
 /** What the player has unlocked decides what the shop can stock. */

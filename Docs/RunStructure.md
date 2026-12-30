@@ -58,8 +58,8 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | --- | --- | --- |
 | **Vellum** | Standard 52 cards (the balance baseline). | Starter |
 | **Lodestone** | 18 cards share one random element per run. | Win a run |
-| **Reliquary** | Starts with a random Curio from a short set that each start a build, and $0; 4 Curio slots, 1 fewer shop offer. | Own 5 Curios at once |
-| **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Study 10 Tomes in one run |
+| **Reliquary** | Starts with a random Curio from a short set that each start a build, and $0; 4 Curio slots, 1 fewer shop offer. | Win at Omen VI |
+| **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Win at Omen III |
 | **Nacre** | Card elements redraw each fight unless fixed by Salts. | Beat a boss with every play hitting weakness |
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
 | **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 8 treated or pinned cards in deck |
@@ -76,6 +76,19 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 4. **Blood Moon:** Breaking a boss phase no longer delays its move.
 5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
 6. **Iron Binding:** Some shop Curios are Bound and cannot be sold.
+
+**What each Omen opens.** The first win at an Omen opens one thing that answers the rule just beaten, and nothing else opens it. This is why a player would pick one. Rework this list with existing content, never with bonuses or cosmetics.
+
+| Omen | Opens | Why |
+| --- | --- | --- |
+| I | Weather Vane | One Pure Discard sets the weakness, so a scarce Discard counts for more |
+| II | Enchanted Mirror | It doubles the Curio beside it |
+| III | Marginalia Deck | The same price rule, with cheaper Tomes in return |
+| IV | Winding Key | Each phase broken gives a Discard, and every third Discard restores a Play |
+| V | Void Prism | Resisted cards stop lowering the multiplier |
+| VI | Reliquary Deck | Four Curios at most, so each is a commitment |
+
+None of the four Curios belongs to a build in `BUILDS`, so every build can be finished before Omens open.
 
 Each Omen should drop win rates by a steady step. Watch early losses as well as the win rate.
 
@@ -109,8 +122,9 @@ New players start with **24 of 59 Curios** (Ward Breaker and Vessel of Ashes com
 
 Design rules for unlock conditions:
 
-- **Teach the item:** Each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
-- **Reward losses too:** Keep milestones reachable in lost runs so a failed run still feels productive.
+- **Teach the item:** Apart from the Omen rewards, each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
+- **Reward losses too:** Keep other milestones reachable in lost runs so a failed run still feels productive.
+- **Challenges:** A challenge is named on the locked item it opens. Gambler's Mark comes from winning All In and is only sold there, since nothing else raises the stakes it grows on.
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
 - **Record mastery without power:** The Collection says the highest Omen each Curio has won against. Locked items keep their places in gray and say what earns them when picked up.
 
@@ -162,6 +176,8 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 - Only Reliquary clearly trails.
 
 **Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
+
+**Omen rewards, December 30, 2026** (Vellum, Omen 0, 1,600 paired seeds, ordered bot). Wins were 52% before and 54% after, and 53% with none of the four Omen Curios open. All are within chance, so holding them back costs a player without Omens almost nothing. The same change read 53% to 49% at 400 seeds, so don't act on a gap that size without more runs.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.

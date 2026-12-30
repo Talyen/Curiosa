@@ -104,8 +104,6 @@ export type ProgressEvent =
       deck?: DeckId;
       /** Consecutive plays this run with no resisted scoring card. */
       cleanStreak?: number;
-      /** Curios that triggered on this play. */
-      curiosTriggered?: number;
       /** Played both a Flush and a Straight in this run. */
       flushAndStraight?: boolean;
       /** Flushes played in this fight, this one included. */
@@ -135,8 +133,6 @@ export type ProgressEvent =
       enemyId?: string;
       /** Enemy's traits in this fight. */
       enemyTraits?: TraitId[];
-      /** Raised Stakes fights won this run, counting this one. */
-      wagersWon?: number;
       /** Gold held when the winning play landed (before payout). */
       goldOnWin?: number;
       /** 1-indexed act of the defeated enemy, so Endless progress updates bestAct immediately. */
@@ -192,8 +188,15 @@ interface Condition {
   id: string;
   /** What the player must do, shown in its place in the Collection. */
   condition: string;
-  test: (e: ProgressEvent) => boolean;
+  /** Judged against the profile as it stood before the event. */
+  test: (e: ProgressEvent, before: Profile) => boolean;
 }
+
+/** Each Omen opens one thing that answers the rule just beaten. A Daily Deal at an Omen still locked opens nothing for it. */
+const firstWinAt = (level: number): Omit<Condition, 'id'> => ({
+  condition: `Win a run at Omen ${ROMAN[level]}.`,
+  test: (e, before) => e.type === 'run-won' && e.omen >= level && before.omen >= level,
+});
 
 /** Curios in the shop from the first run, enough to start every build but the two that need treated cards. */
 export const STARTING_CURIOS = [
@@ -225,7 +228,7 @@ export const STARTING_CURIOS = [
 
 const THREE_OF_A_RANK: HandKind[] = ['three_of_a_kind', 'full_house', 'flush_house', 'four_of_a_kind', 'five_of_a_kind', 'flush_five'];
 
-/** Each condition rehearses the play its Curio rewards. The two that build on treated cards come with the Apothecary instead. */
+/** Most conditions rehearse the play their Curio rewards, and a few come with an Omen or a challenge. The two that build on treated cards come with the Apothecary instead. */
 export const CURIO_CONDITIONS: Condition[] = [
   {
     id: 'lone-wolf',
@@ -297,11 +300,7 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Win the second fight of an act.',
     test: (e) => e.type === 'fight-won' && Boolean(e.second),
   },
-  {
-    id: 'mirror-frame',
-    condition: 'Trigger 4 Curios in a single play.',
-    test: (e) => e.type === 'play' && (e.curiosTriggered ?? 0) >= 4,
-  },
+  { id: 'mirror-frame', ...firstWinAt(2) },
   {
     id: 'four-pointed-star',
     condition: 'Play both a Flush and a Straight in one run.',
@@ -354,24 +353,16 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'wager-coin',
-    condition: 'Win 2 fights with Raised Stakes in one run.',
-    test: (e) => e.type === 'fight-won' && (e.wagersWon ?? 0) >= 2,
+    condition: 'Win the All In challenge.',
+    test: (e) => e.type === 'run-won' && e.challenge === 'all-in',
   },
   {
     id: 'resonant-tuning-fork',
     condition: 'Play Four of a Kind.',
     test: (e) => e.type === 'play' && e.kind === 'four_of_a_kind',
   },
-  {
-    id: 'null-prism',
-    condition: 'Win a fight against an enemy with the Warded trait.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('warded')),
-  },
-  {
-    id: 'weathervane',
-    condition: 'Win a fight against an enemy with the Shifting trait.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('shifting')),
-  },
+  { id: 'null-prism', ...firstWinAt(5) },
+  { id: 'weathervane', ...firstWinAt(1) },
   {
     id: 'wax-seal',
     condition: 'Split a card with Quicksilver.',
@@ -387,11 +378,7 @@ export const CURIO_CONDITIONS: Condition[] = [
     condition: 'Score 3 treated cards in a single hand.',
     test: (e) => e.type === 'play' && (e.treatedScored ?? 0) >= 3,
   },
-  {
-    id: 'clockwork-key',
-    condition: 'Win after discarding at least 10 cards.',
-    test: (e) => e.type === 'fight-won' && (e.discarded ?? 0) >= 10,
-  },
+  { id: 'clockwork-key', ...firstWinAt(4) },
   {
     id: 'lead-plummet',
     condition: 'Win a fight against an enemy with the Crowding trait.',
@@ -450,16 +437,8 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
 
 export const DECK_CONDITIONS: Condition[] = [
   { id: 'lodestone', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
-  {
-    id: 'reliquary',
-    condition: 'Own 5 Curios at once.',
-    test: (e) => e.type === 'holdings' && e.curios >= 5,
-  },
-  {
-    id: 'marginalia',
-    condition: 'Study 10 Tomes in one run.',
-    test: (e) => e.type === 'holdings' && e.tomes >= 10,
-  },
+  { id: 'reliquary', ...firstWinAt(6) },
+  { id: 'marginalia', ...firstWinAt(3) },
   {
     id: 'nacre',
     condition: 'Defeat a boss with every play striking its weakness.',
@@ -477,18 +456,16 @@ export const DECK_CONDITIONS: Condition[] = [
   },
 ];
 
-interface MechanicCondition extends Omit<Condition, 'test'> {
+interface MechanicCondition extends Condition {
   name: string;
   /** What it brings, in a line. */
   about: string;
-  /** Judged against the profile as it stood before the event, so one run's end opens one system. */
-  test: (e: ProgressEvent, before: Profile) => boolean;
 }
 
 /** The end of a run, once. Losing in Endless ends a run already counted as a win. */
 const endsRun = (e: ProgressEvent) => e.type === 'run-won' || (e.type === 'run-lost' && !e.endless);
 
-/** A first win brings a deck. Traits follow with the next finished run, and Omens once those are beaten. */
+/** Each is judged on the profile before the event, so one run's end opens one system. A first win brings a deck. Traits follow with the next finished run, and Omens once those are beaten. */
 export const MECHANIC_CONDITIONS: MechanicCondition[] = [
   {
     id: 'apothecary',
@@ -675,7 +652,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   const unlocked: Unlock[] = [];
 
   for (const c of CURIO_CONDITIONS) {
-    if (!next.curios.includes(c.id) && c.test(event)) {
+    if (!next.curios.includes(c.id) && c.test(event, profile)) {
       next.curios.push(c.id);
       unlocked.push(curioUnlock(c.id));
     }
@@ -689,14 +666,14 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     }
   }
   for (const c of REAGENT_CONDITIONS) {
-    if (next.mechanics.includes('apothecary') && !next.reagents.includes(c.id) && c.test(event)) {
+    if (next.mechanics.includes('apothecary') && !next.reagents.includes(c.id) && c.test(event, profile)) {
       next.reagents.push(c.id);
       unlocked.push({ kind: 'reagent', id: c.id, name: REAGENTS[c.id].name });
     }
   }
   for (const c of DECK_CONDITIONS) {
     const id = c.id as DeckId;
-    if (!next.decks.includes(id) && c.test(event)) {
+    if (!next.decks.includes(id) && c.test(event, profile)) {
       next.decks.push(id);
       unlocked.push({ kind: 'deck', id, name: DECK_BY_ID[id].name });
     }
