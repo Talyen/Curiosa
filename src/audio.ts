@@ -99,6 +99,7 @@ export function warmAudio() {
   if (ctx || !createGraph()) return;
   ctx!.suspend().catch(() => {});
   warmBuffers(ctx!);
+  warmRoomTone(ctx!);
 }
 
 function createGraph(): AudioContext | null {
@@ -160,6 +161,38 @@ function ensureGraph(): AudioContext | null {
   return ctx;
 }
 
+/** The room's own sound: three seconds of soft brown noise, made a little at a time before the first press needs it. */
+let roomTone: { buffer: AudioBuffer; made: number; last: number } | null = null;
+
+function makeRoomTone(audioCtx: AudioContext, samples = Infinity) {
+  roomTone ??= { buffer: audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate), made: 0, last: 0 };
+  const { buffer, made } = roomTone;
+  const data = buffer.getChannelData(0);
+  const end = Math.min(data.length, made + samples);
+  let { last } = roomTone;
+  for (let i = made; i < end; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.025 * white) / 1.025;
+    data[i] = last * 2.2;
+  }
+  roomTone.made = end;
+  roomTone.last = last;
+  return buffer;
+}
+
+function warmRoomTone(audioCtx: AudioContext) {
+  const idle = (next: () => void) => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(next);
+    else setTimeout(next, 60);
+  };
+  const more = () => {
+    if (ambienceRunning) return;
+    const { length } = makeRoomTone(audioCtx, 8000);
+    if (roomTone!.made < length) idle(more);
+  };
+  idle(more);
+}
+
 /**
  * Quiet, warm study-table ambience: soft low-passed room warmth + slow-breathing
  * D-minor harmonic drone. Starts on first user interaction and ducks gently on impact.
@@ -169,17 +202,8 @@ function startAmbience(audioCtx: AudioContext) {
   ambienceRunning = true;
 
   // 1. Warm hearth/study room tone (3s looping filtered brown-ish noise)
-  const len = audioCtx.sampleRate * 3;
-  const noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-  const data = noiseBuf.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < len; i++) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.025 * white) / 1.025;
-    data[i] = last * 2.2;
-  }
   const noise = audioCtx.createBufferSource();
-  noise.buffer = noiseBuf;
+  noise.buffer = makeRoomTone(audioCtx);
   noise.loop = true;
 
   const lp = audioCtx.createBiquadFilter();
