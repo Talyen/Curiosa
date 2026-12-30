@@ -61,6 +61,7 @@ export class Settle extends Component<SettleProps> {
 
   componentDidUpdate(_: SettleProps, __: unknown, before: Before | null) {
     const host = this.props.host.current;
+    // Asking for the width also settles where the cards' own transitions start from. Skipped, a hurried hand jumps.
     if (!host || !before || !host.offsetWidth) return;
 
     const now = [...host.querySelectorAll<HTMLElement>(this.props.things)].filter((node) => !node.closest('.is-ghost'));
