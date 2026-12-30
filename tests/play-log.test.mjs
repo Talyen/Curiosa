@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { appendLines, addRun, describeMove, logText } from '../src/game/playLog.ts';
-import { buyCurio, discardCards, moveCard, openShop, playCards, rerollShop, startFight, startRun } from '../src/game/run.ts';
+import { RELIC_POOL } from '../src/game/data.ts';
+import { answerEvent, buyCurio, discardCards, moveCard, openShop, passEvent, playCards, rerollShop, startFight, startRun, studyTome } from '../src/game/run.ts';
 import { first, unlocked, win } from './run-fixtures.mjs';
 
 const begin = () => startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LOGGED' });
@@ -46,4 +47,31 @@ test('a paid or free reroll is recorded even when every Curio returns', () => {
     const move = rerollShop(before, smallPool);
     assert.match(describeMove(before, move)[0], /^Rerolled. Offered/);
   }
+});
+
+test('a challenge is named in the log', () => {
+  const run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'LOGGED', challenge: 'royal-court' });
+  assert.match(logText(addRun([], run)), /^Royal Court, Iron Deck, Omen 0/);
+});
+
+test('what a crate held is logged as the choice, and not the shelf behind it', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked).run, gold: 50 };
+  const shelved = new Set(shop.shopRelics.map((r) => r.id));
+  const items = RELIC_POOL.filter((r) => !shelved.has(r.id)).slice(0, 3);
+  const open = { ...shop, crate: { kind: 'curio', cost: 0, items } };
+  const [line] = describeMove(open, buyCurio(open, items[0].id));
+  assert.match(line, new RegExp(`Could also have taken: ${items[1].name}, ${items[2].name}\\.$`));
+
+  const tomes = { ...shop, crate: { kind: 'tome', cost: 0, items: null, tomes: ['flush', 'pair', 'straight'] } };
+  assert.deepEqual(describeMove(tomes, studyTome(tomes, 'crate-tome-0')), ['Studied Flush.']);
+});
+
+test('a meeting is logged with what came of it', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked).run, gold: 50, relics: [RELIC_POOL[0]], event: 'collector' };
+  const polished = describeMove(shop, answerEvent(shop, 1, unlocked));
+  assert.equal(polished.length, 1);
+  assert.match(polished[0], /^Met The Old Collector\. .+ is now (Lustrous|Radiant)\.$/);
+  const given = describeMove(shop, answerEvent(shop, 0, unlocked));
+  assert.ok(given.every((line) => !line.includes('Could also')), 'the shelves have not been seen yet');
+  assert.deepEqual(describeMove(shop, passEvent(shop)), ['Met The Old Collector. Walked on.']);
 });

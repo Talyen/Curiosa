@@ -1,7 +1,9 @@
+import { CHALLENGE_BY_ID } from './challenges.ts';
 import { ELEMENTS } from './data.ts';
 import { DECK_BY_ID } from './decks.ts';
+import { EVENTS } from './events.ts';
 import { curioName } from './finishes.ts';
-import { getRankShort, POKER_HAND_DEFS } from './pokerEngine.ts';
+import { getRankShort, GUIDE_HAND_ORDER, levelOf, POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENTS } from './reagents.ts';
 import { actName } from './rules.ts';
 import { enemyOf, type Move, type Play, type RunState } from './run.ts';
@@ -31,6 +33,8 @@ const card = (c: CardSpec) => c.treatment === 'fossil'
 const cards = (list: CardSpec[]) => list.map(card).join(', ') || 'nothing';
 const names = (relics: (Relic | null)[]) => relics.flatMap((r) => (r ? [curioName(r)] : [])).join(', ') || 'none';
 const isPlay = (move: Move): move is Play => 'score' in move && 'dealt' in move;
+/** Rules mark their keywords, which the log has no use for. */
+const plain = (text: string) => text.replace(/\{\w+:([^}]*)\}/g, '$1');
 const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
 
 function meets(run: RunState): string {
@@ -54,17 +58,20 @@ function shopChanges(before: RunState, after: RunState): string[] {
     return lines;
   }
   const bought = after.relics.filter((r) => !has(before.relics, r.id));
-  const passed = before.shopRelics.filter((r) => r && !has(bought, r.id) && r.cost <= before.gold);
-  if (bought.length) lines.push(`Took ${names(bought)}, with $${after.gold} left. Could also have bought: ${names(passed)}.`);
+  const unpacked = before.crate?.items;
+  const passed = (unpacked ?? before.shopRelics).filter((r) => r && !has(bought, r.id) && (unpacked || r.cost <= before.gold));
+  // Whoever gave this one was met before the shelves were seen.
+  if (bought.length && before.event && !after.event) lines.push(`Took ${names(bought)}.`);
+  else if (bought.length) lines.push(`Took ${names(bought)}, with $${after.gold} left. Could also have ${unpacked ? 'taken' : 'bought'}: ${names(passed)}.`);
   const gone = before.relics.filter((r) => !has(after.relics, r.id));
   if (gone.length) lines.push(`Gave up ${names(gone)}.`);
   if (after.satchel.length > before.satchel.length) lines.push(`Took ${REAGENTS[after.satchel.at(-1)!].name}.`);
   if (after.runStats.tomes > before.runStats.tomes) {
-    const tome = before.shrineOffers.find((o) => !o.purchased && !after.shrineOffers.some((x) => x.id === o.id && !x.purchased));
-    lines.push(`Studied ${tome ? POKER_HAND_DEFS[tome.patternKey].name : 'a hand'}.`);
+    const raised = GUIDE_HAND_ORDER.find((kind) => levelOf(after.pokerLevels, kind) > levelOf(before.pokerLevels, kind));
+    lines.push(`Studied ${raised ? POKER_HAND_DEFS[raised].name : 'a hand'}.`);
   }
   // A small catalogue can refill the shelf with exactly the same Curios.
-  if (after.rerollCost > before.rerollCost || (before.freeRerollAvailable && !after.freeRerollAvailable)) {
+  if ((after.restocked ?? 0) > (before.restocked ?? 0)) {
     lines.push(`Rerolled. ${shelf(after)}`);
   }
   return lines;
@@ -98,6 +105,10 @@ export function describeMove(before: RunState, move: Move): string[] {
     const changed = after.template.filter((c) => !before.template.includes(c));
     lines.push(`Trophies: ${before.trophy.map((id) => REAGENTS[id].name).join(', ')}. ${changed.length ? `Changed to ${cards(changed)}` : 'Took none'}.`);
   }
+  if (before.event && !after.event && after.phase === 'shop') {
+    const outcome = 'outcome' in move && typeof move.outcome === 'string' ? plain(move.outcome) : 'Walked on.';
+    lines.push(`Met ${EVENTS[before.event].name}. ${outcome}`);
+  }
   if (before.phase === 'shop' && after.phase === 'shop') lines.push(...shopChanges(before, after));
   if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`Won the fight. ${shelf(after)}`);
   if (after.phase === 'playing' && (before.phase !== 'playing' || before.encounterIndex !== after.encounterIndex)) lines.push(meets(after));
@@ -113,7 +124,7 @@ export const openLog = (run: RunState, sandbox: boolean): LoggedRun => ({
   sandbox,
   seed: run.seed ?? '',
   dailyDate: run.dailyDate ?? null,
-  title: `${sandbox ? 'Sandbox: ' : ''}${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
+  title: `${sandbox ? 'Sandbox: ' : ''}${run.challenge ? `${CHALLENGE_BY_ID[run.challenge].name}, ` : ''}${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
   lines: [meets(run)],
 });
 
