@@ -3,6 +3,7 @@
 // and asserts that fonts are loaded on first paint and no <img> mounts unloaded on any screen.
 //
 //   npm run build && npm run audit:fouc
+//   npm run audit:fouc -- --base=/Curiosa/    check the Pages build
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,10 +11,12 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { serializeRun } from '../src/storage.ts';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WEBP_DELAY_MS = 50;
+const base = process.argv.find((a) => a.startsWith('--base='))?.slice(7) ?? '/';
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   console.error('Run `npm run build` first.');
@@ -31,22 +34,10 @@ const veteran = {
   stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } },
 };
 const curios = RELIC_POOL.slice(0, 5);
-const named = ({ id, cost, finish }) => ({ id, cost, finish });
 
 function makeFight(index, more = {}) {
   const run = startRun({ deck: 'vellum', omen: 2, curios: everything.curios, traits: true, seed: 'FOUC' });
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
-}
-
-function serializeRun(run) {
-  return JSON.stringify({
-    ...run,
-    version: 1,
-    encounters: run.encounters.map(({ art: _, ...rest }) => rest),
-    relics: run.relics.map(named),
-    shopRelics: run.shopRelics.map((r) => r && named(r)),
-    crate: run.crate && { ...run.crate, items: run.crate.items?.map(named) ?? null },
-  });
 }
 
 const shopState = () => {
@@ -89,8 +80,10 @@ const TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  const file = path.join(DIST, req.url === '/' ? 'index.html' : decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(DIST) || !fs.existsSync(file)) return res.writeHead(404).end();
+  const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (!route.startsWith(base)) return res.writeHead(404).end();
+  const file = path.join(DIST, route.slice(base.length) || 'index.html');
+  if (!file.startsWith(DIST + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
   const ext = path.extname(file);
   const respond = () => {
     const stat = fs.statSync(file);
@@ -105,7 +98,7 @@ const server = http.createServer((req, res) => {
   else respond();
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`;
+const url = `http://127.0.0.1:${server.address().port}${base}`;
 
 async function connect(home) {
   const file = path.join(home, 'DevToolsActivePort');
@@ -123,8 +116,13 @@ async function connect(home) {
     if (msg.error) p?.rej(new Error(msg.error.message));
     else p?.res(msg.result);
   };
+  ws.onclose = () => {
+    for (const { rej } of inflight.values()) rej(new Error('Chrome closed'));
+    inflight.clear();
+  };
   return (method, params = {}, sessionId) =>
     new Promise((res, rej) => {
+      if (ws.readyState !== WebSocket.OPEN) return rej(new Error('Chrome closed'));
       const id = ++nextId;
       inflight.set(id, { res, rej });
       ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
@@ -206,6 +204,13 @@ const browser = spawn(CHROME, [
   'about:blank',
 ], { stdio: 'ignore' });
 const exited = new Promise((r) => browser.once('exit', r));
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.once(signal, () => {
+    browser.kill('SIGKILL');
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    process.exit(128 + os.constants.signals[signal]);
+  });
+}
 
 const allViolations = [];
 let checkedStages = 0;
