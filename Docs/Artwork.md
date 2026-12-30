@@ -28,13 +28,13 @@ Charters and sealed crates have no image files; they are drawn in `src/component
 
 ## Visual style and Google Flow rules
 
-Every illustration should feel like the same painter visiting a different place: interlocking planes of rich color, long sharp facets beside large quiet curves, refracted prism light along edges, highlights contained within the facets, no outer ink outline, luminous pale tinted light breathing against jewel-rich shadows, and one impossible idea legible at thumbnail size.
+Every illustration should feel like the same painter visiting a different place: rich color, a sculptural drawing with no outer ink outline, luminous pale tinted light breathing against jewel-rich shadows, and one impossible idea legible at thumbnail size.
 
 **Reference favorites in Flow:** mouse on the piano (`arcane-7`), dreaming ram (`arcane-10`), unicorn (`arcane-14`), candle-crowned king (`fire-13`), orca (`frost-14`), snake and frog (`nature-8`), mantis violinist (`nature-11`), river king (`nature-13`), and dragon in a walnut (`nature-14`).
 
 ### Creative prompt process
 
-Keep the **Style Wrapper** constant (it defines Curiosa's hand) and force every new piece to earn its own identity through **concept-first design** and a **Contrast Matrix**:
+Keep the **Style Wrapper** constant (it defines Curiosa's hand). It says nothing about how a surface is built, because that belongs to the subject. Force every new piece to earn its own identity through **concept-first design** and a **Contrast Matrix**:
 
 1. **Pitch the concept in text before touching Flow.** Start from a **Weird Truth + Micro-Story** (a king whose melting wax beard pools into a kneeling figure; a toll-collector whose coat is shingled in confiscated rusted keys), never an `[Adjective] + [Noun]` RPG label (`Iron Miner`, `Chain Warden`). Vet 4–6 one-sentence pitches in plain text before burning Flow quota.
 2. **Fill a Contrast Matrix across the set.** Before prompting, vary at least three of these from recent pieces in the same set:
@@ -42,14 +42,15 @@ Keep the **Style Wrapper** constant (it defines Curiosa's hand) and force every 
    - **Place & weather:** a specific location and distinct weather/time of day (frost-morning birch woods, sunlit cedar clearing, twilight turf mound, slate mine mouth)—never default to fog or rain on every piece.
    - **Camera & moment:** close-up portrait, overhead foreshortened, framed through an arch/boughs, or quiet intimate moment—never repeat `"dramatic low three-quarter angle"` across a batch.
    - **Palette & materials:** 2–3 primary hues + explicit textures (chalky bone, tarnished brass, damp wool, hammered iron).
+   - **Surface:** whether the figure, the background, both or neither has facets, and where light splits along an edge. Decide from what the subject is made of and where it stands, and describe it in the scene. Ice or cut stone may want facets; fog, fur or cloth may not. Never add them by habit.
 3. **Steer positively—avoid `"No X, Y, Z"` laundry lists.** Negative prompt stacks choke off good natural uses and flatten style. Describe what *is* in the scene positively, keeping only minimal format hygiene (`No text, labels, borders or frame.`). Leave out overused motifs (gold rings/halos, sun/moon discs behind the subject, flat single-color backdrops) simply by designing better scenes.
 
 ### Standard prompt template (Cards, Curios, Enemies, and items)
 
-Keep the Style Wrapper opening and closing; spend 4–6 sentences on the scene between them (name, impossible transformation, place, camera, moment, 2–3 color palette, materials, and 3 mood words):
+Keep the Style Wrapper opening and closing; spend 4–6 sentences on the scene between them (name, impossible transformation, place, camera, moment, 2–3 color palette, materials and surface, and 3 mood words):
 
 **Opening:**
-> Bold fantasy illustration built from interlocking planes of rich color. Sculptural anime drawing with no outer ink outline, deep colored shadow masses, long sharp facets beside large quiet curves. Refracted light splits into a second hue at the edge like a prism. Keep highlights contained within the facets. Graphic hand-painted 2D. Dreamlike magical realism.
+> Bold fantasy illustration in rich color. Sculptural anime drawing with no outer ink outline and deep colored shadow masses. Graphic hand-painted 2D. Dreamlike magical realism.
 
 **Closing:**
 > Design one unforgettable silhouette, with the beauty and visual rhythm of an Art Nouveau poster. Make the impossible transformation obvious at thumbnail size. `<Aspect>` (`Portrait 3:4` for cards/Curios/Omens/events, `Landscape 4:3` for enemies, `Square 1:1` for reagents). Full bleed. Let luminous pale tinted light breathe through the image against jewel-rich shadows. No text, labels, borders or frame.
@@ -86,7 +87,7 @@ Enemies sit centered at the top of the battle table looking toward the player's 
 - **Prompt settings:** Thinking level `Medium`, text-only prompts (never attach reference images), 1 candidate while exploring, 4 only when refining a chosen direction. Space prompts out to avoid rate limits.
 - **Calibrate before batching:** When starting a new boss or family, generate **2 test shots first** and check them in Flow before running a full batch of 6 so style drift is caught early.
 - **Generate-only while exploring:** Never download unpicked 1K candidates while the owner is reviewing live in Flow. Only download (at 2K) the exact tiles the owner favorites.
-- **Reject** any candidate with ink outlines, a cut-glass sky or background, comic-book/cartoon drift, or an idea lost at `96px`.
+- **Reject** any candidate with ink outlines, facets the scene didn't call for, comic-book/cartoon drift, or an idea lost at `96px`.
 - **Audit before keeping:**
   1. `npm run audit:art -- <file>` — rejects images that are >40% flat.
   2. `npm run audit:art -- --board` — inspect `review/art-board.html` beside its set and the favorites. If it blends into a neighbor, change the place, camera, or palette.

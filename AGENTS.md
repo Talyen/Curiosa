@@ -24,7 +24,7 @@ Run `npm run balance` when a change alters how a run plays out: a number, effect
 
 Review card treatments and reagent effects at `/?specimens` in development. Read [the deck shaping design](Docs/DeckShaping.md) before changing them.
 
-Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art, and run `npm run audit:art` on any new or repainted WebP before keeping it. After changing a Curio's layers, run `npm run audit:curios`. Give each picture its own place, camera and palette, and leave out gold rings, sun or moon discs, faceted backgrounds and empty one-color backdrops, which the art had drifted into.
+Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art, and run `npm run audit:art` on any new or repainted WebP before keeping it. After changing a Curio's layers, run `npm run audit:curios`. Give each picture its own place, camera and palette, and leave out gold rings, sun or moon discs and empty one-color backdrops, which the art had drifted into. Whether the figure or the background has facets depends on the subject, so decide it for each piece.
 
 ## Layout checks
 
