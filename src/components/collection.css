@@ -160,6 +160,9 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
   .coll .closeup-words:has(.closeup-challenge) { gap: 0.2rem }
   .coll .closeup-words:has(.closeup-challenge) .curiosa-tooltip-effect { font-size: var(--text-base) }
   .coll .closeup-challenge { gap: 0.3rem }
+  .coll .closeup-words:has(.closeup-challenge) { inset-inline-end: 38cqw }
+  .coll-front:has(+ .closeup-words .closeup-challenge) { inset-inline-start: 65cqw }
+  .coll .coll-front:has(+ .closeup-words .closeup-challenge) .coll-held > .closeup-art { --front: min(30cqw, 84cqh * var(--shape)) }
   .coll .closeup-challenge :is(.closeup-terms, .cabinet-tip-about) { font-size: var(--text-sm); line-height: 1.25; text-wrap: pretty }
 }
 
