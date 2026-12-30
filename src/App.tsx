@@ -760,7 +760,7 @@ export function App() {
     // A run without a seed shows its most common element, which its deck was built around.
     const count = (el: ElementType) => run.template.filter((c) => c.element === el).length;
     return [...ELEMENT_LIST].sort((a, b) => count(b) - count(a))[0];
-  }, [run?.deck, run?.template]);
+  }, [run?.deck, run?.seed, run?.template]);
   const deckSize = (phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0;
 
   return (

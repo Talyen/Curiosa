@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { BOSS_FAMILIES, ROSTER } from '../src/game/enemies.ts';
-import { ailingIds, canLeave, discardCards, enemyOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { ailingIds, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { abilityOf, THREAT_LIST, WEB_MAX } from '../src/game/threats.ts';
 import { unlocked } from './run-fixtures.mjs';
 
@@ -232,4 +232,51 @@ test('the Blizzard leaves nothing that was Held, and the hand is full again', ()
   assert.equal(next.acted, 'gale');
   assert.ok(run.hand.every((c) => !byId(next.run, c.id)));
   assert.equal(next.run.hand.length, run.hand.length);
+});
+
+/** A fight where the marked card has just been branded, with its deck card set as given. */
+const branded = (spec) => {
+  const start = plain(meet('brander'));
+  const { uid } = start.hand.find((c) => c.id === start.marked);
+  const run = {
+    ...start,
+    hand: start.hand.map((c) => (c.uid === uid ? { ...c, ...spec } : c)),
+    template: start.template.map((c) => (c.uid === uid ? { ...c, treatment: undefined, ...spec } : c)),
+  };
+  return { run: play(run, free(run)).run, id: start.marked, uid };
+};
+const use = (run, reagent, ...ids) => applyFromSatchel({ ...run, satchel: [reagent] }, 0, ids).run;
+
+test('Salts dye a branded card even back to the element it has in the deck', () => {
+  const { run, id, uid } = branded({ element: 'frost' });
+  assert.equal(byId(run, id).element, 'fire');
+  const salted = use(run, 'rime-salts', id);
+  assert.deepEqual([salted.satchel.length, byId(salted, id).element], [0, 'frost']);
+  assert.equal(salted.template.find((c) => c.uid === uid).element, 'frost');
+  assert.deepEqual(ailingIds(salted, 'branded'), [], 'it no longer reads as Branded');
+});
+
+test('another reagent leaves a branded card Fire, even one that Salts had fixed', () => {
+  const { run, id, uid } = branded({ element: 'frost', infused: true });
+  const pinned = use(run, 'iron-pin', id);
+  assert.deepEqual([byId(pinned, id).element, byId(pinned, id).pin], ['fire', 'iron']);
+  assert.deepEqual(ailingIds(pinned, 'branded'), [id]);
+  assert.equal(pinned.template.find((c) => c.uid === uid).element, 'frost');
+});
+
+test('burning a card out of a web lets go of what is left', () => {
+  const run = plain(meet('iron-spider'));
+  const [a, b] = run.ailing.ids;
+  const burned = use(run, 'brimstone', a);
+  assert.equal(burned.ailing, undefined);
+  assert.ok(play(burned, b));
+});
+
+test('Ace Up the Sleeve beats the Duelist with a low card, unless it is silenced', () => {
+  const sleeve = RELIC_POOL.filter((r) => r.id === 'gamblers-sleeve');
+  const run = { ...plain(meet('frozen-duelist', { relics: sleeve })), duel: 12 };
+  const low = run.hand[0].id;
+  const set = { ...run, marked: run.hand.at(-1).id };
+  assert.equal(play(set, low).foiled, 'duel');
+  assert.equal(play({ ...set, hushed: 'gamblers-sleeve' }, low).acted, 'duel');
 });

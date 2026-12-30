@@ -179,6 +179,15 @@ function arrive(run: RunState, random: () => number): RunState {
 }
 
 const ail = (run: RunState, kind: Ailment, ids: string[]): RunState => ({ ...run, ailing: ids.length ? { kind, ids } : undefined });
+/** Lets go of whatever a reagent has undone: a web around one card, or a dye that no longer shows. */
+function easeAilment(run: RunState): RunState {
+  const kind = run.ailing?.kind;
+  if (kind === 'webbed') return ail(run, kind, ailingIds(run, kind));
+  if (kind !== 'branded' && kind !== 'snowed') return run;
+  const dye = kind === 'branded' ? 'fire' : 'frost';
+  const dyed = run.hand.filter((c) => c.element === dye && c.treatment !== 'fossil' && c.treatment !== 'chimera').map((c) => c.id);
+  return ail(run, kind, ailingIds(run, kind).filter((id) => dyed.includes(id)));
+}
 const byRank = (cards: ArcanaCard[]) => [...cards].sort((a, b) => b.rank - a.rank);
 /** Cards that can still be caged, highest first, while enough would be left to play with. */
 function cageable(run: RunState) {
@@ -940,10 +949,10 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
   const cards = uniqueIds.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
   // Elusive can leave fewer cards in this fight than the permanent deck.
   const targets = reagent.effect.kind === 'burn' ? cards.slice(0, Math.max(0, run.deckSize - 1)) : cards;
-  const { template, changes } = applyReagent(run.template, reagent, targets.map((c) => c.uid), run.deck);
+  const { template, changes } = applyReagent(run.template, reagent, targets.map((c) => c.uid), run.deck, () => true);
   if (!changes.length) return refused(run);
   const burned = changes.filter((c) => c.kind === 'remove').length;
-  const revised = reviseCards(run, template, changes, random);
+  const revised = easeAilment(reviseCards(run, template, changes, random));
   // A burn normally waits for the next play or discard. Both need a card.
   const playable = revised.hand.length ? revised : refill(revised, random, 1);
   const next = save({

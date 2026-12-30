@@ -190,17 +190,21 @@ export function canApply(reagent: ReagentDef, card: CardSpec, deck: DeckId = 've
 }
 
 export type DeckChange =
-  /** With `from`, it became a copy of that card. */
-  | { kind: 'revise'; uid: string; card: CardSpec; from?: string }
+  /** With `from`, it became a copy of that card. `dyed` is what Salts did, the one change that sets the element in a fight. */
+  | { kind: 'revise'; uid: string; card: CardSpec; from?: string; dyed?: boolean }
   | { kind: 'remove'; uid: string }
   | { kind: 'add'; card: CardSpec; from: string };
 
-/** Applies a reagent to deck cards by uid. Returns the new deck and what changed. */
+/**
+ * Applies a reagent to deck cards by uid. Returns the new deck and what changed.
+ * `suits` says which cards it can change. In a fight that depends on the card in hand, which an enemy may have dyed.
+ */
 export function applyReagent(
   template: CardSpec[],
   reagent: ReagentDef,
   uids: string[],
-  deck: DeckId = 'vellum'
+  deck: DeckId = 'vellum',
+  suits = (card: CardSpec) => canApply(reagent, card, deck)
 ): { template: CardSpec[]; changes: DeckChange[] } {
   const e = reagent.effect;
   const changes: DeckChange[] = [];
@@ -217,7 +221,7 @@ export function applyReagent(
   }
   for (const uid of Array.from(new Set(uids)).slice(0, reagent.targets)) {
     const card = next.find((c) => c.uid === uid);
-    if (!card || !canApply(reagent, card, deck)) continue;
+    if (!card || !suits(card)) continue;
     if (e.kind === 'burn') {
       if (next.length <= 1) continue;
       next = next.filter((c) => c.uid !== uid);
@@ -236,7 +240,7 @@ export function applyReagent(
       : e.kind === 'pin' ? { ...card, pin: e.pin }
       : { ...card, treatment: e.treatment, cracked: undefined };
     next = next.map((c) => (c.uid === uid ? revised : c));
-    changes.push({ kind: 'revise', uid, card: revised });
+    changes.push({ kind: 'revise', uid, card: revised, ...(e.kind === 'infuse' && { dyed: true }) });
   }
   return { template: next, changes };
 }
@@ -266,8 +270,8 @@ export function crystalChanges(template: CardSpec[], crystals: { uid: string; cr
 
 /**
  * Carries deck changes into the fight in progress across hand, draw pile and discard pile.
- * New cards are shuffled into the draw pile. The Nacre Deck redraws elements each fight,
- * so a card keeps this fight's element unless infused.
+ * New cards are shuffled into the draw pile. The Nacre Deck redraws elements each fight and
+ * some enemies dye cards, so a card keeps this fight's element unless Salts change it.
  */
 export function reviseFight(
   cards: { hand: ArcanaCard[]; deck: ArcanaCard[]; discard?: ArcanaCard[] },
@@ -285,7 +289,7 @@ export function reviseFight(
       const source = change.from && [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
       const revise = (c: ArcanaCard) =>
         c.uid === change.uid
-          ? { ...change.card, id: c.id, element: change.card.infused ? change.card.element : (source || c).element }
+          ? { ...change.card, id: c.id, element: change.dyed ? change.card.element : (source || c).element }
           : c;
       hand = hand.map(revise);
       deck = deck.map(revise);
