@@ -27,7 +27,7 @@ Mac releases are built on a Mac you own, never on GitHub, which often has no Mac
 The Mac installer is for Apple silicon. A Mac needs setting up once before it can release:
 
 1. Accept any waiting agreement at [developer.apple.com/account](https://developer.apple.com/account). Apple refuses to approve apps until you do.
-2. Have a Developer ID Application certificate and its private key in the login keychain. `security find-identity -v -p codesigning` lists it. To make or renew one, choose Request a Certificate from a Certificate Authority in Keychain Access, save the request to disk, upload it at [Certificates](https://developer.apple.com/account/resources/certificates/add) as Developer ID Application with the G2 Sub-CA, then open the downloaded file. Apps signed before a certificate expires keep working.
+2. Have a Developer ID Application certificate and its private key in the login keychain. `security find-identity -v -p codesigning` lists it. To make or renew one, choose Request a Certificate from a Certificate Authority in Keychain Access, save the request to disk, upload it at [Certificates](https://developer.apple.com/account/resources/certificates/add) as Developer ID Application, then open the downloaded file. The current one lasts until January 29, 2028. Releases use whichever lasts longest and warn when it has under 60 days left. Apps signed before a certificate expires keep working.
 3. Make an app-specific password at [account.apple.com](https://account.apple.com), then run `xcrun notarytool store-credentials curiosa` with your Apple ID, that password and your team ID. It is kept in the keychain.
 
 ## Controls

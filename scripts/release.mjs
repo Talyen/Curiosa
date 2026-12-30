@@ -4,6 +4,7 @@
 //   npm run release -- --unnotarized   the same without asking Apple, to test signing
 //   npm run release -- --publish       then tag the version, which has GitHub add Windows and publish
 import { execFileSync, spawnSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -39,16 +40,21 @@ function check(command, params, failure, options = {}) {
   return output;
 }
 
+/** Picks the certificate that lasts longest, since a new one overlaps the one it replaces. Returns its fingerprint. */
 function checkSigning() {
   const pem = check('security', ['find-certificate', '-a', '-c', 'Developer ID Application', '-p'], 'No Developer ID Application certificate in the keychain.');
-  if (!read('security', ['find-identity', '-v', '-p', 'codesigning']).includes('Developer ID Application')) {
-    stop('No usable Developer ID Application certificate. It has expired or its private key is missing. See the README.');
-  }
-  const ends = pem.match(/-----BEGIN[\s\S]+?END CERTIFICATE-----/g)
-    .map((cert) => Date.parse(execFileSync('openssl', ['x509', '-noout', '-enddate'], { input: cert, encoding: 'utf8' }).split('=')[1]));
-  const days = Math.floor((Math.max(...ends) - Date.now()) / DAY);
+  // Only certificates whose private key is here can sign.
+  const usable = read('security', ['find-identity', '-v', '-p', 'codesigning']);
+  const [newest] = (pem.match(/-----BEGIN[\s\S]+?END CERTIFICATE-----/g) ?? [])
+    .map((text) => new X509Certificate(text))
+    .map((cert) => ({ id: cert.fingerprint.replaceAll(':', ''), ends: Date.parse(cert.validTo) }))
+    .filter(({ id }) => usable.includes(id))
+    .sort((a, b) => b.ends - a.ends);
+  if (!newest) stop('No usable Developer ID Application certificate. It has expired or its private key is missing. See the README.');
+  const days = Math.floor((newest.ends - Date.now()) / DAY);
   if (days < 60) console.warn(`The Developer ID certificate expires in ${days} days. See the README to renew it.`);
   if (notarize) check('xcrun', ['notarytool', 'history', '--keychain-profile', PROFILE], `Apple did not accept the saved sign-in “${PROFILE}”. See the README.`);
+  return newest.id;
 }
 
 /** Only a clean commit that is on main and passed CI may be published. */
@@ -96,7 +102,7 @@ if (process.platform !== 'darwin') stop('The Mac release can only be built on a 
 if (publish && !notarize) stop('A release that Apple has not approved cannot be published.');
 
 step('Checking the certificate');
-checkSigning();
+const identity = checkSigning();
 const head = publish ? checkCommit() : null;
 
 step(`Building ${tag}`);
@@ -107,7 +113,7 @@ run('npm', ['run', 'build']);
 const env = { ...process.env };
 for (const name of ['APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID', 'APPLE_API_KEY', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER', 'APPLE_KEYCHAIN_PROFILE']) delete env[name];
 if (notarize) env.APPLE_KEYCHAIN_PROFILE = PROFILE;
-run('npm', ['run', 'package:installer', '--', '--mac', `-c.mac.notarize=${notarize}`, '-c.forceCodeSigning=true'], { env });
+run('npm', ['run', 'package:installer', '--', '--mac', `-c.mac.identity=${identity}`, '-c.mac.sign=scripts/sign-mac.mjs', `-c.mac.notarize=${notarize}`, '-c.forceCodeSigning=true'], { env });
 
 step('Checking the installer');
 if (!existsSync(installer)) stop(`${path.relative(root, installer)} was not built.`);
