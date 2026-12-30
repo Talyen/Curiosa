@@ -122,6 +122,8 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 ### Useful flags
 
 - `--runs=N`, `--decks=...`, `--omens=...`, `--paired`: scope and seed-pair runs for clean A/B checks.
+- `--only=first` or `--only=unlocked`: just the new player's run, or everything but it.
+- `--mix`: the hands played, and the Curios carried to a win.
 - `--ordered`: orders additive Curios before multiplicative ones (use this as the baseline plain bot).
 - `--careful`: buys, sells, and orders Curios by simulating sample hands from its own deck.
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.

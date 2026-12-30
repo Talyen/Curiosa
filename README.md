@@ -90,6 +90,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `src/input.ts`: arrow-key and controller input
 - `src/storage.ts` and `src/preferences.ts`: what is kept between visits
 - `src/assets/`: illustrations and sounds
+- `public/`: the app icons, the web manifest and the service worker that lets the game run offline
 - `desktop/`: the Electron window and its icon
 - `tests/`: the rules, roster and style tests
 - `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion and art audits

@@ -26,6 +26,8 @@ Review card treatments and reagent effects at `/?specimens` in development. Read
 
 Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art, and run `npm run audit:art` on any new or repainted WebP before keeping it. After changing a Curio's layers, run `npm run audit:curios`. Give each picture its own place, camera and palette, and leave out gold rings, sun or moon discs and empty one-color backdrops, which the art had drifted into. Whether the figure or the background has facets depends on the subject, so decide it for each piece.
 
+Read [the enemies guide](Docs/Enemies.md) before changing the roster, and [the sound guide](Docs/Sound.md) before adding or changing a sound.
+
 ## Layout checks
 
 The game must never scroll. When a change adds, moves or resizes anything on screen, or changes the layout runner, use the following workflow.

@@ -39,7 +39,9 @@ Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 | Most common Curio in careful wins | 31% | 43% | <= 30% |
 | Act III normals ended in one hit (careful) | 51% | 56% | <= 40% |
 
-The careful rows compare 400 paired runs immediately before and after the Curio rework on December 28. The plain row is from December 27. Twin Fangs was bought in 80% of 255 affordable offers and appeared in 43% of wins. Watch Two Pair with Balance Scales and Serving Tray builds before tuning further. The new rules improved hand variety, though fights still end too quickly.
+The careful rows compare 400 paired runs immediately before and after the Curio rework on December 28. The plain row is from December 27. Twin Fangs was bought in 80% of 255 affordable offers and appeared in 43% of wins. The new rules improved hand variety, though fights still end too quickly.
+
+**These figures predate the December 29 rules.** Eleven Curios were reworked that day (Balance Scales, which paid for Two Pair, became Assayer's Scale), and some boss moves now land through a phase break. Measure again before tuning from this table.
 
 **Why the bot gates are still short:**
 - **Finished builds do diverge** (complete Straight, Kindred, Held, Element, and Lone Card builds pick different cards from each other 52 to 100% of the time), but the bot shops opportunistically and rarely finishes one build.
@@ -48,7 +50,8 @@ The careful rows compare 400 paired runs immediately before and after the Curio 
 
 ## Next actions
 
-1. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify that once-delayed moves, and Freeze and Thirst, actually change plays.
-2. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
-3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
-4. **Add music tracks** in `src/assets/music/` when ready.
+1. **Measure the gates again** on the current rules, with the same 400 paired seeds.
+2. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify that once-delayed moves, and Freeze and Thirst, actually change plays.
+3. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
+4. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
+5. **Add music tracks** in `src/assets/music/` when ready.
