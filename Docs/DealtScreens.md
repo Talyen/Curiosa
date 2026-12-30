@@ -4,6 +4,8 @@
 
 Read this before changing those screens or bringing the look to another part of the game. The code is in `DealtMenu.tsx` and `DealtMoments.tsx`, with the art in `src/assets/menu/`.
 
+New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up large in a room of its own cloth, then goes to the table to deal. Its art is in `src/assets/setup/`, and [the run guide](RunStructure.md#decks) says what the screen may ask.
+
 ## What makes it work
 
 - **One card leads.** Each choice belongs to one card with a reason to be there. The orca breaches for Resume, the dragon watches for This Run, the Arcane Queen teaches, the mantis plays for Options, the walnut dragon sleeps at the Main Menu and the Fire King's candles measure Restart. Choosing another item throws its card onto the pile.

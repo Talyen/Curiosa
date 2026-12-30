@@ -25,9 +25,9 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 
 ### Between fights: shops, choices, and rewards
 
-- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once Charters unlock). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
+- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once the Apothecary or Tomes open). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
-- **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes leaning rarer and more often finished, and the player keeps one.
+- **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes, and the player keeps one. Its Curios are drawn as if for the next act and more often carry a finish.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
 - **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes (+40% health on an act's first fight, +35% on its second, an extra trait, more gold and a Specimen) survive only as the rule of the All In challenge.
 - **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain. The text is only what a choice costs and does, and then what changed, with no story. A choice the player can't take isn't shown, and nobody appears with nothing to offer.
@@ -161,6 +161,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 - `--careful`: buys, sells, and orders Curios by simulating sample hands from its own deck.
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.
 - `--decisions`: replays hands without the build to measure how often the build actually changed which cards were played.
+- `--challenges`: each challenge beside the same deck played plainly. Name some with `--challenges=minimalist,all-in`.
 - `--tension`, `--commit`, `--start=<id>`, `--reagents=off`, `--events=off`: diagnostic policies.
 
 ### Reading the numbers

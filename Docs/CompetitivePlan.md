@@ -25,7 +25,7 @@ Steps 0 through 5 were implemented on December 27, 2026. Several bot and AI-play
 | **2. Deck shaping out of shop** | Trophies from each act's second fight for free deck edits; move specimens/crates to rewards; cap ordinary shops at 8 goods. | Done | 10.6 changed cards by final boss (target >=10); <=8 shop goods met. |
 | **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | No AI player has yet set off Freeze or Thirst, or reported a delayed move landing; owner recall check open. |
 | **4. Fourth act** | Evaluate 12-fight runs. | Rejected | Tanked plain bot wins (17%) without improving hand variety. Runs stay at 9 fights. |
-| **5. First run and pitch** | 23 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | Owner music pending; first-fight AI pitch check and owner replay check open. |
+| **5. First run and pitch** | 23 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | The seven boss songs are in; title and act music pending; first-fight AI pitch check and owner replay check open. |
 
 ## Step 1 gates (`npm run balance -- --decisions`)
 
@@ -48,8 +48,8 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **Measure the gates again** on the current rules, with the same 400 paired seeds.
+1. **Measure the gates again** on the current rules, starting with the plain row, which is the oldest. Use at least 400 paired seeds.
 2. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify that once-delayed moves, and Freeze and Thirst, actually change plays.
 3. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
 4. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
-5. **Add music tracks** in `src/assets/music/` when ready.
+5. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.

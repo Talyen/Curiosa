@@ -15,15 +15,19 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 
 Each act belongs to its boss. A boss family in `BOSS_FAMILIES` (`src/game/enemies.ts`) replaces both normal fights in that boss's act. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health, trait, and trophy whoever stands in it.
 
-- **Blight Treant (complete):** 6 custom enemies (`Spore Cap`, `Blight Heron`, `Wicker Sentinel`, `Mire Toad`, `Blight Beetle`, `Fen Ferryman`). Half resist Nature, foreshadowing the Treant's own Nature resistance.
-- **Blood Countess (complete):** 6 custom enemies (`Blood Serpent`, `Stone Angel`, `Ghost Bride`, `Death Moth`, `Tomb Knight`, `Belfry Owl`). Half resist Arcane, foreshadowing the Countess's own Arcane resistance.
-- **Forge Golem (complete):** 6 custom enemies (`Hook Hunter`, `Smoke Wraith`, `Molten Crawler`, `Haunted Cage`, `Iron Spider`, `Brander`). Half resist Fire, foreshadowing the Golem's own Fire resistance.
-- **Iron Bear (complete):** 6 custom enemies (`Log Reaver`, `Ridge Scout`, `Briar Hound`, `Hearth Stalker`, `Gorge Angler`, `Toll-Keeper`). Half resist Nature, foreshadowing the Bear's own Nature resistance.
-- **Seraph (complete):** 6 custom enemies (`Veiled Cantor`, `Gilded Templar`, `Flame Inquisitor`, `Hymnal Wraith`, `Reliquary Archivist`, `Cloister Statue`). Half resist Fire, foreshadowing the Seraph's own Fire resistance.
-- **Frostwarden (complete):** 6 custom enemies (`Icicle Lurker`, `Cave Stalker`, `Frozen Duelist`, `Frost Jelly`, `Frost Moth`, `Blizzard`). Half resist Frost, foreshadowing the Frostwarden's own Frost resistance.
-- **Stone Titan (complete):** 6 custom enemies (`Canyon Wyrm`, `Stone Idol`, `Crystal Scorpion`, `Jade Sentinel`, `Lapis Cobra`, `Marble Orchid`). Half resist Fire, foreshadowing the Titan's own Fire resistance.
+Each family has six enemies, and three of them share their boss’s resistance.
 
-Every boss now has a family, so the 32 shared normals no longer appear in new runs. Their pool still decides which family members come, and their entries keep saved runs and the Bestiary intact.
+| Boss | Family | Shared resistance |
+| --- | --- | --- |
+| **Blight Treant** | Spore Cap, Blight Heron, Wicker Sentinel, Mire Toad, Blight Beetle, Fen Ferryman | Nature |
+| **Blood Countess** | Blood Serpent, Stone Angel, Ghost Bride, Death Moth, Tomb Knight, Belfry Owl | Arcane |
+| **Forge Golem** | Hook Hunter, Smoke Wraith, Molten Crawler, Haunted Cage, Iron Spider, Brander | Fire |
+| **Iron Bear** | Log Reaver, Ridge Scout, Briar Hound, Hearth Stalker, Gorge Angler, Toll-Keeper | Nature |
+| **Seraph** | Veiled Cantor, Gilded Templar, Flame Inquisitor, Hymnal Wraith, Reliquary Archivist, Cloister Statue | Fire |
+| **Frostwarden** | Icicle Lurker, Cave Stalker, Frozen Duelist, Frost Jelly, Frost Moth, Blizzard | Frost |
+| **Stone Titan** | Canyon Wyrm, Stone Idol, Crystal Scorpion, Jade Sentinel, Lapis Cobra, Marble Orchid | Fire |
+
+Every boss has a family, so the 32 shared normals no longer appear in new runs. Their pool still decides which family members come, and their entries keep saved runs and the Bestiary intact.
 
 ## Affinity balance
 

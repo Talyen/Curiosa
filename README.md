@@ -62,7 +62,7 @@ To review card treatments and reagent effects, open http://localhost:5173/?speci
 npm run audit:color
 ```
 
-The color audit checks the token pairs from `src/styles/tokens.css` for contrast and color-blind separation. Update its pairs in `scripts/color-audit.mjs` when you add a color token or use one on a new surface. `npm run audit:style` checks `src/` for banned punctuation and stock phrases, and runs as part of the tests and the build.
+The color audit checks the token pairs from `src/styles/tokens.css` for contrast and color-blind separation. Update its pairs in `scripts/color-audit.mjs` when you add a color token or use one on a new surface. `npm run audit:style` checks `src/` for banned punctuation, stock phrases and CSS variables that don’t exist, and runs as part of the tests and the build.
 
 `npm run audit:art` looks for pictures that are too plain, and `npm run audit:curios` checks that each Curio's painting comes apart cleanly up close. Both need Python with Pillow, and the second also needs numpy and scipy. [The artwork guide](Docs/Artwork.md) says when to run them.
 
@@ -106,7 +106,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `public/`: the app icons, the web manifest and the service worker that lets the game run offline
 - `desktop/`: the Electron window and its icon
 - `tests/`: the rules, roster and style tests
-- `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion and art audits
+- `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion, art and first paint audits
 - `review/`: local playtest screenshots, ignored by git
 
 ## Design notes
