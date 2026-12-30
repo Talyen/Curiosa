@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
 import { CURIO_SETS } from '../collectionSets';
@@ -12,10 +12,16 @@ import { ensureImages, whenReady } from '../preload';
 import { loadProfile } from '../storage';
 import { Held } from './Held';
 import { Shelves } from './Shelves';
+import { type Back, WayBack } from './WayBack';
 import './collection.css';
 
 export interface LabPiece extends Piece { set: string }
-export interface LabSet { id: string; name: string; pieces: LabPiece[] }
+export interface LabSet { id: string; name: string; art: string; pieces: LabPiece[] }
+export type Progress = 'color' | 'number' | 'none';
+
+const banners = import.meta.glob<string>('../assets/collection/*-banner.webp', { eager: true, query: '?url', import: 'default' });
+const bannerOf = (name: string) => banners[`../assets/collection/${name}-banner.webp`] ?? '';
+const SPARE = ['apothecary', 'bestiary', 'decks', 'ledger', 'omens', 'tables', 'court', 'hunt', 'time', 'luck', 'road', 'workshop', 'wild'];
 
 /** What the big name and the colors around a Curio are worked out from. */
 export const lookOf = (p: Piece) => ({
@@ -38,20 +44,23 @@ function later(sets: LabSet[]): LabSet[] {
   return [
     { ...sets[0]!, pieces: [...sets[0]!.pieces, ...copy(sets[0]!.id, 9, 43)] },
     ...sets.slice(1),
-    ...LATER.map((name, i) => ({ id: `later-${i}`, name, pieces: copy(`later-${i}`, i * 11, 6 + (i * 7) % 19) })),
+    ...LATER.map((name, i) => ({ id: `later-${i}`, name, art: bannerOf(SPARE[i % SPARE.length]!), pieces: copy(`later-${i}`, i * 11, 6 + (i * 7) % 19) })),
   ];
 }
 
 /** Development only (/?collection, or /?collection=many): collections down one side, and what is held on the other. */
 export function CollectionLab() {
   const asked = useMemo(() => new URLSearchParams(location.search), []);
-  const many = asked.get('collection') === 'many';
+  const [many, setMany] = useState(asked.get('collection') === 'many');
+  const [back, setBack] = useState<Back>('corner');
+  const [progress, setProgress] = useState<Progress>('color');
+  const [trying, setTrying] = useState(false);
   const [profile] = useState(loadProfile);
   const sets = useMemo<LabSet[]>(() => {
     const known = new Map(RELIC_POOL.map((r) => [r.id, r]));
     const real = CURIO_SETS.map((s) => ({
-      id: s.id as string, name: s.name,
-      pieces: s.curios.flatMap((id) => { const relic = known.get(id); return relic ? [{ ...curioPiece(relic, profile), set: s.id }] : []; }),
+      id: s.id as string, name: s.name, art: bannerOf(s.id),
+      pieces: s.curios.flatMap((id) => { const relic = known.get(id); return relic ? [{ ...curioPiece(relic, profile), rarity: undefined, set: s.id }] : []; }),
     }));
     return many ? later(real) : real;
   }, [profile, many]);
@@ -60,11 +69,13 @@ export function CollectionLab() {
   const [side, setSide] = useState(1);
   const [finding, setFinding] = useState<Finding | null>(null);
 
+  if (!list.includes(held)) setHeld(list.find((p) => p.id === held.id) ?? list[0]!);
+
   /** The last one asked for comes out once its painting can be drawn. */
   const wanted = useRef(held);
   const waiting = useRef<(() => void) | undefined>(undefined);
   const take = (piece: LabPiece) => {
-    if (piece === wanted.current) return;
+    if (piece === held && piece === wanted.current) return;
     setSide(Math.sign(list.indexOf(piece) - list.indexOf(wanted.current)));
     wanted.current = piece;
     waiting.current?.();
@@ -90,33 +101,55 @@ export function CollectionLab() {
     sfx.uiClick();
     setFinding(finding ? null : FIND_ALL);
   };
+  /** Back undoes one step: out of looking first, then off the screen. */
+  const goBack = () => {
+    if (!finding) return location.assign('/');
+    setFinding(null);
+    search.current?.focus();
+  };
   useEffect(() => { if (finding) input.current?.focus({ preventScroll: true }); }, [Boolean(finding)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
-      if (!finding) return location.assign('/');
-      setFinding(null);
-      search.current?.focus();
+      goBack();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [finding]);
+  });
 
   return (
-    <main className={`coll ${finding ? 'is-finding' : ''}`} style={lookOf(held)}>
+    <main className={`coll ${finding ? 'is-finding' : ''} back-${back}`} style={lookOf(held)}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const stage = e.currentTarget.querySelector<HTMLElement>('.coll-stage')!;
+        stage.style.setProperty('--lean-x', (e.clientX / innerWidth - 0.5).toFixed(3));
+        stage.style.setProperty('--lean-y', (e.clientY / innerHeight - 0.5).toFixed(3));
+      }}>
       <CurioRooms room={held.layers?.room} dark={!held.found} side={side} />
       <i className="coll-shade" aria-hidden="true" />
       <header className="coll-top">
+        {back === 'arrow' && <WayBack kind="arrow" leaves={!finding} onBack={goBack} />}
         {finding ? (
           <input ref={input} className="coll-words" type="text" value={finding.words} placeholder="Name or effect" aria-label="Name or effect" autoComplete="off" spellCheck={false} maxLength={40}
             onChange={(e) => setFinding({ ...finding, words: e.target.value })} />
         ) : <h1>Collection</h1>}
-        <button ref={search} type="button" className="coll-tool" aria-label={finding ? 'Stop looking' : 'Find a Curio'} onClick={look}>{finding ? <X size={24} /> : <Search size={24} />}</button>
+        <button ref={search} type="button" className="coll-tool" aria-label="Find a Curio" aria-pressed={Boolean(finding)} onClick={look}><Search size={24} /></button>
       </header>
-      <button type="button" className="coll-back" onClick={() => location.assign('/')}>Back</button>
-      <Shelves sets={sets} held={held} finding={finding} found={found} onFind={setFinding} onTake={take} many={many} />
+      {back !== 'arrow' && <WayBack key={back} kind={back} leaves={!finding} onBack={goBack} />}
+      <Shelves sets={sets} held={held} progress={progress} finding={finding} found={found} onFind={setFinding} onTake={take} />
       <Held held={held} onStep={(by) => { const next = list[list.indexOf(wanted.current) + by]; if (next) take(next); return Boolean(next); }} />
+      {/* Only for judging the prototype. */}
+      <div className="coll-try">
+        {trying && ([
+          ['Way back', back, setBack, [['corner', 'Corner'], ['deck', 'Deck'], ['arrow', 'Arrow']]],
+          ['Progress', progress, setProgress, [['color', 'Color'], ['number', 'Number'], ['none', 'None']]],
+          ['Collections', String(many), (to: string) => { setMany(to === 'true'); }, [['false', '7'], ['true', '36']]],
+        ] as [string, string, (to: never) => void, [string, string][]][]).map(([label, value, pick, options]) => (
+          <div key={label} role="group" aria-label={label}><span>{label}</span>{options.map(([id, name]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => pick(id as never)}>{name}</button>)}</div>
+        ))}
+        <button type="button" aria-expanded={trying} onClick={() => setTrying(!trying)}>{trying ? 'Done' : 'Try options'}</button>
+      </div>
     </main>
   );
 }

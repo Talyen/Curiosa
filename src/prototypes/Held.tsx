@@ -12,15 +12,15 @@ function placeOf(piece: LabPiece) {
   const box = document.querySelector<HTMLElement>('.coll-shelves');
   if (!box?.offsetWidth) return null;
   const tile = box.querySelector<HTMLElement>(`.coll-grid:not(.is-leaving) [data-id="${piece.id}"]`);
-  const el = tile ?? box.querySelector<HTMLElement>(`[data-set="${piece.set}"] .coll-spines`);
+  const el = tile ?? box.querySelector<HTMLElement>(`[data-set="${piece.set}"] .coll-name`);
   if (!el) return null;
   let [x, y] = [0, 0];
   for (let at: HTMLElement | null = el; at && at !== box; at = at.offsetParent as HTMLElement | null) { x += at.offsetLeft; y += at.offsetTop; }
   const view = box.getBoundingClientRect();
   const top = y - box.scrollTop;
   // Out of sight there is nowhere to go to.
-  if (top + el.offsetHeight * 0.5 < 0 || top + el.offsetHeight * 0.5 > view.height) return null;
-  return { left: view.left + x, top: view.top + top, width: tile ? el.offsetWidth : el.offsetHeight * 0.75, shut: !tile };
+  if (top + el.offsetHeight * 0.5 < (tile ? 40 : 0) || top + el.offsetHeight * 0.5 > view.height) return null;
+  return { left: view.left + x + (tile ? 0 : el.offsetWidth * 0.72), top: view.top + top, width: tile ? el.offsetWidth : el.offsetHeight * 0.75, shut: !tile };
 }
 
 interface HeldProps { held: LabPiece; onStep: (by: number) => boolean }
@@ -37,8 +37,10 @@ export function Held({ held, onStep }: HeldProps) {
 
   const poseAt = (piece: LabPiece, art: HTMLElement) => {
     const place = placeOf(piece);
-    const home = art.parentElement!.getBoundingClientRect();
     if (!place || !art.offsetWidth) return null;
+    const shelf = stage.current!.getBoundingClientRect();
+    const table = stage.current!.firstElementChild as HTMLElement;
+    const home = { left: shelf.left + table.offsetLeft, top: shelf.top + table.offsetTop };
     return {
       transform: `translate(${place.left - home.left - art.offsetLeft}px, ${place.top - home.top - art.offsetTop}px) scale(${place.width / art.offsetWidth})`,
       opacity: place.shut ? 0 : 1,

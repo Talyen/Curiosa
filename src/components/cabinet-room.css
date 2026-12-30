@@ -17,7 +17,7 @@
 
 /* ---- The card ---- */
 .closeup-art { container-type: inline-size }
-.closeup-card, .curio-scene, .curio-window, .curio-rise { position: absolute; inset: 0; display: block }
+.closeup-lean, .closeup-card, .curio-scene, .curio-window, .curio-rise { position: absolute; inset: 0; display: block }
 /* Thick board, in the painting's own dark color, with the light above it. Each layer is a pixel narrower than the
    face, or it shows down the tilted sides as a broken line. */
 .closeup-card {

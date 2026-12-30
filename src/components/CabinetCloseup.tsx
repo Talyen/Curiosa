@@ -30,14 +30,14 @@ export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HT
       className={`closeup-art ${piece.found ? '' : 'is-locked'}`}
       style={{ '--rise': piece.found ? layers?.rise : 1, '--foot': layers && `${layers.foot[0]! * 100}% ${layers.foot[1]! * 100}%` } as CSSProperties}
     >
-      <span className="closeup-card" aria-hidden="true">
+      <span className="closeup-lean"><span className="closeup-card" aria-hidden="true">
         {layers ? (
           <>
             <span className="curio-scene"><img src={layers.bg} alt="" decoding="sync" draggable={false} /><i /></span>
             <span className="curio-window"><span className="curio-rise"><img src={layers.fig} alt="" decoding="sync" draggable={false} /></span></span>
           </>
         ) : <PieceArt piece={{ ...piece, won: undefined }} />}
-      </span>
+      </span></span>
     </div>
   );
 }
