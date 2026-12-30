@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { House } from 'lucide-react';
 import { sfx } from '../audio';
 import { sendDeck } from '../deal';
@@ -14,6 +14,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { deckArtOf, ensureImages, omenArtOf, omenSceneAssets, setupArt, setupDeckAssets, unlockArtOf, whenReady } from '../preload';
 import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 import { endsRun } from './runPlace';
+import { useDrift } from './useDrift';
 import './dealt.css';
 import './run-setup.css';
 
@@ -23,7 +24,7 @@ const BRIGHT: Record<DeckId, string> = {
 };
 const OMEN_LIGHT = ['#efe6cf', '#ffbf4d', '#c79bff', '#5fcdbd', '#ff6a5c', '#8fe3b4', '#c9ccd6'];
 
-const Img = ({ name }: { name: string }) => <img src={setupArt(name)} alt="" draggable={false} />;
+const Img = ({ name, ref }: { name: string; ref?: Ref<HTMLImageElement> }) => <img ref={ref} src={setupArt(name)} alt="" draggable={false} />;
 
 /** The painting on a deck's back, in the parts it moves by. */
 function Back({ deck, element }: { deck: DeckId; element: ElementType }) {
@@ -91,7 +92,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
   const [seed] = useState(() => generateSeed());
   const attunement = seedAttunement(seed);
 
-  const root = useRef<HTMLElement>(null);
+  const [drifts, point] = useDrift();
   const stage = useRef<HTMLDivElement>(null);
   const seats = useRef<(HTMLButtonElement | null)[]>([]);
   const flown = useRef(1);
@@ -224,9 +225,8 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
 
   // The card leans toward the pointer, and the cloth moves the other way.
   const lean = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse') return;
-    root.current?.style.setProperty('--px', (e.clientX / innerWidth * 2 - 1).toFixed(3));
-    root.current?.style.setProperty('--py', (e.clientY / innerHeight * 2 - 1).toFixed(3));
+    if (e.pointerType !== 'mouse' || prefersReducedMotion()) return;
+    point(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
   };
   const swipe = useRef<number | null>(null);
   const swiped = (e: React.PointerEvent) => {
@@ -242,12 +242,12 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
   const opens = reward && !(reward.kind === 'curio' ? profile.curios : profile.decks as string[]).includes(reward.id) ? reward : undefined;
 
   return (
-    <section ref={root} className={`new-run on-${screen} ${going ? 'is-dealing' : ''}`} aria-label="New Run" onPointerMove={lean}
+    <section className={`new-run on-${screen} ${going ? 'is-dealing' : ''}`} aria-label="New Run" onPointerMove={lean}
       style={{ '--seat': `${grid.seat}px`, '--lines': grid.lines, '--cols': grid.cols, '--bright': screen === 'omens' ? OMEN_LIGHT[omen] : BRIGHT[deck] } as CSSProperties}>
       <span className="nr-space" ref={space} />
       <div className="nr-place">
         <div className="nr-rooms">
-          {cards.map((c, i) => <div key={c.key} className={cards.length === 1 && i === 0 ? 'nr-room' : 'dealt-sweep'}><div><Img name={`${c.deck}-room`} /></div></div>)}
+          {cards.map((c, i) => <div key={c.key} className={cards.length === 1 && i === 0 ? 'nr-room' : 'dealt-sweep'}><div><Img ref={drifts} name={`${c.deck}-room`} /></div></div>)}
         </div>
         <div className="nr-day" data-on={!omen || omen === 3 || omen === 6} />
         <div className="nr-night" {...on(1, 2, 4, 5)} />
@@ -263,7 +263,7 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
         <div className="nr-stage is-front" ref={stage} onPointerDown={(e) => { swipe.current = e.clientX; }} onPointerUp={swiped}>
           {cards.map((c) => (
             <div key={c.key} data-card={c.key} className={`nr-flight ${c === top ? 'is-top' : 'is-last'}`}>
-              <span className="nr-body">
+              <span ref={drifts} className="nr-body">
                 <span className="nr-face"><Back deck={c.deck} element={attunement} />
                   {props && c === top && <><span className="nr-tarnish" {...on(3)}><Tarnish /></span>
                     <span className="nr-lit is-dark" {...on(1, 2, 5)} /><span className="nr-lit is-warm" {...on(1)} /><span className="nr-lit is-red" {...on(4)} /><span className="nr-lit is-green" {...on(5)} /></>}

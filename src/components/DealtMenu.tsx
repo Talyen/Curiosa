@@ -12,6 +12,7 @@ import { Options, type OptionsProps } from './Options';
 import { elementVars } from './PlayingCard';
 import { RunScreen } from './RunScreen';
 import { dismissAllTooltips } from './Tooltip';
+import { useDrift } from './useDrift';
 import './dealt.css';
 
 /**
@@ -145,21 +146,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
   const names = useRef<(HTMLButtonElement | null)[]>([]);
   const backButton = useRef<HTMLButtonElement>(null);
   const lean = useRef<HTMLDivElement>(null);
-  /** Where the pointer was last, and each layer that drifts with it. Told to the whole dialog, every move would restyle everything in it. */
-  const pointed = useRef<[string, string] | null>(null);
-  const drifting = useRef(new Set<HTMLElement>());
-  const drift = useCallback((el: HTMLElement) => {
-    if (!pointed.current) return;
-    el.style.setProperty('--px', pointed.current[0]);
-    el.style.setProperty('--py', pointed.current[1]);
-  }, []);
-  const drifts = useCallback((el: HTMLElement | null) => {
-    if (!el) return;
-    const all = drifting.current;
-    all.add(el);
-    drift(el);
-    return () => { all.delete(el); };
-  }, [drift]);
+  const [drifts, point] = useDrift();
   const [phase, setPhase] = useState<'closed' | 'menu' | 'leaving'>('closed');
   /** Where it was opened. A screen opened by itself has no menu to go back to. */
   const [entry, setEntry] = useState<MenuPage>('menu');
@@ -419,8 +406,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
         const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
         lean.current.style.transform = `rotateY(${x * 13}deg) rotateX(${-y * 9}deg)`;
         // Near things pass far ones.
-        pointed.current = [x.toFixed(3), y.toFixed(3)];
-        drifting.current.forEach(drift);
+        point(x, y);
       }}>
       {phase !== 'closed' && top && (
         <>
