@@ -542,6 +542,10 @@ export const TABLES = [
   { id: 'oak', name: 'Autumn Press', condition: 'Defeat 10 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 10 },
   { id: 'forest', name: 'Under the Oaks', condition: 'Collect 40 Curios.', earned: (p: Profile) => p.curios.length >= 40 },
   { id: 'birds', name: 'Swallow Cloth', condition: 'Collect 4 decks.', earned: (p: Profile) => p.decks.length >= 4 },
+  { id: 'wishes', name: 'Evening Wishes', condition: 'Collect 15 reagents.', earned: (p: Profile) => p.reagents.length >= 15 },
+  { id: 'garnet', name: 'Garnet Hoard', condition: 'Defeat 15 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 15 },
+  { id: 'orchard', name: 'Fey Orchard', condition: 'Collect 45 Curios.', earned: (p: Profile) => p.curios.length >= 45 },
+  { id: 'keep', name: 'Violet Keep', condition: 'Collect 5 decks.', earned: (p: Profile) => p.decks.length >= 5 },
   { id: 'moth', name: 'Briar Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
 ];
 

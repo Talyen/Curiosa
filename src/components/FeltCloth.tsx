@@ -7,8 +7,9 @@ export function TableSurface({ id }: { id?: string }) {
   const art = tableArt(id);
   if (!art) return null;
   const image = `url("${art}")`;
-  if (id === 'oak' || id === 'forest' || id === 'moth' || id === 'birds') {
-    return <span className="table-clearance">
+  const miniatures = id === 'garnet' || id === 'wishes' || id === 'orchard' || id === 'keep';
+  if (miniatures || id === 'oak' || id === 'forest' || id === 'moth' || id === 'birds') {
+    return <span className="table-clearance" data-miniatures={miniatures || undefined}>
       <span data-weave={id} style={{ '--painting': image } as React.CSSProperties} />
     </span>;
   }

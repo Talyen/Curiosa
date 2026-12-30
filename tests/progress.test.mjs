@@ -212,7 +212,7 @@ test('tables credit previous milestones, survive backups and never equip a locke
   assert.equal(profile.table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'moth' }).table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
-  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'hearth', 'oak', 'forest', 'birds', 'moth']) {
+  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'hearth', 'oak', 'forest', 'birds', 'moth', 'wishes', 'garnet', 'orchard', 'keep']) {
     assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
   }
   const restored = importProfileCode(exportProfileCode({ ...profile, table: 'midnight' }));
@@ -220,6 +220,16 @@ test('tables credit previous milestones, survive backups and never equip a locke
   const again = applyEvent(restored, lost);
   assert.equal(again.profile.table, 'midnight');
   assert.ok(!again.unlocked.some(u => u.kind === 'table'));
+});
+
+test('miniature tables require their own collection milestone even after a restore', () => {
+  const all = completeProfile();
+  for (const [table, field, count] of [['wishes', 'reagents', 15], ['garnet', 'enemies', 15], ['orchard', 'curios', 45], ['keep', 'decks', 5]]) {
+    const profile = { ...newProfile(), table };
+    const collection = [...new Set([...(profile[field] ?? []), ...all[field]])];
+    assert.equal(parseProfile({ ...profile, [field]: collection.slice(0, count - 1) }).table, undefined);
+    assert.equal(parseProfile({ ...profile, [field]: collection.slice(0, count) }).table, table);
+  }
 });
 
 test('plain tables recognize a first defeat of an enemy and a collection of 30 Curios', () => {

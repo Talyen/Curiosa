@@ -192,21 +192,17 @@
     linear-gradient(rgb(var(--felt-deep-rgb) / 0.65), transparent 16%, transparent 86%, rgb(var(--felt-deep-rgb) / 0.4));
 }
 
-/* The left satchel sets the clearance for BOTH corners. Use the maximum
+/* The wider of the hand and controls sets the clearance for BOTH corners. Use the maximum
    dealt hand so playing a card never resizes the cloth beneath it. */
 .table-clearance {
-  --satchel-reach: max(19.5rem, 4 * var(--hand-card));
+  --hand-reach: max(19.5rem, 4 * var(--hand-card));
   position: absolute;
   inset: 0 auto 0 0;
   container: corners / inline-size;
-  width: max(0px, min(25vw, 30dvh, 50vw - var(--satchel-reach) - 1rem));
-}
-/* Where the jars stand in a column beside the hand (apothecary.css), they reach further out. */
-@media (min-width: 961px) and (min-height: 561px) {
-  .table-clearance { --satchel-reach: max(19.5rem, 4 * var(--hand-pitch) + 1.6rem + min(4.75rem, 8.5dvh)) }
+  width: max(0px, min(25vw, 30dvh, 50vw - var(--hand-reach) - 1rem));
 }
 [data-wide-hand] .table-clearance {
-  width: max(0px, min(4vw, 4rem, 50vw - var(--satchel-reach) - 1rem));
+  width: max(0px, min(4vw, 4rem, 50vw - var(--hand-reach) - 1rem));
 }
 /* With little room show just the unbroken middle of the same painting. */
 [data-weave] {
@@ -216,18 +212,37 @@
   opacity: 0.82;
   background: var(--painting) center top / max(200vw, 178dvh) auto no-repeat;
 }
+/* Loose pieces need more room than the woven designs. Crop to uninterrupted
+   cloth on phones and when a larger hand would crowd either group. */
+[data-miniatures] [data-weave] { background-size: max(315vw, 178dvh) auto }
+@media (max-width: 960px), (max-height: 560px) {
+  .table-clearance[data-miniatures] { width: 0 }
+}
+/* Square slices of the 16:9 original, just beyond the last thread or shadow. */
 @container corners (min-width: 48px) {
-  [data-weave] {
+  [data-weave] { border-image-width: 0 100cqw 100cqw }
+  .table-clearance:not([data-miniatures]) [data-weave] {
     background: none;
     border-image-source: var(--painting);
-    border-image-width: 0 100cqw 100cqw;
-    border-image-slice: 0 24% 42.67% fill;
   }
-  /* Square slices of the 16:9 original, just beyond its last thread. */
+  [data-weave="moth"] { border-image-slice: 0 24% 42.67% fill }
   [data-weave="oak"] { border-image-slice: 0 14% 24.89% fill }
   [data-weave="forest"] { border-image-slice: 0 19% 33.78% fill }
   [data-weave="birds"] { border-image-slice: 0 17.5% 31.12% fill }
 }
+@container corners (min-width: 92px) {
+  [data-miniatures] [data-weave] {
+    background: none;
+    opacity: 1;
+    border-image-source: var(--painting);
+    border-image-slice: 0 28% 49.78% fill;
+  }
+  [data-miniatures] [data-weave="garnet"] { border-image-slice: 0 31.5% 56% fill }
+  [data-miniatures] [data-weave="wishes"] { border-image-slice: 0 32% 56.89% fill }
+}
 .felt-layer:has(.table-clearance)::before {
   mask-image: linear-gradient(to bottom, black 65%, rgb(0 0 0 / 0.42) 98%);
+}
+.felt-layer:has([data-miniatures])::before {
+  mask-image: linear-gradient(to bottom, black 61%, transparent 91%);
 }
