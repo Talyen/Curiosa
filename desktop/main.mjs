@@ -1,6 +1,8 @@
 // Desktop window for Curiosa on macOS and Windows.
 // `npm run dev:desktop` plays the source with live reload. `npm run desktop` plays the production build.
+// `--check` opens the game out of sight with an empty save, and exits once it has drawn. Releases run it.
 import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron';
+import { mkdtempSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -12,11 +14,14 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = path.join(root, 'dist');
 const icon = path.join(root, 'desktop/icon.png');
 const dev = !app.isPackaged && process.argv.includes('--dev');
+const check = process.argv.includes('--check');
 
 let win;
 
 app.setName(NAME);
-app.setPath('userData', path.join(app.getPath('appData'), dev ? `${NAME} Dev` : NAME));
+app.setPath('userData', check
+  ? mkdtempSync(path.join(app.getPath('temp'), 'curiosa-check-'))
+  : path.join(app.getPath('appData'), dev ? `${NAME} Dev` : NAME));
 protocol.registerSchemesAsPrivileged([
   { scheme: 'curiosa', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ]);
@@ -44,6 +49,7 @@ function openWindow(url) {
   win = new BrowserWindow({
     title: NAME,
     icon,
+    show: !check,
     width: 1280,
     height: 720,
     minWidth: 960,
@@ -81,11 +87,25 @@ function buildMenu() {
   ]);
 }
 
+/** Resolves once the game has put something on the table, and fails if it never does. */
+async function untilDrawn() {
+  for (let tries = 0; tries < 150; tries += 1) {
+    if (await win.webContents.executeJavaScript("document.getElementById('root')?.childElementCount > 0")) return;
+    await new Promise((resolve) => { setTimeout(resolve, 200); });
+  }
+  throw new Error('The game never appeared.');
+}
+
 async function start() {
+  if (check) app.dock?.hide();
   await app.whenReady();
   Menu.setApplicationMenu(buildMenu());
   if (!app.isPackaged) app.dock?.setIcon(icon);
   await openWindow(dev ? await serveSource() : serveBuild());
+  if (check) {
+    await untilDrawn();
+    app.exit(0);
+  }
 }
 
 // A second launch brings the open window forward, since two copies would fight over one save.

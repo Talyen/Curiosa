@@ -15,7 +15,20 @@ Then open http://localhost:5173. `npm run build` type-checks and makes a product
 
 To play in its own window on macOS or Windows, run `npm run dev:desktop` for live reload or `npm run desktop` for the production build. Electron downloads itself on first use. The browser and each desktop command keep separate saves.
 
-`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It has no developer certificate, so macOS and Windows warn before opening it on another machine. Pushing a tag builds both installers and publishes them as a GitHub release (`.github/workflows/release.yml`). The tag must be `v` and the version in `package.json`, such as `v0.1.0`. The Mac installer is signed when the repository has an Apple certificate in its secrets. The Windows one never is.
+`npm run package:desktop` builds an installer for the computer it runs on, into `release/`. It has no developer certificate, so macOS and Windows warn before opening it on another machine.
+
+### Release it
+
+Mac releases are built on a Mac you own, never on GitHub, which often has no Mac free. Raise the version in `package.json`, push it to `main`, wait for CI to pass, then run:
+
+- `npm run release` to build the Mac installer, sign it, have Apple approve it (notarize), and open the packaged app out of sight to prove it starts. Nothing is published. Add `-- --unnotarized` to test signing without asking Apple.
+- `npm run release -- --publish` to do the same, put the installer on a draft GitHub release and push the version's tag. The tag has GitHub build the Windows installer and publish both (`.github/workflows/release.yml`). The Windows one isn't signed. If that build fails, rerun it from the Actions page.
+
+The Mac installer is for Apple silicon. A Mac needs setting up once before it can release:
+
+1. Accept any waiting agreement at [developer.apple.com/account](https://developer.apple.com/account). Apple refuses to approve apps until you do.
+2. Have a Developer ID Application certificate and its private key in the login keychain. `security find-identity -v -p codesigning` lists it. To make or renew one, choose Request a Certificate from a Certificate Authority in Keychain Access, save the request to disk, upload it at [Certificates](https://developer.apple.com/account/resources/certificates/add) as Developer ID Application with the G2 Sub-CA, then open the downloaded file. Apps signed before a certificate expires keep working.
+3. Make an app-specific password at [account.apple.com](https://account.apple.com), then run `xcrun notarytool store-credentials curiosa` with your Apple ID, that password and your team ID. It is kept in the keychain.
 
 ## Controls
 

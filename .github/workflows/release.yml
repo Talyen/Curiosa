@@ -1,5 +1,8 @@
 name: Desktop Release
 
+# `npm run release -- --publish` builds, signs and checks the Mac installer on the owner's Mac, leaves it
+# on a draft release and pushes the tag. This adds the Windows installer and publishes the draft.
+# Nothing here uses a Mac runner, because GitHub often has none free.
 on:
   push:
     tags: ['v*']
@@ -9,14 +12,10 @@ permissions:
   contents: read
 
 jobs:
-  package:
-    name: Package (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+  windows:
+    name: Package for Windows
+    runs-on: windows-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,54 +31,34 @@ jobs:
           [[ "$GITHUB_REF_NAME" == "$VERSION" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($VERSION)"; exit 1; }
       - run: npm ci
       - run: npm run build
-      - name: Build installer
-        shell: bash
-        env:
-          # An Apple certificate, so Windows must not try to sign with it.
-          CSC_LINK: ${{ runner.os == 'macOS' && secrets.CSC_LINK || '' }}
-          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          if [[ "$RUNNER_OS" == "macOS" && -z "$CSC_LINK" ]]; then
-            # Without a certificate, an ad hoc signature still lets the app open on Apple silicon.
-            # An unset secret arrives empty, which electron-builder would take for a file path.
-            unset CSC_LINK CSC_KEY_PASSWORD
-            npm run package:installer -- -c.mac.identity=- -c.mac.hardenedRuntime=false
-          else
-            npm run package:installer
-          fi
+      - run: npm run package:installer
       - uses: actions/upload-artifact@v7
         with:
-          name: desktop-${{ matrix.os }}
-          path: |
-            release/*.dmg
-            release/*.exe
+          name: desktop-windows
+          path: release/*.exe
           if-no-files-found: error
           retention-days: 7
 
   publish:
-    needs: package
+    needs: windows
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: desktop-*
+          name: desktop-windows
           path: release-artifacts
-          merge-multiple: true
-      - name: Publish GitHub Release
+      - name: Add Windows and publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          TAG="${GITHUB_REF#refs/tags/}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-artifacts/* --clobber
-          else
-            gh release create "$TAG" release-artifacts/* --title "Curiosa $TAG" --generate-notes
-          fi
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -q '\.dmg$' || {
+            echo "::error::$GITHUB_REF_NAME has no Mac installer. Release with npm run release -- --publish."
+            exit 1
+          }
+          gh release upload "$GITHUB_REF_NAME" release-artifacts/*.exe --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false
