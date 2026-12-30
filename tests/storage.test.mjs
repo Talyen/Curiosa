@@ -234,7 +234,12 @@ describe('local storage', () => {
   test('unreadable and incompatible saves are ignored without destroying them', () => {
     saveRun(begin(), false);
     const valid = JSON.parse(localStorage.getItem('curiosa.run'));
-    for (const change of [{ version: 99 }, { encounters: [{ id: 'retired' }] }, { template: [{}] }, { phase: 'defeat' }]) {
+    for (const change of [
+      { version: 99 }, { encounters: [{ id: 'retired' }] }, { template: [{}] }, { phase: 'defeat' },
+      { deck: 'constructor' }, { hand: [null] }, { drawPile: [{ ...valid.hand[0], rank: 20 }] },
+      { discardPile: [{ ...valid.hand[0], element: 'unknown' }] }, { shrineOffers: [{ patternKey: 'retired' }] },
+      { crate: { tomes: ['unknown'] } }, { specimen: { card: {} } }, { shopSample: [null] },
+    ]) {
       const raw = JSON.stringify({ ...valid, ...change });
       localStorage.setItem('curiosa.run', raw);
       assert.equal(loadRun(false), null, JSON.stringify(change));
