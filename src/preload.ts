@@ -48,7 +48,6 @@ const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: tru
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
 const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
-const endingByKey = import.meta.glob<string>('./assets/endings/*.webp', { eager: true, query: '?url', import: 'default' });
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
 const cardUrls = Object.values(cardByKey);
@@ -59,7 +58,6 @@ const tomeUrls = Object.values(tomeByKey);
 const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);
 const shopUrls = Object.values(shopByKey);
-const endingUrls = Object.values(endingByKey);
 const enemyUrls = Object.values(enemyByKey);
 
 /** Pictures for the rehearsal's swatches. */
@@ -179,7 +177,6 @@ const deckArtOf = (deck: DeckId) => deckByKey[`./assets/decks/${deck}.webp`];
 const tomeArtOf = (kind: HandKind) => tomeByKey[`./assets/tomes/${kind}.webp`];
 const reagentArtOf = (id: ReagentId) => reagentByKey[`./assets/reagents/${id}.webp`];
 const eventArtOf = (id: EventId) => eventByKey[`./assets/events/${id}.webp`];
-const endingArtOf = (phase: 'victory' | 'defeat') => endingByKey[`./assets/endings/${phase}.webp`];
 
 const TITLE_CARD_SPECS: ReadonlyArray<Pick<CardSpec, 'element' | 'rank'>> = [
   { element: 'nature', rank: 12 },
@@ -242,9 +239,9 @@ export function runAssets(run: RunState | null): string[] {
     const boss = actBossOf(run);
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {
-    push(endingArtOf(run.phase));
+    for (const enemy of run.encounters.slice(0, run.encounterIndex + 1)) push(enemy.art);
     for (const unlock of run.unlocks) if (unlock.kind === 'table') push(tableArt(unlock.id));
-    for (const card of run.winningHand?.cards ?? []) urls.push(...cardArtOf(card));
+    for (const card of (run.winningHand ?? run.losingHand)?.cards ?? []) urls.push(...cardArtOf(card));
   }
 
   return urls;
@@ -299,7 +296,7 @@ export function warmGameAssets(run: RunState | null = null) {
 
   const queue = [...new Set([
     ...runAssets(run), ...setupAssets(), ...enemyUrls, ...cardUrls, ...curioUrls,
-    ...shopUrls, ...tomeUrls, ...reagentUrls, ...eventUrls, ...endingUrls,
+    ...shopUrls, ...tomeUrls, ...reagentUrls, ...eventUrls,
   ].map(keyOf))];
 
   let idx = 0;

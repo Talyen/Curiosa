@@ -155,6 +155,8 @@ interface EnemyStageProps {
   meets?: { weakness: boolean; resistance: boolean };
   /** Out of sight, to prepare the effects. It arrives without a sound. */
   rehearsing?: boolean;
+  /** The last play is on the table. If it fails, this one stays in sight as the run ends. */
+  lastStand?: boolean;
   onInspect: () => void;
 }
 
@@ -181,6 +183,7 @@ export function EnemyStage({
   bitterResistance = false,
   meets,
   rehearsing = false,
+  lastStand = false,
   onInspect,
 }: EnemyStageProps) {
   const stageRef = useRef<HTMLElement>(null);
@@ -506,6 +509,7 @@ export function EnemyStage({
       className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''}`}
       data-boss-phase={bossPhased ? displayPhase : undefined}
       data-struck={impactElement ?? undefined}
+      data-keep={lastStand && !vanquished ? 'last-foe' : undefined}
       style={{ '--over': over, ...(impactElement && { '--struck': ELEMENTS[impactElement].color }) } as React.CSSProperties}
       aria-label={`Enemy: ${enemy.name}`}
     >

@@ -105,7 +105,7 @@ function ended(phase) {
   return {
     ...run,
     runStats: { ...run.runStats, bestDamage: 128400, hands: { full_house: 9 } },
-    winningHand: phase === 'victory' ? { kind: 'full_house', damage: 128400, cards: run.hand.slice(0, 5) } : undefined,
+    winningHand: phase === 'victory' ? { kind: 'full_house', damage: 128400, cards: run.hand.slice(0, 5).map((card, i) => ({ ...card, rank: run.hand[i < 3 ? 0 : 3].rank })) } : undefined,
     unlocks: phase === 'victory' ? [
       ...RELIC_POOL.slice(20, 28).map((r) => ({ kind: 'curio', id: r.id, name: r.name })),
       { kind: 'table', id: 'midnight', name: 'Midnight Velvet' },
@@ -350,14 +350,17 @@ const SCENES = {
   end: { profile: veteran, run: () => ended('victory'), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
     await look('victory', '.is-victory .end-way');
-    await press('.end-unlocks .text-link');
-    await show('.end-earned .end-unlock-row', 9);
-    await look('victory, all unlocks');
+    await press('.end-packet');
+    await show('.end-spread .end-unlock-row', 9);
+    await look('victory, packet open');
+    await press('.end-found .text-link');
+    await look('victory, put back', '.end-road');
   } },
-  lost: { profile: seeker, run: () => fight(4, { turnsLeft: 1, enemyHp: 1e6 }), async play({ look, press, choose }) {
+  // A hand of five and the most a loss can say: a new system face up, and a packet beside it.
+  lost: { profile: seeker, run: () => { const run = fight(4, { turnsLeft: 1 }); return { ...run, enemyHp: run.enemyHp - 1, unlocks: [{ kind: 'mechanic', id: 'tomes', name: 'Tomes' }, ...RELIC_POOL.slice(20, 23).map((r) => ({ kind: 'curio', id: r.id, name: r.name }))] }; }, async play({ look, press, choose }) {
     await press('.menu-item', 'Continue');
     await look('last play', '.card-fan [data-card]:enabled');
-    await choose(1);
+    await choose(5);
     await press('.arcade-btn.is-play');
     await look('defeat', '.is-defeat .end-way');
   } },

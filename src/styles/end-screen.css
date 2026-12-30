@@ -1,120 +1,206 @@
-/* The end of a run. The painting fills the room, with the result, unlocks and way forward centered over it. */
+/* The end of a run, on the table where it ended. The room, the Curios and a standing opponent carry over from the fight. */
 .felt-table > .end-overlay {
   --edge: clamp(1.25rem, 3.2vw, 3.2rem);
+  /* A card of the winning hand, and one of the hand that wasn't enough. */
+  --trophy: min(9vw, 23dvh, 11.5rem);
+  --spent: min(6vw, 9.5dvh, 5.5rem);
+  /* What lies between the Curios, and the room left on each side of it. */
+  --center: calc(var(--trophy) * 4.5);
+  --curio-gap: 0.7rem;
   position: absolute;
   inset: 0;
   overflow: hidden;
   display: grid;
   grid-template: 'body' minmax(0, 1fr) 'way' auto / minmax(0, 1fr);
 }
-.end-overlay::before {
-  content: '';
+
+/* The dread lifts, and light comes in over the far edge. */
+.end-dawn {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(0deg, rgb(var(--felt-deep-rgb) / 0.96) 20%, rgb(var(--felt-deep-rgb) / 0.76) 48%, rgb(var(--felt-deep-rgb) / 0.16) 78%, transparent);
+  background:
+    radial-gradient(ellipse 42% 46% at 50% 30%, rgb(var(--gold-rgb) / 0.28), transparent),
+    radial-gradient(ellipse 85% 70% at 50% 0%, rgb(var(--parchment-rgb) / 0.2), transparent);
+  pointer-events: none;
+  animation: dawn 1600ms var(--ease-out) backwards;
 }
-.end-art {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 24%;
-  animation: endLight 900ms var(--ease-out) backwards;
-}
-@keyframes endLight { from { opacity: 0 } }
+@keyframes dawn { from { opacity: 0 } }
 
 /* What happened, then how, then what next. */
-:is(.end-main, .end-earned, .end-way) > * { animation: endRise 520ms var(--ease-out) calc(var(--step, 0) * 110ms) backwards }
-.end-main > .end-heading { --step: 2 }
-.end-main > .end-stats { --step: 4 }
-.end-main > .end-build-curios { --step: 5 }
-:is(.end-earned, .end-way) > * { --step: 6 }
+:is(.end-heading, .end-road, .end-way) { animation: endRise 520ms var(--ease-out) calc(var(--step, 0) * 110ms) backwards }
+.end-heading { --step: 8 }
+.is-defeat .end-heading { --step: 3 }
+.end-road { --step: 10 }
+.end-way { --step: 11 }
+.is-defeat .end-road { --step: 8 }
+.is-defeat .end-way { --step: 9 }
 @keyframes endRise { from { opacity: 0; transform: translateY(14px) } }
 
 .end-body {
   grid-area: body;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(0.85rem, 2.2dvh, 1.35rem);
-  padding: clamp(1.5rem, 5dvh, 3rem) var(--edge) 0.75rem;
+  gap: clamp(0.6rem, 3dvh, 2rem);
+  padding: clamp(0.75rem, 4dvh, 3rem) var(--edge) 0.5rem;
 }
-.end-main {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(0.75rem, 2dvh, 1.25rem);
-  text-align: center;
-}
-.end-earned {
-  width: min(100%, 54rem);
-  display: grid;
-  justify-items: center;
-}
-.end-unlocks {
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-  width: 100%;
-}
-.end-unlocks-label {
-  font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display);
-  color: var(--text-muted);
-}
+.end-body::before, .end-body::after { content: ''; flex: 1 }
 .end-way {
   grid-area: way;
   display: grid;
   justify-items: center;
   gap: 0.15rem;
-  padding: 0.65rem var(--edge) clamp(0.75rem, 2.6dvh, 1.5rem);
+  padding: 0.5rem var(--edge) clamp(0.5rem, 2.2dvh, 1.5rem);
 }
 
-/* The hand that won. */
-.end-hand { --trophy: min(9.4vw, 20dvh, 10rem); position: relative; display: flex }
+/* The standing opponent takes whatever height the rest leaves it. */
+.is-defeat .end-body { gap: clamp(0.5rem, 2dvh, 1.4rem) }
+.is-defeat .end-stage { container-type: size; flex: 100 1 0; max-height: 25.5rem }
+.end-stage > * {
+  --curio-w: min(8.25rem, 17dvh, (50vw - var(--edge) - var(--center) / 2 - 1.75rem - (var(--half) - 1) * var(--curio-gap)) / var(--half));
+}
+.is-defeat .end-stage > * { --portrait: min(46vw, 32.5rem, (100cqh - 1.2rem) / 0.75); --center: var(--portrait) }
+
+/* The Curios lie on both sides of the middle, as they did in the fight. */
+.end-stage {
+  display: grid;
+  grid-template: 'left center right' auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.75rem;
+  width: 100%;
+}
+.end-stage > :is(.end-hand, .end-foe) { grid-area: center }
+/* A save from before hands were kept has only its Curios to show. */
+.end-stage:not(:has(.end-hand, .end-foe)) { display: flex; justify-content: center; gap: var(--curio-gap) }
+.end-curios { display: flex; flex-wrap: wrap; gap: var(--curio-gap) }
+.end-curios.is-left { grid-area: left; justify-content: flex-end }
+.end-curios.is-right { grid-area: right }
+
+/* The last hand comes back out of the middle, where it was gathered up, and fans open. */
+.end-hand { display: flex; justify-content: center; padding-bottom: calc(var(--card-w) * 0.09) }
+.end-overlay { --card-w: var(--trophy) }
+.end-defeat-hand { --card-w: var(--spent) }
 .felt-table.is-proportional .end-hand .p-card {
   position: relative;
-  width: var(--trophy);
+  flex: none;
+  width: var(--card-w);
   height: auto;
   aspect-ratio: 3 / 4;
-  margin: 0 -3px;
+  margin: 0 calc(var(--card-w) * -0.09);
   rotate: calc(var(--seat) * 4deg);
-  translate: 0 calc(var(--seat) * var(--seat) * 3px);
-  animation: trophyLand 460ms var(--ease-out) calc(420ms + (var(--seat) + 2) * 90ms) backwards;
+  translate: 0 calc(var(--seat) * var(--seat) * 0.022 * var(--card-w));
+  animation: handReturn 640ms cubic-bezier(0.22, 0.9, 0.3, 1) calc(160ms + (var(--seat) + 2) * 80ms) backwards;
 }
-@keyframes trophyLand { from { opacity: 0; transform: translateY(-46px) scale(1.25) } }
-@media (prefers-reduced-motion: reduce) {
-  .felt-table.is-proportional .end-hand .p-card, .end-art { animation: none }
+@keyframes handReturn {
+  from { opacity: 0; translate: calc(var(--seat) * -100%) 42dvh; rotate: 0deg; scale: 0.8 }
+  30% { opacity: 1 }
 }
+.felt-table.is-proportional .end-defeat-hand .p-card { animation-name: handSpent; animation-delay: calc(620ms + (var(--seat) + 2) * 60ms); animation-duration: 420ms }
+@keyframes handSpent { from { opacity: 0; translate: 0 34px } }
 
-@media (max-width: 650px) {
-  .felt-table > .end-overlay { --edge: var(--mobile-gutter) }
-  .end-art { inset: 0 0 auto; height: min(52dvh, 86vw); object-position: 50% 50%; mask: linear-gradient(#000 45%, transparent) }
-  .end-body { padding-top: clamp(2rem, 12dvh, 7rem) }
-  .end-hand { --trophy: min(17vw, 16dvh, 8.5rem) }
+/* The one still standing. Its bar is the whole fight, so what was left of it is plain. */
+.end-foe .hud-hp-fill { display: block; transform: scaleX(max(0.012, var(--left))); transform-origin: 0 50% }
+
+/* Everyone met on the way. */
+.end-road { display: flex; justify-content: center; align-items: center; gap: 1.1rem }
+.end-road-act { display: flex; align-items: center; gap: 0.3rem }
+.end-road-seat { flex: none; width: clamp(1.7rem, 5.6dvh, 3.5rem); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.28) }
+.end-road-seat.is-boss { width: clamp(2.1rem, 7.2dvh, 4.5rem) }
+.is-defeat .end-road-seat { width: clamp(1.7rem, 4.4dvh, 2.6rem) }
+.is-defeat .end-road-seat.is-boss { width: clamp(2.1rem, 5.6dvh, 3.25rem) }
+.end-road-seat img { display: block; width: 100%; height: 100%; object-fit: cover }
+.end-road-seat.is-last { box-shadow: 0 0 0 2px var(--ember) }
+.end-road-seat.is-empty { background: rgb(var(--felt-deep-rgb) / 0.4); box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.14) }
+
+/* What it found: news lies face up, and the rest is wrapped. */
+.end-found { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1.75rem }
+.end-found > .end-unlocks-label { flex-basis: 100%; text-align: center }
+.end-packet {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--touch-target);
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--text-light);
+}
+/* Role: name */
+.end-packet-name { font: var(--weight-semibold) var(--text-base)/1.2 var(--font-display); letter-spacing: var(--tracking-name) }
+.end-packet-art { width: auto; height: clamp(2.6rem, 7.2dvh, 4rem); overflow: visible; rotate: -4deg; transition: transform var(--lift) }
+.end-packet:hover .end-packet-art { transform: translateY(-4px) rotate(3deg) }
+.packet-under { fill: var(--shop-edge) }
+.packet-paper { fill: var(--shop-paper) }
+.packet-flap { fill: var(--paper); stroke: var(--shop-edge); stroke-width: 1; stroke-linejoin: round }
+.packet-fold { fill: none; stroke: var(--shop-edge); stroke-width: 1 }
+.packet-wax { fill: var(--shop-wine) }
+.packet-stamp { fill: none; stroke: var(--shop-foil); stroke-width: 1.5; stroke-linecap: round; transform: rotate(45deg); transform-origin: 22px 31px }
+.end-packet.is-landing { animation: earnedRise 420ms var(--ease-out) var(--at) backwards }
+.end-packet.is-landing .end-packet-art { animation: earnedLand 420ms var(--ease-out) var(--at) backwards }
+
+.end-spread { display: grid; justify-items: center; align-content: start; gap: 1.25rem; width: min(100%, 62rem); min-height: 0; overflow-y: auto; scrollbar-width: none; padding-block: 0.4rem 1.2rem; mask: linear-gradient(#000 calc(100% - 1.2rem), transparent) }
+.end-spread-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 17.5rem)); justify-content: center; gap: 1.1rem 1.75rem; width: 100% }
+
+/* Once the packet has been opened, the table behind it is only set back. */
+.end-overlay.is-seen :is(.end-heading, .end-road, .end-packet, .end-packet-art, .end-unlock-row, .end-unlock-art),
+.felt-table.is-proportional .is-seen .end-hand .p-card { animation: none }
+
+@media (prefers-reduced-motion: reduce) {
+  .felt-table.is-proportional .end-hand .p-card, .end-dawn, .end-heading, .end-road, .end-way, .end-packet.is-landing, .end-packet.is-landing .end-packet-art { animation: none }
+}
+:root[data-reduced-motion="true"] .felt-table.is-proportional .end-hand .p-card { animation: none }
+
+/* Held upright, the Curios keep their row above the middle. */
+@media (max-width: 650px), (max-aspect-ratio: 1/1) {
+  .felt-table > .end-overlay {
+    --edge: var(--mobile-gutter);
+    --trophy: min(19.5vw, 17dvh, 10rem);
+    --spent: min(14vw, 9dvh, 6rem);
+    --curio-gap: 0.4rem;
+  }
+  .end-stage > * { --curio-w: min(6.25rem, 9.5dvh, (100vw - 2 * var(--edge)) / (2 * var(--half)) - var(--curio-gap)) }
+  .is-defeat .end-stage { max-height: none }
+  .is-defeat .end-stage:has(.end-curios) > * { --portrait: min(88vw, 32.5rem, (100cqh - 1.2rem - var(--curio-w) * 4 / 3 - clamp(0.6rem, 2.4dvh, 1.6rem)) / 0.75) }
+  .is-defeat .end-stage > * { --portrait: min(88vw, 32.5rem, (100cqh - 1.2rem) / 0.75) }
+  .end-stage { grid-template: 'left right' auto 'center center' auto / auto auto; justify-content: center; gap: clamp(0.6rem, 2.4dvh, 1.6rem) var(--curio-gap) }
+  .end-curios { flex-wrap: nowrap }
+  .end-stage > :is(.end-hand, .end-foe) { justify-self: center }
+  .end-found .end-unlock-row:not(:has(.end-unlock-art)) { text-align: center }
+  .end-spread { gap: 0.8rem }
+  .end-spread-grid { row-gap: 0.6rem }
+  .end-road { gap: 0.7rem }
+  .end-road-act { gap: 0.2rem }
+  .end-overlay .end-road-seat { width: min(7.6vw, 4.6dvh) }
+  .end-overlay .end-road-seat.is-boss { width: min(9.6vw, 5.8dvh) }
   .end-way { padding-bottom: calc(0.45rem + env(safe-area-inset-bottom)) }
 }
 /* A phone on its side. */
-@media (min-width: 651px) and (max-height: 560px) {
-  .felt-table > .end-overlay { --edge: 1.1rem }
-  .end-body { gap: 0.55rem; padding-block: 0.6rem 0.35rem }
-  .end-main { gap: 0.45rem }
+@media (min-width: 561px) and (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .felt-table > .end-overlay { --edge: 1.1rem; --curio-gap: 0.3rem }
+  .end-body { gap: 0.35rem; padding-block: 0.5rem 0.2rem }
   .end-overlay .end-title { font-size: var(--text-xl) }
-  .end-heading { gap: 0.15rem }
-  .end-hand { --trophy: 18dvh; margin-bottom: 0.35rem }
-  .end-way { padding-block: 0.3rem }
+  .end-heading { gap: 0.1rem }
+  .end-way { grid-auto-flow: column; justify-content: center; align-items: center; gap: 1rem; padding-block: 0.2rem 0.4rem }
 }
+
+/* The smallest windows give the opponent the room its road would take. */
+@media (max-height: 640px) and (max-width: 650px), (max-height: 420px) {
+  .is-defeat .end-road { display: none }
+  .end-overlay.is-defeat .end-title { font-size: var(--text-xl) }
+  .end-packet-art { height: 2.4rem }
+}
+@media (max-height: 640px) and (max-width: 650px) {
+  .felt-table > .end-overlay.is-defeat { --spent: min(11vw, 7dvh) }
+  .is-defeat .end-stage > * { --curio-w: min(6.25rem, 7.5dvh, (100vw - 2 * var(--edge)) / (2 * var(--half)) - var(--curio-gap)) }
+}
+
 /* Role: name, then number */
 .end-winning-hand { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-display); color: var(--text-light) }
 .end-winning-damage { margin-left: 0.4rem; font-family: var(--font-num); font-weight: var(--weight-bold); font-variant-numeric: lining-nums tabular-nums; color: var(--gold-pale) }
 
-.end-heading { display: grid; gap: 0.5rem }
+.end-heading { display: grid; gap: 0.4rem; text-align: center }
 /* Role: moment */
 .end-title {
   margin: 0;
@@ -125,30 +211,6 @@
 /* Role: text */
 .end-line { margin: 0; text-wrap: balance; font-size: var(--text-base); color: var(--text-muted) }
 
-/* How close it was: the opponent's own health bar, drained to where the last hand left it. */
-.end-foe-hp { justify-self: center; width: min(70vw, 18rem); height: 14px; margin-top: 0.2rem; border-radius: var(--radius-pill); overflow: hidden; background: rgb(var(--felt-deep-rgb) / 0.8); box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.28) }
-.end-foe-hp > span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--red-action), var(--ember));
-  transform: scaleX(max(0.02, var(--left)));
-  transform-origin: 0 50%;
-  animation: foeDrain 900ms var(--ease-out) 500ms backwards;
-}
-@keyframes foeDrain { from { transform: none } }
-@media (prefers-reduced-motion: reduce) { .end-foe-hp > span { animation: none } }
-:root[data-reduced-motion="true"] .end-foe-hp > span { animation: none }
-
-.end-stats { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2.4rem }
-.end-stats > div { display: grid; gap: 0.15rem }
-/* Role: label */
-.end-stats dt { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-muted) }
-/* Role: number */
-.end-stats dd {
-  margin: 0;
-  font: var(--weight-bold) var(--text-lg)/1.2 var(--font-num);
-  font-variant-numeric: lining-nums tabular-nums;
-}
 .end-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.6rem }
 /* Role: action. For anything that shouldn't compete with the way forward. */
 .text-link {

@@ -84,7 +84,7 @@ const rules = fs.existsSync(theirs) ? theirs : fileURLToPath(new URL('../src/gam
 const [{ RELIC_POOL }, { completeProfile }, { startFight, startRun }] = await Promise.all(
   ['data', 'progress', 'run'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
-function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'] } = {}) {
+function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'], found = 0, ...rest } = {}) {
   let run = startRun({ deck: 'vellum', omen: 0, curios: [], traits: true, seed: 'SMOOTH' });
   run = {
     ...run,
@@ -98,6 +98,8 @@ function save({ fight = 5, hp, satchel = ['ember-salts', 'gold-leaf'] } = {}) {
   run.encounters = run.encounters.map((e, i) => (i === fight ? { ...e, maxHp: hp ? e.maxHp : 1e6 } : e));
   return JSON.stringify({
     ...run,
+    ...rest,
+    unlocks: RELIC_POOL.slice(20, 20 + found).map(({ id, name }) => ({ kind: 'curio', id, name })),
     version: 1,
     encounters: run.encounters.map(({ art: _, ...rest }) => rest),
     relics: run.relics.map(({ id, cost }) => ({ id, cost })),
@@ -217,9 +219,22 @@ const SCENES = {
     await scored();
     await idle(4000);
   },
+  /** The opponent and the Curios stay in sight as the run ends, then the packet is spread out and put away. */
+  async defeat({ press, choose, idle, scored }) {
+    await press('.menu-item', 'Continue');
+    await idle(1700);
+    await choose(5);
+    await press('.arcade-btn.is-play');
+    await scored();
+    await idle(4000);
+    await press('.end-packet');
+    await idle(1200);
+    await press('.end-found .text-link');
+    await idle(700);
+  },
 };
-const SAVES = { boss: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 } };
-const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || name !== 'first'));
+const SAVES = { boss: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const names = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')));
 
 /* ---- The browser ---- */
 

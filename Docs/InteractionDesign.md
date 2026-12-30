@@ -36,7 +36,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 **Things you play lie on the felt. Things you read are paper.**
 
 - **Felt:** Cards, Curios, the satchel, opponents, the score, the deck viewer, the pause menu, and the Cabinet (`.is-felt`). No boxes or panels around played objects. Each act recuts the felt tokens (`room.css`): emerald, midnight blue, oxblood, then slate for Endless, with bosses lighting the room in their portrait's palette.
-- **Paper:** The guide, Options, run summaries, and enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
+- **Paper:** The guide, Options, and enemy inspect plates (`paper.css`). Set sheets like catalogue pages using hairlines and typography rather than nested boxes or chips. Differentiate effect numbers by color alone (indigo for Power, rose for Mult, kept distinct from Frost cyan and Fire orange). A poker hand is a keyword: `RichEffectText` finds its name and sets it in citrine (`--hand-text`), so put any copy that can name one through it.
 - **Cabinet as a room:** Shelves run as top categories with completion counts; items fill the full width beneath. Unfound items stay in place softly desaturated without heavy blur, showing unlock hints on hover or tap without a side panel.
 - **Guide shows before it tells (`GuideFigures.tsx`):** Illustrate poker hands with five small cards (fading non-scoring ones) and walk through one Pair to its hit. Keep sentences only for what pictures cannot show.
 
@@ -69,7 +69,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
   - **Trophies:** Three offers and seven deck cards share one screen; nothing commits until Change Cards.
   - **Meetings:** Portrait, full terms, and Walk On; touched cards transform in place.
 - **This Run:** Always accessible from the top-left pill to check the act boss, Charters, bargains, and leveled hands.
-- **Run end:** Full-bleed ending art with the winning hand, Curios, unlocks landing in turn, and the next action pinned at the foot (never scrolled away).
+- **Run end:** A run ends on the table where it was fought, never on a separate painting. On a win the winning hand is dealt into the place the last boss left and the room warms. On a loss the opponent stays where it stood, with the health it had left, and the last hand lies before it. The Curios carry across from the fight. A row of portraits shows everyone met, up to where the run ended. A new system lies face up because it changes the next run; everything else the run found waits in one sealed packet, which spreads its contents over the table when pressed. The next action stays pinned at the foot and never waits on the packet.
 
 ## Motion, sound, and launch
 

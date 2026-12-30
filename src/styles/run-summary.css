@@ -1,18 +1,13 @@
 /* =========================================================
    End-of-Run Build Strip & Interactive Unlock Cards
    ========================================================= */
-.end-build-curios {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.45rem;
-}
 .end-build-curio {
   position: relative; /* painted Curios fill their nearest positioned box */
   overflow: hidden;
   display: grid;
   place-items: center;
-  width: clamp(3rem, min(5vw, 9.5dvh), 4.75rem);
+  flex: none;
+  width: var(--curio-w);
   aspect-ratio: 3 / 4;
   padding: 0;
   border: none;
@@ -26,12 +21,6 @@
 .end-build-curio:hover { transform: translateY(-3px) }
 
 /* What a run added: its picture, its name and the deed that earned it. */
-.end-unlocks-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.35rem;
-}
 .end-unlock-row {
   display: flex;
   align-items: center;
@@ -50,7 +39,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  width: 33px;
+  width: 40px;
   aspect-ratio: 3 / 4;
   padding: 0;
   --card-radius: var(--radius-sm);
@@ -66,19 +55,20 @@
 button.end-unlock-row:hover .end-unlock-name { color: var(--gold-pale) }
 /* Role: text */
 .end-unlock-note { font-size: var(--text-sm); line-height: 1.3; color: var(--text-muted) }
+.end-unlock-note.is-done { display: flex; gap: 0.35em }
+.end-unlock-note.is-done svg { flex: none; width: 1em; height: 1em; margin-top: 0.15em; color: var(--ivory) }
 /* Each thing earned is set down in its turn, and EndScreen.tsx sounds it as it lands. */
-.end-unlock-row.is-landing { animation: unlockRise 420ms var(--ease-out) var(--at) backwards }
-.end-unlock-row.is-landing .end-unlock-art { animation: unlockLand 420ms var(--ease-out) var(--at) backwards }
-@keyframes unlockRise { from { opacity: 0 } }
-@keyframes unlockLand { from { translate: 0 -26px; scale: 1.5; rotate: -7deg } }
+.end-unlock-row.is-landing { animation: earnedRise 420ms var(--ease-out) var(--at) backwards }
+.end-unlock-row.is-landing .end-unlock-art { animation: earnedLand 420ms var(--ease-out) var(--at) backwards }
+@keyframes earnedRise { from { opacity: 0 } }
+@keyframes earnedLand { from { translate: 0 -26px; scale: 1.5; rotate: -7deg } }
 .end-swap { display: inline-block; animation: tipFadeIn var(--arrive) }
 @media (prefers-reduced-motion: reduce) {
   .end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .end-swap { animation: none }
 }
 /* The in-game setting shortens motion but not its delay, and nothing should be kept waiting unseen. */
-:root[data-reduced-motion="true"] :is(.end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .felt-table.is-proportional .end-hand .p-card) { animation: none }
+:root[data-reduced-motion="true"] :is(.end-unlock-row.is-landing, .end-unlock-row.is-landing .end-unlock-art, .end-packet.is-landing, .end-packet.is-landing .end-packet-art) { animation: none }
 @media (min-width: 961px) and (min-height: 561px) {
-  .end-unlocks-grid { gap: 0.65rem 1.75rem }
-  .end-unlock-art { width: 40px }
+  .end-unlock-art { width: 52px }
 }
 .end-unlock-art.is-table { aspect-ratio: 16 / 9 }

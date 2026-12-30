@@ -3,7 +3,7 @@
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row,
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, .end-unlock-row, .end-packet,
   .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
@@ -12,7 +12,7 @@
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row,
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill, button.end-unlock-row, .end-packet,
   .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn, .cabinet-reference > summary
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
 :is(.table-util-btn, .icon-close-btn):active:not(:disabled) { scale: 0.88 }

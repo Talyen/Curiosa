@@ -341,7 +341,7 @@ try {
   await runScenario('victory', victoryState(), async ({ waitFor, click, setStage }) => {
     await setStage('victory-screen');
     await click('.menu-item', 'Continue');
-    await waitFor('.end-art');
+    await waitFor('.end-hand');
     await wait(250);
   });
 } finally {

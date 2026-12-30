@@ -72,6 +72,9 @@ export interface Crate {
 export const isCrateOpen = (crate: Crate | null | undefined): boolean =>
   Boolean(crate && (crate.items || crate.reagents || crate.tomes));
 
+/** The last hand of a run, as it was played. */
+export interface FinalHand { kind: HandKind; damage: number; cards: CardSpec[] }
+
 export interface RunState {
   phase: 'playing' | 'shop' | 'victory' | 'defeat';
   deck: DeckId;
@@ -119,7 +122,9 @@ export interface RunState {
   unlocks: Unlock[];
 
   /** The hand that won the run, kept to show at the end. */
-  winningHand?: { kind: HandKind; damage: number; cards: CardSpec[] };
+  winningHand?: FinalHand;
+  /** The last hand of a lost run, for the same reason. A lost run is never stored, so no save holds one. */
+  losingHand?: FinalHand;
 
   /* The fight */
   enemyHp: number;

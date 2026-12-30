@@ -627,8 +627,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     lingering: undefined,
     phase: isLethal ? (isFinal ? 'victory' : 'playing') : turnsLeft <= 0 ? 'defeat' : 'playing',
   };
-  if (isLethal && isFinal) {
-    next.winningHand = {
+  if (next.phase === 'victory' || next.phase === 'defeat') {
+    next[next.phase === 'victory' ? 'winningHand' : 'losingHand'] = {
       kind: score.patternKey,
       damage: dealt,
       cards: cards.map(({ id: _id, ...card }) => card),

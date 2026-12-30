@@ -24,7 +24,7 @@ const FAVORITES = ['arcane-7', 'arcane-10', 'arcane-14', 'fire-13', 'frost-14', 
 const args = process.argv.slice(2);
 const explicit = args.filter((a) => !a.startsWith('--')).map((p) => path.relative(ROOT, path.resolve(p)));
 const list = (dir) => fs.readdirSync(path.join(ASSETS, dir)).filter((f) => f.endsWith('.webp')).sort().map((f) => `src/assets/${dir}/${f}`);
-const targets = explicit.length ? explicit : ['cards', 'curios', 'enemies', 'events', 'omens', 'reagents', 'tomes', 'endings', 'tables'].flatMap(list);
+const targets = explicit.length ? explicit : ['cards', 'curios', 'enemies', 'events', 'omens', 'reagents', 'tomes', 'tables'].flatMap(list);
 
 // The share of 12-pixel blocks with almost no change in brightness, at a common size.
 const PY = `

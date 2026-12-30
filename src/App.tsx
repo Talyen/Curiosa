@@ -4,6 +4,7 @@ import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from
 import { sfx, warmAudio } from './audio';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
+import { EndScreen } from './components/EndScreen';
 import { EnemyStage } from './components/EnemyStage';
 import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
@@ -84,7 +85,6 @@ import { useSheets } from './useSheets';
 import { HURRY } from './useTimeline';
 
 const CabinetDialog = lazy(() => import('./components/CabinetDialog').then((m) => ({ default: m.CabinetDialog })));
-const EndScreen = lazy(() => import('./components/EndScreen').then((m) => ({ default: m.EndScreen })));
 const GuideDialog = lazy(() => import('./components/GuideDialog').then((m) => ({ default: m.GuideDialog })));
 const OptionsDialog = lazy(() => import('./components/OptionsDialog').then((m) => ({ default: m.OptionsDialog })));
 
@@ -748,7 +748,8 @@ export function App() {
     arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy, true) });
   }
 
-  const menace =
+  // The room stays as dark as the last play left it when a run is lost.
+  const menace = run?.phase === 'defeat' ? 1 :
     run?.phase === 'playing' && fight && fight.plays > 1
       ? Math.min(1, Math.max(0, (fight.plays - run.turnsLeft) / (fight.plays - 1)))
       : 0;
@@ -778,7 +779,7 @@ export function App() {
         <FeltCloth
           surface={activeTable}
           act={screen === 'run' && enemy ? enemy.act + 1 : 1}
-          boss={screen === 'run' && phase === 'playing' && enemy?.isBoss ? enemy : null}
+          boss={screen === 'run' && (phase === 'playing' || phase === 'defeat') && enemy?.isBoss ? enemy : null}
           dread={screen === 'run' ? menace * menace : 0}
         />
         {/* Top-left Run Progress pill during an active run */}
@@ -945,6 +946,7 @@ export function App() {
                 speedScale={speedScale}
                 hitScale={speedScale * (combat.hurried ? HURRY : 1)}
                 vanquished={combat.vanquished}
+                lastStand={Boolean(combat.casting) && run.turnsLeft === 1}
                 introKey={introKey}
                 menace={menace}
                 answer={combat.answer}
@@ -1070,18 +1072,16 @@ export function App() {
         )}
 
         {screen === 'run' && run && enemy && (phase === 'victory' || phase === 'defeat') && (
-          <Suspense fallback={null}>
-            <EndScreen
-              run={run}
-              profile={profile}
-              enemy={enemy}
-              enemyHp={enemyHp}
-              onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
-              onEndless={handleContinueEndless}
-              onReplay={handleReplaySeed}
-              onNewRun={startAfterEnd}
-            />
-          </Suspense>
+          <EndScreen
+            run={run}
+            profile={profile}
+            enemy={enemy}
+            enemyHp={enemyHp}
+            onMenu={run.phase === 'victory' ? handleSaveAndExit : handleAbandonRun}
+            onEndless={handleContinueEndless}
+            onReplay={handleReplaySeed}
+            onNewRun={startAfterEnd}
+          />
         )}
       </main>
 

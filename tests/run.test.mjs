@@ -30,10 +30,13 @@ test('discards are limited and counted', () => {
 
 test('running out of plays loses, and the last fight wins the run', () => {
   const run = begin();
-  assert.equal(playCards({ ...run, turnsLeft: 1, enemyHp: 9999 }, first(run)).run.phase, 'defeat');
+  const lost = playCards({ ...run, turnsLeft: 1, enemyHp: 9999 }, first(run)).run;
+  assert.equal(lost.phase, 'defeat');
+  assert.deepEqual(lost.losingHand.cards.map((c) => c.uid), [run.hand[0].uid]);
   const won = win({ ...run, encounterIndex: 8 });
   assert.deepEqual(won.run.winningHand.cards.map((c) => c.uid), [run.hand[0].uid]);
   assert.equal(won.run.winningHand.damage, won.run.runStats.bestDamage);
+  assert.equal(won.run.losingHand, undefined);
   assert.equal(win(run).run.winningHand, undefined, 'only the last fight keeps its hand');
   assert.equal(won.run.phase, 'victory');
   assert.deepEqual(won.events.map((e) => e.type), ['play', 'fight-won', 'run-won']);
