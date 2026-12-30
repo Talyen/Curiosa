@@ -15,6 +15,7 @@ import type { CardSpec, Relic } from './types.ts';
 
 export interface LoggedRun {
   seed: string;
+  dailyDate?: string | null;
   title: string;
   lines: string[];
 }
@@ -102,6 +103,7 @@ export function describeMove(before: RunState, move: Move): string[] {
 /** A new run's entry. */
 export const openLog = (run: RunState): LoggedRun => ({
   seed: run.seed ?? '',
+  dailyDate: run.dailyDate ?? null,
   title: `${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
   lines: [meets(run)],
 });
@@ -112,7 +114,9 @@ export const addRun = (log: LoggedRun[], run: RunState): LoggedRun[] => [openLog
 /** Adds a move to the run it belongs to, which may not be the newest. */
 export function addMove(log: LoggedRun[], before: RunState, move: Move): LoggedRun[] {
   const lines = before === move.run ? [] : describeMove(before, move);
-  const at = log.findIndex((r) => r.seed === (before.seed ?? ''));
+  // Legacy entries predate the slot marker. New entries always identify their slot.
+  const at = log.findIndex(r => r.seed === (before.seed ?? '') &&
+    (r.dailyDate === undefined || r.dailyDate === (before.dailyDate ?? null)));
   if (!lines.length || at < 0) return log;
   return log.map((entry, i) => {
     if (i !== at) return entry;
