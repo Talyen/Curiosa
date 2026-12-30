@@ -7,6 +7,7 @@
  * without spoiling outcomes before commitment.
  */
 
+import { cardContacts } from './cardAudio';
 import type { ReagentEffect } from './game/reagents';
 import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId } from './game/types';
 import { connectMusic, duckMusic, hasMusic, setMusicVolume } from './music';
@@ -379,11 +380,13 @@ function elementSound(element: ElementType, strong: boolean) {
   }
 }
 
+const contact = cardContacts();
 let sheetTimer = 0;
 let sheetOpenedAt = -Infinity;
 
 export const sfx = {
   cardSelect(selected: boolean) {
+    if (!contact(selected ? 'lift' : 'lower', createGraph()?.currentTime)) return;
     if (!selected) playSample('felt', { gain: 0.16, rate: vary(0.9) });
     if (!playSample('card-draw', { gain: selected ? 0.18 : 0.12, rate: vary(selected ? 1.12 : 0.84), offset: selected ? 0.11 : 0.127 })) {
       synthNoise(0.05, selected ? 1600 : 1100, 0.07, 2);
@@ -733,6 +736,7 @@ export const sfx = {
 
   /** One thing slips past another as it is moved along a row. */
   slip() {
+    if (!contact('slip', createGraph()?.currentTime)) return;
     if (!playSample('card-draw', { offset: 0.127, gain: 0.105, rate: 1.3 + Math.random() * 0.06, maxDuration: 0.12 })) {
       synthNoise(0.03, 1900, 0.04, 2);
     }
@@ -740,6 +744,7 @@ export const sfx = {
 
   /** A dull knock on the table: that can't be done. */
   refuse() {
+    if (!contact('refuse', createGraph()?.currentTime)) return;
     if (!playSample('knock', { gain: 0.2, rate: 0.59 })) synthTone(165, 0.08, 'triangle', 0.12, 105);
   },
 

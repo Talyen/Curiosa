@@ -40,6 +40,14 @@ These five cuts come from Drive under `Shared Assets/Audio/Source Library`. The 
 | tear | Sounds Hunter, Paper Sound Effects, tearing 05 | 6e793e02e2840d39 |
 | dice | George Karagioules, SFX for Board Games, dice 9 | e04104edb99fe5f5 |
 
+## Overlap and playback
+
+A single pointer move can cross a whole hand. Let the first contact through immediately. Group repeated lifts and lowers separately within 25 ms, slips within 32 ms and refusal knocks within 90 ms. These intervals use the audio clock. Rejected repeats never extend the wait. Keep the different layers of a strike, score and payout independent. The glass count already fades its previous ring.
+
+Check an eight-card sweep with five free seats and again with none. At full master and effects volume, eight simultaneous refusal knocks peaked about 0.7 dB above full scale before grouping and about 13 dB below it afterward in a 48 kHz Chrome offline render with 4x peak interpolation. A compressor alone can let short peaks through. Check long counts at normal speed, Turbo and hurried Turbo, including the hit and fall. Repeat with music if tracks are added, since music joins the master after the effects compressor.
+
+Keep important contacts audible in either ear. The effects are centered, with a nearly mono stereo recording for the ripple. Check the summed mono signal and listen with the bass rolled off. The crack should carry an impact on a small speaker even if the low boom goes away. Keep lossless masters for future edits. Existing effects include both 44.1 and 48 kHz sources. Avoid a second lossy encode just to match sample rates.
+
 ## Sources and checks
 
 The existing library cuts and export format are listed in [Artwork](Artwork.md#sounds). Eight original OpenAI Sound foley reels supplied fourteen new mono cuts. The local masters are under `~/.local/share/Curiosa/Foley/`. The cuts were trimmed, filtered, faded and peak matched before MP3 encoding. Set playback levels, offsets and pitch in `src/audio.ts`.
