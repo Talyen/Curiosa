@@ -16,7 +16,8 @@
 
   .felt-table.is-proportional .felt-arena .hand-section { gap: 4px; padding-top: 0 }
   .felt-arena .whisper-stage-slot { min-height: 2.4rem; align-items: center }
-  .felt-arena .arrival-notes { display: grid }
+  /* No wider than the hand, so a long rule takes a second line and never runs behind Play. */
+  .felt-arena .arrival-notes { display: grid; max-width: calc(100vw - 2 * var(--end) - 2 * var(--thumb) - 1rem) }
   .felt-arena .hand-name-whisper:not(.is-hint) { translate: 0 -4px }
 
   .felt-arena .card-fan {
