@@ -45,6 +45,7 @@ jobs:
           retention-days: 3
           compression-level: 0
 
+  # The browser checks and the balance bot only need the scripts and the rules, so they leave the art behind.
   layout:
     needs: checks
     name: Layout (${{ matrix.selection }})
@@ -54,15 +55,20 @@ jobs:
       fail-fast: false
       matrix:
         selection:
-          - --part=1/6
-          - --part=2/6
-          - --part=3/6
-          - --part=4/6
-          - --part=5/6
-          - --part=6/6
+          - --part=1/7
+          - --part=2/7
+          - --part=3/7
+          - --part=4/7
+          - --part=5/7
+          - --part=6/7
+          - --part=7/7
           - --large --size=320x540,360x780,768x1024,1280x600
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            src/game
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -88,6 +94,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            src/game
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -105,6 +115,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            src/game
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -118,14 +132,10 @@ jobs:
   # or failed never went out, so comparing with it would hide what it added. It never holds a deploy.
   work:
     needs: checks
-    name: Work compared with the last build (${{ matrix.part }})
+    name: Work compared with the last build
     runs-on: ubuntu-latest
     timeout-minutes: 8
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1/2, 2/2]
     permissions:
       contents: read
       actions: read
@@ -157,7 +167,7 @@ jobs:
         shell: bash
         run: |
           echo '## Work compared with the last build' >> "$GITHUB_STEP_SUMMARY"
-          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist --part=${{ matrix.part }} | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist | tee -a "$GITHUB_STEP_SUMMARY"
 
   balance:
     name: Balance (Omen ${{ matrix.omen }})
@@ -172,6 +182,10 @@ jobs:
             args: --paired --runs=300 --omens=5 --only=unlocked
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            src/game
       - uses: actions/setup-node@v7
         id: node
         with:

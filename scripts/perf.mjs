@@ -44,6 +44,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { plainArt } from './plain-art.mjs';
 import { STEPPER } from './perf-steps.mjs';
+import { deal } from './share.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 /**
@@ -331,13 +332,15 @@ const SCENES = {
 const SAVES = { boss: {}, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
 const CHANGED = ['setup', 'collection', 'pause'];
+/** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
+const SECONDS = { pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');
   process.exit(1);
 }
-const names = (args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')) && !(args.against && CHANGED.includes(name))))
-  .filter((_, i) => i % parts === part - 1);
+const chosen = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')) && !(args.against && CHANGED.includes(name)));
+const names = parts > 1 ? deal(chosen, (name) => SECONDS[name] ?? 1, part, parts) : chosen;
 
 // The clock is turned by hand, so sharing the machine can't change what is found. A comparison also times the work,
 // which it could, so that keeps to one.

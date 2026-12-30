@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { deal } from './share.mjs';
 
 const quick = ['320x540', '360x780', '1280x600'];
 const check = [...quick, '390x844', '768x1024', '844x390'];
@@ -62,17 +63,9 @@ const cost = ({ size, scene }) => {
   return (seconds[scene] ?? 1) * (width * height > 4e6 ? 3 : 1);
 };
 
-/** Every scene at every size, dealt into even parts. Longest first, so no part ends waiting on one long scene. */
-export function share(sizes, scenes, part = 1, parts = 1) {
-  const piles = Array.from({ length: parts }, () => ({ total: 0, work: /** @type {{ size: string, scene: string }[]} */ ([]) }));
-  const plays = scenes.flatMap(scene => sizes.map(size => ({ size, scene })));
-  for (const play of plays.sort((a, b) => cost(b) - cost(a))) {
-    const pile = piles.reduce((least, each) => (each.total < least.total ? each : least));
-    pile.total += cost(play);
-    pile.work.push(play);
-  }
-  return piles[part - 1].work;
-}
+/** Every scene at every size, dealt into even parts. */
+const share = (sizes, scenes, part, parts) =>
+  deal(scenes.flatMap(scene => sizes.map(size => ({ size, scene }))), cost, part, parts);
 
 export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = changedFiles) {
   const modes = ['quick', 'check', 'full', 'size', 'part'].filter(key => key in args);
