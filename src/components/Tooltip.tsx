@@ -4,9 +4,9 @@ import { createPortal } from 'react-dom';
 import {
   cloneElement,
   isValidElement,
-  ReactElement,
-  ReactNode,
-  Ref,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useId,

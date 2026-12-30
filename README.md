@@ -33,7 +33,7 @@ The tests need Node 24, which runs the TypeScript game rules directly. They chec
 npm run lint
 ```
 
-Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc.json`. The build holds `src/` to `noUncheckedIndexedAccess` and `erasableSyntaxOnly` (`tsconfig.json`): anything read from a list may be missing, so handle that or use `at` and `oneOf` from `src/game/list.ts`.
+Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc.json`. The build holds `src/` to `noUncheckedIndexedAccess` and `erasableSyntaxOnly` (`tsconfig.json`): anything read from a list may be missing, so handle that or use `at` and `oneOf` from `src/game/list.ts`. `verbatimModuleSyntax` makes every type import say `type`, since Node runs `src/` for the tests, the bot and the layout check without the compiler, and an import of a bare type fails there.
 
 ```bash
 npm run balance
