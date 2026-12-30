@@ -390,7 +390,8 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
       className={`dealt-menu is-${phase} ${direct ? 'is-direct' : ''} ${opened ? `is-opened on-${top?.choice.id}` : ''} ${placed ? 'is-placed' : ''} ${waking ? 'is-waking' : ''} ${home ? 'is-home' : ''}`}
       style={{ '--bright': top?.choice.bright, '--pale': top?.choice.pale, '--deep': top?.choice.deep, '--game-speed': pace } as CSSProperties}
       onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); back(); }}
-      onClose={(e) => { if (e.target === e.currentTarget && phase === 'menu' && !home) { setPhase('closed'); onClose(); } }}
+      // The browser reports a close a moment later, when another screen may already have been opened.
+      onClose={(e) => { if (e.target === e.currentTarget && !e.currentTarget.open && phase === 'menu' && !home) { setPhase('closed'); onClose(); } }}
       onKeyDown={(e) => {
         // The browser closes a dialog outright on a second Escape, so this answers first.
         if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); back(); return; }
