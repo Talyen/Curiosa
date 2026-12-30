@@ -293,13 +293,15 @@ function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, op
 export function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
+  /** Royal Decree brought in a Face card the hand itself left out. */
+  decreed: boolean;
 } {
   // Fossils have no rank or element, so they never help form a hand, but they score with any.
   const fossils = played.filter((c) => c.treatment === 'fossil');
   const { kind, scoringCards } = detectHand(played.filter((c) => c.treatment !== 'fossil'), opts);
-  if (opts.tray && kind === 'pair') return { kind, scoringCards: played };
+  if (opts.tray && kind === 'pair') return { kind, scoringCards: played, decreed: false };
   const extra = opts.decree ? played.filter((c) => isFaceCard(c) && !scoringCards.includes(c)) : [];
-  return { kind, scoringCards: [...scoringCards, ...fossils, ...extra] };
+  return { kind, scoringCards: [...scoringCards, ...fossils, ...extra], decreed: extra.length > 0 };
 }
 
 function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
@@ -401,7 +403,7 @@ export function evaluatePokerScore(params: {
   if (selectedCards.length === 0) return null;
 
   const owns = (id: string) => relics.some((r) => r.id === id && id !== params.hushed);
-  const { kind, scoringCards: detected } = detectPokerHand(selectedCards, {
+  const { kind, scoringCards: detected, decreed } = detectPokerHand(selectedCards, {
     shortHands: owns('four-pointed-star'),
     pairedSuits: owns('twin-prism'),
     tray: owns('gilded-tray'),
@@ -426,7 +428,7 @@ export function evaluatePokerScore(params: {
   const scoringCurios = new Set<string>();
   if (sleeve) scoringCurios.add('gamblers-sleeve');
   if (owns('gilded-tray') && kind === 'pair' && selectedCards.filter(c => c.treatment !== 'fossil').length > 2) scoringCurios.add('gilded-tray');
-  if (owns('sovereign-crown') && scoringCards.some(isFaceCard)) scoringCurios.add('sovereign-crown');
+  if (decreed) scoringCurios.add('sovereign-crown');
   const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
   const retriggers = relics.flatMap(({ id }, i) => {
     const effect = targets[i]?.retrigger;

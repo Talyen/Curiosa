@@ -58,6 +58,9 @@ export function useBetweenFights({
     setWon(null);
   };
 
+  /** Nothing else can be done while a screen is clearing or a trade's pictures load, or it would act on a run already changed. */
+  const isSettling = () => Boolean(leavingRef.current || pendingShopRef.current);
+
   const handleMoveCurio = (id: string, to: number) => {
     if (!run || isBusy || pendingShopRef.current) return;
     const move = moveCurio(run, id, to);
@@ -67,7 +70,7 @@ export function useBetweenFights({
   };
 
   const handleNextFight = () => {
-    if (!run || leavingRef.current) return;
+    if (!run || isSettling()) return;
     const next = commit(enterFight(startFight(run)));
     leave(() => {
       settleTable();
@@ -79,7 +82,7 @@ export function useBetweenFights({
   };
 
   const shopMove = (move: Move, sound?: () => void) => {
-    if (!run || move.run === run || leavingRef.current || pendingShopRef.current) return;
+    if (!run || move.run === run || isSettling()) return;
     haptic.press();
     // Free picks and even trades move goods without moving coins.
     if (move.run.gold < run.gold) sfx.pay();
@@ -96,7 +99,7 @@ export function useBetweenFights({
   };
 
   const handleAnswerEvent = (choice: number) => {
-    if (!run?.event) return;
+    if (!run?.event || isSettling()) return;
     const answer = answerEvent(run, choice, profileRef.current);
     if (answer.run === run) return;
     setMet({ id: run.event, before: run, outcome: answer.outcome });
@@ -105,7 +108,7 @@ export function useBetweenFights({
   };
 
   const handleLeaveEvent = () => {
-    if (!run || leavingRef.current) return;
+    if (!run || isSettling()) return;
     const next = run.event ? commit(passEvent(run)) : run;
     leave(() => {
       setMet(null);
@@ -115,7 +118,7 @@ export function useBetweenFights({
   };
 
   const handleTakeTrophy = (choice: number, uids: string[]) => {
-    if (!run?.trophy || pendingShopRef.current) return;
+    if (!run?.trophy || isSettling()) return;
     const move = takeTrophy(run, choice, uids);
     if (move.run === run) return;
     setWon({ choice, before: run });
@@ -126,7 +129,7 @@ export function useBetweenFights({
   };
 
   const handleLeaveTrophy = () => {
-    if (!run || leavingRef.current) return;
+    if (!run || isSettling()) return;
     const next = run.trophy ? commit(leaveTrophy(run)) : run;
     leave(() => {
       setWon(null);

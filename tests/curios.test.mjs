@@ -147,6 +147,11 @@ test('Curios change which cards form and score a hand', () => {
   assert.equal(trayScore.scoringIds.length, 3);
   assert.equal(scoreCards(trayRun, cards([[9, 'fire'], [9, 'frost'], [4, 'nature']])).scoringIds.length, 3);
 
+  // Royal Decree answers only when it brings in a Face card the hand left out.
+  const decree = (list) => scoreCards({ ...base, relics: [curio('sovereign-crown')] }, cards(list)).scoringCurios.includes('sovereign-crown');
+  assert.ok(decree([[9, 'fire'], [9, 'frost'], [12, 'nature']]));
+  assert.ok(!decree([[12, 'fire'], [12, 'frost']]), 'those Queens scored without it');
+
   // Twin Fangs counts disjoint pairs.
   const fang = (list) => scoreCards({ ...base, relics: [curio('twin-fang-dagger')] }, cards(list)).relicTriggers[0].addMult;
   assert.equal(fang([[9, 'fire'], [9, 'frost']]), 4);

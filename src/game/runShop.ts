@@ -485,6 +485,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   }
 
   const next: RunState = save({
+    takeBacks: undefined,
     ...run,
     gold,
     template,
@@ -600,7 +601,7 @@ export function takeTrophy(run: RunState, choice: number, uids: string[]): Move 
   const chosen = [...new Set(uids)].filter((uid) => sample.some((c) => c.uid === uid && canApply(reagent, c, run.deck)));
   const { template, changes } = applyReagent(run.template, reagent, chosen, run.deck);
   if (!changes.length) return refused(run);
-  const next: RunState = { ...run, template, trophy: null, shopSample: reviseSample(sample, changes) };
+  const next: RunState = { ...run, takeBacks: undefined, template, trophy: null, shopSample: reviseSample(sample, changes) };
   return { run: next, events: [holdings(next)] };
 }
 

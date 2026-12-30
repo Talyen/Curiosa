@@ -169,11 +169,12 @@ test('everyone met asks for something, says what came of it, and can be passed',
   const beaten = openShop(win({ ...begin(), encounterIndex: 2 }).run, unlocked, seeded(33)).run;
   const shop = { ...beaten, gold: 20, relics: [curio('velvet-cord')], pokerLevels: { pair: 3 }, runStats: { ...beaten.runStats, hands: { pair: 4 } } };
   for (const event of EVENT_LIST) {
-    const met = { ...shop, event: event.id };
+    const met = { ...shop, event: event.id, takeBacks: [] };
     assert.ok(event.able?.(met) ?? true);
     event.choices(met).forEach((choice, i) => {
       const { run, outcome } = answerEvent(met, i, unlocked, seeded(34));
       assert.equal(run.event, null, event.id);
+      assert.equal(run.takeBacks, undefined, 'a deal ends what could be taken back');
       assert.ok(outcome && choice.rule);
       assert.notDeepEqual({ ...run, event: event.id, rngState: 0 }, { ...met, rngState: 0 }, `${event.id} changes something`);
     });
@@ -280,6 +281,7 @@ test('an act\'s second fight leaves three changes, and one can be made to the de
   const glass = takeTrophy(at, 0, uids.slice(0, 2)).run;
   assert.equal(glass.template.filter((c) => c.treatment === 'crystal').length, 2);
   assert.equal(glass.trophy, null);
+  assert.equal(takeTrophy({ ...at, takeBacks: [] }, 0, uids.slice(0, 2)).run.takeBacks, undefined);
   assert.equal(glass.gold, at.gold);
   assert.deepEqual(glass.runStats.reagentsUsed, at.runStats.reagentsUsed, 'a prize is not a reagent used');
   assert.equal(takeTrophy(at, 2, uids.slice(0, 2)).run.template.length, at.template.length + 2);
