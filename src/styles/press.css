@@ -1,19 +1,18 @@
 /* Small controls answer the hand: they give under a press and spring back.
    `scale` is separate from `transform`, so a control keeps whatever lift it already has. */
 :is(
-  .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
+  .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
-  .confirm-yes-btn, .confirm-cancel-btn
+  .cabinet-history-replay, .cabinet-curio, .run-progress-pill
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
     border-color var(--tint);
 }
 :is(
-  .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action, .danger-outline-btn,
+  .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
   .text-link, .dialog-tab, .setup-seed-toggle, .setup-seed-clear,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
-  .end-build-curio, .confirm-yes-btn, .confirm-cancel-btn
+  .end-build-curio
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
 :is(.table-util-btn, .icon-close-btn):active:not(:disabled) { scale: 0.88 }
 

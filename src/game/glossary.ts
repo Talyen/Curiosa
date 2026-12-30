@@ -7,7 +7,7 @@ const HAND_NAME = new RegExp(`\\b((?:${Object.values(POKER_HAND_DEFS).map((d) =>
 /** Copy cut at its poker hands. Every second piece is a hand's name, so rules never have to mark one. */
 export const splitAtHands = (text: string): string[] => text.split(HAND_NAME);
 
-/** The six illustrated terms in How to Play. Each is one more thing to learn, so a new one takes another's place. */
+/** The illustrated terms in How to Play. Each is one more thing to learn, so six is the most, and after that a new one takes another's place. */
 export const KEYWORD_GLOSSARY = {
   Solo: 'A Play of exactly 1 card.',
   Face: 'A Jack, Queen or King.',

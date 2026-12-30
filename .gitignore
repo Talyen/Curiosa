@@ -7,7 +7,6 @@ dist/
 # Playtest screenshots and source snapshots, kept on disk only
 review/
 .playwright-mcp/
-.vercel/
 .vercel
 # Packaged desktop apps
 release/

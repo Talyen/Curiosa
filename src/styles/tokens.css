@@ -84,7 +84,7 @@
   /* Act I. room.css recuts these for the later acts. */
   --felt-edge: #0a2019;
   --felt-deep-rgb: 8 20 16;
-  /* The Cabinet's wall, near and far from its light. */
+  /* The Collection's wall, near and far from its light. */
   --wall-lit: #403a4d;
   --wall-deep: #131118;
   --hud-bg: #0c1714;
@@ -135,9 +135,7 @@
   --discard-ink: #111920;
   --discard-text: #c6d6e2;
   --shop-paper: #f3e5c4;
-  --shop-edge: #c4a275;
   --shop-ink: #31221b;
-  --shop-foil: #ecd08a;
   --shop-wine: #732f39;
   --shop-indigo: #354572;
   /* Paper: sheets that are read. See paper.css. */
@@ -150,7 +148,6 @@
   --paper-mult: #a01f55;
   --paper-hand: #4c5a00;
   --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
-  --shop-title: clamp(var(--text-xl), 5vw, var(--text-display));
   --pip-offset: 16px;
   --ivory: #f4ecd8;
   --ivory-rgb: 244 236 216;

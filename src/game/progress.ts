@@ -52,13 +52,13 @@ export interface Profile {
   /** Highest difficulty level unlocked, 0 to 6. */
   omen: number;
   mechanics: Mechanic[];
-  /** Enemy IDs defeated at least once, for the Cabinet Bestiary. */
+  /** Enemy IDs defeated at least once, for the Collection's Bestiary. */
   enemies: string[];
   stats: {
     runs: number;
     wins: number;
     deckWins: Partial<Record<DeckId, number>>;
-    /** Highest Omen level cleared per deck (0 = No Omen, 1–5 = Omen I–V). */
+    /** Highest Omen level cleared per deck (0 = No Omen, 1–6 = Omen I–VI). */
     deckBestOmen?: Partial<Record<DeckId, number>>;
     /** Highest Omen each Curio has been carried to a win at (0 = No Omen). A record only: it changes nothing in play. */
     curioBestOmen?: Record<string, number>;
@@ -131,7 +131,7 @@ export type ProgressEvent =
       tier: EnemyTier;
       /** It was the second fight of its act. */
       second?: boolean;
-      /** Defeated enemy's ID, recorded in the Cabinet Bestiary. */
+      /** Defeated enemy's ID, recorded in the Collection's Bestiary. */
       enemyId?: string;
       /** Enemy's traits in this fight. */
       enemyTraits?: TraitId[];

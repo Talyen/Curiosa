@@ -85,8 +85,6 @@ const PAIRS = [
   ['Frost name on a sheet', ELEMENTS.frost.ink, '--paper', 'text'],
   ['Nature name on a sheet', ELEMENTS.nature.ink, '--paper', 'text'],
   ['Arcane name on a sheet', ELEMENTS.arcane.ink, '--paper', 'text'],
-  ['Foil on wine leather', '--shop-foil', '--shop-wine', 'text'],
-  ['Foil on blue leather', '--shop-foil', '--shop-indigo', 'text'],
   ['Disabled Play label', '--gold-pale', '--hud-bg', 'text'],
   ['Disabled Discard label', '--discard-text', '--hud-bg', 'text'],
   ['Gold button vs felt', '--cta', FELT[1], 'ui'],
