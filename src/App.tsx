@@ -31,7 +31,7 @@ import {
   type Profile,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
-import type { DailyDeal } from './game/rng';
+import { type DailyDeal, seedAttunement } from './game/rng';
 import { actName, ROMAN } from './game/rules';
 import {
   applyShopReagent,
@@ -756,7 +756,8 @@ export function App() {
   const deckCount = (phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0;
   const lodestoneElement = useMemo(() => {
     if (run?.deck !== 'lodestone') return undefined;
-    // Every Lodestone deck is built around one element, so it is the most common one.
+    if (run.seed) return seedAttunement(run.seed);
+    // A run without a seed shows its most common element, which its deck was built around.
     const count = (el: ElementType) => run.template.filter((c) => c.element === el).length;
     return [...ELEMENT_LIST].sort((a, b) => count(b) - count(a))[0];
   }, [run?.deck, run?.template]);
