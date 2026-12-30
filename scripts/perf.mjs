@@ -227,6 +227,8 @@ const SCENES = {
     await press('.arcade-btn.is-play');
     await scored();
     await idle(4000);
+    // An older build may have no packet, and a comparison has to do the same in both.
+    if (args.against) return;
     await press('.end-packet');
     await idle(1200);
     await press('.end-found .text-link');
