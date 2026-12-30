@@ -5,7 +5,7 @@
   "files": ["dist", "desktop/main.mjs", "desktop/icon.png", "!node_modules"],
   "icon": "desktop/icon.png",
   "npmRebuild": false,
-  "mac": { "target": ["dmg"], "category": "public.app-category.card-games", "identity": "-", "hardenedRuntime": false },
+  "mac": { "target": ["dmg"], "category": "public.app-category.card-games" },
   "win": { "target": ["nsis"] },
   "publish": null
 }
