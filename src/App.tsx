@@ -39,6 +39,7 @@ import {
   buyCharter,
   buyCurio,
   ailingIds,
+  beatsDuel,
   buyReagent,
   buySpecimen,
   canLeave,
@@ -943,7 +944,7 @@ export function App() {
                 threat={run.threat}
                 overdue={run.overdue}
                 duel={run.threat === 'duel' ? run.duel : undefined}
-                parried={Boolean(preview && run.duel && selectedCards.some((c) => preview.scoringIds.includes(c.id) && c.treatment !== 'fossil' && c.rank > run.duel!))}
+                parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}

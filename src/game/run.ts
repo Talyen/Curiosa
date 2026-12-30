@@ -30,6 +30,7 @@ export {
 
 export {
   applyFromSatchel,
+  beatsDuel,
   curioStanding,
   discardCards,
   enterFight,

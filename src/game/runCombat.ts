@@ -469,6 +469,13 @@ function reviseCards(run: RunState, template: CardSpec[], changes: DeckChange[],
   };
 }
 
+/** Whether this hand scores a higher card than the one the Duelist laid down. A card up the sleeve counts as the Ace it scores as. */
+export function beatsDuel(run: RunState, cards: ArcanaCard[], score: Pick<ScoreBreakdown, 'scoringIds' | 'scoringCurios'>): boolean {
+  if (run.threat !== 'duel') return false;
+  const sleeve = score.scoringCurios.includes('gamblers-sleeve');
+  return cards.some((c) => score.scoringIds.includes(c.id) && c.treatment !== 'fossil' && (sleeve ? 14 : c.rank) > (run.duel ?? 0));
+}
+
 /** Kinds of hand played this fight. A fight saved before these were kept knows only its last. */
 const handsPlayed = (run: RunState) => run.fightHands ?? (run.lastFightHand ? [run.lastFightHand] : []);
 /** The element these cards share, if every one of them has it (Chimeras match any element). */
@@ -775,7 +782,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   // A Curio already carried off stays gone.
   const gone = run.hooked?.left === 0;
   const undoable = Boolean(run.ailing?.ids.some((id) => next.hand.some((c) => c.id === id)) || (run.hooked && !gone));
-  const parried = run.threat === 'duel' && scoring.some((c) => c.treatment !== 'fossil' && c.rank > (run.duel ?? 0));
+  const parried = beatsDuel(run, cards, score);
   const foiled = !isLethal && !broke && ((answered && undoable) || parried) ? trick!.id : null;
   let mended = 0;
   if (!isLethal) {
