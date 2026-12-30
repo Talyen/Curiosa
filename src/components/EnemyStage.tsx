@@ -7,6 +7,7 @@ import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, t
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ElementType, Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
+import { BossLyrics } from './BossLyrics';
 import { ElementScar } from './ElementScar';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
@@ -152,6 +153,8 @@ interface EnemyStageProps {
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
   meets?: { weakness: boolean; resistance: boolean };
+  /** Whether a boss's song shows its words. */
+  lyrics?: boolean;
   /** Out of sight, to prepare the effects. It arrives without a sound. */
   rehearsing?: boolean;
   /** The last play is on the table. If it fails, this one stays in sight as the run ends. */
@@ -180,6 +183,7 @@ export function EnemyStage({
   braced = false,
   bitterResistance = false,
   meets,
+  lyrics = false,
   rehearsing = false,
   lastStand = false,
   onInspect,
@@ -658,6 +662,7 @@ export function EnemyStage({
                   <span className="monster-phase-aura" aria-hidden="true" />
                 )}
                 <span className="monster-pall" aria-hidden="true" />
+                {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
                 <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement && <ElementScar element={impactElement} />}</span>
                 {enemy.traits.length > 0 && (

@@ -10,7 +10,7 @@
 import { cardContacts } from './cardAudio';
 import type { ReagentEffect } from './game/reagents';
 import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId } from './game/types';
-import { connectMusic, duckMusic, hasMusic, setMusicVolume } from './music';
+import { connectMusic, duckMusic, setMusicVolume } from './music';
 
 const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
   eager: true,
@@ -46,6 +46,9 @@ let masterGain: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let ambienceGain: GainNode | null = null;
 let ambienceRunning = false;
+/** The ambience's two held notes. They give way to music, which has its own key, and leave only the room itself. */
+let droneGain: GainNode | null = null;
+let musicPlaying = false;
 
 let muted = false;
 let masterLevel = 0.72;
@@ -147,7 +150,10 @@ function ensureGraph(): AudioContext | null {
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
-  if (masterGain) connectMusic(ctx, masterGain);
+  if (masterGain) connectMusic(ctx, masterGain, (playing) => {
+    musicPlaying = playing;
+    droneGain?.gain.setTargetAtTime(playing ? 0 : 1, ctx.currentTime, 0.8);
+  });
   if (ambienceLevel > 0 && !ambienceRunning) {
     startAmbience(ctx);
   }
@@ -189,8 +195,10 @@ function startAmbience(audioCtx: AudioContext) {
 
   // 2. Subtle breathing open-fifth harmonic bed (D3 + A3)
   const freqs = [146.83, 220.0];
-  // With music to listen to, only the room itself is heard.
-  if (!hasMusic) freqs.forEach((f, idx) => {
+  droneGain = audioCtx.createGain();
+  droneGain.gain.value = musicPlaying ? 0 : 1;
+  droneGain.connect(ambienceGain);
+  freqs.forEach((f, idx) => {
     const osc = audioCtx.createOscillator();
     osc.type = 'sine';
     osc.frequency.value = f;
@@ -207,7 +215,7 @@ function startAmbience(audioCtx: AudioContext) {
     lfoDepth.connect(padGain.gain);
 
     osc.connect(padGain);
-    padGain.connect(ambienceGain!);
+    padGain.connect(droneGain!);
     osc.start();
     lfo.start();
   });

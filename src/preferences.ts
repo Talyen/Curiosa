@@ -13,6 +13,8 @@ export interface Preferences {
   highContrast: boolean;
   keywordReminders: boolean;
   audio: AudioSettings;
+  /** The words of a boss's song, on its portrait. */
+  bossLyrics: boolean;
   /** The player has put a Curio in a new place, so the Curios needn't sway to show they can. */
   movedCurio: boolean;
   /** The player has reordered a card in hand, so the cards needn't sway to show they can. */
@@ -30,6 +32,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   highContrast: false,
   keywordReminders: true,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
+  bossLyrics: true,
   movedCurio: false,
   movedCard: false,
   unlockAll: false,
@@ -65,6 +68,7 @@ export function loadPreferences(): Preferences {
       highContrast: Boolean(saved?.highContrast),
       keywordReminders: saved?.keywordReminders !== false,
       audio,
+      bossLyrics: saved?.bossLyrics !== false,
       movedCurio: Boolean(saved?.movedCurio),
       movedCard: Boolean(saved?.movedCard),
       unlockAll: Boolean(saved?.unlockAll),

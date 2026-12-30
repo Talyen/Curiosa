@@ -485,7 +485,8 @@ export function App() {
             ? 'act-2'
             : 'act-3';
   const mood = phase === 'shop' ? 'shop' : phase === 'playing' && run?.turnsLeft === 1 ? 'last-play' : 'fight';
-  useEffect(() => setMusicScene({ place: music, act, mood }), [music, act, mood]);
+  const boss = music === 'boss' ? enemy?.id : undefined;
+  useEffect(() => setMusicScene({ place: music, act, boss, mood }), [music, act, boss, mood]);
 
   const enemyHp = combat.shownHp ?? run?.enemyHp ?? 0;
   const standing = (relic: Relic) => (run ? curioStanding(run, relic) : null);
@@ -914,6 +915,7 @@ export function App() {
                 count={combat.casting && combat.animScore ? combat.animScore.power * combat.animScore.mult : 0}
                 damageFlashKey={combat.damageFlashKey}
                 screenShake={preferences.shake}
+                lyrics={preferences.bossLyrics}
                 speedScale={speedScale}
                 hitScale={speedScale * (combat.hurried ? HURRY : 1)}
                 vanquished={combat.vanquished}

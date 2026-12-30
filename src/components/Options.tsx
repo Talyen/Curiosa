@@ -259,6 +259,7 @@ export function Options({
                 <span className="option-slider-val">{audio[key]}%</span>
               </label>
             ))}
+            <Switch label="Boss Lyrics" on={preferences.bossLyrics} onChange={(bossLyrics) => onPreferencesChange({ bossLyrics })} />
           </Strings>
         )}
         {page === 'controls' && (

@@ -206,6 +206,30 @@
   opacity: 0;
 }
 
+/* Role: moment. A boss's song, word by word, part of the picture it is sung over. Dark edges keep it legible on any painting. */
+.boss-lyrics {
+  position: absolute;
+  inset: auto 4% 4%;
+  container-type: inline-size;
+  pointer-events: none;
+  text-align: center;
+}
+.boss-lyric-line {
+  display: block;
+  font: var(--weight-moment) clamp(var(--text-xs), 5.4cqw, var(--text-xl))/1.2 var(--font-display);
+  letter-spacing: var(--tracking-name);
+  text-wrap: balance;
+  -webkit-text-stroke: 0.22em rgb(var(--felt-deep-rgb) / 0.85);
+  paint-order: stroke fill;
+}
+/* On the smallest phones a line would hide the whole picture. */
+@container (max-width: 140px) { .boss-lyric-line { display: none } }
+.boss-lyric { display: inline-block; opacity: 0; color: var(--text-muted); transform-origin: 50% 100% }
+.boss-lyric.is-sung { opacity: 1; animation: lyricSung 180ms var(--ease-glide) }
+.boss-lyric.is-now { color: var(--gold-pale) }
+@keyframes lyricSung { from { opacity: 0; transform: translateY(0.12em) scale(0.9) } }
+@media (prefers-reduced-motion: reduce) { .boss-lyric.is-sung { animation: none } }
+
 /* What a finishing blow leaves: the light goes out of the picture, and a ring leaves the card. */
 .monster-pall {
   position: absolute;
