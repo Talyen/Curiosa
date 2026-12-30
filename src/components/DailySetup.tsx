@@ -4,20 +4,24 @@ import { topDialog } from '../dialogs';
 import { DECK_BY_ID } from '../game/decks';
 import { type DailyDeal, seedAttunement } from '../game/rng';
 import { OMENS } from '../game/rules';
+import type { RunState } from '../game/run';
 import { OmenArt } from './OmenArt';
 import { DeckStack, OmenIcon } from './SetupParts';
 import { RichEffectText } from './RichEffectText';
+import { endsRun } from './runPlace';
 import './menu.css';
 
 interface DailySetupProps {
   /** Fixed when the screen opens, so midnight can't change what is being read. */
   deal: DailyDeal;
+  /** An earlier day's deal still under way, which beginning this one ends. */
+  replaces: RunState | null;
   onBack: () => void;
   onBegin: (deal: DailyDeal) => void;
 }
 
 /** Before a Daily Deal: the deck and rules the day has picked, on the same felt as New Run, with nothing to choose. */
-export function DailySetup({ deal, onBack, onBegin }: DailySetupProps) {
+export function DailySetup({ deal, replaces, onBack, onBegin }: DailySetupProps) {
   const deck = DECK_BY_ID[deal.deck];
   const omens = OMENS.slice(0, deal.omen);
   const attunement = seedAttunement(deal.seed);
@@ -74,9 +78,12 @@ export function DailySetup({ deal, onBack, onBegin }: DailySetupProps) {
         </div>
       </div>
 
-      <button type="button" className="arcade-btn is-next setup-go" onClick={() => onBegin(deal)}>
-        Begin
-      </button>
+      <footer className="daily-way">
+        {replaces && <p className="setup-replace" id="daily-replace">{endsRun(replaces)}</p>}
+        <button type="button" className="arcade-btn is-next setup-go" aria-describedby={replaces ? 'daily-replace' : undefined} onClick={() => onBegin(deal)}>
+          Begin
+        </button>
+      </footer>
     </section>
   );
 }

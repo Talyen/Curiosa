@@ -295,6 +295,7 @@
   gap: 1rem;
 }
 .is-daily .setup-header { width: 100% }
+.daily-way { display: grid; justify-items: center; gap: 0.5rem; width: 100% }
 .is-daily .arcade-btn.setup-go { width: min(100%, 21rem); min-height: 3.5rem }
 .daily-offer { display: flex; align-items: center; justify-content: center; gap: 6vw; width: 100% }
 .daily-fan { --deck-width: min(22vw, 35dvh); position: relative; flex: none; width: var(--deck-width) }

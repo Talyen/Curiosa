@@ -16,5 +16,7 @@ export function runPlace(run: RunState): string {
 export const endsRun = (run: RunState) => {
   if (run.phase === 'victory') return 'Ends your won run';
   const enemy = run.encounters[run.encounterIndex];
-  return enemy ? `Ends your run in ${actName(enemy.act)}` : 'Ends your current run';
+  // The player's own run waits beside a Daily Deal, so this says which of the two it means.
+  const which = run.dailyDate ? 'unfinished deal' : 'run';
+  return enemy ? `Ends your ${which} in ${actName(enemy.act)}` : `Ends your current ${which}`;
 };

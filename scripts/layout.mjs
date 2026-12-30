@@ -163,7 +163,7 @@ const SCENES = {
   } },
   daily: { profile: newcomer, run: () => fight(7), daily: () => fight(4, { dailyDate: '2026-01-01' }), date: '2027-03-13T12:00:00', async play({ look, press }) {
     await press('.menu-item', 'Daily Deal');
-    await look('daily deal, two omens', '.daily-rules li:nth-child(2)');
+    await look('daily deal, two omens, ending an unfinished one', '.is-daily:has(.daily-rules li:nth-child(2)) .setup-go[aria-describedby=daily-replace]');
     await press('.setup-back');
     await look('title after the daily deal', '.title-screen');
   } },

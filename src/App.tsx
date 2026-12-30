@@ -122,6 +122,8 @@ export function App() {
   const { sheet, setSheet, openSheet, openDeck, closeSheet, closeMenu, closeRunSheets, cancelPendingSheet } = useSheets(run);
   const mainRun = resumable(runs.main);
   const dailyRun = resumable(runs.daily);
+  /** A won deal has nothing left to lose. */
+  const unfinishedDeal = dailyRun?.phase === 'victory' ? null : dailyRun;
   const [screen, setScreen] = useState<Screen>('title');
   /** The Daily Deal being looked at. */
   const [deal, setDeal] = useState<DailyDeal | null>(null);
@@ -884,6 +886,7 @@ export function App() {
         {screen === 'daily' && deal && (
           <DailySetup
             deal={deal}
+            replaces={unfinishedDeal}
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             onBegin={({ deck, omen, seed, dateKey }) => handleBegin({ deck, omen, seed, dailyDate: dateKey })}
           />
@@ -1114,7 +1117,7 @@ export function App() {
           open={sheet?.kind === 'collection'}
           onClose={() => closeSheet('collection')}
           profile={profile}
-          dailyUnderWay={Boolean(dailyRun && dailyRun.phase !== 'victory')}
+          dailyUnderWay={Boolean(unfinishedDeal)}
           onReplayRun={handleBegin}
         />
       </Suspense>
