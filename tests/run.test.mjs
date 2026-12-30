@@ -202,3 +202,17 @@ test('burning the entire remaining hand leaves a playable card even with no disc
   assert.equal(burned.drawPile.length, base.drawPile.length - 1);
   assert.ok(playCards(burned, first(burned), seeded()));
 });
+
+test('cards sitting out an Elusive fight cannot be counted as a playable reserve', () => {
+  const run = begin({ seed: 'LASTCARD' });
+  const weakness = enemyOf(run).weakness;
+  const encounters = [{ ...enemyOf(run), traits: ['elusive'] }];
+  const template = run.template.filter(c => c.element === weakness).slice(0, 2);
+  const fight = startFight({ ...run, encounters, template, satchel: ['brimstone', 'molten-glass'] }, 0);
+  assert.equal(fight.hand.length, 1);
+  assert.equal(applyFromSatchel(fight, 0, first(fight)).run, fight);
+  const glass = applyFromSatchel(fight, 1, first(fight)).run;
+  const cracked = playCards({ ...glass, enemyHp: 9999 }, first(glass)).run;
+  const next = playCards(cracked, first(cracked)).run;
+  assert.equal(next.hand[0]?.uid, fight.hand[0].uid);
+});

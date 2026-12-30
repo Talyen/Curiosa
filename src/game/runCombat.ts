@@ -259,7 +259,7 @@ function carryOut(run: RunState, random: () => number, { heated, played, kept, b
     }
     case 'maul': {
       const held = run.hand.find((c) => c.id === run.marked);
-      if (!held || run.template.length <= 1) return run;
+      if (!held || run.deckSize <= 1) return run;
       const torn = reviseCards(run, run.template.filter((c) => c.uid !== held.uid), [{ kind: 'remove', uid: held.uid }], random);
       return { ...torn, runStats: { ...torn.runStats, cardsLost: (torn.runStats.cardsLost ?? 0) + 1 } };
     }
@@ -407,7 +407,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     multScale: rulesOf(run).multScale,
     bitterResistance: fight.bitterResistance,
     playsTotal: fight.plays,
-    deckSize: run.template.length,
+    deckSize: Math.min(run.deckSize, run.template.length),
     lastHand: run.runStats.lastHand,
     handStreak: run.runStats.streak,
     fightHands: handsPlayed(run),
@@ -650,7 +650,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, kept: remainingHand, broke });
     if (after !== fed) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
-    next = announce(after, random, stopped && Boolean(enemy.isBoss && run.threat));
+    // A shatter can leave only the cards the threat just discarded.
+    const playable = after.hand.length ? after : refill(after, random, 1);
+    next = announce(playable, random, stopped && Boolean(enemy.isBoss && run.threat));
   } else {
     next = { ...next, threat: null, marked: undefined, overdue: undefined };
   }
@@ -750,7 +752,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   const owns = (id: string) => run.relics.some((r) => r.id === id && id !== run.hushed);
   const fightDiscards = (run.fightDiscards ?? 0) + 1;
   const fan = cards.length === 5 && owns('winnowing-fan');
-  const cutCard = cards.length === 1 && owns('carving-knife') && run.template.length > 1 ? cards[0] : null;
+  const cutCard = cards.length === 1 && owns('carving-knife') && run.deckSize > 1 ? cards[0] : null;
 
   const discarded = sharedElement(cards);
   if (discarded && owns('weathervane')) {
@@ -796,7 +798,9 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
   if (!reagent || run.phase !== 'playing' || run.enemyHp <= 0) return refused(run);
   const uniqueIds = Array.from(new Set(ids));
   const cards = uniqueIds.flatMap((id) => run.hand.filter((c) => c.id === id && canApply(reagent, c, run.deck)));
-  const { template, changes } = applyReagent(run.template, reagent, cards.map((c) => c.uid), run.deck);
+  // Elusive can leave fewer cards in this fight than the permanent deck.
+  const targets = reagent.effect.kind === 'burn' ? cards.slice(0, Math.max(0, run.deckSize - 1)) : cards;
+  const { template, changes } = applyReagent(run.template, reagent, targets.map((c) => c.uid), run.deck);
   if (!changes.length) return refused(run);
   const burned = changes.filter((c) => c.kind === 'remove').length;
   const revised = reviseCards(run, template, changes, random);

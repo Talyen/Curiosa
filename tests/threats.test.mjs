@@ -316,3 +316,14 @@ test('Freeze takes a held Chimera regardless of its original element, but only o
   assert.ok(playCards(run, [hold(run, 0)]).run.discardPile.some(c => c.id === wild));
   assert.ok(playCards(run, [hold(run, 0), hold(run, 2)]).run.hand.some(c => c.id === wild));
 });
+
+test('a last Crystal shattering before a snatch cannot strand the next Play', () => {
+  const run = boss({ threat: 'snatch' });
+  const glass = { ...run.hand[0], treatment: 'crystal', cracked: true };
+  const other = run.hand[1];
+  const hand = [glass, other];
+  const fight = { ...run, hand, template: hand, deckSize: 2, drawPile: [], marked: other.id };
+  const next = playCards(fight, [glass.id]).run;
+  assert.deepEqual(next.hand.map(c => c.uid), [other.uid]);
+  assert.ok(playCards(next, one(next)));
+});
