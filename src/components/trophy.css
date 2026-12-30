@@ -43,6 +43,10 @@
   .trophy-offer > .reagent-art { width: 2.8rem }
   .trophy-felt .event-choice-rule { line-height: 1.2 }
 }
+/* Larger text on the smallest phones takes a little of the picture's place. */
+@media (max-width: 650px) and (max-height: 640px) {
+  html[data-large-text] .event-felt.trophy-felt { --wide: 15dvh }
+}
 @media (min-aspect-ratio: 1/1) and (max-height: 600px) {
   .event-felt.trophy-felt { --wide: min(24vw, 50dvh); gap: 1.8rem }
   .trophy-felt .event-name { font-size: min(8.4dvh, 4vw) }

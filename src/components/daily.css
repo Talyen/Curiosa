@@ -2,7 +2,7 @@
 /* The day has chosen, so this is New Run with nothing to choose: its deck, held in its own room, with its Omens behind it. */
 .new-run.is-daily { --block: 0px }
 /* Role: label */
-.is-daily .daily-name { margin: 0 0 max(2.6dvh, 1.2rem); font: italic var(--weight-medium) clamp(var(--text-md), 3.2dvh, 1.75rem)/1.2 var(--font-display); color: var(--bright) }
+.is-daily .daily-name { margin: 0 0 max(3.8dvh, 1.2rem); font: italic var(--weight-medium) clamp(var(--text-md), 3.2dvh, 1.75rem)/1.2 var(--font-display); color: var(--bright) }
 .is-daily .nr-words { bottom: 3dvh }
 .daily-omens .omen-art { position: absolute; top: 8%; left: -30%; width: 74%; rotate: -13deg; box-shadow: 0 1.4rem 2.6rem rgb(0 0 0 / 0.5) }
 .daily-omens .omen-art + .omen-art { left: auto; right: -26%; rotate: 12deg }
