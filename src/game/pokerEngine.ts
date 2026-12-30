@@ -441,8 +441,8 @@ export function evaluatePokerScore(params: {
   const cardSteps: CardStep[] = scoringCards.flatMap((c, cardIdx) => {
     const suppressed = isCardSuppressed(c, enemy, kind);
     const ownPower = at(basePowers, cardIdx);
-    const power = mimicMax !== null && mimicMax > ownPower ? mimicMax : ownPower;
-    if (mimicMax !== null && mimicMax > ownPower) scoringCurios.add('mimics-tooth');
+    const power = !suppressed && mimicMax !== null ? mimicMax : ownPower;
+    if (power > ownPower) scoringCurios.add('mimics-tooth');
     const step: CardStep = {
       id: c.id,
       power,

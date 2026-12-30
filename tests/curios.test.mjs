@@ -440,3 +440,13 @@ test('all Curio rules fit ten words and the existing collection', () => {
     assert.doesNotMatch(plain, /\.(?!\d)|[;:]/, `${r.name} should use plain lines without periods or colons`);
   }
 });
+
+test("Mimic's Tooth copies Power only onto cards the opponent allows to score Power", () => {
+  const base = begin();
+  const hand = cards([[8, 'fire', 'etched'], [8, 'nature'], [8, 'arcane']]);
+  const foe = { ...enemyOf(base), traits: ['warded'], resistance: 'arcane', weakness: 'fire' };
+  const run = { ...base, hand, encounters: [foe], relics: [curio('mimics-tooth')] };
+  const score = scoreCards(run, hand);
+  assert.deepEqual(score.cardSteps.map(step => step.power), [33, 33, 0]);
+  assert.equal(score.hitResistance, true);
+});
