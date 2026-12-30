@@ -379,3 +379,13 @@ test('a free reroll restocks the shop as a paid one does', () => {
   assert.deepEqual([shop.restocked, free.restocked, free.rerollCost], [0, 1, shop.rerollCost]);
   assert.equal(rerollShop(free, unlocked, seeded(3)).run.restocked, 2);
 });
+
+test('an act the shop opens up partway through still offers its Charter, and only once', () => {
+  const beat = (run, place) => ({ ...startFight(run, place), enemyHp: 0 });
+  const closed = openShop(beat(begin(), 2), { ...unlocked, mechanics: [] }).run;
+  assert.equal(closed.shopCharter ?? null, null);
+  const open = openShop(beat(closed, 3), unlocked).run;
+  assert.ok(open.shopCharter, 'the Apothecary opened within the act');
+  const bought = buyCharter({ ...open, gold: 30 }, open.shopCharter).run;
+  assert.equal(openShop(beat(bought, 4), unlocked).run.shopCharter, null, 'once bought, the act has no other');
+});

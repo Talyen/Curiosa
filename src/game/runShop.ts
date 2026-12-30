@@ -194,8 +194,9 @@ export function openShop(
   const eggGrow = active('gilded-egg') ? 3 : 0;
   const cleared = { ...prepared, ...closed, shopRelics: [] };
   const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
+  // Until they open there is none to note, or an act they open partway through would count its Charter as already bought.
   const nextCharter = !chartersOpen
-    ? null
+    ? undefined
     : prepared.charterAct === shopAct && prepared.shopCharter !== undefined
       ? prepared.shopCharter
       : pickActCharter(prepared.charters ?? [], random, unlocked);
@@ -220,7 +221,7 @@ export function openShop(
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, bossCache),
     shopCharter: nextCharter,
-    charterAct: shopAct,
+    charterAct: chartersOpen ? shopAct : undefined,
     event,
     met: event ? [...(prepared.met ?? []), event] : prepared.met,
     trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random), rules.pinnedSpecimens) : null,
