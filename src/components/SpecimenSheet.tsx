@@ -36,7 +36,7 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
 ];
 const PIN_IDS = ['brass', 'copper', 'iron', 'silver'] as const;
 /** Every ailment has to be told apart on the busiest cards, not only a plain one. */
-const AILING = ['burning', 'caged', 'webbed', 'frozen', 'tangled'] as const;
+const AILING = ['burning', 'caged', 'webbed', 'frozen', 'tangled', 'spored', 'gnawed', 'fogged'] as const;
 const FINISH_IDS: FinishId[] = ['lustrous', 'radiant', 'weightless'];
 /** A dark picture, a pale one, a busy one and the longest name. */
 const FINISHED = ['ember-signet', 'glacial-prism', 'gilded-coinpurse', 'scholars-quill'];
@@ -105,7 +105,7 @@ export function SpecimenSheet() {
           <figure key={ailment}>
             <div>
               {[{}, ...MARKS.map(([, extra]) => extra).filter((extra) => extra.treatment && !extra.pin)].map((extra, i) => (
-                <PlayingCard key={i} card={make(([13, 7, 10, 12] as const)[i % 4]!, ailment === 'burning' ? (i % 2 ? 'nature' : 'arcane') : ELEMENT_LIST[i % 4]!, { ...extra, ...(i ? { pin: PIN_IDS[i % 4]! } : {}) })} ailment={ailment} />
+                <PlayingCard key={i} card={make(([13, 7, 10, 12] as const)[i % 4]!, ailment === 'burning' ? (i % 2 ? 'nature' : 'arcane') : ELEMENT_LIST[i % 4]!, { ...extra, ...(ailment === 'gnawed' && { pale: true }), ...(i ? { pin: PIN_IDS[i % 4]! } : {}) })} ailment={ailment} />
               ))}
               <PlayingCard card={make(9, 'nature', { treatment: 'runed', pin: 'brass' })} ailment={ailment} isSelected />
               <PlayingCard card={make(8, 'arcane', { treatment: 'gilded', pin: 'silver' })} ailment={ailment} isMarked threat={ailment === 'caged' ? 'cage' : 'brand'} />

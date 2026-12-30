@@ -1,5 +1,5 @@
 import { ELEMENTS } from './data.ts';
-import { FOSSIL_POWER } from './treatments.ts';
+import { FOSSIL_POWER, hasElement } from './treatments.ts';
 import type { ArcanaCard, CardSpec, Enemy, EnemyTier, HandKind, TraitId } from './types.ts';
 
 interface TraitDef {
@@ -128,7 +128,7 @@ export const isFaceCard = (card: Pick<CardSpec, 'rank' | 'treatment'>) => card.t
 /** Whether a trait silences this card's own power and treatment effects. Omit the hand kind for held cards. */
 export function isCardSuppressed(card: ArcanaCard, enemy: Enemy, kind?: HandKind): boolean {
   if (card.treatment === 'fossil') return false;
-  if (hasTrait(enemy, 'warded') && card.treatment !== 'chimera' && card.element === enemy.resistance) return true;
+  if (hasTrait(enemy, 'warded') && hasElement(card) && card.element === enemy.resistance) return true;
   if (hasTrait(enemy, 'thick-hide') && (kind === 'high_card' || kind === 'pair')) return true;
   if (hasTrait(enemy, 'dull') && isFaceCard(card)) return true;
   return false;

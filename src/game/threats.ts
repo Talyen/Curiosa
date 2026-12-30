@@ -60,6 +60,13 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   tangle: { id: 'tangle', short: 'Tangles cards', done: 'Dragged away', tell: 'trails over three cards', rule: 'Playing a tangled card discards the others you Hold', by: 'frost-jelly', ability: true },
   snow: { id: 'snow', short: 'Snows', done: 'Snowed under', tell: 'snows on two drawn cards', rule: 'Turns 2 cards you draw to Frost for this fight after each Play', by: 'frost-moth', ability: true },
   gale: { id: 'gale', short: 'Blows away', done: 'Blown away', tell: 'blows away the cards you keep', rule: 'Discards every card you Hold after each Play', by: 'blizzard', ability: true },
+  spores: { id: 'spores', short: 'Spores spread', done: 'Spores spread', tell: 'rots a card and spreads', rule: 'Mushrooms rot Held cards by 1 rank each Play, and spread\nScoring Fire burns them off', by: 'spore-cap', ability: true, foil: 'fire', undone: 'Burned off' },
+  spear: { id: 'spear', short: 'Watches card', done: 'Speared', tell: 'spears the marked card if you Discard', rule: 'If you Discard, takes the marked card you still Hold', by: 'blight-heron', ability: true },
+  regrow: { id: 'regrow', short: 'Regrows', done: 'Regrew', tell: 'regrows', rule: 'Heals 8% HP after each Play\nScoring Fire sets it alight, and it burns instead', by: 'wicker-sentinel', ability: true, foil: 'fire', undone: 'Set alight' },
+  smolder: { id: 'smolder', short: 'Burns', done: 'Burned', tell: 'burns', rule: 'Loses 8% HP after each Play', by: 'wicker-sentinel' },
+  gulp: { id: 'gulp', short: 'Swallows card', done: 'Swallowed', tell: 'swallows the marked card', rule: 'Swallows the marked card if Held, up to 3\nScoring Frost makes it spit them all back', by: 'mire-toad', ability: true, foil: 'frost', undone: 'Spat out' },
+  gnaw: { id: 'gnaw', short: 'Gnaws card', done: 'Color eaten', tell: 'eats the color off the marked card', rule: 'Takes the element off the marked card for this fight if Held', by: 'blight-beetle', ability: true },
+  fog: { id: 'fog', short: 'Fog rolls in', done: 'Fogged', tell: 'hides cards you draw', rule: 'Hides up to 3 cards you draw, until Held through a Play', by: 'fen-ferryman', ability: true },
 };
 
 /** What has been done to a card, for whoever picks it up. */
@@ -71,6 +78,9 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   frozen: { name: 'Frozen', rule: 'Stuck in your hand for a Play, or until you score Fire' },
   tangled: { name: 'Tangled', rule: 'Playing it discards the others' },
   snowed: { name: 'Snowed', rule: 'Frost until the fight ends' },
+  spored: { name: 'Rotting', rule: 'Loses 1 rank each Play it is Held' },
+  gnawed: { name: 'Gnawed', rule: 'Has no element until the fight ends' },
+  fogged: { name: 'In the fog', rule: 'Clears once Held through a Play' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
 export const WEB_MAX = 4;
@@ -79,6 +89,11 @@ export const CAGE_LEAVES = 4;
 /** How many cards the jelly trails over, and the moth snows on. */
 export const TANGLED = 3;
 export const SNOWED = 2;
+/** The most cards the toad holds, and the fog hides. */
+export const BELLY = 3;
+export const FOGGED = 3;
+/** What the Sentinel grows back after a play, or loses once it is alight. */
+export const REGROW_SHARE = 0.08;
 /** The Duelist never lays down a card so high that only an Ace would do, nor one that anything beats. */
 export const DUEL_RANKS = [6, 7, 8, 9, 10, 11, 12] as const;
 /** Plays a hooked Curio has left. */

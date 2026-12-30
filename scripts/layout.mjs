@@ -93,11 +93,11 @@ function against(id) {
   const encounters = run.encounters.map((e, i) => (i === 8 ? { ...e, ...foe, traits: [foe.signatureTrait], stages: id === 'forge-golem' ? 1 : 3 } : e));
   return startFight({ ...run, relics: [...curios.slice(1), RELIC_POOL.find((r) => r.id === 'gilded-coinpurse')], encounters }, 8);
 }
-/** Act II's second fight against one of a boss's family, with every kind of changed card in the hand. */
+/** Act II's second fight against one of a boss's family, with a trait besides its ability and every kind of changed card in the hand. */
 function family(id) {
   const run = fight(4);
   const foe = ROSTER.find((e) => e.id === id);
-  const encounters = run.encounters.map((e, i) => (i === 4 ? { ...e, ...foe, traits: [], stages: undefined, maxHp: 1e6 } : e));
+  const encounters = run.encounters.map((e, i) => (i === 4 ? { ...e, ...foe, traits: ['relentless'], stages: undefined, maxHp: 1e6 } : e));
   const changed = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
   const pins = ['brass', 'copper', 'silver'];
   const template = run.template.map((c, i) => ({ ...c, treatment: changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
@@ -348,7 +348,13 @@ const SCENES = {
     ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-hook'], ['smoke-wraith', '.curio-smoke'],
     ['icicle-lurker', '.card-ailment.is-frozen'], ['cave-stalker', '.monster-camouflage'], ['frozen-duelist', '.duel-card'],
     ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-omen-seal'], ['blizzard', '.card-fan.is-windswept'],
-  ].map(([id, mark]) => [id, { profile: veteran, run: () => family(id), async play({ look, press }) {
+    ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-omen-seal'],
+    ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.card-fog'],
+  ].map(([id, mark]) => [id, { profile: veteran, run: () => family(id), async play({ look, press, show }) {
+    const playOne = async (element) => {
+      await press(`.card-fan:not(.is-casting) .p-card[aria-label*="of ${element}"]:not(.is-marked):not(:disabled)`);
+      await press('.arcade-btn.is-play');
+    };
     await press('.menu-item', 'Continue');
     await look(`${id}, as it arrives`, mark);
     if (id === 'iron-spider') {
@@ -356,12 +362,35 @@ const SCENES = {
       await look('a web lifted whole', '.card-fan .is-webbed[aria-pressed=true] ~ .is-webbed[aria-pressed=true], .card-fan > :has(.is-webbed[aria-pressed=true]) ~ :has(.is-webbed[aria-pressed=true])');
       await press('.card-fan .p-card.is-webbed');
     }
+    if (id === 'blight-heron') {
+      await press('.card-fan .p-card:not(.is-marked)');
+      await press('.arcade-btn.is-discard');
+      await show('.curio-seat-badge', 0);
+      await look('a card speared', '.card-fan:not(:has(.is-discarding)):not(:has(> :nth-child(8))) .p-card');
+    }
+    if (id === 'fen-ferryman') {
+      await press('.card-fan .p-card.is-fogged');
+      await look('a card in the fog lifted', '.p-card.is-fogged[aria-pressed=true]');
+      await press('.card-fan .p-card.is-fogged[aria-pressed=true]');
+    }
+    if (id === 'mire-toad' || id === 'wicker-sentinel') {
+      // Fire sets one alight. The other swallows two cards, then Frost empties it.
+      if (id === 'mire-toad') {
+        await playOne('Arcane');
+        await show('.toad-belly > span', 1);
+      }
+      await playOne('Fire');
+      if (id === 'mire-toad') await look('cards in the toad', '.toad-belly > span:nth-child(2)');
+      else await look('the Sentinel alight', '.wicker-fire');
+      if (id === 'mire-toad') { await playOne('Frost'); await look('cards spat back', '.card-fan[data-expanded]'); }
+      return;
+    }
     if (id === 'frost-jelly') {
       await press('.card-fan .p-card.is-tangled');
       await look('one tangled card lifted', '.card-fan .is-tangled[aria-pressed=true]');
       await press('.card-fan .p-card.is-tangled');
     }
-    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled)');
+    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-fogged)');
     await press('.arcade-btn.is-play');
     await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
   } }])),
@@ -505,7 +534,7 @@ const SCENES = {
     await look('first victory', '.is-victory .end-way');
   } },
   // A hand of five and the most a loss can say: a new system, and three finds beneath it.
-  lost: { profile: seeker, run: () => { const run = fight(4, { turnsLeft: 1 }); return { ...run, enemyHp: run.enemyHp - 1, unlocks: [{ kind: 'mechanic', id: 'tomes', name: 'Tomes' }, ...RELIC_POOL.slice(20, 23).map((r) => ({ kind: 'curio', id: r.id, name: r.name }))] }; }, async play({ look, press, choose }) {
+  lost: { profile: seeker, run: () => { const run = fight(4, { turnsLeft: 1, ailing: undefined }); return { ...run, enemyHp: run.enemyHp - 1, unlocks: [{ kind: 'mechanic', id: 'tomes', name: 'Tomes' }, ...RELIC_POOL.slice(20, 23).map((r) => ({ kind: 'curio', id: r.id, name: r.name }))] }; }, async play({ look, press, choose }) {
     await press('.menu-item', 'Continue');
     await look('last play', '.card-fan [data-card]:enabled');
     await choose(5);

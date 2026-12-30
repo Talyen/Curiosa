@@ -5,10 +5,10 @@ import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
-import type { ElementType, Enemy, ThreatId } from '../game/types';
+import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
-import { DuelCard } from './Ailments';
+import { DuelCard, ToadBelly, WickerFire } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
@@ -107,6 +107,13 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'tangle' && <path d="M4 8.500a6 5.5 0 0 1 12 0zM6 8.500c-2 3 2 4 0 8.500M10 8.500c-2 3 2 5 0 9M14 8.500c-2 3 2 4 0 8.5" />}
       {id === 'snow' && <path d="M10 6.500v11M10 9C8 3.5 3 3.5 2.5 6c0 4 4 5.5 7.5 5M10 9c2-5.5 7-5.5 7.5-3 0 4-4 5.5-7.5 5" />}
       {id === 'gale' && <path d="M2.5 8h9.500a2.5 2.5 0 1 0-2.3-3.500M2.5 11.500h12.500a2.5 2.5 0 1 1-2.3 3.500M2.5 15h6" />}
+      {id === 'spores' && <path d="M3 10.5c0-9 14-9 14 0zM8.2 10.5L7.5 17h5l-.7-6.5M7 7.2h.1M11 6h.1M13.5 8.3h.1" />}
+      {id === 'spear' && <path d="M3.5 6.5a3.5 3.5 0 0 1 6.5 1.5L17 11l-7.5.5C8.5 14 6.5 16 4 17M6.8 6.8h.1" />}
+      {id === 'regrow' && <path d="M10 17.5V8M10 12c-4 0-5.5-2-5.5-5C8 7 10 9 10 12zM10 9.5c0-3.5 2-5.5 5.5-6 .3 3.5-1.5 6-5.5 6z" />}
+      {id === 'smolder' && <path d="M10 2.8c.6 3 4.8 4.8 4.8 9a4.8 4.8 0 0 1-9.6 0c0-2 1-3.3 2.2-4.4.2 1.5.9 2.2 1.6 2.5C8.7 7.2 8.9 4.8 10 2.8z" />}
+      {id === 'gulp' && <path d="M2.5 11c2.5 1.5 12.5 1.5 15 0-.5 4-3.5 6-7.5 6s-7-2-7.5-6zM3.5 8.5a2.5 2.5 0 0 1 5 0M11.5 8.5a2.5 2.5 0 0 1 5 0" />}
+      {id === 'gnaw' && <path d="M7.5 9.5C4 8 3.5 4.5 6 2.5c-.3 2.5 1 3.5 2.5 4M12.5 9.5c3.5-1.5 4-5 1.5-7 .3 2.5-1 3.5-2.5 4M6 13.5a4 4 0 0 1 8 0c0 2.5-1.5 4-4 4s-4-1.5-4-4zM10 9.5v8" />}
+      {id === 'fog' && <path d="M3 6.5c2.3-2 4.7 2 7 0s4.7 2 7 0M3 10.5c2.3-2 4.7 2 7 0s4.7 2 7 0M3 14.5c2.3-2 4.7 2 7 0s4.7 2 7 0" />}
       {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
       {id === 'petrify' && (
         <>
@@ -164,6 +171,9 @@ interface EnemyStageProps {
   braced?: boolean;
   /** The rank the Duelist has laid down, and whether the chosen cards beat it. */
   duel?: number;
+  /** What is in the Mire Toad's belly, and whether the Wicker Sentinel burns. */
+  swallowed?: ArcanaCard[];
+  alight?: boolean;
   parried?: boolean;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
@@ -198,6 +208,8 @@ export function EnemyStage({
   overdue = false,
   braced = false,
   duel,
+  swallowed,
+  alight = false,
   parried = false,
   bitterResistance = false,
   meets,
@@ -563,7 +575,7 @@ export function EnemyStage({
       )}
       {answer && (
         <div key={`answer-${answer.key}`} className="enemy-impact-float is-heal" aria-live="polite">
-          {answer.healed > 0 && <span>+{answer.healed.toLocaleString()}</span>}
+          {answer.healed !== 0 && <span>{answer.healed > 0 ? '+' : '−'}{Math.abs(answer.healed).toLocaleString()}</span>}
           {answer.deed && answer.deed !== 'mend' && <span className="enemy-deed">{answer.undone ? THREATS[answer.deed].undone : answer.burned ? 'Burned to ash' : THREATS[answer.deed].done}</span>}
         </div>
       )}
@@ -680,6 +692,8 @@ export function EnemyStage({
                   <span className="monster-phase-aura" aria-hidden="true" />
                 )}
                 {abilityOf(enemy.id)?.id === 'camouflage' && <span key={enemy.resistance} className="monster-camouflage" style={{ '--skin': resist.color } as React.CSSProperties} aria-hidden="true" />}
+                {swallowed?.length && !vanquished ? <ToadBelly cards={swallowed} /> : null}
+                {alight && !vanquished && <WickerFire />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}

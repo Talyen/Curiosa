@@ -85,7 +85,7 @@ test('Endless avoids recent enemies until there are none left, then still deals 
   assert.deepEqual(act.map(e => e.tier), ['normal', 'normal', 'boss']);
   assert.equal(act[0].id, remaining);
   assert.notEqual(act[1].id, remaining, 'nobody stands twice in one act');
-  assert.deepEqual(act.map(e => e.traits.length), [1, 2, 2]);
+  assert.deepEqual(act.map(e => e.traits.length + Number(!e.isBoss && Boolean(abilityOf(e.id)))), [1, 2, 2]);
 });
 
 test('every Endless boss keeps its signature and leaves Iron a path to victory', () => {

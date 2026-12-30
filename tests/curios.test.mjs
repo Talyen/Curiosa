@@ -7,7 +7,7 @@ import {
   buyCurio, curioStanding, discardCards, enemyOf, fightRulesOf, moveCurio, orderMatters, playCards,
   scoreCards, startFight,
 } from '../src/game/run.ts';
-import { begin, first, seeded } from './run-fixtures.mjs';
+import { ordinary, begin, first, seeded } from './run-fixtures.mjs';
 import { cards, curio } from './fixtures.mjs';
 
 test('Curios trigger in the order they lie, and can be moved in a fight or the shop', () => {
@@ -370,7 +370,7 @@ test('Enchanted Mirror copies retriggers, respecting shatter, silence and finish
 });
 
 test('Bounty Book pays for each weakness hit before theft, once per card', () => {
-  const base = begin();
+  const base = ordinary(begin());
   const hand = cards([[8, enemyOf(base).weakness, 'gilded']]);
   hand[0].pin = 'brass';
   const run = { ...base, hand, relics: [curio('hunters-ledger')], gold: 11, threat: 'steal', enemyHp: 5000 };

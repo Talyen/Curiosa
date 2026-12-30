@@ -32,7 +32,7 @@ export const elementVars = (card: Pick<CardSpec, 'element'>) => {
 };
 
 /** Everything that shows on a card's face, so a change to it can be seen to happen. */
-export const faceKey = (c: CardSpec) => [c.rank, c.element, c.treatment, c.pin, c.bonusPower].join();
+export const faceKey = (c: CardSpec) => [c.rank, c.pale ? 'pale' : c.element, c.treatment, c.pin, c.bonusPower].join();
 
 export function cardName(card: CardSpec): string {
   const name = [
@@ -40,6 +40,7 @@ export function cardName(card: CardSpec): string {
     treatmentLabel(card),
     card.treatment !== 'fossil' && getRankFull(card.rank),
   ].filter(Boolean).join(' ');
+  if (card.pale) return `Gray ${name}`;
   // A Fossil is no longer any card, and a Chimera is of every element.
   return card.treatment === 'fossil' || card.treatment === 'chimera' ? name : `${name} of ${ELEMENTS[card.element].name}`;
 }
@@ -176,12 +177,14 @@ export function PlayingCard({
     isMuted && 'is-muted',
     isHiddenSlot && 'is-hidden-slot',
     isIneligible && 'is-ineligible',
-    card.rank >= 11 && card.treatment !== 'fossil' && 'is-face',
+    card.rank >= 11 && card.treatment !== 'fossil' && ailment !== 'fogged' && 'is-face',
+    card.pale && 'is-pale',
     crystal === 'crack' && 'is-cracking',
     crystal === 'shatter' && 'is-shattering',
     fx && `has-fx fx-${fx.kind}`,
   ].filter(Boolean).join(' ');
 
+  const inFog = ailment === 'fogged';
   const button = (
     <button
       ref={cardRef}
@@ -190,7 +193,7 @@ export function PlayingCard({
       className={classes}
       style={
         {
-          ...elementVars(card),
+          ...(!inFog && elementVars(card)),
           '--fan-rot': `${fanAngle}deg`,
           '--fan-y': `${fanLift}px`,
           '--pop-tilt': `${popTilt}deg`,
@@ -198,7 +201,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(ailment ? [ailment] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={inFog ? 'Card in the fog' : [cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(ailment ? [ailment] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
@@ -215,7 +218,7 @@ export function PlayingCard({
       {fx?.kind === 'copy' && (
         <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
       )}
-      <CardFace card={card} />
+      {!inFog && <CardFace card={card} />}
       {ailment && <CardAilment kind={ailment} />}
       {isMarked && threat && <span className="omen-wax card-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
       {isRooted && (

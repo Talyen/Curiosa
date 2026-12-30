@@ -247,14 +247,14 @@ export function PokerTable({
     !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0]?.uid === chosen[1]?.uid)
   );
   /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
+  const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
     if (!reagent) return false;
-    if (!canApply(reagent, card, deckId)) return true;
+    if (ailmentOf(card.id) === 'fogged' || !canApply(reagent, card, deckId)) return true;
     return reagent.effect.kind === 'distil' && picked.length === 1 && picked[0] !== card.id &&
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
   const limit = reagent?.targets ?? 5;
-  const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   /** Everything that moves when this card does: itself, or the whole web it is caught in. */
   const groupOf = (id: string) => (!reagent && ailmentOf(id) === 'webbed' ? ailing!.ids : [id]);
   /** One more card can join those already picked. */
@@ -380,7 +380,7 @@ export function PokerTable({
   // Picking up a single changed card is how you read what was done to it.
   const effects = treatmentEffects(relics, hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
-  const changesOf = (card: ArcanaCard) => [
+  const changesOf = (card: ArcanaCard) => ailmentOf(card.id) === 'fogged' ? [AILMENTS.fogged] : [
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
     ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
     ...cardChanges(card, deckId, effects),
@@ -517,7 +517,7 @@ export function PokerTable({
 
   /** While the element counts, the cards that struck the weakness rise and the resisted ones sink. */
   const affinityOf = (card: ArcanaCard) => {
-    if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil') return undefined;
+    if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil' || card.pale) return undefined;
     if (card.treatment === 'chimera' || card.element === enemy.weakness) return 'strikes' as const;
     return card.element === enemy.resistance ? 'resisted' as const : undefined;
   };
@@ -785,7 +785,7 @@ export function PokerTable({
                 const fanAngle = angleAt(offset);
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
-                const isMuted = !casting && !reagent && isCardSuppressed(card, enemy, isSelected ? preview?.patternKey : undefined);
+                const isMuted = !casting && !reagent && ailmentOf(card.id) !== 'fogged' && isCardSuppressed(card, enemy, isSelected ? preview?.patternKey : undefined);
                 const playedIdx = casting ? casting.playedCards.findIndex((pc) => pc.id === card.id) : -1;
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;
@@ -793,7 +793,7 @@ export function PokerTable({
                 const changes = changesOf(card);
                 const cardTooltip =
                   changes.length > 0
-                    ? <TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />
+                    ? <TooltipText title={ailmentOf(card.id) === 'fogged' ? AILMENTS.fogged.name : cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />
                     : undefined;
 
                 // The same card in either layout. Only its place in the hand differs.
@@ -812,7 +812,8 @@ export function PokerTable({
                   isMarked: markedId === card.id && !casting,
                   threat,
                   isRooted: rootedIds.includes(card.id),
-                  ailment: ailmentOf(card.id),
+                  // Played, it comes out of the fog.
+                  ailment: isPlayed && ailmentOf(card.id) === 'fogged' ? undefined : ailmentOf(card.id),
                   isMuted,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id] ?? (casting ? undefined : landing?.[card.id]),

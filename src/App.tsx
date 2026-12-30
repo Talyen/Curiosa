@@ -241,14 +241,17 @@ export function App() {
 
   const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
   const frozen = run?.ailing?.kind === 'frozen' ? run.ailing.ids : undefined;
+  const fogged = run?.ailing?.kind === 'fogged' ? run.ailing.ids : undefined;
   const arrange = useCallback(
     (cards: ArcanaCard[]) => {
-      const row = customHandOrder ? cards : sortHand(cards, sortMode);
+      const sorted = customHandOrder ? cards : sortHand(cards, sortMode);
+      // A place among the rest would give away what the fog hides.
+      const row = fogged ? [...sorted.filter((c) => !fogged.includes(c.id)), ...cards.filter((c) => fogged.includes(c.id))] : sorted;
       // Ice holds its cards to the ends of the hand, however the rest is laid out.
       const [left, right] = frozen ?? [];
       return frozen ? [...row.filter((c) => c.id === left), ...row.filter((c) => c.id !== left && c.id !== right), ...row.filter((c) => c.id === right)] : row;
     },
-    [sortMode, customHandOrder, frozen]
+    [sortMode, customHandOrder, frozen, fogged]
   );
   const baseHand = useMemo(() => (run ? arrange(run.hand) : []), [run, arrange]);
 
@@ -454,6 +457,8 @@ export function App() {
   const preview = useMemo(
     () => {
       if (screen !== 'run' || run?.phase !== 'playing') return null;
+      // Nobody can say what a hand comes to while part of it is in the fog.
+      if (selectedCards.some((c) => ailingIds(run, 'fogged').includes(c.id))) return null;
       const score = scoreCards(run, selectedCards);
       return score && SECRET_HAND_ORDER.includes(score.patternKey) && !run.runStats.hands?.[score.patternKey]
         ? { ...score, patternName: 'Secret hand' }
@@ -947,6 +952,8 @@ export function App() {
                 threat={run.threat}
                 overdue={run.overdue}
                 duel={run.threat === 'duel' ? run.duel : undefined}
+                swallowed={run.swallowed}
+                alight={run.alight}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
@@ -1127,8 +1134,9 @@ export function App() {
         open={sheet?.kind === 'deck'}
         onClose={() => closeSheet('deck')}
         deck={run?.template ?? []}
-        drawPile={phase === 'shop' ? undefined : run?.drawPile}
-        drawn={run ? [...run.hand, ...(run.discardPile ?? [])] : undefined}
+        // A card in the fog could still be anywhere, so it is listed with those to come.
+        drawPile={phase === 'shop' || !run ? undefined : [...run.drawPile, ...run.hand.filter((c) => ailingIds(run, 'fogged').includes(c.id))]}
+        drawn={run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? [])] : undefined}
         deckId={run?.deck}
         effects={run ? treatmentEffects(run.relics, run.hushed) : undefined}
       />

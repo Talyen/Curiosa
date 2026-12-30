@@ -27,7 +27,7 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
     if (ability.foil) assert.equal(ability.foil, foe.weakness);
     if (ability.id !== 'duel') assert.equal(Boolean(ability.foil), Boolean(ability.undone));
   }
-  for (const boss of ['forge-golem', 'frostwarden']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
+  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
 
 test('an enemy with an ability has it before the first play, in a first run too', () => {
@@ -294,4 +294,94 @@ test('in a first run, an enemy with an ability has two stages from Act II and on
     });
   }
   assert.ok(later > 0);
+});
+
+const fire = (run, id) => ({ ...run, hand: run.hand.map((c) => (c.id === id ? { ...c, element: 'fire' } : c)) });
+
+test('mushrooms rot what is Held and spread beside it, until Fire burns them off', () => {
+  const run = plain(meet('spore-cap'));
+  const sick = run.hand[3];
+  const set = { ...run, ailing: { kind: 'spored', ids: [sick.id] } };
+  const next = play(set, set.hand[0].id);
+  assert.equal(byId(next.run, sick.id).rank, sick.rank - 1);
+  assert.deepEqual(next.run.ailing.ids, [sick.id, set.hand[4].id]);
+  assert.equal(byId(next.run, set.hand[4].id).rank, set.hand[4].rank, 'a fresh patch has not rotted anything yet');
+  assert.deepEqual(next.run.template, run.template);
+  const hot = fire(set, set.hand[0].id);
+  const burned = play(hot, hot.hand[0].id);
+  assert.deepEqual([burned.foiled, burned.run.ailing], ['spores', undefined]);
+});
+
+test('the heron takes the marked card only when something else is discarded', () => {
+  const run = plain(meet('blight-heron'));
+  const watched = play(run, free(run)).run;
+  const mark = watched.marked;
+  assert.ok(byId(watched, mark));
+  const other = watched.hand.find((c) => c.id !== mark).id;
+  const struck = discardCards(watched, [other]).run;
+  assert.ok(!byId(struck, mark) && struck.hand.length === watched.hand.length - 1);
+  assert.ok(byId(struck, struck.marked), 'it watches another');
+  const given = discardCards(watched, [mark]).run;
+  assert.equal(given.hand.length, watched.hand.length);
+  assert.ok(byId(play(watched, other).run, mark), 'a play does not set it off');
+});
+
+test('the Sentinel regrows until Fire, and then burns without ending a stage', () => {
+  const run = { ...plain(meet('wicker-sentinel')), enemyHp: 5e5 };
+  const grown = play(run, run.hand[0].id);
+  assert.ok(grown.acted === 'regrow' && grown.run.enemyHp > 5e5);
+  const hot = fire(run, run.hand[0].id);
+  const lit = play(hot, hot.hand[0].id);
+  assert.deepEqual([lit.foiled, lit.run.alight, lit.run.threat], ['regrow', true, 'smolder']);
+  const burned = play(lit.run, lit.run.hand[0].id);
+  assert.ok(burned.acted === 'smolder' && burned.healed < 0 && burned.run.enemyHp < lit.run.enemyHp - 7e4);
+  const low = play({ ...lit.run, enemyHp: 5000 }, lit.run.hand[0].id);
+  assert.equal(low.run.enemyHp, 1);
+});
+
+test('the toad swallows up to three cards and Frost brings them all back', () => {
+  let run = plain(meet('mire-toad'));
+  run = { ...run, turnsLeft: 9 };
+  const eaten = [];
+  for (let i = 0; i < 4; i++) {
+    if (run.marked) eaten.push(run.marked);
+    run = plain(play(run, run.hand.find((c) => c.id !== run.marked).id).run);
+  }
+  assert.equal(run.swallowed.length, 3);
+  assert.deepEqual([run.threat, run.marked], ['gulp', undefined], 'full, and still answering to Frost');
+  const cold = plain(run, 'frost');
+  const spat = play(cold, cold.hand[0].id);
+  assert.equal(spat.foiled, 'gulp');
+  assert.equal(spat.run.swallowed, undefined);
+  assert.equal(spat.run.hand.length, 11);
+  assert.ok(eaten.every((id) => byId(spat.run, id)));
+});
+
+test('a gnawed card has no element for the fight, and a reagent can dye it again', () => {
+  const run = plain(meet('blight-beetle'), 'arcane');
+  const gray = { ...run, hand: run.hand.map((c, i) => ({ ...c, pale: i === 0 })) };
+  const five = gray.hand.slice(0, 5);
+  const ranks = [2, 4, 6, 8, 10];
+  const set = { ...gray, hand: gray.hand.map((c, i) => (i < 5 ? { ...c, rank: ranks[i] } : c)) };
+  assert.equal(scoreCards(set, set.hand.slice(0, 5)).patternKey, 'high_card', 'a Flush needs all five');
+  assert.equal(scoreCards(set, [set.hand[0]]).hitWeakness, false);
+  const salted = applyFromSatchel({ ...gray, satchel: ['ember-salts'] }, 0, [five[0].id]).run;
+  assert.ok(!byId(salted, five[0].id).pale && byId(salted, five[0].id).element === 'fire');
+  const next = play({ ...run, marked: run.hand[3].id, threat: 'gnaw' }, run.hand[0].id).run;
+  assert.ok(byId(next, run.hand[3].id).pale && !next.template.some((c) => c.pale));
+});
+
+test('fog hides at most three cards, and lifts from those Held through a play', () => {
+  const run = plain(meet('fen-ferryman'));
+  assert.equal(run.ailing.ids.length, 3);
+  const clear = run.hand.filter((c) => !run.ailing.ids.includes(c.id));
+  const next = play(run, ...clear.slice(0, 4).map((c) => c.id)).run;
+  assert.equal(next.ailing.ids.length, 3);
+  assert.ok(next.ailing.ids.every((id) => !byId(run, id)), 'only new cards are hidden');
+  const two = clear.slice(0, 2).map((c) => c.id);
+  assert.equal(discardCards(run, two).run.ailing.ids.length, 3, 'no more fog than before');
+  const dug = discardCards(run, run.ailing.ids).run;
+  assert.ok(dug.ailing.ids.length === 3 && dug.ailing.ids.every((id) => !byId(run, id)));
+  const salts = { ...run, satchel: ['ember-salts'] };
+  assert.equal(applyFromSatchel(salts, 0, [run.ailing.ids[0]]).run, salts);
 });

@@ -7,10 +7,10 @@ import {
   answerEvent, applyFromSatchel, discardCards, enemyOf, fightRulesOf, moveCard, openShop, playCards,
   scoreCards, sortHand, startFight,
 } from '../src/game/run.ts';
-import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
+import { begin, first, ordinary, seeded, unlocked, win } from './run-fixtures.mjs';
 
 test('a play spends a turn, wounds the enemy and refills the hand', () => {
-  const run = begin();
+  const run = ordinary(begin());
   const before = structuredClone(run);
   const { run: next, dealt, events } = playCards(run, first(run, 2), seeded());
   assert.deepEqual(run, before, 'moves never change the run they are given');

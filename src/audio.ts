@@ -604,6 +604,16 @@ export const sfx = {
       case 'tangle': playSample('rush', { gain: 0.16, rate: 1.1 }); break;
       case 'snow': playSample('freeze', { gain: 0.18, rate: 1.4, maxDuration: 0.5 }); break;
       case 'gale': playSample('rush', { gain: 0.26, rate: 0.8 }); break;
+      case 'spores': playSample('leaves', { gain: 0.26, rate: 1.25 }); break;
+      case 'spear':
+        playSample('sweep', { gain: 0.2, rate: 1.5 });
+        playSample('snap', { gain: 0.4, rate: 1.1, delay: 0.08 });
+        break;
+      case 'regrow': playSample('leaves', { gain: 0.3, rate: 0.7 }); return;
+      case 'smolder': playSample('fire', { gain: 0.22, rate: 0.9, maxDuration: 0.6 }); break;
+      case 'gulp': playSample('drop', { gain: 0.34, rate: 0.55 }); break;
+      case 'gnaw': playSample('tear', { gain: 0.18, rate: 1.7 }); break;
+      case 'fog': playSample('rush', { gain: 0.13, rate: 0.55 }); break;
       case 'brand': playSample('fire', { gain: 0.26, rate: 1.4, maxDuration: 0.4 }); break;
     }
     synthTone(150, 0.3, 'sine', 0.13, 65);
@@ -611,7 +621,9 @@ export const sfx = {
 
   /** What it had done comes undone: ice cracks, chains and threads give. */
   undone(deed: ThreatId) {
-    if (deed === 'ignite') playSample('drop', { gain: 0.28, rate: 0.8 });
+    if (deed === 'spores' || deed === 'regrow') playSample('fire', { gain: 0.26, rate: 1.1, maxDuration: 0.6 });
+    else if (deed === 'gulp') playSample('drop', { gain: 0.36, rate: 0.9 });
+    else if (deed === 'ignite') playSample('drop', { gain: 0.28, rate: 0.8 });
     else if (deed === 'duel') playSample('block', { gain: 0.24, rate: 1.4 });
     else playSample(deed === 'web' ? 'tear' : 'freeze', { gain: 0.24, rate: 1.2, maxDuration: 0.4 });
   },

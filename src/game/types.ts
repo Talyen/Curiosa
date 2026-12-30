@@ -28,6 +28,8 @@ export interface CardSpec {
   cracked?: boolean;
   /** Its element was set by Salts, so the Nacre Deck leaves it alone. */
   infused?: boolean;
+  /** An enemy has eaten its color, so for this fight it has no element. */
+  pale?: boolean;
   /** Permanent bonus Power added by Whetstone or Curios. */
   bonusPower?: number;
 }
@@ -104,10 +106,11 @@ export type ChallengeId = 'shifting-table' | 'minimalist' | 'all-in' | 'alchemis
 /** What an opponent says it will do after the next play. */
 export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 'petrify' | 'root' | 'heat' | 'thirst' | 'freeze' | 'maul' | 'purify'
   | 'hook' | 'smother' | 'ignite' | 'cage' | 'web' | 'brand'
-  | 'ice' | 'camouflage' | 'duel' | 'tangle' | 'snow' | 'gale';
+  | 'ice' | 'camouflage' | 'duel' | 'tangle' | 'snow' | 'gale'
+  | 'spores' | 'spear' | 'regrow' | 'smolder' | 'gulp' | 'gnaw' | 'fog';
 
 /** What a normal enemy has done to a card in hand. A fight only ever holds one kind, and a card one at a time. */
-export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed';
+export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'spored' | 'gnawed' | 'fogged';
 
 export interface Enemy {
   id: string;

@@ -26,7 +26,9 @@
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgb(var(--ember-rgb) / 0.6);
 }
 /* Role: action. What it did, over the opponent that did it. */
-.enemy-deed { font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-body); letter-spacing: 0; white-space: nowrap }
+.enemy-deed {
+  /* A tight dark edge keeps it readable over a bright picture. */
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.95), 0 1px 5px rgb(0 0 0 / 0.95), 0 2px 14px rgb(0 0 0 / 0.85); font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-body); letter-spacing: 0; white-space: nowrap }
 
 /* Thematic wax-sealed omen crest perched on the top frame edge, keeping the portrait art unobstructed. */
 .monster-omen-bar {

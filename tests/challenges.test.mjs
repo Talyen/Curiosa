@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { abilityOf } from '../src/game/threats.ts';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
 import { BOSSES, createEndlessAct, raiseStakes } from '../src/game/enemies.ts';
@@ -28,7 +29,8 @@ test('a challenge replaces the selected deck and Omen even when started from an 
   assert.equal(run.deck, 'vellum');
   assert.equal(run.omen, 0);
   assert.equal(rulesOf(run).priceBump, 0);
-  assert.equal(run.encounters[1].traits.length, 1);
+  // An ability stands in for a first trait.
+  assert.equal(run.encounters[1].traits.length + Number(Boolean(abilityOf(run.encounters[1].id))), 1);
 });
 
 test('arriving in Act III opens challenges before a fight ends', () => {

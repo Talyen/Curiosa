@@ -3,11 +3,12 @@ import { sfx } from './audio';
 import { climbOf, FOLD_LEAD_MS, STILL_MS } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
-import { type CardFx, FX_MS, LAND_MS } from './components/PlayingCard';
+import { type CardFx, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
+import { hasElement } from './game/treatments';
 import {
   stuckIds,
   applyFromSatchel,
@@ -33,7 +34,7 @@ export const LEAVE_MS = 220;
 /** The element most of these cards share. A mixed hand leaves no mark of its own. */
 function leadingElement(cards: ArcanaCard[]): ElementType | null {
   const counts = new Map<ElementType, number>();
-  for (const c of cards) if (c.treatment !== 'fossil' && c.treatment !== 'chimera') counts.set(c.element, (counts.get(c.element) ?? 0) + 1);
+  for (const c of cards) if (hasElement(c)) counts.set(c.element, (counts.get(c.element) ?? 0) + 1);
   const [lead] = [...counts].sort((a, b) => b[1] - a[1]);
   return lead && lead[1] * 2 > cards.length ? lead[0] : null;
 }
@@ -392,12 +393,11 @@ export function useCombatPresentation({
               after(FX_MS, () => setReagentAct(null));
             }
           }
-          if (acted === 'brand' || acted === 'snow') {
-            const dye = acted === 'brand' ? 'fire' : 'frost';
+          if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
-            const seared = settled.hand.filter((c) => c.element === dye).flatMap((c) => {
+            const seared = settled.hand.flatMap((c) => {
               const was = before.find((b) => b.id === c.id);
-              return was && was.element !== dye ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
+              return was && faceKey(was) !== faceKey(c) ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
             });
             setLanding(Object.fromEntries(seared));
             after(LAND_MS + FX_MS, () => setLanding(null));
@@ -442,7 +442,15 @@ export function useCombatPresentation({
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
     setEarned(settled.gold - run.gold);
-    setDiscardingIds(selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)));
+    // The heron's strike takes its card along with the rest.
+    const speared = run.threat === 'spear' && run.marked && !selectedIds.includes(run.marked) && !settled.hand.some((c) => c.id === run.marked) ? [run.marked] : [];
+    if (speared.length) {
+      const strike = { healed: 0, deed: 'spear' as const, key: performance.now() };
+      sfx.enemyDeed('spear');
+      setAnswer(strike);
+      after(1300, () => setAnswer((now) => (now === strike ? null : now)));
+    }
+    setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...speared]);
     onClearSelection();
     after(370, () => {
       void nextArtReady.then(() => {

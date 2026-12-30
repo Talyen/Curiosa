@@ -176,7 +176,7 @@ export function canApply(reagent: ReagentDef, card: CardSpec, deck: DeckId = 've
     case 'infuse':
       // Stone takes no dye, and a Chimera is every element already.
       if (card.treatment === 'fossil' || card.treatment === 'chimera') return false;
-      return card.element !== e.element || (deck === 'nacre' && !card.infused);
+      return card.element !== e.element || Boolean(card.pale) || (deck === 'nacre' && !card.infused);
     case 'whet':
       return card.rank < 14 && card.treatment !== 'fossil';
     case 'treat':
@@ -289,7 +289,7 @@ export function reviseFight(
       const source = change.from && [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
       const revise = (c: ArcanaCard) =>
         c.uid === change.uid
-          ? { ...change.card, id: c.id, element: change.dyed ? change.card.element : (source || c).element }
+          ? { ...change.card, id: c.id, element: change.dyed ? change.card.element : (source || c).element, ...((source || c).pale && !change.dyed && { pale: true }) }
           : c;
       hand = hand.map(revise);
       deck = deck.map(revise);

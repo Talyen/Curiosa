@@ -31,7 +31,7 @@ Every normal enemy belongs to a family. The 32 shared enemies that came from Alc
 
 ## Abilities
 
-Each normal enemy is to have one ability of its own. The Forge Golem and Frostwarden families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarden and Blight Treant families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
 
 | Enemy | What it does | What stops it |
 | --- | --- | --- |
@@ -47,6 +47,12 @@ Each normal enemy is to have one ability of its own. The Forge Golem and Frostwa
 | **Frost Jelly** | Tangles three cards. Playing one discards the others still Held. They move each Play | Play none, or all of them |
 | **Frost Moth** | Turns 2 of the cards drawn after each Play to Frost for the fight | |
 | **Blizzard** | Discards every Held card after each Play, and the hand is dealt again | |
+| **Spore Cap** | Mushrooms on a card take 1 rank off it each Play it is Held, and spread to the card beside it | Fire |
+| **Blight Heron** | Watches your highest card, and spears it if you discard anything else. Playing is safe | Discard that card |
+| **Wicker Sentinel** | Regrows 8% HP after each Play. Once alight it loses 8% each Play for the rest of the fight | Fire |
+| **Mire Toad** | Swallows the marked card if Held, up to 3. They show in its belly | Frost brings them all back |
+| **Blight Beetle** | Eats the element off the marked card for the fight. The card turns gray | Play the card first |
+| **Fen Ferryman** | Hides up to 3 of the cards you draw, until Held through a Play | |
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
@@ -59,6 +65,8 @@ Each normal enemy is to have one ability of its own. The Forge Golem and Frostwa
 - A lasting change, like a brand, leaves no overlay. The card simply is Fire.
 - A card about to be hit wears the enemy's seal in its lower left corner, which no treatment uses. An outline alone read as a selection.
 - An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
+- Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
+- A gnawed card really has no element (`pale`), so gray always means that.
 - A change nobody saw happen isn't understood. Snow waits for the first cards drawn, because cards already turned at the deal looked ordinary.
 - Check every new one over every treatment at `/?specimens`.
 

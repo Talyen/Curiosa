@@ -81,7 +81,10 @@ const idsOf = (cards) => cards.map((c) => c.id);
 
 function bestPlay(run) {
   let best = null;
-  for (const cards of subsets(run.hand)) {
+  // It can't see into the fog, and plays from there only when there is nothing else.
+  const hidden = ailingIds(run, 'fogged');
+  const seen = run.hand.filter((c) => !hidden.includes(c.id));
+  for (const cards of subsets(seen.length ? seen : run.hand)) {
     if (run.ailing && !canLeave(run, idsOf(cards))) continue;
     const score = scoreCards(run, cards);
     if (!best || score.finalDamage > best.score.finalDamage) best = { cards, score };
@@ -90,7 +93,7 @@ function bestPlay(run) {
 }
 
 /** The bot leaves webs and cages where they are when it discards. */
-const leaves = (run, card) => !stuckIds(run).includes(card.id) && !ailingIds(run, 'webbed').includes(card.id);
+const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['webbed', 'fogged'].some((kind) => ailingIds(run, kind).includes(card.id));
 
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {

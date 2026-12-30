@@ -91,10 +91,13 @@ export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { n
   ];
 }
 
+/** Whether it has one element of its own. A Fossil has none, a gnawed card has lost its own, and a Chimera is all of them. */
+export const hasElement = (card: Pick<CardSpec, 'treatment' | 'pale'>) => card.treatment !== 'fossil' && card.treatment !== 'chimera' && !card.pale;
+
 /** The cards' own elements. Fossils have none, and a Chimera stands in for any one. */
 export function elementsOf(cards: CardSpec[]): { elements: ElementType[]; chimeras: number } {
   return {
-    elements: cards.filter((c) => c.treatment !== 'fossil' && c.treatment !== 'chimera').map((c) => c.element),
+    elements: cards.filter(hasElement).map((c) => c.element),
     chimeras: cards.filter((c) => c.treatment === 'chimera').length,
   };
 }

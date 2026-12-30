@@ -2,7 +2,7 @@ import { at } from './list.ts';
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
-import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
+import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, hasElement, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
 import { HEATED_X, hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
@@ -222,17 +222,17 @@ interface HandOptions {
 
 function findFlushGroups(cards: ArcanaCard[], minLen: number, opts: HandOptions): ArcanaCard[][] {
   if (cards.length < minLen) return [];
-  const wild = (c: ArcanaCard) => c.treatment === 'chimera' || (opts.wildArcane && c.element === 'arcane');
+  const wild = (c: ArcanaCard) => c.treatment === 'chimera' || (opts.wildArcane && hasElement(c) && c.element === 'arcane');
   const chimeras = cards.filter(wild);
   const buckets = new Map<string, ArcanaCard[]>();
   for (const c of cards) {
-    if (wild(c)) continue;
+    if (wild(c) || c.pale) continue;
     const key = opts.pairedSuits && c.element === 'frost' ? 'fire' : c.element;
     const list = buckets.get(key) ?? [];
     list.push(c);
     buckets.set(key, list);
   }
-  if (buckets.size === 0) return [cards];
+  if (buckets.size === 0) return chimeras.length >= minLen ? [chimeras] : [];
   const groups: ArcanaCard[][] = [];
   for (const list of buckets.values()) {
     if (list.length + chimeras.length >= minLen) {
@@ -517,7 +517,7 @@ export function evaluatePokerScore(params: {
   if (invertResistance && scoringElements.includes(enemy.resistance)) scoringCurios.add('ward-breaker');
 
   const isWeakCard = (card: ArcanaCard) =>
-    card.treatment !== 'fossil' && (card.treatment === 'chimera' || card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance));
+    card.treatment === 'chimera' || (hasElement(card) && (card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance)));
   const weakHits = scoringElements.filter((e) => e === enemy.weakness || (invertResistance && e === enemy.resistance)).length + chimeras;
   const natureHits = scoringElements.filter((e) => e === 'nature').length + chimeras;
   if (weakHits && owns('hunters-ledger')) {
@@ -555,7 +555,7 @@ export function evaluatePokerScore(params: {
     firstPlay,
     previousHand: params.previousHand ?? params.fightHands?.at(-1),
     heldMatches: (params.heldCards ?? []).filter((c) => c.treatment !== 'fossil' && scoringRanks.includes(c.rank)).length,
-    heldFrost: (params.heldCards ?? []).filter((c) => c.treatment === 'chimera' || (c.treatment !== 'fossil' && c.element === 'frost')).length,
+    heldFrost: (params.heldCards ?? []).filter((c) => c.treatment === 'chimera' || (hasElement(c) && c.element === 'frost')).length,
     discardedFaces: params.discardedFaces ?? 0,
     natureScored: (params.natureScored ?? 0) + natureHits,
     weakHits: (params.weakHits ?? 0) + weakHits,

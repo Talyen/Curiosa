@@ -156,6 +156,10 @@ export interface RunState {
   hooked?: { id: string; left: number };
   /** The rank of the card the Duelist has laid down. */
   duel?: number;
+  /** Cards in the Mire Toad's belly. */
+  swallowed?: ArcanaCard[];
+  /** The Wicker Sentinel has caught fire. */
+  alight?: boolean;
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
   rooted?: string[];
 
@@ -243,9 +247,9 @@ export const sizeChange = (changes: DeckChange[]) =>
   changes.reduce((n, c) => n + (c.kind === 'add' ? 1 : c.kind === 'remove' ? -1 : 0), 0);
 
 export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element'): T[] {
-  // Chimeras follow the four elements, and Fossils, with neither rank nor element, come last.
+  // Chimeras follow the four elements, then cards that have lost theirs, and Fossils, with neither rank nor element, come last.
   const order = (c: T) =>
-    c.treatment === 'fossil' ? 5 : c.treatment === 'chimera' ? 4 : ELEMENT_LIST.indexOf(c.element);
+    c.treatment === 'fossil' ? 6 : c.pale ? 5 : c.treatment === 'chimera' ? 4 : ELEMENT_LIST.indexOf(c.element);
   const rank = (c: T) => (c.treatment === 'fossil' ? 0 : c.rank);
   return [...cards].sort((a, b) =>
     by === 'rank' ? rank(b) - rank(a) || order(a) - order(b) : order(a) - order(b) || rank(b) - rank(a)

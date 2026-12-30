@@ -179,6 +179,7 @@ export const CardFace = memo(function CardFace({ card, preview = false }: { card
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];
   const isFace = card.rank >= 11;
+  const gray = card.pale ? 'is-pale' : '';
 
   if (card.treatment === 'fossil') {
     return <div className="p-card-front" />;
@@ -206,7 +207,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
       {art ? (
         <>
           {/* A spread of small cards comes in at once, so its pictures can't hold up the frame. */}
-          <img className="card-illustration" src={art} alt="" decoding="sync" draggable={false} />
+          <img className={`card-illustration ${gray}`} src={art} alt="" decoding="sync" draggable={false} />
           <span className="p-card-glow" />
         </>
       ) : (
@@ -221,9 +222,9 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
           {isFace && <span className="p-card-face-name">{getRankFull(card.rank)}</span>}
         </div>
       )}
-      <span className={`p-card-corner ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
+      <span className={`p-card-corner ${gray} ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
         <span className="p-card-rank">{getRankShort(card.rank)}</span>
-        <ElementSvg element={card.element} className="p-card-suit" />
+        {!card.pale && <ElementSvg element={card.element} className="p-card-suit" />}
       </span>
     </div>
   );
