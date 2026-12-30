@@ -615,7 +615,8 @@ export function App() {
 
   const handleMoveCard = (id: string, to: number) => {
     if (!run || isBusy) return;
-    const base = customHandOrder ? run : { ...run, hand };
+    // The place is one in the hand as it is laid out, which sorting and ice both arrange.
+    const base = { ...run, hand };
     const move = moveCard(base, id, to);
     if (move.run === base) return;
     setCustomHandOrder(true);
