@@ -218,7 +218,7 @@ export const rulesOf = (run: RunState) =>
 export const bitterAhead = (run: RunState) => run.omen >= 5;
 export const fightRulesOf = (run: RunState) =>
   fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
-    relics: run.relics,
+    relics: run.relics.filter((r) => r.id !== run.hushed),
     discardsLeft: run.discardsLeft,
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,

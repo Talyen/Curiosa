@@ -92,6 +92,11 @@ test('a Curio that keeps count states what it then scores', () => {
   const satchel = startFight({ ...base, relics: [curio('alchemist-flask')] }, 0, seeded());
   assert.equal(satchel.hand.length, 11);
   assert.equal(discardCards(satchel, first(satchel, 3)).run.hand.length, 10);
+  // Silenced, it holds nothing extra. What is already in hand stays.
+  const silenced = { ...satchel, hushed: 'alchemist-flask' };
+  assert.equal(curioStanding(silenced, silenced.relics[0]), 'Hand size: 8.');
+  assert.equal(discardCards(silenced, first(silenced, 1)).run.hand.length, 10);
+  assert.equal(discardCards(silenced, first(silenced, 5)).run.hand.length, 8);
 });
 
 test('growing Curios start small and build with the run', () => {
