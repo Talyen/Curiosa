@@ -332,8 +332,21 @@ test('of two reagents alike, only the one just bought brings its full price', ()
   const one = sellReagent(two, 1).run;
   assert.deepEqual([one.gold, reagentPrice(one, 0)], [20, reagentSellValue('brimstone')]);
   const uids = [two.shopSample[0].uid];
+  const usedNew = applyShopReagent(two, 1, uids, seeded(2)).run;
+  assert.equal(sellReagent(usedNew, 0).run.gold, 18, 'the old jar still sells for $1');
   const used = applyShopReagent(two, 0, uids, seeded(2)).run;
   assert.equal(reagentPrice(used, 0), 3);
   const both = applyShopReagent(used, 0, [used.shopSample[0].uid], seeded(2)).run;
   assert.equal(both.paid.length, 0, 'what has been used is never paid back');
+});
+
+test('taking a free matching jar from a crate keeps the refund on the purchased jar', () => {
+  const shop = openShop(win(begin()).run, unlocked, seeded()).run;
+  const offer = { id: 'jar', reagent: 'brimstone', cost: 3 };
+  const bought = buyReagent({ ...shop, gold: 20, apothecary: [offer] }, offer.id).run;
+  const open = { ...bought, crate: { kind: 'apothecary', cost: 0, items: null, reagents: ['brimstone'] } };
+  const both = buyReagent(open, 'crate-reagent-0').run;
+  assert.equal(sellReagent(both, 0).run.gold, 20);
+  assert.equal(sellReagent(both, 1).run.gold, 18);
+  assert.equal(reagentPrice(takeBack(both).run, 0), 3);
 });

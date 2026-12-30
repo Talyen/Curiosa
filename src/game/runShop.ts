@@ -320,7 +320,7 @@ export function sellCurio(run: RunState, id: string): Move {
 
 export const reagentSellValue = (id: ReagentId) => Math.max(1, Math.floor(REAGENTS[id].cost / 2));
 
-/** The purchase a carried reagent came from, if it was bought in this shop. Of two alike, the later is the new one. */
+/** The purchase a carried reagent came from, if it was bought in this shop. Match from the end since older jars have no receipt. */
 function reagentPaid(run: Pick<RunState, 'satchel' | 'paid'>, slot: number) {
   const id = run.satchel[slot];
   const after = run.satchel.slice(slot + 1).filter((other) => other === id).length;
@@ -551,6 +551,8 @@ export function buyReagent(run: RunState, offerId: string): Move {
     const next = deal(run, {
       ...run,
       crate: null,
+      // Keep the free jar in purchase order so it cannot inherit an earlier jar's refund.
+      paid: [...(run.paid ?? []), { id: reagent, cost: 0 }],
       satchel: [...run.satchel, reagent],
     });
     return { run: next, events: [holdings(next)] };
@@ -640,10 +642,7 @@ export function applyShopReagent(run: RunState, slot: number, uids: string[], ex
     const extras = shuffle(template.filter((c) => !kept.has(c.uid)), random).slice(0, SHOP_SAMPLE_SIZE - nextSample.length);
     nextSample = [...nextSample, ...extras];
   }
-  // Of two alike it was the older one that was used, while there is one.
-  const kept = run.satchel.filter((id, i) => id === reagentId && i !== slot).length;
-  const bought = (run.paid ?? []).filter((p) => p.id === reagentId);
-  const spent = bought.length > kept ? bought[0] : undefined;
+  const spent = reagentPaid(run, slot);
   const next: RunState = save({
     ...run,
     paid: run.paid?.filter((p) => p !== spent),
