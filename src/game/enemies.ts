@@ -90,6 +90,14 @@ export const BOSS_FAMILIES: Record<string, Opponent[]> = {
     opponent('iron-spider', 'Iron Spider', 'frost', 'nature'),
     opponent('brander', 'Brander', 'nature', 'fire'),
   ],
+  'seraph': [
+    opponent('veiled-cantor', 'Veiled Cantor', 'nature', 'arcane'),
+    opponent('gilded-templar', 'Gilded Templar', 'arcane', 'fire'),
+    opponent('flame-inquisitor', 'Flame Inquisitor', 'frost', 'fire'),
+    opponent('hymnal-wraith', 'Hymnal Wraith', 'arcane', 'frost'),
+    opponent('reliquary-archivist', 'Reliquary Archivist', 'fire', 'nature'),
+    opponent('cloister-statue', 'Cloister Statue', 'nature', 'fire'),
+  ],
 };
 
 /** Everyone who can be met. */
