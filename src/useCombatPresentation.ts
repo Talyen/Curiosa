@@ -384,7 +384,8 @@ export function useCombatPresentation({
       : settled.template.length < run.template.length ? ['carving-knife', 'Cut']
       : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
         ? ['lingering-censer', ELEMENTS[settled.lingering].name]
-        : settled.hand.length > run.hand.length && run.relics.some(r => r.id === 'winnowing-fan')
+        : settled.discarded - run.discarded === 5 && run.hushed !== 'winnowing-fan' && run.relics.some(r => r.id === 'winnowing-fan') &&
+            settled.hand.length > Math.max(run.hand.length, fightRulesOf(settled).handSize)
           ? ['winnowing-fan', '+1'] : null;
     if (signal) {
       const caught: RelicFlare = { relicId: signal[0]!, badge: signal[1]!, kind: 'mult', key: performance.now() };

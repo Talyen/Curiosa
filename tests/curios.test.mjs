@@ -60,6 +60,8 @@ test('Curios that ask for a different hand read the fight so far', () => {
   run = fight('winnowing-fan');
   assert.equal(discardCards(run, first(run, 5)).run.hand.length, 9);
   assert.equal(discardCards(run, first(run, 4)).run.hand.length, 8);
+  const short = { ...run, hand: hand.slice(0, 5) };
+  assert.equal(discardCards(short, first(short, 5)).run.hand.length, 8, 'a short hand still fills to its size');
 
   run = fight('sundial');
   assert.deepEqual(lit(run, ['c0']), ['×2']);

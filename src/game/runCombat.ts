@@ -794,7 +794,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   const trimmed = cutCard
     ? reviseCards(baseNext, run.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
     : baseNext;
-  const next = save(refill(trimmed, random, fan ? run.hand.length + 1 : undefined));
+  const next = save(refill(trimmed, random, Math.max(fightRulesOf(trimmed).handSize, fan ? run.hand.length + 1 : 0)));
   const events: ProgressEvent[] = [{
     type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
   }];
