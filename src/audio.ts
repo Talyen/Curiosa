@@ -21,6 +21,7 @@ const samples = [
   'card-draw', 'card-fan', 'card-ripple', 'flick', 'snap', 'page-turn', 'book-shut',
   'bell', 'gleam', 'rush', 'buff', 'fire', 'freeze', 'leaves', 'whet',
   'impact', 'block', 'thud', 'boom', 'topple', 'coin-drop', 'coins-jingle', 'coins-pour',
+  'dice', 'felt', 'tear', 'sweep',
   'goods', 'glass', 'cork', 'drop', 'pour', 'crate', 'latch', 'knock', 'peg',
 ] as const;
 type SfxKey = typeof samples[number];
@@ -383,6 +384,7 @@ let sheetOpenedAt = -Infinity;
 
 export const sfx = {
   cardSelect(selected: boolean) {
+    if (!selected) playSample('felt', { gain: 0.16, rate: vary(0.9) });
     if (!playSample('card-draw', { gain: selected ? 0.18 : 0.12, rate: vary(selected ? 1.12 : 0.84), offset: selected ? 0.11 : 0.127 })) {
       synthNoise(0.05, selected ? 1600 : 1100, 0.07, 2);
     }
@@ -397,7 +399,8 @@ export const sfx = {
   },
 
   refill() {
-    playSample('flick', { gain: 0.36, rate: vary(1.18) });
+    playSample('flick', { gain: 0.27, rate: vary(1.18) });
+    playSample('felt', { gain: 0.14, rate: vary(1.08) });
   },
 
   cardDeal(this: void) {
@@ -409,6 +412,7 @@ export const sfx = {
   /** Commit the played cards, then gather the remaining stacks. */
   cardBookendFold(unplayedCount: number, speedScale = 1) {
     if (!playSample('snap', { gain: 0.42, rate: vary(1.1) })) synthNoise(0.09, 1450);
+    playSample('felt', { gain: 0.29, rate: vary(0.8) });
     const taps = Math.min(2, Math.ceil(unplayedCount / 3));
     for (let i = 0; i < taps; i++) {
       playSample('flick', { gain: 0.24, rate: vary(0.92 + i * 0.2), delay: (i + 1) * 0.052 * speedScale });
@@ -431,6 +435,7 @@ export const sfx = {
     }
     const rate = 0.5 * rise(index);
     ring(step.held ? rate * 0.75 : rate, 0.34);
+    if (!step.held) playSample('felt', { gain: 0.11, rate: vary(0.94 + Math.min(index, 8) * 0.055) });
     if (echo) playSample('latch', { gain: 0.24, rate: 1.18 });
     switch (step.treatment) {
       case 'talisman':
@@ -463,14 +468,14 @@ export const sfx = {
     const rate = rise(index) * 0.5;
     ring(rate, 0.34, 0.5);
     if (kind === 'power') {
-      playSample('peg', { gain: 0.21, rate: vary(0.92) });
+      playSample('peg', { gain: 0.15, rate: vary(0.92) });
     } else {
       ring(rate * 0.75, 0.24);
       if (kind === 'xmult') {
-        playSample('gleam', { gain: 0.24, rate: 1.25, maxDuration: 0.52, count: true });
+        playSample('gleam', { gain: 0.16, rate: 1.18, maxDuration: 0.4, count: true });
         // A larger multiplier lands lower and harder.
         const heft = Math.min(1, Math.max(0, times - 1) / 3);
-        playSample('thud', { gain: 0.14 + heft * 0.14, rate: 1.2 - heft * 0.3 });
+        playSample('thud', { gain: 0.18 + heft * 0.16, rate: 1.2 - heft * 0.3 });
       }
     }
   },
@@ -485,13 +490,19 @@ export const sfx = {
   /** A multiplier drives into the climbing total, and a tone rises with the figures. A resisted one falls. */
   scoreHit(index: number, ms: number, reach: number, falls = false) {
     nextPulse();
-    playSample('peg', { gain: 0.18 + index * 0.04, rate: falls ? 0.66 : 0.78 + index * 0.14 });
-    const from = 220 * (1 + index * 0.4);
-    synthTone(from, ms / 1000, 'sine', 0.09 + reach * 0.06, falls ? from * 0.7 : from * (1.5 + reach * 0.7));
+    playSample('peg', { gain: 0.14 + index * 0.025, rate: falls ? 0.66 : 0.78 + index * 0.14 });
+    const rate = index === 0 ? 0.375 : 0.5;
+    const endRate = rate * (falls ? 0.75 : 1.5);
+    const duration = ms / 1000;
+    ring(rate, 0.26, duration);
+    // A quieter second contact inside the climb, close enough to fuse at Turbo.
+    playSample('bell', {
+      rate: endRate, gain: 0.13 + reach * 0.1, delay: duration * 0.28, maxDuration: duration * 0.72, count: true,
+    });
   },
 
   strike() {
-    playSample('rush', { gain: 0.16, rate: 1.8, maxDuration: 0.18, count: true });
+    playSample('sweep', { gain: 0.24, rate: 1.65, maxDuration: 0.18, count: true });
   },
 
   enemyHit(opts: { weight: number; lethal?: boolean; armored?: boolean; weakness?: boolean; resisted?: boolean; broke?: boolean; over?: number }) {
@@ -528,11 +539,17 @@ export const sfx = {
       case 'brace': playSample('block', { gain: 0.22, rate: 0.7 }); break;
       case 'sap': playSample('page-turn', { offset: 0.39, gain: 0.22, rate: 0.86 }); break;
       case 'petrify': playSample('freeze', { gain: 0.3, rate: 0.6, maxDuration: 0.6 }); break;
-      case 'root': playSample('page-turn', { offset: 0.39, gain: 0.26, rate: 0.55 }); break;
-      case 'heat': playSample('freeze', { gain: 0.2, rate: 1.4, maxDuration: 0.35 }); break;
+      case 'root':
+        playSample('leaves', { gain: 0.34, rate: 0.81 });
+        playSample('knock', { gain: 0.18, rate: 0.62, delay: 0.24 });
+        break;
+      case 'heat':
+        playSample('whet', { gain: 0.18, offset: 0.1, rate: 0.82, maxDuration: 0.35 });
+        playSample('fire', { gain: 0.21, rate: 1.15, maxDuration: 0.55 });
+        break;
       case 'thirst': playSample('pour', { gain: 0.22, rate: 0.7 }); break;
       case 'freeze': playSample('freeze', { gain: 0.3, rate: 0.85, maxDuration: 0.5 }); break;
-      case 'maul': playSample('snap', { gain: 0.5, rate: 0.55 }); break;
+      case 'maul': playSample('tear', { gain: 0.29, rate: 0.88 }); break;
       case 'purify': playSample('glass', { gain: 0.2, rate: 1.3 }); break;
       case 'hush': playSample('rush', { gain: 0.15, rate: 0.8 }); break;
       case 'mend': sfx.enemyHeal(); return;
@@ -549,7 +566,7 @@ export const sfx = {
 
   /** The opponent steps forward as the hand opens again. */
   approach(lastPlay: boolean) {
-    playSample('rush', { gain: lastPlay ? 0.12 : 0.065, rate: lastPlay ? 0.62 : 0.81 });
+    playSample('sweep', { gain: lastPlay ? 0.12 : 0.065, rate: lastPlay ? 0.62 : 0.81 });
   },
 
   /** A boss drops into its place at the table. */
@@ -566,7 +583,7 @@ export const sfx = {
   bossPhaseFlip() {
     duckAmbience(0.9);
     playSample('card-draw', { gain: 0.34, rate: 0.62 });
-    playSample('rush', { gain: 0.24, rate: 0.72 });
+    playSample('sweep', { gain: 0.24, rate: 0.72 });
     window.setTimeout(() => {
       playSample('boom', { gain: 0.24, rate: 1.1 });
       playSample('book-shut', { gain: 0.32, rate: 0.72 });
@@ -575,7 +592,7 @@ export const sfx = {
 
   enemyHeal() {
     playSample('drop', { gain: 0.25, rate: 0.78 });
-    if (!playSample('buff', { gain: 0.21, rate: 0.82, maxDuration: 0.45 })) {
+    if (!playSample('buff', { gain: 0.13, rate: 0.82, maxDuration: 0.45 })) {
       synthTone(392, 0.25, 'sine', 0.08, 523);
     }
   },
@@ -590,7 +607,7 @@ export const sfx = {
         playSample('glass', { gain: 0.18, rate: 1.32, delay: 0.055 });
         break;
       case 'whet':
-        playSample('whet', { gain: 0.37 });
+        playSample('whet', { gain: 0.37, offset: 0.09 });
         break;
       case 'copy':
         playSample('flick', { gain: 0.4 });
@@ -607,7 +624,7 @@ export const sfx = {
         break;
       case 'treat': {
         const finish = {
-          etched: 'pour', gilded: 'coins-jingle', runed: 'fire', crystal: 'glass',
+          etched: 'whet', gilded: 'coins-jingle', runed: 'fire', crystal: 'glass',
           fossil: 'knock', chimera: 'gleam', talisman: 'bell',
         } as const;
         playSample('drop', { gain: 0.34 });
@@ -634,7 +651,7 @@ export const sfx = {
 
   /** A fight's bounty poured into the purse, as the count climbs. */
   payout() {
-    if (!playSample('coins-pour', { gain: 0.34 })) sfx.coin();
+    if (!playSample('coins-pour', { gain: 0.36, rate: 1.1 })) sfx.coin();
   },
 
   /** Goods picked up off the table to look at, and set down again. */
@@ -680,8 +697,7 @@ export const sfx = {
       case 'aether-vellum': playSample('snap', { gain: 0.36, rate: 0.8 }); break;
       case 'collector': sfx.goods(false); break;
       case 'dice-table':
-        playSample('peg', { gain: 0.21, rate: 1.3 });
-        playSample('knock', { gain: 0.19, delay: 0.078 });
+        playSample('dice', { gain: 0.27, rate: vary(1.1) });
         break;
       case 'duelist':
       case 'library': sfx.pageTurn(); break;

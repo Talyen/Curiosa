@@ -22,6 +22,24 @@ A card, a Curio and an unlock used to repeat the same multi-note chime. A single
 
 Hover, idle tilt, passive lighting, size changes, automatic focus and empty felt stay quiet. Continuous effects and purely visual echoes share the sound of the action that started them. No preview announces damage, a kill, the next draw or the contents of a crate.
 
+## Listening decisions
+
+Keep the fan, ripple and dry pickup. The short click leaves space for quick selections. A quieter recording of a card landing on felt gives the return, refill, commit and individual scoring taps some weight. Keep the rising glass count. The old total switched to a synthetic chirp, so the peg now strikes two closely spaced glass pitches. The second rises or falls with the figures. Keep the impact, block, stage crack and low fall separate. The short leather sweep leads into contact and leaves the hollow rush for Hush.
+
+Heat used to splinter like Frost, Root shuffled like Sap and Maul sounded like a slower Snatch. Heated metal, leaves catching against wood and paper tearing now distinguish them. The same steel scrape connects applying Etched with scoring it. Keep the liquid drops and cork, the latch and wooden tabs, and the contrasting glass and book endings.
+
+Keep the single spinning payment and short sale jingle. The bounty used to sound like two separate sales. Listen for a continuous spill into leather. The dice should bounce and settle instead of knocking twice.
+
+These five cuts come from Drive under `Shared Assets/Audio/Source Library`. The last column identifies the exact master by filename suffix.
+
+| Cut | Library and take | Source ID |
+| --- | --- | --- |
+| felt | Timothy McHugh, Playing Cards & Betting Chips, dealt onto felt 43 | 7c8f32b690ad942b |
+| sweep | Soundbits, Just Whoosh 3, cloth leather fight 174 | b0470976fc6f275a |
+| coins-pour | Effectsworks, Coinage, leather pouch drop, second take | bbe032a583692ea4 |
+| tear | Sounds Hunter, Paper Sound Effects, tearing 05 | 6e793e02e2840d39 |
+| dice | George Karagioules, SFX for Board Games, dice 9 | e04104edb99fe5f5 |
+
 ## Sources and checks
 
 The existing library cuts and export format are listed in [Artwork](Artwork.md#sounds). Eight original OpenAI Sound foley reels supplied fourteen new mono cuts. The local masters are under `~/.local/share/Curiosa/Foley/`. The cuts were trimmed, filtered, faded and peak matched before MP3 encoding. Set playback levels, offsets and pitch in `src/audio.ts`.
