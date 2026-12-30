@@ -126,6 +126,8 @@ export interface EncounterOptions {
   omen?: number;
   /** Shifting Table challenge: every opponent has the Shifting trait. */
   forceShifting?: boolean;
+  /** The most one hit takes from an Armored opponent, if not the usual share. */
+  armorCap?: number;
 }
 
 function draw<T>(pool: T[], count: number, random: () => number): T[] {
@@ -148,19 +150,19 @@ function traitCount(place: Place, act: number, omen: number) {
 }
 
 /** Armored and Fleeting never meet: two plays capped at 40% each would leave the Iron Deck no way to win. */
+const RIVALS: Partial<Record<TraitId, TraitId>> = { armored: 'fleeting', fleeting: 'armored' };
+
 function drawTraits(tier: EnemyTier, count: number, random: () => number, signature?: TraitId): TraitId[] {
   let pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
   const traits: TraitId[] = [];
   if (signature && count > 0 && pool.includes(signature)) {
     traits.push(signature);
-    const rival = signature === 'armored' ? 'fleeting' : signature === 'fleeting' ? 'armored' : null;
-    pool = pool.filter((t) => t !== signature && t !== rival);
+    pool = pool.filter((t) => t !== signature && t !== RIVALS[signature]);
   }
   while (traits.length < count && pool.length) {
     const trait = oneOf(pool, random);
     traits.push(trait);
-    const rival = trait === 'armored' ? 'fleeting' : trait === 'fleeting' ? 'armored' : null;
-    pool = pool.filter((t) => t !== trait && t !== rival);
+    pool = pool.filter((t) => t !== trait && t !== RIVALS[trait]);
   }
   return traits;
 }
@@ -207,6 +209,7 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
     traits,
     maxHp: fightHealth(place, act, options),
     ...(stages > 1 ? { stages } : {}),
+    ...(options.armorCap && traits.includes('armored') ? { armorCap: options.armorCap } : {}),
     rewardGold: PLACE_TUNING[place].rewardGold + act,
     isBoss: tier === 'boss',
   };
@@ -243,8 +246,11 @@ export function createEndlessAct(
 /** The same opponent, boss or not, with one more trait, which All In gives everyone. */
 export function raiseStakes(enemy: Enemy, random: () => number): Enemy {
   if (enemy.raised) return enemy;
-  const extra = oneOf(TRAIT_LIST.filter((t) => t.tiers.includes(enemy.isBoss ? 'boss' : 'normal') && !enemy.traits.includes(t.id)), random);
-  return { ...enemy, raised: true, traits: [...enemy.traits, extra.id] };
+  const open = TRAIT_LIST.filter((t) => t.tiers.includes(enemy.isBoss ? 'boss' : 'normal')
+    && !enemy.traits.some((held) => held === t.id || RIVALS[held] === t.id));
+  const { id } = oneOf(open, random);
+  // Armor is limit enough without phases, however late it is put on.
+  return { ...enemy, raised: true, traits: [...enemy.traits, id], ...(id === 'armored' ? { stages: undefined } : {}) };
 }
 
 /** Restores an enemy's artwork after loading a saved run. */

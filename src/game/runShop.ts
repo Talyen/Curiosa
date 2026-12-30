@@ -14,7 +14,7 @@ import {
 import { actName, ROMAN, runRules } from './rules.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
-  catalogue, enemyOf, holdings, interestFor, isCrateOpen, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
+  catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
 } from './runState.ts';
 
@@ -128,13 +128,6 @@ function appendEndlessAct(run: RunState, random: () => number): RunState {
   const extra = createEndlessAct(lastAct + 1, seenIds, random, { ...lineupOf(run), traits: run.traits ?? true });
   return { ...run, endless: true, encounters: [...run.encounters, ...extra] };
 }
-
-const lineupOf = (run: RunState) => ({
-  traits: run.traits,
-  omen: run.omen,
-  forceShifting: run.challenge === 'shifting-table',
-});
-
 
 function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<typeof runRules>, random: () => number): TomeOffer[] {
   if (!unlocked.mechanics.includes('tomes')) return [];

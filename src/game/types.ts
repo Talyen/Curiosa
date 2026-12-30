@@ -117,10 +117,12 @@ export interface Enemy {
   maxHp: number;
   /** Stages its health falls in. A hand ends where a stage does, whatever it has left. */
   stages?: number;
+  /** The most of its health one hit takes while it is Armored, where a run has too few plays for the usual share. */
+  armorCap?: number;
   weakness: ElementType;
   resistance: ElementType;
   rewardGold: number;
-  /** All In raises the stakes: more health and a trait, for more gold and a Specimen. */
+  /** All In raises the stakes with another trait. */
   raised?: boolean;
   /** The Duelist sent word ahead, so it has more health. */
   wary?: boolean;

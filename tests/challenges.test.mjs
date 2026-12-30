@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
+import { BOSSES, raiseStakes } from '../src/game/enemies.ts';
+import { threatRule } from '../src/game/threats.ts';
+import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';
 import { applyEvent, hasChallenges, hasFinishedRun, newProfile, TABLES } from '../src/game/progress.ts';
 import { seeded, begin } from './run-fixtures.mjs';
@@ -65,4 +68,31 @@ test('each challenge opens one thing, and only winning it does', () => {
     assert.ok(!owned(end).includes(opens), id);
     assert.ok(!owned({ ...end, type: 'run-lost', act: 3, bestDamage: 1, challenge: id }).includes(opens), id);
   }
+});
+
+test('two full hits always beat an Armored boss in Minimalist, and its rules say so', () => {
+  const golems = Array.from({ length: 30 }, (_, i) => begin({ challenge: 'minimalist', seed: `ARMOR${i}` }))
+    .flatMap((run) => run.encounters).filter((e) => e.traits.includes('armored'));
+  assert.ok(golems.length > 0);
+  for (const golem of golems) {
+    assert.ok(damageDealt(golem, 1e9) * 2 >= golem.maxHp);
+    assert.match(TRAITS.armored.rule(golem), /50%/);
+    assert.match(threatRule('heat', golem), /60% HP instead of 50%/);
+  }
+  const plain = begin({ seed: 'ARMOR0' }).encounters.map((e) => ({ ...e, traits: ['armored'] }))[2];
+  assert.equal(damageDealt(plain, 1e9), Math.ceil(plain.maxHp * 0.4), 'other runs keep the usual cap');
+});
+
+test('raised stakes keep Armored apart from Fleeting and from phases', () => {
+  const foe = { ...BOSSES[0], isBoss: true, tier: 'boss', act: 1, maxHp: 1000, stages: 3 };
+  let armored = 0;
+  for (let i = 0; i < 40; i++) {
+    const roll = () => i / 40;
+    assert.ok(!raiseStakes({ ...foe, traits: ['armored'] }, roll).traits.includes('fleeting'));
+    assert.ok(!raiseStakes({ ...foe, traits: ['fleeting'] }, roll).traits.includes('armored'));
+    const raised = raiseStakes({ ...foe, traits: ['dull'] }, roll);
+    if (raised.traits.includes('armored')) armored++;
+    assert.equal(raised.stages, raised.traits.includes('armored') ? undefined : 3);
+  }
+  assert.ok(armored > 0);
 });

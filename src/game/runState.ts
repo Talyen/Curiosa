@@ -5,6 +5,7 @@ import type { Profile, ProgressEvent, Unlock } from './progress.ts';
 import { type ApothecaryOffer, type DeckChange, type ReagentId, REAGENT_LIST, type Specimen } from './reagents.ts';
 import { createRng, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
+import { TWO_PLAY_ARMOR_CAP } from './traits.ts';
 import type {
   ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
@@ -231,6 +232,14 @@ export type ShopUnlocks = Pick<Profile, 'curios' | 'mechanics' | 'reagents'>;
 
 export const sizeChange = (changes: DeckChange[]) =>
   changes.reduce((n, c) => n + (c.kind === 'add' ? 1 : c.kind === 'remove' ? -1 : 0), 0);
+/** What a run asks of every lineup it deals, at the start and in Endless. */
+export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 'omen' | 'challenge'>) => ({
+  traits,
+  omen,
+  forceShifting: challenge === 'shifting-table',
+  armorCap: challenge === 'minimalist' ? TWO_PLAY_ARMOR_CAP : undefined,
+});
+
 
 export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element'): T[] {
   // Chimeras follow the four elements, and Fossils, with neither rank nor element, come last.

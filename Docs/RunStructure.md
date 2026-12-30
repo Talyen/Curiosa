@@ -29,7 +29,7 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes, and the player keeps one. Its Curios are drawn as if for the next act and more often carry a finish.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
-- **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes (+40% health on an act's first fight, +35% on its second, an extra trait, more gold and a Specimen) survive only as the rule of the All In challenge.
+- **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes (another trait on every opponent, bosses included) survive only as the rule of the All In challenge.
 - **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain. The text is only what a choice costs and does, and then what changed, with no story. A choice the player can't take isn't shown, and nobody appears with nothing to offer.
 
 ## Enemy traits
@@ -39,7 +39,7 @@ Once unlocked, every act's second enemy and boss get a trait (`src/game/traits.t
 Design rules for traits:
 
 - **Visible on the table:** Traits show as ember marks on the enemy card, names beneath the opponent, and direct reactions during scoring (suppressed badges, heal numbers, missing hand seats). Never hide a trait's effect in a log.
-- **No unwinnable pairs:** Armored (40% max hit) and Fleeting (-1 play) must never appear together, or the Iron Deck (3 plays) cannot win.
+- **No unwinnable pairs:** Armored (40% max hit) and Fleeting (-1 play) must never appear together, or the Iron Deck (3 plays) cannot win. All In's extra trait follows the same rule, and Armor added there replaces a boss's phases. Minimalist has 2 plays, so its Armored bosses cap at 50%.
 - **Ask a specific question:** Prefer traits that force different hands or card order (Warded, Shifting, Fickle, Exacting, Crownless, Crescendo) over flat stat walls.
 
 ### Curios have no rarity

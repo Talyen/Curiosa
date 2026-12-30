@@ -52,7 +52,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     id: 'armored',
     name: 'Armored',
     tiers: ['boss'],
-    rule: () => 'Single hits cap at 40% max HP',
+    rule: (e) => `Single hits cap at ${armorCapOf(e) * 100}% max HP`,
   },
   fleeting: {
     id: 'fleeting',
@@ -143,7 +143,10 @@ export function scoringCardPower(card: ArcanaCard, enemy: Enemy, kind: HandKind)
 }
 
 /** The most of its health one hit takes from an Armored opponent, plainly and through a Curio it heated. */
-export const ARMOR_CAP = 0.4;
+const ARMOR_CAP = 0.4;
+/** With two plays, two hits at the usual cap would never be enough. */
+export const TWO_PLAY_ARMOR_CAP = 0.5;
+export const armorCapOf = (enemy?: Enemy) => enemy?.armorCap ?? ARMOR_CAP;
 export const HEATED_CAP = 0.6;
 /** What a heated Curio adds to the hand that sets it off. */
 export const HEATED_X = 1.5;
@@ -151,7 +154,7 @@ export const HEATED_X = 1.5;
 /** Health actually removed by a hit, after Armored. */
 export function damageDealt(enemy: Enemy, damage: number, heated = false) {
   if (!hasTrait(enemy, 'armored')) return damage;
-  return Math.min(damage, Math.ceil(enemy.maxHp * (heated ? HEATED_CAP : ARMOR_CAP)));
+  return Math.min(damage, Math.ceil(enemy.maxHp * (heated ? HEATED_CAP : armorCapOf(enemy))));
 }
 
 /** Health restored after a hit that the enemy survives, from Absorbing (id `mending`). */

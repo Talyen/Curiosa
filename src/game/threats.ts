@@ -1,5 +1,5 @@
 import { at } from './list.ts';
-import { ARMOR_CAP, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
+import { armorCapOf, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
 import type { Enemy, ThreatId } from './types.ts';
 
 /**
@@ -44,7 +44,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
 
 /** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. In brief, it leaves out what a broken phase changes. */
 export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
-  THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `, capping at ${HEATED_CAP * 100}% HP instead of ${ARMOR_CAP * 100}%` : '')
+  THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `, capping at ${HEATED_CAP * 100}% HP instead of ${armorCapOf(enemy) * 100}%` : '')
   + (!brief && THREATS[id].answers && stagesOf(enemy) > 1 ? (id === 'thirst' ? ', or on a phase break discards them' : ', phase break or not') : '');
 
 /** Said with the rule once a broken phase has put the move off. */

@@ -19,7 +19,7 @@ import type {
 } from './types.ts';
 import {
   challengeCurios, enemyOf, fightRulesOf,
-  holdings, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
+  holdings, lineupOf, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
 
@@ -71,11 +71,7 @@ export function startRun(
     charters: [],
     traits,
     template,
-    encounters: createEncounters(random, {
-      traits,
-      omen,
-      forceShifting: challenge === 'shifting-table',
-    }),
+    encounters: createEncounters(random, lineupOf({ traits, omen, challenge })),
     encounterIndex: 0,
     gold: rules.startingGold,
     relics: startRelics,
