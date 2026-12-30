@@ -7,8 +7,11 @@ export function setReducedMotionOverride(enabled: boolean) {
   }
 }
 
+/** Asked on every pointer move and score, so the browser is asked once and keeps its answer current. */
+let reducedMotion: MediaQueryList | undefined;
+
 export function prefersReducedMotion() {
-  return reducedMotionOverride || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reducedMotionOverride || (reducedMotion ??= window.matchMedia('(prefers-reduced-motion: reduce)')).matches;
 }
 
 /* The same curves as in tokens.css, for what is moved by script. */
