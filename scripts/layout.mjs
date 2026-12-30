@@ -172,15 +172,26 @@ const SCENES = {
     await look('cabinet, ready to open', '.cabinet-item.is-covered');
     await press('.cabinet-item.is-covered button');
     await show('.cabinet-item.is-covered', 0);
-    await look('cabinet, opened', '.curiosa-tooltip', 'Vessel of Ashes');
+    await look('cabinet, opened', '.closeup-words .rarity-pill');
+    await press('.closeup-pass.is-on');
+    await look('cabinet, the next one', '.cabinet-closeup[open] .closeup-words');
+    await press('.closeup-close');
+    await show('.cabinet-item.is-held', 0);
     for await (const tab of press.each('.cabinet-tabs .dialog-tab')) await look(`cabinet ${tab}`);
     await press('.cabinet-tabs .dialog-tab', 'Tables');
-    await press('.table-grid button[aria-pressed=false]:enabled');
-    await look('cabinet, changed table', '.table-grid button[aria-pressed=true]');
-    await press('.table-grid button', 'Green Felt');
+    await press('[data-shelf=tables]:not([inert]) .cabinet-item:not(.is-locked) .cabinet-curio:not([data-active])');
+    await look('cabinet, a table up close', '.closeup-use');
+    await press('.closeup-use');
+    await look('cabinet, changed table', '.closeup-in-use');
+    await press('.closeup-close');
+    await show('.cabinet-item.is-held', 0);
+    await press('[data-shelf=tables]:not([inert]) .cabinet-curio', 'Green Felt');
+    await press('.closeup-use');
+    await press('.closeup-close');
+    await show('.cabinet-item.is-held', 0);
     await press('.cabinet-tabs .dialog-tab');
     await press('.cabinet-item.is-locked button');
-    await look('cabinet, not yet found', '.cabinet-item.is-locked .cabinet-tile-label');
+    await look('cabinet, not yet found', '.cabinet-closeup .is-locked');
   } },
   // A first hand with a long name and both Power and Mult labels.
   first_triple: { profile: newProfile(), run: () => startFight(startRun({
@@ -193,7 +204,7 @@ const SCENES = {
   first: { profile: newProfile(), async play({ look, press, choose, show }) {
     await press('.menu-item', 'Cabinet');
     await press('.cabinet-tabs .dialog-tab', 'Tables');
-    await look('tables, first visit', '.table-grid button:disabled');
+    await look('tables, first visit', '.cabinet-item.is-locked');
     await press('.cabinet .icon-close-btn');
     await press('.menu-item', 'New Run');
     await look('first fight', '.card-fan .p-card');

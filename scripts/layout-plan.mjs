@@ -12,7 +12,7 @@ const routes = [
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CabinetDialog.tsx', 'cabinet dealt'],
-  ['CabinetCover.tsx cabinet-cover.css', 'cabinet'],
+  ['CabinetCover.tsx cabinet-cover.css CabinetPiece.tsx CabinetCloseup.tsx cabinet-closeup.css', 'cabinet'],
   ['WaxMark.tsx wax-mark.css', 'cabinet setup'],
   ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
   ['OptionsDialog.tsx', 'title fight'],

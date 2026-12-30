@@ -9,11 +9,11 @@
   object-fit: cover;
   border-radius: inherit;
 }
-.cabinet-item.is-locked .cabinet-cover { opacity: 0.3 }
-.cabinet-item.is-locked :is(.cabinet-curio-art, .table-sample) { background: var(--hud-inset); box-shadow: none }
+.cabinet-thing.is-locked .cabinet-cover { opacity: 0.3 }
+.cabinet-thing.is-locked .cabinet-curio-art { background: var(--hud-inset); box-shadow: none }
 
 /* A covered thing that is ready stirs now and then, each at its own moment. */
-.cabinet-item.is-covered .cabinet-cover { animation: coverStir 5.2s calc(var(--i) * 370ms) infinite }
+.cabinet-thing.is-covered .cabinet-cover { animation: coverStir 5.2s calc(var(--i) * 370ms) infinite }
 @keyframes coverStir {
   0%, 84% { rotate: 0deg; animation-timing-function: var(--ease-glide) }
   88% { rotate: -1.3deg; animation-timing-function: var(--ease-glide) }
@@ -22,8 +22,8 @@
 }
 
 /* Taking the cover off. */
-.cabinet-item.is-unveiling { --unveil: 620ms; position: relative; z-index: 2 }
-.cabinet-item.is-unveiling :is(.cabinet-curio-art, .table-sample) { overflow: visible; background: none; box-shadow: none }
+.cabinet-thing.is-unveiling { --unveil: 620ms; position: relative; z-index: 2 }
+.cabinet-thing.is-unveiling .cabinet-curio-art { overflow: visible; background: none; box-shadow: none }
 .cabinet-cover.is-lifted { animation: coverLift var(--unveil) both }
 @keyframes coverLift {
   0% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; animation-timing-function: var(--ease-glide) }
@@ -61,7 +61,7 @@
   50% { opacity: 1; scale: 1; animation-timing-function: var(--ease-glide) }
   100% { opacity: 0; scale: 1.15 }
 }
-.cabinet-item.is-unveiling .cabinet-under { animation: underRise var(--unveil) both }
+.cabinet-thing.is-unveiling .cabinet-under { animation: underRise var(--unveil) both }
 .cabinet-under { display: grid; place-items: center; position: absolute; inset: 0; border-radius: inherit }
 @keyframes underRise {
   0%, 18% { scale: 0.9; animation-timing-function: var(--ease-arrive) }
@@ -93,6 +93,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cabinet-item.is-covered .cabinet-cover { animation: none }
+  .cabinet-thing.is-covered .cabinet-cover { animation: none }
 }
 }

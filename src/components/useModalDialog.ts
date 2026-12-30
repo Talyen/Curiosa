@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useEffect, useRef } from 'react';
+import { type RefObject, type SyntheticEvent, useCallback, useEffect, useRef } from 'react';
 import { sfx } from '../audio';
 import { dismissAllTooltips } from './Tooltip';
 
@@ -115,7 +115,9 @@ export function useModalDialog(
     };
   }, [dialogRef]);
 
-  const handleClose = useCallback(() => {
+  const handleClose = useCallback((e?: SyntheticEvent) => {
+    // React hands the close of a dialog inside this one up to it as well.
+    if (e && e.target !== e.currentTarget) return;
     if (dialogRef.current) {
       dialogRef.current.removeAttribute('data-closing');
       dialogRef.current.returnValue = '';
