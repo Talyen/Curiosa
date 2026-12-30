@@ -271,8 +271,8 @@ function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, op
       if (ranks.every(rank => byRank.has(rank))) return ranks.map(rank => byRank.get(rank)![0]!);
     }
     if (!opts.skip && !opts.wrap) continue;
-    // Walk down from an actual card. Ace may end a low Straight or bridge 2 to King.
-    for (const high of byRank.keys()) {
+    // Walk down from an actual card, highest first. Ace may end a low Straight or bridge 2 to King.
+    for (const high of [...byRank.keys()].sort((a, b) => b - a)) {
       const line: ArcanaCard[] = [];
       let skipped = false;
       for (let rank = high; rank >= (opts.wrap ? high - len : 1); rank--) {

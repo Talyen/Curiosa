@@ -33,6 +33,15 @@ for (const [kind, ranks, scoring = ranks] of [
   });
 }
 
+test('a short Straight with a gap takes its highest cards, however the hand is sorted', () => {
+  const hand = cards([[2, 'fire'], [4, 'nature'], [5, 'arcane'], [6, 'frost'], [8, 'fire']]);
+  for (const played of [hand, hand.toReversed()]) {
+    const result = score(played, ['four-pointed-star', 'unbroken-seal'].map(curio));
+    assert.equal(result.patternKey, 'straight');
+    assert.deepEqual(result.scoringIds.toSorted(), hand.slice(1).map(c => c.id).toSorted());
+  }
+});
+
 test('only scoring cards count toward Venom and Overgrowth', () => {
   const relics = ['bloodstone-ring', 'thornwood-idol'].map(curio);
   const triggers = hand => score(cards(hand), relics).relicTriggers.map(t => t.addMult ?? t.addPower);
