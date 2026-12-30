@@ -636,8 +636,11 @@ async function visit({ send, run, loaded }, size, scenes) {
   const show = (selector, count, text) => find(selector, { count, text });
   const click = async (at) => {
     if (touch) {
-      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
-      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      // Sent together. Waiting to hear back first let a busy machine hold the finger down long enough to be a long press.
+      await Promise.all([
+        send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }),
+        send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+      ]);
     } else {
       await mouse('mousePressed', at, { button: 'left', buttons: 1, clickCount: 1 });
       await mouse('mouseReleased', at, { button: 'left', clickCount: 1 });
