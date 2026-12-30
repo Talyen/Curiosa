@@ -63,7 +63,8 @@ export const ENEMY_POOLS = {
 };
 
 /**
- * Enemies who belong to one boss. They fill both fights before it and appear in no other act. A boss without a family is still led up to by the shared pools.
+ * Enemies who belong to one boss. They fill both fights before it and appear in no other act. Every boss has one, so the shared
+ * normals no longer stand in a fight. Their pool still decides who comes, and keeps their art for saved runs and collections.
  */
 export const BOSS_FAMILIES: Record<string, Opponent[]> = {
   'blight-treant': [
@@ -90,6 +91,14 @@ export const BOSS_FAMILIES: Record<string, Opponent[]> = {
     opponent('iron-spider', 'Iron Spider', 'frost', 'nature'),
     opponent('brander', 'Brander', 'nature', 'fire'),
   ],
+  'frostwarden': [
+    opponent('icicle-lurker', 'Icicle Lurker', 'fire', 'frost'),
+    opponent('cave-stalker', 'Cave Stalker', 'arcane', 'nature'),
+    opponent('frozen-duelist', 'Frozen Duelist', 'arcane', 'frost'),
+    opponent('frost-jelly', 'Frost Jelly', 'nature', 'arcane'),
+    opponent('frost-moth', 'Frost Moth', 'fire', 'nature'),
+    opponent('blizzard', 'Blizzard', 'nature', 'frost'),
+  ],
   'iron-bear': [
     opponent('log-reaver', 'Log Reaver', 'arcane', 'nature'),
     opponent('ridge-scout', 'Ridge Scout', 'fire', 'frost'),
@@ -105,6 +114,14 @@ export const BOSS_FAMILIES: Record<string, Opponent[]> = {
     opponent('hymnal-wraith', 'Hymnal Wraith', 'arcane', 'frost'),
     opponent('reliquary-archivist', 'Reliquary Archivist', 'fire', 'nature'),
     opponent('cloister-statue', 'Cloister Statue', 'nature', 'fire'),
+  ],
+  'stone-titan': [
+    opponent('canyon-wyrm', 'Canyon Wyrm', 'frost', 'fire'),
+    opponent('stone-idol', 'Stone Idol', 'nature', 'fire'),
+    opponent('crystal-scorpion', 'Crystal Scorpion', 'nature', 'arcane'),
+    opponent('jade-sentinel', 'Jade Sentinel', 'arcane', 'fire'),
+    opponent('lapis-cobra', 'Lapis Cobra', 'frost', 'nature'),
+    opponent('marble-orchid', 'Marble Orchid', 'arcane', 'nature'),
   ],
 };
 
