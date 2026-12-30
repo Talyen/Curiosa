@@ -139,6 +139,8 @@ function createGraph(): AudioContext | null {
 }
 
 function ensureGraph(): AudioContext | null {
+  // A count goes on by the clock in a hidden window. A sound for it would start the engine again.
+  if (typeof document !== 'undefined' && document.hidden) return null;
   const ctx = createGraph();
   if (!ctx) return null;
   touched = true;
