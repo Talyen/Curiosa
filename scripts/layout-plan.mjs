@@ -11,8 +11,8 @@ const routes = [
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
-  ['CabinetDialog.tsx', 'cabinet dealt'],
-  ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'cabinet end end_many lost'],
+  ['CabinetDialog.tsx Album.tsx album.css CollectionFinder.tsx', 'collection dealt first'],
+  ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many lost'],
   ['GuideDialog.tsx GuideFigures.tsx guide-figures.css', 'title'],
   ['OptionsDialog.tsx', 'title fight'],
   ['RunSetup.tsx', 'setup'],
@@ -24,6 +24,8 @@ const routes = [
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
 consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'lost']);
+consumers.set('src/albumPages.ts', ['collection', 'dealt', 'first']);
+consumers.set('src/collectionSets.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {

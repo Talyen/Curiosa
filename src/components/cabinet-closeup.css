@@ -1,23 +1,31 @@
 @layer app {
-/* One thing held close, over the shelf it came from. The dialog has no surface of its own. */
+/* One thing held close, on a panel over the page it came from. Everything in it is measured against the panel. */
 dialog.cabinet-closeup {
   --closeup-away: 240ms;
+  --round: 1.1rem;
+  container: held / size;
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: min(100vw - 2 * var(--mobile-gutter), 72rem, 142dvh);
   max-width: none;
-  height: 100dvh;
+  height: min(80dvh, 45rem, 62vw);
   max-height: none;
-  margin: 0;
+  margin: auto;
   padding: 0;
   border: none;
   background: none;
   color: var(--text-light);
-  overflow: hidden;
+  overflow: visible;
   outline: none;
   transition: display var(--closeup-away) allow-discrete, overlay var(--closeup-away) allow-discrete;
 }
-.cabinet-closeup::backdrop { background: none }
+.cabinet-closeup::backdrop { background: rgb(7 6 10 / 0.72); opacity: 0; transition: opacity var(--closeup-away) linear, display var(--closeup-away) allow-discrete, overlay var(--closeup-away) allow-discrete }
+.cabinet-closeup[open]::backdrop { opacity: 1 }
+@starting-style { .cabinet-closeup[open]::backdrop { opacity: 0 } }
+/* A phone has no room to spare around it. */
+@media (max-aspect-ratio: 1/1) { dialog.cabinet-closeup { width: min(100vw - 1rem, 44rem); height: min(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom), 150vw, 64rem) } }
+@media (max-width: 500px) { dialog.cabinet-closeup { height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { dialog.cabinet-closeup { width: min(100vw - 2 * max(var(--mobile-gutter), env(safe-area-inset-left)), 205dvh); height: calc(100dvh - 1rem) } }
 .cabinet-closeup :is(.closeup-words, .closeup-pass, .closeup-close) { opacity: 0; transition: opacity 120ms var(--ease-glide) }
 .cabinet-closeup[open] :is(.closeup-words, .closeup-pass, .closeup-close) { opacity: 1; transition: opacity 240ms var(--ease-glide) 120ms }
 .cabinet-closeup[open] .closeup-pass:disabled { opacity: 0; pointer-events: none }
@@ -30,7 +38,7 @@ dialog.cabinet-closeup {
 
 /* Upright, the words stand below the thing. Every thing of a kind takes the same place, so passing between them holds still. */
 .closeup-room {
-  --pad: max(var(--mobile-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+  --pad: var(--mobile-gutter);
   position: relative;
   height: 100%;
   touch-action: none;
@@ -43,10 +51,10 @@ dialog.cabinet-closeup {
   justify-items: center;
   gap: 1.35rem;
   height: 100%;
-  padding: env(safe-area-inset-top) var(--pad) max(1rem, env(safe-area-inset-bottom));
+  padding: 0 var(--pad) 1rem;
 }
 .closeup-art {
-  --closeup-width: min(100vw - 2 * var(--pad), (56dvh - 3.5rem) * var(--shape), 30rem * max(1, var(--shape)));
+  --closeup-width: min(100cqw - 2 * var(--pad), (56cqh - 3.5rem) * var(--shape), 30rem * max(1, var(--shape)));
   grid-row: 2;
   align-self: end;
   position: relative;
@@ -66,7 +74,7 @@ dialog.cabinet-closeup {
 
 .closeup-pass {
   position: absolute;
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  bottom: 0.75rem;
   display: grid;
   place-items: center;
   width: 3.25rem;
@@ -79,17 +87,17 @@ dialog.cabinet-closeup {
 .closeup-pass.is-back { left: var(--pad) }
 .closeup-pass.is-on { right: var(--pad) }
 .closeup-pass:hover { color: var(--gold-bright) }
-.closeup-close { position: absolute; top: max(0.5rem, env(safe-area-inset-top)); right: calc(var(--pad) - 0.6rem); width: var(--touch-target); height: var(--touch-target) }
+.closeup-close { position: absolute; top: 0.4rem; right: 0.4rem; width: var(--touch-target); height: var(--touch-target) }
 
 /* On its side or on a desk, the words stand beside it. */
-@media (min-aspect-ratio: 1/1) {
-  .closeup-body { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); padding-inline: max(4.5rem, 7vw) }
-  .closeup-art { --closeup-width: min(43vw - 5rem, 76dvh * var(--shape), 28rem * max(1, var(--shape))); grid-area: 1 / 1; align-self: center; justify-self: end }
+@container held (min-aspect-ratio: 1/1) {
+  .closeup-body { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 4cqw, 4rem); padding-inline: max(4.5rem, 7cqw) }
+  .closeup-art { --closeup-width: min(43cqw - 5rem, 76cqh * var(--shape), 28rem * max(1, var(--shape))); grid-area: 1 / 1; align-self: center; justify-self: end }
   .closeup-words { grid-area: 1 / 2; align-self: center; justify-self: start; text-align: left }
   .closeup-words .shop-boss-facts { justify-content: flex-start }
   .closeup-pass { top: 50%; bottom: auto; translate: 0 -50% }
 }
-@media (max-height: 560px) {
+@container held (max-height: 460px) {
   .closeup-words .curiosa-tooltip-effect { font-size: var(--text-md) }
 }
 

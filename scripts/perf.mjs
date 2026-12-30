@@ -137,7 +137,7 @@ const SCENES = {
   },
   async menus({ press, idle }) {
     await idle(600);
-    for (const name of ['Cabinet', 'How to Play', 'Options']) {
+    for (const name of ['Collection', 'How to Play', 'Options']) {
       await press('.menu-item', name);
       await idle(700);
       await press('dialog[open] form[method="dialog"] button');

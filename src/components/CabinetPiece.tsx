@@ -6,10 +6,12 @@ import type { Relic } from '../game/types';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 
-/** One thing in the Cabinet, on its shelf and held up close. */
+/** One thing in the Collection, on its page and held up close. */
 export interface Piece {
   id: string;
   art: ReactNode;
+  /** The picture it draws, to have ready before its page is turned to. */
+  src?: string;
   /** Its painting in layers, which lets it step out of its card up close. */
   layers?: CurioLayers;
   /** The width of its picture over its height. */
@@ -81,7 +83,7 @@ export function CabinetPiece({ piece: p, index, held, onHold, at }: CabinetPiece
           onPointerDown={p.layers && (() => { void ensureImages(closeLook(p.layers)); })}
         >
           <PieceArt piece={p} />
-          {/* A find arrives as the Cabinet showed it until now, and its color comes in. */}
+          {/* A find arrives as the Collection showed it until now, and its color comes in. */}
           {at !== undefined && <span className="cabinet-curio-art piece-before" aria-hidden="true"><span className="cabinet-under">{p.art}</span></span>}
           <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>
         </button>

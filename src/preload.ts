@@ -5,6 +5,7 @@
  */
 import { curioArtOf } from './components/CurioArt';
 import { CHALLENGE_EMBLEM_IDS } from './components/RunSetup';
+import { type ChapterArt, CURIO_SETS } from './collectionSets';
 import { ELEMENT_LIST } from './game/data';
 import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
@@ -21,22 +22,13 @@ export const tableArt = (id?: string) => boards[`./assets/tables/${id}.webp`];
 /** The card every treatment and pin is shown on. */
 export const SAMPLE_CARD = { element: 'arcane', rank: 14 } as const;
 
-export function cabinetTabAssets(tab: CabinetSection): string[] {
-  if (tab === 'tables') return Object.values(boards);
-  if (tab === 'curios') return curioUrls;
-  if (tab === 'decks') return deckUrls;
-  if (tab === 'apothecary') return [...reagentUrls, ...cardArtOf({ ...SAMPLE_CARD, treatment: 'chimera' })];
-  if (tab === 'bestiary') return enemyUrls;
-  if (tab === 'omens') return omenUrls;
-  return [];
-}
-
 const cardByKey = import.meta.glob<string>('./assets/cards/*.webp', { eager: true, query: '?url', import: 'default' });
 const deckByKey = import.meta.glob<string>('./assets/decks/*.webp', { eager: true, query: '?url', import: 'default' });
 const omenByKey = import.meta.glob<string>('./assets/omens/*.webp', { eager: true, query: '?url', import: 'default' });
 const curioByKey = import.meta.glob<string>('./assets/curios/*.webp', { eager: true, query: '?url', import: 'default' });
 /** Each Curio's painting in layers. They load as one is picked up. */
 export const cabinetByKey = import.meta.glob<string>('./assets/cabinet/*.webp', { eager: true, query: '?url', import: 'default' });
+const albumByKey = import.meta.glob<string>('./assets/collection/*.webp', { eager: true, query: '?url', import: 'default' });
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -52,6 +44,23 @@ const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);
 const shopUrls = Object.values(shopByKey);
 const enemyUrls = Object.values(enemyByKey);
+
+/** A chapter's painting, a small cut of it for its tab, and the glow it throws on the room. */
+export const chapterArt = (art: ChapterArt) => ({
+  plate: albumByKey[`./assets/collection/${art}.webp`] ?? '',
+  tab: albumByKey[`./assets/collection/${art}-tab.webp`] ?? '',
+  glow: albumByKey[`./assets/collection/${art}-glow.webp`] ?? '',
+});
+
+/** What the Collection needs before it can be opened: the book itself and its first spread. */
+export function collectionAssets(): string[] {
+  const { plate, glow } = chapterArt('wild');
+  return [
+    ...['leather', 'paper'].map((name) => albumByKey[`./assets/collection/${name}.webp`]!),
+    ...Object.entries(albumByKey).filter(([path]) => path.endsWith('-tab.webp')).map(([, url]) => url),
+    plate, glow, ...CURIO_SETS[0]!.curios.map(curioArtOf).filter((u): u is string => Boolean(u)),
+  ];
+}
 
 /** Pictures for the rehearsal's swatches. */
 export const swatchArt = (i: number) => cardUrls[i] ?? '';
@@ -158,7 +167,7 @@ export function whenReady(
 
 /* ---- URL resolvers matching each component's asset lookup ---- */
 
-const cardArtOf = (card: Pick<CardSpec, 'element' | 'rank' | 'treatment'>): string[] => {
+export const cardArtOf = (card: Pick<CardSpec, 'element' | 'rank' | 'treatment'>): string[] => {
   if (card.treatment === 'chimera') {
     return ELEMENT_LIST.map((el) => cardByKey[`./assets/cards/${el}-${card.rank}.webp`]).filter((u): u is string => Boolean(u));
   }
@@ -172,7 +181,7 @@ const reagentArtOf = (id: ReagentId) => reagentByKey[`./assets/reagents/${id}.we
 const eventArtOf = (id: EventId) => eventByKey[`./assets/events/${id}.webp`];
 
 const omenArtOf = (level: number) => omenByKey[`./assets/omens/${OMENS[level - 1]?.name.toLowerCase().replaceAll(' ', '-')}.webp`];
-const unlockArtOf = ({ kind, id }: Unlock) => (kind === 'curio' ? curioArtOf(id)
+export const unlockArtOf = ({ kind, id }: Pick<Unlock, 'kind' | 'id'>) => (kind === 'curio' ? curioArtOf(id)
   : kind === 'reagent' ? reagentArtOf(id as ReagentId)
   : kind === 'deck' ? deckArtOf(id as DeckId)
   : kind === 'table' ? tableArt(id)
@@ -278,7 +287,7 @@ export function sheetAssets(
     return [enemyOf(run).art];
   }
   if (kind === 'cabinet') {
-    return cabinetTabAssets('curios');
+    return collectionAssets();
   }
   return [];
 }

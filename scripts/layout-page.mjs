@@ -1,6 +1,6 @@
 /** The only places that may scroll, which way, below what width if it matters, and why. Everything else has to fit. */
 export const MAY_SCROLL = {
-  '.cabinet-body': 'y', // 59 Curios, and more to come
+  '.album-written': 'y', // the ledger's runs and what each trait does, on a page of the album
   '.guide-body': 'y', // sheets the player reads: rules, options, the deck
   '.omen-rules': 'y<960', // up to six Omens in force, on a phone or a small tablet
   '.end-earned[data-more]': 'y', // a first win can add two dozen things, more than a phone has room for
@@ -101,7 +101,7 @@ export function inspect(allowed) {
     else if ((el.scrollTop || el.scrollLeft) && el.tagName !== 'INPUT') problems.push(`${name(el)} was moved out of place`);
   }
   /** These rise over the table on purpose, and leave when they are put back. */
-  const risen = (el) => el.closest('.shop-detail, .shop-bounty');
+  const risen = (el) => el.closest('.shop-detail, .shop-bounty, .finder-slip');
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
   const outside = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;

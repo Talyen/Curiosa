@@ -12,7 +12,7 @@ import { useModalDialog } from './useModalDialog';
 import './cabinet-closeup.css';
 import './cabinet-room.css';
 
-/** Up off the table, and back down. The way back is as long as `--closeup-away` in cabinet-closeup.css. */
+/** Up off the page, and back down. The way back is as long as `--closeup-away` in cabinet-closeup.css. */
 const LIFT_MS = 340;
 const RETURN_MS = 240;
 const PASS_OUT_MS = 110;
@@ -68,16 +68,16 @@ interface CabinetCloseupProps {
   list: Piece[];
   at: number;
   shelf: string;
-  /** Where the thing lies on the table, for it to rise from and go back to. */
+  /** Where the thing lies on its page, for it to rise from and go back to. */
   placeOf: (id: string) => HTMLElement | null | undefined;
   onAt: (at: number) => void;
   /** It has been let go of, and starts back. */
   onClose: () => void;
-  /** It lies on the table again. */
+  /** It lies on its page again. */
   onBack: () => void;
 }
 
-/** One thing picked up off the table and held close. The rest are a swipe or an arrow away. */
+/** One thing picked up off its page and held close. The rest are a swipe or an arrow away. */
 export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, onBack }: CabinetCloseupProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
@@ -93,7 +93,6 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
   }
   const passing = useRef<Animation | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; by: number; sideways: boolean } | null>(null);
-  const swiped = useRef(false);
   const piece = list[at];
 
   const overPlace = () => {
@@ -173,7 +172,6 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
   };
 
   const handleDown = (e: PointerEvent) => {
-    swiped.current = false;
     if (e.button === 0 && !passing.current) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, sideways: false };
   };
   const handleMove = (e: PointerEvent) => {
@@ -182,7 +180,7 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
     const [x, y] = [e.clientX - d.x, e.clientY - d.y];
     if (!d.sideways) {
       if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(y)) return;
-      d.sideways = swiped.current = true;
+      d.sideways = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     // It pulls against the hand where there is nothing more on that side.
@@ -209,8 +207,6 @@ export function CabinetCloseup({ open, list, at, shelf, placeOf, onAt, onClose, 
         onPointerMove={handleMove}
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
-        // Anywhere that isn't the thing or a control puts it back.
-        onClick={(e) => { if (!swiped.current && !(e.target as Element).closest('button, .closeup-art, .closeup-words')) dialogRef.current?.close(); }}
       >
         <div ref={bodyRef} className="closeup-body">
           <HeldArt key={piece.id} piece={piece} artRef={artRef} />

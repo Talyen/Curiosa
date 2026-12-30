@@ -6,19 +6,19 @@ import { REAGENTS, type ReagentId } from '../game/reagents';
 import { OMENS, ROMAN } from '../game/rules';
 import type { DeckId, Relic } from '../game/types';
 import { curioLayers } from '../cabinetArt';
-import { tableArt } from '../preload';
+import { tableArt, unlockArtOf } from '../preload';
 import { CurioArt } from './CurioArt';
 import { OmenArt } from './OmenArt';
 import { ReagentArt } from './ReagentArt';
 
-/** What every kind of find looks like and says, in the Cabinet and at the end of the run that found it. */
+/** What every kind of find looks like and says, in the Collection and at the end of the run that found it. */
 const conditionIn = (list: readonly { id: string; condition: string }[], id: string) => list.find((c) => c.id === id)?.condition ?? '';
 
 export function curioPiece(r: Relic, profile: Profile): Piece {
   const found = profile.curios.includes(r.id);
   const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
   return {
-    id: r.id, layers: curioLayers(r.id), shape: 3 / 4, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found,
+    id: r.id, src: unlockArtOf({ kind: 'curio', id: r.id }), layers: curioLayers(r.id), shape: 3 / 4, art: <CurioArt relic={r} />, name: r.name, rarity: r.rarity, found,
     rule: r.description, condition: conditionIn(CURIO_CONDITIONS, r.id), won,
     about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
   };
@@ -30,7 +30,7 @@ export function deckPiece(id: DeckId, profile: Profile): Piece {
   const wins = profile.stats.deckWins[id] ?? 0;
   const bestOmen = profile.stats.deckBestOmen?.[id] ?? 0;
   return {
-    id, shape: 3 / 4, art: <span className={`deck-back is-${id}`} />, name: d.name, found, rule: d.rule, condition: conditionIn(DECK_CONDITIONS, id),
+    id, src: unlockArtOf({ kind: 'deck', id }), shape: 3 / 4, art: <span className={`deck-back is-${id}`} />, name: d.name, found, rule: d.rule, condition: conditionIn(DECK_CONDITIONS, id),
     about: !found ? undefined : [
       wins ? `${wins} ${wins === 1 ? 'win' : 'wins'}` : 'Not yet won', bestOmen ? `best with Omen ${ROMAN[bestOmen]}` : '',
     ].filter(Boolean).join(', '),
@@ -40,24 +40,24 @@ export function deckPiece(id: DeckId, profile: Profile): Piece {
 export function tablePiece(t: (typeof TABLES)[number], profile: Profile): Piece {
   const art = tableArt(t.id);
   return {
-    id: t.id, shape: 16 / 9, name: t.name, found: t.earned(profile), rule: '', condition: t.condition,
+    id: t.id, src: art, shape: 16 / 9, name: t.name, found: t.earned(profile), rule: '', condition: t.condition,
     art: <span className="table-sample">{art ? <img src={art} alt="" decoding="sync" draggable={false} /> : <span className="felt-layer" />}</span>,
   };
 }
 
 export function reagentPiece(id: ReagentId, profile: Profile): Piece {
   const r = REAGENTS[id];
-  return { id, shape: 1, art: <ReagentArt id={id} />, name: r.name, found: profile.reagents.includes(id), rule: r.rule, condition: conditionIn(REAGENT_CONDITIONS, id) };
+  return { id, src: unlockArtOf({ kind: 'reagent', id }), shape: 1, art: <ReagentArt id={id} />, name: r.name, found: profile.reagents.includes(id), rule: r.rule, condition: conditionIn(REAGENT_CONDITIONS, id) };
 }
 
 export function omenPiece(o: (typeof OMENS)[number], profile: Profile): Piece {
   return {
-    id: String(o.level), shape: 3 / 4, art: <OmenArt omen={o} />, name: o.name, found: o.level <= profile.omen,
+    id: String(o.level), src: unlockArtOf({ kind: 'omen', id: String(o.level) }), shape: 3 / 4, art: <OmenArt omen={o} />, name: o.name, found: o.level <= profile.omen,
     tag: `Omen ${ROMAN[o.level]}`, rule: o.rule, condition: omenCondition(o.level),
   };
 }
 
-/** What a run found, as the Cabinet will keep it. A new system has no picture, so it has no piece. */
+/** What a run found, as the Collection will keep it. A new system has no picture, so it has no piece. */
 export function unlockedPiece(u: Unlock, profile: Profile): Piece | undefined {
   const relic = u.kind === 'curio' && RELIC_POOL.find((r) => r.id === u.id);
   const table = u.kind === 'table' && TABLES.find((t) => t.id === u.id);

@@ -64,7 +64,7 @@ const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
 /** The same, with a deck and a reagent beyond the first ones. */
-const collector = { ...seeker, curios: [...seeker.curios, 'cinder-urn'], decks: ['vellum', 'iron'], reagents: [...seeker.reagents, 'iron-pin'] };
+const collector = { ...seeker, curios: [...seeker.curios, 'cinder-urn'], decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
 /** Has only just met the Daily Deal, on a day with the most to say: Lodestone, two Omens and tries already made. */
 const newcomer = { ...newProfile(), stats: { ...newProfile().stats, runs: 3, history: [{ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 90 }], dailies: [{ date: '2027-03-13', tries: 12, won: false, act: 2, bestDamage: 900 }] } };
 /** The longest descriptions, since those are what run out of room. */
@@ -126,7 +126,7 @@ const SCENES = {
     await press('.menu-item', 'Options');
     for await (const tab of press.each('dialog[open] .dialog-tab')) await look(`options ${tab}`);
     await press('.option-action', 'Enter Code');
-    await look('restore cabinet', '.option-backup-input');
+    await look('restore collection', '.option-backup-input');
     await press('.option-switch', 'Sandbox');
     await look('sandbox', '.option-switch[aria-checked=true]', 'Sandbox');
     await close();
@@ -135,8 +135,8 @@ const SCENES = {
   dealt: { profile: { ...veteran, stats: { ...veteran.stats, history: [{ deck: 'vellum', omen: 0, won: true, act: 3, bestDamage: 9800, traits: true, seed: 'LAYOUT' }, { deck: 'iron', omen: 1, won: false, act: 2, bestDamage: 4120, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01' }] } }, run: () => fight(7), daily: () => ({ ...fight(4), dailyDate: '2026-01-01', dailyPool: 1 }), async play({ look, press, close }) {
     // The longest menu: a run of the player's own, a deal from another day and today's.
     await look('title, unfinished deal', '.menu-item', 'Unfinished Deal');
-    await press('.menu-item', 'Cabinet');
-    await press('.cabinet-tabs .dialog-tab', 'Ledger');
+    await press('.menu-item', 'Collection');
+    await press('.album-tabs .dialog-tab', 'Ledger');
     await look('ledger, deal under way', '.cabinet .setup-replace');
     await close();
     await press('.menu-item', 'Unfinished Deal');
@@ -166,30 +166,56 @@ const SCENES = {
     await press('.menu-item', 'Daily Deal');
     await look('daily deal, longest deck rule', '.daily-fan .is-porcelain');
   } },
-  cabinet: { profile: collector, async play({ look, press, show }) {
-    await press('.menu-item', 'Cabinet');
-    await look('cabinet', '.cabinet-item.is-locked');
-    await press('.cabinet-item:not(.is-locked) button');
-    await look('cabinet, up close', '.closeup-words .rarity-pill');
+  collection: { profile: collector, async play({ look, press, type, show }) {
+    const leaf = async () => show('.album-turn', 0);
+    await press('.menu-item', 'Collection');
+    await look('collection', '.album-now .cabinet-item');
+    await press('.album-now .cabinet-item:not(.is-locked) button');
+    await look('collection, up close', '.closeup-words .rarity-pill');
     await press('.closeup-pass.is-on');
-    await look('cabinet, the next one', '.cabinet-closeup[open] .closeup-words');
+    await look('collection, the next one', '.cabinet-closeup[open] .closeup-words');
     await press('.closeup-close');
     await show('.cabinet-item.is-held', 0);
-    for await (const tab of press.each('.cabinet-tabs .dialog-tab')) await look(`cabinet ${tab}`);
-    await press('.cabinet-tabs .dialog-tab', 'Tables');
-    await press('[data-shelf=tables]:not([inert]) .cabinet-item:not(.is-locked) .cabinet-curio:not([data-active])');
-    await look('cabinet, a table up close', '.closeup-use');
+    await press('.album-turner.is-on');
+    await leaf();
+    await look('collection, a page on', '.album-turner.is-back:enabled');
+    for (let set = 1; set <= 7; set++) {
+      await press(`.album-mark:nth-child(${set})`);
+      await leaf();
+      await look(`collection, set ${set}`, `.album-mark:nth-child(${set}).is-open`);
+    }
+    await press('.album-find');
+    await look('collection, looking', '.finder-input');
+    await type('.finder-input', 'fire');
+    await look('collection, found', '.is-sought .cabinet-item');
+    await type('.finder-input', 'zzz');
+    await look('collection, nothing found', '.album-nothing');
+    await press('.finder-words .icon-close-btn');
+    await press('.album-find');
+    for await (const tab of press.each('.album-tabs .dialog-tab')) { await leaf(); await look(`collection ${tab}`); }
+    for (const [tab, mark] of [['Apothecary', 'Treatments'], ['Apothecary', 'Pins'], ['Bestiary', 'Enemy Traits']]) {
+      await press('.album-tabs .dialog-tab', tab);
+      await leaf();
+      await press('.album-mark', mark);
+      await leaf();
+      await look(`collection ${mark}`, '.album-mark.is-open', mark);
+    }
+    await press('.album-tabs .dialog-tab', 'Tables');
+    await leaf();
+    await press('.album-now[data-section=tables] .cabinet-item:not(.is-locked) .cabinet-curio:not([data-active])');
+    await look('collection, a table up close', '.closeup-use');
     await press('.closeup-use');
-    await look('cabinet, changed table', '.closeup-in-use');
+    await look('collection, changed table', '.closeup-in-use');
     await press('.closeup-close');
     await show('.cabinet-item.is-held', 0);
-    await press('[data-shelf=tables]:not([inert]) .cabinet-curio', 'Green Felt');
+    await press('.album-now[data-section=tables] .cabinet-curio', 'Green Felt');
     await press('.closeup-use');
     await press('.closeup-close');
     await show('.cabinet-item.is-held', 0);
-    await press('.cabinet-tabs .dialog-tab');
-    await press('.cabinet-item.is-locked button');
-    await look('cabinet, not yet found', '.cabinet-closeup .is-locked');
+    await press('.album-tabs .dialog-tab', 'Omens');
+    await leaf();
+    await press('.album-now .cabinet-item.is-locked button');
+    await look('collection, not yet found', '.cabinet-closeup .is-locked');
   } },
   // A first hand with a long name and both Power and Mult labels.
   first_triple: { profile: newProfile(), run: () => startFight(startRun({
@@ -200,8 +226,8 @@ const SCENES = {
     await look('first triple', '.hand-name-whisper .whisper-name', 'Three of a Kind');
   } },
   first: { profile: newProfile(), async play({ look, press, choose, show }) {
-    await press('.menu-item', 'Cabinet');
-    await press('.cabinet-tabs .dialog-tab', 'Tables');
+    await press('.menu-item', 'Collection');
+    await press('.album-tabs .dialog-tab', 'Tables');
     await look('tables, first visit', '.cabinet-item.is-locked');
     await press('.cabinet .icon-close-btn');
     await press('.menu-item', 'New Run');
@@ -643,6 +669,12 @@ async function visit({ send, run, loaded }, size, scenes) {
       await send('Input.dispatchKeyEvent', { type, key: 'Escape', windowsVirtualKeyCode: 27 });
     }
   };
+  /** Clears what a field holds and writes this in it. */
+  const type = async (selector, text) => {
+    await show(selector);
+    await run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.focus(); el.select(); return true; })()`);
+    await send('Input.insertText', { text });
+  };
   const still = () => run(`(${stable.toString()})()`);
   const open = async () => {
     const ready = loaded();
@@ -664,7 +696,7 @@ async function visit({ send, run, loaded }, size, scenes) {
     fs.writeFileSync(path.join(dir, `${size}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(data, 'base64'));
   };
   const hands = {
-    buy, press, show,
+    buy, press, show, type,
     /** As a player would: with its own button where there is one. */
     close: async () => {
       if (!await press.maybe('dialog[open] form[method=dialog] button')) await escape();

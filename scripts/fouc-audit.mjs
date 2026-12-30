@@ -324,14 +324,14 @@ try {
     await wait(300);
   });
 
-  // 4. Cold boot -> Cabinet (every tab)
-  await runScenario('cabinet', null, async ({ waitFor, click, setStage, evalJs }) => {
-    await setStage('cabinet');
-    await click('.menu-item', 'Cabinet');
+  // 4. Cold boot -> Collection (every tab)
+  await runScenario('collection', null, async ({ waitFor, click, setStage, evalJs }) => {
+    await setStage('collection');
+    await click('.menu-item', 'Collection');
     await waitFor('dialog[open] .dialog-tab');
     const count = await evalJs(`document.querySelectorAll('dialog[open] .dialog-tab').length`);
     for (let i = 0; i < count; i++) {
-      await setStage(`cabinet-tab-${i}`);
+      await setStage(`collection-tab-${i}`);
       await evalJs(`document.querySelectorAll('dialog[open] .dialog-tab')[${i}].click()`);
       await wait(150);
     }

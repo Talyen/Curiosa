@@ -71,7 +71,7 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 
 Each Omen should drop win rates by a steady step. Watch early losses as well as the win rate.
 
-## Progression and the cabinet
+## Progression and the Collection
 
 ### The no-power rule
 
@@ -93,7 +93,7 @@ A newly opened shop shelf introduces itself once in that shop and again on the r
 
 ### Tables
 
-Green Felt keeps the original act colors. Cabinet tables are cosmetic. The profile stores the active table and derives ownership from existing milestones, so old profiles receive credit and restoring a backup cannot equip an unearned table. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
+Green Felt keeps the original act colors. Tables are cosmetic. The profile stores the active table and derives ownership from existing milestones, so old profiles receive credit and restoring a backup cannot equip an unearned table. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
 
 ### Curio unlocks
 
@@ -103,8 +103,8 @@ Design rules for unlock conditions:
 
 - **Teach the item:** Each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
 - **Reward losses too:** Keep milestones reachable in lost runs so a failed run still feels productive.
-- **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Cabinet it is then simply one of the things found: there is no mark for new.
-- **Record mastery without power:** Winning with a Curio stamps it in the Cabinet with the highest Omen cleared. Locked items hang in their places in gray, with their unlock condition on inspection.
+- **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
+- **Record mastery without power:** Winning with a Curio stamps it in the Collection with the highest Omen cleared. Locked items hang in their places in gray, with their unlock condition on inspection.
 
 ### Endless, seeds and the Daily Deal
 

@@ -394,8 +394,8 @@ export function OptionsDialog({
               )}
               <p className="option-about-copy">
                 {unlockAll
-                  ? 'Sandbox keeps its own run. Turn it off from the main menu to return to your cabinet and regular run.'
-                  : 'A backup moves your cabinet and records to another browser. Your current run stays here.'}
+                  ? 'Sandbox keeps its own run. Turn it off from the main menu to return to your collection and regular run.'
+                  : 'A backup moves your collection and records to another browser. Your current run stays here.'}
               </p>
             </>
           )}
@@ -436,7 +436,7 @@ export function OptionsDialog({
                 </button>
               </div>
               {backupStatus === 'ok' && (
-                <p className="option-backup-msg is-ok" role="status">Cabinet restored.</p>
+                <p className="option-backup-msg is-ok" role="status">Collection restored.</p>
               )}
               {restoring && (
                 <div className="option-backup-box">
@@ -449,7 +449,7 @@ export function OptionsDialog({
                       if (backupStatus === 'err') setBackupStatus('idle');
                     }}
                     placeholder="Paste CURIOSA1:... code"
-                    aria-label="Cabinet backup code"
+                    aria-label="Collection backup code"
                     spellCheck={false}
                     autoComplete="off"
                     autoFocus
@@ -464,7 +464,7 @@ export function OptionsDialog({
                       disabled={!backupInput.trim()}
                       onClick={handleApplyBackup}
                     >
-                      Replace Cabinet
+                      Replace Collection
                     </button>
                     <button
                       type="button"
@@ -497,7 +497,7 @@ export function OptionsDialog({
                 ) : (
                   <div className="confirm-end-box">
                     <span className="confirm-end-text">
-                      Erase your cabinet, records, regular run and Sandbox run?
+                      Erase your collection, records, regular run and Sandbox run?
                     </span>
                     <div className="confirm-end-actions">
                       <button

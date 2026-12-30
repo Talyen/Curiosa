@@ -5,7 +5,7 @@ import type { DailyDeal } from '../game/rng';
 import { ROMAN } from '../game/rules';
 import type { RunState } from '../game/run';
 import type { CardSpec } from '../game/types';
-import { cabinetTabAssets, dailyAssets, ensureImages, runAssets, setupAssets } from '../preload';
+import { collectionAssets, dailyAssets, ensureImages, runAssets, setupAssets } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
@@ -106,10 +106,10 @@ export function MainMenu({
             </MenuItem>
           )}
           <MenuItem
-            onIntent={() => { void ensureImages(cabinetTabAssets('curios')); }}
+            onIntent={() => { void ensureImages(collectionAssets()); }}
             onSelect={onOpenCabinet}
           >
-            Cabinet
+            Collection
           </MenuItem>
           <MenuItem onSelect={onOpenHowToPlay}>How to Play</MenuItem>
           <MenuItem onSelect={onOpenOptions}>Options</MenuItem>

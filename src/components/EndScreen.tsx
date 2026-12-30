@@ -49,7 +49,7 @@ function NewSystem({ unlock, at }: { unlock: Unlock; at: number }) {
   );
 }
 
-/** Everything the run found, dealt out in the open. A press holds one up close, as in the Cabinet. */
+/** Everything the run found, dealt out in the open. A press holds one up close, as in the Collection. */
 function Earned({ unlocks, profile, at, gap }: { unlocks: Unlock[]; profile: Profile; at: number; gap: number }) {
   const area = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ width: 0, height: 0, rem: 16 });
@@ -326,7 +326,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
         {unlocks.length > 0 && (
           <div className={`end-found ${finds.length ? 'has-finds' : ''}`} >
             {systems.map((u, i) => <NewSystem key={u.id} unlock={u} at={earnedAt + i * earnedGap} />)}
-            {finds.length > 0 && <span className="end-unlocks-label">Added to your cabinet</span>}
+            {finds.length > 0 && <span className="end-unlocks-label">Added to your collection</span>}
             {finds.length > 0 && <Earned unlocks={finds} profile={profile} at={earnedAt + systems.length * earnedGap} gap={earnedGap} />}
           </div>
         )}
