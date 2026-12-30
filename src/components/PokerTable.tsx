@@ -415,6 +415,7 @@ export function PokerTable({
   // FLIP refs for buttery hand reflow & staggered draw-in
   const handNodeMap = useRef<Map<string, HTMLButtonElement>>(new Map());
   const prevSeats = useRef<Map<string, { left: number; top: number }>>(new Map());
+  const prevPoses = useRef<Map<string, string>>(new Map());
   const stageNodeMap = useRef<Map<string, HTMLButtonElement>>(new Map());
   const animatedCastRef = useRef<CastingState | null>(null);
   const lastAnimatedHandKeyRef = useRef<string>('');
@@ -424,6 +425,12 @@ export function PokerTable({
   // so a change that lands in the middle of a flourish still starts from the right place.
   useLayoutEffect(() => {
     const handKey = hand.map((c) => c.id).join(',');
+    const seatOf = (id: string) => handNodeMap.current.get(id)?.closest<HTMLElement>('.card-flip-slot');
+    const posed = prevPoses.current;
+    prevPoses.current = new Map(hand.flatMap(({ id }) => {
+      const seat = seatOf(id);
+      return seat ? [[id, seat.style.transform]] : [];
+    }));
     if (casting && handKey === lastAnimatedHandKeyRef.current) return;
 
     const before = prevSeats.current;
@@ -445,6 +452,21 @@ export function PokerTable({
         const el = handNodeMap.current.get(id);
         return el ? [{ el, deck: deckId, element: deckElement }] : [];
       }), !hand.some((c) => before.has(c.id)), speedScale);
+
+    // Ice can change the order of cards that stay. The page forgets the glide of any it has to move past another, so
+    // that one would snap out of its stack. It gets the same glide back.
+    hand.forEach(({ id }) => {
+      const seat = seatOf(id);
+      const from = posed.get(id);
+      if (!seat || !from || from === seat.style.transform) return;
+      if (seat.getAnimations().some((a) => a instanceof CSSTransition && a.transitionProperty === 'transform')) return;
+      const { transitionProperty, transitionDuration, transitionTimingFunction } = getComputedStyle(seat);
+      const at = transitionProperty.split(', ').indexOf('transform');
+      const duration = Number.parseFloat(transitionDuration.split(', ')[at] ?? '') * 1000;
+      if (at < 0 || !duration) return;
+      released(seat.animate([{ transform: from }, { transform: seat.style.transform }],
+        { duration, easing: transitionTimingFunction.split(/, (?![^(]*\))/)[at] }));
+    });
 
     hand.forEach((card) => {
       const from = before.get(card.id);

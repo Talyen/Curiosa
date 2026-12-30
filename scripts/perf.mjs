@@ -91,10 +91,10 @@ const CURIOS = ['ember-signet', 'glacial-prism', 'thornwood-idol', 'astral-astro
 // while the newer one has to open what players already have.
 const theirs = args.against ? path.resolve(args.against, '../src/game') : '';
 const rules = fs.existsSync(theirs) ? theirs : fileURLToPath(new URL('../src/game', import.meta.url));
-const [{ RELIC_POOL }, { completeProfile }, { openShop, startFight, startRun }] = await Promise.all(
-  ['data', 'progress', 'run'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
+const [{ RELIC_POOL }, { completeProfile }, { openShop, startFight, startRun }, { ROSTER }] = await Promise.all(
+  ['data', 'progress', 'run', 'enemies'].map((name) => import(pathToFileURL(path.join(rules, `${name}.ts`)).href)));
 
-function save({ fight = 5, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, won, ...rest } = {}) {
+function save({ fight = 5, foe, hp, breaking, satchel = ['ember-salts', 'gold-leaf'], found = 0, won, ...rest } = {}) {
   let run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'SMOOTH' });
   run = {
     ...run,
@@ -103,6 +103,7 @@ function save({ fight = 5, hp, breaking, satchel = ['ember-salts', 'gold-leaf'],
     relics: CURIOS.map((id) => RELIC_POOL.find((r) => r.id === id)),
     template: run.template.map((c, i) => ({ ...c, treatment: TREATMENTS[i % 9], pin: PINS[i % 5] })),
   };
+  if (foe) run = { ...run, relics: [], encounters: run.encounters.map((e, i) => (i === fight ? { ...e, ...ROSTER.find((enemy) => enemy.id === foe), traits: [], stages: undefined, isBoss: false } : e)) };
   run = startFight(run, fight);
   run.enemyHp = hp ?? 1e6;
   // One more point of damage ends the first phase.
@@ -135,6 +136,15 @@ const SCENES = {
     await key('Shift');
     if (await painted()) throw new Error('Rehearsal did not yield to input.');
     console.log(`  interrupted rehearsal and drew again in ${Date.now() - start}ms`);
+  },
+  /** Ice holds the ends of the hand, so one card refuses and the rest come back between them. */
+  async ice({ press, idle, choose, scored, laid }) {
+    await press('.menu-item', 'Continue');
+    await laid();
+    await idle(800);
+    await choose(2);
+    await press('.arcade-btn.is-play');
+    await scored();
   },
   // A new player, from the title to their first hit. Meant for --cold.
   async first({ press, move, choose, idle, scored, laid }) {
@@ -364,11 +374,11 @@ const SCENES = {
     await idle(700);
   },
 };
-const SAVES = { boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
 const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
-const SECONDS = { furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
+const SECONDS = { furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');
