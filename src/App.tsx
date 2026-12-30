@@ -311,6 +311,7 @@ export function App() {
     leave,
     settleTable,
     onNextFightIntro: () => setIntroKey((k) => k + 1),
+    onDealt: combat.openFight,
     onMovedCurio: () => updatePreferences({ movedCurio: true }),
   });
 
@@ -342,6 +343,7 @@ export function App() {
       sfx.cardDeal();
       haptic.press();
       showRun(dealt);
+      combat.openFight(dealt);
     }, runAssets(dealt));
   };
 

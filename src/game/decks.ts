@@ -1,5 +1,5 @@
 import { oneOf } from './list.ts';
-import { ELEMENT_LIST } from './data.ts';
+import { ELEMENT_LIST, STARTERS } from './data.ts';
 import { hasTrait } from './traits.ts';
 import { isChanged } from './treatments.ts';
 import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Enemy } from './types.ts';
@@ -53,9 +53,7 @@ export const DECKS: DeckDef[] = [
  * What the Reliquary Deck can open with. Each starts a build and works from the first hand, and every player has them all,
  * so the gift is never a Curio that waits for cards the deck doesn't hold yet.
  */
-export const RELIQUARY_GIFTS = [
-  'ember-signet', 'elemental-chalice', 'runic-compass', 'sovereign-crown', 'twin-fang-dagger', 'gamblers-sleeve', 'velvet-cord', 'glacial-prism',
-];
+export const RELIQUARY_GIFTS = STARTERS;
 
 export const DECK_BY_ID = Object.fromEntries(DECKS.map((d) => [d.id, d])) as Record<DeckId, DeckDef>;
 

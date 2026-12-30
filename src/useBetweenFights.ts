@@ -27,6 +27,7 @@ interface BetweenFightsOptions {
   leave: (next: () => void, urls?: Iterable<string | undefined | null>) => void;
   settleTable: () => void;
   onNextFightIntro: () => void;
+  onDealt: (run: RunState) => void;
   onMovedCurio: () => void;
 }
 
@@ -41,6 +42,7 @@ export function useBetweenFights({
   leave,
   settleTable,
   onNextFightIntro,
+  onDealt,
   onMovedCurio,
 }: BetweenFightsOptions) {
   /** Who was met and what came of it, until the player walks on. */
@@ -78,6 +80,7 @@ export function useBetweenFights({
       sfx.cardDeal();
       haptic.press();
       showRun(next);
+      onDealt(next);
     }, runAssets(next));
   };
 

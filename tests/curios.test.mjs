@@ -297,8 +297,9 @@ test('Winding Key counts actions, not cards, and Lead Weight adds Power once', (
     run = discardCards(run, first(run, 3)).run;
     assert.equal(run.turnsLeft, i === 3 ? 5 : 4);
   }
-  assert.equal(scoreCards(run, run.hand.slice(0, 5)).relicTriggers[0].addPower, 45);
-  assert.equal(scoreCards(run, run.hand.slice(0, 4)).relicTriggers.length, 0);
+  const lead = { ...begin(), relics: [curio('lead-plummet')], hand: cards([[2, 'fire'], [5, 'fire'], [8, 'fire'], [9, 'fire'], [13, 'fire'], [13, 'frost']]) };
+  assert.equal(scoreCards(lead, lead.hand.slice(0, 5)).relicTriggers[0].addPower, 45);
+  assert.equal(scoreCards(lead, lead.hand.slice(1)).relicTriggers.length, 0, 'five cards that make a Pair score only two');
 });
 
 test('Essence Extractor permanently absorbs a scoring treatment', () => {
@@ -393,18 +394,15 @@ test('Crystal scoring feeds Prism Shard before Curios act', () => {
   assert.equal(safe.totalMult, 4);
 });
 
-test('Vessel restores shattered cards intact only after combat', () => {
-  const hand = cards([[9, 'fire', 'crystal'], [9, 'frost'], [3, 'nature']]);
-  hand[0].cracked = true;
-  const run = { ...begin(), hand, template: hand, drawPile: [], relics: [curio('cinder-urn')], enemyHp: 5000 };
-  const play = playCards(run, ['c0', 'c1'], seeded());
-  assert.equal(play.score.totalMult, 2 * 2);
-  assert.equal(play.run.template.length, 2);
-  assert.equal(play.run.ashes.length, 1);
-  const won = playCards({ ...play.run, enemyHp: 1 }, first(play.run)).run;
-  assert.equal(won.template.length, 3);
-  assert.ok(won.template.some(c => c.treatment === 'crystal' && !c.cracked));
-  assert.equal(won.ashes.length, 0);
+test('Vessel turns the lowest untreated card of each opening hand to Crystal, for good', () => {
+  const run = startFight({ ...begin(), relics: [curio('cinder-urn')] }, 1, seeded());
+  const glass = run.hand.filter((c) => c.treatment === 'crystal');
+  assert.deepEqual(glass.map((c) => c.id), [run.glazed]);
+  assert.equal(glass[0].rank, Math.min(...run.hand.map((c) => c.rank)));
+  assert.deepEqual(run.template.filter((c) => c.treatment === 'crystal').map((c) => c.uid), [glass[0].uid]);
+  const again = startFight(run, 2, seeded(3));
+  assert.equal(again.template.filter((c) => c.treatment === 'crystal').length, 2, 'one more each fight');
+  assert.equal(startFight({ ...begin(), relics: [] }, 1, seeded()).glazed, undefined);
 });
 
 test('Wax Seal copies count toward collection milestones immediately', () => {

@@ -1,7 +1,7 @@
 import { oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
-import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics } from './data.ts';
+import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, pickStarters } from './data.ts';
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEndlessAct } from './enemies.ts';
 import { ALCHEMIST_GILD_COST, canGild, CINDER_GOLD, collectorCurios, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
@@ -45,7 +45,12 @@ function stockShelf(
 function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number, act = 0): Relic[] {
   const { curioOffers, priceBump } = rulesOf(run);
   const shown = [...run.relics, ...run.shopRelics].flatMap((r) => (r ? [r.id] : []));
-  const fresh = pickRandomShopRelics(shown, curioOffers, unlocked.curios, random, act);
+  const started = companions(run.relics.map((r) => r.id)).length > 0;
+  // Until a build is under way, the first act's shelves hold the start of two, and one place for anything.
+  const starts = act === 0 && !started ? pickStarters(shown, Math.min(2, curioOffers - 1), unlocked.curios, random) : [];
+  const open = pickRandomShopRelics([...shown, ...starts.map((r) => r.id)], curioOffers - starts.length, unlocked.curios, random, act);
+  const fresh = [...starts];
+  fresh.splice(Math.floor(random() * (starts.length + 1)), 0, ...open);
   // With few Curios unlocked, a reroll can run out of new ones. Bring back what was just shown over leaving a gap.
   const held = [...run.relics, ...fresh].map((r) => r.id);
   const again = fresh.length < curioOffers

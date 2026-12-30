@@ -225,7 +225,6 @@ function playFight(run, played, note, hits, weighed) {
 
 /** Curios that do nothing until the deck has the cards they build on. */
 const NEEDS = {
-  'cinder-urn': (deck) => deck.some((c) => c.treatment === 'crystal'),
   'glaziers-kiln': (deck) => deck.some((c) => c.treatment === 'crystal'),
   'assayers-scale': (deck) => deck.filter((c) => c.treatment === 'gilded').length >= 2,
   pincushion: (deck) => deck.filter((c) => c.pin).length >= 2,

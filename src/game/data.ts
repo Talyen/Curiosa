@@ -374,7 +374,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'flame',
     accent: '#f97316',
-    description: 'Shattered {k:Crystals} return intact after the fight',
+    description: "Turns your opening hand's lowest card to {k:Crystal} each fight",
   },
   {
     id: 'unbroken-seal',
@@ -562,8 +562,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: 'Playing 5 cards gives {b:+45 Power}',
-    evaluate: (ctx) => power(ctx.cardsPlayed >= 5 ? 45 : 0),
+    description: 'Scoring 5 cards gives {b:+45 Power}',
+    evaluate: (ctx) => power(ctx.cardsScored >= 5 ? 45 : 0),
   },
   {
     id: 'tally-stick',
@@ -621,20 +621,35 @@ const DEAR = 7;
 const DEAR_ODDS = [0.35, 0.7, 1];
 const offerOdds = (r: Relic, act: number) => (r.cost < DEAR ? 1 : DEAR_ODDS[Math.min(2, Math.max(0, act))]!);
 
-/** What a Curio is for, beyond helping any hand. */
+/**
+ * What a Curio is for, beyond helping any hand. Those that start a build work alone from the first hand, cost little and
+ * are open to every player. The rest ask for something the build already does. The player is never shown any of this.
+ */
 export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
-export const BUILDS: Record<BuildId, string[]> = {
-  element: ['ember-signet', 'astral-astrolabe', 'elemental-chalice', 'twin-prism', 'lingering-censer', 'thornwood-idol'],
-  straights: ['runic-compass', 'four-pointed-star', 'dragonscale-brooch', 'unbroken-seal'],
-  court: ['mourning-locket', 'sovereign-crown', 'court-mirror'],
-  kindred: ['twin-fang-dagger', 'gilded-tray', 'minting-die', 'resonant-tuning-fork'],
-  lone: ['gamblers-sleeve', 'lone-wolf', 'wax-seal'],
-  glass: ['cinder-urn', 'prism-shard', 'glaziers-kiln'],
-  held: ['velvet-cord', 'glacial-prism', 'alchemist-flask', 'silver-thimble'],
+export const BUILDS: Record<BuildId, { starts: string[]; follows: string[] }> = {
+  element: { starts: ['ember-signet', 'elemental-chalice'], follows: ['astral-astrolabe', 'twin-prism', 'lingering-censer', 'thornwood-idol'] },
+  straights: { starts: ['runic-compass'], follows: ['four-pointed-star', 'dragonscale-brooch', 'unbroken-seal'] },
+  court: { starts: ['sovereign-crown'], follows: ['mourning-locket', 'court-mirror'] },
+  kindred: { starts: ['twin-fang-dagger'], follows: ['gilded-tray', 'minting-die', 'resonant-tuning-fork'] },
+  lone: { starts: ['gamblers-sleeve'], follows: ['lone-wolf', 'wax-seal'] },
+  glass: { starts: ['cinder-urn'], follows: ['prism-shard', 'glaziers-kiln'] },
+  held: { starts: ['velvet-cord', 'glacial-prism'], follows: ['alchemist-flask', 'silver-thimble'] },
 };
+const MEMBERS = Object.values(BUILDS).map(({ starts, follows }) => [...starts, ...follows]);
+export const STARTERS = Object.values(BUILDS).flatMap(({ starts }) => starts);
+
 /** Curios that go with any of these, and are not among them. */
 export const companions = (ids: string[]) =>
-  [...new Set(Object.values(BUILDS).filter((build) => build.some((id) => ids.includes(id))).flat())].filter((id) => !ids.includes(id));
+  [...new Set(MEMBERS.filter((build) => build.some((id) => ids.includes(id))).flat())].filter((id) => !ids.includes(id));
+
+/** Curios that each start a different build, every build as likely as another. */
+export function pickStarters(shownIds: string[], count: number, unlockedIds: string[], random: () => number): Relic[] {
+  const open = Object.values(BUILDS)
+    .map(({ starts }) => RELIC_POOL.filter((r) => starts.includes(r.id) && unlockedIds.includes(r.id) && !shownIds.includes(r.id)))
+    .filter((starts) => starts.length);
+  const draw = <T>(from: T[]) => from.splice(Math.floor(random() * from.length), 1);
+  return Array.from({ length: Math.min(count, open.length) }, () => draw(draw(open).flat())).flat();
+}
 
 /** Offers come only from the Curios the player has unlocked, any as likely as another but for the dear ones early on. */
 export function pickRandomShopRelics(

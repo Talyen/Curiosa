@@ -81,7 +81,7 @@ const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
 /** The same, with a deck and a reagent beyond the first ones. */
-const collector = { ...seeker, curios: [...seeker.curios, 'cinder-urn'], decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
+const collector = { ...seeker, decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
 /** Has only just met the Daily Deal, on a day with the most to say: Lodestone, two Omens and tries already made. */
 const newcomer = { ...newProfile(), stats: { ...newProfile().stats, runs: 3, history: [{ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 90 }], dailies: [{ date: '2027-03-13', tries: 12, won: false, act: 2, bestDamage: 900 }] } };
 /** The longest descriptions, since those are what run out of room. */

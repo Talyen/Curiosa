@@ -16,7 +16,7 @@ import { curio } from './fixtures.mjs';
 test('play unlocks the Apothecary and the reagents it teaches', () => {
   const fight = { type: 'fight-won', tier: 'normal', second: true, lethalCards: 5, playsLeft: 1, discardsLeft: 3 };
   const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
-  assert.deepEqual(won.map((u) => u.id), ['ward-breaker', 'cinder-urn', 'apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
+  assert.deepEqual(won.map((u) => u.id), ['ward-breaker', 'apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
   assert.ok(applyEvent(newProfile(), { type: 'holdings', curios: 0, gold: 20, tomes: 0 }).profile.curios.includes('minting-die'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
   const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });

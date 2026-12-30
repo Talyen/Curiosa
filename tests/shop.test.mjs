@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, pickRandomShopRelics, RELIC_POOL } from '../src/game/data.ts';
+import { BUILDS, pickRandomShopRelics, STARTERS, RELIC_POOL } from '../src/game/data.ts';
 import { RELIQUARY_GIFTS } from '../src/game/decks.ts';
 import { CHARTER_LIST, pickActCharter } from '../src/game/charters.ts';
 import { STARTING_CURIOS, applyEvent, newProfile } from '../src/game/progress.ts';
@@ -366,9 +366,39 @@ test('dear Curios are scarcer on an early shelf, and as likely as any by act III
   assert.ok(Math.abs(third - even) < 0.03);
 });
 
+test('every build has a start that every player has and can afford after one fight', () => {
+  const purse = openShop(win(begin()).run, unlocked, seeded()).run.gold;
+  for (const [build, { starts, follows }] of Object.entries(BUILDS)) {
+    const costs = starts.map((id) => curio(id).cost);
+    assert.ok(starts.length && starts.every((id) => STARTING_CURIOS.includes(id)), build);
+    assert.ok(Math.min(...costs) <= purse, build);
+    assert.ok(follows.length >= 2 && follows.every((id) => RELIC_POOL.some((r) => r.id === id)), build);
+  }
+  const all = Object.values(BUILDS).flatMap(({ starts, follows }) => [...starts, ...follows]);
+  assert.equal(new Set(all).size, all.length, 'no Curio belongs to two builds');
+});
+
+test('act I shelves hold the start of two builds until one is under way', () => {
+  const buildOf = (id) => Object.keys(BUILDS).find((b) => BUILDS[b].starts.includes(id));
+  const everything = { ...unlocked, curios: RELIC_POOL.map((r) => r.id) };
+  for (const known of [unlocked, everything]) {
+    const met = new Set();
+    for (let i = 1; i <= 120; i++) {
+      const shop = openShop(win(begin()).run, known, seeded(i)).run;
+      const builds = new Set(shop.shopRelics.flatMap((r) => buildOf(r.id) ?? []));
+      assert.equal(shop.shopRelics.length, 3);
+      assert.ok(builds.size >= 2, shop.shopRelics.map((r) => r.id).join());
+      builds.forEach((b) => met.add(b));
+    }
+    assert.equal(met.size, Object.keys(BUILDS).length, 'every build turns up');
+  }
+  const begun = { ...win(begin()).run, relics: [curio('runic-compass')] };
+  const shelves = Array.from({ length: 60 }, (_, i) => openShop(begun, everything, seeded(i + 1)).run.shopRelics);
+  assert.ok(shelves.some((shelf) => shelf.filter((r) => STARTERS.includes(r.id)).length < 2), 'then the shelf is open again');
+});
+
 test('the Reliquary Deck opens with a Curio every player has, and one that starts a build', () => {
-  const starts = Object.values(BUILDS).flat();
-  for (const id of RELIQUARY_GIFTS) assert.ok(STARTING_CURIOS.includes(id) && starts.includes(id), id);
+  for (const id of RELIQUARY_GIFTS) assert.ok(STARTING_CURIOS.includes(id) && STARTERS.includes(id), id);
   const gifts = new Set(Array.from({ length: 200 }, (_, i) => startRun({ deck: 'reliquary', omen: 0, traits: false, seed: `GIFT-${i}` }).relics[0].id));
   assert.deepEqual([...gifts].sort(), [...RELIQUARY_GIFTS].sort());
 });

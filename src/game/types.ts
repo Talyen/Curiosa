@@ -146,6 +146,7 @@ export interface ScoringContext {
   scoringRanks: number[];
   /** Cards in the play, scoring or not. */
   cardsPlayed: number;
+  cardsScored: number;
   discardsLeft: number;
   turnsLeft: number;
   gold: number;

@@ -3,7 +3,7 @@ import { sfx } from './audio';
 import { climbOf, FOLD_LEAD_MS, STILL_MS } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
-import { type CardFx, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
+import { type CardFx, DEALT_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
@@ -152,6 +152,21 @@ export function useCombatPresentation({
     setImpactTag(null);
     setImpactElement(null);
     setAnswer(null);
+  };
+
+  /** What a Curio does to an opening hand, once it has been dealt. */
+  const openFight = (dealt: RunState) => {
+    const card = dealt.hand.find((c) => c.id === dealt.glazed);
+    if (!card) return;
+    setLanding({ [card.id]: { kind: 'treat', before: { ...card, treatment: undefined }, lands: true } });
+    after(DEALT_MS, () => {
+      sfx.glass();
+      setRelicFlare({ relicId: 'cinder-urn', badge: 'Crystal', kind: 'power', key: 0 });
+    });
+    after(DEALT_MS + FX_MS, () => {
+      setLanding(null);
+      setRelicFlare(null);
+    });
   };
 
   const affinitiesOf = (score: ScoreBreakdown): ElementType[] => {
@@ -501,6 +516,7 @@ export function useCombatPresentation({
   };
 
   return {
+    openFight,
     hand,
     landing,
     selectedCards,

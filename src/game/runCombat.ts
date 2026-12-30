@@ -97,6 +97,14 @@ export function startRun(
   return rng ? { ...started, rngState: rng.state } : started;
 }
 
+/** Vessel of Ashes turns the lowest card of the opening hand to glass, for good. A treated card keeps what it has. */
+function glaze(run: RunState, hand: ArcanaCard[]): Pick<RunState, 'hand' | 'template' | 'glazed'> {
+  const [lowest] = run.relics.some((r) => r.id === 'cinder-urn') ? hand.filter((c) => !c.treatment).sort((a, b) => a.rank - b.rank) : [];
+  if (!lowest) return { hand, template: run.template, glazed: undefined };
+  const glass = <T extends CardSpec>(cards: T[]) => cards.map((c) => (c.uid === lowest.uid ? { ...c, treatment: 'crystal' as const, cracked: undefined } : c));
+  return { hand: glass(hand), template: glass(run.template), glazed: lowest.id };
+}
+
 export function startFight(run: RunState, encounterIndex = run.encounterIndex + 1, explicitRandom?: () => number): RunState {
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
@@ -116,15 +124,18 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
   const cards = buildFightDeck(run.template, run.deck, enemy, random);
+  const { hand, template, glazed } = glaze(run, cards.slice(0, limits.handSize));
   return save(announce(arrive({
     ...run,
+    template,
+    glazed,
     encounters,
     phase: 'playing',
     encounterIndex,
     enemyHp: enemy.maxHp,
     turnsLeft: limits.plays,
     discardsLeft: limits.discards,
-    hand: cards.slice(0, limits.handSize),
+    hand,
     drawPile: cards.slice(limits.handSize),
     discardPile: [],
     deckSize: cards.length,
@@ -140,7 +151,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     fightDiscards: 0,
     weakHits: 0,
     discardedFaces: 0,
-    ashes: [],
     threat: null,
     marked: undefined,
     overdue: undefined,
@@ -596,7 +606,6 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   if (relic.id === 'harlequin-mask' && run.lastFightHand) return `Last hand: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
   if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play.`;
   if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}.`;
-  if (relic.id === 'cinder-urn' && run.ashes?.length) return `Returning after combat: ${run.ashes.length}.`;
   if (relic.id === 'sundial' && handsPlayed(run).length) return 'Used this fight.';
   if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}.`;
   return null;
@@ -635,15 +644,6 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     hushed: run.hushed,
     heated: run.threat === 'heat' ? run.marked : undefined,
   });
-  if (!score) return null;
-  // A permanent edit needs the same warning on selection and a visible result in the count.
-  const show = (id: string, badge: string) => {
-    const relic = run.relics.find((r) => r.id === id && r.id !== run.hushed);
-    if (!relic) return;
-    if (!score.scoringCurios.includes(id)) score.scoringCurios.push(id);
-    score.relicTriggers.push({ relicId: id, relicName: relic.name, kind: 'power', badge });
-  };
-  if (score.cardSteps.some((s) => s.crystal === 'shatter')) show('cinder-urn', 'Kept');
   return score;
 }
 
@@ -700,16 +700,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const isFirstPlay = !handsPlayed(run).length;
   const owns = (id: string) => id !== run.hushed && run.relics.some((r) => r.id === id);
 
-  // Keep shattered cards out of reshuffles. The vessel returns them only after a win.
-  const ashes = [...(run.ashes ?? [])];
-  if (owns('cinder-urn')) {
-    for (const step of score.cardSteps) {
-      if (step.crystal !== 'shatter') continue;
-      const uid = cards.find((c) => c.id === step.id)?.uid;
-      const original = run.template.find((c) => c.uid === uid);
-      if (original) ashes.push({ ...original, cracked: undefined });
-    }
-  }
   const crystalResult = crystalChanges(
     run.template,
     score.cardSteps.flatMap((s) =>
@@ -756,8 +746,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
         changes.push({ kind: 'revise', uid: original.uid, card: threaded });
       }
     }
-    // A copy or reagent may have reused a shattered card's old uid.
-    for (const card of ashes) template = [...template, { ...card, uid: nextUid(template) }];
   }
 
   // Shifting trait: swaps weakness and resistance after every play the enemy survives.
@@ -802,7 +790,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     enemyHp: hpAfter + healed,
     turnsLeft,
     discardsLeft: next.discardsLeft + Number(broke),
-    ashes: isLethal ? [] : ashes,
     weakHits: (run.weakHits ?? 0) + score.weakHits,
     gold: run.gold + score.goldEarned,
     runStats: {

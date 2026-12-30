@@ -562,6 +562,7 @@ export function evaluatePokerScore(params: {
     shattered,
     shatters: (params.shatters ?? 0) + shattered,
     cardsPlayed: selectedCards.length,
+    cardsScored: scoringCards.length,
     discardsLeft,
     turnsLeft,
     gold: gold + goldEarned,

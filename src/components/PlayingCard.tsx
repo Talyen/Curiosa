@@ -24,6 +24,8 @@ export interface CardFx {
 export const FX_MS = 1000;
 /** How long a returning hand takes to turn face up. Matches marks.css. */
 export const LAND_MS = 650;
+/** An opening hand is dealt out in full before a Curio marks a card of it. */
+export const DEALT_MS = 1500;
 
 /** The element colors a card's face is drawn with. Set them on whatever holds a CardFace. */
 export const elementVars = (card: Pick<CardSpec, 'element'>) => {
@@ -182,6 +184,7 @@ export function PlayingCard({
     crystal === 'crack' && 'is-cracking',
     crystal === 'shatter' && 'is-shattering',
     fx && `has-fx fx-${fx.kind}`,
+    fx?.kind === 'treat' && fx.lands && 'is-dealt',
   ].filter(Boolean).join(' ');
 
   const inFog = ailment === 'fogged';

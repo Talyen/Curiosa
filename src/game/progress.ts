@@ -206,8 +206,9 @@ const wonIn = (id: string): Condition => {
   return { id, condition: `Win the ${challenge.name} challenge.`, test: (e) => e.type === 'run-won' && e.challenge === challenge.id };
 };
 
-/** Curios in the shop from the first run, enough to start every build but the two that need treated cards. */
+/** Curios in the shop from the first run, enough to start every build. */
 export const STARTING_CURIOS = [
+  'cinder-urn',
   'ember-signet',
   'glacial-prism',
   'thornwood-idol',
@@ -235,7 +236,7 @@ export const STARTING_CURIOS = [
 
 const THREE_OF_A_RANK: HandKind[] = ['three_of_a_kind', 'full_house', 'flush_house', 'four_of_a_kind', 'five_of_a_kind', 'flush_five'];
 
-/** Most conditions rehearse the play their Curio rewards, and a few come with an Omen or a challenge. The two that build on treated cards come with the Apothecary instead. */
+/** Most conditions rehearse the play their Curio rewards, and a few come with an Omen or a challenge. */
 export const CURIO_CONDITIONS: Condition[] = [
   {
     id: 'lone-wolf',
@@ -301,11 +302,6 @@ export const CURIO_CONDITIONS: Condition[] = [
     id: 'scholars-quill',
     condition: 'Study 3 Tomes in one run.',
     test: (e) => e.type === 'holdings' && e.tomes >= 3,
-  },
-  {
-    id: 'cinder-urn',
-    condition: 'Win the second fight of an act.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.second),
   },
   { id: 'mirror-frame', ...firstWinAt(2) },
   {

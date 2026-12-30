@@ -25,7 +25,7 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 
 ### Between fights: shops, choices, and rewards
 
-- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once the Apothecary or Tomes open). Once the player owns a Curio belonging to a build (`BUILDS` in `data.ts`), the shelf guarantees at least one matching Curio. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
+- **Ordinary shop:** Holds up to 8 goods: 3 Curios, 2 reagents (3 after a boss), 2 Tomes, and 1 persistent Act Charter (once the Apothecary or Tomes open). `BUILDS` in `data.ts` says which Curios start each build and which follow. In Act I, until the player owns one from any build, a shelf holds starts of two different builds and one open place. Once a build is under way, the shelf holds at least one Curio that goes with it. The player is never told either rule. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes, and the player keeps one. Its Curios are drawn as if for the next act and more often carry a finish.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
@@ -47,7 +47,7 @@ Design rules for traits:
 A Curio has a price and a rule, and nothing ranks it. Don't bring back tiers, a colored word or a “better” pool under another name. What tiers once did is now done by:
 
 - **Offers** (`pickRandomShopRelics` in `data.ts`): any unlocked Curio is as likely as another, except that those at $7 or more turn up less often in acts I and II, when the purse can rarely reach them. A crate is packed as if for the next act.
-- **The Reliquary Deck** (`RELIQUARY_GIFTS` in `decks.ts`): the gift comes from eight starting Curios that each begin a build and work from the first hand.
+- **The Reliquary Deck** (`RELIQUARY_GIFTS` in `decks.ts`): the gift is one of the Curios that start a build (`BUILDS` in `data.ts`), which every player has and which work from the first hand.
 - **The Old Collector** (`events.ts`): takes a named Curio for a random one that is always Lustrous or Radiant. The other offer adds a finish to the Curio you have, for $5.
 
 ## Decks
@@ -129,7 +129,7 @@ Green Felt keeps the original act colors. Tables are cosmetic. The profile store
 
 ### Curio unlocks
 
-New players start with **23 of 59 Curios** (Ward Breaker and Vessel of Ashes come with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
+New players start with **24 of 59 Curios**, including a start for every build (Ward Breaker comes with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
 
 Design rules for unlock conditions:
 
@@ -202,6 +202,23 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 **Abilities in first runs, December 30, 2026** (400 paired seeds, Vellum, nothing unlocked). Abilities no longer wait for traits, and their enemies have 2 stages from Act II. The plain bot won 76% before and 74% after, the careful bot 98% and 97%. Act III's first enemy fell to one hit 27% of the time instead of 42% (careful 35% instead of 50%). Runs with everything unlocked play exactly as before.
 
 **Blight Treant family abilities, December 30, 2026** (the same 400 seeds and bot). The averages went from 50.0% to 47.7% at Omen 0 and from 20.4% to 19.7% at Omen V. No unlocked deck pulled ahead of the Vellum Deck. The bot doesn't plan around the heron or the mushrooms, and can't guess at cards in the fog. First runs, which meet these enemies too, went from 74% to 69%.
+
+**Starts on the first shelves, December 30, 2026** (Vellum, Omen 0, 400 paired seeds, before and after). Act I shelves now hold starts of two builds until the player owns part of one, Vessel of Ashes became the Glass start, and Lead Weight asks for five scoring cards instead of five played.
+
+| | Before | After |
+| --- | ---: | ---: |
+| Careful wins | 82% | 82% |
+| Same cards as with no build, Acts I, II and III (careful) | 83%, 51%, 40% | 81%, 47%, 36% |
+| Lead Weight taken when within reach | 94% | 51% |
+| Twin Fangs in careful wins | 26% | 35% |
+| Plain wins, everything unlocked | 53% | 49% |
+| Plain wins, first run | 72% | 63% |
+
+- The plain bot buys the dearest thing whether or not it suits, so a shelf of build starts serves it worse. A careful bot's first run went from 97% to 90%, measured with an earlier Vessel.
+- **Twin Fangs is now past the 30% target.** It is the only start for its build, so it is offered more often, and the bot takes it 80% of the time. Look at it next.
+- The careful bot judges a Curio on shuffled hands, not on a dealt fight, so it can't see what Vessel does and takes it 2% of the time. Runs that open with it win 47% on the plain bot, about the same as an ordinary run. Two earlier versions, turning the highest or lowest scoring card of the first Play, won 33% and 36%, and hurt a player who bought them.
+- No deck passed Vellum by more than chance.
+- A fresh AI player opened with Vessel, described it correctly before buying, and twice passed up a higher hand (a pair of Aces, then two pair) to score its Crystal.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.
