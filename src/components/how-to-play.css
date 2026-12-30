@@ -62,6 +62,10 @@
   /* A play is counted where the hand was, so she keeps her size. */
   .practice .battle-center .spell-stage { position: absolute; top: 100%; left: 0; width: 100%; margin-top: 0.8rem }
 }
+/* A tablet's table leaves no row for the tools, so she makes the room for the pages herself. */
+@media (max-aspect-ratio: 21/20) and (min-width: 651px) {
+  .practice-top { padding-top: 6rem }
+}
 /* The smallest phones: what the hand is called says enough, and she takes the room. */
 @media (max-aspect-ratio: 21/20) and (max-height: 700px) {
   .practice-top { padding-top: 2.6rem; grid-template-rows: minmax(0, 1fr) minmax(calc(5 * 4dvh), auto) }
