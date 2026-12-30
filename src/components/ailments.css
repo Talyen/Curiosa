@@ -1,0 +1,71 @@
+@layer app {
+/* What enemies do to cards and Curios. The rule for what they may cover is in Ailments.tsx.
+   Iron, flame, silk and smoke are materials, so their colors stay literal, as in marks.css. */
+
+.card-ailment {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The cage slams down over the picture. */
+.card-ailment.is-caged { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.55)); animation: cageDrop calc(300ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.5) }
+.ail-bar { fill: none; stroke: #23262d; stroke-width: 6 }
+.ail-bar.is-rail { stroke-width: 7.5 }
+.ail-shine { fill: none; stroke: #8d95a3; stroke-width: 1.3 }
+@keyframes cageDrop { from { opacity: 0; transform: translateY(-70%) } }
+
+/* The web is thrown from the lower corner. */
+.card-ailment.is-webbed { transform-origin: 0 100%; animation: webSpread calc(420ms * var(--game-speed, 1)) var(--ease-out) }
+.ail-web { fill: none; stroke: #f4f1ea; stroke-width: 1.7; stroke-linecap: round }
+.ail-web.is-under { stroke: rgb(26 20 38 / 0.72); stroke-width: 4 }
+@keyframes webSpread { from { opacity: 0; transform: scale(0.2) } }
+
+/* The fire has the lower edge, and climbs no higher until the next Play. */
+.card-ailment.is-burning { transform-origin: 50% 100%; animation: catchFire calc(460ms * var(--game-speed, 1)) var(--ease-out) }
+.ail-ember { transform-origin: 50% 100%; animation: emberLick 900ms ease-in-out infinite alternate }
+.fire-tip { stop-color: #c4260b }
+.fire-body { stop-color: #f2601a; stop-opacity: 0.88 }
+.fire-base { stop-color: #f2601a; stop-opacity: 0.38 }
+.ember-tip { stop-color: #ffd65c; stop-opacity: 0.95 }
+.ember-base { stop-color: #ffe08a; stop-opacity: 0 }
+@keyframes catchFire { from { opacity: 0; transform: scaleY(0) } }
+@keyframes emberLick { to { transform: scaleY(1.28) } }
+
+/* ---- Curios ---- */
+
+/* On the chain. One Play later it has been dragged half off its seat. */
+.curio-hook { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: hookBite calc(340ms * var(--game-speed, 1)) var(--ease-out) }
+.hook-iron { fill: none; stroke: #ffb347; stroke-width: 4.6; stroke-linecap: round }
+.hook-iron.is-edge { stroke: #401004; stroke-width: 8.5 }
+.hook-link { fill: none; stroke: #ff8a2a; stroke-width: 2 }
+@keyframes hookBite { from { opacity: 0; transform: translateY(-60%) } }
+/* The face and the hook lean together. The seat itself stays put, since dragging it moves that. */
+.curio-seat.is-hooked :is(.curio-seat-face, .curio-hook) { transition: rotate 320ms var(--ease-out), translate 320ms var(--ease-out), transform var(--lift) }
+.curio-seat.is-hooked[data-plays='1'] :is(.curio-seat-face, .curio-hook) { rotate: 7deg; translate: 0 -9% }
+/* Carried off. Its place on the shelf waits for it. */
+.curio-seat.is-taken .curio-seat-face { opacity: 0.16; filter: grayscale(1) }
+.curio-seat.is-taken .curio-seat-face::after { box-shadow: none }
+
+/* Screened, so the painting's dark parts fall away and only the wisps are left. */
+.curio-smoke { mix-blend-mode: screen; position: absolute; inset: -9% -11%; z-index: 2; pointer-events: none; animation: smokeIn calc(420ms * var(--game-speed, 1)) ease-out }
+.curio-smoke > span {
+  position: absolute;
+  inset: 0;
+  background: url("../assets/enemies/smoke-wraith.webp") 12% 72% / 330% auto;
+  mask: radial-gradient(ellipse at center, #000 52%, transparent 71%);
+  animation: smokeRoll 3.6s ease-in-out infinite alternate;
+}
+/* Still recognizable beneath, so nobody has to remember which Curio it was. */
+.curio-seat.is-smothered.is-hushed .curio-seat-face { filter: grayscale(0.5) brightness(0.62) }
+.curio-seat.is-smothered .curio-seat-face::after { box-shadow: none }
+@keyframes smokeIn { from { opacity: 0 } }
+@keyframes smokeRoll { from { transform: translateX(-5%) } to { transform: translateX(5%) } }
+
+/* The enemy's own seal, pressed into the card its next move is aimed at. The corner it sits in is the one no treatment uses. */
+.p-card .card-omen { position: absolute; left: 5%; bottom: 4%; z-index: 3; width: 27%; height: auto; aspect-ratio: 1 }
+.card-omen .omen-sigil { width: 66%; height: 66% }
+}

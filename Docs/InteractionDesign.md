@@ -55,7 +55,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
   - It bristles at each step of the count, more as the count climbs. This follows the numbers on the felt and never its health, so it can't give away a kill.
   - As plays run down, the opponent edges closer and the table darkens.
   - A trait's full rule appears once on arrival until the first action; afterward its name stays and opens the full rule on inspection.
-  - Threats sit in a wax-sealed crest on the portrait's top edge (never covering the art) and mark affected cards or Curios in place. Stopped threats cross out on hit; delayed boss threats keep their mark with a red-filled seal.
+  - Threats sit in a wax-sealed crest on the portrait's top edge (never covering the art) and mark affected cards or Curios in place. A marked card wears a small copy of that seal in its lower left corner. What an enemy may draw on a card is set out in [Enemies](Enemies.md#abilities). Stopped threats cross out on hit; delayed boss threats keep their mark with a red-filled seal.
   - Boss health bars are visual-only (numbers live in tooltips/inspection) and empty fully before the card flips into its next phase. Normal bars mark stages with notches.
 
 ## Shop, routes, and rewards

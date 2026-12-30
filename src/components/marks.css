@@ -315,6 +315,9 @@
 
 /* Salts: dye soaks in from one edge and the old picture goes under it. */
 .card-fx.is-infuse .fx-before { animation: dyeWipe var(--fx) cubic-bezier(0.5, 0, 0.3, 1) both }
+/* A hand coming back turns over first. The dye stays out of sight until then. */
+.card-fx.is-landing :is(.fx-before, .fx-dye) { animation-delay: calc(650ms * var(--game-speed, 1)) }
+.card-fx.is-landing .fx-dye { opacity: 0; animation-fill-mode: forwards }
 @keyframes dyeWipe { from { clip-path: inset(0 0 0 0) } 80%, to { clip-path: inset(0 0 0 100%) } }
 .fx-dye {
   position: absolute;

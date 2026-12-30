@@ -133,7 +133,7 @@ export function HowToPlay({
     return { ...again, encounters: [enemyOf(next), ...again.encounters.slice(1)] };
   };
   const combat = useCombatPresentation({
-    run, baseHand: run.hand, selectedIds, applying: null, beginner: true, speedScale: pace, leaving: false, profileRef, commit,
+    run, baseHand: run.hand, arrange: (cards) => cards, selectedIds, applying: null, beginner: true, speedScale: pace, leaving: false, profileRef, commit,
     showRun: setRun, setLeaving: nothing, onClearTableControls: () => setSelectedIds([]), onClearSelection: () => setSelectedIds([]),
     onClearApplying: nothing, onFightSettled: ({ settled }) => setRun(settled),
   });

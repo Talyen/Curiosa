@@ -29,6 +29,31 @@ Each family has six enemies, and three of them share their boss’s resistance.
 
 Every normal enemy belongs to a family. The 32 shared enemies that came from Alchemy were removed on December 30, 2026.
 
+## Abilities
+
+Each normal enemy is to have one ability of its own. The Forge Golem family has them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+
+| Enemy | What it does | What stops it |
+| --- | --- | --- |
+| **Hook Hunter** | Hooks a Curio and takes it for the fight after 2 Plays | Nature |
+| **Smoke Wraith** | Smoke silences one Curio, and drifts to the next after each Play | |
+| **Molten Crawler** | Sets a card alight. Held through a Play, it is ash for the fight | Frost |
+| **Haunted Cage** | Cages the marked card, which can't be played or discarded. Four cards always stay free | Fire |
+| **Iron Spider** | Webbed cards are played and discarded together. The web grows by one each Play, up to 4 cards | Frost |
+| **Brander** | Turns the marked card to Fire, which it resists, for the fight | Play the card first |
+
+**The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
+
+**How they run:** An ability is already at work when the fight opens and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It replaces the enemy's first trait, and from Act II these enemies have 2 stages in either normal place. Abilities open with traits, and a run's first fight never picks an enemy that needs a Curio.
+
+**Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one object and nothing else.
+
+- It stays in the lower two thirds. The corner index and the pin are always clear.
+- It never recolors the face, and a fight uses only one kind.
+- A lasting change, like a brand, leaves no overlay. The card simply is Fire.
+- A card about to be hit wears the enemy's seal in its lower left corner, which no treatment uses. An outline alone read as a selection.
+- Check every new one over every treatment at `/?specimens`.
+
 ## Affinity balance
 
 | Element | Families (weak / resist) | Boss (weak / resist) | Total (weak / resist) |

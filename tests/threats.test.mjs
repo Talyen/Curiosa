@@ -5,7 +5,7 @@ import { BOSSES } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
-import { fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
+import { abilityOf, fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
@@ -38,7 +38,9 @@ test('stage limits and threat eligibility hold across the campaign', () => {
         const fight = startFight(run, at);
         assert.ok((enemyOf(fight).stages ?? 1) < fightRulesOf(fight).plays);
         assert.ok(!(enemyOf(fight).traits.includes('armored') && enemyOf(fight).stages > 1), 'Armored is limit enough');
-        assert.equal(Boolean(fight.threat), enemyOf(fight).isBoss || enemyOf(fight).second || enemyOf(fight).act >= 2);
+        // Families with abilities act from the first fight, unless they want a Curio.
+        const ability = !enemyOf(fight).isBoss && abilityOf(enemyOf(fight).id);
+        assert.equal(Boolean(fight.threat), ability ? !ability.onCurios : enemyOf(fight).isBoss || enemyOf(fight).second || enemyOf(fight).act >= 2);
         assert.ok(enemyOf(fight).isBoss || !THREATS[fight.threat]?.boss, 'only a boss mends or hushes');
       });
     }

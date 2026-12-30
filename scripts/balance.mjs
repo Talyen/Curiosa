@@ -36,7 +36,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, continueEndless, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -79,11 +79,15 @@ const idsOf = (cards) => cards.map((c) => c.id);
 function bestPlay(run) {
   let best = null;
   for (const cards of subsets(run.hand)) {
+    if (run.ailing && !canLeave(run, idsOf(cards))) continue;
     const score = scoreCards(run, cards);
     if (!best || score.finalDamage > best.score.finalDamage) best = { cards, score };
   }
   return best;
 }
+
+/** The bot leaves webs and cages where they are when it discards. */
+const leaves = (run, card) => !ailingIds(run, 'caged').includes(card.id) && !ailingIds(run, 'webbed').includes(card.id);
 
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {
@@ -190,7 +194,7 @@ function playFight(run, played, note, hits, weighed) {
       run.discardsLeft > 0 && WEAK_HANDS.has(best.score.patternKey) &&
       best.score.finalDamage * run.turnsLeft < run.enemyHp
     ) {
-      const toss = (CAREFUL ? likeliestDiscard(run, best) : looseCards(run, best)).filter((c) => !run.rooted?.includes(c.id));
+      const toss = (CAREFUL ? likeliestDiscard(run, best) : looseCards(run, best)).filter((c) => !run.rooted?.includes(c.id) && leaves(run, c));
       if (!toss.length) break;
       run = note(discardCards(run, idsOf(toss)));
       best = bestPlay(run);

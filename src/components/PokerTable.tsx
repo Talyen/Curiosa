@@ -7,10 +7,10 @@ import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
-import { ROOTED } from '../game/threats';
+import { AILMENTS, ROOTED } from '../game/threats';
 import { isCardSuppressed } from '../game/traits';
 import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
-import type { ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown } from '../game/types';
+import type { Ailment, ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { RollingNumber } from './RollingNumber';
@@ -79,11 +79,21 @@ interface PokerTableProps {
   enemyBanner: ReactNode;
   /** The card the opponent will take, and the Curio it has silenced or is about to silence. */
   markedId?: string;
+  /** The enemy's next move, which the marked card is stamped with. */
+  threat?: ThreatId;
   hushedId?: string;
   hushTargetId?: string;
   heatedId?: string;
   /** Cards that leave the hand only by scoring. */
   rootedIds?: string[];
+  /** What a normal enemy has done to cards in this hand. */
+  ailing?: { kind: Ailment; ids: string[] };
+  /** The Curio on a chain, and the plays it has left. */
+  hooked?: { id: string; left: number };
+  /** The Curio in the smoke. */
+  smotheredId?: string;
+  /** An effect that lands as the hand returns, without holding it up. */
+  landing?: Record<string, CardFx> | null;
   relicFlare: RelicFlare | null;
   /** Where a Curio that keeps count stands now. */
   curioStanding: (relic: Relic) => string | null;
@@ -150,10 +160,15 @@ export function PokerTable({
   enemy,
   enemyBanner,
   markedId,
+  threat,
   hushedId,
   hushTargetId,
   heatedId,
   rootedIds = [],
+  ailing,
+  hooked,
+  smotheredId,
+  landing = null,
   relicFlare,
   curioStanding,
   scoreDisplay,
@@ -239,10 +254,14 @@ export function PokerTable({
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
   const limit = reagent?.targets ?? 5;
+  const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
+  /** Everything that moves when this card does: itself, or the whole web it is caught in. */
+  const groupOf = (id: string) => (!reagent && ailmentOf(id) === 'webbed' ? ailing!.ids : [id]);
   /** One more card can join those already picked. */
   const canPick = (id: string, picked = selectedIds) => {
     const card = hand.find((c) => c.id === id);
-    return picked.length < limit && !(card && isCardIneligible(card, picked));
+    if (!reagent && ailmentOf(id) === 'caged') return false;
+    return picked.length + groupOf(id).filter((x) => !picked.includes(x)).length <= limit && !(card && isCardIneligible(card, picked));
   };
   const refuseCard = (id: string) => {
     sfx.refuse();
@@ -363,6 +382,7 @@ export function PokerTable({
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
   const changesOf = (card: ArcanaCard) => [
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
+    ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
     ...cardChanges(card, deckId, effects),
   ];
   const inspected = chosen.length === 1 && chosen[0] && changesOf(chosen[0]).length ? chosen[0] : undefined;
@@ -536,7 +556,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center" data-jars={satchel.length ? 'held' : jars.had ? 'spent' : undefined}>
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {!isDesktop && satchelView}
         {enemyBanner}
 
@@ -562,6 +582,7 @@ export function PokerTable({
                           isPopping={isPopping}
                           isDimmed={!isScoring && casting.phase !== 'enter'}
                           isRooted={rootedIds.includes(card.id)}
+                          ailment={ailmentOf(card.id)}
                           isStuck={casting.stuck.includes(card.id)}
                           popTilt={idx % 2 === 0 ? -5 : 5}
                           step={isPopping ? casting.active : null}
@@ -710,12 +731,14 @@ export function PokerTable({
                   return;
                 }
                 const applySweepToggle = (id: string) => {
-                  if (!drag.selected.delete(id)) {
+                  const group = groupOf(id);
+                  if (drag.selected.has(id)) group.forEach((x) => drag.selected.delete(x));
+                  else {
                     if (!canPick(id, [...drag.selected])) {
                       refuseCard(id);
                       return;
                     }
-                    drag.selected.add(id);
+                    group.forEach((x) => drag.selected.add(x));
                   }
                   toggleCard(id);
                 };
@@ -784,10 +807,12 @@ export function PokerTable({
                   isDiscarding,
                   isRefused: refusedId === card.id,
                   isMarked: markedId === card.id && !casting,
+                  threat,
                   isRooted: rootedIds.includes(card.id),
+                  ailment: ailmentOf(card.id),
                   isMuted,
                   isIneligible: isCardIneligible(card),
-                  fx: cardFx?.[card.id],
+                  fx: cardFx?.[card.id] ?? (casting ? undefined : landing?.[card.id]),
                   disabled: isAnimating,
                   tooltip: cardTooltip,
                   onTooltipOpenChange: (isOpen: boolean) =>

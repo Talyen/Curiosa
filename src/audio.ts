@@ -590,8 +590,23 @@ export const sfx = {
       case 'purify': playSample('glass', { gain: 0.2, rate: 1.3 }); break;
       case 'hush': playSample('rush', { gain: 0.15, rate: 0.8 }); break;
       case 'mend': sfx.enemyHeal(); return;
+      case 'hook':
+        playSample('snap', { gain: 0.32, rate: 0.7 });
+        playSample('coins-jingle', { gain: 0.14, rate: 0.5, delay: 0.08 });
+        break;
+      case 'smother': playSample('rush', { gain: 0.15, rate: 0.6 }); break;
+      case 'ignite': playSample('fire', { gain: 0.24, rate: 1.05, maxDuration: 0.6 }); break;
+      case 'cage': playSample('block', { gain: 0.32, rate: 0.62 }); break;
+      case 'web': playSample('sweep', { gain: 0.16, rate: 1.4 }); break;
+      case 'brand': playSample('fire', { gain: 0.26, rate: 1.4, maxDuration: 0.4 }); break;
     }
     synthTone(150, 0.3, 'sine', 0.13, 65);
+  },
+
+  /** What it had done comes undone: ice cracks, chains and threads give. */
+  undone(deed: ThreatId) {
+    if (deed === 'ignite') playSample('drop', { gain: 0.28, rate: 0.8 });
+    else playSample(deed === 'web' ? 'tear' : 'freeze', { gain: 0.24, rate: 1.2, maxDuration: 0.4 });
   },
 
   /** A beaten opponent hits the table. A boss is heavier. */

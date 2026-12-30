@@ -6,7 +6,9 @@
  */
 export {
   actBossOf,
+  ailingIds,
   bitterAhead,
+  canLeave,
   challengeCurios,
   enemyOf,
   fightRulesOf,

@@ -55,7 +55,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 
 /* ---- Saves ---- */
 
-const { BOSSES } = await import('../src/game/enemies.ts');
+const { BOSSES, ROSTER } = await import('../src/game/enemies.ts');
 const { RELIC_POOL } = await import('../src/game/data.ts');
 const { completeProfile, newProfile } = await import('../src/game/progress.ts');
 const { openShop, startFight, startRun } = await import('../src/game/run.ts');
@@ -88,6 +88,16 @@ function against(id) {
   const foe = BOSSES.find((e) => e.id === id);
   const encounters = run.encounters.map((e, i) => (i === 8 ? { ...e, ...foe, traits: [foe.signatureTrait], stages: id === 'forge-golem' ? 1 : 3 } : e));
   return startFight({ ...run, relics: [...curios.slice(1), RELIC_POOL.find((r) => r.id === 'gilded-coinpurse')], encounters }, 8);
+}
+/** Act II's second fight against one of the Forge Golem's family, with every kind of changed card in the hand. */
+function family(id) {
+  const run = fight(4);
+  const foe = ROSTER.find((e) => e.id === id);
+  const encounters = run.encounters.map((e, i) => (i === 4 ? { ...e, ...foe, traits: [], stages: undefined, maxHp: 1e6 } : e));
+  const changed = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
+  const pins = ['brass', 'copper', 'silver'];
+  const template = run.template.map((c, i) => ({ ...c, treatment: changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
+  return startFight({ ...run, relics: curios.slice(0, 4), template, encounters }, 4);
 }
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
@@ -327,6 +337,22 @@ const SCENES = {
     await press('.monster-card');
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
+  // The Forge Golem's family, each on a hand of already changed cards.
+  ...Object.fromEntries([
+    ['molten-crawler', '.card-ailment.is-burning'], ['haunted-cage', '.card-ailment.is-caged'], ['iron-spider', '.card-ailment.is-webbed'],
+    ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-hook'], ['smoke-wraith', '.curio-smoke'],
+  ].map(([id, mark]) => [id, { profile: veteran, run: () => family(id), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look(`${id}, as it arrives`, mark);
+    if (id === 'iron-spider') {
+      await press('.card-fan .p-card.is-webbed');
+      await look('a web lifted whole', '.card-fan .is-webbed[aria-pressed=true] ~ .is-webbed[aria-pressed=true], .card-fan > :has(.is-webbed[aria-pressed=true]) ~ :has(.is-webbed[aria-pressed=true])');
+      await press('.card-fan .p-card.is-webbed');
+    }
+    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning)');
+    await press('.arcade-btn.is-play');
+    await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
+  } }])),
   // The longest warning any opponent gives.
   first_boss: { profile: newProfile(), run: () => {
     const run = startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' });

@@ -210,6 +210,8 @@ export function openShop(
     ...cleared,
     hushed: undefined,
     rooted: undefined,
+    ailing: undefined,
+    hooked: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

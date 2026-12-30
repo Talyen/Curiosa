@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { evaluatePokerScore } from '../game/pokerEngine';
 import { applyReagent, REAGENT_LIST, reviseFight } from '../game/reagents';
-import { RELIC_POOL } from '../game/data';
+import { ELEMENT_LIST, RELIC_POOL } from '../game/data';
 import { curioTitle } from '../game/finishes';
 import type { ArcanaCard, Enemy, FinishId } from '../game/types';
 import { type CardFx, FX_MS, PlayingCard } from './PlayingCard';
@@ -34,6 +34,9 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
   ["Scribe's Pin", { pin: 'silver' }],
   ['Echo-pinned Runed', { pin: 'brass', treatment: 'runed' }],
 ];
+const PIN_IDS = ['brass', 'copper', 'iron', 'silver'] as const;
+/** Every ailment has to be told apart on the busiest cards, not only a plain one. */
+const AILING = ['burning', 'caged', 'webbed'] as const;
 const FINISH_IDS: FinishId[] = ['lustrous', 'radiant', 'weightless'];
 /** A dark picture, a pale one, a busy one and the longest name. */
 const FINISHED = ['ember-signet', 'glacial-prism', 'gilded-coinpurse', 'scholars-quill'];
@@ -94,6 +97,22 @@ export function SpecimenSheet() {
             </figure>
           );
         })}
+      </div>
+
+      <h2>What enemies do to a card, over every treatment</h2>
+      <div className="specimen-grid">
+        {AILING.map((ailment) => (
+          <figure key={ailment}>
+            <div>
+              {[{}, ...MARKS.map(([, extra]) => extra).filter((extra) => extra.treatment && !extra.pin)].map((extra, i) => (
+                <PlayingCard key={i} card={make(([13, 7, 10, 12] as const)[i % 4]!, ailment === 'burning' ? (i % 2 ? 'nature' : 'arcane') : ELEMENT_LIST[i % 4]!, { ...extra, ...(i ? { pin: PIN_IDS[i % 4]! } : {}) })} ailment={ailment} />
+              ))}
+              <PlayingCard card={make(9, 'nature', { treatment: 'runed', pin: 'brass' })} ailment={ailment} isSelected />
+              <PlayingCard card={make(8, 'arcane', { treatment: 'gilded', pin: 'silver' })} ailment={ailment} isMarked threat={ailment === 'caged' ? 'cage' : 'brand'} />
+            </div>
+            <figcaption>{ailment}</figcaption>
+          </figure>
+        ))}
       </div>
 
       <h2>Reagents at work</h2>

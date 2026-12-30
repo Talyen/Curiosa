@@ -1,4 +1,4 @@
-import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
@@ -38,8 +38,10 @@ import {
   type Bounty,
   buyCharter,
   buyCurio,
+  ailingIds,
   buyReagent,
   buySpecimen,
+  canLeave,
   continueEndless,
   curioStanding,
   enemyOf,
@@ -65,9 +67,9 @@ import {
   studyTome,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
-import { stagesOf, threatRule, THREATS } from './game/threats';
+import { abilityOf, stagesOf, threatRule, THREATS } from './game/threats';
 import { TRAITS } from './game/traits';
-import type { ElementType, NewShelf, Relic } from './game/types';
+import type { ArcanaCard, ElementType, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
 import { keepingPlace, prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
@@ -237,14 +239,16 @@ export function App() {
   };
 
   const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
-  const baseHand = useMemo(
-    () => (run ? (customHandOrder ? run.hand : sortHand(run.hand, sortMode)) : []),
-    [run, sortMode, customHandOrder]
+  const arrange = useCallback(
+    (cards: ArcanaCard[]) => (customHandOrder ? cards : sortHand(cards, sortMode)),
+    [sortMode, customHandOrder]
   );
+  const baseHand = useMemo(() => (run ? arrange(run.hand) : []), [run, arrange]);
 
   const combat = useCombatPresentation({
     run,
     baseHand,
+    arrange,
     selectedIds,
     applying,
     beginner,
@@ -616,6 +620,8 @@ export function App() {
     sfx.jar(false);
     haptic.tap();
     setApplying(null);
+    // A reagent can pick one card out of a web, but a hand can't.
+    setSelectedIds((prev) => (run && canLeave(run, prev) ? prev : []));
   };
 
   const handleToggleCard = (id: string) => {
@@ -630,9 +636,12 @@ export function App() {
     clearedRef.current = [];
     sfx.cardSelect(!selectedIds.includes(id));
     haptic.tap();
+    const web = applying === null ? ailingIds(run, 'webbed') : [];
+    const group = web.includes(id) ? web : [id];
     // A sweep can toggle several cards before the next render, so each builds on the last.
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < limit ? [...prev, id] : prev
+      prev.includes(id) ? prev.filter((x) => !group.includes(x))
+        : prev.length + group.length <= limit ? [...prev, ...group] : prev
     );
   };
 
@@ -934,7 +943,12 @@ export function App() {
               />
             }
             markedId={run.threat === 'heat' ? undefined : run.marked}
+            threat={run.threat ?? undefined}
             rootedIds={run.rooted}
+            ailing={run.ailing}
+            hooked={run.hooked}
+            smotheredId={abilityOf(enemy.id)?.id === 'smother' ? run.hushed : undefined}
+            landing={combat.landing}
             heatedId={run.threat === 'heat' ? run.marked : undefined}
             hushedId={run.hushed}
             hushTargetId={run.threat === 'hush' ? run.relics[0]?.id : undefined}

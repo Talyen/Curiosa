@@ -1,6 +1,6 @@
 import { at } from './list.ts';
 import { armorCapOf, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
-import type { Enemy, ThreatId } from './types.ts';
+import type { Ailment, ElementType, Enemy, ThreatId } from './types.ts';
 
 /**
  * How opponents fight back. Their health falls one stage at a time, and between a player's hands they do
@@ -22,8 +22,16 @@ interface ThreatDef {
   boss?: boolean;
   /** Set off by what the player plays or keeps, so breaking a phase doesn't put it off. */
   answers?: boolean;
-  /** The one boss whose own move this is. It opens with it, and comes back to it every other turn. */
+  /** The one opponent whose own move this is. A boss opens with it, and comes back to it every other turn. */
   by?: string;
+  /** All a normal enemy ever does: once as it arrives, and again after every play. */
+  ability?: boolean;
+  /** Scoring this element undoes what has been done and stops it for that play. */
+  foil?: ElementType;
+  /** Said when it is undone that way. */
+  undone?: string;
+  /** It acts on Curios, so it is wasted on a player who has none yet. */
+  onCurios?: boolean;
 }
 
 export const THREATS: Record<ThreatId, ThreatDef> = {
@@ -40,7 +48,27 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'If your next Play is one element, discards Held cards of it', boss: true, answers: true, by: 'frostwarden' },
   maul: { id: 'maul', short: 'Mauls card', done: 'Card torn up', tell: 'tears up the marked card', rule: 'Removes the marked card from your deck if still Held', boss: true, by: 'iron-bear' },
   purify: { id: 'purify', short: 'Purifies card', done: 'Purified', tell: 'purifies the marked card', rule: "Strips the marked card's treatment if still Held", boss: true, by: 'seraph' },
+  hook: { id: 'hook', short: 'Drags Curio', done: 'Pulled closer', tell: 'drags off the hooked Curio', rule: 'Takes the hooked Curio for this fight after 2 Plays\nScoring Nature breaks the chain', by: 'hook-hunter', ability: true, foil: 'nature', undone: 'Chain broken', onCurios: true },
+  smother: { id: 'smother', short: 'Smoke drifts', done: 'The smoke moved', tell: 'drifts to the next Curio', rule: 'Smoke silences one Curio, drifting to the next after each Play', by: 'smoke-wraith', ability: true, onCurios: true },
+  ignite: { id: 'ignite', short: 'Sets alight', done: 'Card set alight', tell: 'sets a Held card alight', rule: 'Burning cards turn to ash if Held through a Play\nScoring Frost puts them out', by: 'molten-crawler', ability: true, foil: 'frost', undone: 'Fires out' },
+  cage: { id: 'cage', short: 'Cages card', done: 'Card caged', tell: 'cages the marked card', rule: 'Cages the marked card if Held\nScoring Fire melts every cage', by: 'haunted-cage', ability: true, foil: 'fire', undone: 'Cages melted' },
+  web: { id: 'web', short: 'Spins web', done: 'Web spun', tell: 'webs one more card', rule: 'Webbed cards move as one, and the web grows after each Play\nScoring Frost snaps it', by: 'iron-spider', ability: true, foil: 'frost', undone: 'Web snapped' },
+  brand: { id: 'brand', short: 'Brands card', done: 'Card branded', tell: 'brands the marked card', rule: 'Turns the marked card to Fire for this fight if Held', by: 'brander', ability: true },
 };
+
+/** What has been done to a card, for whoever picks it up. */
+export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
+  burning: { name: 'Burning', rule: 'Turns to ash for this fight if Held through a Play' },
+  caged: { name: 'Caged', rule: 'Locked in your hand until you score Fire or break a stage' },
+  webbed: { name: 'Webbed', rule: 'Leaves your hand only with every card in the web' },
+  branded: { name: 'Branded', rule: 'Fire until the fight ends' },
+};
+/** The most cards one web holds, so there is always room for another beside it. */
+export const WEB_MAX = 4;
+/** A cage always leaves at least this many cards to play with. */
+export const CAGE_LEAVES = 4;
+/** Plays a hooked Curio has left. */
+export const HOOK_PLAYS = 2;
 
 /** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. In brief, it leaves out what a broken phase changes. */
 export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
@@ -51,6 +79,8 @@ export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
 export const OVERDUE = 'Already delayed\nBreaking a phase will not stop it';
 
 export const THREAT_LIST = Object.values(THREATS);
+/** The one thing a normal enemy does, if its family has been given abilities. */
+export const abilityOf = (id: string): ThreatDef | undefined => THREAT_LIST.find((t) => t.ability && t.by === id);
 export const STEAL_GOLD = 2;
 export const MEND_SHARE = 0.1;
 /** What each Face card kept back gives the Countess. */

@@ -72,7 +72,7 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
         </>
       )}
       {id === 'heat' && (
-        <path d="M10 2.8c.6 3 4.8 4.8 4.8 9a4.8 4.8 0 0 1-9.6 0c0-2 1-3.3 2.2-4.4.2 1.5.9 2.2 1.6 2.5C8.7 7.200 8.900 4.800 10 2.800z" />
+        <path d="M10 2.8c.6 3 4.8 4.8 4.8 9a4.8 4.8 0 0 1-9.6 0c0-2 1-3.3 2.2-4.4.2 1.5.9 2.2 1.6 2.5C8.7 7.2 8.9 4.8 10 2.8z" />
       )}
       {id === 'thirst' && (
         <>
@@ -95,6 +95,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
           <path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4" />
         </>
       )}
+      {id === 'hook' && <path d="M10 2.5v7.5M10 10v2.2a3.6 3.6 0 1 1-5.6-3M4.4 9.2l-.4 3.2M4.4 9.2l2.7 1.4" />}
+      {id === 'smother' && <path d="M3 13.5c2.2-2.4 4.2 1.8 7 0s4.2-1.4 7 0M4 9.5c2-2.2 3.8 1.6 6 0s3.8-1.3 6 0M6 5.5c1.4-1.6 2.6 1.2 4 0s2.6-1 4 0" />}
+      {id === 'ignite' && <path d="M6 16.5c-2.6-3.6.6-6 .4-9 1.7.9 2.2 2.3 2.2 3.5 1.6-1.8 2-4.4 1.2-7.5 3.8 2 6.2 8.6 4 13" />}
+      {id === 'cage' && <path d="M4 16.5V9a6 6 0 0 1 12 0v7.5zM8 16.5V4M12 16.5V4M10 3V1.5" />}
+      {id === 'web' && <path d="M10 2.5v15M2.5 10h15M4.7 4.7l10.6 10.6M15.3 4.7L4.7 15.3M10 6l2.8 1.2L14 10l-1.2 2.8L10 14l-2.8-1.2L6 10l1.2-2.8z" />}
+      {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
       {id === 'petrify' && (
         <>
           <polygon points="10,2.8 15.8,6.6 14.4,15.8 5.6,15.8 4.2,6.6" />
@@ -143,7 +149,7 @@ interface EnemyStageProps {
   /** Plays spent, from 0 to 1 at the last one. */
   menace: number;
   /** What it did after the hand: health it restored, a threat it carried out, or both. */
-  answer: { healed: number; deed: ThreatId | null; key: number } | null;
+  answer: { healed: number; deed: ThreatId | null; undone?: boolean; burned?: boolean; key: number } | null;
   /** What it will do after the next play, and whether it is braced against that play. */
   threat?: ThreatId | null;
   /** A broken phase has put it off already, so the next won't. */
@@ -546,7 +552,7 @@ export function EnemyStage({
       {answer && (
         <div key={`answer-${answer.key}`} className="enemy-impact-float is-heal" aria-live="polite">
           {answer.healed > 0 && <span>+{answer.healed.toLocaleString()}</span>}
-          {answer.deed && answer.deed !== 'mend' && <span className="enemy-deed">{THREATS[answer.deed].done}</span>}
+          {answer.deed && answer.deed !== 'mend' && <span className="enemy-deed">{answer.undone ? THREATS[answer.deed].undone : answer.burned ? 'Burned to ash' : THREATS[answer.deed].done}</span>}
         </div>
       )}
 

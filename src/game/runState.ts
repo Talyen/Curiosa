@@ -6,7 +6,7 @@ import { type ApothecaryOffer, type DeckChange, type ReagentId, REAGENT_LIST, ty
 import { createRng, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
 import { TWO_PLAY_ARMOR_CAP } from './traits.ts';
-import type {
+import type { Ailment,
   ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
 
@@ -150,6 +150,10 @@ export interface RunState {
   /** What it did last. It lasts for one play. */
   braced?: boolean;
   hushed?: string;
+  /** What a normal enemy has done to cards in this hand. */
+  ailing?: { kind: Ailment; ids: string[] };
+  /** The Curio on the Hook Hunter's chain, and the plays before it is gone. At 0 it is gone until the fight ends. */
+  hooked?: { id: string; left: number };
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
   rooted?: string[];
 
@@ -186,6 +190,18 @@ export interface Move {
 export const refused = (run: RunState): Move => ({ run, events: [] });
 
 export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
+/** Cards still in hand that an enemy has done this to. A web needs two cards to hold. */
+export function ailingIds(run: Pick<RunState, 'ailing' | 'hand'>, kind: Ailment): string[] {
+  if (run.ailing?.kind !== kind) return [];
+  const ids = run.ailing.ids.filter((id) => run.hand.some((c) => c.id === id));
+  return kind === 'webbed' && ids.length < 2 ? [] : ids;
+}
+/** Whether these cards can leave the hand together: none caged, and a web only as a whole. */
+export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
+  const web = ailingIds(run, 'webbed');
+  return !ailingIds(run, 'caged').some((id) => ids.includes(id)) &&
+    (web.every((id) => ids.includes(id)) || !web.some((id) => ids.includes(id)));
+}
 /** The upcoming Boss of the next fight's act, so shops can telegraph what the player is preparing for. */
 export function actBossOf(run: RunState): Enemy | null {
   const next = run.phase === 'shop' ? run.encounters[run.encounterIndex + 1] : enemyOf(run);

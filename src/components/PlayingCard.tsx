@@ -4,8 +4,10 @@ import { ELEMENTS } from '../game/data';
 import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
 import { COPPER_GOLD, PINS, treatmentLabel } from '../game/treatments';
-import type { ArcanaCard, CardSpec, CardStep } from '../game/types';
+import type { Ailment, ArcanaCard, CardSpec, CardStep, ThreatId } from '../game/types';
+import { CardAilment } from './Ailments';
 import { CardFace, CardMarks, CardPin } from './CardFace';
+import { ThreatSigil } from './EnemyStage';
 import { Tooltip } from './Tooltip';
 import './marks.css';
 
@@ -14,10 +16,14 @@ export interface CardFx {
   /** `source` is the card an Alembic copies. */
   kind: ReagentEffect['kind'] | 'source';
   before: CardSpec;
+  /** Waits for the hand to be turned face up, so the change isn't lost in the deal. */
+  lands?: boolean;
 }
 
 /** How long a reagent takes to act, before the speed setting. Matches marks.css. */
 export const FX_MS = 1000;
+/** How long a returning hand takes to turn face up. Matches marks.css. */
+export const LAND_MS = 650;
 
 /** The element colors a card's face is drawn with. Set them on whatever holds a CardFace. */
 export const elementVars = (card: Pick<CardSpec, 'element'>) => {
@@ -46,7 +52,7 @@ const particles = (className: string, count: number) =>
 function FxLayer({ fx }: { fx: CardFx }) {
   const { kind, before } = fx;
   return (
-    <span className={`card-fx is-${kind}`} aria-hidden="true">
+    <span className={`card-fx is-${kind} ${fx.lands ? 'is-landing' : ''}`} aria-hidden="true">
       {(kind === 'infuse' || kind === 'whet' || kind === 'distil') && (
         <span className="fx-before" style={elementVars(before)}><CardFace card={before} /></span>
       )}
@@ -72,8 +78,12 @@ interface PlayingCardProps {
   isRefused?: boolean;
   /** The opponent will take this card if it is still held after the next play. */
   isMarked?: boolean;
+  /** The move the mark belongs to, stamped on the card in the same wax as the enemy's own seal. */
+  threat?: ThreatId;
   /** Held by the Blight Treant until it scores. */
   isRooted?: boolean;
+  /** What a normal enemy has done to it. */
+  ailment?: Ailment;
   /** Played without scoring, and pulled back to the hand. */
   isStuck?: boolean;
   /** Suppressed by an enemy trait (Warded, Crownless, Thick Hide). */
@@ -118,7 +128,9 @@ export function PlayingCard({
   isDiscarding = false,
   isRefused = false,
   isMarked = false,
+  threat,
   isRooted = false,
+  ailment,
   isStuck = false,
   isMuted = false,
   isHiddenSlot = false,
@@ -159,6 +171,7 @@ export function PlayingCard({
     isRefused && 'is-refused',
     isMarked && 'is-marked',
     isRooted && 'is-rooted',
+    ailment && `is-${ailment}`,
     isStuck && 'is-stuck',
     isMuted && 'is-muted',
     isHiddenSlot && 'is-hidden-slot',
@@ -185,7 +198,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(ailment ? [ailment] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
@@ -203,6 +216,8 @@ export function PlayingCard({
         <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
       )}
       <CardFace card={card} />
+      {ailment && <CardAilment kind={ailment} />}
+      {isMarked && threat && <span className="omen-wax card-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
       {isRooted && (
         <svg className="card-roots" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
           <path d={ROOTS} className="is-bark" />

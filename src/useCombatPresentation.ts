@@ -3,12 +3,13 @@ import { sfx } from './audio';
 import { climbOf, FOLD_LEAD_MS, STILL_MS } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
-import { type CardFx, FX_MS } from './components/PlayingCard';
+import { type CardFx, FX_MS, LAND_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
 import {
+  ailingIds,
   applyFromSatchel,
   type Bounty,
   curioStanding,
@@ -40,12 +41,18 @@ function leadingElement(cards: ArcanaCard[]): ElementType | null {
 export interface CombatAnswer {
   healed: number;
   deed: ThreatId | null;
+  /** The hand put a stop to it. */
+  undone?: boolean;
+  /** A burning card was still Held, and is ash now. */
+  burned?: boolean;
   key: number;
 }
 
 interface CombatPresentationOptions {
   run: RunState | null;
   baseHand: ArcanaCard[];
+  /** Lays cards out in the order the player keeps them. */
+  arrange: (cards: ArcanaCard[]) => ArcanaCard[];
   selectedIds: string[];
   applying: number | null;
   beginner: boolean;
@@ -72,6 +79,7 @@ interface CombatPresentationOptions {
 export function useCombatPresentation({
   run,
   baseHand,
+  arrange,
   selectedIds,
   applying,
   beginner,
@@ -92,6 +100,8 @@ export function useCombatPresentation({
   const [discardingIds, setDiscardingIds] = useState<string[]>([]);
   /** Cards a reagent is acting on, and the hand as it lies until that finishes. */
   const [reagentAct, setReagentAct] = useState<{ hand: ArcanaCard[]; fx: Record<string, CardFx> } | null>(null);
+  /** What an iron has just done to cards, shown while play goes on. */
+  const [landing, setLanding] = useState<Record<string, CardFx> | null>(null);
   /** Enemy health while a hit lands, before the run catches up. */
   const [shownHp, setShownHp] = useState<number | null>(null);
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
@@ -123,6 +133,7 @@ export function useCombatPresentation({
     setRelicFlare(null);
     setDiscardingIds([]);
     setReagentAct(null);
+    setLanding(null);
     setShownHp(null);
     setImpactDamage(null);
     setImpactTag(null);
@@ -134,6 +145,7 @@ export function useCombatPresentation({
 
   const clearFeedback = () => {
     clearTimers();
+    setLanding(null);
     setRelicFlare(null);
     setImpactDamage(null);
     setImpactTag(null);
@@ -153,7 +165,7 @@ export function useCombatPresentation({
     const play = playCards({ ...run, hand }, selectedCards.map((c) => c.id));
     if (!play) return;
     clearFeedback();
-    const { cards, score, dealt, hpAfter, healed, broke, acted, isLethal } = play;
+    const { cards, score, dealt, hpAfter, healed, broke, acted, foiled, isLethal } = play;
     const stopped = broke ? 'Broken' : dealt < score.finalDamage ? 'Armored' : null;
     let settled = commit(play);
     let payout: Bounty | null = null;
@@ -319,7 +331,9 @@ export function useCombatPresentation({
         setRelicFlare({ relicId: mark.id, badge, kind: 'xmult', key: performance.now() });
       });
     }
-    const reply = healed > 0 || acted ? { healed, deed: acted, key: run.turnsLeft } : null;
+    // What was on fire and still Held is gone from the hand once the enemy has moved.
+    const burned = acted === 'ignite' && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
+    const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
     // A beaten boss closes an act, and a boss phase break flips the card over before the hand returns.
     const hold =
       isLethal && currentEnemy.isBoss
@@ -333,6 +347,7 @@ export function useCombatPresentation({
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {
         if (acted) sfx.enemyDeed(acted);
+        else if (foiled) sfx.undone(foiled);
         if (healed > 0 && acted !== 'mend') sfx.enemyHeal();
         setShownHp(hpAfter + healed);
         setAnswer(reply);
@@ -365,6 +380,27 @@ export function useCombatPresentation({
           setImpactDamage(impactLeft);
           setImpactTag(tagLeft);
           setAnswer(reply);
+          if (acted === 'ignite') {
+            // What burned is seen to burn, in its place in the hand, before the hand closes over the gap.
+            const ash = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
+            if (ash.length) {
+              const kept = hand.filter((c) => ash.includes(c) || settled.hand.some((h) => h.id === c.id));
+              setReagentAct({
+                hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id))]),
+                fx: Object.fromEntries(ash.map((c) => [c.id, { kind: 'burn' as const, before: c }])),
+              });
+              after(FX_MS, () => setReagentAct(null));
+            }
+          }
+          if (acted === 'brand') {
+            const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
+            const seared = settled.hand.filter((c) => c.element === 'fire').flatMap((c) => {
+              const was = before.find((b) => b.id === c.id);
+              return was && was.element !== 'fire' ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
+            });
+            setLanding(Object.fromEntries(seared));
+            after(LAND_MS + FX_MS, () => setLanding(null));
+          }
           after(40, () => {
             setImpactDamage(null);
             setImpactTag(null);
@@ -381,6 +417,7 @@ export function useCombatPresentation({
 
   const discard = () => {
     if (!run || isBusy || applying !== null) return;
+    const caged = ailingIds(run, 'caged');
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
     clearFeedback();
@@ -404,7 +441,7 @@ export function useCombatPresentation({
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
     setEarned(settled.gold - run.gold);
-    setDiscardingIds(selectedIds.filter((id) => !run.rooted?.includes(id)));
+    setDiscardingIds(selectedIds.filter((id) => !run.rooted?.includes(id) && !caged.includes(id)));
     onClearSelection();
     after(370, () => {
       void nextArtReady.then(() => {
@@ -455,6 +492,7 @@ export function useCombatPresentation({
 
   return {
     hand,
+    landing,
     selectedCards,
     casting,
     animScore,

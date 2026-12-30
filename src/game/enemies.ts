@@ -1,4 +1,5 @@
 import { at, oneOf } from './list.ts';
+import { abilityOf } from './threats.ts';
 import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
 
@@ -187,10 +188,12 @@ function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = f
 /** An opponent as it stands in its act, with its traits drawn. */
 function stage(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): Enemy {
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
+  const trick = tier === 'normal' && options.traits && abilityOf(opponent.id);
   const baseTraits = options.traits
     ? drawTraits(
         tier,
-        traitCount(place, act, options.omen ?? 0),
+        // A normal enemy with a trick of its own has that in place of its first trait.
+        traitCount(place, act, options.omen ?? 0) - (trick ? 1 : 0),
         random,
         tier === 'boss' ? opponent.signatureTrait : undefined,
         options.barred
@@ -199,7 +202,8 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
   const traits = options.forceShifting && !baseTraits.includes('shifting')
     ? ['shifting' as TraitId, ...baseTraits]
     : baseTraits;
-  const stages = stageCount(place, act, traits, options.traits);
+  // A trick needs more than one hand to be worth watching, so from act II even the first of an act has two stages.
+  const stages = trick && act >= 1 && !traits.includes('armored') ? 2 : stageCount(place, act, traits, options.traits);
   return {
     id: opponent.id,
     name: opponent.name,
@@ -219,17 +223,20 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
 }
 
 /** An act's three opponents: two of the boss's family, then the boss. Those already met come only once the rest have. */
-function gather(boss: Opponent, random: () => number, seenIds?: Set<string>): Opponent[] {
+function gather(boss: Opponent, act: number, random: () => number, seenIds?: Set<string>): Opponent[] {
   const family = BOSS_FAMILIES[boss.id] ?? [];
   const order = draw(family, family.length, random);
   const fresh = order.filter((e) => !seenIds?.has(e.id));
-  return [...[...fresh, ...order.filter((e) => !fresh.includes(e))].slice(0, 2), boss];
+  const ranked = [...fresh, ...order.filter((e) => !fresh.includes(e))];
+  // A run opens with no Curios, so nobody who wants one stands first.
+  const first = (act === 0 && ranked.find((e) => !abilityOf(e.id)?.onCurios)) || at(ranked, 0);
+  return [first, at(ranked.filter((e) => e !== first), 0), boss];
 }
 
 /** Nine fights: two normal enemies and a boss in each of three acts, with no enemy repeated. */
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
   return draw(BOSSES, ACTS, random).flatMap((boss, act) => {
-    const met = gather(boss, random);
+    const met = gather(boss, act, random);
     return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
   });
 }
@@ -242,7 +249,7 @@ export function createEndlessAct(
   options: EncounterOptions = {}
 ): Enemy[] {
   const fresh = BOSSES.filter((e) => !seenIds.has(e.id));
-  const met = gather(oneOf(fresh.length ? fresh : BOSSES, random), random, seenIds);
+  const met = gather(oneOf(fresh.length ? fresh : BOSSES, random), act, random, seenIds);
   return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
 }
 
