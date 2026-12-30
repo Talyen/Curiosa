@@ -1,4 +1,5 @@
-node_modules/
+# No slash, so the link a worktree uses in its place is ignored too.
+node_modules
 dist/
 *.tsbuildinfo
 .DS_Store
