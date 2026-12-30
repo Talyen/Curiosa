@@ -108,6 +108,8 @@ describe('local storage', () => {
     localStorage.setItem('curiosa.run', raw);
     assert.equal(loadRun(false), null);
     assert.equal(loadRun(false, true).seed, 'NEW');
+    clearRun(false, true);
+    assert.equal(loadRun(false, true), null, 'ending the current Daily must not revive the older one');
   });
 
   test('a Daily Deal that cannot be moved stays where it was', () => {
@@ -120,8 +122,21 @@ describe('local storage', () => {
       if (key === 'curiosa.daily') throw new Error('quota exceeded');
       set(key, value);
     };
-    loadRun(false, true);
+    assert.equal(loadRun(false, true)?.seed, 'FULL');
+    saveRun(begin({ seed: 'OWN' }), false);
+    assert.equal(isSessionOnly(false), true);
+    clearRun(false);
+    assert.equal(isSessionOnly(false), false);
     assert.equal(localStorage.getItem('curiosa.run'), raw);
+    clearRun(false, true);
+    assert.equal(loadRun(false, true), null);
+  });
+
+  test('a damaged regular save cannot hide a healthy Daily Deal', () => {
+    saveRun(begin({ seed: 'DAILY', dailyDate: '2026-12-27' }), false);
+    localStorage.setItem('curiosa.run', '{"dailyDate":');
+    assert.equal(loadRun(false), null);
+    assert.equal(loadRun(false, true)?.seed, 'DAILY');
   });
 
   test('victory resumes into Endless, defeat clears only the run', () => {
@@ -141,6 +156,7 @@ describe('local storage', () => {
     const old = JSON.parse(localStorage.getItem('curiosa.run'));
     Object.assign(old, {
       phase: 'shop', shopPreparation: 'duelist', pokerLevels: { flush_house: 4, full_house: 2 },
+      crate: { kind: 'tome', cost: 5, items: null, tomes: ['flush_house', 'pair'] },
       shrineOffers: [{ patternKey: 'flush_house', cost: 4 }], satchel: ['missing', 'whetstone'],
       relics: [{ id: 'missing' }], shopRelics: [{ id: 'missing' }, null],
     });
@@ -149,6 +165,7 @@ describe('local storage', () => {
     assert.equal(restored.event, 'duelist');
     assert.deepEqual(restored.pokerLevels, { full_house: 4 });
     assert.equal(restored.shrineOffers[0].patternKey, 'full_house');
+    assert.deepEqual(restored.crate.tomes, ['full_house', 'pair']);
     assert.deepEqual(restored.satchel, ['whetstone']);
     assert.deepEqual(restored.relics, []);
     assert.deepEqual(restored.shopRelics, [null, null]);

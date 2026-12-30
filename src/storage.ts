@@ -7,25 +7,42 @@ import { FINISHES } from './game/finishes.ts';
 import { levelHand, sharedLevels } from './game/pokerEngine.ts';
 import { addMove, addRun, logText, type LoggedRun } from './game/playLog.ts';
 import { REAGENTS } from './game/reagents.ts';
-import type { Move, RunState } from './game/run.ts';
+import type { Crate, Move, RunState } from './game/run.ts';
 import type { Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
 /** A Daily Deal is kept apart from the player's own run, so neither can end the other. */
 const runKey = (sandbox: boolean, daily = false) => `curiosa.${sandbox ? 'sandbox.' : ''}${daily ? 'daily' : 'run'}`;
 
-/** Daily Deals once shared the one place for a run. Moves one that is still there to its own. */
-function separateDaily(sandbox: boolean) {
-  const [from, to] = [runKey(sandbox), runKey(sandbox, true)];
-  const raw = localStorage.getItem(from);
-  if (!raw?.includes('"dailyDate"') || !JSON.parse(raw)?.dailyDate || localStorage.getItem(to)) return;
-  // Taken out first, so a nearly full browser never has to hold it twice.
-  localStorage.removeItem(from);
+/** Older Daily Deals shared the regular slot. Never let a broken regular
+ * save prevent the dedicated Daily slot from loading or clearing. */
+function legacyDaily(sandbox: boolean) {
+  const raw = localStorage.getItem(runKey(sandbox));
+  if (!raw?.includes('"dailyDate"')) return null;
   try {
-    localStorage.setItem(to, raw);
+    return JSON.parse(raw)?.dailyDate ? raw : null;
   } catch {
-    localStorage.setItem(from, raw);
+    return null;
   }
+}
+
+function moveDaily(sandbox: boolean, raw: string) {
+  localStorage.setItem(runKey(sandbox, true), raw);
+  localStorage.removeItem(runKey(sandbox));
+}
+
+function readDaily(sandbox: boolean) {
+  const current = localStorage.getItem(runKey(sandbox, true));
+  if (current !== null) return current;
+  const legacy = legacyDaily(sandbox);
+  if (legacy) {
+    try {
+      moveDaily(sandbox, legacy);
+    } catch {
+      // A full browser can still resume the original in place.
+    }
+  }
+  return legacy;
 }
 
 /** In development, `?unlock-all` opens the whole cabinet for this visit without saving it. */
@@ -96,7 +113,7 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics'
   skipReward?: unknown;
   relics: PricedId[];
   shopRelics: (PricedId | null)[];
-  crate?: { kind?: 'curio' | 'apothecary' | 'tome'; cost: number; items: PricedId[] | null; reagents?: string[] | null; tomes?: string[] | null } | null;
+  crate?: (Omit<Crate, 'items'> & { items: PricedId[] | null }) | null;
   /** Before there were events, a boss left its bargain in the shop. */
   shopPreparation?: EventId | null;
 }
@@ -118,8 +135,8 @@ function priced(item: PricedId | null): Relic | null {
 export function loadRun(sandbox: boolean, daily = false): RunState | null {
   if (unlockAll) return null;
   try {
-    separateDaily(sandbox);
-    const run = JSON.parse(localStorage.getItem(runKey(sandbox, daily)) ?? 'null') as SavedRun | null;
+    const raw = daily ? readDaily(sandbox) : localStorage.getItem(runKey(sandbox));
+    const run = JSON.parse(raw ?? 'null') as SavedRun | null;
     if (
       !run ||
       typeof run !== 'object' ||
@@ -176,8 +193,8 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
             ...(run.crate.kind ? { kind: run.crate.kind } : {}),
             cost: run.crate.cost,
             items: run.crate.items?.map(priced).filter(isRelic) ?? null,
-            ...(run.crate.reagents ? { reagents: run.crate.reagents.filter((id) => id in REAGENTS) as (keyof typeof REAGENTS)[] } : {}),
-            ...(run.crate.tomes ? { tomes: run.crate.tomes as RunState['encounters'] extends never ? never : NonNullable<NonNullable<RunState['crate']>['tomes']> } : {}),
+            ...(run.crate.reagents ? { reagents: run.crate.reagents.filter((id) => id in REAGENTS) } : {}),
+            ...(run.crate.tomes ? { tomes: run.crate.tomes.map(levelHand) } : {}),
           }
         : null,
       shopRelics: run.shopRelics.map(priced),
@@ -199,15 +216,7 @@ export function serializeRun(run: RunState): string {
     version: 1,
     encounters: run.encounters.map(withoutArt),
     relics: run.relics.map(named),
-    crate: run.crate
-      ? {
-          ...(run.crate.kind ? { kind: run.crate.kind } : {}),
-          cost: run.crate.cost,
-          items: run.crate.items?.map(named) ?? null,
-          ...(run.crate.reagents ? { reagents: run.crate.reagents } : {}),
-          ...(run.crate.tomes ? { tomes: run.crate.tomes } : {}),
-        }
-      : null,
+    crate: run.crate ? { ...run.crate, items: run.crate.items?.map(named) ?? null } : null,
     shopRelics: run.shopRelics.map((r) => r && named(r)),
   };
   return JSON.stringify(saved);
@@ -219,6 +228,11 @@ export function saveRun(run: RunState, sandbox: boolean) {
   if (run.phase === 'defeat') return clearRun(sandbox, daily);
   const key = runKey(sandbox, daily);
   try {
+    // Don't overwrite a Daily that couldn't move when storage was full.
+    if (!daily) {
+      const legacy = legacyDaily(sandbox);
+      if (legacy && localStorage.getItem(runKey(sandbox, true)) === null) moveDaily(sandbox, legacy);
+    }
     localStorage.setItem(key, serializeRun(run));
     sessionOnly.delete(key);
   } catch {
@@ -229,7 +243,13 @@ export function saveRun(run: RunState, sandbox: boolean) {
 export function clearRun(sandbox: boolean, daily = false) {
   if (unlockAll) return;
   try {
-    localStorage.removeItem(runKey(sandbox, daily));
+    const key = runKey(sandbox, daily);
+    sessionOnly.delete(key);
+    if (legacyDaily(sandbox)) {
+      if (!daily) return;
+      localStorage.removeItem(runKey(sandbox));
+    }
+    localStorage.removeItem(key);
   } catch {
     // Nothing to clear.
   }
