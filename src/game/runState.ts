@@ -185,6 +185,8 @@ export interface RunState {
   /** True when House Favor Charter grants one free reroll in this shop. */
   freeRerollAvailable?: boolean;
   rerollCost: number;
+  /** Times this shop's shelves have been restocked. A free reroll leaves the price as it was. */
+  restocked?: number;
   /** What was paid for goods still carried from this shop. They sell for the same until a reroll or the next fight. */
   paid?: { id: string; cost: number }[];
   /** What each deal since the last thing revealed has changed, as it stood before. It is not saved. */

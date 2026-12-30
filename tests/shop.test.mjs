@@ -377,3 +377,10 @@ test('the Reliquary Deck opens with a Curio every player has, and one that start
   const gifts = new Set(Array.from({ length: 200 }, (_, i) => startRun({ deck: 'reliquary', omen: 0, traits: false, seed: `GIFT-${i}` }).relics[0].id));
   assert.deepEqual([...gifts].sort(), [...RELIQUARY_GIFTS].sort());
 });
+
+test('a free reroll restocks the shop as a paid one does', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20, freeRerollAvailable: true };
+  const free = rerollShop(shop, unlocked, seeded(2)).run;
+  assert.deepEqual([shop.restocked, free.restocked, free.rerollCost], [0, 1, shop.rerollCost]);
+  assert.equal(rerollShop(free, unlocked, seeded(3)).run.restocked, 2);
+});

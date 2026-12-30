@@ -1009,6 +1009,7 @@ export function App() {
             shopBoundCurios={run.shopBoundCurios ?? []}
             shopSample={run.shopSample ?? []}
             satchel={run.satchel}
+            restocked={run.restocked ?? 0}
             rerollCost={run.rerollCost}
             freeRerollAvailable={Boolean(run.freeRerollAvailable)}
             pokerLevels={run.pokerLevels}

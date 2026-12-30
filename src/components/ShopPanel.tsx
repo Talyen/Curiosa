@@ -63,6 +63,8 @@ interface ShopPanelProps {
   /** Seeded deck sample for applying a reagent directly in the shop. */
   shopSample: CardSpec[];
   satchel: ReagentId[];
+  /** Times the shelves have been restocked here, which is when goods are dealt again. */
+  restocked: number;
   rerollCost: number;
   /** House Favor Charter: first reroll in this shop is free. */
   freeRerollAvailable: boolean;
@@ -236,6 +238,7 @@ export function ShopPanel({
   shopBoundCurios,
   shopSample,
   satchel,
+  restocked,
   rerollCost,
   freeRerollAvailable,
   pokerLevels,
@@ -563,9 +566,9 @@ export function ShopPanel({
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const heardDeal = useRef(false);
-  const [opened] = useState({ rerollCost, pause: bounty ? 380 : 0 });
+  const [opened] = useState({ restocked, pause: bounty ? 380 : 0 });
   const dealt = (order: number) => ({
-    '--deal-delay': `${order * 45 + (rerollCost === opened.rerollCost ? opened.pause : 110)}ms`,
+    '--deal-delay': `${order * 45 + (restocked === opened.restocked ? opened.pause : 110)}ms`,
   }) as CSSProperties;
 
   return (
@@ -661,7 +664,7 @@ export function ShopPanel({
                 if (!item) return <Spot key={i} shelf={shelf} />;
                 const isBound = shopBoundCurios.includes(item.id);
                 return (
-                  <Spot key={`${rerollCost}-${item.id}`} shelf={shelf}>
+                  <Spot key={`${restocked}-${item.id}`} shelf={shelf}>
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
                       title={curioTitle(item)}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join(' ')}
@@ -718,7 +721,7 @@ export function ShopPanel({
                 {apothecary.map((item, i) => {
                   const { name, rule } = REAGENTS[item.reagent];
                   return (
-                    <Spot key={`${rerollCost}-${item.id}`} shelf={i ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
+                    <Spot key={`${restocked}-${item.id}`} shelf={i ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
                       <Offer className="reagent-offer" to="satchel" title={name} rule={rule}
                         label={item.purchased ? `${name}, bought` : `Buy ${name}, $${item.cost}`}
                         style={dealt(above + i)}
@@ -731,7 +734,7 @@ export function ShopPanel({
                   );
                 })}
                 {specimen && (
-                  <Spot key={`${rerollCost}-${specimen.id}`} shelf={apothecary.length ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
+                  <Spot key={`${restocked}-${specimen.id}`} shelf={apothecary.length ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
                     <Offer className="is-specimen" title={specimenName} rule={`Joins your deck. ${specimenRule}`}
                       label={specimen.purchased ? `${specimenName}, taken` : specimen.cost ? `Buy ${specimenName}, $${specimen.cost}` : `Take ${specimenName}`}
                       style={dealt(above + apothecary.length)}
@@ -749,7 +752,7 @@ export function ShopPanel({
                 {shrineOffers.map((item, i) => {
                   const { name } = POKER_HAND_DEFS[item.patternKey];
                   return (
-                    <Spot key={`${rerollCost}-${item.id}`} shelf={i ? undefined : 'Tomes'} {...laidLate('tomes')}>
+                    <Spot key={`${restocked}-${item.id}`} shelf={i ? undefined : 'Tomes'} {...laidLate('tomes')}>
                       <Offer className="tome" title={`Tome of ${name}`} rule={tomeRule(item.patternKey)}
                         label={item.purchased ? `Studied ${name}` : `Study Tome of ${name}, $${item.cost}`}
                         style={dealt(above + below - shrineOffers.length + i)}

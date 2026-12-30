@@ -248,6 +248,7 @@ export function openShop(
     wageredFight: false,
     freeRerollAvailable: rules.firstRerollFree,
     rerollCost: rules.rerollCost,
+    restocked: 0,
   });
   next.crate = chartersOpen && bossCache ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
   return { run: next, events: [holdings(next)], bounty };
@@ -687,6 +688,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       shopSample: drawShopSample(run.template, random),
       freeRerollAvailable: false,
       rerollCost: isFree ? run.rerollCost : run.rerollCost + 1,
+      restocked: (run.restocked ?? 0) + 1,
     }),
     events: [],
   };
