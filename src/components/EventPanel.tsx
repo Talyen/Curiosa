@@ -25,7 +25,8 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
 }) {
   const event = EVENTS[id];
   const learned = id === 'library' && outcome !== null;
-  const tailored = id === 'aether-vellum' && outcome !== null;
+  const pockets = rulesOf(run).maxCurios;
+  const sewn = id === 'aether-vellum' && pockets > rulesOf(before).maxCurios;
   const purse = <span className="shop-gold">${run.gold}</span>;
   const felt = useRef<HTMLElement>(null);
   const leave = useRef<HTMLButtonElement>(null);
@@ -66,9 +67,9 @@ export function EventPanel({ id, before, run, outcome, purseSeat, onAnswer, onLe
             <strong>Level {levelOf(run.pokerLevels, favoredHand(before))}</strong>
           </div>
         )}
-        {tailored && (
-          <div className="event-pockets" role="img" aria-label={`${rulesOf(run).maxCurios} Curio slots`}>
-            {Array.from({ length: rulesOf(run).maxCurios }, (_, i) => <span key={i} />)}
+        {sewn && (
+          <div className="event-pockets" role="img" aria-label={`${pockets} Curio slots`}>
+            {Array.from({ length: pockets }, (_, i) => <span key={i} />)}
           </div>
         )}
         <div className="event-choices">

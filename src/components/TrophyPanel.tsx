@@ -58,7 +58,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, onTa
     setChosen(next);
   };
   const said = done
-    ? trophy?.effect.kind === 'copy' ? 'The copies are in your deck.' : 'Your deck keeps the change.'
+    ? trophy?.effect.kind === 'copy' ? (run.template.length - before.template.length === 1 ? 'The copy is in your deck.' : 'The copies are in your deck.') : 'Your deck keeps the change.'
     : '\u00A0';
 
   return (
