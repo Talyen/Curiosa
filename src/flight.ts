@@ -58,9 +58,9 @@ function thenGone(ghost: HTMLElement, trip: Animation) {
 }
 
 /** Something has a new place on the table. It travels there from where it lay. */
-export function arriveFrom(el: Element, from: DOMRect, speedScale: number) {
+export function arriveFrom(el: Element, from: DOMRect, speedScale: number, to?: DOMRect) {
   if (prefersReducedMotion()) return;
-  const to = el.getBoundingClientRect();
+  to ??= el.getBoundingClientRect();
   if (!from.width || !to.width) return;
   released(el.animate(
     [
@@ -211,20 +211,21 @@ export function takeKept(name: string, onlyAsking = false): DOMRect | null {
 export function releaseKept(table: Element | null, speedScale: number) {
   const now = kept;
   if (!table || !now.size) return;
-  now.forEach(({ node, from, ghost }, name) => {
-    if (name.startsWith('edge-')) {
-      if (node.isConnected) return;
-      ghost = copyOf(node, from, table);
-    }
-    if (!ghost) return;
+  // Everything is read before anything is set going, so the page is laid out once and not once for each.
+  const crossing = [...now].filter(([name, { node, ghost }]) => (name.startsWith('edge-') ? !node.isConnected : ghost)).map(([name, { node, from, ghost }]) => {
     const seat = [...table.querySelectorAll(`[data-keep="${name}"], [data-kept="${name}"]`)].find((el) => el.getBoundingClientRect().width > 0);
-    const to = seat?.getBoundingClientRect();
+    return { node, from, ghost, seat, to: seat?.getBoundingClientRect() };
+  });
+  const edges = crossing.filter(({ ghost }) => !ghost);
+  copiesOf(edges.map(({ node, from }) => ({ source: node, from, host: table }))).forEach((ghost, i) => { edges[i]!.ghost = ghost; });
+  crossing.forEach(({ from, ghost, seat, to }) => {
+    if (!ghost) return;
     if (!seat || !to) {
       thenGone(ghost, ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * speedScale, easing: 'ease-out', fill: 'forwards' }));
       return;
     }
     // The new screen is still fading in, so the copy covers the real one until it is solid.
-    arriveFrom(seat, from, speedScale);
+    arriveFrom(seat, from, speedScale, to);
     thenGone(ghost, ghost.animate(
       [
         { translate: '0 0', scale: '1' },
