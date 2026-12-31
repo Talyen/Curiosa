@@ -31,7 +31,7 @@ MAX_TORN, MAX_SMUDGED = 3.2, 0.8
 CHOSEN = {
     'courtly-bell': 'ring',
     'harlequin-mask': 'float', 'four-pointed-star': 'float',
-    'unbroken-seal': 'land', 'null-prism': 'land', 'mimics-tooth': 'land', 'gilded-egg': 'land', 'tally-stick': 'land', 'amber-matrix': 'land', 'chimera-crest': 'land',
+    'unbroken-seal': 'land', 'null-prism': 'land', 'mimics-tooth': 'land', 'gilded-egg': 'land', 'tally-stick': 'land', 'amber-matrix': 'land',
 }
 yy, xx = np.mgrid[0:H, 0:W].astype(float)
 
