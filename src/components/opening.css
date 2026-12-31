@@ -1,0 +1,77 @@
+@layer app {
+/* The shop before the first fight. The painting is the place: three drawers stand open behind the shopkeeper, and what
+   was in them lies before the player. The painting melts into its own dim room. */
+.opening-room {
+  --shop: max(112dvh, 62vw);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-items: center;
+  padding: 3.4rem 0 1rem 1.5vw;
+}
+.opening-back { position: fixed; inset: 0; z-index: -2; width: 100vw; height: 100dvh; object-fit: cover; pointer-events: none; animation: screenAppear calc(420 * var(--beat)) linear backwards }
+.opening-keeper {
+  position: fixed;
+  z-index: -1;
+  top: 50%;
+  right: calc(var(--shop) * -0.3);
+  translate: 0 -50%;
+  width: calc(var(--shop) * 4 / 3);
+  max-width: none;
+  height: var(--shop);
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 10%, #000 40%);
+  animation: screenAppear calc(420 * var(--beat)) linear backwards;
+}
+.opening-offer { container-type: inline-size; width: min(58vw, calc(100vw - var(--shop) * 0.62)); display: grid; gap: clamp(1rem, 5dvh, 3.4rem) }
+/* Role: moment */
+.opening-name { margin: 0; rotate: -1.2deg; transform-origin: 0 50%; font: var(--weight-moment) min(5.4rem, 10.6cqi, 12dvh)/1 var(--font-display); letter-spacing: -0.04em; color: var(--ivory); white-space: nowrap; animation: openingSaid calc(420 * var(--beat)) var(--ease-out) calc(90 * var(--beat)) backwards }
+@keyframes openingSaid { from { opacity: 0; transform: translateY(1rem) } }
+
+.opening-things { --thing: min(15rem, 27cqi, 40dvh - 4rem); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4cqi }
+/* Each has its picture and its words as one thing to press. */
+.opening-thing { display: grid; grid-template-rows: auto auto 1fr; justify-items: start; gap: 0.5rem; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-light); text-align: left; -webkit-tap-highlight-color: transparent }
+.opening-picture { position: relative; display: block; width: var(--thing); aspect-ratio: 3 / 4 }
+.opening-picture > .card-illustration { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--card-radius); box-shadow: 0 1.4rem 2.6rem rgb(0 0 0 / 0.5); transition: transform var(--spring) }
+.opening-thing:active .card-illustration { transform: scale(0.97) }
+.opening-thing[aria-pressed=true] .card-illustration { transform: translateY(-8%) rotate(-3deg) scale(1.07) }
+/* Role: name */
+.opening-thing-name { margin-top: 0.4rem; font: var(--weight-semibold) clamp(var(--text-base), 4.1cqi, 1.8rem)/1.1 var(--font-display); letter-spacing: -0.01em; color: var(--ivory); text-wrap: balance }
+/* Role: text */
+.opening-thing-rule { font-size: clamp(var(--text-sm), 2.5cqi, 1.15rem); line-height: 1.38; white-space: pre-line; text-wrap: pretty }
+.opening-thing > :is(.opening-thing-name, .opening-thing-rule) { transition: opacity calc(160 * var(--beat)) linear; animation: openingSaid calc(320 * var(--beat)) var(--ease-out) calc((620 + var(--i) * 150) * var(--beat)) backwards }
+@media (hover: hover) {
+  .opening-thing:hover .card-illustration { transform: translateY(-3%) rotate(-1.4deg) scale(1.04) }
+  .opening-thing[aria-pressed=true]:hover .card-illustration { transform: translateY(-8%) rotate(-3deg) scale(1.07) }
+}
+.opening-room[data-done] { pointer-events: none }
+.opening-room[data-done] :is(.opening-thing-name, .opening-thing-rule) { opacity: 0 }
+
+/* Upright: the shop is the top of the screen, and the three lie one under another below it, each beside its words. */
+@media (max-aspect-ratio: 1/1) {
+  /* It starts under the tools, so the drawers and the shopkeeper's eye are clear of them. */
+  .opening-room { --shop: min(43dvh, 90vw); --under: 1.9rem; align-items: stretch; padding: calc(var(--shop) + var(--under) - 5.2rem) 0.4rem 0.6rem }
+  .opening-keeper { top: calc(var(--safe-top) + var(--under)); right: auto; left: calc(50vw - var(--shop) * 0.58); translate: none; mask-image: linear-gradient(transparent, #000 12%, #000 62%, transparent 98%) }
+  .opening-offer { container-type: size; width: 100%; max-width: 38rem; margin-inline: auto; grid-template-rows: auto minmax(0, 1fr); gap: 3cqb }
+  .opening-name { font-size: min(9.6cqi, 5rem) }
+  .opening-things { --thing: min(27cqi, 19.5cqb); grid-template-columns: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 2cqb }
+  .opening-thing { grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr); column-gap: 1.1rem; row-gap: 0.25rem }
+  .opening-picture { grid-row: 1 / -1; align-self: center }
+  .opening-thing-name { grid-row: 2; margin: 0; font-size: clamp(var(--text-base), 5.4cqi, 2rem) }
+  .opening-thing-rule { grid-row: 3; font-size: clamp(var(--text-xs), 3.9cqi, 1.3rem) }
+}
+/* A phone on its side. */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .opening-room { padding: 3.4rem 0 0.4rem 0.4rem }
+  .opening-offer { gap: 0.8rem }
+  /* The longest rule takes five lines beside its neighbors, and the pictures have the height that leaves. */
+  .opening-things { --thing: min(24cqi, (100dvh - var(--safe-bottom, 0px) - 16.2rem) * 0.75); gap: 3cqi }
+  .opening-thing { gap: 0.15rem }
+  .opening-thing-name { font-size: var(--text-base) }
+  .opening-thing-rule { font-size: var(--text-xs); line-height: 1.25 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-back, .opening-keeper, .opening-name, .opening-thing > span { animation: none !important; transition: none }
+}
+}

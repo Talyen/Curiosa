@@ -1,7 +1,7 @@
 import { at, names, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
-import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, RELIC_POOL } from './data.ts';
-import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, RELIQUARY_GIFTS, shuffle } from './decks.ts';
+import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, OPENERS, pickStarters, RELIC_POOL } from './data.ts';
+import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
@@ -20,7 +20,7 @@ import type {
 } from './types.ts';
 import {
   ailingIds, canLeave, canPlay, isUnder, returnLoan, stuckIds, challengeCurios, enemyOf, fightRulesOf,
-  holdings, lineupOf, raiseHand, silenced, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
+  holdings, lineupOf, openingPicks, raiseHand, silenced, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
 
@@ -30,7 +30,8 @@ export function startRun(
   options: {
     deck: DeckId;
     omen: number;
-    reliquaryPool?: string[];
+    /** Lays out three Curios to choose from before the first fight. A challenge lends its own instead. */
+    opening?: boolean;
     /** Lodestone's element. It comes from the seed unless given. */
     attunement?: ElementType;
     seed?: string;
@@ -50,13 +51,6 @@ export function startRun(
   let template = createDeckTemplate(deck, random, attunement ?? (seed ? seedAttunement(seed) : undefined));
   if (challenge === 'minimalist') template = template.filter((c) => c.rank >= 8);
 
-  // A replay draws from the gifts its run was dealt with, in case they have changed since.
-  const giftIds = options.reliquaryPool ?? RELIQUARY_GIFTS;
-  const gifts = RELIC_POOL.filter((r) => giftIds.includes(r.id));
-  const startRelics = challenge ? challengeCurios(challenge)
-    : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
-    : [];
-
   const rules = runRules(deck, challenge);
   const run: RunState = {
     phase: 'playing',
@@ -69,8 +63,7 @@ export function startRun(
     encounters: createEncounters(random, lineupOf({ omen, challenge })),
     encounterIndex: 0,
     gold: rules.startingGold,
-    relics: startRelics,
-    ...(deck === 'reliquary' ? { reliquaryPool: gifts.map(r => r.id) } : {}),
+    relics: challenge ? challengeCurios(challenge) : [],
     satchel: [],
     pokerLevels: {},
     runStats: { tomes: 0, straights: 0, bestDamage: 0 },
@@ -88,8 +81,20 @@ export function startRun(
     specimen: null,
     rerollCost: rules.rerollCost,
   };
+  if (options.opening && !challenge) {
+    run.opening = pickStarters([], 3, OPENERS, sideRandom(run, 'OPENING', random)).map((r) => r.id);
+  }
   const started = startFight(run, 0, random);
   return rng ? { ...started, rngState: rng.state } : started;
+}
+
+/** Keeps some of the first Curios. The first hand is dealt again, since some of them change it. */
+export function keepOpening(run: RunState, ids: string[], explicitRandom?: () => number): Move {
+  const kept = [...new Set(ids)].filter((id) => run.opening?.includes(id));
+  if (!run.opening || kept.length !== ids.length || kept.length !== openingPicks(run)) return refused(run);
+  const relics = kept.flatMap((id) => RELIC_POOL.find((r) => r.id === id) ?? []);
+  const next = startFight({ ...run, opening: undefined, relics }, 0, explicitRandom);
+  return { run: next, events: [holdings(next)] };
 }
 
 /** Vessel of Ashes turns the lowest card of the opening hand to glass, for good. A treated card keeps what it has. */

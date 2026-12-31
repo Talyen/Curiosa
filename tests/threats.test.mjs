@@ -157,7 +157,8 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   for (const [act, acted, gained] of [[0, null, 1], [1, 'maul', 0]]) {
     const later = { ...run, omen: 4, encounters: run.encounters.map((e) => ({ ...e, act })) };
     const bloodMoon = playCards(later, [spare(later)]);
-    assert.deepEqual([bloodMoon.broke, bloodMoon.acted, Boolean(bloodMoon.run.overdue)], [true, acted, !acted]);
+    // The first act's boss still owes the move it was kept from. The second's has made it, and turns over into another.
+    assert.deepEqual([bloodMoon.broke, bloodMoon.acted, bloodMoon.run.overdue], [true, acted, true]);
     assert.equal(bloodMoon.run.discardsLeft - later.discardsLeft, gained, 'from Act II a staggered boss gives no Discard');
   }
   const bloodNormal = playCards({ ...normal, omen: 4 }, [normal.hand[0].id]);

@@ -10,6 +10,7 @@
 //   npm run balance -- --only=first      just the new player's run, or --only=unlocked for the rest
 //   npm run balance -- --mix             the hands played, and the Curios carried to a win
 //   npm run balance -- --events=off     the bot passes everyone it meets
+//   npm run balance -- --opening=off    nothing is laid out before the first fight
 //   npm run balance -- --ordered         the bot lays Curios that add before ones that multiply
 //   npm run balance -- --careful         the bot also buys, sells and orders Curios to suit its deck (slower)
 //   npm run balance -- --commit          careful, and it leans to Curios that go with the ones it has
@@ -36,7 +37,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openLock, openCrate, openShop, passEvent, playCards,
+  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, keepOpening, leaveCrate, moveCurio, openingPicks, openLock, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -289,6 +290,17 @@ function buyCuriosCarefully(run) {
   }
 }
 
+/** The first Curios. The plain bot takes whatever comes first, which any player would beat, and the careful one what suits its deck. */
+function openWith(run) {
+  let ids = run.opening;
+  if (CAREFUL) {
+    const hands = sampleHands(run);
+    const gain = Object.fromEntries(ids.map((id) => [id, worth(run, [RELIC_POOL.find((r) => r.id === id)], hands)]));
+    ids = ids.toSorted((a, b) => gain[b] - gain[a]);
+  }
+  return keepOpening(run, ids.slice(0, openingPicks(run))).run;
+}
+
 /** Counts what the bot could have bought from this shelf, and what it left with. Crates and trophies aren't counted. */
 function buyCurios(run) {
   const full = slotsUsed(run.relics) >= rulesOf(run).maxCurios;
@@ -413,7 +425,9 @@ function playRun({ deck, omen, start, challenge }, seed) {
   const played = {};
   const traitLog = [];
   const fights = [];
-  let run = startRun({ deck, omen, seed, challenge });
+  // A first run has nothing to choose, as in the app.
+  let run = startRun({ deck, omen, seed, challenge, opening: start === 'complete' && !args.start && args.opening !== 'off' });
+  if (run.opening) run = openWith(run);
   // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
   if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
   for (;;) {

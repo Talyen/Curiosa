@@ -324,7 +324,7 @@ try {
     return violations;
   }
 
-  // 1. Fresh cold boot -> Setup -> Start Fight -> Deck -> Enemy Inspect
+  // 1. Fresh cold boot -> Setup -> First Curio -> Fight -> Deck -> Enemy Inspect
   await runScenario('new-run-fight', null, async ({ waitFor, click, setStage }) => {
     await setStage('setup');
     await click('.menu-item', 'New Run');
@@ -332,6 +332,8 @@ try {
 
     await setStage('fight');
     await click('.nr-do');
+    await waitFor('.opening-thing .card-illustration');
+    await click('.opening-thing');
     await waitFor('.enemy-card-stage');
     await waitFor('.card-fan .p-card');
 

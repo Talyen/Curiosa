@@ -72,8 +72,8 @@ export interface RunState {
   /** Shareable run seed and current PRNG state for deterministic replays. */
   seed?: string;
   rngState?: number;
-  /** What a Reliquary run's first Curio was drawn from, so a restart is dealt the same one. */
-  reliquaryPool?: string[];
+  /** The Curios laid out before the first fight, until what the player keeps of them is chosen. */
+  opening?: string[];
   /** Set only in runs saved while a win could be played on past Act III. They go on until they are lost. */
   endless?: boolean;
   /** Active Curator Challenge, if any. */
@@ -196,6 +196,9 @@ export interface RunState {
   /** What each deal since the last thing revealed has changed, as it stood before. It is not saved. */
   takeBacks?: Partial<RunState>[];
 }
+
+/** How many of the first Curios are kept. */
+export const openingPicks = (run: Pick<RunState, 'deck'>) => (run.deck === 'reliquary' ? 2 : 1);
 
 /** A move's result. `run` is the same object if the move wasn't allowed. */
 export interface Move {

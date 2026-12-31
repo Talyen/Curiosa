@@ -80,7 +80,7 @@ export function runRules(
   extraCurioSlots = 0
 ): RunRules {
   return {
-    startingGold: deck === 'reliquary' ? 0 : 4,
+    startingGold: 4,
     maxCurios:
       (challenge === 'alchemists-gambit'
         ? 1

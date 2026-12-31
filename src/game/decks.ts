@@ -1,5 +1,5 @@
 import { oneOf } from './list.ts';
-import { ELEMENT_LIST, STARTERS } from './data.ts';
+import { ELEMENT_LIST } from './data.ts';
 import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType } from './types.ts';
 
 export interface DeckDef {
@@ -23,7 +23,7 @@ export const DECKS: DeckDef[] = [
   {
     id: 'reliquary',
     name: 'Reliquary Deck',
-    rule: 'Start with a random Curio and $0\nHold at most 4 Curios, 1 fewer shop offer',
+    rule: 'Start with 2 Curios\nHold at most 4 Curios, 1 fewer shop offer',
   },
   {
     id: 'marginalia',
@@ -46,12 +46,6 @@ export const DECKS: DeckDef[] = [
     rule: '3 Satchel slots, cheaper Reagents, and a shop Specimen\nCurios cost $1 more',
   },
 ];
-
-/**
- * What the Reliquary Deck can open with. Each starts a build and works from the first hand, and every player has them all,
- * so the gift is never a Curio that waits for cards the deck doesn't hold yet.
- */
-export const RELIQUARY_GIFTS = STARTERS;
 
 export const DECK_BY_ID = Object.fromEntries(DECKS.map((d) => [d.id, d])) as Record<DeckId, DeckDef>;
 

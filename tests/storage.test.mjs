@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { describe, beforeEach } from 'node:test';
 import { clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, playLogText, saveProfile, saveRun, serializeRun } from '../src/storage.ts';
 import { newProfile } from '../src/game/progress.ts';
-import { discardCards, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
+import { discardCards, keepOpening, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
 import { begin, first, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -46,20 +46,22 @@ describe('local storage', () => {
     assert.deepEqual(accesses, []);
   });
 
-  test('a Reliquary restart after a reload keeps its original gift and deal', () => {
-    const run = begin({ seed: 'RESTART', deck: 'reliquary' });
-    saveRun({ ...run, relics: [] }, false);
+  test('the first Curios wait through a reload, and a restart lays out the same ones', () => {
+    const run = begin({ seed: 'RESTART', deck: 'reliquary', opening: true });
+    saveRun(run, false);
     const saved = loadRun(false);
-    const restarted = begin(saved);
-    assert.deepEqual(restarted.relics, run.relics);
-    assert.deepEqual(restarted.encounters, run.encounters);
-    assert.deepEqual(restarted.hand, run.hand);
+    assert.deepEqual(saved.opening, run.opening);
+    assert.deepEqual(keepOpening(saved, run.opening.slice(1)).run.hand, keepOpening(run, run.opening.slice(1)).run.hand);
+    const again = begin({ seed: 'RESTART', deck: 'reliquary', opening: true });
+    assert.deepEqual([again.opening, again.encounters], [run.opening, run.encounters]);
 
-    // Runs saved before the gifts were a fixed set drew from a longer list, which they still replay from.
-    const older = begin({ seed: 'RESTART', deck: 'reliquary', reliquaryPool: ['bloodstone-ring', 'harlequin-mask'] });
-    assert.ok(['bloodstone-ring', 'harlequin-mask'].includes(older.relics[0].id));
-    saveRun(older, false);
-    assert.deepEqual(begin(loadRun(false)).relics, older.relics);
+    // One this version no longer knows can't be kept, and a run left with too few goes straight to its fight.
+    saveRun({ ...run, opening: ['gone', ...run.opening.slice(1)] }, false);
+    assert.deepEqual(loadRun(false).opening, run.opening.slice(1));
+    saveRun({ ...run, opening: ['gone', 'lost', run.opening[0]] }, false);
+    assert.equal(loadRun(false).opening, undefined);
+    saveRun({ ...run, opening: undefined, relics: [curio('lone-wolf')], reliquaryPool: ['bloodstone-ring'] }, false);
+    assert.deepEqual(loadRun(false).relics.map((r) => r.id), ['lone-wolf'], 'a Reliquary run dealt its Curio by an older version keeps it');
   });
 
   test('resuming mid-fight preserves the next deal, Curio effects and shop rolls', () => {
@@ -135,7 +137,7 @@ describe('local storage', () => {
     const run = begin({ seed: 'TRAITS' });
     const encounters = run.encounters.map((e) => ({ ...e, traits: e.isBoss ? ['warded'] : ['crowding'] }));
     encounters[2] = { ...encounters[2], traits: ['fickle'] };
-    localStorage.setItem('curiosa.run', serializeRun({ ...run, encounters, traits: true }));
+    localStorage.setItem('curiosa.run', serializeRun({ ...run, encounters }));
     const loaded = loadRun(false);
     assert.deepEqual(loaded.encounters.flatMap((e) => e.traits), ['fickle']);
     assert.ok(!('traits' in loaded));

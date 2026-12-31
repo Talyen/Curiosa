@@ -12,7 +12,7 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 
 - **No repeats:** Draw 3 bosses from `src/game/enemies.ts` without replacement, then 2 normals from each boss's [family](Enemies.md#boss-families).
 - **Scaling:** Act I is beatable with a starter deck and a few Curios; Act III requires a real build. Base Act I health is 140 (first fight), 350 (second), and 600 (boss), scaling across acts by 1x, 3x, and 7x (with extra act II/III bumps for the first two fights, rounded to 10; see `enemies.ts`).
-- **Economy:** Runs start with $4 (except Reliquary). Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4). Bottomless Purse adds another $1 per $5 outside that cap.
+- **Economy:** Runs start with $4. Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4). Bottomless Purse adds another $1 per $5 outside that cap.
 - **Secret hands:** A Flush House or Flush Five shares its ordinary hand's Tome level so studied levels are never wasted. They have no Tomes of their own and are named only once played.
 
 ### Phases, stages, and threats
@@ -22,6 +22,15 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 - **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II), and so does a normal enemy with [an ability](Enemies.md#abilities) in either place. From Omen II, and in All In, every normal enemy has 2 stages from the first fight. Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after). Half of the damage left over from the hand that breaks one carries into the next, which always keeps at least a tenth of itself, so one hand never breaks two and every phase is fought (`healthAfter` in `threats.ts`). All of it was lost until December 30, 2026, and against Act III bosses that wasted 61% of a careful bot's damage. Breaking one also swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
 - **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. **The boss of Act II answers every broken phase with its signature move**, announced as it turns over, and no later break puts that one off (`FURY_ACT`). If there is nothing for the move to act on, it chooses another as usual. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
+
+### The first Curio
+
+Before the first fight the shopkeeper opens three drawers and says **The First One Is Free** (`OpeningRoom.tsx`). The player keeps one Curio and the others go back. A shop gives the first away because whoever carries one comes back for more, and the same drawers and keeper are met again after the fight.
+
+- The three each start a different build (`OPENERS` in `data.ts`), and every player has all of them, so no unlock makes the opening stronger. The player is never told that these start builds.
+- Three starts are left out (`NEVER_FREE`). Opened with, Glacial Prism, Gilded Tray and Twin Fangs win far more than the rest and would be the answer every time. They still turn up in shops.
+- The Reliquary Deck keeps two. A challenge lends its own Curio and skips this. So does a player's first run, which teaches the hands before anything changes them.
+- The offer comes from the run's seed and never changes who is met. It is saved, so leaving and returning finds the same three (`run.opening`).
 
 ### Between fights: shops, choices, and rewards
 
@@ -47,7 +56,7 @@ Design rules for traits:
 A Curio has a price and a rule, and nothing ranks it. Don't bring back tiers, a colored word or a “better” pool under another name. What tiers once did is now done by:
 
 - **Offers** (`pickRandomShopRelics` in `data.ts`): any unlocked Curio is as likely as another, except that those at $7 or more turn up less often in acts I and II, when the purse can rarely reach them. A crate is packed as if for the next act.
-- **The Reliquary Deck** (`RELIQUARY_GIFTS` in `decks.ts`): the gift is one of the Curios that start a build (`BUILDS` in `data.ts`), which every player has and which work from the first hand.
+- **[The first Curio](#the-first-curio)** (`OPENERS` in `data.ts`): a short set that every player has and that works from the first hand.
 - **The Old Collector** (`events.ts`): takes a named Curio for a random one that is always Lustrous or Radiant. The other offer adds a finish to the Curio you have, for $5.
 
 ## Decks
@@ -58,7 +67,7 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | --- | --- | --- |
 | **Vellum** | Standard 52 cards (the balance baseline). | Starter |
 | **Lodestone** | 18 cards share one random element per run. | Win a run |
-| **Reliquary** | Starts with a random Curio from a short set that each start a build, and $0; 4 Curio slots, 1 fewer shop offer. | Win at Omen VI |
+| **Reliquary** | Keeps two of the first three Curios instead of one; 4 Curio slots, 1 fewer shop offer. | Win at Omen VI |
 | **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Win at Omen III |
 | **Nacre** | Card elements redraw each fight unless fixed by Salts. | Win the Shifting Table challenge |
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
@@ -162,26 +171,26 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.
 - `--decisions`: replays hands without the build to measure how often the build actually changed which cards were played.
 - `--challenges`: each challenge beside the same deck played plainly. Name some with `--challenges=minimalist,all-in`.
-- `--tension`, `--commit`, `--shape-first`, `--start=<id>`, `--reagents=off`, `--events=off`: diagnostic policies.
+- `--tension`, `--commit`, `--shape-first`, `--start=<id>`, `--reagents=off`, `--events=off`, `--opening=off`: diagnostic policies.
 
 ### Reading the numbers
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
 
-**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, and the Omens as listed above.
+**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, the Omens as listed above, and [the first Curio](#the-first-curio), which this bot takes without looking at it.
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 52% | 44% | 45% | 47% | 34% | 27% | 23% |
-| Runs ended by the first boss | 6% | 6% | 10% | 10% | 10% | 13% | 14% |
+| Wins | 58% | 53% | 53% | 53% | 38% | 31% | 33% |
+| Runs ended by the first boss | 7% | 7% | 8% | 8% | 8% | 10% | 10% |
 
-| Deck at Omen 0 | Marginalia | Porcelain | Lodestone | Vellum | Nacre | Iron | Reliquary |
+| Deck at Omen 0 | Porcelain | Marginalia | Iron | Vellum | Lodestone | Nacre | Reliquary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 55% | 54% | 53% | 52% | 51% | 50% | 45% |
+| Wins | 62% | 61% | 60% | 58% | 55% | 55% | 45% |
 
-- A first run wins 50%.
-- **Omens II and III barely move the bot.** Guttering Candle (I), Blood Moon (IV) and Bitter Tide (V) each cost it a step. The bot doesn't choose what to break a phase with (III), so that one may matter more, or less, to a person.
-- No deck clearly leads. Reliquary is lowest, 7 points behind Vellum, and falls to 16% at Omen V where the others win 25% to 28%.
+- A first run wins 56%. It has no first Curio to choose.
+- **Omens II, III and VI barely move the bot.** Guttering Candle (I) and Bitter Tide (V) each cost it a step, and Blood Moon (IV) the largest. The bot doesn't choose what to break a phase with (III), so that one may matter more, or less, to a person.
+- No deck clearly leads. Reliquary is lowest, 13 points behind Vellum: the plain bot takes its two Curios unseen and then has one slot and one offer fewer.
 
 What each change did to these numbers is in [the balance notes](BalanceNotes.md). Look there before trying something that may have been measured already, and add an entry when a result would change a later decision.
 

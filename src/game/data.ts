@@ -635,6 +635,12 @@ export const BUILDS: Record<BuildId, { starts: string[]; follows: string[] }> = 
 };
 const MEMBERS = Object.values(BUILDS).map(({ starts, follows }) => [...starts, ...follows]);
 export const STARTERS = Object.values(BUILDS).flatMap(({ starts }) => starts);
+/**
+ * What the shopkeeper lays out before the first fight. These three win far more often than the rest when a run opens with
+ * them, so they are only sold.
+ */
+const NEVER_FREE = ['glacial-prism', 'gilded-tray', 'twin-fang-dagger'];
+export const OPENERS = STARTERS.filter((id) => !NEVER_FREE.includes(id));
 
 /** Curios that go with any of these, and are not among them. */
 export const companions = (ids: string[]) =>

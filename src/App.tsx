@@ -10,6 +10,7 @@ import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
+import { OpeningRoom } from './components/OpeningRoom';
 import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunSetup } from './components/RunSetup';
 import { ShopPanel } from './components/ShopPanel';
@@ -51,6 +52,8 @@ import {
   curioStanding,
   enemyOf,
   enterFight,
+  keepOpening,
+  openingPicks,
   fightRulesOf,
   leaveCrate,
   type Move,
@@ -338,11 +341,11 @@ export function App() {
   });
   useEffect(() => onSavesChanged(() => takeNews()), []);
 
-  const handleBegin = ({ deck, omen, seed, challenge, reliquaryPool }:
-    Pick<RunState, 'deck' | 'omen' | 'seed' | 'challenge' | 'reliquaryPool'>) => {
+  const handleBegin = ({ deck, omen, seed, challenge }: Pick<RunState, 'deck' | 'omen' | 'seed' | 'challenge'>) => {
     if (leavingRef.current) return;
     if (!challenge) setLastChoice({ deck, omen });
-    const dealt = commit(enterFight(startRun({ deck, omen, seed, challenge, reliquaryPool })));
+    // A new player learns the hands before anything changes them.
+    const dealt = commit(enterFight(startRun({ deck, omen, seed, challenge, opening: hasFinishedRun(profileRef.current) })));
     combat.clearTimers();
     closeRunSheets();
     leave(() => {
@@ -351,11 +354,26 @@ export function App() {
       clearBetweenFights();
       setIntroKey((k) => k + 1);
       setScreen('run');
-      sfx.cardDeal();
       haptic.press();
       showRun(dealt);
+      if (dealt.opening) return;
+      sfx.cardDeal();
       combat.openFight(dealt);
     }, runAssets(dealt));
+  };
+
+  const handleKeepOpening = (ids: string[]) => {
+    if (!run || leavingRef.current) return;
+    const move = keepOpening(run, ids);
+    if (move.run === run) return;
+    const next = commit(move);
+    leave(() => {
+      settleTable();
+      setIntroKey((k) => k + 1);
+      sfx.cardDeal();
+      showRun(next);
+      combat.openFight(next);
+    }, runAssets(next));
   };
 
   const handleReplaySeed = () => {
@@ -474,13 +492,14 @@ export function App() {
     });
   }, [run, screen]);
 
-  const phase = screen === 'run' && run ? run.phase : 'menu';
+  const opening = screen === 'run' ? run?.opening : undefined;
+  const phase = screen === 'run' && run ? (opening ? 'opening' : run.phase) : 'menu';
   const enemy = run ? enemyOf(run) : null;
   const meeting = screen === 'run' && run?.phase === 'shop' ? run.event ?? met?.id : undefined;
   const spoils = !meeting && screen === 'run' && run?.phase === 'shop' ? won?.before.trophy ?? run.trophy : null;
   const rules = run ? rulesOf(run) : null;
   const fight = run ? fightRulesOf(run) : null;
-  const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop');
+  const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop' || phase === 'opening');
 
   const act = Math.min(3, (enemy?.act ?? 0) + 1);
   const music: MusicPlace =
@@ -493,7 +512,7 @@ export function App() {
           : act === 2
             ? 'act-2'
             : 'act-3';
-  const mood = phase === 'shop' ? 'shop' : phase === 'playing' && run?.turnsLeft === 1 ? 'last-play' : 'fight';
+  const mood = phase === 'shop' || phase === 'opening' ? 'shop' : phase === 'playing' && run?.turnsLeft === 1 ? 'last-play' : 'fight';
   const boss = music === 'boss' ? enemy?.id : undefined;
   useEffect(() => setMusicScene({ place: music, act, boss, mood }), [music, act, boss, mood]);
 
@@ -570,7 +589,7 @@ export function App() {
         openDeck();
         return;
       }
-      if (event.key === 'Escape' && screen === 'run' && phase === 'shop') {
+      if (event.key === 'Escape' && screen === 'run' && (phase === 'shop' || phase === 'opening')) {
         // ShopPanel handles Esc while its side place is in use. Otherwise it pauses.
         if (!document.querySelector('.shop-detail')) {
           event.preventDefault();
@@ -730,7 +749,9 @@ export function App() {
     return run.encounters.map((enc, idx) => ({ enc, idx })).filter(({ enc }) => enc.act === enemy.act);
   }, [run, enemy]);
 
-  const drawPile = phase === 'shop' || !run ? undefined : yetToDraw(run);
+  // Before the first hand is on the table the deck is whole, so what is missing from it can't give the hand away.
+  const wholeDeck = phase === 'shop' || phase === 'opening';
+  const drawPile = wholeDeck || !run ? undefined : yetToDraw(run);
   const deckCount = (drawPile ?? run?.template)?.length ?? 0;
   const lodestoneElement = useMemo(() => {
     if (run?.deck !== 'lodestone') return undefined;
@@ -739,7 +760,7 @@ export function App() {
     const count = (el: ElementType) => run.template.filter((c) => c.element === el).length;
     return [...ELEMENT_LIST].sort((a, b) => count(b) - count(a))[0];
   }, [run?.deck, run?.seed, run?.template]);
-  const deckSize = (phase === 'shop' ? run?.template.length : run?.deckSize) ?? 0;
+  const deckSize = (wholeDeck ? run?.template.length : run?.deckSize) ?? 0;
 
   return (
     <div
@@ -770,7 +791,7 @@ export function App() {
                 {actFights.map(({ enc, idx }) => {
                   const isPast =
                     idx < run.encounterIndex || (idx === run.encounterIndex && phase === 'shop');
-                  const isCurrent = idx === run.encounterIndex && phase === 'playing';
+                  const isCurrent = idx === run.encounterIndex && !isPast;
                   return (
                     <span
                       key={idx}
@@ -782,7 +803,7 @@ export function App() {
                 })}
               </span>
               {phase === 'shop' && <span ref={setPurseSeat} className="run-progress-gold" aria-hidden="true" />}
-              {phase === 'playing' && (
+              {(phase === 'playing' || phase === 'opening') && (
                 <span ref={goldRef} className="run-progress-gold" aria-hidden="true">
                   ${purse}
                 </span>
@@ -818,7 +839,7 @@ export function App() {
                     sfx.uiClick();
                     openDeck();
                   }}
-                  aria-label={phase === 'shop' ? `Deck, ${deckCount} cards` : `Deck, ${deckCount} of ${deckSize} cards left to draw`}
+                  aria-label={wholeDeck ? `Deck, ${deckCount} cards` : `Deck, ${deckCount} of ${deckSize} cards left to draw`}
                 >
                   <GalleryHorizontalEnd size={23} />
                 </button>
@@ -880,7 +901,11 @@ export function App() {
           />
         )}
 
-        {screen === 'run' && run?.phase === 'playing' && enemy && fight && (
+        {opening && run && (
+          <OpeningRoom offers={opening} keeps={openingPicks(run)} pace={speedScale} onKeep={handleKeepOpening} />
+        )}
+
+        {screen === 'run' && run?.phase === 'playing' && !opening && enemy && fight && (
           <PokerTable
             hand={hand}
             relics={run.relics}

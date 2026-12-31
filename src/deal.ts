@@ -61,6 +61,14 @@ function putDeckAway() {
   trip.oncancel = () => ghost.remove();
 }
 
+/** With no hand to deal yet, it goes up as soon as it has come down. */
+export function deckWaits() {
+  const waiting = dealer;
+  // The fall itself says when it is down. A timer beside it could send the deck off a frame early.
+  const up = () => { if (dealer === waiting) putDeckAway(); };
+  waiting?.ghost.getAnimations()[0]?.finished.then(up, up);
+}
+
 /** Whatever is still on its way is in the hand now. */
 export function finishDeal() {
   putDeckAway();

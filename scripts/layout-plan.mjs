@@ -12,6 +12,7 @@ const cutouts = ['375x812', '812x375', '744x1133'];
 const routes = [
   ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop bench first_shop crate crate_long'],
   ['CrateRoom.tsx crate-room.css', 'crate crate_long'],
+  ['OpeningRoom.tsx opening.css', 'opening opening_two setup_first'],
   ['ReagentBench.tsx reagent-bench.css', 'shop bench'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],

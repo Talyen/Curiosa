@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDS, pickRandomShopRelics, STARTERS, RELIC_POOL } from '../src/game/data.ts';
-import { RELIQUARY_GIFTS } from '../src/game/decks.ts';
+import { BUILDS, OPENERS, pickRandomShopRelics, STARTERS, RELIC_POOL } from '../src/game/data.ts';
 import { STARTING_CURIOS, applyEvent, newProfile } from '../src/game/progress.ts';
 import { REAGENTS } from '../src/game/reagents.ts';
 import { affinityRates } from '../src/game/traits.ts';
 import {
   actBossOf, applyFromSatchel, applyShopReagent, bitterAhead, buyCurio, buyReagent, buySpecimen,
-  curioStanding, enemyOf, fightRulesOf, interestFor, leaveCrate, openCrate, openShop, playCards,
+  curioStanding, enemyOf, fightRulesOf, interestFor, keepOpening, leaveCrate, openCrate, openShop, openingPicks, playCards,
   reagentPrice, reagentSellValue, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome, takeBack,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
@@ -362,10 +361,39 @@ test('act I shelves hold the start of two builds until one is under way', () => 
   assert.ok(shelves.some((shelf) => shelf.filter((r) => STARTERS.includes(r.id)).length < 2), 'then the shelf is open again');
 });
 
-test('the Reliquary Deck opens with a Curio every player has, and one that starts a build', () => {
-  for (const id of RELIQUARY_GIFTS) assert.ok(STARTING_CURIOS.includes(id) && STARTERS.includes(id), id);
-  const gifts = new Set(Array.from({ length: 200 }, (_, i) => startRun({ deck: 'reliquary', omen: 0, seed: `GIFT-${i}` }).relics[0].id));
-  assert.deepEqual([...gifts].sort(), [...RELIQUARY_GIFTS].sort());
+test('a run opens with one of three Curios that every player has and that start different builds', () => {
+  for (const id of OPENERS) assert.ok(STARTING_CURIOS.includes(id) && STARTERS.includes(id), id);
+  const buildOf = (id) => Object.keys(BUILDS).find((build) => BUILDS[build].starts.includes(id));
+  const seen = new Set();
+  for (let i = 0; i < 150; i++) {
+    const run = startRun({ deck: 'vellum', omen: 0, opening: true, seed: `OPEN-${i}` });
+    assert.equal(new Set(run.opening.map(buildOf)).size, 3);
+    assert.deepEqual(run.relics, []);
+    run.opening.forEach((id) => seen.add(id));
+  }
+  assert.deepEqual(seen, new Set(OPENERS));
+});
+
+test('what is kept is carried into the first fight, and nothing else can be taken', () => {
+  const run = startRun({ deck: 'vellum', omen: 0, opening: true, seed: 'OPEN' });
+  const bare = startRun({ deck: 'vellum', omen: 0, seed: 'OPEN' });
+  assert.deepEqual(run.encounters, bare.encounters, 'the choice changes nobody that will be met');
+  const outsider = OPENERS.find((id) => !run.opening.includes(id));
+  for (const ids of [[], [outsider], run.opening.slice(0, 2), [run.opening[0], run.opening[0]]]) assert.equal(keepOpening(run, ids).run, run);
+  const { run: begun, events } = keepOpening(run, [run.opening[1]]);
+  assert.deepEqual([begun.opening, begun.relics.map((r) => r.id), begun.encounterIndex, begun.gold], [undefined, [run.opening[1]], 0, run.gold]);
+  assert.deepEqual(events.map((e) => e.type), ['holdings'], 'the run was counted when it was dealt');
+  assert.equal(keepOpening(begun, [run.opening[0]]).run, begun, 'it is offered once');
+  const ashes = keepOpening({ ...run, opening: ['cinder-urn', 'lone-wolf', 'velvet-cord'] }, ['cinder-urn']).run;
+  assert.equal(ashes.hand.find((c) => c.id === ashes.glazed)?.treatment, 'crystal', 'one that changes the first hand still does');
+});
+
+test('the Reliquary Deck keeps two, and a challenge lends its own instead', () => {
+  const run = startRun({ deck: 'reliquary', omen: 0, opening: true, seed: 'OPEN' });
+  assert.equal(openingPicks(run), 2);
+  assert.equal(keepOpening(run, run.opening.slice(0, 1)).run, run);
+  assert.equal(keepOpening(run, run.opening.slice(0, 2)).run.relics.length, 2);
+  assert.equal(startRun({ deck: 'vellum', omen: 0, opening: true, challenge: 'all-in' }).opening, undefined);
 });
 
 test('each reroll in a shop costs one more', () => {

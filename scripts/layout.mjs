@@ -73,7 +73,7 @@ await enterGate();
 /* ---- Saves ---- */
 
 const { BOSSES, ROSTER } = await import('../src/game/enemies.ts');
-const { RELIC_POOL } = await import('../src/game/data.ts');
+const { OPENERS, RELIC_POOL } = await import('../src/game/data.ts');
 const { completeProfile, newProfile } = await import('../src/game/progress.ts');
 const { openShop, startFight, startRun } = await import('../src/game/run.ts');
 const { withFinish } = await import('../src/game/finishes.ts');
@@ -122,6 +122,8 @@ function firstFoe(id) {
   const foe = ROSTER.find((e) => e.id === id);
   return startFight({ ...run, relics: curios.slice(0, 1), encounters: run.encounters.map((e, i) => (i ? e : { ...e, ...foe, traits: [], stages: undefined })) }, 0);
 }
+/** A run about to begin, with the longest rules laid out. */
+const first3 = (deck) => ({ ...startRun({ deck, omen: 0, seed: 'LAYOUT', opening: true }), opening: longest.filter((r) => OPENERS.includes(r.id)).slice(0, 3).map((r) => r.id) });
 const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatment: 'crystal', pin: 'brass' }, cost: 0, purchased: false };
 /** The fullest shelves there can be: a crate as well as everything else. */
 const TOMES = ['full_house', 'pair', 'three_of_a_kind', 'straight_flush'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
@@ -221,7 +223,26 @@ const SCENES = {
     }
     await press('.nr-do');
     await press('.nr-do');
+    await look('the first Curio of a chosen deck', '.opening-thing');
+    await press('.opening-thing');
     await look('first fight of a chosen deck', '.card-fan .p-card');
+  } },
+  // The longest rules there are to open with. One is kept, or two of the Reliquary Deck's.
+  opening: { profile: veteran, run: () => first3('vellum'), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('the first Curio', '.opening-thing:nth-child(3)');
+    await press('[data-deck]');
+    await look('the deck before a hand is dealt', '.deck-title-number');
+    await press('dialog[open] .way-out');
+    await press('.opening-thing:nth-child(3)');
+    await look('first fight with a Curio', '.card-fan .p-card');
+  } },
+  opening_two: { profile: veteran, run: () => first3('reliquary'), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await press('.opening-thing:nth-child(1)');
+    await look('the first two Curios, one chosen', '.opening-thing[aria-pressed=true]');
+    await press('.opening-thing:nth-child(2)');
+    await look('first fight with two Curios', '.card-fan .p-card');
   } },
   // A deck much changed by its run: copies of a card, more than one 2, some gone and a row for Chimeras and Fossils.
   deck: { profile: veteran, run: () => {

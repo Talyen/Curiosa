@@ -256,7 +256,10 @@ export function runAssets(run: RunState | null): string[] {
   for (const relic of run.relics) push(curioArtOf(relic.id));
   for (const reagent of run.satchel) { push(reagentArtOf(reagent)); if (run.phase === 'shop') push(reagentRoomOf(reagent)); }
 
-  if (run.phase === 'playing') {
+  if (run.opening) {
+    urls.push(...shopUrls);
+    for (const id of run.opening) push(curioArtOf(id));
+  } else if (run.phase === 'playing') {
     push(enemyOf(run).art);
     push(enemyRoomOf(enemyOf(run).art));
     urls.push(...bossLayerArt(enemyOf(run).id), ...enemyPartArt(enemyOf(run).id));
@@ -290,6 +293,8 @@ export function runAssets(run: RunState | null): string[] {
 /** Non-blocking lookahead assets warmed in the background after a fight begins. */
 export function runAheadAssets(run: RunState | null): string[] {
   if (!run || run.phase !== 'playing') return [];
+  // The first fight waits behind the first Curios.
+  if (run.opening) return runAssets({ ...run, opening: undefined });
   const urls: string[] = [];
   for (const card of run.drawPile.slice(0, 8)) urls.push(...cardArtOf(card));
   return urls;

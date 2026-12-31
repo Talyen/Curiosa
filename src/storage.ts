@@ -124,6 +124,12 @@ const placed = <T extends Omit<Enemy, 'art'>>(e: T): T =>
 const known = (e: Omit<Enemy, 'art'>, challenge?: ChallengeId) =>
   e.isBoss || challenge === 'shifting-table' ? e.traits.filter((t) => Object.hasOwn(TRAITS, t)) : [];
 
+/** The first Curios, if there are still as many as the player may keep. Without them the run goes straight to its fight. */
+function offered(opening: unknown): string[] | undefined {
+  const known = Array.isArray(opening) ? opening.filter((id) => RELIC_POOL.some((r) => r.id === id)) : [];
+  return known.length > 1 ? known : undefined;
+}
+
 const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 
 function priced(item: PricedId | null): Relic | null {
@@ -215,6 +221,7 @@ export function loadRun(sandbox: boolean): RunState | null {
       pokerLevels: sharedLevels(run.pokerLevels),
       shrineOffers: run.shrineOffers.map((o) => ({ ...o, patternKey: levelHand(o.patternKey) })),
       discarded: run.discarded ?? 0,
+      ...(run.opening ? { opening: offered(run.opening) } : {}),
       encounters,
       relics: run.relics.map(priced).filter(isRelic),
       loan: loanOf(run.loan),

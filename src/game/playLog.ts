@@ -1,5 +1,5 @@
 import { CHALLENGE_BY_ID } from './challenges.ts';
-import { ELEMENTS } from './data.ts';
+import { ELEMENTS, RELIC_POOL } from './data.ts';
 import { DECK_BY_ID } from './decks.ts';
 import { EVENTS } from './events.ts';
 import { curioName } from './finishes.ts';
@@ -94,6 +94,7 @@ function shopChanges(before: RunState, after: RunState): string[] {
 export function describeMove(before: RunState, move: Move): string[] {
   const after = move.run;
   const lines: string[] = [];
+  if (before.opening && !after.opening) return [`Kept ${names(after.relics)}.`, meets(after)];
   if (isPlay(move)) {
     const held = before.hand.filter((c) => !has(move.cards, c.id));
     const threat = before.threat ? ` It meant to: ${THREATS[before.threat].tell}${before.overdue ? ', already delayed' : ''}.` : '';
@@ -126,12 +127,14 @@ export function describeMove(before: RunState, move: Move): string[] {
   return lines;
 }
 
+const opens = (run: RunState) => (run.opening ? `Offered before the first fight: ${names(RELIC_POOL.filter((r) => run.opening!.includes(r.id)))}.` : meets(run));
+
 /** A new run's entry. */
 const openLog = (run: RunState, sandbox: boolean): LoggedRun => ({
   sandbox,
   seed: run.seed ?? '',
   title: `${sandbox ? 'Sandbox: ' : ''}${run.challenge ? `${CHALLENGE_BY_ID[run.challenge].name}, ` : ''}${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
-  lines: [meets(run)],
+  lines: [opens(run)],
 });
 
 /** Newest first. */
