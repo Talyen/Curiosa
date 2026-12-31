@@ -22,7 +22,7 @@ In a fight the Stone Titan and the Seraph are drawn in layers that move apart (`
 
 ## Boss families
 
-Each act belongs to its boss. Its family in `BOSS_FAMILIES` (`src/game/enemies.ts`) fills both normal fights before it. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health, trait, and trophy whoever stands in it.
+Each act belongs to its boss. Its family in `BOSS_FAMILIES` (`src/game/enemies.ts`) fills both normal fights before it. Family members never appear in another boss's act, so meeting them foreshadows who waits at the end of the act. The second fight keeps its extra health and trophy whoever stands in it.
 
 Each family has six enemies, and three of them share their boss’s resistance.
 

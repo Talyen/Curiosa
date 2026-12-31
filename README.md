@@ -100,7 +100,8 @@ Build first. The layout check plays the production game in headless Chrome. It c
 
 | When | Command | Coverage |
 | --- | --- | --- |
-| Iterating | `npm run layout` | Affected scenes at 320×540, 360×780 and 1280×600 |
+| Iterating | `npm run layout` | Affected scenes at 320×540, 360×780, 667×375 and 1280×600 |
+| After changing the table's shared styles | `npm run layout -- --table` | Every scene with the table, at all 21 sizes |
 | Looking closer | `npm run layout -- --only=shop --size=390x844,844x390` | The scenes and sizes named |
 | On every push, in CI | none | Every scene at all 21 sizes, and larger text at four |
 
@@ -130,7 +131,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `src/input.ts`: arrow-key and controller input
 - `src/storage.ts` and `src/preferences.ts`: what is kept between visits
 - `src/assets/`: illustrations and sounds
-- `public/`: the app icons, the web manifest and the service worker that lets the game run offline
+- `public/`: the app icons, the web manifest, the privacy and support pages, and the service worker that lets the game run offline
 - `desktop/`: the Electron window and its icon
 - `ios/`: the iPhone and iPad app, and `src/device.ts` for what the game does differently in it
 - `tests/`: the rules, roster and style tests
