@@ -12,7 +12,7 @@ The device's own copy is written first, on every move, and the game always plays
 
 ## What wins
 
-- **The collection and records join.** Unlocks from both devices stay, and of two numbers the higher stays. Two devices played apart can therefore count fewer runs than were played, but never lose an unlock or a best. A field added to the profile joins by the same rule. Give it one of its own in `joinProfiles` if the higher number or both lists would be wrong, as with a streak.
+- **The collection and records join.** Unlocks from both devices stay, and of two numbers the higher stays. Two devices played apart can therefore count fewer runs than were played, but never lose an unlock or a best. A field added to the profile joins by the same rule. Tables and finished runs are left out when one copy is from before they were kept, and the game works them out again. Give a field a rule of its own in `joinProfiles` if the higher number or both lists would be wrong, as with a streak.
 - **The run played last stays.** There is one place for a run, so an older run on another device gives way. A run that ended stays ended.
 - **Erase All and Restore reach every device.** Each raises `epoch`, and a lower one is dropped whole. That only counts between devices that had synced before, which `id` tells, so signing in to another account joins the two instead of erasing either.
 - **Settings and the log stay on the device.** Volume and text size suit the screen in hand.

@@ -6,6 +6,17 @@ Each entry was measured on the rules of its day, so compare the two numbers insi
 
 **No starting gold, December 30, 2026** (Vellum, paired). The owner doubted a run should begin with gold now that it begins with a Curio, so the $4 went. At Omen 0 the careful bot went from 94% to 91% (200 seeds), the plain one from 58% to 52%, and a first run, which has no first Curio either, from 56% to 49% (400 seeds). The first shop had no Curio the bot could afford in 5 runs of 400, and in 27 with the Marginalia or Porcelain Deck, whose Curios cost $1 more. In Act I the same cards as with no build went from 61% to 65% of plays.
 
+**Finds per run, December 30, 2026** (`--career=15 --paired --ordered`, 150 careers, before and after on the same rules). Every deed got a turn and tables got harder deeds, as [the run design](RunStructure.md#how-much-a-run-finds) explains.
+
+| First 10 runs | Finds a run | None | 3 to 5 | 10 or more | First run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain bot, before | 5.7 | 18% | 23% | 18% | 21.2 |
+| Plain bot, after | 4.1 | 9% | 41% | 2% | 5.1 |
+| Loses four in five (`--slips=0.5`), before | 4.6 | 30% | 19% | 17% | 11.6 |
+| Loses four in five, after | 2.9 | 22% | 30% | 2% | 3.7 |
+
+In runs 11 to 15 the plain bot went from 1.0 finds to 3.1, and the weaker one from 1.0 to 2.6. Both won as often as before (57% and 56%, and 21% twice), and a first run won 49% and 50%, so waiting longer for Curios costs nothing that shows. After run 15 most of what is left belongs to Omens and challenges, and close to half of runs find nothing. The bot never sells a Curio or uses Quicksilver on purpose, so a person finds Golden Egg and Wax Seal as well.
+
 **The first Curio, December 30, 2026** (Vellum, paired, Omen 0, everything unlocked). Three build starts are laid out before the first fight and one is kept. The careful bot, which picks what suits its deck, went from 85% to 94% (200 seeds). In Act I the same cards as with no build fell from 75% to 61% of plays, which is what this was for: a run plays differently from the first hand. The plain bot, which takes the first one it sees, went from 54% to 58%. Omen 0 is now gentle for a player who picks well, so if it feels too easy, look here first.
 
 Before damage carried past a phase, the starts opened with alone won (300 plain runs each, against 41% with nothing): Glacial Prism 74%, Gilded Tray 65%, Twin Fangs and Pyre Heart 60%, Red Thread 58%, Mourning Locket 57%, Crimson Arch 54%, Wayfarer Compass 50%, Brimming Chalice, Royal Decree and Vessel of Ashes 49%, Glazier's Kiln 41%, Lone Wolf 34%, Ace Up the Sleeve 26%. The top two and Twin Fangs are never offered. The last two need a way of playing the bot doesn't have, so their numbers say little. The Reliquary Deck now keeps two. On those older rules it won 35% with $0 and 39% with $4.

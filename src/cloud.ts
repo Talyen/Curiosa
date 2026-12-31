@@ -82,6 +82,9 @@ export function joinProfiles(newer: unknown, older: unknown): unknown {
     const runs = new Map([...recent, ...earlier].map((run) => [JSON.stringify(run), run]));
     stats.history = [...runs.values()].slice(0, HISTORY_KEPT);
   }
+  // A copy from before tables and finished runs were kept says so by their absence, and the game then works both out again.
+  if (!newer.tables || !older.tables) delete joined.tables;
+  if (!('finished' in a) || !('finished' in b)) delete stats.finished;
   return { ...joined, stats };
 }
 

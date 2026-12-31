@@ -201,6 +201,18 @@ test('a joined profile keeps whole hands, honest streaks and each day once', () 
   assert.deepEqual(stats.history.map((r) => r.seed), ['c', 'a', 'b']);
 });
 
+test('tables and finished runs join, unless one copy is from before they were kept', () => {
+  const kept = (tables, stats) => ({ ...newProfile(), tables, stats: { ...newProfile().stats, ...stats } });
+  const both = joinProfiles(kept(['oak'], { finished: 3 }), kept(['moth'], { finished: 7 }));
+  assert.deepEqual([both.tables, both.stats.finished], [['oak', 'moth'], 7]);
+  const { tables: _, stats: { finished: __, ...stats }, ...older } = kept([], { runs: 9, wins: 1 });
+  for (const joined of [joinProfiles(kept(['velvet'], { finished: 1 }), { ...older, stats }), joinProfiles({ ...older, stats }, kept(['velvet'], { finished: 1 }))]) {
+    const now = parseProfile(joined);
+    assert.equal(now.stats.finished, 9);
+    assert.ok(now.tables.includes('moth'), 'a table the older copy had earned');
+  }
+});
+
 test('joining a real profile with itself changes nothing', () => {
   const played = applyEvent(newProfile(), { type: 'run-lost', deck: 'vellum', omen: 0, act: 2, bestDamage: 40, seed: 'x' }).profile;
   assert.deepEqual(parseProfile(joinProfiles(played, played)), parseProfile(played));

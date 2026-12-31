@@ -152,10 +152,10 @@ test('unlocks add options only, and Omens open one at a time', () => {
   let p = applyEvent(newProfile(), second).profile;
   assert.deepEqual(p.mechanics, ['apothecary']);
   let r = applyEvent(p, { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 2, discardsLeft: 1 });
-  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['imperial', 'iron', 'tomes']);
+  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['tomes']);
   p = r.profile;
   r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
-  assert.deepEqual(r.unlocked.map(u => u.id), ['omens', 'lodestone', '1', 'midnight', 'hearth', 'moth'], 'a first win opens Omens, one deck and cosmetic tables');
+  assert.deepEqual(r.unlocked.map(u => u.id), ['omens', 'lodestone', '1'], 'a first win opens Omens and one deck');
   const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
   assert.deepEqual(applyEvent(r.profile, { ...lost, act: 4, endless: true }).unlocked, [], 'the same run, played on');
   assert.deepEqual(applyEvent(r.profile, lost).unlocked, []);
@@ -167,6 +167,7 @@ test('unlocks add options only, and Omens open one at a time', () => {
   assert.equal(p.omen, MAX_OMEN);
   assert.equal(p.stats.deckBestOmen?.vellum, 0);
   assert.equal(p.stats.deckBestOmen?.iron, MAX_OMEN);
+  p = { ...p, stats: { ...p.stats, finished: 20 } };
   assert.ok(applyEvent(p, { type: 'holdings', curios: 0, gold: 0, tomes: 0, changed: 14 }).profile.decks.includes('porcelain'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(p))), p);
   assert.deepEqual(parseProfile({ version: 9 }), newProfile());

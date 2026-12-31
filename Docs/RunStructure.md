@@ -70,8 +70,8 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | **Reliquary** | Keeps two of the first three Curios instead of one; 4 Curio slots, 1 fewer shop offer. | Win at Omen VI |
 | **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Win at Omen III |
 | **Nacre** | Card elements redraw each fight unless fixed by Salts. | Win the Shifting Table challenge |
-| **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
-| **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 14 treated or pinned cards in deck |
+| **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare, after 4 finished runs |
+| **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 14 treated or pinned cards in deck, after 9 finished runs |
 
 New Run deals immediately until there is a second deck or an Omen to choose. After that it asks one thing per screen: which deck, with one word that opens the Omens on a screen of their own once there are any. An Omen not yet won names what its first win opens. Beginning sends the chosen deck to the table, where it deals the opening hand and goes up to its button. Keep challenges, seed entry and cosmetics off this screen.
 
@@ -133,7 +133,18 @@ A newly opened shop shelf introduces itself once in that shop and again on the r
 
 ### Tables
 
-Green Felt keeps the original act colors. Tables are cosmetic. The profile stores the active table and derives ownership from existing milestones, so old profiles receive credit and restoring a backup cannot equip an unearned table. That also means a harder milestone would take a table back from players who have it, unlike the deeds for Curios, reagents and decks, which are only judged while the item is locked. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
+Green Felt keeps the original act colors. Tables are cosmetic. The profile keeps the active table and every table found, so a deed can be made harder without taking a table back. Profiles from before December 30, 2026 worked their tables out from easier deeds, and keep all that those had earned (`once` in `TABLES`). A new deed must include the old one. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
+
+### How much a run finds
+
+**A run should find 3 to 5 things on average.** Few runs should find nothing, and almost none 10 or more. There are about 70 things in all, tables and Omens included, which is enough for some 15 runs. Before December 30, 2026 a first run found over 20, and by the eighth run a third found nothing.
+
+- **Every deed has its turn** (`TURNS` in `progress.ts`). Two or three open with each finished run, and playing one before then doesn't count. A locked piece in the Collection says how many more finished runs until it can be found, and its deed from then on. A run left or started over doesn't count.
+- **A turn, not a queue.** Holding back finds for later runs would even the numbers out too, but a player would do the deed and get nothing for it. What a run finds should come from that run.
+- **Systems, Omens, challenges and the decks and Curios they open have no turn.** A win already spaces them.
+- **Order:** the Curios that follow a build come in the first seven turns. A deed that needs a reagent comes after that reagent.
+- **Something for a lost run:** the first table asks only for one enemy beaten, and others count enemies met and runs finished.
+- **Measure it** with `npm run balance -- --career=20 --paired --ordered`, and again with `--slips=0.5` for a player who loses four runs in five. `--finds` says which run each thing usually turns up in.
 
 ### Curio unlocks
 
@@ -171,6 +182,8 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.
 - `--decisions`: replays hands without the build to measure how often the build actually changed which cards were played.
 - `--challenges`: each challenge beside the same deck played plainly. Name some with `--challenges=minimalist,all-in`.
+- `--career=N`: how many things each of a player's first N runs finds. `--finds` lists when each is found.
+- `--slips=0.5`: misses the best hand that often, to stand in for a weaker player.
 - `--tension`, `--commit`, `--shape-first`, `--start=<id>`, `--reagents=off`, `--events=off`, `--opening=off`: diagnostic policies.
 
 ### Reading the numbers

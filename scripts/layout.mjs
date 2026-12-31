@@ -81,9 +81,9 @@ const { REAGENT_LIST } = await import('../src/game/reagents.ts');
 
 const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
-const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
-/** The same, with a deck and a reagent beyond the first ones. */
-const collector = { ...seeker, decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
+const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'omens'], stats: { ...newProfile().stats, runs: 9, finished: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
+/** The same, with a deck, a reagent and some tables beyond the first ones. */
+const collector = { ...seeker, tables: ['velvet', 'midnight', 'walnut'], decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
 /** The longest descriptions, since those are what run out of room. */
 const longest = RELIC_POOL.toSorted((a, b) => b.description.length - a.description.length);
 const curios = longest.slice(0, 6)
@@ -306,6 +306,10 @@ const SCENES = {
       if (id === 'court') {
         await hold('.coll-tile[data-id$="mimics-tooth"]');
         await look('collection, the longest deed', '.coll .closeup-words.is-locked');
+      }
+      if (id === 'workshop') {
+        await hold('.coll-tile[data-id$="pincushion"]');
+        await look('collection, not to be found yet', '.coll .closeup-words.is-locked');
       }
       if (id === 'luck') {
         await hold('.coll-tile[data-id$="wager-coin"]');

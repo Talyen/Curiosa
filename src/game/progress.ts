@@ -2,7 +2,7 @@ import { at } from './list.ts';
 import { CHALLENGE_BY_ID, CHALLENGES } from './challenges.ts';
 import { isFlushHand, RELIC_POOL } from './data.ts';
 import { DECK_BY_ID, DECKS } from './decks.ts';
-import { ROSTER } from './enemies.ts';
+import { BOSSES, ROSTER } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
@@ -32,7 +32,10 @@ export interface RunRecord {
 }
 
 export interface Profile {
+  /** The one laid out. */
   table?: string;
+  /** Tables found, besides Green Felt. */
+  tables: string[];
   version: 1;
   curios: string[];
   decks: DeckId[];
@@ -43,7 +46,10 @@ export interface Profile {
   /** Enemy IDs defeated at least once, for the Collection's Bestiary. */
   enemies: string[];
   stats: {
+    /** Runs begun. */
     runs: number;
+    /** Runs played to their end, won or lost, which decides what can be found next. */
+    finished: number;
     wins: number;
     deckWins: Partial<Record<DeckId, number>>;
     /** Highest Omen level cleared per deck (0 = No Omen, 1–6 = Omen I–VI). */
@@ -357,6 +363,37 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
 ];
 
+/**
+ * What can be found first after this many finished runs: nothing counts toward a deed until its turn has come. A run finds
+ * 3 to 5 things on average, where the first alone once found over 20. Curios that builds need come early, and a deed that
+ * needs a reagent comes after it. Anything not listed can always be found. Check changes with `npm run balance -- --career`.
+ */
+export const TURNS: string[][] = [
+  [],
+  ['mimics-tooth', 'alembic'],
+  ['four-pointed-star', 'brass-pin', 'gilded-egg'],
+  ['curators-seal', 'court-mirror', 'wax-seal'],
+  ['lead-plummet', 'iron', 'resonant-tuning-fork'],
+  ['prism-shard', 'chimera-blood', 'lingering-censer'],
+  ['twin-prism', 'minting-die', 'petrifying-draught'],
+  ['copper-pin', 'silver-thimble'],
+  ['herbarium', 'silver-pin'],
+  ['scholars-quill', 'porcelain'],
+  ['beggars-bowl', 'metronome'],
+  ['siphon-vial', 'warding-thread'],
+  ['assayers-scale', 'iron-pin'],
+  ['chimera-crest', 'prismatic-lens'],
+  ['pincushion', 'amber-matrix'],
+];
+const TURN = new Map(TURNS.flatMap((ids, finished) => ids.map((id) => [id, finished] as const)));
+const canFind = (id: string, { stats }: Profile) => stats.finished >= (TURN.get(id) ?? 0);
+
+/** What a locked Curio, reagent or deck says of itself: the deed that earns it, once its turn has come. */
+export function howToFind({ id, condition }: Pick<Condition, 'id' | 'condition'>, profile: Profile) {
+  const left = (TURN.get(id) ?? 0) - profile.stats.finished;
+  return left > 0 ? `Can be found after ${left} more finished ${left === 1 ? 'run' : 'runs'}.` : condition;
+}
+
 /** Each teaches the situation its reagent is for. */
 export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
   {
@@ -462,26 +499,42 @@ export function omenCondition(level: number) {
   return level === 1 ? 'Win a run.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
 }
 
-/** Existing milestones also credit players who earned a table before the shelf opened. */
-export const TABLES = [
-  { id: 'felt', name: 'Green Felt', condition: '', earned: () => true },
-  { id: 'velvet', name: 'Red Velvet', condition: 'Defeat an enemy.', earned: (p: Profile) => Boolean(p.enemies?.length) },
-  { id: 'midnight', name: 'Midnight Velvet', condition: 'Finish a run.', earned: hasFinishedRun },
-  { id: 'imperial', name: 'Imperial Velvet', condition: 'Defeat a boss.', earned: (p: Profile) => p.mechanics.includes('tomes') },
-  { id: 'walnut', name: 'Copperleaf', condition: 'Defeat 5 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 5 },
-  { id: 'peacock', name: 'Peacock Baize', condition: 'Collect 30 Curios.', earned: (p: Profile) => p.curios.length >= 30 },
-  { id: 'hearth', name: 'Hearth Velvet', condition: 'Reach Act III.', earned: hasChallenges },
-  { id: 'oak', name: 'Autumn Press', condition: 'Defeat 10 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 10 },
-  { id: 'forest', name: 'Under the Oaks', condition: 'Collect 40 Curios.', earned: (p: Profile) => p.curios.length >= 40 },
-  { id: 'birds', name: 'Swallow Cloth', condition: 'Collect 4 decks.', earned: (p: Profile) => p.decks.length >= 4 },
-  { id: 'wishes', name: 'Evening Wishes', condition: 'Collect 15 reagents.', earned: (p: Profile) => p.reagents.length >= 15 },
-  { id: 'garnet', name: 'Garnet Hoard', condition: 'Defeat 15 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 15 },
-  { id: 'orchard', name: 'Fey Orchard', condition: 'Collect 45 Curios.', earned: (p: Profile) => p.curios.length >= 45 },
-  { id: 'keep', name: 'Violet Keep', condition: 'Collect 5 decks.', earned: (p: Profile) => p.decks.length >= 5 },
-  { id: 'ember', name: 'Ember Court', condition: 'Defeat 20 different enemies.', earned: (p: Profile) => (p.enemies?.length ?? 0) >= 20 },
-  { id: 'stars', name: 'Sunken Stars', condition: 'Collect 50 Curios.', earned: (p: Profile) => p.curios.length >= 50 },
-  { id: 'moth', name: 'Briar Velvet', condition: 'Win a run.', earned: (p: Profile) => p.stats.wins > 0 || p.mechanics.includes('omens') },
+export interface TableDef {
+  id: string;
+  name: string;
+  condition: string;
+  test: (p: Profile) => boolean;
+  /** What it asked before tables were kept in the profile. Every new deed includes the old one, so nobody loses a table. */
+  once: (p: Profile) => boolean;
+}
+
+const met = (n: number) => (p: Profile) => p.enemies.length >= n;
+const curios = (n: number) => (p: Profile) => p.curios.length >= n;
+const decks = (n: number) => (p: Profile) => p.decks.length >= n;
+const reagents = (n: number) => (p: Profile) => p.reagents.length >= n;
+const always = () => true;
+
+export const TABLES: TableDef[] = [
+  { id: 'felt', name: 'Green Felt', condition: '', test: always, once: always },
+  { id: 'velvet', name: 'Red Velvet', condition: 'Defeat an enemy.', test: met(1), once: met(1) },
+  { id: 'midnight', name: 'Midnight Velvet', condition: 'Finish 5 runs.', test: (p) => p.stats.finished >= 5, once: hasFinishedRun },
+  { id: 'imperial', name: 'Imperial Velvet', condition: 'Defeat 5 different bosses.', test: (p) => BOSSES.filter((b) => p.enemies.includes(b.id)).length >= 5, once: (p) => p.mechanics.includes('tomes') },
+  { id: 'walnut', name: 'Copperleaf', condition: 'Defeat 10 different enemies.', test: met(10), once: met(5) },
+  { id: 'peacock', name: 'Peacock Baize', condition: 'Collect 32 Curios.', test: curios(32), once: curios(30) },
+  { id: 'hearth', name: 'Hearth Velvet', condition: 'Win with 3 different decks.', test: (p) => Object.values(p.stats.deckWins).filter(Boolean).length >= 3, once: hasChallenges },
+  { id: 'oak', name: 'Autumn Press', condition: 'Defeat 20 different enemies.', test: met(20), once: met(10) },
+  { id: 'forest', name: 'Under the Oaks', condition: 'Collect 40 Curios.', test: curios(40), once: curios(40) },
+  { id: 'birds', name: 'Swallow Cloth', condition: 'Collect 4 decks.', test: decks(4), once: decks(4) },
+  { id: 'wishes', name: 'Evening Wishes', condition: 'Collect 15 reagents.', test: reagents(15), once: reagents(15) },
+  { id: 'garnet', name: 'Garnet Hoard', condition: 'Defeat 30 different enemies.', test: met(30), once: met(15) },
+  { id: 'orchard', name: 'Fey Orchard', condition: 'Collect 45 Curios.', test: curios(45), once: curios(45) },
+  { id: 'keep', name: 'Violet Keep', condition: 'Collect 5 decks.', test: decks(5), once: decks(5) },
+  { id: 'ember', name: 'Ember Court', condition: 'Defeat 40 different enemies.', test: met(40), once: met(20) },
+  { id: 'stars', name: 'Sunken Stars', condition: 'Collect 50 Curios.', test: curios(50), once: curios(50) },
+  { id: 'moth', name: 'Briar Velvet', condition: 'Win 2 runs.', test: (p) => p.stats.wins >= 2, once: (p) => p.stats.wins > 0 || p.mechanics.includes('omens') },
 ];
+
+export const hasTable = (id: string, { tables }: Profile) => id === 'felt' || tables.includes(id);
 
 /** One line for an unlock: the deed that earned it or, for a new system, what it brings. */
 export function unlockNote({ kind, id }: Unlock): string {
@@ -505,7 +558,8 @@ export function newProfile(): Profile {
     omen: 0,
     mechanics: [],
     enemies: [],
-    stats: { runs: 0, wins: 0, deckWins: {} },
+    tables: [],
+    stats: { runs: 0, finished: 0, wins: 0, deckWins: {} },
   };
 }
 
@@ -519,6 +573,7 @@ export function completeProfile(): Profile {
     omen: MAX_OMEN,
     mechanics: [...MECHANICS],
     enemies: [...ALL_ENEMY_IDS],
+    tables: TABLES.filter((t) => t.id !== 'felt').map((t) => t.id),
     stats: { ...newProfile().stats, bestAct: 3 },
   };
 }
@@ -548,6 +603,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     reagents: [...profile.reagents],
     mechanics: [...profile.mechanics],
     enemies: [...(profile.enemies ?? [])],
+    tables: [...profile.tables],
     stats: {
       ...profile.stats,
       deckWins: { ...profile.stats.deckWins },
@@ -559,7 +615,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   const unlocked: Unlock[] = [];
 
   for (const c of CURIO_CONDITIONS) {
-    if (!next.curios.includes(c.id) && c.test(event, profile)) {
+    if (!next.curios.includes(c.id) && canFind(c.id, profile) && c.test(event, profile)) {
       next.curios.push(c.id);
       unlocked.push(curioUnlock(c.id));
     }
@@ -573,14 +629,14 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     }
   }
   for (const c of REAGENT_CONDITIONS) {
-    if (next.mechanics.includes('apothecary') && !next.reagents.includes(c.id) && c.test(event, profile)) {
+    if (next.mechanics.includes('apothecary') && !next.reagents.includes(c.id) && canFind(c.id, profile) && c.test(event, profile)) {
       next.reagents.push(c.id);
       unlocked.push({ kind: 'reagent', id: c.id, name: REAGENTS[c.id].name });
     }
   }
   for (const c of DECK_CONDITIONS) {
     const id = c.id as DeckId;
-    if (!next.decks.includes(id) && c.test(event, profile)) {
+    if (!next.decks.includes(id) && canFind(id, profile) && c.test(event, profile)) {
       next.decks.push(id);
       unlocked.push({ kind: 'deck', id, name: DECK_BY_ID[id].name });
     }
@@ -600,6 +656,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
   }
   if (event.type === 'run-won') {
     next.stats.wins += 1;
+    next.stats.finished += 1;
     next.stats.deckWins[event.deck] = (next.stats.deckWins[event.deck] ?? 0) + 1;
     const prevDeckOmen = next.stats.deckBestOmen?.[event.deck] ?? -1;
     next.stats.deckBestOmen = {
@@ -644,11 +701,13 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       }
     } else if (event.type === 'run-lost') {
       next.stats.streak = 0;
+      next.stats.finished += 1;
       next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
     }
   }
   for (const table of TABLES) {
-    if (table.earned(next) && !table.earned(profile)) {
+    if (!hasTable(table.id, next) && table.test(next)) {
+      next.tables.push(table.id);
       unlocked.push({ kind: 'table', id: table.id, name: table.name });
     }
   }
@@ -681,6 +740,7 @@ export function parseProfile(raw: unknown): Profile {
   // Omens once waited for a second win. A first one opens them now.
   if (Number(p.stats?.wins) > 0 && !mechanics.includes('omens')) mechanics.push('omens');
   const curios = Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) => RELIC_POOL.some((r) => r.id === id));
+  const runs = Math.max(0, Math.floor(Number(p.stats?.runs) || 0));
   const parsed: Profile = {
     version: 1,
     curios,
@@ -689,8 +749,11 @@ export function parseProfile(raw: unknown): Profile {
     omen: Math.max(mechanics.includes('omens') ? 1 : 0, Math.min(MAX_OMEN, Math.floor(Number(p.omen) || 0))),
     mechanics,
     enemies: Array.from(new Set(strings(p.enemies))).filter((id) => ALL_ENEMY_IDS.includes(id)),
+    tables: [],
     stats: {
-      runs: Math.max(0, Math.floor(Number(p.stats?.runs) || 0)),
+      runs,
+      // Not kept at first, when nothing waited its turn. Every run begun counts for those who played then.
+      finished: Number.isFinite(p.stats?.finished) ? Math.max(0, Math.floor(p.stats.finished)) : runs,
       wins: Math.max(0, Math.floor(Number(p.stats?.wins) || 0)),
       deckWins: tally(p.stats?.deckWins, isDeck) ?? {},
       ...(deckBestOmen && { deckBestOmen }),
@@ -751,9 +814,12 @@ export function parseProfile(raw: unknown): Profile {
         : {}),
     },
   };
+  // Tables were once worked out from the rest of the profile, by easier deeds. Everyone keeps what those had earned.
+  const found = Array.isArray(p.tables) ? Array.from(new Set(strings(p.tables))) : TABLES.filter((t) => t.once(parsed)).map((t) => t.id);
+  parsed.tables = found.filter((id) => id !== 'felt' && TABLES.some((t) => t.id === id));
   // Keep equipped cloths through the switch to their decorated editions.
   const table = p.table === 'chestnut' ? 'oak' : p.table === 'moss' ? 'forest' : p.table === 'mulberry' ? 'moth' : p.table;
-  if (table && TABLES.some(t => t.id === table && t.earned(parsed))) parsed.table = table;
+  if (table && TABLES.some(t => t.id === table && hasTable(t.id, parsed))) parsed.table = table;
   return parsed;
 }
 

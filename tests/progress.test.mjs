@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
+import { BOSSES } from '../src/game/enemies.ts';
 import {
-  STARTING_CURIOS, applyEvent, completeProfile, exportProfileCode, hasFinishedRun,
-  hasRunChoices, importProfileCode, newProfile, omenReward, parseProfile,
+  CURIO_CONDITIONS, DECK_CONDITIONS, REAGENT_CONDITIONS, STARTING_CURIOS, TURNS, applyEvent, completeProfile, exportProfileCode, hasFinishedRun,
+  hasRunChoices, howToFind, importProfileCode, newProfile, omenReward, parseProfile, TABLES,
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
@@ -12,11 +13,16 @@ import { discardCards, openShop, playCards, scoreCards, sellCurio } from '../src
 import { begin, first, seeded, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
+/** A profile that has finished enough runs for every deed to count. */
+const seasoned = () => ({ ...newProfile(), tables: ['midnight'], stats: { ...newProfile().stats, finished: TURNS.length } });
+/** A profile as it was saved before tables and finished runs were kept. */
+const before = ({ tables: _, stats: { finished: __, ...stats }, ...profile }) => ({ ...profile, stats });
+
 test('play unlocks the Apothecary and the reagents it teaches', () => {
   const fight = { type: 'fight-won', tier: 'normal', second: true, lethalCards: 5, playsLeft: 1, discardsLeft: 3 };
-  const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, lethalKind: 'flush', heldFaces: 3 });
+  const { profile, unlocked: won } = applyEvent(seasoned(), { ...fight, lethalKind: 'flush', heldFaces: 3 });
   assert.deepEqual(won.map((u) => u.id), ['ward-breaker', 'apothecary', 'chimera-blood', 'warding-thread']);
-  assert.ok(applyEvent(newProfile(), { type: 'holdings', curios: 0, gold: 20, tomes: 0 }).profile.curios.includes('minting-die'));
+  assert.ok(applyEvent(seasoned(), { type: 'holdings', curios: 0, gold: 20, tomes: 0 }).profile.curios.includes('minting-die'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
   const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });
   assert.deepEqual([older.reagents, older.mechanics], [STARTING_REAGENTS, ['apothecary', 'tomes']]);
@@ -25,8 +31,8 @@ test('play unlocks the Apothecary and the reagents it teaches', () => {
 test('playing one kind of hand repeatedly unlocks the Echo Pin', () => {
   let run = { ...begin(), enemyHp: 9999 };
   const again = { type: 'play', kind: 'pair', cardsPlayed: 2, elementCount: 1, straightsThisRun: 0, streak: 4 };
-  assert.ok(!applyEvent(newProfile(), again).profile.reagents.includes('brass-pin'), 'no reagent before its shelf');
-  let profile = { ...newProfile(), mechanics: ['apothecary'] };
+  assert.ok(!applyEvent(seasoned(), again).profile.reagents.includes('brass-pin'), 'no reagent before its shelf');
+  let profile = { ...seasoned(), mechanics: ['apothecary'] };
   for (let i = 0; i < 4; i++) {
     assert.ok(!profile.reagents.includes('brass-pin'));
     run = { ...run, turnsLeft: 4 };
@@ -45,7 +51,7 @@ test('early Curios wait for the play they reward, not for one that happens by it
     return events.reduce(({ profile, got }, e) => {
       const next = applyEvent(profile, e);
       return { profile: next.profile, got: [...got, ...next.unlocked.map((u) => u.id)] };
-    }, { profile: newProfile(), got: [] }).got;
+    }, { profile: seasoned(), got: [] }).got;
   };
   const cards = (ranks, elements, more) => ranks.map((rank, i) => ({ rank, element: elements[i % elements.length], ...more }));
   const mixed = ['fire', 'frost', 'nature', 'arcane'];
@@ -66,18 +72,18 @@ test('early Curios wait for the play they reward, not for one that happens by it
   assert.ok(ids(cards([12, 12, 11, 11], mixed), lasting).includes('court-mirror'));
   assert.ok(!ids(cards([12, 12, 12], mixed), lasting).includes('court-mirror'), 'three Faces');
 
-  const won = (event) => applyEvent(newProfile(), { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 0, discardsLeft: 0, ...event }).profile;
+  const won = (event) => applyEvent(seasoned(), { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 0, discardsLeft: 0, ...event }).profile;
   assert.ok(won({ goldOnWin: 1 }).curios.includes('beggars-bowl'));
   assert.ok(!won({ goldOnWin: 1, tier: 'normal' }).curios.includes('beggars-bowl'));
   assert.ok(!won({ goldOnWin: 2 }).curios.includes('beggars-bowl'));
-  const shelved = { ...newProfile(), mechanics: ['apothecary'] };
+  const shelved = { ...seasoned(), mechanics: ['apothecary'] };
   assert.ok(applyEvent(shelved, { type: 'fight-won', tier: 'boss', discarded: 0 }).profile.reagents.includes('iron-pin'));
 });
 
 test('a harder deed never takes back what an older profile has', () => {
   const earned = ['assayers-scale', 'beggars-bowl', 'curators-seal', 'court-mirror', 'herbarium', 'mimics-tooth', 'prismatic-lens', 'siphon-vial'];
   const old = { ...newProfile(), curios: [...STARTING_CURIOS, ...earned], reagents: [...STARTING_REAGENTS, 'brass-pin', 'iron-pin'], decks: ['vellum', 'porcelain'], table: 'peacock' };
-  const now = parseProfile(JSON.parse(JSON.stringify(old)));
+  const now = parseProfile(JSON.parse(JSON.stringify(before(old))));
   assert.deepEqual([now.curios, now.reagents, now.decks, now.table], [old.curios, old.reagents, old.decks, old.table]);
 });
 
@@ -227,7 +233,7 @@ test('parseProfile drops names every object carries', () => {
 });
 
 test('Lingering Censer is earned by the discard it rewards', () => {
-  const ids = (event) => applyEvent(newProfile(), event).unlocked.map((u) => u.id);
+  const ids = (event) => applyEvent(seasoned(), event).unlocked.map((u) => u.id);
   assert.ok(ids({ type: 'discard', count: 4, oneElement: true }).includes('lingering-censer'));
   assert.ok(!ids({ type: 'discard', count: 4, oneElement: false }).includes('lingering-censer'));
 });
@@ -280,47 +286,88 @@ test('the ledger preserves a final hand across backups and reads older entries',
   }
 });
 
-test('tables credit previous milestones, survive backups and never equip a locked board', () => {
-  const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
-  const { profile, unlocked } = applyEvent(newProfile(), lost);
-  assert.deepEqual(unlocked.filter(u => u.kind === 'table').map(u => u.id), ['midnight']);
-  assert.equal(profile.table, undefined);
+test('a deed counts only once its turn has come, and says so until then', () => {
+  const deeds = [...CURIO_CONDITIONS, ...REAGENT_CONDITIONS, ...DECK_CONDITIONS].map((c) => c.id);
+  assert.deepEqual(TURNS.flat().filter((id) => !deeds.includes(id)), [], 'every turn belongs to a deed');
+  assert.equal(new Set(TURNS.flat()).size, TURNS.flat().length, 'one turn each');
+  assert.ok(TURNS.every((ids) => ids.length <= 3), 'no run opens many at once');
+
+  const fork = CURIO_CONDITIONS.find((c) => c.id === 'resonant-tuning-fork');
+  const turn = TURNS.findIndex((ids) => ids.includes(fork.id));
+  const after = (finished) => ({ ...newProfile(), stats: { ...newProfile().stats, runs: 40, finished } });
+  const four = { type: 'play', kind: 'four_of_a_kind', cardsPlayed: 4 };
+  assert.ok(!applyEvent(after(turn - 1), four).profile.curios.includes(fork.id), 'starting runs over does not hurry it');
+  assert.ok(applyEvent(after(turn), four).profile.curios.includes(fork.id));
+  assert.equal(howToFind(fork, after(turn - 1)), 'Can be found after 1 more finished run.');
+  assert.equal(howToFind(fork, after(turn)), fork.condition);
+  assert.equal(howToFind(CURIO_CONDITIONS.find((c) => c.id === 'mimics-tooth'), newProfile()), 'Can be found after 1 more finished run.');
+  assert.equal(howToFind(fork, newProfile()), `Can be found after ${turn} more finished runs.`);
+});
+
+test('runs count as finished when they end, once each, and older profiles count every run begun', () => {
+  const end = { deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
+  let { profile } = applyEvent(newProfile(), { type: 'run-started', deck: 'vellum' });
+  assert.equal(profile.stats.finished, 0);
+  ({ profile } = applyEvent(profile, { type: 'run-lost', ...end }));
+  ({ profile } = applyEvent(profile, { type: 'run-won', ...end }));
+  ({ profile } = applyEvent(profile, { type: 'run-lost', ...end, endless: true }));
+  assert.equal(profile.stats.finished, 2);
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
+  const old = { ...newProfile(), stats: { ...newProfile().stats, runs: 23 } };
+  assert.equal(parseProfile(before(old)).stats.finished, 23);
+});
+
+test('a profile from before tables were kept has every table its deeds had earned', () => {
+  const all = completeProfile();
+  const old = before({ ...newProfile(), enemies: all.enemies.slice(0, 15), mechanics: ['apothecary', 'tomes', 'omens'], omen: 1, table: 'garnet',
+    curios: [...new Set([...STARTING_CURIOS, ...all.curios])].slice(0, 30), stats: { ...newProfile().stats, runs: 2, wins: 1, bestAct: 3, history: [] } });
+  const now = parseProfile(old);
+  assert.deepEqual([...now.tables].sort(), ['garnet', 'hearth', 'imperial', 'midnight', 'moth', 'oak', 'peacock', 'velvet', 'walnut']);
+  assert.equal(now.table, 'garnet');
+  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(now))), now, 'and keeps them from then on');
+  assert.deepEqual(importProfileCode(exportProfileCode(old)), now, 'as an old backup does');
+});
+
+test('tables survive backups and never equip a locked board', () => {
+  const profile = { ...newProfile(), tables: ['midnight', 'missing'] };
+  assert.deepEqual(parseProfile(profile).tables, ['midnight']);
   assert.equal(parseProfile({ ...profile, table: 'moth' }).table, undefined);
   assert.equal(parseProfile({ ...profile, table: 'missing' }).table, undefined);
-  for (const table of ['felt', 'velvet', 'midnight', 'imperial', 'walnut', 'peacock', 'hearth', 'oak', 'forest', 'birds', 'moth', 'wishes', 'garnet', 'orchard', 'keep', 'ember', 'stars']) {
-    assert.equal(parseProfile({ ...completeProfile(), table }).table, table);
-  }
-  const restored = importProfileCode(exportProfileCode({ ...profile, table: 'midnight' }));
-  assert.equal(restored.table, 'midnight');
-  const again = applyEvent(restored, lost);
-  assert.equal(again.profile.table, 'midnight');
-  assert.ok(!again.unlocked.some(u => u.kind === 'table'));
+  for (const { id } of TABLES) assert.equal(parseProfile({ ...completeProfile(), table: id }).table, id);
+  assert.equal(importProfileCode(exportProfileCode({ ...profile, table: 'midnight' })).table, 'midnight');
 });
 
-test('miniature tables require their own collection milestone even after a restore', () => {
+test('each table comes once, with the deed it names', () => {
   const all = completeProfile();
-  for (const [table, field, count] of [
-    ['wishes', 'reagents', 15], ['garnet', 'enemies', 15], ['orchard', 'curios', 45],
-    ['keep', 'decks', 5], ['ember', 'enemies', 20], ['stars', 'curios', 50],
-  ]) {
-    const profile = { ...newProfile(), table };
-    const collection = [...new Set([...(profile[field] ?? []), ...all[field]])];
-    assert.equal(parseProfile({ ...profile, [field]: collection.slice(0, count - 1) }).table, undefined);
-    assert.equal(parseProfile({ ...profile, [field]: collection.slice(0, count) }).table, table);
+  const got = (profile, event) => {
+    const { profile: next, unlocked } = applyEvent(profile, event);
+    assert.ok(!applyEvent(next, event).unlocked.some((u) => u.kind === 'table' && unlocked.some((o) => o.id === u.id)), 'only once');
+    return unlocked.filter((u) => u.kind === 'table').map((u) => u.id);
+  };
+  const beat = (enemyId) => ({ type: 'fight-won', tier: 'normal', enemyId });
+  const others = all.enemies.filter((id) => !BOSSES.some((b) => b.id === id));
+  assert.deepEqual(got(newProfile(), beat(others[0])), ['velvet']);
+  const owned = { ...newProfile(), tables: ['velvet'] };
+  for (const [table, n] of [['walnut', 10], ['oak', 20], ['garnet', 30], ['ember', 40]]) {
+    const tables = ['velvet', 'walnut', 'oak', 'garnet', 'ember'].filter((id) => id !== table);
+    assert.deepEqual(got({ ...owned, tables, enemies: others.slice(0, n - 2) }, beat(others[n - 2])), []);
+    assert.deepEqual(got({ ...owned, tables, enemies: others.slice(0, n - 1) }, beat(others[n - 1])), [table]);
   }
-});
+  assert.deepEqual(got({ ...owned, enemies: BOSSES.slice(0, 4).map((b) => b.id) }, beat(BOSSES[4].id)), ['imperial']);
 
-test('plain tables recognize a first defeat of an enemy and a collection of 30 Curios', () => {
-  const first = newProfile();
-  const event = { type: 'fight-won', tier: 'normal', enemyId: completeProfile().enemies[0] };
-  const { profile, unlocked } = applyEvent(first, event);
-  assert.ok(unlocked.some(u => u.kind === 'table' && u.id === 'velvet'));
-  assert.ok(!applyEvent(profile, event).unlocked.some(u => u.kind === 'table'));
-  const rest = completeProfile().curios.filter(id => !first.curios.includes(id) && id !== 'minting-die');
-  const almost = { ...profile, curios: [...first.curios, ...rest].slice(0, 29) };
-  assert.equal(parseProfile({ ...almost, table: 'peacock' }).table, undefined);
-  const earned = applyEvent(almost, { type: 'holdings', curios: 0, gold: 20, tomes: 0 });
-  assert.ok(earned.unlocked.some(u => u.kind === 'table' && u.id === 'peacock'));
+  const win = { type: 'run-won', deck: 'vellum', omen: 0 };
+  assert.deepEqual(got(newProfile(), win), []);
+  assert.deepEqual(got({ ...newProfile(), stats: { ...newProfile().stats, wins: 1 } }, win), ['moth']);
+  assert.deepEqual(got({ ...newProfile(), tables: ['moth'], stats: { ...newProfile().stats, wins: 3, deckWins: { iron: 2, nacre: 1 } } }, win), ['hearth']);
+  assert.deepEqual(got({ ...newProfile(), stats: { ...newProfile().stats, finished: 4 } }, { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 }), ['midnight']);
+  assert.deepEqual(got({ ...newProfile(), decks: ['vellum', 'iron', 'nacre'] }, win), ['birds']);
+
+  const more = all.curios.filter((id) => !STARTING_CURIOS.includes(id) && id !== 'minting-die');
+  for (const [table, n] of [['peacock', 32], ['forest', 40], ['orchard', 45], ['stars', 50]]) {
+    const tables = ['peacock', 'forest', 'orchard', 'stars'].filter((id) => id !== table);
+    const profile = { ...seasoned(), tables: ['midnight', ...tables], curios: [...STARTING_CURIOS, ...more].slice(0, n - 1) };
+    assert.deepEqual(got(profile, { type: 'holdings', curios: 0, gold: 20, tomes: 0 }), [table]);
+  }
 });
 
 test('retired tables fall back to Green Felt without losing the saved collection', () => {
@@ -332,38 +379,11 @@ test('retired tables fall back to Green Felt without losing the saved collection
   }
 });
 
-test('decorated cloths reward Act III, ten distinct enemies and forty Curios', () => {
-  const all = completeProfile();
-  const profile = { ...newProfile(), enemies: all.enemies.slice(0, 9) };
-  for (const table of ['hearth', 'oak', 'forest']) {
-    assert.equal(parseProfile({ ...profile, table }).table, undefined);
-  }
-  const fight = { type: 'fight-won', tier: 'normal', act: 3, enemyId: all.enemies[9] };
-  const result = applyEvent(profile, fight);
-  assert.deepEqual(result.unlocked.filter(u => u.kind === 'table').map(u => u.id), ['hearth', 'oak']);
-  assert.ok(!applyEvent(result.profile, fight).unlocked.some(u => u.kind === 'table'));
-  for (const count of [39, 40]) {
-    const curios = [...new Set([...profile.curios, ...all.curios])].slice(0, count);
-    const restored = parseProfile({ ...profile, curios, table: 'forest' });
-    assert.equal(restored.table, count === 40 ? 'forest' : undefined);
-  }
-});
-
 test('decorated tables inherit equipped fabrics on restore and still require the original deed', () => {
   for (const [table, current] of [['chestnut', 'oak'], ['moss', 'forest'], ['mulberry', 'moth']]) {
     assert.equal(importProfileCode(exportProfileCode({ ...completeProfile(), table })).table, current);
     assert.equal(parseProfile({ ...newProfile(), table }).table, undefined);
   }
-});
-
-test('a fourth deck earns Swallow Cloth once', () => {
-  const profile = { ...newProfile(), decks: ['vellum', 'iron', 'nacre'] };
-  assert.equal(parseProfile({ ...profile, table: 'birds' }).table, undefined);
-  const win = { type: 'run-won', deck: 'vellum', omen: 0 };
-  const result = applyEvent(profile, win);
-  assert.ok(result.unlocked.some(u => u.kind === 'table' && u.id === 'birds'));
-  assert.equal(parseProfile({ ...result.profile, table: 'birds' }).table, 'birds');
-  assert.ok(!applyEvent(result.profile, win).unlocked.some(u => u.id === 'birds'));
 });
 
 test('a profile from when unlocks waited under covers keeps them, and drops the covers', () => {
@@ -388,6 +408,6 @@ test('Flush House grows the Chalice for Flush Five and both count for Flush rewa
   assert.equal(finish.score.patternKey, 'flush_five');
   assert.equal(finish.score.totalMult, 35.1);
   assert.equal(finish.events.find(e => e.type === 'play').flushesThisFight, 2);
-  const profile = { ...newProfile(), mechanics: ['apothecary'] };
+  const profile = { ...seasoned(), mechanics: ['apothecary'] };
   assert.ok(applyEvent(profile, finish.events.find(e => e.type === 'fight-won')).profile.reagents.includes('chimera-blood'));
 });

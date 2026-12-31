@@ -4,7 +4,7 @@ import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } fro
 import { threatRule } from '../src/game/threats.ts';
 import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';
-import { applyEvent, hasChallenges, hasFinishedRun, newProfile, TABLES } from '../src/game/progress.ts';
+import { applyEvent, hasChallenges, hasFinishedRun, newProfile } from '../src/game/progress.ts';
 import { seeded, begin } from './run-fixtures.mjs';
 
 test('Shifting Table swaps affinities after a play', () => {
@@ -36,7 +36,6 @@ test('arriving in Act III opens challenges before a fight ends', () => {
   assert.equal(hasChallenges(second), false);
   const third = arrive(second, 6);
   assert.equal(hasChallenges(third), true);
-  assert.ok(TABLES.find((t) => t.id === 'hearth').earned(third));
   assert.equal(hasFinishedRun(third), false);
 });
 
