@@ -387,9 +387,10 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-keeper-art {
     position: absolute;
     z-index: -1;
-    inset: -6rem calc(-1 * var(--mobile-gutter)) auto;
+    /* Past the top of the window, whatever the table keeps clear there. */
+    inset: calc(-7rem - var(--safe-top)) calc(-1 * var(--mobile-gutter)) auto;
     width: calc(100% + 2 * var(--mobile-gutter));
-    height: calc(100% + 8rem);
+    height: calc(100% + 9rem + var(--safe-top));
     object-position: 50% 14%;
     mask-image: linear-gradient(#000 62%, transparent);
     mask-composite: add;
