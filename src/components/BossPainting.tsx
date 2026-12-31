@@ -4,7 +4,7 @@ import './boss-painting.css';
 
 type Vars = Record<`--${string}`, string | number>;
 const vars = (v: Vars & CSSProperties) => v as CSSProperties;
-const px = (n: number) => `calc(var(--px) * ${n})`;
+const px = (n: number) => `calc(var(--unit) * ${n})`;
 
 /** One depth of the scene. Far things slide against the view and near things with it. */
 const View = ({ depth, children }: { depth: number; children: ReactNode }) => (
@@ -61,6 +61,55 @@ function Tile({ of, top = 0, size = [1800, 330], go: [x, y], secs, opacity = 1 }
 
 const Ray = ({ from, to, late, strength = 1 }: { from: number; to: number; late: number; strength?: number }) => (
   <span className="boss-ray" style={{ opacity: strength }}><i style={vars({ '--from': px(from), '--to': px(to), animationDelay: `${late}s` })} /></span>
+);
+
+interface WavesProps {
+  boss: string;
+  layer: string;
+  /** How far it swings at its left (or top) end and at the other. */
+  swing: [number, number];
+  /** How much of a whole wave it holds. A minus sign sends the wave the other way. */
+  length: number;
+  secs: number;
+  strips?: number;
+  /** Rows that sway sideways, for what rises, instead of columns that rise and fall. */
+  rows?: boolean;
+}
+
+/** Cloth, hair or smoke: strips that lean to meet their neighbors, so one unbroken wave runs along it. */
+function Waves({ boss, layer, swing: [near, far], length, secs, strips = 8, rows = false }: WavesProps) {
+  const [, , width, height] = bossLayerPlace(boss, layer);
+  const span = (rows ? height * 9 : width * 16) / strips;
+  /** Where one join stands, as so much of a sine and so much of a cosine. */
+  const join = (n: number) => {
+    const at = n / strips;
+    const reach = near + (far - near) * at;
+    const turn = 2 * Math.PI * length * at;
+    return [reach * Math.cos(turn), -reach * Math.sin(turn)] as const;
+  };
+  return (
+    <span style={placeOf(boss, layer)}>
+      {Array.from({ length: strips }, (_, n) => {
+        const [a, b] = [join(n), join(n + 1)];
+        const lean = (i: 0 | 1) => `${((b[i] - a[i]) / span) * (180 / Math.PI)}deg`;
+        const share = 100 / strips;
+        return (
+          <span key={n} className={`boss-strip${rows ? ' is-row' : ''}`} style={vars({
+            ...(rows ? { top: `${n * share}%`, height: `calc(${share}% + 2px)`, width: '100%' } : { left: `${n * share}%`, width: `calc(${share}% + 2px)`, height: '100%' }),
+            '--a': px((a[0] + b[0]) / 2), '--b': px((a[1] + b[1]) / 2), '--c': lean(0), '--d': lean(1), '--secs': `${secs}s`,
+          })}>
+            <img src={bossLayer(boss, layer)} alt="" decoding="sync" draggable={false} style={rows
+              ? { width: '100%', height: px(height * 9), top: px(-n * span), left: 0 }
+              : { height: '100%', width: px(width * 16), left: px(-n * span), top: 0 }} />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+const Glow = ({ at: [x, y, w, h], is }: { at: [number, number, number, number]; is: string }) => (
+  <span className={`boss-glow ${is}`} style={{ left: px(x), top: px(y), width: px(w), height: px(h) }} />
 );
 
 const FLOCK = [[60, 78, 0.9, 0.5], [16, 92, 1.05, 0.64], [-34, 118, 0.8, 0.8], [104, 104, 0.95, 0.64], [142, 132, 0.75, 0.5], [-78, 150, 0.7, 0.8], [186, 168, 0.85, 0.64]] as const;
@@ -131,7 +180,118 @@ function Seraph({ boss }: { boss: string }) {
   );
 }
 
-const PAINTINGS: Record<string, typeof Seraph> = { 'stone-titan': StoneTitan, seraph: Seraph };
+function IronBear({ boss }: { boss: string }) {
+  return (
+    <>
+      <View depth={-1.3}><Cut boss={boss} layer="sky" /><Ray from={330} to={620} late={-2} strength={0.5} /></View>
+      <View depth={-0.9}><Tile of={all('cold1')} top={330} size={[1800, 330]} go={[1, 0]} secs={16} opacity={0.6} /></View>
+      <View depth={-0.6}><Tile of={all('rain')} size={[800, 450]} go={[-1, 7]} secs={4} opacity={0.5} /></View>
+      <View depth={0.3}>
+        <Cut boss={boss} layer="ground" />
+        <Way is="is-shouldering"><Way is="is-chesting">
+          <Cut boss={boss} layer="body" /><Cast boss={boss} layer="body" />
+          <Way is="is-lowering">
+            <Cut boss={boss} layer="head" /><Cast boss={boss} layer="head" />
+            <span className="boss-breath" /><span className="boss-breath is-right" />
+          </Way>
+        </Way></Way>
+      </View>
+      <View depth={1.4}><Tile of={all('cold0')} top={690} size={[1800, 330]} go={[-1, 0]} secs={16} opacity={0.6} /></View>
+      <View depth={2}><Tile of={all('rain')} size={[1200, 675]} go={[-1, 7]} secs={4} opacity={0.75} /></View>
+    </>
+  );
+}
+
+function BloodCountess({ boss }: { boss: string }) {
+  return (
+    <>
+      <View depth={-1.3}><Cut boss={boss} layer="sky" /></View>
+      <View depth={-1}><Flock /></View>
+      <View depth={-0.8}><Tile of={all('cold0')} top={420} size={[1800, 420]} go={[-1, 0]} secs={16} opacity={0.6} /></View>
+      <View depth={-0.2}>
+        <Way is="is-swaying"><Way is="is-drawing">
+          <Waves boss={boss} layer="cape-left" swing={[26, 3]} length={-0.9} secs={4} />
+          <Waves boss={boss} layer="cape-right" swing={[3, 26]} length={0.9} secs={4} />
+          <Waves boss={boss} layer="hair-left" swing={[20, 1]} length={-1} secs={4} />
+          <Waves boss={boss} layer="hair-right" swing={[1, 20]} length={1} secs={4} />
+          <Cut boss={boss} layer="body" /><Cast boss={boss} layer="body" />
+          <Waves boss={boss} layer="ribbon" swing={[13, 16]} length={1.5} secs={4} strips={16} />
+        </Way></Way>
+      </View>
+      <View depth={2}><Tile of={all('cold1')} top={690} size={[1800, 330]} go={[1, 0]} secs={8} opacity={0.6} /></View>
+    </>
+  );
+}
+
+const ARMS = ['high-left', 'low-left', 'high-right', 'low-right'];
+function ForgeGolem({ boss }: { boss: string }) {
+  return (
+    <>
+      <View depth={-1}>
+        <Cut boss={boss} layer="sky" />
+        <Glow at={[330, 180, 940, 860]} is="is-furnace" /><Glow at={[480, 360, 640, 560]} is="is-furnace is-core" />
+      </View>
+      <View depth={-0.7}><Tile of={all('embers')} size={[800, 450]} go={[1, -2]} secs={8} /></View>
+      <View depth={0.2}>
+        <Cut boss={boss} layer="bench" />
+        <Way is="is-stoking">
+          <Waves boss={boss} layer="smoke" swing={[30, 2]} length={-1} secs={4} rows />
+          {ARMS.map((arm) => <Way key={arm} is={`is-arm is-${arm}`}><Way is="is-tool"><Cut boss={boss} layer={`${arm}-tool`} /></Way><Cut boss={boss} layer={`${arm}-arm`} /></Way>)}
+          <Cut boss={boss} layer="body" /><Cast boss={boss} layer="body" />
+        </Way>
+        <Glow at={[400, 700, 760, 230]} is="is-hot" />
+        <Cut boss={boss} layer="sword" /><Cast boss={boss} layer="sword" />
+      </View>
+      <View depth={1.6}><Tile of={all('embers')} size={[1200, 675]} go={[-1, -1]} secs={8} /></View>
+      <View depth={2.2}><Tile of={all('mist1')} top={740} size={[1800, 300]} go={[1, 0]} secs={16} opacity={0.3} /></View>
+    </>
+  );
+}
+
+function Frostwarden({ boss }: { boss: string }) {
+  return (
+    <>
+      <View depth={-1.3}><Cut boss={boss} layer="sky" /></View>
+      <View depth={-0.8}><Tile of={all('snow')} size={[800, 450]} go={[-1, 1]} secs={16} opacity={0.7} /></View>
+      <View depth={-0.5}><Cut boss={boss} layer="ice" /><Cast boss={boss} layer="ice" /></View>
+      <View depth={0.1}>
+        <Way is="is-waking"><Cut boss={boss} layer="torso" /><Cast boss={boss} layer="torso" /><Way is="is-watching"><Cut boss={boss} layer="helm" /><Cast boss={boss} layer="helm" /></Way></Way>
+      </View>
+      <View depth={0.5}><Tile of={all('cold0')} top={560} size={[1800, 330]} go={[-1, 0]} secs={16} opacity={0.5} /></View>
+      <View depth={0.8}><Way is="is-gathering"><Cut boss={boss} layer="arms" /><Cast boss={boss} layer="arms" /></Way></View>
+      <View depth={1.6}><Tile of={all('snow')} size={[1200, 675]} go={[-1, 1]} secs={8} /></View>
+      <View depth={2.4}><Tile of={all('cold1')} top={680} size={[1800, 340]} go={[1, 0]} secs={8} opacity={0.7} /></View>
+    </>
+  );
+}
+
+const MOSS = { left: ['a', 'b'], right: ['c', 'd'], trunk: ['e', 'f', 'g'] };
+const Moss = ({ boss, on }: { boss: string; on: keyof typeof MOSS }) => MOSS[on].map((n) => <Way key={n} is={`is-moss is-moss-${n}`}><Cut boss={boss} layer={`moss-${n}`} /></Way>);
+function BlightTreant({ boss }: { boss: string }) {
+  return (
+    <>
+      <View depth={-1.3}><Cut boss={boss} layer="sky" /><Ray from={300} to={560} late={0} /><Ray from={760} to={560} late={-5} strength={0.7} /></View>
+      <View depth={-0.9}><Tile of={all('cold1')} top={420} size={[1800, 380]} go={[1, 0]} secs={16} opacity={0.5} /></View>
+      <View depth={-0.6}><Tile of={all('fireflies')} size={[640, 360]} go={[-1, 0]} secs={16} opacity={0.8} /></View>
+      <View depth={0.2}>
+        <Cut boss={boss} layer="ground" />
+        <Way is="is-creaking"><Way is="is-rooted">
+          <Way is="is-crown is-crown-left"><Cut boss={boss} layer="crown-left" /><Moss boss={boss} on="left" /></Way>
+          <Way is="is-crown is-crown-right"><Cut boss={boss} layer="crown-right" /><Moss boss={boss} on="right" /></Way>
+          <Cut boss={boss} layer="trunk" /><Cast boss={boss} layer="trunk" /><Moss boss={boss} on="trunk" />
+          <Way is="is-peering"><Cut boss={boss} layer="mask" /></Way>
+        </Way></Way>
+      </View>
+      <View depth={1.3}><Tile of={all('fireflies')} size={[800, 450]} go={[1, -1]} secs={16} /></View>
+      <View depth={2.2}><Tile of={all('cold0')} top={680} size={[1800, 360]} go={[-1, 0]} secs={8} opacity={0.5} /></View>
+    </>
+  );
+}
+
+const PAINTINGS: Record<string, typeof Seraph> = {
+  'stone-titan': StoneTitan, seraph: Seraph, 'iron-bear': IronBear, 'blood-countess': BloodCountess,
+  'forge-golem': ForgeGolem, frostwarden: Frostwarden, 'blight-treant': BlightTreant,
+};
 
 /** A boss in battle: its painting in layers, each moving at its own depth. */
 export function BossPainting({ boss }: { boss: string }) {

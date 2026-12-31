@@ -24,7 +24,7 @@ const routes = [
   ['DeckDialog.tsx', 'fight'],
   ['EnemyInspectDialog.tsx enemy-held.css', 'fight golem'],
   ['EndScreen.tsx', 'end end_many end_mixed lost lost_many lost_bare'],
-  ['BossPainting.tsx boss-painting.css', 'stone-titan seraph'],
+  ['BossPainting.tsx boss-painting.css', 'idle-stone-titan idle-seraph idle-iron-bear idle-blood-countess idle-forge-golem idle-frostwarden idle-blight-treant'],
 ];
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));

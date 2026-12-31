@@ -379,9 +379,9 @@ const SCENES = {
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
   // The bosses whose paintings move in layers.
-  ...Object.fromEntries(['stone-titan', 'seraph'].map((id) => [id, { profile: veteran, run: () => against(id), async play({ look, press }) {
+  ...Object.fromEntries(['stone-titan', 'seraph', 'iron-bear', 'blood-countess', 'forge-golem', 'frostwarden', 'blight-treant'].map((id) => [`idle-${id}`, { profile: veteran, run: () => against(id), async play({ look, press }) {
     await press('.menu-item', 'Continue');
-    await look(id, '.boss-painting');
+    await look(`idle ${id}`, '.boss-painting');
   } }])),
   // Every family with abilities, each enemy on a hand of already changed cards.
   ...Object.fromEntries([

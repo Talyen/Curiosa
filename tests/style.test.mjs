@@ -42,3 +42,15 @@ test('every CSS variable a style reads is set somewhere', (t) => {
   fs.writeFileSync(path.join(root, 'a.tsx'), "const style = { '--turn': '1deg' };");
   assert.deepEqual(undefinedVariables(root), ['a.css: --gone']);
 });
+
+test('no stylesheet sets a registered property to something it cannot hold', () => {
+  const root = path.resolve('src');
+  const sheets = fs.readdirSync(root, { recursive: true }).filter((file) => String(file).endsWith('.css'))
+    .map((file) => [String(file), fs.readFileSync(path.join(root, String(file)), 'utf8')]);
+  for (const [home, css] of sheets) {
+    for (const [, name] of css.matchAll(/@property (--[\w-]+)/g)) {
+      const users = sheets.filter(([file, other]) => file !== home && new RegExp(`${name}\\s*:`).test(other)).map(([file]) => file);
+      assert.deepEqual(users, [], `${name} is registered in ${home}, so setting it elsewhere quietly loses the value`);
+    }
+  }
+});

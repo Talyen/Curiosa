@@ -3,25 +3,25 @@
    elements, one inside the other. */
 .boss-painting { position: absolute; inset: 0; display: block; overflow: hidden; container-type: inline-size; --sine: cubic-bezier(0.37, 0, 0.63, 1) }
 .boss-painting span { position: absolute; display: block }
-/* Room to move without showing an edge. */
-.boss-scene { --px: 0.0625cqw; inset: 0; transform: scale(1.075) }
+/* `--unit` is one of the painting's own pixels. There is room to move without showing an edge. */
+.boss-scene { --unit: 0.0625cqw; inset: 0; transform: scale(1.075) }
 .boss-across, .boss-along, .boss-way { inset: 0 }
 .boss-painting img { position: absolute; max-width: none }
 
 /* The view travels an ellipse. Across and along are a quarter turn apart, so nothing ever comes to a stop together. */
 .boss-across { animation: bossAcross 8s var(--sine) infinite alternate }
 .boss-along { animation: bossAlong 8s -4s var(--sine) infinite alternate }
-@keyframes bossAcross { from { transform: translateX(calc(var(--depth) * -15 * var(--px))) } to { transform: translateX(calc(var(--depth) * 15 * var(--px))) } }
+@keyframes bossAcross { from { transform: translateX(calc(var(--depth) * -15 * var(--unit))) } to { transform: translateX(calc(var(--depth) * 15 * var(--unit))) } }
 @keyframes bossAlong {
-  from { transform: translateY(calc(var(--depth) * -6 * var(--px))) scale(calc(1 + var(--depth) * 0.004)) }
-  to { transform: translateY(calc(var(--depth) * 6 * var(--px))) scale(calc(1 - var(--depth) * 0.004)) }
+  from { transform: translateY(calc(var(--depth) * -6 * var(--unit))) scale(calc(1 + var(--depth) * 0.004)) }
+  to { transform: translateY(calc(var(--depth) * 6 * var(--unit))) scale(calc(1 - var(--depth) * 0.004)) }
 }
 
 /* ---- Weather and light, for any of them ---- */
 .boss-tile { background-repeat: repeat; animation: bossTile var(--secs) linear infinite }
 @keyframes bossTile { to { transform: translate(var(--x), var(--y)) } }
 .boss-ray { inset: 0 }
-.boss-ray i { position: absolute; left: calc(var(--px) * -260); top: calc(var(--px) * -420); width: calc(var(--px) * 260); height: calc(var(--px) * 2100); transform-origin: 50% 0; background: linear-gradient(90deg, transparent, rgb(255 236 190 / 0.5), transparent); animation: bossRay 8s var(--sine) infinite alternate }
+.boss-ray i { position: absolute; left: calc(var(--unit) * -260); top: calc(var(--unit) * -420); width: calc(var(--unit) * 260); height: calc(var(--unit) * 2100); transform-origin: 50% 0; background: linear-gradient(90deg, transparent, rgb(255 236 190 / 0.5), transparent); animation: bossRay 8s var(--sine) infinite alternate }
 @keyframes bossRay {
   from { transform: translateX(var(--from)) rotate(-38deg) scaleX(0.7); opacity: 0.25 }
   to { transform: translateX(var(--to)) rotate(-46deg) scaleX(1.25); opacity: 0.95 }
@@ -29,32 +29,32 @@
 /* The band is upright and only its element leans, or its repeat would not match how far it travels. */
 .boss-cast { overflow: hidden; mask-size: 100% 100%; -webkit-mask-size: 100% 100% }
 .boss-cast i {
-  --shade: 28 12 48; --sun: 255 214 140; --deep: 0.5;
-  position: absolute; top: calc(var(--px) * -200); width: calc(var(--px) * 4800); height: calc(var(--px) * 1300);
-  background: linear-gradient(90deg, transparent, rgb(var(--shade) / var(--deep)) 27%, rgb(var(--shade) / var(--deep)) 42%, transparent 63%, rgb(var(--sun) / 0.34) 78%, transparent 96%) 0 0 / calc(var(--px) * 1600) 100%;
+  --shade: 28 12 48; --sun: 255 214 140; --deep: 0.5; --lit: 0.34;
+  position: absolute; top: calc(var(--unit) * -200); width: calc(var(--unit) * 4800); height: calc(var(--unit) * 1300);
+  background: linear-gradient(90deg, transparent, rgb(var(--shade) / var(--deep)) 27%, rgb(var(--shade) / var(--deep)) 42%, transparent 63%, rgb(var(--sun) / var(--lit)) 78%, transparent 96%) 0 0 / calc(var(--unit) * 1600) 100%;
   animation: bossCast 16s linear infinite;
 }
-@keyframes bossCast { from { transform: translateX(calc(var(--px) * -1600)) skewX(-15deg) } to { transform: skewX(-15deg) } }
+@keyframes bossCast { from { transform: translateX(calc(var(--unit) * -1600)) skewX(-15deg) } to { transform: skewX(-15deg) } }
 .boss-flock { inset: 0; animation: bossFlock 16s -3s linear infinite }
-@keyframes bossFlock { from { transform: translate(calc(var(--px) * -420), calc(var(--px) * 40)) } to { transform: translate(calc(var(--px) * 2120), calc(var(--px) * -40)) } }
-.boss-bird { width: calc(var(--px) * 44); height: calc(var(--px) * 26); animation: bossBob 2s var(--sine) infinite alternate }
-@keyframes bossBob { from { transform: translateY(calc(var(--px) * -6)) } to { transform: translateY(calc(var(--px) * 7)) } }
+@keyframes bossFlock { from { transform: translate(calc(var(--unit) * -420), calc(var(--unit) * 40)) } to { transform: translate(calc(var(--unit) * 2120), calc(var(--unit) * -40)) } }
+.boss-bird { width: calc(var(--unit) * 44); height: calc(var(--unit) * 26); animation: bossBob 2s var(--sine) infinite alternate }
+@keyframes bossBob { from { transform: translateY(calc(var(--unit) * -6)) } to { transform: translateY(calc(var(--unit) * 7)) } }
 .boss-bird i { position: absolute; left: 0; top: 0; width: 50%; height: 50%; background: var(--bird, #3a2438); clip-path: polygon(0 60%, 30% 8%, 62% 22%, 100% 78%, 100% 100%, 62% 52%, 30% 36%); transform-origin: 100% 100%; animation: bossFlap var(--beat) var(--sine) infinite alternate }
 .boss-bird i.is-right { --turn: -1 }
 @keyframes bossFlap { from { transform: translateX(calc(50% - 50% * var(--turn, 1))) scale(var(--turn, 1), 1.5) } to { transform: translateX(calc(50% - 50% * var(--turn, 1))) scale(var(--turn, 1), -0.9) } }
 
 /* ---- The Stone Titan: he heaves with each breath, leans from arm to arm, looks about and takes a new grip. ---- */
-.is-heaving { transform-origin: 50% 100%; animation: titanHeave 4s -1s var(--sine) infinite alternate }
+.boss-painting .is-heaving { transform-origin: 50% 100%; animation: titanHeave 4s -1s var(--sine) infinite alternate }
 @keyframes titanHeave { from { transform: translateY(0.78%) scale(0.996, 0.99) } to { transform: translateY(-1%) scale(1.012, 1.03) } }
-.is-leaning { transform-origin: 54% 100%; animation: titanLean 8s -5s var(--sine) infinite alternate }
+.boss-painting .is-leaning { transform-origin: 54% 100%; animation: titanLean 8s -5s var(--sine) infinite alternate }
 @keyframes titanLean { from { transform: rotate(-1.1deg) translateX(-0.56%) } to { transform: rotate(1.1deg) translateX(0.56%) } }
-.is-looking { transform-origin: 50.6% 36.7%; animation: titanLook 16s var(--sine) infinite }
+.boss-painting .is-looking { transform-origin: 50.6% 36.7%; animation: titanLook 16s var(--sine) infinite }
 @keyframes titanLook {
   0%, 100% { transform: translate(-0.19%, 0.22%) rotate(-0.6deg) scale(1.012) }
   30% { transform: translate(-0.81%, 1.67%) rotate(-3deg) scale(1.03) }
   66% { transform: translate(0.62%, -0.11%) rotate(2deg) scale(1.012) }
 }
-.is-gripping { transform-origin: 77.8% 71.1%; animation: titanGrip 16s -2s linear infinite }
+.boss-painting .is-gripping { transform-origin: 77.8% 71.1%; animation: titanGrip 16s -2s linear infinite }
 @keyframes titanGrip {
   0%, 100% { transform: none; animation-timing-function: ease-in-out }
   30% { transform: rotate(-0.5deg); animation-timing-function: ease-in-out }
@@ -63,44 +63,166 @@
   43.5% { transform: rotate(-1.1deg) translate(-0.38%, 0.56%); animation-timing-function: ease-in-out }
   48% { transform: rotate(0.3deg) translate(-0.25%, 0); animation-timing-function: ease-in-out }
 }
-.is-jolted { animation: titanJolt 16s -2s linear infinite }
+.boss-painting .is-jolted { animation: titanJolt 16s -2s linear infinite }
 @keyframes titanJolt { 0%, 43.4%, 50%, 100% { transform: none } 44% { transform: translateY(0.78%) } 45.2% { transform: translateY(-0.44%) } 46.6% { transform: translateY(0.22%) } }
 .boss-under { left: 40%; top: 82.8%; width: 30%; height: 16.7%; background: radial-gradient(closest-side, rgb(16 6 18 / 0.85), rgb(16 6 18 / 0.6) 45%, transparent); animation: titanUnder 16s -2s linear infinite }
 @keyframes titanUnder { 0%, 30%, 43.5%, 100% { opacity: 1; transform: none } 40% { opacity: 0.6; transform: scale(1.05, 0.9) } }
 .boss-painting .boss-stone { animation: titanStone 16s linear infinite }
 @keyframes titanStone {
   0%, 43% { transform: none; animation-timing-function: ease-out }
-  45% { transform: translate(calc(var(--x) * 0.4), calc(var(--px) * -34)) rotate(calc(var(--turn) * 0.3)); animation-timing-function: ease-in }
-  50% { transform: translate(var(--x), calc(var(--px) * 240)) rotate(var(--turn)) }
+  45% { transform: translate(calc(var(--x) * 0.4), calc(var(--unit) * -34)) rotate(calc(var(--turn) * 0.3)); animation-timing-function: ease-in }
+  50% { transform: translate(var(--x), calc(var(--unit) * 240)) rotate(var(--turn)) }
   50.01%, 100% { transform: none }
 }
 .boss-fall { overflow: hidden; mask-size: 100% 100%; -webkit-mask-size: 100% 100% }
-.boss-fall i { position: absolute; left: 0; width: 100%; top: calc(var(--px) * -320); height: calc(var(--px) * 1200); background-size: calc(var(--px) * 85) calc(var(--px) * 300); opacity: 0.85; animation: bossFall 1s linear infinite }
-@keyframes bossFall { from { transform: translateY(calc(var(--px) * -300)) } to { transform: none } }
+.boss-fall i { position: absolute; left: 0; width: 100%; top: calc(var(--unit) * -320); height: calc(var(--unit) * 1200); background-size: calc(var(--unit) * 85) calc(var(--unit) * 300); opacity: 0.85; animation: bossFall 1s linear infinite }
+@keyframes bossFall { from { transform: translateY(calc(var(--unit) * -300)) } to { transform: none } }
 .boss-spray { left: 56%; top: 62.2%; width: 9.4%; height: 14.4%; background: radial-gradient(closest-side, rgb(226 214 236 / 0.55), transparent); animation: bossSpray 2s var(--sine) infinite alternate }
 @keyframes bossSpray { from { transform: scale(0.85, 0.75) translateY(8%); opacity: 0.6 } to { transform: scale(1.15) translateY(-8%); opacity: 1 } }
 
 /* ---- The Seraph hangs in a high wind. Her wings beat from the shoulder, the top pair first, and each beat lifts her. ---- */
 .is-seraph .boss-cast i { --shade: 24 40 92; --sun: 255 244 200; --deep: 0.26 }
 .is-seraph .boss-scene { transform: scale(1.05) }
-.is-hovering { animation: seraphHover 2s var(--sine) infinite alternate }
+.boss-painting .is-hovering { animation: seraphHover 2s var(--sine) infinite alternate }
 @keyframes seraphHover { from { transform: translateY(1.5%) } to { transform: translateY(-1.7%) } }
-.is-tilting { transform-origin: 50% 60%; animation: seraphTilt 8s -3s var(--sine) infinite alternate }
+.boss-painting .is-tilting { transform-origin: 50% 60%; animation: seraphTilt 8s -3s var(--sine) infinite alternate }
 @keyframes seraphTilt { from { transform: rotate(-1.3deg) translateX(-0.7%) } to { transform: rotate(1.3deg) translateX(0.7%) } }
-.is-braced { transform-origin: 50% 100%; animation: seraphBrace 4s -1.4s var(--sine) infinite alternate }
+.boss-painting .is-braced { transform-origin: 50% 100%; animation: seraphBrace 4s -1.4s var(--sine) infinite alternate }
 @keyframes seraphBrace { from { transform: scale(0.998) } to { transform: scale(1.012, 1.016) } }
-.is-wing { animation: seraphWing 2s var(--sine) infinite alternate }
-.is-right { --turn: -1 }
-.is-high { --beat: 6deg; animation-delay: -0.2s }
-.is-mid { --beat: 7.5deg; animation-delay: -0.55s }
-.is-low { --beat: 6deg; animation-delay: -0.9s }
-.is-high.is-left { transform-origin: 38% 34% }
-.is-high.is-right { transform-origin: 62% 34% }
-.is-mid.is-left { transform-origin: 37% 46% }
-.is-mid.is-right { transform-origin: 63% 46% }
-.is-low.is-left { transform-origin: 38% 66% }
-.is-low.is-right { transform-origin: 62% 66% }
+.boss-painting .is-wing { animation: seraphWing 2s var(--sine) infinite alternate }
+.boss-painting .is-right { --turn: -1 }
+.boss-painting .is-high { --beat: 6deg; animation-delay: -0.2s }
+.boss-painting .is-mid { --beat: 7.5deg; animation-delay: -0.55s }
+.boss-painting .is-low { --beat: 6deg; animation-delay: -0.9s }
+.boss-painting .is-high.is-left { transform-origin: 38% 34% }
+.boss-painting .is-high.is-right { transform-origin: 62% 34% }
+.boss-painting .is-mid.is-left { transform-origin: 37% 46% }
+.boss-painting .is-mid.is-right { transform-origin: 63% 46% }
+.boss-painting .is-low.is-left { transform-origin: 38% 66% }
+.boss-painting .is-low.is-right { transform-origin: 62% 66% }
 @keyframes seraphWing { from { transform: rotate(calc(var(--beat) * 0.55 * var(--turn, 1))) scaleX(0.985) } to { transform: rotate(calc(var(--beat) * -0.55 * var(--turn, 1))) scaleX(1.01) } }
+
+/* ---- One wave running through cloth, hair or smoke. Every strip keeps the same time, so their edges always meet. ---- */
+.boss-strip { overflow: hidden; animation: bossWave var(--secs) linear infinite }
+.boss-strip.is-row { animation-name: bossWaveRow }
+@keyframes bossWave {
+  0% { transform: translateY(calc(var(--a) * 0.000 + var(--b) * 1.000)) skewY(calc(var(--c) * 0.000 + var(--d) * 1.000)) }
+  6.25% { transform: translateY(calc(var(--a) * 0.383 + var(--b) * 0.924)) skewY(calc(var(--c) * 0.383 + var(--d) * 0.924)) }
+  12.5% { transform: translateY(calc(var(--a) * 0.707 + var(--b) * 0.707)) skewY(calc(var(--c) * 0.707 + var(--d) * 0.707)) }
+  18.75% { transform: translateY(calc(var(--a) * 0.924 + var(--b) * 0.383)) skewY(calc(var(--c) * 0.924 + var(--d) * 0.383)) }
+  25% { transform: translateY(calc(var(--a) * 1.000 + var(--b) * 0.000)) skewY(calc(var(--c) * 1.000 + var(--d) * 0.000)) }
+  31.25% { transform: translateY(calc(var(--a) * 0.924 + var(--b) * -0.383)) skewY(calc(var(--c) * 0.924 + var(--d) * -0.383)) }
+  37.5% { transform: translateY(calc(var(--a) * 0.707 + var(--b) * -0.707)) skewY(calc(var(--c) * 0.707 + var(--d) * -0.707)) }
+  43.75% { transform: translateY(calc(var(--a) * 0.383 + var(--b) * -0.924)) skewY(calc(var(--c) * 0.383 + var(--d) * -0.924)) }
+  50% { transform: translateY(calc(var(--a) * 0.000 + var(--b) * -1.000)) skewY(calc(var(--c) * 0.000 + var(--d) * -1.000)) }
+  56.25% { transform: translateY(calc(var(--a) * -0.383 + var(--b) * -0.924)) skewY(calc(var(--c) * -0.383 + var(--d) * -0.924)) }
+  62.5% { transform: translateY(calc(var(--a) * -0.707 + var(--b) * -0.707)) skewY(calc(var(--c) * -0.707 + var(--d) * -0.707)) }
+  68.75% { transform: translateY(calc(var(--a) * -0.924 + var(--b) * -0.383)) skewY(calc(var(--c) * -0.924 + var(--d) * -0.383)) }
+  75% { transform: translateY(calc(var(--a) * -1.000 + var(--b) * 0)) skewY(calc(var(--c) * -1.000 + var(--d) * 0)) }
+  81.25% { transform: translateY(calc(var(--a) * -0.924 + var(--b) * 0.383)) skewY(calc(var(--c) * -0.924 + var(--d) * 0.383)) }
+  87.5% { transform: translateY(calc(var(--a) * -0.707 + var(--b) * 0.707)) skewY(calc(var(--c) * -0.707 + var(--d) * 0.707)) }
+  93.75% { transform: translateY(calc(var(--a) * -0.383 + var(--b) * 0.924)) skewY(calc(var(--c) * -0.383 + var(--d) * 0.924)) }
+  100% { transform: translateY(calc(var(--a) * 0 + var(--b) * 1.000)) skewY(calc(var(--c) * 0 + var(--d) * 1.000)) }
+}
+@keyframes bossWaveRow {
+  0% { transform: translateX(calc(var(--a) * 0.000 + var(--b) * 1.000)) skewX(calc(var(--c) * 0.000 + var(--d) * 1.000)) }
+  6.25% { transform: translateX(calc(var(--a) * 0.383 + var(--b) * 0.924)) skewX(calc(var(--c) * 0.383 + var(--d) * 0.924)) }
+  12.5% { transform: translateX(calc(var(--a) * 0.707 + var(--b) * 0.707)) skewX(calc(var(--c) * 0.707 + var(--d) * 0.707)) }
+  18.75% { transform: translateX(calc(var(--a) * 0.924 + var(--b) * 0.383)) skewX(calc(var(--c) * 0.924 + var(--d) * 0.383)) }
+  25% { transform: translateX(calc(var(--a) * 1.000 + var(--b) * 0.000)) skewX(calc(var(--c) * 1.000 + var(--d) * 0.000)) }
+  31.25% { transform: translateX(calc(var(--a) * 0.924 + var(--b) * -0.383)) skewX(calc(var(--c) * 0.924 + var(--d) * -0.383)) }
+  37.5% { transform: translateX(calc(var(--a) * 0.707 + var(--b) * -0.707)) skewX(calc(var(--c) * 0.707 + var(--d) * -0.707)) }
+  43.75% { transform: translateX(calc(var(--a) * 0.383 + var(--b) * -0.924)) skewX(calc(var(--c) * 0.383 + var(--d) * -0.924)) }
+  50% { transform: translateX(calc(var(--a) * 0.000 + var(--b) * -1.000)) skewX(calc(var(--c) * 0.000 + var(--d) * -1.000)) }
+  56.25% { transform: translateX(calc(var(--a) * -0.383 + var(--b) * -0.924)) skewX(calc(var(--c) * -0.383 + var(--d) * -0.924)) }
+  62.5% { transform: translateX(calc(var(--a) * -0.707 + var(--b) * -0.707)) skewX(calc(var(--c) * -0.707 + var(--d) * -0.707)) }
+  68.75% { transform: translateX(calc(var(--a) * -0.924 + var(--b) * -0.383)) skewX(calc(var(--c) * -0.924 + var(--d) * -0.383)) }
+  75% { transform: translateX(calc(var(--a) * -1.000 + var(--b) * 0)) skewX(calc(var(--c) * -1.000 + var(--d) * 0)) }
+  81.25% { transform: translateX(calc(var(--a) * -0.924 + var(--b) * 0.383)) skewX(calc(var(--c) * -0.924 + var(--d) * 0.383)) }
+  87.5% { transform: translateX(calc(var(--a) * -0.707 + var(--b) * 0.707)) skewX(calc(var(--c) * -0.707 + var(--d) * 0.707)) }
+  93.75% { transform: translateX(calc(var(--a) * -0.383 + var(--b) * 0.924)) skewX(calc(var(--c) * -0.383 + var(--d) * 0.924)) }
+  100% { transform: translateX(calc(var(--a) * 0 + var(--b) * 1.000)) skewX(calc(var(--c) * 0 + var(--d) * 1.000)) }
+}
+.boss-glow { background: radial-gradient(closest-side, rgb(255 150 60 / 0.55), rgb(255 90 40 / 0.22) 55%, transparent); animation: bossGlow 2s var(--sine) infinite alternate }
+.boss-glow.is-core { animation: bossGlowCore 1s -0.3s var(--sine) infinite alternate }
+.boss-glow.is-hot { background: radial-gradient(closest-side, rgb(255 170 90 / 0.5), transparent); animation: bossGlow 4s -1s var(--sine) infinite alternate }
+@keyframes bossGlow { from { transform: scale(0.94); opacity: 0.6 } to { transform: scale(1.05); opacity: 1 } }
+@keyframes bossGlowCore { from { transform: scale(0.96, 0.92); opacity: 0.35 } to { transform: scale(1.02, 1.06); opacity: 0.8 } }
+
+/* ---- The Iron Bear stands in the rain with his paws planted, rolling his weight from shoulder to shoulder. ---- */
+.is-iron-bear .boss-cast i { --shade: 6 12 20; --sun: 190 226 236; --lit: 0.13 }
+.boss-painting .is-shouldering { transform-origin: 50% 88%; animation: bearShoulder 4s -1s var(--sine) infinite alternate }
+@keyframes bearShoulder { from { transform: skewX(1.9deg) } to { transform: skewX(-1.9deg) } }
+.boss-painting .is-chesting { transform-origin: 50% 88%; animation: bearChest 2s var(--sine) infinite alternate }
+@keyframes bearChest { from { transform: scale(0.998, 0.988) } to { transform: scale(1.01, 1.022) } }
+.boss-painting .is-lowering { transform-origin: 59% 30%; animation: bearLower 8s -2s var(--sine) infinite alternate }
+@keyframes bearLower { from { transform: translate(-0.8%, 1.7%) rotate(3.4deg) } to { transform: translate(0.9%, -0.9%) rotate(-3.2deg) } }
+.boss-breath { left: 54%; top: 52%; width: 8%; height: 12%; background: radial-gradient(closest-side, rgb(214 232 236 / 0.75), rgb(214 232 236 / 0.3) 50%, transparent); transform-origin: 80% 20%; animation: bearBreath 4s ease-out infinite }
+.boss-breath.is-right { left: 58%; --turn: -1; transform-origin: 20% 20%; animation-delay: -3.9s }
+/* motion-audit: allow. The breath is clear at both ends, and slows as real breath does. */
+@keyframes bearBreath {
+  0% { transform: scale(0.2); opacity: 0 }
+  14% { opacity: 0.85 }
+  70%, 100% { transform: translate(calc(var(--turn, 1) * -45%), 60%) scale(2); opacity: 0 }
+}
+
+/* ---- The Blood Countess: hair and cape stream from her, and her ribbon of blood coils round her hand. ---- */
+.is-blood-countess .boss-cast i { --shade: 8 14 40; --sun: 255 120 130; --deep: 0.2; --lit: 0.08 }
+.is-blood-countess .boss-scene { transform: scale(1.045); transform-origin: 50% 15% }
+.is-blood-countess .boss-bird { --bird: #0b0a14 }
+.boss-painting .is-swaying { transform-origin: 50% 100%; animation: countessSway 8s -3s var(--sine) infinite alternate }
+@keyframes countessSway { from { transform: rotate(-0.9deg) translateX(-0.5%) } to { transform: rotate(0.9deg) translateX(0.5%) } }
+.boss-painting .is-drawing { transform-origin: 50% 100%; animation: countessDraw 4s -1.4s var(--sine) infinite alternate }
+@keyframes countessDraw { from { transform: scale(1) } to { transform: scale(1.014, 1.022) } }
+
+/* ---- The Forge Golem works four arms at once over a blade still white from the fire. ---- */
+.is-forge-golem .boss-scene { transform: scale(1.045); transform-origin: 50% 90% }
+.is-forge-golem .boss-cast i { --shade: 10 4 20; --sun: 255 120 60; --deep: 0.2; --lit: 0.13; animation-duration: 8s }
+.boss-painting .is-stoking { transform-origin: 50% 90%; animation: golemStoke 2s var(--sine) infinite alternate }
+@keyframes golemStoke { from { transform: scale(0.998, 0.99) } to { transform: scale(1.006, 1.016) } }
+.boss-painting .is-arm { animation: golemArm 4s var(--sine) infinite alternate }
+@keyframes golemArm { from { transform: rotate(calc(var(--reach) * -1)) } to { transform: rotate(var(--reach)) } }
+.boss-painting .is-tool { animation: golemTool 2s var(--sine) infinite alternate }
+@keyframes golemTool { from { transform: rotate(calc(var(--work) * -1)) } to { transform: rotate(var(--work)) } }
+.boss-painting .is-arm.is-high-left { --reach: 2.6deg; --work: 5deg; transform-origin: 41% 36% }
+.boss-painting .is-high-left .is-tool { transform-origin: 29.2% 36.5%; animation-delay: -0.8s }
+.boss-painting .is-arm.is-low-left { --reach: -2.4deg; --work: 6deg; transform-origin: 33% 50%; animation-delay: -1.5s }
+.boss-painting .is-low-left .is-tool { transform-origin: 27% 54%; animation-delay: -1.7s }
+.boss-painting .is-arm.is-high-right { --reach: -2.6deg; --work: 4deg; transform-origin: 60% 36%; animation-delay: -2.6s }
+.boss-painting .is-high-right .is-tool { transform-origin: 71.8% 35%; animation-duration: 4s }
+.boss-painting .is-arm.is-low-right { --reach: 2.4deg; --work: 6deg; transform-origin: 68% 50%; animation-delay: -3.3s }
+.boss-painting .is-low-right .is-tool { transform-origin: 74.5% 54%; animation-delay: -2.6s }
+
+/* ---- The Frostwarden is waking inside the ice. Light travels up through it and he turns to look. ---- */
+.is-frostwarden .boss-cast i { --shade: 14 30 84; --sun: 214 255 250; --deep: 0.4; --lit: 0.24 }
+.boss-painting .is-waking { transform-origin: 50% 80%; animation: frostWake 4s var(--sine) infinite alternate }
+@keyframes frostWake { from { transform: translateY(0.5%) scale(0.996) } to { transform: translateY(-0.7%) scale(1.012, 1.018) } }
+.boss-painting .is-watching { transform-origin: 50% 40%; animation: frostWatch 8s -3s var(--sine) infinite alternate }
+@keyframes frostWatch { from { transform: rotate(-2.6deg) translateX(-0.4%) } to { transform: rotate(2.6deg) translateX(0.4%) } }
+.boss-painting .is-gathering { transform-origin: 50% 100%; animation: frostGather 4s -1.2s var(--sine) infinite alternate }
+@keyframes frostGather { from { transform: translateY(1%) } to { transform: translateY(-1.1%) scale(1.008) } }
+
+/* ---- The Blight Treant creaks on his roots. His crown lags behind him, moss swings from it, and the mask peers out. ---- */
+.is-blight-treant .boss-cast i { --shade: 8 20 22; --sun: 226 206 90; --deep: 0.24; --lit: 0.1 }
+.boss-painting .is-creaking { transform-origin: 50% 94%; animation: treantCreak 8s -1s var(--sine) infinite alternate }
+@keyframes treantCreak { from { transform: skewX(1.7deg) } to { transform: skewX(-1.7deg) } }
+.boss-painting .is-rooted { transform-origin: 50% 94%; animation: treantRoot 4s var(--sine) infinite alternate }
+@keyframes treantRoot { from { transform: scale(1, 0.988) } to { transform: scale(1.004, 1.014) } }
+.boss-painting .is-crown { animation: treantCrown 4s -1.2s var(--sine) infinite alternate }
+@keyframes treantCrown { from { transform: rotate(-1.5deg) } to { transform: rotate(1.5deg) } }
+.boss-painting .is-crown-left { transform-origin: 36% 13% }
+.boss-painting .is-crown-right { transform-origin: 67% 17%; animation-delay: -2.9s }
+.boss-painting .is-peering { transform-origin: 58% 38%; animation: treantPeer 8s -4.5s var(--sine) infinite alternate }
+@keyframes treantPeer { from { transform: rotate(-5deg) translate(-0.35%, 0.3%) } to { transform: rotate(4.5deg) translate(0.45%, -0.4%) } }
+.boss-painting .is-moss { animation: treantMoss 2s var(--sine) infinite alternate }
+@keyframes treantMoss { from { transform: rotate(5deg) } to { transform: rotate(-5deg) } }
+.boss-painting .is-moss-a { transform-origin: 26.5% 10% }
+.boss-painting .is-moss-b { transform-origin: 37% 5%; animation-delay: -0.5s }
+.boss-painting .is-moss-c { transform-origin: 77.5% 17%; animation-delay: -0.9s }
+.boss-painting .is-moss-d { transform-origin: 75.5% 37%; animation-delay: -1.4s }
+.boss-painting .is-moss-e { transform-origin: 34.5% 39%; animation-delay: -2s }
+.boss-painting .is-moss-f { transform-origin: 21% 54%; animation-delay: -2.7s }
+.boss-painting .is-moss-g { transform-origin: 57% 56%; animation-delay: -3.3s }
 
 .enemy-card-stage.is-vanquished .boss-painting * { animation-play-state: paused }
 @media (prefers-reduced-motion: reduce) {
