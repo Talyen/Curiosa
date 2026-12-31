@@ -4,6 +4,7 @@ import test from 'node:test';
 import { abilityOf } from '../src/game/threats.ts';
 import { createRng } from '../src/game/rng.ts';
 import { createEncounters, createEndlessAct, BOSS_FAMILIES, BOSSES, ROSTER } from '../src/game/enemies.ts';
+import { ENEMY_FACES } from '../src/enemyFaces.ts';
 
 test('each opponent has unique local artwork and two distinct affinities', () => {
   const roster = ROSTER;
@@ -16,6 +17,11 @@ test('each opponent has unique local artwork and two distinct affinities', () =>
     assert.notEqual(enemy.weakness, enemy.resistance, enemy.name);
     assert.equal(new URL(enemy.art).pathname.split('/').pop().replace(/^the-/, ''), enemy.id + '.webp');
   }
+});
+
+test('each opponent has a face to keep in sight', () => {
+  assert.deepEqual(Object.keys(ENEMY_FACES).sort(), ROSTER.map(enemy => enemy.id).sort());
+  for (const [id, face] of Object.entries(ENEMY_FACES)) assert.ok(face.every(share => share > 0 && share < 1), id);
 });
 
 test('three acts escalate health and rewards without repeating opponents', () => {

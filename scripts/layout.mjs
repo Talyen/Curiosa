@@ -149,6 +149,24 @@ function ended(phase) {
   };
 }
 
+const finds = (count, from = 20) => RELIC_POOL.slice(from, from + count).map((r) => ({ kind: 'curio', id: r.id, name: r.name }));
+const EVERY_KIND = [
+  { kind: 'mechanic', id: 'tomes', name: 'Tomes' }, { kind: 'omen', id: '2', name: 'Omen II' }, { kind: 'deck', id: 'iron', name: 'Iron Deck' },
+  { kind: 'reagent', id: 'ember-salts', name: 'Ember Salts' }, { kind: 'reagent', id: 'gold-leaf', name: 'Gold Leaf' }, { kind: 'table', id: 'midnight', name: 'Midnight Velvet' }, ...finds(3),
+];
+/** One play from losing. */
+function lastPlay(index, unlocks) {
+  const run = fight(index, { turnsLeft: 1, ailing: undefined });
+  return { ...run, enemyHp: run.enemyHp - 1, unlocks };
+}
+const lose = (name) => async ({ look, press, choose }) => {
+  await press('.menu-item', 'Continue');
+  await look('last play', '.card-fan [data-card]:enabled');
+  await choose(5);
+  await press('.arcade-btn.is-play');
+  await look(name, '.is-defeat .end-way');
+};
+
 /* ---- What each scene does. `look` checks the screen as it stands. ---- */
 
 const SCENES = {
@@ -566,14 +584,17 @@ const SCENES = {
     await show('.end-earned .cabinet-item', 24);
     await look('first victory', '.is-victory .end-way');
   } },
-  // A hand of five and the most a loss can say: a new system, and three finds beneath it.
-  lost: { profile: seeker, run: () => { const run = fight(4, { turnsLeft: 1, ailing: undefined }); return { ...run, enemyHp: run.enemyHp - 1, unlocks: [{ kind: 'mechanic', id: 'tomes', name: 'Tomes' }, ...RELIC_POOL.slice(20, 23).map((r) => ({ kind: 'curio', id: r.id, name: r.name }))] }; }, async play({ look, press, choose }) {
+  // One of every kind of find, with a new system above them.
+  end_mixed: { profile: veteran, run: () => ({ ...ended('victory'), unlocks: EVERY_KIND }), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
-    await look('last play', '.card-fan [data-card]:enabled');
-    await choose(5);
-    await press('.arcade-btn.is-play');
-    await look('defeat', '.is-defeat .end-way');
+    await show('.end-earned .cabinet-item', EVERY_KIND.length - 1);
+    await look('mixed victory', '.is-victory .end-way');
   } },
+  // A hand of five and the most a loss can say: a new system, and three finds beneath it.
+  lost: { profile: seeker, run: () => lastPlay(4, [{ kind: 'mechanic', id: 'tomes', name: 'Tomes' }, ...finds(3)]), play: lose('defeat') },
+  // A boss fills the table with a wider painting.
+  lost_many: { profile: seeker, run: () => lastPlay(5, [...EVERY_KIND, ...finds(8, 24)]), play: lose('defeat, many finds') },
+  lost_bare: { profile: seeker, run: () => lastPlay(5, []), play: lose('defeat, nothing found') },
 };
 
 /* ---- The browser ---- */

@@ -5,9 +5,10 @@ import { Check } from 'lucide-react';
 import { type AnimationEvent, type CSSProperties, type PointerEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
+import { ENEMY_FACES } from '../enemyFaces';
 import { haptic } from '../haptics';
 import { takeKept } from '../flight';
-import { GLIDE, prefersReducedMotion, released } from '../motion';
+import { prefersReducedMotion, released } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
@@ -15,7 +16,6 @@ import { dailyOn, dailyStreak, type Profile, type Unlock, unlockNote } from '../
 import { actName, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
-import { stageMarks } from '../game/threats';
 import type { DeckId, Enemy, Relic } from '../game/types';
 import { CabinetCloseup } from './CabinetCloseup';
 import { CabinetPiece, type Piece } from './CabinetPiece';
@@ -73,7 +73,10 @@ function Earned({ unlocks, profile, back, at, gap }: { unlocks: Unlock[]; profil
   const pieces = unlocks.map((u): Piece | undefined => {
     const piece = unlockedPiece(u, profile);
     const note = unlockNote(u);
-    return piece && { ...piece, facts: note && <p className="end-deed"><Check aria-label="Done:" /><span><RichEffectText text={note} /></span></p> };
+    // A cloth is only a color, so it carries its name where there is no room beneath.
+    const art = u.kind === 'table' ? <>{piece?.art}<span className="end-cloth-name">{u.name}</span></> : piece?.art;
+    // An Omen is known by its number. A new way to play is lit as it turns over.
+    return piece && { ...piece, art, label: u.kind === 'omen' ? piece.tag : undefined, major: u.kind === 'omen' || u.kind === 'deck' || u.kind === 'table', facts: note && <p className="end-deed"><Check aria-label="Done:" /><span><RichEffectText text={note} /></span></p> };
   }).filter((p) => p !== undefined);
   // Every find is one size of card here, whatever it is on its own shelf.
   const groups = [{ count: pieces.length, shape: 3 / 4 }];
@@ -179,8 +182,8 @@ function Count({ value, at, ms, done, onStamp }: { value: number; at: number; ms
   );
 }
 
-/** The one that won comes forward over the table and takes its place under the word, with the health it had left. */
-function Foe({ enemy, hp, pace }: { enemy: Enemy; hp: number; pace: number }) {
+/** The one that won grows until it has the whole table. */
+function Takes({ enemy, pace }: { enemy: Enemy; pace: number }) {
   const card = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const from = takeKept('last-foe');
@@ -189,36 +192,14 @@ function Foe({ enemy, hp, pace }: { enemy: Enemy; hp: number; pace: number }) {
     if (!el || !to?.width || prefersReducedMotion()) return;
     // A saved ending has no fight to come from, so it comes out of the dark.
     const start = from
-      ? { transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`, opacity: 1 }
+      ? { transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})` }
       : { transform: 'scale(0.9)', opacity: 0 };
-    released(el.animate([
-      { ...start, easing: GLIDE },
-      { transform: `translateY(4%) scale(${(from ? from.width / to.width : 1) * 1.14})`, opacity: 1, offset: 0.42, easing: GLIDE },
-      { transform: 'none', opacity: 1 },
-    ], { duration: 1300 * pace }));
+    released(el.animate([start, { transform: 'none' }], { duration: 1500 * pace, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }));
     // The speed it began at is the speed it ends at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return (
-    <section className={`enemy-card-stage end-foe ${enemy.isBoss ? 'is-boss' : ''}`} aria-hidden="true">
-      <div ref={card} className="monster-card">
-        <span className="monster-face is-front">
-          <span className="monster-art-window">
-            <span className="monster-lean" style={{ '--menace': 1 } as CSSProperties}>
-              <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
-            </span>
-          </span>
-          <span className="monster-embedded-hp">
-            <span className="hud-hp-fill" style={{ '--left': Math.min(1, hp / enemy.maxHp) } as CSSProperties} />
-            {stageMarks(enemy).map((mark) => (
-              <span key={mark} className={`hp-notch ${hp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
-            ))}
-            <i className="end-left" style={{ '--left': Math.min(1, hp / enemy.maxHp) } as CSSProperties} />
-          </span>
-        </span>
-      </div>
-    </section>
-  );
+  const [x, y] = ENEMY_FACES[enemy.id] ?? [0.5, 0.3];
+  return <div ref={card} className={`end-takes ${enemy.isBoss ? 'is-boss' : ''}`} style={{ '--face-x': x, '--face-y': y } as CSSProperties} aria-hidden="true"><img src={enemy.art} alt="" draggable={false} /></div>;
 }
 
 /** Gold settling through the light after a win, or ash after a loss. Where each hangs, how large it is and how long it takes. */
@@ -243,7 +224,7 @@ interface EndScreenProps {
 
 /**
  * How a run ended, on the table where it ended, under one word that crosses it. A win strikes the word and lays the
- * winning hand beneath. A loss brings the opponent forward. What the run found is turned over along the foot. Nothing
+ * winning hand beneath. After a loss the opponent fills the table behind it. What the run found is turned over along the foot. Nothing
  * waits for any of it: the way on is there with the word, and a press on the table finishes the rest at once.
  */
 export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun, pace, shake, rehearsing = false }: EndScreenProps) {
@@ -378,13 +359,15 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
       onAnimationStart={hearLanding}
       onPointerDown={hurry}
     >
-      <span className="end-dusk" aria-hidden="true" />
+      {won && <span className="end-dusk" aria-hidden="true" />}
+      {!won && <Takes enemy={enemy} pace={pace} />}
+      {!won && <span className="end-scrim" aria-hidden="true" />}
       {won && <span className="end-dawn" aria-hidden="true"><i /></span>}
       <span className="end-motes" aria-hidden="true">
         {MOTES.map(([x, y, size, s], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, '--s': `${s}s`, '--i': i } as CSSProperties} />)}
       </span>
       <Word text={won ? 'Victory' : run.endless ? `Fell in ${actName(enemy.act)}` : 'Defeated'} won={won} />
-      <div className="end-hero">{won ? cards : <Foe enemy={enemy} hp={enemyHp} pace={pace} />}</div>
+      {won && <div className="end-hero">{cards}</div>}
       <div className="end-said">
         {won && hand && (
           <p className="end-winning-hand">

@@ -15,7 +15,7 @@ const routes = [
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx CollectionLedger.tsx collection.css', 'collection dealt first'],
-  ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many lost'],
+  ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many end_mixed lost lost_many lost_bare'],
   ['dealt.css', 'title fight setup setup_first'],
   ['DealtMenu.tsx DealtMoments.tsx HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
   ['RunSetup.tsx', 'setup setup_first'],
@@ -23,12 +23,12 @@ const routes = [
   ['DailySetup.tsx daily.css', 'daily daily_long'],
   ['DeckDialog.tsx', 'fight'],
   ['EnemyInspectDialog.tsx enemy-held.css', 'fight golem'],
-  ['EndScreen.tsx', 'end end_many lost'],
+  ['EndScreen.tsx', 'end end_many end_mixed lost lost_many lost_bare'],
   ['BossPainting.tsx boss-painting.css', 'stone-titan seraph'],
 ];
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
-consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'lost']);
+consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'end_mixed', 'lost', 'lost_many', 'lost_bare']);
 consumers.set('src/findPieces.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/collectionSets.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);

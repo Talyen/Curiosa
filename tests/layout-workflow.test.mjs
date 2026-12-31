@@ -8,7 +8,7 @@ import { changedFiles, plan } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
 const sizes = Array.from({ length: 34 }, (_, n) => `${320 + n}x568`);
-const scenes = ['title', 'shop', 'first_shop', 'crate', 'fight', 'lost', 'end', 'end_many'];
+const scenes = ['title', 'shop', 'first_shop', 'crate', 'fight', 'lost', 'lost_many', 'lost_bare', 'end', 'end_many', 'end_mixed'];
 const shop = 'src/components/ShopPanel.tsx';
 const select = (args, files = [shop], ci = false) => plan(args, sizes, scenes, ci, () => files);
 
@@ -16,7 +16,7 @@ test('iteration narrows known changes, unions scenes, and errs on the side of co
   const result = select({});
   assert.equal(result.sizes.length, 4);
   assert.deepEqual(result.scenes, ['shop', 'first_shop', 'crate']);
-  assert.deepEqual(select({}, [shop, 'src/styles/end-screen.css', 'README.md', '.claude/worktrees/sibling/']).scenes, [...result.scenes, 'lost', 'end', 'end_many']);
+  assert.deepEqual(select({}, [shop, 'src/styles/end-screen.css', 'README.md', '.claude/worktrees/sibling/']).scenes, [...result.scenes, 'lost', 'lost_many', 'lost_bare', 'end', 'end_many', 'end_mixed']);
   for (const files of [[], ['src/App.tsx'], [shop, 'src/new.ts'], ['src/styles/tokens.css']]) {
     assert.deepEqual(select({}, files).scenes, scenes);
   }

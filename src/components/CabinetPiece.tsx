@@ -19,6 +19,10 @@ export interface Piece {
   /** The width of its picture over its height. */
   shape: number;
   name: string;
+  /** What stands beneath it, where that isn't its name. */
+  label?: string;
+  /** Changes how a run is played or looks, so finding it is a larger moment. */
+  major?: boolean;
   /** A quiet tag beside the title (tier or Omen numeral). */
   tag?: string;
   /** How it has done across past runs. */
@@ -74,7 +78,7 @@ interface CabinetPieceProps {
 export function CabinetPiece({ piece: p, index, held, onHold, at, back }: CabinetPieceProps) {
   return (
     <li
-      className={`cabinet-item ${p.found ? '' : 'is-locked'} ${held ? 'is-held' : ''} ${at === undefined ? '' : 'is-new'}`}
+      className={`cabinet-item ${p.found ? '' : 'is-locked'} ${held ? 'is-held' : ''} ${at === undefined ? '' : 'is-new'} ${p.major ? 'is-major' : ''}`}
       data-piece={p.id}
       style={{ '--i': Math.min(index, 34), '--shape': p.shape, '--at': at === undefined ? undefined : `${at}ms` } as CSSProperties}
     >
@@ -89,7 +93,7 @@ export function CabinetPiece({ piece: p, index, held, onHold, at, back }: Cabine
           <PieceArt piece={p} />
           {/* A find is dealt face down and turned over. */}
           {at !== undefined && <span className="cabinet-curio-art piece-before" aria-hidden="true"><span className="cabinet-under"><span className={`deck-back is-${back}`} /></span></span>}
-          <span className="cabinet-tile-label" aria-hidden="true">{p.name}</span>
+          <span className="cabinet-tile-label" aria-hidden="true">{p.label ?? p.name}</span>
         </button>
       </Tooltip>
     </li>
