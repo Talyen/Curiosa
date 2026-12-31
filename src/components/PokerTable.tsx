@@ -675,10 +675,6 @@ export function PokerTable({
               </div>
             </div>
           ) : null}
-
-          {casting && scoreDisplay ? (
-            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} pace={pace} />
-          ) : null}
         </div>}
       </div>
 
@@ -692,6 +688,11 @@ export function PokerTable({
                 isPopping={casting.active?.id === card.id}
                 step={casting.active?.id === card.id ? casting.active : null} />
             ))}
+          </div>
+        )}
+        {!isDesktop && casting && scoreDisplay && (
+          <div className="count-seat">
+            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} pace={pace} />
           </div>
         )}
         <div className="whisper-stage-slot">

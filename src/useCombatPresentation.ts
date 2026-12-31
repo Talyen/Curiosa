@@ -1,6 +1,6 @@
 import { type MutableRefObject, startTransition, useMemo, useRef, useState } from 'react';
 import { sfx } from './audio';
-import { climbOf, FOLD_LEAD_MS, isFelt, noteOf, reachOf, STILL_MS } from './climb';
+import { climbOf, FOLD_LEAD_MS, hushOf, isFelt, noteOf, reachOf, STILL_MS, tempoOf } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { type CardFx, DEALT_MS, DEED_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
@@ -122,6 +122,8 @@ export function useCombatPresentation({
   /** Enemy health while a hit lands, before the run catches up. */
   const [shownHp, setShownHp] = useState<number | null>(null);
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
+  /** The share of its usual time the hit's number is shown for. */
+  const [impactRest, setImpactRest] = useState(1);
   const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | null>(null);
   /** The element most of the scoring cards shared, which the hit leaves on the opponent. */
   const [impactElement, setImpactElement] = useState<ElementType | null>(null);
@@ -258,6 +260,8 @@ export function useCombatPresentation({
     const steps = [...cardSteps.map((s) => s.xMult > 1), ...triggers.map((t) => (t.xMult ?? 1) > 1)];
     const climax = steps.lastIndexOf(true);
     const note = (i: number) => noteOf(i, steps.length, climax);
+    /** Everything holds its breath before the last multiplier, once there has been something to build on. */
+    const hush = (i: number) => (i === climax && i > 1 ? hushOf(score.finalDamage) : 0);
     const feel = (i: number) => { if (isFelt(i, steps.length, steps[i]!)) haptic.tick(steps[i]!); };
     for (const step of cardSteps) {
       const echo = step.id === previous;
@@ -270,6 +274,7 @@ export function useCombatPresentation({
       mult = Math.round((mult + step.addMult) * step.xMult * 100) / 100;
       const shown = { power, mult, times: step.xMult };
       const idx = stepIndex++;
+      delay += hush(idx);
       after(delay, () => {
         sfx.cardScore(note(idx), step, echo);
         feel(idx);
@@ -296,6 +301,7 @@ export function useCombatPresentation({
       const idx = flareIndex++;
       const comboStep = stepIndex + idx;
       const isXMult = Boolean(trigger.xMult);
+      delay += hush(comboStep);
       after(delay, () => {
         changeCasting(() => ({ active: null }));
         setRelicFlare({ relicId: trigger.relicId, badge: trigger.badge, kind: trigger.kind, times: trigger.xMult, key: pulseKey });
@@ -314,6 +320,7 @@ export function useCombatPresentation({
 
     if (triggers.length) delay += lead;
 
+    const tempo = tempoOf(score.finalDamage);
     const currentEnemy = enemyOf(run);
     if (score.elementalMult !== 1) {
       after(delay, () => {
@@ -321,7 +328,7 @@ export function useCombatPresentation({
         setRelicFlare(null);
         changeCasting(() => ({ phase: 'elemental', active: null }));
       });
-      delay += 440;
+      delay += Math.max(310, 440 * tempo);
     }
 
     delay += linger;
@@ -338,16 +345,22 @@ export function useCombatPresentation({
     } else {
       const { hits, surge, end } = climbOf(score.elementalMult, score.finalDamage);
       const falls = score.finalDamage < score.totalPower * score.totalMult;
-      hits.forEach(({ at, count }, i) => after(delay + at, () => sfx.scoreHit(i, count * speedScale, reach, i > 0 && falls)));
+      hits.forEach(({ at, count }, i) => after(delay + at * tempo, () => sfx.scoreHit(i, count * tempo * speedScale, reach, i > 0 && falls)));
       if (surge) after(delay + surge, () => sfx.surge());
-      delay += end;
+      delay += end * tempo;
     }
+    // What was on fire and still Held is gone from the hand once the enemy has moved.
+    const burned = (acted === 'ignite' || acted === 'accuse') && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
+    const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
+    // A plain hit gives the table back as quickly as it was counted. Its answer floats on over the next hand.
+    const rest = settled.phase !== 'playing' || isLethal || broke || acted === 'rise' ? 1 : tempo;
     after(delay - FOLD_LEAD_MS, () => changeCasting(() => ({ folding: true })));
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
       sfx.strike();
       changeCasting(() => ({ phase: 'strike' }));
       setImpactDamage(dealt);
+      setImpactRest(rest);
       setImpactElement(leadingElement(cards.filter((c) => score.scoringIds.includes(c.id))));
     });
     delay += STRIKE_FLIGHT_MS;
@@ -381,9 +394,6 @@ export function useCombatPresentation({
         setRelicFlare({ relicId: mark.id, badge, kind: 'xmult', key: performance.now() });
       });
     }
-    // What was on fire and still Held is gone from the hand once the enemy has moved.
-    const burned = (acted === 'ignite' || acted === 'accuse') && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
-    const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
     // A beaten boss closes an act, and a boss phase break flips the card over before the hand returns.
     const hold =
       isLethal && currentEnemy.isBoss
@@ -396,7 +406,7 @@ export function useCombatPresentation({
           : broke
             ? Math.max(0, 430 / speedScale - 860)
             : 0;
-    after(delay + 480 + hold, () => {
+    after(delay + 480 * rest + hold, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {
         if (acted) sfx.enemyDeed(acted);
@@ -407,7 +417,7 @@ export function useCombatPresentation({
       }
     });
     // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
-    const settleAt = delay + (isLethal ? 1150 : 860) + hold;
+    const settleAt = delay + (isLethal ? 1150 : 860 * rest) + hold;
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
       void nextArtReady.then(() => {
@@ -615,6 +625,7 @@ export function useCombatPresentation({
     reagentAct,
     shownHp,
     impactDamage,
+    impactRest,
     impactTag,
     impactElement,
     damageFlashKey,

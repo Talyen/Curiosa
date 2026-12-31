@@ -59,8 +59,9 @@
   .practice-side :is(dl > div, li) { padding: 0.6dvh 0; font-size: min(3.9vw, var(--text-md)); gap: 0.5rem }
   .practice-meaning { font-size: min(4.2vw, var(--text-lg)) }
   .practice-said { grid-row: 3 }
-  /* A play is counted where the hand was, so she keeps her size. */
+  /* A play is laid where the hand was, so she keeps her size, and is counted under it. */
   .practice .battle-center .spell-stage { position: absolute; top: 100%; left: 0; width: 100%; margin-top: 0.8rem }
+  .practice .count-seat { padding-top: 4.5rem }
 }
 /* A tablet's table leaves no row for the tools, so she makes the room for the pages herself. */
 @media (max-aspect-ratio: 21/20) and (min-width: 651px) {

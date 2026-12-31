@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { growthOf } from '../climb';
 import { ELEMENTS } from '../game/data';
 import { prefersReducedMotion, released } from '../motion';
 import { ElementSvg } from './FantasyArt';
@@ -58,6 +59,23 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
   const swell = Math.round(220 * speedScale);
   const power = useSwell(score.power, swell);
   const mult = useSwell(score.mult, swell, score.times);
+  // The two grow together with what they would make, and stay that size, so the count is seen to build.
+  const math = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = math.current;
+    if (!el) return;
+    // Power is still rolling up to its value, so room is left for the digits it will have.
+    const digits = (n: number) => n.toLocaleString().length;
+    const em = parseFloat(getComputedStyle(el.querySelector('.is-power')!).fontSize);
+    const wide = Math.max(el.offsetWidth, (digits(score.power) + digits(score.mult)) * em * 0.62 + em);
+    const name = el.previousElementSibling as HTMLElement;
+    const stacked = name.offsetTop + name.offsetHeight <= el.offsetTop;
+    const room = window.innerWidth - 48 - (stacked ? 0 : name.offsetWidth * 2);
+    const size = Math.max(1, Math.min(growthOf(score.power, score.mult), room / wide));
+    el.style.scale = size.toFixed(3);
+    // The hand's name gives way as they grow.
+    name.style.translate = stacked ? `0 ${(1 - size) * em}px` : `${((1 - size) * wide) / 2}px 0`;
+  }, [score.power, score.mult, showElement]);
   // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
   const total = casting.burstDamage ?? 0;
 
@@ -67,7 +85,7 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
         <RichEffectText text={score.handName} />
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
       </span>
-      <div className="eq-math">
+      <div ref={math} className="eq-math">
         <div ref={power} className="eq-num is-power"><span className="eq-value"><RollingNumber value={score.power} duration={roll} /></span>{score.named && <span className="eq-name">Power</span>}</div>
         <span className="eq-sign" aria-hidden="true">×</span>
         <div ref={mult} className="eq-num is-mult"><span className="eq-value"><RollingNumber value={score.mult} duration={roll} /></span>{score.named && <span className="eq-name">Mult</span>}</div>

@@ -34,6 +34,21 @@ export function reachOf(total: number) {
   return digits <= 4 ? Math.max(0, (digits - 1.5) / 2.5) : Math.min(1.5, 1 + (digits - 4) * 0.3);
 }
 
+/** The share of its full time a small count takes. */
+const BRISK = 0.55;
+
+/**
+ * How much of its full time a total gets, from the tens up to a thousand, where it has all of it. The climb and the
+ * moment after the hit both keep it, so a weak hand is over quickly and a strong one stands out.
+ */
+export const tempoOf = (total: number) => BRISK + (1 - BRISK) * Math.min(1, reachOf(total) / reachOf(1000));
+
+/** The hush before the last multiplier lands. A small total has next to none. */
+export const hushOf = (total: number) => Math.round(170 * Math.min(1, reachOf(total)));
+
+/** How large Power and Mult stand beside where they began. They keep the size they have reached until the hand is over. */
+export const growthOf = (power: number, mult: number) => 1 + 0.75 * Math.min(1, reachOf(power * mult));
+
 const TOP_NOTE = 8;
 
 /**

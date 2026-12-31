@@ -897,6 +897,7 @@ export function App() {
                 currentHp={enemyHp}
                 casting={Boolean(combat.casting)}
                 impactDamage={combat.impactDamage}
+                impactRest={combat.impactRest}
                 impactTag={combat.impactTag}
                 impactElement={combat.impactElement}
                 count={combat.casting && combat.animScore ? combat.animScore.power * combat.animScore.mult : 0}

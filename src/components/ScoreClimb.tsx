@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
-import { climbOf, climbValue, reachOf } from '../climb';
+import { climbOf, climbValue, reachOf, tempoOf } from '../climb';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 
 const DIVE = 'cubic-bezier(0.6, 0, 0.9, 0.5)';
@@ -26,6 +26,7 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
   /** A bigger hit stands taller, and goes on growing past ten thousand. */
   const reach = reachOf(total);
   const { surge } = climbOf(elementalMult, total);
+  const tempo = tempoOf(total);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -46,7 +47,8 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
     // Measured before anything moves.
     const rest = middle(el);
     const from = middle(source);
-    const small = parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(el).fontSize);
+    const grown = math.getBoundingClientRect().width / (math as HTMLElement).offsetWidth;
+    const small = grown * parseFloat(getComputedStyle(source).fontSize) / parseFloat(getComputedStyle(el).fontSize);
     const at = (ms: number) => ms / end;
     const first = hits[0]!;
     const second = hits[1];
@@ -107,26 +109,30 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
     // Each multiplier draws back a little, then drives into the number.
     const strike = (el: Element, land: number, aside = { x: 0, y: 0 }) => {
       const c = middle(el);
-      const to = `translate(${rest.x - c.x}px, ${rest.y - c.y}px)`;
-      const waiting = `translate(${aside.x}px, ${aside.y}px) scale(1)`;
+      // The numbers have grown together, so a distance across the felt is shorter among them.
+      const by = (x: number, y: number) => `translate(${x / grown}px, ${y / grown}px)`;
+      const to = by(rest.x - c.x, rest.y - c.y);
+      const waiting = `${by(aside.x, aside.y)} scale(1)`;
       const waits = land > first.at;
       const t = (before: number) => 1 - before / land;
       run(el, [
         { transform: 'translate(0, 0) scale(1)', opacity: 1, easing: GLIDE },
         ...(waits ? [{ transform: waiting, opacity: 1, offset: first.at / land }, { transform: waiting, opacity: 1, offset: t(205), easing: GLIDE }] : []),
-        { transform: `translate(${aside.x + 8}px, ${aside.y}px) scale(1)`, opacity: 1, offset: t(113), easing: DIVE },
+        { transform: `${by(aside.x + 8, aside.y)} scale(1)`, opacity: 1, offset: t(113), easing: DIVE },
         { transform: `${to} scale(0.7)`, opacity: 1, offset: t(8) },
         { transform: `${to} scale(0.5)`, opacity: 0 },
       ], land);
     };
     strike(striker, first.at);
     if (affinity && second) {
-      // The second waits clear of the number growing beside it, as far as a narrow table allows.
+      // The second waits clear of the number growing beside it, or under it on a table too narrow for both.
       write(second.at);
       const box = affinity.getBoundingClientRect();
-      const edge = rest.x + el.offsetWidth * 0.84 / 2 + 8;
-      const room = Math.max(0, window.innerWidth - 16 - box.right);
-      strike(affinity, second.at, { x: Math.min(room, Math.max(0, edge - box.left)), y: rest.y - middle(affinity).y });
+      const c = middle(affinity);
+      const aside = Math.max(0, rest.x + el.offsetWidth * 0.84 / 2 + 8 - box.left);
+      strike(affinity, second.at, aside <= window.innerWidth - 16 - box.right
+        ? { x: aside, y: rest.y - c.y }
+        : { x: rest.x - c.x, y: rest.y - c.y + (el.offsetHeight + box.height) / 2 });
     }
 
     write(0);
@@ -148,8 +154,8 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
   }, []);
 
   useEffect(() => {
-    moving.current.forEach((a) => { a.playbackRate = 1 / pace; });
-  }, [pace]);
+    moving.current.forEach((a) => { a.playbackRate = 1 / (pace * tempo); });
+  }, [pace, tempo]);
 
   const text = total.toLocaleString();
   return (

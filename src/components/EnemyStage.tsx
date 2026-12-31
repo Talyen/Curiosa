@@ -180,6 +180,8 @@ interface EnemyStageProps {
   currentHp: number;
   casting: boolean;
   impactDamage: number | null;
+  /** The share of its usual time the number stays, so a light hit is over quickly. */
+  impactRest?: number;
   /** What stopped the hit short: Armored, or the end of a stage. */
   impactTag?: 'Armored' | 'Broken' | null;
   /** The element the hit leaves its mark in, if most of the hand shared one. */
@@ -246,6 +248,7 @@ export function EnemyStage({
   currentHp,
   casting,
   impactDamage,
+  impactRest = 1,
   impactTag = null,
   impactElement = null,
   count = 0,
@@ -425,7 +428,7 @@ export function EnemyStage({
     const rest = burst.getBoundingClientRect();
     const dx = source ? source.left + source.width / 2 - (rest.left + rest.width / 2) : 0;
     const dy = source ? source.top + source.height / 2 - (rest.top + rest.height / 2) : 60;
-    const total = STRIKE_FLIGHT_MS + 760;
+    const total = STRIKE_FLIGHT_MS + 760 * impactRest;
     const land = STRIKE_FLIGHT_MS / total;
     burst.animate(
       [
@@ -504,7 +507,7 @@ export function EnemyStage({
         { opacity: bite, transform: 'scale(1.02)', offset: 0.6, easing: 'ease-in' },
         { opacity: 0, transform: 'scale(1.05)' },
       ],
-      { duration: 700 * hitScale }
+      { duration: 700 * impactRest * hitScale }
     ));
     if (vanquished) {
       // The finishing blow: the number punches, and a ring of light leaves the card.

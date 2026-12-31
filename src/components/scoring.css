@@ -13,10 +13,10 @@
 }
 @keyframes eqEnter { from { opacity: 0; transform: translateY(10px) } }
 /* Role: name */
-.eq-hand { font: var(--weight-semibold) var(--text-lg)/1 var(--font-display); color: var(--text-light) }
+.eq-hand { font: var(--weight-semibold) var(--text-lg)/1 var(--font-display); color: var(--text-light); transition: translate calc(260ms * var(--game-speed, 1)) var(--ease-out) }
 /* Role: label */
 .eq-level { margin-left: 0.5rem; font: italic var(--weight-medium) var(--text-sm)/1 var(--font-display); color: var(--gold-pale) }
-.eq-math { display: flex; align-items: baseline; gap: 0.5rem }
+.eq-math { display: flex; align-items: baseline; gap: 0.5rem; transform-origin: 50% 60%; transition: scale calc(260ms * var(--game-speed, 1)) var(--ease-out) }
 /* Role: number */
 .eq-num, .eq-total {
   font-family: var(--font-num);
@@ -139,10 +139,10 @@
 [data-element=arcane] > .hit-piece { width: 1.9rem; height: 1.9rem; margin: -0.95rem 0 0 -0.95rem; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); background: radial-gradient(circle, rgb(var(--white-rgb)) 22%, color-mix(in srgb, var(--hot) 60%, rgb(var(--white-rgb))) 50%) }
 
 @media (max-width: 650px) {
-  .spell-equation { --total-limit: 3rem; flex-wrap: wrap; gap: 0.5rem 1.1rem }
+  .spell-equation { --total-limit: 4.5rem; flex-wrap: wrap; gap: 0.9rem 1.1rem }
   .eq-hand { width: 100%; text-align: center; font-size: var(--text-md) }
   .eq-math { gap: 0.35rem }
-  .eq-num { font-size: min(2rem, 7vw) }
+  .eq-num { font-size: min(2.25rem, 9vw) }
   .eq-element { font-size: min(var(--text-xl), 5.5vw) }
   .eq-sigil svg { width: 1em; height: 1em }
 }
@@ -167,7 +167,11 @@
   .spell-equation { --total-limit: 9dvh }
   .felt-table .p-card.is-popping, .felt-table .p-card.is-strikes { transform: translateY(4px) scale(1.08); transform-origin: top }
 }
+/* An upright phone counts where the hand was, which has cleared for it. Held Talismans keep the foot of that room. */
+.count-seat { position: absolute; inset: 0 0 var(--touch-target); z-index: 23; display: grid; place-items: center; pointer-events: none }
+.held-cards ~ .count-seat { place-items: start center; padding-top: 0.5rem }
 @media (prefers-reduced-motion: reduce) {
   .spell-equation, .eq-element { animation: none }
+  .eq-math, .eq-hand { transition: none }
 }
 }

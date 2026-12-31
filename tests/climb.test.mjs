@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { climbOf, climbValue, isFelt, noteOf, reachOf } from '../src/climb.ts';
+import { climbOf, climbValue, growthOf, hushOf, isFelt, noteOf, reachOf, tempoOf } from '../src/climb.ts';
 
 test('the climb starts at Power, lands on the exact total and is done before the strike', () => {
   for (const [elementalMult, values] of [[1, [63, 756]], [1.5, [78, 1092, 1638]], [0.5, [78, 1092, 546]]]) {
@@ -47,4 +47,17 @@ test('every multiplier in a count is felt', () => {
   assert.ok([0, 1, 2, 3].every((i) => isFelt(i, 5, false)));
   assert.deepEqual([4, 5, 6].map((i) => isFelt(i, 12, i === 5)), [true, true, true]);
   assert.equal(isFelt(5, 12, false), false);
+});
+
+test('a weak hand is over quickly, and one of a thousand or more takes its full time', () => {
+  const tempos = [8, 30, 140, 400, 1000, 1e6].map(tempoOf);
+  assert.deepEqual(tempos, [...tempos].sort((a, b) => a - b));
+  assert.deepEqual([tempos[0], tempos.at(-2), tempos.at(-1)], [0.55, 1, 1]);
+  assert.ok(climbOf(1).end * tempos[0] >= 340, 'the cards still have time to fold before the total leaves');
+  assert.ok(hushOf(20) === 0 && hushOf(10_000) === 170);
+});
+
+test('the two numbers grow with what they would make, and stop growing before the total', () => {
+  assert.deepEqual([growthOf(10, 2), growthOf(500, 20), growthOf(5000, 90)], [1, 1.75, 1.75]);
+  assert.ok(growthOf(60, 5) > growthOf(30, 2));
 });
