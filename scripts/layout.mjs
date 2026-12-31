@@ -301,6 +301,11 @@ const SCENES = {
     for (const id of ['road', 'court', 'hunt', 'time', 'workshop', 'luck', 'decks', 'tables', 'apothecary', 'treatments', 'pins', 'bestiary', 'traits', 'omens', 'ledger']) {
       await lay(id);
       await look(`collection ${id}`);
+      // The longest deed there is to do.
+      if (id === 'court') {
+        await hold('.coll-tile[data-id$="mimics-tooth"]');
+        await look('collection, the longest deed', '.coll .closeup-words.is-locked');
+      }
       if (id === 'luck') {
         await hold('.coll-tile[data-id$="wager-coin"]');
         await look('collection, a challenge to play', '.closeup-challenge');

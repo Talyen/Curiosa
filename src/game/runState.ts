@@ -333,7 +333,6 @@ export const holdings = (run: RunState): ProgressEvent => ({
   cardsLost: run.runStats.cardsLost ?? 0,
   crystalsTriggered: run.runStats.crystalsTriggered ?? 0,
   reagentsUsed: run.runStats.reagentsUsed ?? 0,
-  satchelFull: run.satchel.length >= rulesOf(run).satchelSize,
   maxHandLevel: Math.max(1, ...Object.values(run.pokerLevels).map((v) => v ?? 1)),
 });
 

@@ -15,8 +15,8 @@ import { curio } from './fixtures.mjs';
 
 test('play unlocks the Apothecary and the reagents it teaches', () => {
   const fight = { type: 'fight-won', tier: 'normal', second: true, lethalCards: 5, playsLeft: 1, discardsLeft: 3 };
-  const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, discarded: 0, lethalKind: 'flush', heldFaces: 3 });
-  assert.deepEqual(won.map((u) => u.id), ['ward-breaker', 'apothecary', 'chimera-blood', 'warding-thread', 'iron-pin']);
+  const { profile, unlocked: won } = applyEvent(newProfile(), { ...fight, lethalKind: 'flush', heldFaces: 3 });
+  assert.deepEqual(won.map((u) => u.id), ['ward-breaker', 'apothecary', 'chimera-blood', 'warding-thread']);
   assert.ok(applyEvent(newProfile(), { type: 'holdings', curios: 0, gold: 20, tomes: 0 }).profile.curios.includes('minting-die'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))), profile);
   const older = parseProfile({ ...newProfile(), reagents: undefined, mechanics: ['tomes'] });
@@ -25,17 +25,61 @@ test('play unlocks the Apothecary and the reagents it teaches', () => {
 
 test('playing one kind of hand repeatedly unlocks the Echo Pin', () => {
   let run = { ...begin(), enemyHp: 9999 };
-  const thrice = { type: 'play', kind: 'pair', cardsPlayed: 2, elementCount: 1, straightsThisRun: 0, streak: 3 };
-  assert.ok(!applyEvent(newProfile(), thrice).profile.reagents.includes('brass-pin'), 'no reagent before its shelf');
+  const again = { type: 'play', kind: 'pair', cardsPlayed: 2, elementCount: 1, straightsThisRun: 0, streak: 4 };
+  assert.ok(!applyEvent(newProfile(), again).profile.reagents.includes('brass-pin'), 'no reagent before its shelf');
   let profile = { ...newProfile(), mechanics: ['apothecary'] };
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     assert.ok(!profile.reagents.includes('brass-pin'));
+    run = { ...run, turnsLeft: 4 };
     const play = playCards(run, first(run), seeded());
     run = play.run;
     for (const e of play.events) ({ profile } = applyEvent(profile, e));
   }
   assert.ok(profile.reagents.includes('brass-pin'));
-  assert.ok(applyEvent(newProfile(), { ...thrice, kind: 'three_of_a_kind', streak: 1 }).profile.curios.includes('mimics-tooth'));
+});
+
+test('early Curios wait for the play they reward, not for one that happens by itself', () => {
+  const run = { ...begin(), relics: [] };
+  const ids = (cards, change = {}) => {
+    const hand = run.hand.map((c, i) => ({ ...c, ...cards[i] }));
+    const { events } = playCards({ ...run, ...change, hand }, hand.slice(0, cards.length).map((c) => c.id), seeded());
+    return events.reduce(({ profile, got }, e) => {
+      const next = applyEvent(profile, e);
+      return { profile: next.profile, got: [...got, ...next.unlocked.map((u) => u.id)] };
+    }, { profile: newProfile(), got: [] }).got;
+  };
+  const cards = (ranks, elements, more) => ranks.map((rank, i) => ({ rank, element: elements[i % elements.length], ...more }));
+  const mixed = ['fire', 'frost', 'nature', 'arcane'];
+  const [lasting, falls] = [{ enemyHp: 1e6 }, { enemyHp: 1 }];
+
+  assert.ok(ids(cards([14, 5, 7, 9, 3], ['fire']), falls).includes('mimics-tooth'));
+  assert.ok(!ids(cards([13, 5, 7, 9, 3], ['fire']), falls).includes('mimics-tooth'), 'no Ace');
+  assert.ok(!ids(cards([14, 14, 14], mixed), falls).includes('mimics-tooth'), 'three cards');
+  assert.ok(!ids(cards([14, 5, 7, 9, 3], ['fire']), lasting).includes('mimics-tooth'), 'the enemy still stands');
+
+  assert.ok(ids(cards([9, 9, 4, 4], mixed), { ...falls, encounterIndex: 2 }).includes('prismatic-lens'));
+  assert.ok(!ids(cards([9, 9, 4, 4], mixed), falls).includes('prismatic-lens'), 'not a boss');
+  assert.ok(!ids(cards([9, 9, 4, 4], ['fire', 'frost']), { ...falls, encounterIndex: 2 }).includes('prismatic-lens'), 'two elements');
+
+  assert.ok(ids(cards([9, 9], mixed, { treatment: 'gilded' }), lasting).includes('assayers-scale'));
+  assert.ok(!ids(cards([9, 9, 4, 4], mixed), lasting).includes('assayers-scale'), 'nothing gilded');
+
+  assert.ok(ids(cards([12, 12, 11, 11], mixed), lasting).includes('court-mirror'));
+  assert.ok(!ids(cards([12, 12, 12], mixed), lasting).includes('court-mirror'), 'three Faces');
+
+  const won = (event) => applyEvent(newProfile(), { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 0, discardsLeft: 0, ...event }).profile;
+  assert.ok(won({ goldOnWin: 1 }).curios.includes('beggars-bowl'));
+  assert.ok(!won({ goldOnWin: 1, tier: 'normal' }).curios.includes('beggars-bowl'));
+  assert.ok(!won({ goldOnWin: 2 }).curios.includes('beggars-bowl'));
+  const shelved = { ...newProfile(), mechanics: ['apothecary'] };
+  assert.ok(applyEvent(shelved, { type: 'fight-won', tier: 'boss', discarded: 0 }).profile.reagents.includes('iron-pin'));
+});
+
+test('a harder deed never takes back what an older profile has', () => {
+  const earned = ['assayers-scale', 'beggars-bowl', 'curators-seal', 'court-mirror', 'herbarium', 'mimics-tooth', 'prismatic-lens', 'siphon-vial'];
+  const old = { ...newProfile(), curios: [...STARTING_CURIOS, ...earned], reagents: [...STARTING_REAGENTS, 'brass-pin', 'iron-pin'], decks: ['vellum', 'porcelain'], table: 'peacock' };
+  const now = parseProfile(JSON.parse(JSON.stringify(old)));
+  assert.deepEqual([now.curios, now.reagents, now.decks, now.table], [old.curios, old.reagents, old.decks, old.table]);
 });
 
 test('Mimic’s Tooth copies the highest scoring card’s Power onto all scoring cards', () => {

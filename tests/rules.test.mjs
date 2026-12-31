@@ -181,7 +181,7 @@ test('unlocks add options only, and Omens open one at a time', () => {
   assert.equal(p.omen, MAX_OMEN);
   assert.equal(p.stats.deckBestOmen?.vellum, 0);
   assert.equal(p.stats.deckBestOmen?.iron, MAX_OMEN);
-  assert.ok(applyEvent(p, { type: 'holdings', curios: 0, gold: 0, tomes: 0, changed: 8 }).profile.decks.includes('porcelain'));
+  assert.ok(applyEvent(p, { type: 'holdings', curios: 0, gold: 0, tomes: 0, changed: 14 }).profile.decks.includes('porcelain'));
   assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(p))), p);
   assert.deepEqual(parseProfile({ version: 9 }), newProfile());
 });

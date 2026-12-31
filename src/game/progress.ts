@@ -142,6 +142,11 @@ export type ProgressEvent =
       discardsLeft: number;
       /** The hand that finished it. */
       lethalKind?: HandKind;
+      /** Different elements that scored in it. */
+      lethalElements?: number;
+      /** Cards that scored in it, and the Aces among them. */
+      lethalScored?: number;
+      lethalAces?: number;
       /** Cards discarded during the fight. */
       discarded?: number;
       /** Face cards still in hand. */
@@ -163,8 +168,6 @@ export type ProgressEvent =
       crystalsTriggered?: number;
       /** Reagents used this run. */
       reagentsUsed?: number;
-      /** Satchel is at full capacity. */
-      satchelFull?: boolean;
       /** Highest hand level reached this run. */
       maxHandLevel?: number;
     }
@@ -237,8 +240,6 @@ export const STARTING_CURIOS = [
   'glaziers-kiln',
 ];
 
-const THREE_OF_A_RANK: HandKind[] = ['three_of_a_kind', 'full_house', 'flush_house', 'four_of_a_kind', 'five_of_a_kind', 'flush_five'];
-
 /** Most conditions rehearse the play their Curio rewards, and a few come with an Omen or a challenge. */
 export const CURIO_CONDITIONS: Condition[] = [
   {
@@ -248,18 +249,18 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'prismatic-lens',
-    condition: 'Score a hand with all four elements.',
-    test: (e) => e.type === 'play' && e.elementCount === 4,
+    condition: 'Defeat a boss with a hand of all four elements.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.lethalElements === 4,
   },
   {
     id: 'mimics-tooth',
-    condition: 'Play a hand with three cards of one rank.',
-    test: (e) => e.type === 'play' && THREE_OF_A_RANK.includes(e.kind),
+    condition: 'Finish a fight by scoring 5 cards, one of them an Ace.',
+    test: (e) => e.type === 'fight-won' && (e.lethalScored ?? 0) >= 5 && (e.lethalAces ?? 0) >= 1,
   },
   {
     id: 'curators-seal',
-    condition: 'Have 6 treated or pinned cards in your deck.',
-    test: (e) => e.type === 'holdings' && (e.changed ?? 0) >= 6,
+    condition: 'Have 10 treated or pinned cards in your deck.',
+    test: (e) => e.type === 'holdings' && (e.changed ?? 0) >= 10,
   },
   {
     id: 'pincushion',
@@ -268,8 +269,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'assayers-scale',
-    condition: 'Play Two Pair.',
-    test: (e) => e.type === 'play' && e.kind === 'two_pair',
+    condition: 'Score 2 Gilded cards in a single hand.',
+    test: (e) => e.type === 'play' && (e.gilded ?? 0) >= 2,
   },
   {
     id: 'amber-matrix',
@@ -324,8 +325,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'court-mirror',
-    condition: 'Score 3 Face cards in a single hand.',
-    test: (e) => e.type === 'play' && (e.scoringFaces ?? 0) >= 3,
+    condition: 'Score 4 Face cards in a single hand.',
+    test: (e) => e.type === 'play' && (e.scoringFaces ?? 0) >= 4,
   },
   {
     id: 'silver-thimble',
@@ -354,13 +355,13 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'herbarium',
-    condition: 'Fill every slot in your satchel.',
-    test: (e) => e.type === 'holdings' && Boolean(e.satchelFull),
+    condition: 'Use 5 reagents in one run.',
+    test: (e) => e.type === 'holdings' && (e.reagentsUsed ?? 0) >= 5,
   },
   {
     id: 'siphon-vial',
-    condition: 'Score 3 treated cards in a single hand.',
-    test: (e) => e.type === 'play' && (e.treatedScored ?? 0) >= 3,
+    condition: 'Score 4 treated cards in a single hand.',
+    test: (e) => e.type === 'play' && (e.treatedScored ?? 0) >= 4,
   },
   { id: 'clockwork-key', ...firstWinAt(4) },
   {
@@ -370,8 +371,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   },
   {
     id: 'beggars-bowl',
-    condition: 'Win a fight with $4 or less.',
-    test: (e) => e.type === 'fight-won' && (e.goldOnWin ?? Infinity) <= 4,
+    condition: 'Defeat a boss with $1 or less.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && (e.goldOnWin ?? Infinity) <= 1,
   },
 ];
 
@@ -399,8 +400,8 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
   },
   {
     id: 'brass-pin',
-    condition: 'Play the same hand 3 times in a row.',
-    test: (e) => e.type === 'play' && (e.streak ?? 0) >= 3,
+    condition: 'Play the same hand 4 times in a row.',
+    test: (e) => e.type === 'play' && (e.streak ?? 0) >= 4,
   },
   {
     id: 'copper-pin',
@@ -409,8 +410,8 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
   },
   {
     id: 'iron-pin',
-    condition: 'Win the second fight of an act without discarding.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.second) && e.discarded === 0,
+    condition: 'Defeat a boss without discarding.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.discarded === 0,
   },
   {
     id: 'silver-pin',
@@ -431,8 +432,8 @@ export const DECK_CONDITIONS: Condition[] = [
   },
   {
     id: 'porcelain',
-    condition: 'Have 8 treated or pinned cards in your deck.',
-    test: (e) => e.type === 'holdings' && (e.changed ?? 0) >= 8,
+    condition: 'Have 14 treated or pinned cards in your deck.',
+    test: (e) => e.type === 'holdings' && (e.changed ?? 0) >= 14,
   },
 ];
 

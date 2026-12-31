@@ -62,7 +62,7 @@ A deck is a 52-card starting set plus **one defining rule** (`src/game/decks.ts`
 | **Marginalia** | Tomes cost $2 less, shops offer a 3rd Tome; Curios cost $1 more. | Win at Omen III |
 | **Nacre** | Card elements redraw each fight unless fixed by Salts. | Win the Shifting Table challenge |
 | **Iron** | 3 plays per fight; every hand starts with ×1.5 Mult (rounded up, shown in starting Mult). | Beat a boss with 2 plays to spare |
-| **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 8 treated or pinned cards in deck |
+| **Porcelain** | 3 satchel slots, reagents -$1, shops offer a specimen; Curios +$1. | Hold 14 treated or pinned cards in deck |
 
 New Run deals immediately until there is a second deck or an Omen to choose. After that it asks one thing per screen: which deck, with one word that opens the Omens on a screen of their own once there are any. An Omen not yet won names what its first win opens. Beginning sends the chosen deck to the table, where it deals the opening hand and goes up to its button. Keep challenges, seed entry and cosmetics off this screen.
 
@@ -125,7 +125,7 @@ A newly opened shop shelf introduces itself once in that shop and again on the r
 
 ### Tables
 
-Green Felt keeps the original act colors. Tables are cosmetic. The profile stores the active table and derives ownership from existing milestones, so old profiles receive credit and restoring a backup cannot equip an unearned table. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
+Green Felt keeps the original act colors. Tables are cosmetic. The profile stores the active table and derives ownership from existing milestones, so old profiles receive credit and restoring a backup cannot equip an unearned table. That also means a harder milestone would take a table back from players who have it, unlike the deeds for Curios, reagents and decks, which are only judged while the item is locked. A new table appears at run end alongside other unlocks. Sandbox choices stay separate.
 
 ### Curio unlocks
 
@@ -134,6 +134,7 @@ New players start with **27 of 59 Curios**, including both starts of every build
 Design rules for unlock conditions:
 
 - **Teach the item:** Apart from the Omen rewards, each condition requires the play pattern that the unlocked Curio or reagent rewards, so the player already understands it when it shows up in a shop.
+- **Ask for something meant:** A deed that nearly every first run does by accident teaches nothing, and buries the end of that run in finds. Ask for the version a player has to choose, such as two Gilded cards in a hand or a boss beaten with $1.
 - **Reward losses too:** Keep other milestones reachable in lost runs so a failed run still feels productive.
 - **Challenges:** A challenge is named on the locked item it opens.
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
