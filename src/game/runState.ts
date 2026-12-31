@@ -135,7 +135,7 @@ export interface RunState {
   fightDiscards?: number;
   discardedFaces?: number;
   weakHits?: number;
-  /** The card Vessel of Ashes turned to Crystal as this fight was dealt. */
+  /** The card Obsidian Urn turned to Crystal as this fight was dealt. */
   glazed?: string;
   /** What the opponent will do after the next play, and the card or Curio it has its eye on. */
   threat?: ThreatId | null;

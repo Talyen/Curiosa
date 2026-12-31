@@ -14,13 +14,13 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Chimera Crest | Motley Rooster |
 | Collector’s Loupe | Magnifying Glass |
 | Gambler’s Mark | Swallow Tattoo |
-| Lightened Pack | Empty Satchel |
+| Lightened Pack | Empty Backpack |
 | Minting Die | Coin Carp |
-| Obsidian Urn | Vessel of Ashes |
 | Prism Shard, Shattered Prism | Glass Cat |
 | Royal Summons | Bell Queen |
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
+| Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
 ## December 31, 2026: reworked Curios, one fresh AI reader

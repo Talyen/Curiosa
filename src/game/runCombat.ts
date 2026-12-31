@@ -97,7 +97,7 @@ export function keepOpening(run: RunState, ids: string[], explicitRandom?: () =>
   return { run: next, events: [holdings(next)] };
 }
 
-/** Vessel of Ashes turns the lowest card of the opening hand to glass, for good. A treated card keeps what it has. */
+/** Obsidian Urn turns the lowest card of the opening hand to glass, for good. A treated card keeps what it has. */
 function glaze(run: RunState, hand: ArcanaCard[]): Pick<RunState, 'hand' | 'template' | 'glazed'> {
   const [lowest] = run.relics.some((r) => r.id === 'cinder-urn') ? hand.filter((c) => !c.treatment).sort((a, b) => a.rank - b.rank) : [];
   if (!lowest) return { hand, template: run.template, glazed: undefined };

@@ -179,7 +179,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'alchemist-flask',
-    name: "Hoarder's Satchel",
+    name: "Hoarder's Backpack",
     cost: 4,
     icon: 'flask',
     accent: '#4ade80',
@@ -187,7 +187,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'empty-quiver',
-    name: 'Empty Satchel',
+    name: 'Empty Backpack',
     cost: 5,
     icon: 'swords',
     accent: '#fb923c',
@@ -281,7 +281,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'curators-seal',
-    name: 'Certificate of Authenticity',
+    name: 'Letter of Provenance',
     cost: 6,
     icon: 'stamp',
     accent: '#d98c5f',
@@ -377,7 +377,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'cinder-urn',
-    name: 'Vessel of Ashes',
+    name: 'Obsidian Urn',
     cost: 5,
     icon: 'flame',
     accent: '#f97316',
