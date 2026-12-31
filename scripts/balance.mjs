@@ -16,6 +16,9 @@
 //   npm run balance -- --commit          careful, and it leans to Curios that go with the ones it has
 //   npm run balance -- --decisions       whether the run's build changes which cards are played, act by act
 //   npm run balance -- --offers          how often the bot takes each Curio it could buy, and how many wins carry it
+//   npm run balance -- --career=25       how many things each run unlocks, over that many runs in a row by one player
+//   npm run balance -- --career=25 --finds   and which run each thing is usually found in
+//   npm run balance -- --slips=0.3       the bot often misses its best hand, to stand in for a player who loses more
 //   npm run balance -- --jobs=1          one run at a time. Otherwise rows are shared among the processor's cores
 //
 // The bot plays the same moves as the app, from src/game/run.ts, so it can't drift from the rules.
@@ -31,7 +34,7 @@ import { createRng, seedToState } from '../src/game/rng.ts';
 import { companions, RELIC_POOL } from '../src/game/data.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';
 import { DECKS } from '../src/game/decks.ts';
-import { applyEvent, completeProfile, newProfile } from '../src/game/progress.ts';
+import { applyEvent, completeProfile, hasChallenges, hasFinishedRun, newProfile } from '../src/game/progress.ts';
 import { canApply, REAGENTS, trophyOf } from '../src/game/reagents.ts';
 import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
@@ -54,6 +57,9 @@ const RUNS = Number(args.runs ?? 150);
 /** Half the cores, since another heavy job may have the rest. */
 const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, Math.floor(availableParallelism() / 2))));
 const DECISIONS = 'decisions' in args;
+/** Runs in a row by one player, who keeps what they unlock. */
+const CAREER = 'career' in args ? Number(args.career ?? 25) : 0;
+const SLIPS = Number(args.slips ?? 0);
 const STARTS = { fresh: newProfile, complete: completeProfile };
 /** Skip the new player's run, or play only that. */
 const ONLY = args.only;
@@ -92,6 +98,15 @@ function bestPlay(run) {
     if (!best || score.finalDamage > best.score.finalDamage) best = { cards, score };
   }
   return best;
+}
+
+/** What it plays after a slip: the best hand without its strongest card. */
+function slip(run, best) {
+  if (!SLIPS || sample() >= SLIPS) return best;
+  const missed = best.score.scoringIds[0];
+  const rest = run.hand.filter((c) => c.id !== missed);
+  const worse = rest.length ? bestPlay({ ...run, hand: rest }) : null;
+  return worse && canPlay(run, idsOf(worse.cards)) ? worse : best;
 }
 
 /** The bot leaves webs and cages where they are when it discards. */
@@ -215,6 +230,7 @@ function playFight(run, played, note, hits, weighed) {
       run = note(discardCards(run, idsOf(loose.length ? loose : [run.hand.at(-1)])));
       best = bestPlay(run);
     }
+    best = slip(run, best);
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;
     hits.push(best.score.finalDamage / enemyOf(run).maxHp);
     if (DECISIONS) weighed.push(weighBuild(run, best));
@@ -412,21 +428,27 @@ function shop(run, unlocked, played) {
   return buySpecimen(run).run;
 }
 
-function playRun({ deck, omen, start, challenge }, seed) {
+function playRun({ deck, omen, start, challenge, profile: kept }, seed) {
   const weighed = [];
   const builds = [];
   // Unlocks arrive during the run, as they do for a player.
-  let profile = STARTS[start]();
+  let profile = kept ?? STARTS[start]();
+  const unlocks = [];
   const note = ({ run, events }) => {
-    for (const e of events) ({ profile } = applyEvent(profile, e));
+    for (const e of events) {
+      const result = applyEvent(profile, e);
+      profile = result.profile;
+      unlocks.push(...result.unlocked);
+    }
     return run;
   };
+  note({ events: [{ type: 'run-started', deck }] });
   firstEdit.clear();
   const played = {};
   const traitLog = [];
   const fights = [];
   // A first run has nothing to choose, as in the app.
-  let run = startRun({ deck, omen, seed, challenge, opening: start === 'complete' && !args.start && args.opening !== 'off' });
+  let run = startRun({ deck, omen, seed, challenge, opening: (kept ? hasFinishedRun(kept) : start === 'complete') && !args.start && args.opening !== 'off' });
   if (run.opening) run = openWith(run);
   // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
   if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
@@ -439,10 +461,23 @@ function playRun({ deck, omen, start, challenge }, seed) {
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
-    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
-    if (run.phase === 'victory') return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
+    if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id), profile, unlocks };
+    if (run.phase === 'victory') return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id), profile, unlocks };
     run = startFight(shop(run, profile, played));
   }
+}
+
+/** One player's runs in a row. They climb the Omens, try the decks they own in turn, and take a challenge now and then. */
+function playCareer(index) {
+  let profile = newProfile();
+  return Array.from({ length: CAREER }, (_, i) => {
+    const open = i % 3 === 2 && hasChallenges(profile) ? CHALLENGES.find((c) => !profile.stats.challengeClears?.includes(c.id)) : undefined;
+    const setup = open ? { deck: open.deck, omen: 0, challenge: open.id } : { deck: profile.decks[i % profile.decks.length], omen: profile.omen };
+    const result = playRun({ ...setup, profile }, paired ? `CAREER-${index + 1}-${i + 1}` : undefined);
+    profile = result.profile;
+    // The first Omen speaks for Omens as a whole, as it does at the end of a run.
+    return { won: result.cleared >= 9, unlocks: result.unlocks.filter((u) => u.id !== 'omens').map((u) => `${u.kind}:${u.id}`) };
+  });
 }
 
 /** Plays this worker's share: every `step`th run, from the `from`th. */
@@ -451,7 +486,7 @@ function playShare({ setup, from, step }) {
   const results = [];
   for (let i = from; i < RUNS; i += step) {
     if (paired) sample = createRng(seedToState(`BOT-${i + 1}`)).next;
-    results.push([i, playRun(setup, paired ? `TABLE-${i + 1}` : undefined)]);
+    results.push([i, CAREER ? playCareer(i) : playRun(setup, paired ? `TABLE-${i + 1}` : undefined)]);
   }
   return { results, counted: counters };
 }
@@ -503,6 +538,28 @@ function reportOffers(counted, mix) {
   console.log('    Curio                         price  taken when within reach   in wins');
   for (const r of rows) {
     console.log(`    ${r.name.padEnd(28)} ${`$${r.cost}`.padStart(6)}  ${(r.seen ? `${share(r.took, r.seen).padStart(5)} of ${r.seen}` : '    not offered').padEnd(24)} ${share(r.wins, mix.wins).padStart(6)}`);
+  }
+}
+
+/** How many things the runs of a career end with, and what the busiest and emptiest look like. */
+async function reportCareers() {
+  const { results: careers } = await playRuns({});
+  const spread = (runs) => {
+    const part = (from, to) => share(runs.filter((r) => r.unlocks.length >= from && r.unlocks.length <= to).length, runs.length).padStart(5);
+    return `${mean(runs, (r) => r.unlocks.length).toFixed(1).padStart(5)}  ${part(0, 0)} ${part(1, 2)} ${part(3, 5)} ${part(6, 9)} ${part(10, Infinity)}   most ${String(Math.max(...runs.map((r) => r.unlocks.length))).padStart(2)}   won ${share(runs.filter((r) => r.won).length, runs.length).padStart(4)}`;
+  };
+  console.log(`${'Run'.padEnd(10)}  mean      0   1-2   3-5   6-9   10+`);
+  const row = (label, from, to) => console.log(`${label.padEnd(10)} ${spread(careers.flatMap((c) => c.slice(from, to)))}`);
+  for (let i = 0; i < Math.min(10, CAREER); i++) row(String(i + 1), i, i + 1);
+  for (let i = 10; i < CAREER; i += 5) row(`${i + 1} to ${Math.min(CAREER, i + 5)}`, i, i + 5);
+  row('First 10', 0, 10);
+  row('All', 0, CAREER);
+  if (!('finds' in args)) return;
+  const found = {};
+  for (const career of careers) career.forEach((r, i) => r.unlocks.forEach((id) => { (found[id] ??= []).push(i + 1); }));
+  console.log('\nThing found                      careers   typical run');
+  for (const [id, runs] of Object.entries(found).sort((a, b) => mean(a[1], Number) - mean(b[1], Number))) {
+    console.log(`${id.padEnd(32)} ${share(runs.length, careers.length).padStart(6)}   ${runs.sort((a, b) => a - b)[runs.length >> 1]}`);
   }
 }
 
@@ -570,7 +627,11 @@ async function report(label, setup) {
 
 if (!isMainThread) parentPort.postMessage(playShare(workerData));
 else {
-  console.log(`Curiosa balance: ${RUNS} bot runs per row\n`);
+  console.log(CAREER ? `Curiosa unlocks: ${RUNS} careers of ${CAREER} runs\n` : `Curiosa balance: ${RUNS} bot runs per row\n`);
+  if (CAREER) {
+    await reportCareers();
+    process.exit(0);
+  }
   if ('challenges' in args) {
     const asked = CHALLENGES.filter((c) => !args.challenges || args.challenges.split(',').includes(c.id));
     for (const start of ['complete', 'fresh']) {
