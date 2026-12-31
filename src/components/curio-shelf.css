@@ -148,7 +148,7 @@
 .shop-carried > .curio-shelf > * { width: var(--curio-w); flex: 0 1 auto; min-width: 0 }
 .shop-carried .carried-spot > .curio-seat { width: 100% }
 @media (max-height: 820px) {
-  .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 6rem; --curio-gap: 0.4rem }
+  .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 5.6rem; --curio-gap: 0.4rem }
 }
 @media (max-aspect-ratio: 1/1) {
   .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 6.5rem; --curio-gap: 0.4rem }

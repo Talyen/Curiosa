@@ -357,11 +357,14 @@ const SCENES = {
     await idle(2600);
   },
   /** A crate breaks open, something is sold to make room and a Curio is taken. Then that is undone and nothing is. */
-  async crate({ press, idle }) {
+  async crate({ move, press, idle }) {
     await press('.menu-item', 'Continue');
     await idle(1100);
     await press('.shop-offer.crate');
     await idle(1700);
+    // The pile spreads as the pointer comes to it.
+    await move('.shop-carried .curio-seat');
+    await idle(300);
     await press('.shop-carried button.sell-tag');
     await idle(700);
     await press('.crate-room .shop-offer');

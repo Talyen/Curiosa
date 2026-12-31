@@ -68,7 +68,6 @@ dialog.cabinet-closeup {
 /* The Curio is picture enough here, so a word's meaning is only a line. */
 .closeup-words .curiosa-tooltip-glossary { display: block; margin-top: 0; font-size: var(--text-sm) }
 .closeup-words .curiosa-tooltip-glossary > li { display: block }
-.closeup-words .meaning-cards { display: none }
 .closeup-words .meaning-words > strong { display: inline; font: inherit; font-weight: var(--weight-semibold) }
 .closeup-words .meaning-words > strong::after { content: ':' }
 .closeup-words .cabinet-tip-about { font-size: var(--text-base) }

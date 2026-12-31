@@ -24,6 +24,8 @@
 @keyframes crateNamed { from { opacity: 0; transform: translateY(1.6rem) scale(0.9) } }
 
 .crate-things { --thing: min(15rem, 30cqb, 22cqi); --apart: min(5cqi, 5rem); --column: min(18rem, 28cqi); position: relative; display: grid; grid-template-columns: repeat(3, var(--column)); gap: var(--apart) }
+/* The longest rules need a little more of a low window than the pictures leave. */
+@media (max-height: 820px) { .crate-things { --thing: min(15rem, 28cqb, 22cqi) } }
 .crate-thing { display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: 0.5rem; min-width: 0; text-align: center }
 /* Each comes out of the middle, where the crate broke, and turns to lie as it was dropped. */
 .crate-thing > .shop-offer { width: var(--thing); rotate: calc(var(--from) * 2.4deg);

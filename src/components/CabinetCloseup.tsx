@@ -63,7 +63,7 @@ export function HeldWords({ piece }: { piece: Piece }) {
       <h2 className="closeup-name"><RichEffectText text={piece.name} /></h2>
       <div className="closeup-plaque">
         {tag && <span className="cabinet-tier-pill">{tag}</span>}
-        <RuleText rule={pieceRule(piece)} />
+        <RuleText rule={pieceRule(piece)} plain />
         {piece.about && <p className="cabinet-tip-about">{piece.about}</p>}
         {piece.found && piece.facts}
         {piece.challenge && (

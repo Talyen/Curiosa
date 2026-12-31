@@ -12,14 +12,14 @@ interface TooltipTextProps {
   children?: ReactNode;
 }
 
-/** What the special words in a rule mean, each shown on real cards. */
-export function Meanings({ rule }: { rule: string }) {
+/** What the special words in a rule mean, each shown on real cards unless there is picture enough already. */
+export function Meanings({ rule, plain = false }: { rule: string; plain?: boolean }) {
   const glossary = extractGlossary(rule);
   return glossary.length > 0 && (
     <ul className="curiosa-tooltip-glossary">
       {glossary.map(({ term, note }) => (
         <li key={term}>
-          <KeywordCards term={term} />
+          {!plain && <KeywordCards term={term} />}
           <span className="meaning-words"><strong><RichEffectText text={`{k:${term}}`} /></strong> <RichEffectText text={note} /></span>
         </li>
       ))}
@@ -28,11 +28,11 @@ export function Meanings({ rule }: { rule: string }) {
 }
 
 /** What a thing does, then what its special words mean. */
-export function RuleText({ rule }: { rule?: string }) {
+export function RuleText({ rule, plain }: { rule?: string; plain?: boolean }) {
   return rule ? (
     <>
       <p className="curiosa-tooltip-effect"><RichEffectText text={rule} /></p>
-      <Meanings rule={rule} />
+      <Meanings rule={rule} plain={plain} />
     </>
   ) : null;
 }

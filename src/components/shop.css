@@ -142,6 +142,23 @@
   gap: var(--row-gap);
 }
 .goods-shelf { display: flex; gap: var(--goods-gap) }
+/* A first shop has only Curios, so Reroll hangs at the end of their row, clear of the shopkeeper's beak, and their words have the room beneath. */
+@media (min-aspect-ratio: 1/1) {
+  [data-spelled] .goods {
+    --tag: 7.5rem;
+    --words: 10rem;
+    --below: 0px;
+    --ware: min((100cqi - var(--across) * var(--goods-gap) - var(--tag)) / var(--across) - 0.1px, (100cqb - var(--words)) * 0.75, 14.5rem);
+    display: flex;
+    align-items: start;
+    gap: var(--goods-gap);
+  }
+  [data-spelled] .goods-shelf.is-counter { --ware: var(--tag); --words: 0px; margin-top: max(0px, min(100cqb - 10rem, 14.5rem * 4 / 3) - 5.5rem) }
+  /* Its words need a column, however small the height leaves the picture. */
+  [data-spelled] .curio-row > .goods-spot { width: max(var(--ware), min(11rem, (100cqi - var(--across) * var(--goods-gap) - var(--tag)) / var(--across) - 0.1px)) }
+  [data-spelled] .curio-row > .goods-spot > :is(.shop-offer, .goods-gap) { width: min(100%, (100cqb - var(--words)) * 0.75, 14.5rem) }
+  [data-spelled] .curio-row .offer-words { right: auto; width: 100cqi }
+}
 .goods-shelf.is-counter { --ware: var(--counter); --words: var(--small-words); flex-wrap: wrap; row-gap: 0.5rem; align-items: end }
 .curio-row, .goods-group { display: contents }
 .goods-spot { container: ware / inline-size; position: relative; width: var(--ware); padding-bottom: var(--words) }
@@ -387,6 +404,8 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
     padding: 3.2rem 0 0;
   }
   .shop-carried { display: contents }
+  /* Clear of a tablet's home bar. */
+  @media (min-width: 651px) { .shop-felt { padding-bottom: 1.4rem } }
   .shop-carried > .curio-shelf { grid-area: shelf }
   .shop-carried > .satchel { grid-area: jars; align-self: center }
   /* It gathers over the middle of the room it spreads into. */
