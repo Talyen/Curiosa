@@ -98,6 +98,8 @@ interface PokerTableProps {
   snuffedId?: string;
   /** The element the Wraith's light brings to each card, if the chosen ones are played. */
   incoming?: Map<string, ElementType>;
+  /** The opponent is under the sand, where nothing can hit it. */
+  outOfReach?: boolean;
   /** The Curio the Archivist has lent. */
   lentId?: string;
   padlocks?: CurioShelfProps['padlocks'];
@@ -179,6 +181,7 @@ export function PokerTable({
   snuffedId,
   lentId,
   incoming,
+  outOfReach = false,
   padlocks,
   landing = null,
   relicFlare,
@@ -259,7 +262,7 @@ export function PokerTable({
   );
   /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
   /** The opponent is still busy with the last hand's cards, so nothing shows yet of what it means to do next. */
-  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'shot' || kind === 'haul' || kind === 'taken');
+  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'shot' || kind === 'haul' || kind === 'taken' || kind === 'cut' || kind === 'stoned');
   const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
     if (!reagent) return false;
@@ -268,6 +271,9 @@ export function PokerTable({
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
   const limit = reagent?.targets ?? 5;
+  /** Everything chosen that the player picked up, and not the Cobra. */
+  const charmed = !reagent && ailing?.kind === 'charmed' ? ailing.ids : [];
+  const picked = selectedIds.filter((id) => !charmed.includes(id));
   /** Whether a card moved here would stay. Ice keeps its cards at the ends of the hand, and the fog keeps its own together. */
   const staysAt = (id: string, over: string) =>
     ailmentOf(id) !== 'frozen' && ailmentOf(over) !== 'frozen' && (ailmentOf(id) === 'fogged') === (ailmentOf(over) === 'fogged');
@@ -290,7 +296,7 @@ export function PokerTable({
   // A hand holds five cards at most, and a reagent its own number. Shake one too many, or a
   // card the reagent can't change, instead of ignoring it.
   const onToggleCard = (id: string) => {
-    if (!selectedIds.includes(id) && !canPick(id)) {
+    if (charmed.includes(id) || (!selectedIds.includes(id) && !canPick(id))) {
       refuseCard(id);
       return;
     }
@@ -298,7 +304,7 @@ export function PokerTable({
   };
   // Rooted cards stay behind, and tug if they are all that was chosen.
   const onDiscard = () => {
-    if (selectedIds[0] && selectedIds.every((id) => rootedIds.includes(id))) refuseCard(selectedIds[0]);
+    if (picked[0] && picked.every((id) => rootedIds.includes(id))) refuseCard(picked[0]);
     else discardChosen();
   };
   // The hand's name answers when a card changes what the selection makes.
@@ -347,7 +353,7 @@ export function PokerTable({
     if (target && target.matches('input, textarea, select')) return;
     if (event.key === 'Escape') {
       if (reagent) onCancelReagent();
-      else if (selectedIds.length > 0) onClear();
+      else if (picked.length > 0) onClear();
       else if (onOpenPause) {
         event.preventDefault();
         onOpenPause();
@@ -367,7 +373,7 @@ export function PokerTable({
       return;
     }
     if (event.key === 'd' || event.key === 'D') {
-      if (!reagent && selectedIds.length > 0 && discardsLeft > 0) onDiscard();
+      if (!reagent && picked.length > 0 && discardsLeft > 0) onDiscard();
       return;
     }
     if (event.key === 'Enter' && !pressesFocused('button, a')) {
@@ -375,7 +381,7 @@ export function PokerTable({
       event.preventDefault();
       if (reagent) {
         if (reagentReady) onApplyReagent();
-      } else if (turnsLeft > 0) {
+      } else if (turnsLeft > 0 && !outOfReach) {
         handlePlayClick();
       }
     }
@@ -401,7 +407,7 @@ export function PokerTable({
     ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
     ...cardChanges(card, deckId, effects),
   ];
-  const inspected = chosen.length === 1 && chosen[0] && changesOf(chosen[0]).length ? chosen[0] : undefined;
+  const inspected = picked.length === 1 && chosen.length === 1 && chosen[0] && changesOf(chosen[0]).length ? chosen[0] : undefined;
   // What an enemy has just done to it matters most. Its tooltip still lists everything.
   const grip = inspected && ailmentOf(inspected.id);
   const hold = grip && AILMENTS[grip];
@@ -466,11 +472,11 @@ export function PokerTable({
     hand.forEach((card) => {
       const to = seats.get(card.id);
       if (!to || before.has(card.id)) return;
-      // Stone drops from the statue above.
-      if (card.rubble) born.set(card.id, { x: 0, y: -0.55 * window.innerHeight, hop: 0 });
       if (ailmentOf(card.id) === 'chewed') born.set(card.id, { x: -0.65 * window.innerWidth, y: 60, hop: -70 });
       const whole = [...before].find(([id]) => !seats.has(id) && id.slice(0, id.lastIndexOf('-')) === card.uid)?.[1];
-      if (whole && hand.filter((c) => c.uid === card.uid).length > 1) born.set(card.id, { x: whole.left - to.left, y: whole.top - to.top, hop: 0 });
+      // Stone drops from the statue above, unless it is a card the Idol has turned.
+      if (card.rubble && !whole) born.set(card.id, { x: 0, y: -0.55 * window.innerHeight, hop: 0 });
+      if (whole && (card.rubble || hand.filter((c) => c.uid === card.uid).length > 1)) born.set(card.id, { x: whole.left - to.left, y: whole.top - to.top, hop: 0 });
     });
     born.forEach(({ x, y, hop }, id) => {
       released(seatOf(id)?.animate([
@@ -1023,7 +1029,7 @@ export function PokerTable({
                   className="arcade-btn is-play"
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
                   data-spent={turnsLeft === 0 || undefined}
-                  disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0 || chosen.some((c) => c.rubble)}
+                  disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0 || outOfReach || chosen.some((c) => c.rubble)}
                   onClick={handlePlayClick}
                 >
                   <span>Play</span>
@@ -1038,7 +1044,7 @@ export function PokerTable({
                   aria-label={`Discard, ${discardsLeft} left${discardWakes ? ', sets off the opponent' : ''}`}
                   data-spent={discardsLeft === 0 || undefined}
                   disabled={
-                    isAnimating || selectedIds.length === 0 || discardsLeft <= 0
+                    isAnimating || picked.length === 0 || discardsLeft <= 0
                   }
                   onClick={handleDiscardClick}
                 >

@@ -36,7 +36,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openLock, openCrate, openShop, passEvent, playCards,
+  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openLock, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -84,7 +84,7 @@ function bestPlay(run) {
   const hidden = ailingIds(run, 'fogged');
   const seen = run.hand.filter((c) => !hidden.includes(c.id));
   for (const cards of subsets(seen.length ? seen : run.hand)) {
-    if (run.ailing && !canLeave(run, idsOf(cards))) continue;
+    if (run.ailing && !canPlay(run, idsOf(cards))) continue;
     const score = scoreCards(run, cards);
     // Rubble can't be played.
     if (!score) continue;
@@ -94,7 +94,7 @@ function bestPlay(run) {
 }
 
 /** The bot leaves webs and cages where they are when it discards. */
-const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['webbed', 'fogged'].some((kind) => ailingIds(run, kind).includes(card.id));
+const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['webbed', 'fogged', 'charmed'].some((kind) => ailingIds(run, kind).includes(card.id));
 
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {
@@ -206,6 +206,12 @@ function playFight(run, played, note, hits, weighed) {
       const toss = (CAREFUL ? likeliestDiscard(run, best) : looseCards(run, best)).filter((c) => !run.rooted?.includes(c.id) && leaves(run, c));
       if (!toss.length) break;
       run = note(discardCards(run, idsOf(toss)));
+      best = bestPlay(run);
+    }
+    // Nothing can be hit under the sand, so something is thrown to bring it up.
+    if (isUnder(run)) {
+      const loose = looseCards(run, best);
+      run = note(discardCards(run, idsOf(loose.length ? loose : [run.hand.at(-1)])));
       best = bestPlay(run);
     }
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;

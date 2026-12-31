@@ -17,6 +17,14 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
 
+## December 30, 2026: the Stone Titan family's abilities, one fresh AI player
+
+It saw only still pictures at desktop size, with the ability names removed, and didn't play. It worked out the Wyrm, the Scorpion's mark, the Sentinel and the Cobra, and planned sound answers to each. The Sentinel was the clearest, because its marks change before the player commits.
+
+- **The Stone Idol** failed. The reader saw what it wanted but not what was at stake, took the Rubble for feathers, and couldn't tell a pleased Idol from an angry one. The card at risk now wears its seal, which goes while the chosen cards would please it. The stone is a block of its own red rock, and a pleased Idol shuts its eyes. Nobody has read it blind since.
+- **The Marble Orchid's** growth was seen, but not the healing that comes with it, because its health was full. The portrait shows the healing as a number.
+- **The Scorpion's** cracked card was seen, but not what cracks cost. The card's own note says it.
+
 ## December 30, 2026: the Seraph family's abilities, two fresh AI players
 
 **AI player.** Each saw only still pictures at desktop size, with the ability names removed. Neither played. The first worked out the Cantor, the Templar, the Archivist and the Statue almost exactly, and said how to answer them.

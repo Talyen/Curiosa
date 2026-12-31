@@ -9,7 +9,9 @@ import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
 import { hasElement } from './game/treatments';
+import { abilityOf } from './game/threats';
 import {
+  ailingIds,
   stuckIds,
   applyFromSatchel,
   type Bounty,
@@ -41,11 +43,17 @@ function leadingElement(cards: ArcanaCard[]): ElementType | null {
   return lead && lead[1] * 2 > cards.length ? lead[0] : null;
 }
 
-/** The card the Templar has just turned to gold. The deck still has it as it was. */
-const giltBy = (run: RunState, before: ArcanaCard[] = []) =>
-  run.threat !== 'tithe' ? undefined : run.hand.find((c) => c.treatment === 'gilded' &&
-    !before.some((b) => b.id === c.id && b.treatment === 'gilded') &&
-    run.template.some((t) => t.uid === c.uid && t.treatment !== 'gilded'));
+/** What a normal enemy turns cards into. */
+const TURNS = { tithe: 'gilded', sting: 'crystal' } as const;
+/** The card the Templar has just turned to gold, or the Scorpion to crystal. The deck still has it as it was. */
+const turnedBy = (run: RunState, before: ArcanaCard[] = []) => {
+  const deed = abilityOf(enemyOf(run).id)?.id;
+  const to = deed === 'tithe' || deed === 'sting' ? TURNS[deed] : undefined;
+  const card = to && run.hand.find((c) => c.treatment === to &&
+    !before.some((b) => b.id === c.id && b.treatment === to) &&
+    run.template.some((t) => t.uid === c.uid && t.treatment !== to));
+  return card && { card, deed: deed! };
+};
 
 export interface CombatAnswer {
   healed: number;
@@ -165,12 +173,12 @@ export function useCombatPresentation({
   /** What a Curio or an opponent does to an opening hand, once it has been dealt. */
   const openFight = (dealt: RunState) => {
     const card = dealt.hand.find((c) => c.id === dealt.glazed);
-    const gilt = giltBy(dealt);
-    const changed = [card, gilt].flatMap((c) => c ?? []);
+    const turned = turnedBy(dealt);
+    const changed = [card, turned?.card].flatMap((c) => c ?? []);
     if (!changed.length) return;
     setLanding(Object.fromEntries(changed.map((c) => [c.id, { kind: 'treat' as const, before: { ...c, treatment: undefined }, lands: 'dealt' as const }])));
     after(DEALT_MS, () => {
-      if (gilt) sfx.enemyDeed('tithe');
+      if (turned) sfx.enemyDeed(turned.deed);
       if (!card) return;
       sfx.glass();
       setRelicFlare({ relicId: 'cinder-urn', badge: 'Crystal', kind: 'power', key: 0 });
@@ -436,25 +444,26 @@ export function useCombatPresentation({
               after(FX_MS, () => setReagentAct(null));
             }
           }
-          if (acted === 'saw' || acted === 'aim' || acted === 'net' || acted === 'tithe') {
+          if (acted === 'saw' || acted === 'aim' || acted === 'net' || acted === 'tithe' || acted === 'blades' || acted === 'offer') {
             // The blade, the bolt and the rope are each seen to reach their card before it goes. The Templar simply takes his.
             const gone = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
             const kept = hand.filter((c) => !cards.includes(c));
-            const kind = acted === 'saw' ? 'saw' as const : acted === 'aim' ? 'shot' as const : acted === 'tithe' ? 'taken' as const : 'haul' as const;
+            const kind = acted === 'saw' ? 'saw' as const : acted === 'aim' ? 'shot' as const : acted === 'tithe' ? 'taken' as const
+              : acted === 'blades' ? 'cut' as const : acted === 'offer' ? 'stoned' as const : 'haul' as const;
             if (gone.length) {
               setReagentAct({
-                hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || (kind === 'saw' && k.uid === c.uid)))]),
+                hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || ((kind === 'saw' || kind === 'stoned') && k.uid === c.uid)))]),
                 fx: Object.fromEntries(gone.map((c) => [c.id, { kind, before: c }])),
               });
               after(DEED_MS, () => setReagentAct(null));
             }
           }
-          const gilt = giltBy(settled, [...hand, ...run.drawPile, ...(run.discardPile ?? [])]);
+          const gilt = turnedBy(settled, [...hand, ...run.drawPile, ...(run.discardPile ?? [])]);
           if (gilt) {
-            setLanding({ [gilt.id]: { kind: 'treat', before: { ...gilt, treatment: undefined }, lands: true } });
+            setLanding({ [gilt.card.id]: { kind: 'treat', before: { ...gilt.card, treatment: undefined }, lands: true } });
             after(LAND_MS + FX_MS, () => setLanding(null));
           }
-          if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw' || acted === 'stain') {
+          if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw' || acted === 'stain' || acted === 'bloom') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
             const seared = settled.hand.flatMap((c) => {
               const was = before.find((b) => b.id === c.id);
@@ -479,7 +488,7 @@ export function useCombatPresentation({
 
   const discard = () => {
     if (!run || isBusy || applying !== null) return;
-    const stuck = stuckIds(run);
+    const stuck = [...stuckIds(run), ...ailingIds(run, 'charmed')];
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
     clearFeedback();
@@ -529,6 +538,8 @@ export function useCombatPresentation({
         setAnswer(strike);
         after(1300, () => setAnswer((now) => (now === strike ? null : now)));
       } else if (settled.steps !== run.steps) sfx.enemyDeed('creep');
+      else if (run.under) after(340, () => sfx.enemyDeed('burrow'));
+      else if (settled.fed && !run.fed) after(300, () => sfx.undone('offer'));
       else if (run.threat === 'fetch' || run.threat === 'stoke') {
         const deed = run.threat;
         const out = Boolean(settled.doused);

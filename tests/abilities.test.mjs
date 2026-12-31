@@ -26,9 +26,9 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
     const foe = ROSTER.find((e) => e.id === ability.by);
     assert.ok(foe, ability.by);
     if (ability.foil) assert.equal(ability.foil, foe.weakness);
-    if (!['duel', 'stoke', 'call'].includes(ability.id)) assert.equal(Boolean(ability.foil), Boolean(ability.undone));
+    if (!['duel', 'stoke', 'call', 'offer', 'blades'].includes(ability.id)) assert.equal(Boolean(ability.foil), Boolean(ability.undone));
   }
-  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant', 'blood-countess', 'iron-bear', 'seraph']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
+  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant', 'blood-countess', 'iron-bear', 'seraph', 'stone-titan']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
 
 test('an enemy with an ability has it before the first play, in a first run too', () => {
@@ -699,4 +699,94 @@ test('Rubble fills a seat until it is discarded, and never goes into the deck', 
   const broke = play(staged, card.id).run;
   assert.deepEqual([broke.hand.length, stones(broke).length], [8, 0], 'staggering it clears them');
   assert.equal(run.threat, 'crumble');
+});
+
+test('the wyrm dives after a play, and only a discard brings it up, unless there are none left', () => {
+  const run = { ...plain(meet('canyon-wyrm')), discardsLeft: 2 };
+  assert.equal(run.under, undefined, 'it is there to be hit as it arrives');
+  const dived = play(run, run.hand[0].id);
+  assert.deepEqual([dived.acted, dived.run.under], ['burrow', true]);
+  assert.equal(play(dived.run, dived.run.hand[0].id), null);
+  const up = discardCards(dived.run, [dived.run.hand[0].id]).run;
+  assert.ok(play(up, up.hand[0].id).dealt > 0);
+  const spent = play({ ...run, discardsLeft: 0 }, run.hand[0].id).run;
+  assert.ok(!spent.under && play(spent, spent.hand[0].id));
+  const staged = { ...run, encounters: run.encounters.map((e, i) => (i === 1 ? { ...e, stages: 2 } : e)), enemyHp: 5e5 + 1 };
+  assert.ok(!play(staged, run.hand[0].id).run.under, 'staggered, it stays up');
+});
+
+test('the idol turns a Held card to Rubble for the fight, unless the element it wants is discarded', () => {
+  const run = plain(meet('stone-idol'));
+  assert.deepEqual([run.threat, Boolean(run.wanted)], ['offer', true]);
+  assert.ok(run.hand.some((c) => c.id === run.marked), 'the card at risk is marked');
+  const asked = { ...run, wanted: 'nature', marked: run.hand[4].id, discardsLeft: 3 };
+  assert.equal(play(asked, asked.marked).acted, null, 'playing the marked card saves it');
+  const hurt = play(asked, run.hand[0].id);
+  assert.deepEqual([hurt.acted, hurt.run.hand.length, hurt.run.hand.filter((c) => c.rubble).length], ['offer', 8, 1]);
+  assert.equal(hurt.run.template.length, run.template.length);
+  const gone = run.hand[4];
+  assert.equal(hurt.run.hand.find((c) => c.rubble).uid, gone.uid, 'the card itself is what turned');
+  const given = discardCards(asked, [run.hand[1].id]).run;
+  assert.deepEqual([given.fed, given.marked], [true, undefined]);
+  const pleased = play(given, given.hand[0].id);
+  assert.deepEqual([pleased.acted, pleased.run.hand.filter((c) => c.rubble).length, pleased.run.fed], [null, 0, undefined]);
+  assert.ok(!discardCards({ ...asked, wanted: 'frost' }, [run.hand[1].id]).run.fed);
+  let now = asked;
+  for (let i = 0; i < 6; i++) now = play({ ...now, turnsLeft: 9, wanted: 'arcane' }, now.hand.find((c) => !c.rubble && c.id !== now.marked).id).run;
+  assert.equal(now.hand.filter((c) => c.rubble).length, 3);
+});
+
+test('a stung card is cracked Crystal for the fight, and leaves the deck only if it scores', () => {
+  const run = plain(meet('crystal-scorpion'));
+  assert.equal(meet('crystal-scorpion').hand.filter((c) => c.treatment === 'crystal' && c.cracked).length, 1);
+  const marked = run.hand.find((c) => c.id === run.marked);
+  const target = { ...run, marked: run.hand[7].id };
+  const stung = play(target, run.hand[0].id);
+  const glass = stung.run.hand.find((c) => c.id === run.hand[7].id);
+  assert.deepEqual([stung.acted, glass.treatment, glass.cracked], ['sting', 'crystal', true]);
+  assert.ok(marked && !stung.run.template.find((c) => c.uid === glass.uid).treatment);
+  const broken = play(stung.run, glass.id);
+  assert.equal(broken.score.cardSteps[0].crystal, 'shatter');
+  assert.ok(!broken.run.template.some((c) => c.uid === glass.uid));
+  assert.ok(!play(target, run.hand[7].id).run.hand.some((c) => c.id === run.hand[7].id));
+});
+
+test('each blade the sentinel holds cuts a Held card, and scoring its element knocks it away for good', () => {
+  const run = plain(meet('jade-sentinel'));
+  assert.equal(run.blades.length, 4);
+  const one = play(run, run.hand[0].id);
+  assert.deepEqual([one.acted, one.run.blades.length, one.run.hand.length], ['blades', 3, 5]);
+  assert.ok(run.hand.slice(5).every((c) => !one.run.hand.some((h) => h.id === c.id)), 'the highest go first');
+  const colors = ['fire', 'frost', 'nature', 'arcane'];
+  const four = { ...run, hand: run.hand.map((c, i) => ({ ...c, element: colors[i % 4], rank: i < 4 ? 9 : c.rank })) };
+  const all = play(four, ...four.hand.slice(0, 4).map((c) => c.id));
+  assert.deepEqual([all.acted, all.foiled, all.run.blades, all.run.threat, all.run.hand.length], [null, 'blades', [], null, 8]);
+  const chimera = { ...run, hand: run.hand.map((c, i) => (i ? c : { ...c, treatment: 'chimera' })) };
+  assert.equal(play(chimera, chimera.hand[0].id).foiled, 'blades');
+});
+
+test('the charmed card goes with the next hand and can’t be discarded', () => {
+  const run = plain(meet('lapis-cobra'));
+  const [charmed] = run.ailing.ids;
+  const other = free(run);
+  assert.equal(play(run, other), null);
+  assert.equal(discardCards(run, [charmed]).run, run);
+  assert.ok(discardCards(run, [charmed, other]).run.hand.some((c) => c.id === charmed), 'the rest go without it');
+  const next = play(run, charmed, other);
+  assert.equal(next.acted, 'gaze');
+  assert.ok(next.run.ailing.ids.length === 1 && next.run.ailing.ids[0] !== charmed);
+});
+
+test('the orchid grows in the lowest card, and heals each time that card is Held', () => {
+  const run = { ...plain(meet('marble-orchid')), enemyHp: 5e5 };
+  const lowest = { ...run, ailing: { kind: 'blooming', ids: [run.hand[0].id] } };
+  const grown = play(lowest, run.hand[7].id);
+  assert.deepEqual([grown.acted, grown.run.hand.find((c) => c.id === run.hand[0].id).rank], ['bloom', 3]);
+  assert.equal(grown.healed, 6e4);
+  const picked = play(lowest, run.hand[0].id);
+  assert.deepEqual([picked.acted, picked.healed, picked.run.ailing.ids.length], [null, 0, 1]);
+  const ace = { ...lowest, hand: lowest.hand.map((c, i) => (i ? c : { ...c, rank: 14 })) };
+  assert.deepEqual([play(ace, run.hand[7].id).healed, play(ace, run.hand[7].id).acted], [0, null]);
+  const shown = meet('marble-orchid');
+  assert.equal(shown.hand.find((c) => c.id === shown.ailing.ids[0]).rank, Math.min(...shown.hand.map((c) => c.rank)));
 });

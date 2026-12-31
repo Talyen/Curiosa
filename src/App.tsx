@@ -44,7 +44,11 @@ import {
   buyReagent,
   buySpecimen,
   canLeave,
+  bladesAfter,
   heedsCall,
+  isUnder,
+  pleases,
+  underBlades,
   lightOn,
   curioStanding,
   enemyOf,
@@ -141,7 +145,7 @@ export function App() {
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
   const [customHandOrder, setCustomHandOrder] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pickedIds, setSelectedIds] = useState<string[]>([]);
   const [applying, setApplying] = useState<number | null>(null);
   const [introKey, setIntroKey] = useState(0);
   const [bounty, setBounty] = useState<Bounty | null>(null);
@@ -261,6 +265,10 @@ export function App() {
     [sortMode, customHandOrder, frozen, fogged]
   );
   const baseHand = useMemo(() => (run ? arrange(run.hand) : []), [run, arrange]);
+
+  /** The Cobra holds one card up, so it is part of every hand. A reagent can still pick any card. */
+  const charmed = useMemo(() => (run?.phase === 'playing' && run.enemyHp > 0 && applying === null ? ailingIds(run, 'charmed') : []), [run, applying]);
+  const selectedIds = useMemo(() => (charmed.length ? [...charmed, ...pickedIds.filter((id) => !charmed.includes(id))] : pickedIds), [charmed, pickedIds]);
 
   const combat = useCombatPresentation({
     run,
@@ -598,7 +606,7 @@ export function App() {
   /** The last selection cleared, which a second press puts back. */
   const clearedRef = useRef<string[]>([]);
   const handleClear = () => {
-    if (!selectedIds.length) {
+    if (!pickedIds.length) {
       const back = applying === null ? clearedRef.current.filter((id) => run?.hand.some((c) => c.id === id)) : [];
       clearedRef.current = [];
       if (!back.length) return;
@@ -607,11 +615,14 @@ export function App() {
       setSelectedIds(back);
       return;
     }
-    clearedRef.current = applying === null ? selectedIds : [];
+    clearedRef.current = applying === null ? pickedIds : [];
     sfx.cardSelect(false);
     haptic.tap();
     setSelectedIds([]);
   };
+
+  /** The blades the chosen cards would leave the Sentinel. */
+  const bladesLeft = run?.blades && bladesAfter(run, selectedCards.filter((c) => preview?.scoringIds.includes(c.id)));
 
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
   const handleSort = () => {
@@ -643,7 +654,8 @@ export function App() {
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
     const satchelId = applying === null ? undefined : run.satchel[applying];
-    const limit = satchelId ? REAGENTS[satchelId].targets : 5;
+    if (charmed.includes(id)) return;
+    const limit = satchelId ? REAGENTS[satchelId].targets : 5 - charmed.length;
     // The last card a reagent can take uses it, so there is nothing left to confirm.
     if (applying !== null && !selectedIds.includes(id) && selectedIds.length === limit - 1) {
       combat.applyReagent([...selectedIds, id]);
@@ -686,7 +698,7 @@ export function App() {
     const reagent = REAGENTS[reagentId];
     const fog = ailingIds(run, 'fogged');
     // Kept in the order they were chosen, since an Alembic overwrites the first. One in the fog is let go, whatever it is.
-    const usable = selectedIds.filter((id) =>
+    const usable = pickedIds.filter((id) =>
       !fog.includes(id) && selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
     );
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
@@ -940,6 +952,11 @@ export function App() {
                 heeded={heedsCall(run, preview?.patternKey)}
                 accused={run.threat === 'accuse' ? run.accused : undefined}
                 boxed={run.loan?.took}
+                under={isUnder(run)}
+                wanted={run.wanted}
+                pleased={pleases(run, selectedCards)}
+                fed={run.fed}
+                blades={run.blades && { held: run.blades, after: bladesLeft ?? run.blades }}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
@@ -947,7 +964,7 @@ export function App() {
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
-            markedIds={aimedAt(run)}
+            markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run)}
             discardWakes={nextDiscardWakes(run)}
             threat={run.threat ?? undefined}
             rootedIds={run.rooted}
@@ -956,6 +973,7 @@ export function App() {
             smotheredId={abilityOf(enemy.id)?.id === 'smother' ? run.hushed : undefined}
             snuffedId={abilityOf(enemy.id)?.id === 'snuff' ? run.hushed : undefined}
             lentId={run.loan?.lent}
+            outOfReach={isUnder(run)}
             incoming={run.threat === 'stain' ? lightOn(hand.filter((c) => !selectedIds.includes(c.id))) : undefined}
             padlocks={run.locked && { ids: run.locked, price: TOLL, onOpen: handleOpenLock }}
             landing={combat.landing}

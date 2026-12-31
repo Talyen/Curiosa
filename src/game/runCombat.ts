@@ -11,14 +11,14 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { abilityOf, ANGEL_STEPS, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
+import { abilityOf, ANGEL_STEPS, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
 import type {
   Ailment, ArcanaCard, CardRank, CardSpec, ChallengeId, DeckId, ElementType, HandKind, Relic, ScoreBreakdown, ScoringContext, ThreatId,
 } from './types.ts';
 import {
-  ailingIds, canLeave, canPlay, returnLoan, stuckIds, challengeCurios, enemyOf, fightRulesOf,
+  ailingIds, canLeave, canPlay, isUnder, returnLoan, stuckIds, challengeCurios, enemyOf, fightRulesOf,
   holdings, lineupOf, raiseHand, silenced, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
@@ -160,6 +160,10 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     alight: undefined,
     steps: undefined,
     risen: undefined,
+    under: undefined,
+    wanted: undefined,
+    fed: undefined,
+    blades: undefined,
     sight: undefined,
     locked: undefined,
     doused: undefined,
@@ -241,6 +245,7 @@ export const aimedAt = (run: RunState): string[] =>
     : run.threat === 'aim' ? inSights(run, run.hand)
     : run.threat === 'tithe' ? run.hand.filter((c) => c.treatment === 'gilded').map((c) => c.id)
     : run.threat === 'accuse' ? accusedOf(run, run.hand)
+    : run.threat === 'blades' ? underBlades(run.hand, run.blades)
     : run.marked ? [run.marked] : [];
 const inSights = (run: RunState, cards: ArcanaCard[]) =>
   cards.filter((c) => c.treatment !== 'fossil' && c.rank === run.sight).map((c) => c.id);
@@ -257,6 +262,26 @@ export const lightOn = (held: ArcanaCard[]) => {
     return element === c.element ? [] : [[c.id, element] as const];
   }));
 };
+/** The blades the Sentinel would still hold after these cards score. A Chimera answers all of them. */
+export const bladesAfter = (run: Pick<RunState, 'blades'>, scored: CardSpec[]) => {
+  const { elements, chimeras } = elementsOf(scored);
+  return chimeras ? [] : (run.blades ?? []).filter((el) => !elements.includes(el));
+};
+/** The Held cards those blades would come down on. */
+export const underBlades = (held: ArcanaCard[], blades: ElementType[] = []) =>
+  byRank(held.filter((c) => !c.rubble)).slice(0, blades.length).map((c) => c.id);
+/** Whether throwing these away would please the Idol. */
+export const pleases = (run: Pick<RunState, 'threat' | 'wanted' | 'fed'>, cards: ArcanaCard[]) => {
+  const { elements, chimeras } = elementsOf(cards);
+  return run.threat === 'offer' && !run.fed && run.wanted !== undefined && (chimeras > 0 || elements.includes(run.wanted));
+};
+/** Cards worth stinging, highest first. One that has been changed already keeps what it has. */
+/** Cards the Idol could turn, while there is room for another stone. */
+const petrifiable = (run: RunState) => {
+  const cards = run.hand.filter((c) => !c.rubble);
+  return run.hand.length - cards.length < RUBBLE_MAX && cards.length > CAGE_LEAVES ? cards : [];
+};
+const stingable = (run: RunState) => byRank(run.hand.filter((c) => !c.treatment));
 /** Whether a hand is the one the Cantor called, or holds it. */
 export const heedsCall = (run: Pick<RunState, 'threat' | 'called'>, kind?: HandKind) =>
   run.threat === 'call' && kind !== undefined &&
@@ -484,6 +509,43 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
       const seated = run.hand.length >= fightRulesOf(run).handSize && !kept.some((c) => c.id === last.id);
       return seated ? { ...run, hand: [...run.hand.slice(0, -1), stone], drawPile: [last, ...run.drawPile] } : { ...run, hand: [...run.hand, stone] };
     }
+    // Nothing has been played yet as it arrives, so it is in plain sight.
+    case 'burrow': return scored.length && run.discardsLeft > 0 ? { ...run, under: true } : run;
+    case 'offer': {
+      if (run.threat !== 'offer' || run.fed) return run;
+      const card = kept.find((c) => c.id === run.marked);
+      if (!card || !petrifiable(run).length) return run;
+      const stone = drawnCopy({ uid: card.uid, rank: 2, element: 'nature', treatment: 'fossil', rubble: true }, random);
+      return { ...run, hand: run.hand.map((c) => (c.id === card.id ? stone : c)) };
+    }
+    case 'sting': {
+      const open = stingable(run);
+      const card = run.threat === 'sting' ? open.find((c) => c.id === run.marked) : open.length ? oneOf(open, random) : undefined;
+      return card ? { ...run, hand: run.hand.map((c) => (c === card ? { ...c, treatment: 'crystal' as const, cracked: true } : c)) } : run;
+    }
+    case 'blades': {
+      if (!scored.length) return { ...run, blades: [...ELEMENT_LIST] };
+      const cut = underBlades(kept, run.blades).filter((id) => run.hand.some((c) => c.id === id));
+      return cut.length ? toss(run, cut) : run;
+    }
+    case 'gaze': {
+      const open = run.hand.filter((c) => c.treatment !== 'fossil');
+      return ail(run, 'charmed', open.length ? [oneOf(open, random).id] : []);
+    }
+    case 'bloom': {
+      const [id] = ailingIds(run, 'blooming');
+      const card = run.hand.find((c) => c.id === id);
+      if (!card) {
+        // It starts in the lowest card, which has the most growing to do.
+        const seed = byRank(run.hand.filter((c) => c.treatment !== 'fossil')).at(-1);
+        return ail(run, 'blooming', seed ? [seed.id] : []);
+      }
+      // An Ace is in full flower.
+      if (card.treatment === 'fossil' || card.rank >= 14) return run;
+      const enemy = enemyOf(run);
+      const enemyHp = Math.min(stageTop(enemy, run.enemyHp), run.enemyHp + Math.round(enemy.maxHp * BLOOM_SHARE));
+      return { ...run, enemyHp, hand: run.hand.map((c) => (c === card ? { ...c, rank: (c.rank + 1) as CardRank } : c)) };
+    }
     case 'lock': return run.locked ? run : { ...run, locked: shuffle(scoringCurios(run), random).slice(0, PADLOCKS).map((r) => r.id) };
     // What was Held through the play has cleared, and only what was just drawn is hidden.
     case 'fog': return rollFog({ ...run, ailing: undefined }, run.hand.filter((c) => !kept.some((k) => k.id === c.id)), random);
@@ -511,7 +573,7 @@ function rollFog(run: RunState, drawn: ArcanaCard[], random: () => number): RunS
  */
 function announce(run: RunState, fallback: () => number, putOff = false): RunState {
   const enemy = enemyOf(run);
-  const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined, sight: undefined, called: undefined, accused: undefined };
+  const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined, sight: undefined, called: undefined, accused: undefined, wanted: undefined, fed: undefined };
   const trick = trickOf(run);
   // How it falls is settled by the last hand of all, so the Knight is never quiet about it.
   if (trick?.id === 'rise') return run.risen ? quiet : { ...quiet, threat: 'rise' };
@@ -526,6 +588,16 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
       const calls = CALLS.filter((kind) => kind !== run.called && kind !== run.lastFightHand);
       return { ...quiet, threat: 'call', called: oneOf(calls, sideRandom(run, 'CALL', fallback)) };
     }
+    if (trick.id === 'blades' && !run.blades?.length) return quiet;
+    if (trick.id === 'offer') {
+      // Only what the hand can give, and something new each time if it can.
+      const seen = [...new Set(run.hand.filter(hasElement).map((c) => c.element))];
+      const fresh = seen.filter((el) => el !== run.wanted);
+      const open = petrifiable(run);
+      if (!seen.length || !open.length) return quiet;
+      const pick = sideRandom(run, 'OFFER', fallback);
+      return { ...quiet, threat: 'offer', wanted: oneOf(fresh.length ? fresh : seen, pick), marked: oneOf(open, pick).id };
+    }
     if (trick.id === 'accuse') {
       // Ice doesn't burn, and Frost is what puts the fires out.
       const burning = ailingIds(run, 'burning');
@@ -538,7 +610,7 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
       const target = run.hand.filter((c) => c.treatment !== 'fossil').sort((a, b) => alike(b) - alike(a) || b.rank - a.rank)[0];
       return target ? { ...quiet, threat: 'aim', sight: target.rank } : quiet;
     }
-    const aim: Partial<Record<ThreatId, () => ArcanaCard[]>> = { cage: () => cageable(run), brand: () => brandable(run), duel: () => byRank(run.hand), spear: () => byRank(run.hand), hunt: () => byRank(run.hand), saw: () => sawable(run),
+    const aim: Partial<Record<ThreatId, () => ArcanaCard[]>> = { cage: () => cageable(run), brand: () => brandable(run), duel: () => byRank(run.hand), spear: () => byRank(run.hand), hunt: () => byRank(run.hand), saw: () => sawable(run), sting: () => stingable(run),
       gnaw: () => byRank(run.hand.filter(hasElement)) };
     if (trick.id === 'regrow' && run.alight) return { ...quiet, threat: 'smolder' };
     // With a full belly it only waits, and Frost still empties it.
@@ -640,6 +712,7 @@ function carryOut(run: RunState, random: () => number, { heated, broke, played, 
     case 'shed': case 'wed': case 'snuff': case 'hunt':
     case 'saw': case 'aim': case 'net':
     case 'tithe': case 'accuse': case 'stain': case 'crumble':
+    case 'burrow': case 'offer': case 'sting': case 'blades': case 'gaze': case 'bloom':
       return useTrick(run, run.threat, random, hand);
     case 'call':
       return heedsCall(run, run.lastFightHand) ? { ...run, discardsLeft: run.discardsLeft + 1 }
@@ -830,7 +903,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const { random, save } = resolveRng(run, explicitRandom);
   const cards = pick(run, ids);
   const score =
-    cards.length <= 5 && run.phase === 'playing' && run.enemyHp > 0 && run.turnsLeft > 0 && canPlay(run, ids)
+    cards.length <= 5 && run.phase === 'playing' && run.enemyHp > 0 && run.turnsLeft > 0 && !isUnder(run) && canPlay(run, ids)
       ? scoreCards(run, cards)
       : null;
   if (!score) return null;
@@ -988,7 +1061,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   const heeded = heedsCall(run, score.patternKey);
   const parried = beatsDuel(run, cards, score) || heeded;
   const accused = trick?.id === 'accuse' && accusedOf(run, next.hand).length > 0;
-  const foiled = !isLethal && !broke && ((answered && (undoable || accused)) || parried) ? trick!.id : null;
+  const disarmed = Boolean(run.blades?.length) && !bladesAfter(run, scoring).length;
+  const foiled = !isLethal && !broke && (disarmed || (answered && (undoable || accused)) || parried) ? trick!.id : null;
   let mended = 0;
   if (!isLethal) {
     const rooted = broke ? [] : (run.rooted ?? []).filter((id) => next.hand.some((c) => c.id === id));
@@ -1005,6 +1079,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     // Before the hand is drawn up, so cards come in where the stones were.
     if (broke) next = { ...returnLoan(next), hand: next.hand.filter((c) => !c.rubble) };
     if (rose) next = { ...next, risen: true };
+    if (run.blades) next = { ...next, blades: bladesAfter(run, scoring) };
   }
   if (!isLethal && turnsLeft > 0) {
     next = refill(next, random);
@@ -1018,7 +1093,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, tugged: cards.some((c) => run.ailing?.ids.includes(c.id)), parried, broke, was: run.hushed });
     // The duel, the tentacles, the net and the weddings go on whether or not a card was lost, and only a loss is worth saying. Nor is a moth that stays put.
     const spared = run.threat === 'snuff' ? !run.hushed || after.hushed === run.hushed
-      : (run.threat === 'duel' || run.threat === 'tangle' || run.threat === 'wed' || run.threat === 'net' || run.threat === 'tithe') && fed.hand.every((c) => after.hand.some((x) => x.id === c.id));
+      : (run.threat === 'duel' || run.threat === 'tangle' || run.threat === 'wed' || run.threat === 'net' || run.threat === 'tithe' || (run.threat === 'bloom' && !ailingIds(fed, 'blooming').length)) && fed.hand.every((c) => after.hand.some((x) => x.id === c.id));
     if (after !== fed && !parried && !spared) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
     // A shatter can leave only the cards the threat just discarded.
@@ -1103,6 +1178,11 @@ function startle(run: RunState, drawn: ArcanaCard[], random: () => number): RunS
   const fed = (left: RunState) => (left.hand.length ? left : refill(left, random, 1));
   if (run.threat === 'wed') return fed(widow(run));
   // The owl's eyes move to the next best card, and the saw with them.
+  if (run.threat === 'offer') {
+    const open = petrifiable(run);
+    return { ...run, marked: run.fed || !open.length ? undefined : open.some((c) => c.id === run.marked) ? run.marked : oneOf(open, random).id };
+  }
+  if (run.threat === 'sting') return { ...run, marked: stingable(run)[0]?.id };
   if (run.threat === 'hunt') return { ...run, marked: prized(run) };
   if (run.threat === 'saw') return { ...run, marked: sawable(run)[0]?.id };
   if (run.threat === 'creep') {
@@ -1134,7 +1214,7 @@ export function openLock(run: RunState, curio: string): Move {
 
 export function discardCards(run: RunState, ids: string[], explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
-  const stuck = stuckIds(run);
+  const stuck = [...stuckIds(run), ...ailingIds(run, 'charmed')];
   const cards = pick(run, ids).filter((c) => !run.rooted?.includes(c.id) && !stuck.includes(c.id));
   if (!cards.length || cards.length > 5 || !canLeave(run, cards.map((c) => c.id)) || run.discardsLeft <= 0 || run.phase !== 'playing' || run.enemyHp <= 0) {
     return refused(run);
@@ -1171,6 +1251,9 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     hand: run.hand.flatMap((c) => (c === fetched ? [back!] : cards.includes(c) ? [] : [c])),
     ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...(cutCard ? [] : real.filter((c) => c !== fetched))] } : {}),
     discardsLeft: run.discardsLeft - 1,
+    // It comes up to see what fell.
+    under: undefined,
+    ...(pleases(run, cards) ? { fed: true } : {}),
     discarded: run.discarded + real.length,
     lingering: discarded,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,

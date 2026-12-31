@@ -184,8 +184,20 @@ function RubbleFace() {
   );
 }
 
+/** A card the Stone Idol has turned: a block of its own red rock, cut with its own marks. */
+function CarvedFace() {
+  return (
+    <svg className="rubble is-carved" viewBox="0 0 100 133" aria-hidden="true">
+      <path className="rubble-stone" d="M14 20L34 9L66 12L87 24L93 58L88 100L70 120L36 123L13 108L6 66Z" />
+      <path className="rubble-dark" d="M87 24L93 58L88 100L70 120L36 123L13 108L38 106L68 100L78 66L74 30Z" />
+      <path className="rubble-cut" d="M26 32H62V84H26ZM36 72V44H52V62H44M14 20L26 32M74 30L62 32M38 106L26 84" />
+      <path className="rubble-moss" d="M14 20L34 9L56 11C54 18 46 16 42 21C36 27 28 20 23 26C18 30 15 27 14 20ZM88 100L70 120L52 121.5C56 114 64 117 68 110C74 104 80 108 88 100Z" />
+    </svg>
+  );
+}
+
 export const CardFace = memo(function CardFace({ card, preview = false }: { card: CardSpec; preview?: boolean }) {
-  if (card.rubble) return <RubbleFace />;
+  if (card.rubble) return card.uid === 'rubble' ? <RubbleFace /> : <CarvedFace />;
   return (
     <>
       <CardFront card={card} preview={preview} />

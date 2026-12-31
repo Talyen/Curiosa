@@ -175,6 +175,13 @@ export interface RunState {
   accused?: ElementType;
   /** The Curio in the Archivist's box, and the one lent in its place. */
   loan?: { took: Relic; lent: string };
+  /** The Canyon Wyrm is under the sand, where no hand can reach it. */
+  under?: boolean;
+  /** The element the Stone Idol wants discarded before the next play, and whether it has been. */
+  wanted?: ElementType;
+  fed?: boolean;
+  /** Blades the Jade Sentinel still holds, one for each element. */
+  blades?: ElementType[];
   /** The Tomb Knight has already got back up. */
   risen?: boolean;
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
@@ -229,15 +236,17 @@ export function yetToDraw(run: Pick<RunState, 'ailing' | 'hand' | 'drawPile'>): 
 }
 /** Cards that can't leave the hand at all. */
 export const stuckIds = (run: Pick<RunState, 'ailing' | 'hand'>) => [...ailingIds(run, 'caged'), ...ailingIds(run, 'frozen')];
+/** Whether the opponent is out of reach. With no Discard left to lure it, it is never under. */
+export const isUnder = (run: Pick<RunState, 'under' | 'discardsLeft'>) => Boolean(run.under) && run.discardsLeft > 0;
 /** Whether these cards can leave the hand together: none caged or frozen, and a web only as a whole. */
 export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
   const web = ailingIds(run, 'webbed');
   return !stuckIds(run).some((id) => ids.includes(id)) &&
     (web.every((id) => ids.includes(id)) || !web.some((id) => ids.includes(id)));
 }
-/** Whether these cards can be played together. Rubble can only be thrown out. */
+/** Whether these cards can be played together. Rubble can only be thrown out, and a charmed card goes with every hand. */
 export const canPlay = (run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]) =>
-  canLeave(run, ids) && !run.hand.some((c) => c.rubble && ids.includes(c.id));
+  canLeave(run, ids) && !run.hand.some((c) => c.rubble && ids.includes(c.id)) && ailingIds(run, 'charmed').every((id) => ids.includes(id));
 /** The Archivist gives back what she took, wherever the player has put the Curio she lent. */
 export const returnLoan = (run: RunState): RunState =>
   run.loan ? { ...run, relics: run.relics.map((r) => (r.id === run.loan!.lent ? run.loan!.took : r)), loan: undefined } : run;

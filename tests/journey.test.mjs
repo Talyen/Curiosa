@@ -74,7 +74,7 @@ test('dailyDeal is deterministic for a date and records daily clears', () => {
    
     traits: true,
   });
-  run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1 };
+  run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1, ailing: undefined };
   const won = playCards(run, first(run, 1));
   const profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
   assert.deepEqual(profile.stats.dailyClears, ['2026-12-21']);

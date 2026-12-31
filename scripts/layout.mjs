@@ -113,7 +113,7 @@ function family(id) {
   const encounters = run.encounters.map((e, i) => (i === 4 ? { ...e, ...foe, traits: ['relentless'], stages: undefined, maxHp: 1e6 } : e));
   const changed = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
   const pins = ['brass', 'copper', 'silver'];
-  const template = run.template.map((c, i) => ({ ...c, treatment: changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
+  const template = run.template.map((c, i) => ({ ...c, treatment: id === 'crystal-scorpion' && i % 2 ? undefined : changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
   return startFight({ ...run, relics: curios.slice(0, 4), template, encounters }, 4);
 }
 /** A first run's opening fight against one of a boss's family. */
@@ -441,6 +441,8 @@ const SCENES = {
     ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
     ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],
     ['hymnal-wraith', '.card-pane'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
+    ['canyon-wyrm', '.wyrm:not(.is-under)'], ['stone-idol', '.p-card.is-marked'], ['crystal-scorpion', '.p-card.is-marked'],
+    ['jade-sentinel', '.sentinel-blade'], ['lapis-cobra', '.is-charmed[aria-pressed=true]'], ['marble-orchid', '.card-ailment.is-blooming'],
   ].map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }), ...(id === 'veiled-cantor' && { called: 'three_of_a_kind' }) }), async play({ look, press, show }) {
     const playOne = async (element) => {
       await press(`.card-fan:not(.is-casting) .p-card[aria-label*="of ${element}"]:not(.is-marked):not(:disabled)`);
@@ -481,6 +483,20 @@ const SCENES = {
       await press('.arcade-btn.is-discard');
       await show('.p-card.is-rubble', 0);
     }
+    if (id === 'stone-idol') {
+      await press('.card-fan .p-card');
+      await look('the Idol wants an offering', '.idol-brow');
+      await press('.card-fan .p-card[aria-pressed=true]');
+    }
+    if (id === 'canyon-wyrm') {
+      await playOne('Arcane');
+      await look('the Wyrm under the sand', '.wyrm.is-under');
+      await press('.card-fan:not(.is-casting) .p-card:not(:disabled)');
+      await look('no hand can reach it', '.arcade-btn.is-play:disabled');
+      await press('.arcade-btn.is-discard');
+      await look('the Wyrm back up', '.wyrm:not(.is-under)');
+      return;
+    }
     if (id === 'toll-keeper') {
       await press('.curio-lock');
       await show('.curio-lock', 1);
@@ -514,7 +530,7 @@ const SCENES = {
       await look('one tangled card lifted', '.card-fan .is-tangled[aria-pressed=true]');
       await press('.card-fan .p-card.is-tangled');
     }
-    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-fogged, .is-wedded, .is-netted)');
+    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-fogged, .is-wedded, .is-netted, .is-charmed)');
     await press('.arcade-btn.is-play');
     await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
   } }])),

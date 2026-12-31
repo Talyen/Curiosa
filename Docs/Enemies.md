@@ -40,7 +40,7 @@ Every normal enemy belongs to a family. The 32 shared enemies that came from Alc
 
 ## Abilities
 
-Each normal enemy is to have one ability of its own. Every family but the Stone Titan's has them so far. That one still fights with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
 
 | Enemy | What it does | What stops it |
 | --- | --- | --- |
@@ -80,6 +80,12 @@ Each normal enemy is to have one ability of its own. Every family but the Stone 
 | **Hymnal Wraith** | After each Play, the elements of Held cards move one card to the right for the fight. The last one goes round to the first | Arrange the hand so the colors land where they help |
 | **Reliquary Archivist** | Puts a scoring Curio in her box and lends a stranger in its place | Stagger her |
 | **Cloister Statue** | Drops Rubble into the hand as it arrives and after each Play, up to 3 pieces. It can't be played and never enters the deck | Discard the Rubble |
+| **Canyon Wyrm** | Dives after each Play. No hand can reach it until you Discard. With no Discards left, it stays up | Discard, or stagger it |
+| **Stone Idol** | Wants an element each Play. Without it, the marked card turns to Rubble for the fight if Held, up to 3 | Discard a card of that element, or play the marked card |
+| **Crystal Scorpion** | Stings a card as it arrives, then the marked card if Held. A stung card is cracked Crystal: it gives ×2 Mult once more, then shatters for good | Play or discard the marked card |
+| **Jade Sentinel** | Holds a blade for each element. After each Play, each blade cuts one Held card, highest first | Score an element to knock its blade away |
+| **Lapis Cobra** | Charms a card each Play. It must be in your next hand and can't be discarded | Build the hand around it |
+| **Marble Orchid** | Roots in your lowest card. While it is Held, the card gains 1 rank each Play and the Orchid heals 6% HP | Play or discard it, or let it grow on purpose |
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
@@ -98,11 +104,13 @@ Each normal enemy is to have one ability of its own. Every family but the Stone 
 - An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
 - Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
 - Rubble isn't a card, so it has no card behind it. It is a lump of stone lying in the hand, and Play dims while it is chosen.
+- Where a painting shows the thing itself, change the painting. The Sentinel's blades are lifted out of hers and drawn in their elements' colors, and the Wyrm leaves its canyon empty.
+- The Cobra's card is raised by itself, because it is already part of the hand.
 - A lent Curio wears the Archivist's tag, and the player's own stands in her box on the portrait, so nobody has to remember which it was.
 - The Wraith's cards show a pane of glass with the element on its way to them, and it follows what is picked. Without it, a fresh AI player couldn't tell which cards would change or into what.
 - A gnawed card really has no element (`pale`), so gray always means that.
 - A change nobody saw happen isn't understood. Snow waits for the first cards drawn, because cards already turned at the deal looked ordinary.
-- A cutout for part of a portrait, such as the Serpent's coils, goes in `src/assets/enemies/parts/`.
+- A cutout for part of a portrait, such as the Serpent's coils, goes in `src/assets/enemies/parts/`, named for the enemy (`canyon-wyrm-body.webp`) so it loads with the fight.
 - Check every new one over every treatment at `/?specimens`.
 
 ## Affinity balance

@@ -45,6 +45,10 @@ const bossLayerArt = (boss: string) => Object.entries(bossByKey)
   .filter(([path]) => path.startsWith(`./assets/bosses/${boss}-`) || (bossMovesArt(boss) && path.startsWith('./assets/bosses/all-'))).map(([, url]) => url);
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
+/** The pieces an enemy's ability moves its painting by. */
+const partByKey = import.meta.glob<string>('./assets/enemies/parts/*.webp', { eager: true, query: '?url', import: 'default' });
+const enemyPartArt = (id: string) => Object.entries(partByKey).filter(([path]) => path.startsWith(`./assets/enemies/parts/${id}-`)).map(([, url]) => url);
+
 const menuByKey = import.meta.glob<string>('./assets/menu/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** One layer of a painting the menu is dealt from. */
@@ -260,7 +264,7 @@ export function runAssets(run: RunState | null): string[] {
   if (run.phase === 'playing') {
     push(enemyOf(run).art);
     push(enemyRoomOf(enemyOf(run).art));
-    urls.push(...bossLayerArt(enemyOf(run).id));
+    urls.push(...bossLayerArt(enemyOf(run).id), ...enemyPartArt(enemyOf(run).id));
     for (const card of run.hand) urls.push(...cardArtOf(card));
   } else if (run.phase === 'shop') {
     urls.push(...shopUrls);
@@ -276,7 +280,7 @@ export function runAssets(run: RunState | null): string[] {
     for (const id of run.trophy ?? []) push(reagentArtOf(id));
     if (run.trophy) { push(enemyOf(run).art); push(enemyRoomOf(enemyOf(run).art)); }
     const nextEnemy = run.encounters[run.encounterIndex + 1];
-    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); urls.push(...bossLayerArt(nextEnemy.id)); }
+    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); urls.push(...bossLayerArt(nextEnemy.id), ...enemyPartArt(nextEnemy.id)); }
     const boss = actBossOf(run);
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {

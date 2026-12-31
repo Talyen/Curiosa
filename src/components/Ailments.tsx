@@ -2,6 +2,9 @@ import type { CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import type { ArcanaCard, Ailment, CardRank, ElementType, HandKind, Relic } from '../game/types';
+import canyonEmpty from '../assets/enemies/parts/canyon-wyrm-empty.webp';
+import wyrmBody from '../assets/enemies/parts/canyon-wyrm-body.webp';
+import sentinelUnarmed from '../assets/enemies/parts/jade-sentinel-unarmed.webp';
 import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
@@ -32,6 +35,13 @@ const NET_HEM = 'M-4 60Q8 67 20 60T44 60T68 60T92 60T116 60';
 const CORKS = [20, 44, 68, 92];
 /** A mouthful gone from the lower left corner, which the next card in the hand never covers. */
 const BITE = 'M-2 98C5 96 11 99 11 105C19 103 25 108 24 115C33 114 38 120 36 127C42 128 45 135 44 142H-2Z';
+/** The Cobra's tail, wound round the foot of a card and out on both sides. */
+const COIL = 'M-4 106C22 121 72 124 104 108L104 122C74 138 30 138 -4 122Z';
+const TAIL = 'M104 90C86 98 66 98 52 88C42 80 32 74 24 79C19 82 20 87 25 88C31 88 36 92 44 98C62 111 86 112 104 104Z';
+const SCALES = 'M4 113L10 119L4 125M18 117L24 124L18 131M33 120L39 127L33 134M49 121L55 128L49 135M65 120L71 127L65 133M81 117L87 123L81 129M95 112L101 118L95 124M50 90L52 97L46 98M66 97L67 103L61 105M82 98L82 104L76 107M97 95L97 101L91 105';
+/** The Orchid's pale roots, and the flower they feed. */
+const PALE_ROOTS = 'M-4 137C10 133 16 126 24 112M-4 143C22 143 40 128 56 131C72 134 86 128 104 133M25 112C32 122 40 128 56 131M64 131C72 138 82 139 90 143M8 133C12 138 14 141 14 144M44 129C46 135 44 140 46 144';
+const PETAL = 'M0 -3C-11 -9 -12 -23 -3 -27C7 -30 13 -15 0 -3Z';
 const BARS = [9, 29.5, 50, 70.5, 91];
 const WEB_SPOKES = 'M-2 142L20 44M-2 142L58 54M-2 142L94 80M-2 142L103 118';
 const WEB_RINGS = 'M4 116C10 114 14 115 18 120C22 120 25 123 26 130C28 132 28 135 27 142M9 92C18 91 25 95 30 101C38 102 43 109 45 116C49 120 50 126 49 134M14 68C28 68 38 74 44 78C54 82 63 90 68 96C73 102 76 109 78 122';
@@ -92,6 +102,18 @@ function Drawing({ kind }: { kind: Ailment }) {
       );
     case 'chewed':
       return <><path className="ail-bite" d={BITE} /><path className="ail-bite-edge" d={BITE} /></>;
+    case 'charmed':
+      return <><path className="ail-coil" d={TAIL} /><path className="ail-coil" d={COIL} /><path className="ail-scales" d={SCALES} /></>;
+    case 'blooming':
+      return (
+        <>
+          <path className="ail-pale is-under" d={PALE_ROOTS} /><path className="ail-pale" d={PALE_ROOTS} />
+          <g transform="translate(25 112)">
+            {[0, 72, 144, 216, 288].map((turn) => <path key={turn} className="ail-petal" d={PETAL} transform={`rotate(${turn}) scale(0.92)`} />)}
+            <circle className="ail-heart" r="4.6" />
+          </g>
+        </>
+      );
     // The iron leaves nothing behind: the card simply is Fire now, and looks it. So does the snow, and a gnawed card is gray.
     case 'branded': case 'snowed': case 'gnawed': case 'stained': case 'fogged': return null;
   }
@@ -301,6 +323,65 @@ export function WingFalls() {
   return (
     <span className="wing-falls" aria-hidden="true">
       {[0, 1, 2, 3].map((i) => <span key={i} style={{ '--i': i } as CSSProperties} />)}
+    </span>
+  );
+}
+
+/** The Canyon Wyrm. Under the sand it leaves the canyon empty, but for the ridge it pushes along. */
+export function DivingWyrm({ under }: { under: boolean }) {
+  return (
+    <span className={`wyrm ${under ? 'is-under' : ''}`}>
+      <img className="monster-full-art" src={canyonEmpty} alt="" decoding="sync" draggable={false} />
+      <span className="wyrm-body"><img className="monster-full-art" src={wyrmBody} alt="" decoding="sync" draggable={false} /></span>
+      <svg className="wyrm-ridge" viewBox="0 0 300 80" aria-hidden="true">
+        <path className="ridge-sand" d="M0 80C40 78 62 70 86 52C104 38 118 22 142 20C168 18 180 34 198 50C222 70 258 78 300 80Z" />
+        <path className="ridge-shade" d="M142 20C168 18 180 34 198 50C222 70 258 78 300 80H176C184 60 166 34 142 20Z" />
+        <path className="ridge-line" d="M96 52C112 38 126 28 142 27M110 62C124 50 136 42 150 40M126 72C138 62 148 56 160 54" />
+      </svg>
+    </span>
+  );
+}
+
+/** What the Idol wants, lit in the hollow of its brow. It brightens over the right card, and shuts its eyes, content, once it has one. */
+export function HungryIdol({ art, element, pleased, fed }: { art: string; element?: ElementType; pleased: boolean; fed: boolean }) {
+  return (
+    <span className={`idol ${fed ? 'is-fed' : pleased ? 'is-pleased' : ''}`} style={element && { '--wants': ELEMENTS[element].color } as CSSProperties}>
+      <img className="monster-full-art" src={art} alt="" decoding="sync" draggable={false} />
+      {element && <span className="on-painting">
+        <span className="idol-eyes" />
+        <span key={element} className="idol-brow"><ElementSvg element={element} /></span>
+        {fed && <svg className="idol-content" viewBox="0 0 400 300"><path className="is-shut" d="M130 121L188 113L190 137L132 142ZM212 113L270 121L268 142L210 137Z" /><path className="is-line" d="M136 130C148 142 172 142 184 130M216 130C228 142 252 142 264 130M150 181C172 212 226 212 248 181M142 178L156 183M256 178L242 183" /></svg>}
+      </span>}
+    </span>
+  );
+}
+
+/** Light running down to the point of the Scorpion's tail as it strikes. */
+export function TailStrike() {
+  return <span className="on-painting" aria-hidden="true"><span className="tail-strike"><span /></span></span>;
+}
+
+/** Where each of the Sentinel's blades meets its hand, in the painting's own measure. */
+const BLADES: { element: ElementType; d: string; shine: string; icon: [number, number] }[] = [
+  { element: 'fire', d: 'M45 84C40 132 50 186 74 226C88 248 104 260 120 262L136 244C110 224 86 194 70 160C58 134 50 108 45 84Z', shine: 'M50 124C58 172 84 222 122 252', icon: [128, 262] },
+  { element: 'frost', d: 'M675 84C680 132 670 186 646 226C632 248 616 260 600 262L584 244C610 224 634 194 650 160C662 134 670 108 675 84Z', shine: 'M670 124C662 172 636 222 598 252', icon: [592, 262] },
+  { element: 'nature', d: 'M70 482C104 486 142 472 170 446C190 426 204 402 216 382L200 370C178 398 156 418 130 434C108 448 88 462 70 482Z', shine: 'M92 476C136 462 172 430 206 382', icon: [212, 372] },
+  { element: 'arcane', d: 'M650 482C616 486 578 472 550 446C530 426 516 402 504 382L520 370C542 398 564 418 590 434C612 448 632 462 650 482Z', shine: 'M628 476C584 462 548 430 514 382', icon: [508, 372] },
+];
+/** The Jade Sentinel and her four blades, each in its element's color. One comes loose while the chosen cards would knock it away. */
+export function FourBlades({ held, after }: { held: ElementType[]; after: ElementType[] }) {
+  return (
+    <span className="sentinel">
+      <img className="monster-full-art" src={sentinelUnarmed} alt="" decoding="sync" draggable={false} />
+      <svg className="sentinel-blades" viewBox="0 0 720 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {BLADES.map(({ element, d, shine, icon: [x, y] }) => (
+          <g key={element} className={`sentinel-blade ${!held.includes(element) ? 'is-gone' : !after.includes(element) ? 'is-loose' : ''}`} style={{ '--blade': ELEMENTS[element].color, '--ink': ELEMENTS[element].ink, transformOrigin: `${x}px ${y}px` } as CSSProperties}>
+            <path className="blade-steel" d={d} /><path className="blade-shine" d={shine} />
+            <circle className="blade-boss" cx={x} cy={y} r="25" />
+            <svg x={x - 16} y={y - 16} width="32" height="32"><ElementSvg element={element} size={32} /></svg>
+          </g>
+        ))}
+      </svg>
     </span>
   );
 }

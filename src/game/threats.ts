@@ -84,6 +84,12 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   stain: { id: 'stain', short: 'Moves colors', done: 'The light moved', tell: 'moves the colors of the cards you keep', rule: 'After each Play, the elements of Held cards move one card to the right for this fight', by: 'hymnal-wraith', ability: true },
   lend: { id: 'lend', short: 'Swaps Curio', done: 'Curio swapped', tell: 'keeps your Curio in her box', rule: 'Takes a Curio and lends you another\nStaggering her gets yours back', by: 'reliquary-archivist', ability: true, onCurios: true },
   crumble: { id: 'crumble', short: 'Drops Rubble', done: 'Rubble fell', tell: 'drops Rubble into your hand', rule: 'Drops Rubble into your hand after each Play, up to 3\nRubble can only be discarded', by: 'cloister-statue', ability: true },
+  burrow: { id: 'burrow', short: 'Burrows', done: 'Dived', tell: 'dives out of reach', rule: 'Dives after each Play, and only a Discard brings it back up\nWith no Discards left it stays up', by: 'canyon-wyrm', ability: true },
+  offer: { id: 'offer', short: 'Wants offering', done: 'Turned to stone', tell: 'turns the marked card to Rubble if Held, unless you Discard what it wants', rule: 'Discard the element it wants, or the marked card turns to Rubble for this fight if Held', by: 'stone-idol', ability: true, undone: 'Pleased' },
+  sting: { id: 'sting', short: 'Stings card', done: 'Card stung', tell: 'stings the marked card', rule: 'Turns the marked card to cracked Crystal if Held\nIt gives {r:×2 Mult} once, then is gone for good', by: 'crystal-scorpion', ability: true },
+  blades: { id: 'blades', short: 'Cuts cards', done: 'Cut down', tell: 'cuts a Held card with each blade', rule: 'Each blade discards one card you Hold, highest first\nScoring its element knocks a blade away', by: 'jade-sentinel', ability: true, undone: 'Disarmed' },
+  gaze: { id: 'gaze', short: 'Charms card', done: 'Charmed', tell: 'charms another card', rule: 'The charmed card must be in your next Play', by: 'lapis-cobra', ability: true },
+  bloom: { id: 'bloom', short: 'Takes root', done: 'Grew', tell: 'feeds on the card it grows in', rule: 'After each Play, the card it grows in gains 1 rank if Held, and it heals 6% HP', by: 'marble-orchid', ability: true },
   fog: { id: 'fog', short: 'Fog rolls in', done: 'Fogged', tell: 'hides cards you draw', rule: 'Hides up to 3 cards you draw, until Held through a Play', by: 'fen-ferryman', ability: true },
 };
 
@@ -102,6 +108,8 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   wedded: { name: 'Wed', rule: 'Dies for this fight if they part' },
   netted: { name: 'Netted', rule: 'Hauled in if Held through a Play' },
   chewed: { name: 'Chewed', rule: 'Fetched back by the hound, and as good as ever' },
+  charmed: { name: 'Charmed', rule: 'Must be in your next Play, and can’t be discarded' },
+  blooming: { name: 'Blooming', rule: 'Gains 1 rank each Play it is Held, and heals the Orchid 6%' },
   stained: { name: 'Stained', rule: 'Keeps this element until the fight ends' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
@@ -131,6 +139,8 @@ export const TOLL = 2;
 export const CALLS = ['pair', 'two_pair', 'three_of_a_kind', 'straight', 'flush'] as const;
 /** The most Rubble a hand holds. */
 export const RUBBLE_MAX = 3;
+/** What the Marble Orchid takes from the card it grows in. */
+export const BLOOM_SHARE = 0.06;
 /** What the Tomb Knight gets back up with. */
 export const RISE_SHARE = 0.25;
 /** The Duelist never lays down a card so high that only an Ace would do, nor one that anything beats. */

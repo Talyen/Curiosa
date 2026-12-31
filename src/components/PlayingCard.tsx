@@ -15,7 +15,7 @@ import './marks.css';
 /** A reagent at work on a card. `before` is how the card looked when it was applied. */
 export interface CardFx {
   /** `source` is the card an Alembic copies. */
-  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'shot' | 'haul' | 'taken';
+  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'shot' | 'haul' | 'taken' | 'cut' | 'stoned';
   before: CardSpec;
   /** Waits for the hand to be turned face up, so the change isn't lost in the deal. An opening hand takes longer. */
   lands?: boolean | 'dealt';
@@ -68,6 +68,8 @@ function FxLayer({ fx }: { fx: CardFx }) {
       {kind === 'whet' && particles('fx-spark', 9)}
       {kind === 'saw' && <>{['is-top', 'is-foot'].map((half) => <span key={half} className={`fx-half ${half}`} style={elementVars(before)}><CardFace card={before} /></span>)}<SawBlade /></>}
       {kind === 'shot' && <Bolt />}
+      {kind === 'cut' && <span className="fx-slash" />}
+      {kind === 'stoned' && <><span className="fx-stone" /><svg className="fx-stone-crack" viewBox="0 0 100 140" preserveAspectRatio="none"><path d="M38 -2L46 30L34 56L52 84L44 112L56 142M34 56L12 66L-2 62M52 84L78 78L102 92M46 30L70 22L82 -2" /></svg></>}
       {kind === 'haul' && <CardAilment kind="netted" />}
       {kind === 'burn' && <><span className="fx-char" />{particles('fx-cinder', 10)}</>}
     </span>

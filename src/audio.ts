@@ -653,6 +653,21 @@ export const sfx = {
         playSample('sweep', { gain: 0.12, rate: 0.7 });
         return;
       case 'lend': playSample('latch', { gain: 0.3, rate: 0.8 }); break;
+      case 'burrow':
+        playSample('pour', { gain: 0.2, rate: 0.6, maxDuration: 0.7 });
+        playSample('topple', { gain: 0.24, rate: 0.7, delay: 0.1 });
+        break;
+      case 'offer': playSample('topple', { gain: 0.3, rate: 0.8, delay: 0.5 }); break;
+      case 'sting':
+        playSample('snap', { gain: 0.3, rate: 1.4 });
+        playSample('glass', { gain: 0.16, rate: 1.4, delay: 0.1, maxDuration: 0.4 });
+        break;
+      case 'blades':
+        playSample('whet', { gain: 0.24, rate: 1.3, maxDuration: 0.3 });
+        playSample('sweep', { gain: 0.22, rate: 1.5, delay: 0.4 });
+        break;
+      case 'gaze': playSample('sweep', { gain: 0.16, rate: 0.6 }); return;
+      case 'bloom': playSample('leaves', { gain: 0.24, rate: 0.9 }); return;
       case 'crumble': playSample('topple', { gain: 0.34, rate: 0.95 }); break;
       case 'brand': playSample('fire', { gain: 0.26, rate: 1.4, maxDuration: 0.4 }); break;
     }
@@ -672,6 +687,8 @@ export const sfx = {
       playSample('bell', { gain: 0.24, rate: 1.1 });
       playSample('bell', { gain: 0.18, rate: 1.4, delay: 0.16 });
     }
+    else if (deed === 'offer') playSample('bell', { gain: 0.2, rate: 0.6 });
+    else if (deed === 'blades') playSample('drop', { gain: 0.34, rate: 1.3 });
     else if (deed === 'ignite' || deed === 'accuse') playSample('drop', { gain: 0.28, rate: 0.8 });
     else if (deed === 'duel') playSample('block', { gain: 0.24, rate: 1.4 });
     else playSample(deed === 'web' ? 'tear' : 'freeze', { gain: 0.24, rate: 1.2, maxDuration: 0.4 });

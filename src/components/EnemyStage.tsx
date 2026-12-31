@@ -11,7 +11,7 @@ import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '
 import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
-import { AccusingFlame, BoxedCurio, CantorCall, DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire, HearthFire, WingFalls } from './Ailments';
+import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, WickerFire, HearthFire, WingFalls } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { throwSparks } from '../sparks';
@@ -142,6 +142,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'stain' && <path d="M10 17.2a7.2 7.2 0 1 0 0-14.4 7.2 7.2 0 0 0 0 14.4zM10 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM10 2.8v5M10 12.2v5M2.8 10h5M12.2 10h5" />}
       {id === 'lend' && <path d="M3 10.5h14v6H3zM3.6 7.5C3.8 4.6 5.5 3 8 3h4c2.5 0 4.2 1.6 4.4 4.5zM10 9.5v3" />}
       {id === 'crumble' && <path d="M8.5 2.5l5 1.5 1 4.5-4.5 1.5-3-3zM3 12.5l4-1 2.5 3-2 2.8H3.5zM12 13l4-.5 1.5 3-2 2H12z" />}
+      {id === 'burrow' && <path d="M2.5 15.5c3 0 4-4.5 7.5-4.5s4.5 4.5 7.5 4.5M10 2.5v5M7.5 5.2L10 7.7l2.5-2.5" />}
+      {id === 'offer' && <path d="M3 12c.8 3 3.5 4.7 7 4.7s6.2-1.7 7-4.7zM10 9.5c-2.6-1.7-1.3-3.6.2-6.5 1.9 2.5 2.9 4.6-.2 6.5z" />}
+      {id === 'sting' && <path d="M5 16.5c5 .8 9.5-1.5 9.5-6.5 0-3.5-2-5.5-4.7-5.5-2.3 0-3.8 1.5-3.8 3.3 0 1.5 1 2.5 2.3 2.5M8.3 10.3L5 12.5" />}
+      {id === 'blades' && <path d="M3.5 3c1 5 4.5 9 9.5 11M11 16l4-4M14 14.5l2.5 2.5M16.5 3c-1 5-4.5 9-9.5 11M9 16l-4-4M6 14.5L3.5 17" />}
+      {id === 'gaze' && <path d="M2.5 10C5 6.2 7.3 4.8 10 4.8S15 6.2 17.5 10C15 13.8 12.7 15.2 10 15.2S5 13.8 2.5 10zM10 7c-1.4 1.9-1.4 4.1 0 6 1.4-1.9 1.4-4.1 0-6z" />}
+      {id === 'bloom' && <path d="M10 9.5C7 7 7.5 3.5 10 2.5c2.5 1 3 4.5 0 7zM10 9.5c-3.5 1-6-.5-6.5-3.3M10 9.5c3.5 1 6-.5 6.5-3.3M10 9.5v4M10 13.5c-1.5 0-3 1.2-3.5 3.5M10 13.5c1.5 0 3 1.2 3.5 3.5" />}
       {id === 'petrify' && (
         <>
           <polygon points="10,2.8 15.8,6.6 14.4,15.8 5.6,15.8 4.2,6.6" />
@@ -213,6 +219,14 @@ interface EnemyStageProps {
   /** The element the Inquisitor accuses, and the Curio in the Archivist's box. */
   accused?: ElementType;
   boxed?: Relic;
+  /** The Wyrm is under the sand. */
+  under?: boolean;
+  /** What the Idol wants, whether the chosen cards hold it, and whether it has been given. */
+  wanted?: ElementType;
+  pleased?: boolean;
+  fed?: boolean;
+  /** The Sentinel's blades, and those the chosen cards would leave her. */
+  blades?: { held: ElementType[]; after: ElementType[] };
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
@@ -256,6 +270,11 @@ export function EnemyStage({
   heeded = false,
   accused,
   boxed,
+  under = false,
+  wanted,
+  pleased = false,
+  fed = false,
+  blades,
   bitterResistance = false,
   meets,
   lyrics = false,
@@ -751,6 +770,9 @@ export function EnemyStage({
                 <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
                   <span ref={braceRef} className="monster-brace">
                     {bossMoves(enemy.id) ? <BossPainting boss={enemy.id} />
+                      : ability === 'offer' ? <HungryIdol art={enemy.art} element={vanquished ? undefined : wanted} pleased={pleased} fed={fed} />
+                      : ability === 'burrow' ? <DivingWyrm under={under} />
+                      : ability === 'blades' && blades ? <FourBlades {...blades} />
                       : ability === 'shed' ? <SerpentSkin art={enemy.art} color={weak.color} />
                       : <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} style={ability === 'creep' ? { scale: 1 + steps * 0.34, translate: `0 ${steps * 4}%`, transformOrigin: '50% 12%' } : undefined} data-near={ability === 'creep' || undefined} />}
                   </span>
@@ -768,6 +790,7 @@ export function EnemyStage({
                 {accused && !vanquished && <AccusingFlame key={accused} element={accused} />}
                 {boxed && !vanquished && <BoxedCurio relic={boxed} />}
                 {answer?.deed === 'crumble' && !vanquished && <WingFalls key={answer.key} />}
+                {answer?.deed === 'sting' && !vanquished && <TailStrike key={answer.key} />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
