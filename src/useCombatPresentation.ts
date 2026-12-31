@@ -3,7 +3,7 @@ import { sfx } from './audio';
 import { climbOf, FOLD_LEAD_MS, STILL_MS } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
-import { type CardFx, DEALT_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
+import { type CardFx, DEALT_MS, DEED_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
@@ -411,6 +411,19 @@ export function useCombatPresentation({
               after(FX_MS, () => setReagentAct(null));
             }
           }
+          if (acted === 'saw' || acted === 'aim' || acted === 'net') {
+            // The blade, the bolt and the rope are each seen to reach their card before it goes.
+            const gone = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
+            const kept = hand.filter((c) => !cards.includes(c));
+            const kind = acted === 'saw' ? 'saw' as const : acted === 'aim' ? 'shot' as const : 'haul' as const;
+            if (gone.length) {
+              setReagentAct({
+                hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || (kind === 'saw' && k.uid === c.uid)))]),
+                fx: Object.fromEntries(gone.map((c) => [c.id, { kind, before: c }])),
+              });
+              after(DEED_MS, () => setReagentAct(null));
+            }
+          }
           if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
             const seared = settled.hand.flatMap((c) => {
@@ -468,6 +481,18 @@ export function useCombatPresentation({
       setAnswer(strike);
       after(1300, () => setAnswer((now) => (now === strike ? null : now)));
     } else if (settled.steps !== run.steps) sfx.enemyDeed('creep');
+    else if (run.threat === 'fetch' || run.threat === 'stoke') {
+      const deed = run.threat;
+      const out = Boolean(settled.doused);
+      const reply = { healed: settled.enemyHp - run.enemyHp, deed, undone: out, key: performance.now() };
+      // It answers once the cards have reached it.
+      after(300, () => {
+        if (out) sfx.undone(deed);
+        else sfx.enemyDeed(deed);
+        setAnswer(reply);
+      });
+      after(1500, () => setAnswer((now) => (now === reply ? null : now)));
+    }
     setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...taken]);
     onClearSelection();
     after(370, () => {

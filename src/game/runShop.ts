@@ -1,4 +1,4 @@
-import { oneOf } from './list.ts';
+import { names, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
 import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, pickStarters } from './data.ts';
@@ -15,7 +15,7 @@ import { actName, ROMAN, runRules } from './rules.ts';
 import { hasElement } from './treatments.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
-  catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
+  catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom, silenced,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
 } from './runState.ts';
 
@@ -186,7 +186,7 @@ export function openShop(
   const beaten = enemyOf(prepared);
   const nextEnemy = prepared.encounters[prepared.encounterIndex + 1];
   const shopAct = nextEnemy?.act ?? beaten.act;
-  const active = (id: string) => prepared.hushed !== id && prepared.relics.some((r) => r.id === id);
+  const active = (id: string) => !names(silenced(prepared), id) && prepared.relics.some((r) => r.id === id);
   const interest = interestFor(prepared.gold, rules.interestCap) +
     (active('gilded-coinpurse') ? Math.floor(prepared.gold / 5) : 0);
   const bounty: Bounty = {
@@ -223,6 +223,9 @@ export function openShop(
     alight: undefined,
     steps: undefined,
     risen: undefined,
+    sight: undefined,
+    locked: undefined,
+    doused: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

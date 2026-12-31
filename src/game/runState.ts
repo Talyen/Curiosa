@@ -1,4 +1,4 @@
-import { at } from './list.ts';
+import { at, names } from './list.ts';
 import { ELEMENT_LIST, RELIC_POOL } from './data.ts';
 import { levelHand, levelOf } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
@@ -163,6 +163,12 @@ export interface RunState {
   alight?: boolean;
   /** How far the Stone Angel has come. */
   steps?: number;
+  /** The rank in the Ridge Scout's sights. */
+  sight?: number;
+  /** Curios under the Toll-Keeper's padlocks. Empty once every one is open. */
+  locked?: string[];
+  /** The Hearth Stalker's fire is out. */
+  doused?: boolean;
   /** The Tomb Knight has already got back up. */
   risen?: boolean;
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
@@ -200,6 +206,9 @@ export interface Move {
 
 export const refused = (run: RunState): Move => ({ run, events: [] });
 
+/** Curios doing nothing for now. One opponent either hushes or locks them, never both. */
+export const silenced = (run: Pick<RunState, 'hushed' | 'locked'>) => (run.locked?.length ? run.locked : run.hushed);
+
 export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
 /** Cards still in hand that an enemy has done this to. A web needs two cards to hold. */
 export function ailingIds(run: Pick<RunState, 'ailing' | 'hand'>, kind: Ailment): string[] {
@@ -234,7 +243,7 @@ export const rulesOf = (run: RunState) =>
 export const bitterAhead = (run: RunState) => run.omen >= 5;
 export const fightRulesOf = (run: RunState) =>
   fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
-    relics: run.relics.filter((r) => r.id !== run.hushed),
+    relics: run.relics.filter((r) => !names(silenced(run), r.id)),
     discardsLeft: run.discardsLeft,
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,

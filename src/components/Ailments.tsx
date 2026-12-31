@@ -24,6 +24,11 @@ const FOG_BANKS = ['M-60 150V40H-41c15 -16 33 -16 54 -0c15 -13 32 -13 52 -1c15 -
 const RIBBON = 'M-4 104C20 98 34 96 50 97C66 96 82 98 104 104';
 const BOW = 'M50 97C40 78 14 76 15 90C16 102 38 106 50 97ZM50 97C60 78 86 76 85 90C84 102 62 106 50 97ZM46 98C42 112 34 122 26 134L36 131L41 138C46 124 50 112 50 99ZM54 98C58 112 66 122 74 134L64 131L59 138C54 124 50 112 50 99ZM44 91H56V104H44Z';
 const FOLDS = 'M44 95C36 89 28 87 22 89M56 95C64 89 72 87 78 89';
+const NET = 'M-110 50Q-80 92 -56 146M-6 50Q-36 92 -60 146M-83 50Q-53 92 -29 146M21 50Q-9 92 -33 146M-56 50Q-26 92 -2 146M48 50Q18 92 -6 146M-29 50Q1 92 25 146M75 50Q45 92 21 146M-2 50Q28 92 52 146M102 50Q72 92 48 146M25 50Q55 92 79 146M129 50Q99 92 75 146M52 50Q82 92 106 146M156 50Q126 92 102 146M79 50Q109 92 133 146M183 50Q153 92 129 146M106 50Q136 92 160 146M210 50Q180 92 156 146';
+const NET_HEM = 'M-4 52Q8 60 20 52T44 52T68 52T92 52T116 52';
+const CORKS = [20, 44, 68, 92];
+/** A mouthful gone from the lower right corner, where no mark sits. */
+const BITE = 'M102 100C95 98 90 101 90 107C82 105 76 110 77 117C68 116 63 122 65 129C59 130 56 136 57 142H102Z';
 const BARS = [9, 29.5, 50, 70.5, 91];
 const WEB_SPOKES = 'M-2 142L20 44M-2 142L58 54M-2 142L94 80M-2 142L103 118';
 const WEB_RINGS = 'M4 116C10 114 14 115 18 120C22 120 25 123 26 130C28 132 28 135 27 142M9 92C18 91 25 95 30 101C38 102 43 109 45 116C49 120 50 126 49 134M14 68C28 68 38 74 44 78C54 82 63 90 68 96C73 102 76 109 78 122';
@@ -74,6 +79,16 @@ function Drawing({ kind }: { kind: Ailment }) {
       return <><path className="ail-stem" d={STEMS} /><path className="ail-cap" d={CAPS} /><path className="ail-spot" d={SPOTS} /></>;
     case 'wedded':
       return <><path className="ail-ribbon is-under" d={RIBBON} /><path className="ail-ribbon" d={RIBBON} /><path className="ail-bow" d={BOW} /><path className="ail-fold" d={FOLDS} /></>;
+    case 'netted':
+      return (
+        <>
+          <path className="ail-net is-under" d={NET} /><path className="ail-net" d={NET} />
+          <path className="ail-net is-under is-hem" d={NET_HEM} /><path className="ail-net is-hem" d={NET_HEM} />
+          {CORKS.map((x) => <ellipse key={x} className="ail-cork" cx={x} cy="52" rx="5.5" ry="4" />)}
+        </>
+      );
+    case 'chewed':
+      return <><path className="ail-bite" d={BITE} /><path className="ail-bite-edge" d={BITE} /></>;
     // The iron leaves nothing behind: the card simply is Fire now, and looks it. So does the snow, and a gnawed card is gray.
     case 'branded': case 'snowed': case 'gnawed': case 'fogged': return null;
   }
@@ -173,6 +188,62 @@ export function CurioHook() {
       <path className="hook-iron" d="M30 30V46A11 11 0 1 1 13 50" />
       {[-10, 0, 10, 20].map((y, i) => <ellipse key={y} className="hook-link" cx="30" cy={y} rx={i % 2 ? 1.6 : 4} ry="6" />)}
     </svg>
+  );
+}
+
+/** The Log Reaver's two-man saw, going through a card. */
+export function SawBlade() {
+  const teeth = Array.from({ length: 16 }, (_, i) => `L${14 + i * 12 + 6} 25L${14 + (i + 1) * 12} 17`).join('');
+  return (
+    <svg className="saw-blade" viewBox="0 0 220 34" aria-hidden="true">
+      <path className="saw-steel" d={`M14 17V7Q110 1 206 7V17${teeth.replace(/L([\d.]+)/g, (_, x) => `L${220 - Number(x)}`)}Z`} />
+      <path className="saw-shine" d="M18 8.5Q110 3 202 8.5" />
+      <path className="saw-grip" d="M9 -2V30M211 -2V30" />
+    </svg>
+  );
+}
+
+/** The Ridge Scout's bolt, driven through a card. */
+export function Bolt() {
+  return (
+    <svg className="fx-bolt" viewBox="0 0 24 90" aria-hidden="true">
+      <path className="bolt-shaft" d="M12 4V70" />
+      <path className="bolt-vane" d="M12 4L5 0V16L12 22L19 16V0Z" />
+      <path className="bolt-head" d="M12 90L5 68H19Z" />
+    </svg>
+  );
+}
+
+/** A red point of light resting on a card in the Ridge Scout's sights. */
+export function CardSight() {
+  return <span className="card-sight" aria-hidden="true"><span /></span>;
+}
+
+/** The coals in the Hearth Stalker's chest. They flare at whatever it is fed, and Frost ends them in steam. */
+export function HearthFire({ fed, out }: { fed?: number; out: boolean }) {
+  return out
+    ? <span className="hearth is-out" aria-hidden="true"><span className="hearth-dark" />{[0, 1, 2, 3].map((i) => <span key={i} className="hearth-steam" style={{ '--i': i } as CSSProperties} />)}</span>
+    : <span className="hearth" aria-hidden="true"><span className="hearth-glow" />{fed ? <span key={fed} className="hearth-flare" /> : null}</span>;
+}
+
+/** The Toll-Keeper's padlock on a Curio, with its price on the tag. */
+export function CurioLock({ price, open, onOpen }: { price: number; open: boolean; onOpen: () => void }) {
+  return (
+    <span
+      className={`curio-lock ${open ? 'is-open' : ''}`}
+      aria-hidden="true"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+    >
+      <svg viewBox="0 0 60 60">
+        <path className="lock-shackle is-edge" d="M17 30V18A13 13 0 0 1 43 18V30" />
+        <path className="lock-shackle" d="M17 30V18A13 13 0 0 1 43 18V30" />
+        <path className="lock-body" d="M9 27H51V50Q51 56 45 56H15Q9 56 9 50Z" />
+        <path className="lock-shine" d="M13 31H47" />
+        <path className="lock-hole" d="M30 35A4 4 0 0 1 32 42.5L33.5 50H26.5L28 42.5A4 4 0 0 1 30 35Z" />
+      </svg>
+      <span className="lock-tag">${price}</span>
+    </span>
   );
 }
 

@@ -68,9 +68,11 @@ import {
   studyTome,
   nextDiscardWakes,
   yetToDraw,
+  openLock,
+  silenced,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
-import { abilityOf } from './game/threats';
+import { abilityOf, TOLL } from './game/threats';
 import type { ArcanaCard, ElementType, NewShelf, Relic } from './game/types';
 import { onSavesChanged } from './device';
 import { haptic } from './haptics';
@@ -657,6 +659,21 @@ export function App() {
     );
   };
 
+  const handleOpenLock = (id: string) => {
+    if (!run || isBusy) return false;
+    const move = openLock(run, id);
+    if (move.run === run) {
+      sfx.refuse();
+      haptic.refuse();
+      return false;
+    }
+    sfx.coin();
+    sfx.undone('lock');
+    haptic.press();
+    showRun(commit(move));
+    return true;
+  };
+
   const handlePickReagent = (slot: number) => {
     if (!run || isBusy) return;
     if (applying === slot) return putReagentBack();
@@ -916,6 +933,7 @@ export function App() {
                 alight={run.alight}
                 steps={run.steps}
                 risen={run.risen}
+                doused={run.doused}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
@@ -931,6 +949,7 @@ export function App() {
             hooked={run.hooked}
             smotheredId={abilityOf(enemy.id)?.id === 'smother' ? run.hushed : undefined}
             snuffedId={abilityOf(enemy.id)?.id === 'snuff' ? run.hushed : undefined}
+            padlocks={run.locked && { ids: run.locked, price: TOLL, onOpen: handleOpenLock }}
             landing={combat.landing}
             heatedId={run.threat === 'heat' ? run.marked : undefined}
             hushedId={run.hushed}
@@ -1102,7 +1121,7 @@ export function App() {
         size={deckSize}
         drawn={run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? [])] : undefined}
         deckId={run?.deck}
-        effects={run ? treatmentEffects(run.relics, run.hushed) : undefined}
+        effects={run ? treatmentEffects(run.relics, silenced(run)) : undefined}
       />
 
       {enemy && fight && (

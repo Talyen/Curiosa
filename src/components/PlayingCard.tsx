@@ -5,7 +5,7 @@ import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
 import { COPPER_GOLD, PINS, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardSpec, CardStep, ThreatId } from '../game/types';
-import { CardAilment } from './Ailments';
+import { Bolt, CardAilment, CardSight, SawBlade } from './Ailments';
 import { CardFace, CardMarks, CardPin } from './CardFace';
 import { ThreatSigil } from './EnemyStage';
 import { Tooltip } from './Tooltip';
@@ -14,7 +14,7 @@ import './marks.css';
 /** A reagent at work on a card. `before` is how the card looked when it was applied. */
 export interface CardFx {
   /** `source` is the card an Alembic copies. */
-  kind: ReagentEffect['kind'] | 'source';
+  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'shot' | 'haul';
   before: CardSpec;
   /** Waits for the hand to be turned face up, so the change isn't lost in the deal. */
   lands?: boolean;
@@ -22,6 +22,8 @@ export interface CardFx {
 
 /** How long a reagent takes to act, before the speed setting. Matches marks.css. */
 export const FX_MS = 1000;
+/** How long an opponent takes to be done with a card, once the hand is back. Matches ailments.css. */
+export const DEED_MS = 1250;
 /** How long a returning hand takes to turn face up. Matches marks.css. */
 export const LAND_MS = 650;
 /** An opening hand is dealt out in full before a Curio marks a card of it. */
@@ -62,6 +64,9 @@ function FxLayer({ fx }: { fx: CardFx }) {
       {kind === 'distil' && particles('fx-vapor', 7)}
       {kind === 'infuse' && <span className="fx-dye" />}
       {kind === 'whet' && particles('fx-spark', 9)}
+      {kind === 'saw' && <>{['is-top', 'is-foot'].map((half) => <span key={half} className={`fx-half ${half}`} style={elementVars(before)}><CardFace card={before} /></span>)}<SawBlade /></>}
+      {kind === 'shot' && <Bolt />}
+      {kind === 'haul' && <CardAilment kind="netted" />}
       {kind === 'burn' && <><span className="fx-char" />{particles('fx-cinder', 10)}</>}
     </span>
   );
@@ -223,7 +228,8 @@ export function PlayingCard({
       )}
       {!inFog && <CardFace card={card} />}
       {ailment && <CardAilment kind={ailment} />}
-      {isMarked && threat && <span className="omen-wax card-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
+      {isMarked && threat === 'aim' && <CardSight />}
+      {isMarked && threat && threat !== 'aim' && <span className="omen-wax card-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
       {isRooted && (
         <svg className="card-roots" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
           <path d={ROOTS} className="is-bark" />

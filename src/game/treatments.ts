@@ -1,3 +1,4 @@
+import { names } from './list.ts';
 import type { CardSpec, DeckId, ElementType, Pin, Relic, Treatment } from './types.ts';
 
 export interface TreatmentDef {
@@ -22,8 +23,8 @@ export const TALISMAN_X = 1.5;
 export const COPPER_GOLD = 2;
 
 /** Inspection and scoring use the same active treatment modifiers. */
-export function treatmentEffects(relics: Relic[], hushed?: string) {
-  const active = (id: string) => id !== hushed && relics.some(r => r.id === id);
+export function treatmentEffects(relics: Relic[], hushed?: string | readonly string[]) {
+  const active = (id: string) => !names(hushed, id) && relics.some(r => r.id === id);
   return {
     hasKiln: active('glaziers-kiln'),
     gildedGold: active('assayers-scale') ? 3 : GILDED_GOLD,

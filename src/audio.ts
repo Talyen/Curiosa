@@ -624,6 +624,21 @@ export const sfx = {
         playSample('snap', { gain: 0.26, rate: 0.8, delay: 0.1 });
         break;
       case 'fog': playSample('rush', { gain: 0.13, rate: 0.55 }); break;
+      case 'saw':
+        playSample('whet', { gain: 0.24, rate: 0.55, maxDuration: 0.4 });
+        playSample('whet', { gain: 0.24, rate: 0.62, delay: 0.42, maxDuration: 0.4 });
+        break;
+      case 'aim':
+        playSample('snap', { gain: 0.44, rate: 0.9 });
+        playSample('thud', { gain: 0.26, rate: 1.3, delay: 0.1 });
+        break;
+      case 'fetch': playSample('leaves', { gain: 0.24, rate: 1.4 }); break;
+      case 'stoke': playSample('fire', { gain: 0.3, rate: 0.85, maxDuration: 0.7 }); break;
+      case 'net':
+        playSample('sweep', { gain: 0.24, rate: 0.7 });
+        playSample('pour', { gain: 0.1, rate: 0.9, delay: 0.1, maxDuration: 0.5 });
+        break;
+      case 'lock': playSample('latch', { gain: 0.34, rate: 0.7 }); break;
       case 'brand': playSample('fire', { gain: 0.26, rate: 1.4, maxDuration: 0.4 }); break;
     }
     synthTone(150, 0.3, 'sine', 0.13, 65);
@@ -633,6 +648,11 @@ export const sfx = {
   undone(deed: ThreatId) {
     if (deed === 'spores' || deed === 'regrow') playSample('fire', { gain: 0.26, rate: 1.1, maxDuration: 0.6 });
     else if (deed === 'gulp') playSample('drop', { gain: 0.36, rate: 0.9 });
+    else if (deed === 'stoke') playSample('rush', { gain: 0.3, rate: 1.5 });
+    else if (deed === 'lock') {
+      playSample('latch', { gain: 0.36, rate: 1.1 });
+      playSample('drop', { gain: 0.24, rate: 0.7, delay: 0.2 });
+    }
     else if (deed === 'ignite') playSample('drop', { gain: 0.28, rate: 0.8 });
     else if (deed === 'duel') playSample('block', { gain: 0.24, rate: 1.4 });
     else playSample(deed === 'web' ? 'tear' : 'freeze', { gain: 0.24, rate: 1.2, maxDuration: 0.4 });

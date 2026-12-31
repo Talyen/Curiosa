@@ -72,6 +72,12 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   snuff: { id: 'snuff', short: 'Settles on Curio', done: 'Drawn to the flame', tell: 'stays on your Curio', rule: 'Silences the Curio it sits on\nScoring Fire draws it to the next one', by: 'death-moth', ability: true, onCurios: true },
   rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once with 25% HP, unless the hand that fells it scores Arcane', by: 'tomb-knight', ability: true },
   hunt: { id: 'hunt', short: 'Hunts card', done: 'Carried off', tell: 'carries off your highest card', rule: 'Carries off your highest card for this fight if Held', by: 'belfry-owl', ability: true },
+  saw: { id: 'saw', short: 'Saws card', done: 'Sawn in half', tell: 'saws the marked card in two', rule: 'Saws the marked card in two if Held\nEach half has half the rank', by: 'log-reaver', ability: true },
+  aim: { id: 'aim', short: 'Takes aim', done: 'Shot through', tell: 'shoots every card in its sights', rule: 'Discards every card of the rank in its sights that you still Hold', by: 'ridge-scout', ability: true },
+  fetch: { id: 'fetch', short: 'Fetches', done: 'Fetched', tell: 'fetches a card when you Discard', rule: 'Brings one card back each time you Discard', by: 'briar-hound', ability: true },
+  stoke: { id: 'stoke', short: 'Burns Discards', done: 'Burned', tell: 'burns the cards you Discard', rule: 'Heals 3% HP for each card you Discard\nDiscarding Frost puts its fire out', by: 'hearth-stalker', ability: true, undone: 'Fire out' },
+  net: { id: 'net', short: 'Casts net', done: 'Hauled in', tell: 'hauls in the netted cards', rule: 'Discards the netted cards you still Hold, then nets 3 more', by: 'gorge-angler', ability: true },
+  lock: { id: 'lock', short: 'Padlocks Curios', done: 'Locked', tell: 'keeps your Curios locked', rule: 'Padlocked Curios do nothing\nEach opens for {g:$2}', by: 'toll-keeper', ability: true, onCurios: true },
   fog: { id: 'fog', short: 'Fog rolls in', done: 'Fogged', tell: 'hides cards you draw', rule: 'Hides up to 3 cards you draw, until Held through a Play', by: 'fen-ferryman', ability: true },
 };
 
@@ -88,6 +94,8 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   gnawed: { name: 'Gnawed', rule: 'Has no element until the fight ends' },
   fogged: { name: 'In the fog', rule: 'Clears once Held through a Play' },
   wedded: { name: 'Wed', rule: 'Dies for this fight if they part' },
+  netted: { name: 'Netted', rule: 'Hauled in if Held through a Play' },
+  chewed: { name: 'Chewed', rule: 'Fetched back by the hound, and as good as ever' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
 export const WEB_MAX = 4;
@@ -103,6 +111,15 @@ export const FOGGED = 3;
 export const REGROW_SHARE = 0.08;
 /** Steps the Stone Angel takes to reach the table. */
 export const ANGEL_STEPS = 3;
+/** The lowest rank with two halves to it. */
+export const SAWN_FROM = 4;
+/** How many cards the net lands on. */
+export const NETTED = 3;
+/** What the Hearth Stalker gets from each card it burns. */
+export const STOKE_SHARE = 0.03;
+/** How many Curios the Toll-Keeper locks, and what he asks for each. */
+export const PADLOCKS = 2;
+export const TOLL = 2;
 /** What the Tomb Knight gets back up with. */
 export const RISE_SHARE = 0.25;
 /** The Duelist never lays down a card so high that only an Ace would do, nor one that anything beats. */

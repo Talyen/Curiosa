@@ -11,7 +11,7 @@ import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
-import { DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire } from './Ailments';
+import { DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire, HearthFire } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { throwSparks } from '../sparks';
 import { shatter } from '../shatter';
@@ -125,6 +125,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'snuff' && <path d="M10 6v9.5M10 8.5C7 3.5 2.5 3.5 2.5 6c0 3 3.5 4.5 7.5 4M10 8.5c3-5 7.5-5 7.5-2.5 0 3-3.5 4.5-7.5 4M10 11c-3.5 0-5 1.5-4.5 3.5S9 15.5 10 12.5M10 11c3.5 0 5 1.5 4.5 3.5S11 15.5 10 12.5" />}
       {id === 'rise' && <path d="M10 17V7M5.5 11L10 6.5l4.5 4.5M4 3h12" />}
       {id === 'hunt' && <path d="M3.5 4l3 2.2c2.2-.9 4.8-.9 7 0l3-2.2v6.5a6.5 6.5 0 0 1-13 0zM7.2 10h.1M12.8 10h.1M10 12v1.5" />}
+      {id === 'saw' && <path d="M2.5 6.5h15v4l-1.9 2.5-1.9-2.5-1.9 2.5-1.9-2.5-1.9 2.5-1.9-2.5-1.9 2.5-1.9-2.5z" />}
+      {id === 'aim' && <path d="M10 15.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM10 2v4.5M10 13.5V18M2 10h4.5M13.5 10H18" />}
+      {id === 'fetch' && <path d="M7 11.5l4.5-4.5c-1-2 1-4 2.7-2.7.2.9.6 1.3 1.5 1.5 1.3 1.7-.7 3.7-2.7 2.7L8.5 13c1 2-1 4-2.7 2.7-.2-.9-.6-1.3-1.5-1.5C3 12.5 5 10.5 7 11.5z" />}
+      {id === 'stoke' && <path d="M4 17V8.5L10 3l6 5.5V17zM10 8.5c.4 1.6 2.6 2.4 2.6 4.3a2.6 2.6 0 0 1-5.2 0c0-1.7 1.8-2.3 2.6-4.3z" />}
+      {id === 'net' && <path d="M2.5 4.5c5 2.5 10 2.5 15 0M4 5.5l9 11M8.5 6.3l6.5 7M16 5.5l-9 11M11.5 6.3l-6.5 7M7 16.5h6" />}
+      {id === 'lock' && <path d="M4.5 9h11v7.5h-11zM6.5 9V6.5a3.5 3.5 0 0 1 7 0V9M10 12v1.8" />}
       {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
       {id === 'petrify' && (
         <>
@@ -189,6 +195,8 @@ interface EnemyStageProps {
   /** How close the Stone Angel stands, and whether the Tomb Knight has got back up. */
   steps?: number;
   risen?: boolean;
+  /** The Hearth Stalker's coals are out. */
+  doused?: boolean;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
@@ -227,6 +235,7 @@ export function EnemyStage({
   parried = false,
   steps = 0,
   risen = false,
+  doused = false,
   bitterResistance = false,
   meets,
   lyrics = false,
@@ -720,6 +729,7 @@ export function EnemyStage({
                 {ability === 'camouflage' && <span key={enemy.resistance} className="monster-camouflage" style={{ '--skin': resist.color } as React.CSSProperties} aria-hidden="true" />}
                 {swallowed?.length && !vanquished ? <ToadBelly cards={swallowed} /> : null}
                 {alight && !vanquished && <WickerFire />}
+                {ability === 'stoke' && !vanquished && <HearthFire fed={answer?.deed === 'stoke' ? answer.key : undefined} out={doused} />}
                 {ability === 'rise' && currentHp === 0 && !vanquished && <span className="knight-fallen" aria-hidden="true" />}
                 {(risen || answer?.deed === 'rise') && !vanquished && <KnightRising />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}

@@ -18,7 +18,7 @@ import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
 import { Settle } from './Settle';
 import { Satchel } from './Satchel';
-import { CurioShelf, type RelicFlare } from './CurioShelf';
+import { CurioShelf, type CurioShelfProps, type RelicFlare } from './CurioShelf';
 import { RichEffectText } from './RichEffectText';
 import { dismissAllTooltips } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -96,6 +96,7 @@ interface PokerTableProps {
   /** The Curio in the smoke, and the one under the moth. */
   smotheredId?: string;
   snuffedId?: string;
+  padlocks?: CurioShelfProps['padlocks'];
   /** An effect that lands as the hand returns, without holding it up. */
   landing?: Record<string, CardFx> | null;
   relicFlare: RelicFlare | null;
@@ -172,6 +173,7 @@ export function PokerTable({
   hooked,
   smotheredId,
   snuffedId,
+  padlocks,
   landing = null,
   relicFlare,
   curioStanding,
@@ -250,6 +252,8 @@ export function PokerTable({
     !(reagent.effect.kind === 'distil' && chosen.length === 2 && chosen[0]?.uid === chosen[1]?.uid)
   );
   /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
+  /** The opponent is still busy with the last hand's cards, so nothing shows yet of what it means to do next. */
+  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'shot' || kind === 'haul');
   const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
     if (!reagent) return false;
@@ -384,7 +388,7 @@ export function PokerTable({
   }
 
   // Picking up a single changed card is how you read what was done to it.
-  const effects = treatmentEffects(relics, hushedId);
+  const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
   const changesOf = (card: ArcanaCard) => ailmentOf(card.id) === 'fogged' ? [AILMENTS.fogged] : [
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
@@ -451,8 +455,25 @@ export function PokerTable({
     lastAnimatedHandKeyRef.current = handKey;
     if (!changed || prefersReducedMotion()) return;
 
+    // Two halves come out of the card that was sawn, and what the hound fetches comes back from where it was thrown.
+    const born = new Map<string, { x: number; y: number; hop: number }>();
+    hand.forEach((card) => {
+      const to = seats.get(card.id);
+      if (!to || before.has(card.id)) return;
+      if (ailmentOf(card.id) === 'chewed') born.set(card.id, { x: -0.65 * window.innerWidth, y: 60, hop: -70 });
+      const whole = [...before].find(([id]) => !seats.has(id) && id.slice(0, id.lastIndexOf('-')) === card.uid)?.[1];
+      if (whole && hand.filter((c) => c.uid === card.uid).length > 1) born.set(card.id, { x: whole.left - to.left, y: whole.top - to.top, hop: 0 });
+    });
+    born.forEach(({ x, y, hop }, id) => {
+      released(seatOf(id)?.animate([
+        { translate: `${x}px ${y}px`, easing: 'cubic-bezier(0.3, 0.2, 0.5, 1)' },
+        { translate: `${x * 0.45}px ${y * 0.5 + hop}px`, easing: 'cubic-bezier(0.5, 0, 0.6, 1)' },
+        { translate: '0px 0px' },
+      ], { duration: Math.round((hop ? 620 : 380) * speedScale) }));
+    });
+
     // Cards with an Anchor Pin arrive ahead of the rest.
-    dealIn(hand.filter((c) => !before.has(c.id))
+    dealIn(hand.filter((c) => !before.has(c.id) && !born.has(c.id))
       .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'))
       .flatMap(({ id }) => {
         const el = handNodeMap.current.get(id);
@@ -543,6 +564,19 @@ export function PokerTable({
     onPlayHand(origins);
   };
 
+  /** What feeds the Hearth Stalker flies into its chest, so each card is told the way from where it lies. */
+  const handleDiscardClick = () => {
+    const chest = threat === 'stoke' ? document.querySelector('.monster-card')?.getBoundingClientRect() : undefined;
+    if (chest) selectedIds.forEach((id) => {
+      const el = handNodeMap.current.get(id);
+      const r = el?.getBoundingClientRect();
+      if (!el || !r) return;
+      el.style.setProperty('--fly-x', `${chest.left + chest.width * 0.53 - r.left - r.width / 2}px`);
+      el.style.setProperty('--fly-y', `${chest.top + chest.height * 0.65 - r.top - r.height / 2}px`);
+    });
+    onDiscard();
+  };
+
   /** While the element counts, the cards that struck the weakness rise and the resisted ones sink. */
   const affinityOf = (card: ArcanaCard) => {
     if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil' || card.pale) return undefined;
@@ -587,7 +621,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} snuffedId={snuffedId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} snuffedId={snuffedId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -688,7 +722,7 @@ export function PokerTable({
         <div
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
-            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : ''}`} role="group" aria-label="Your Hand"
+            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : threat === 'stoke' ? 'is-furnace' : ''}`} role="group" aria-label="Your Hand"
               style={hand.length > 8 ? { '--dealt': hand.length, '--columns': Math.ceil(hand.length / 2) } as React.CSSProperties : undefined}
               data-expanded={hand.length > 8 || undefined}
               onKeyDown={(event) => {
@@ -832,11 +866,11 @@ export function PokerTable({
                     : undefined,
                   isDiscarding,
                   isRefused: refusedId === card.id,
-                  isMarked: Boolean(markedIds?.includes(card.id)) && !casting,
+                  isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
                   threat,
                   isRooted: rootedIds.includes(card.id),
                   // Played, it comes out of the fog.
-                  ailment: isPlayed && ailmentOf(card.id) === 'fogged' ? undefined : ailmentOf(card.id),
+                  ailment: midDeed || (isPlayed && ailmentOf(card.id) === 'fogged') ? undefined : ailmentOf(card.id),
                   isMuted,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id] ?? (casting ? undefined : landing?.[card.id]),
@@ -995,7 +1029,7 @@ export function PokerTable({
                   disabled={
                     isAnimating || selectedIds.length === 0 || discardsLeft <= 0
                   }
-                  onClick={onDiscard}
+                  onClick={handleDiscardClick}
                 >
                   {discardWakes && threat && <span className="omen-wax dock-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
                   <span>Discard</span>

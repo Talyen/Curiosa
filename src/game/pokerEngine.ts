@@ -1,4 +1,4 @@
-import { at } from './list.ts';
+import { at, names } from './list.ts';
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
 import { computeElementalMultiplier } from './data.ts';
@@ -354,10 +354,10 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   return { kind: 'high_card', scoringCards: largest };
 }
 
-export function scoringTarget(relics: Relic[], index: number, hushed?: string) {
+export function scoringTarget(relics: Relic[], index: number, hushed?: string | readonly string[]) {
   const source = at(relics, index);
   const target = source.id === 'mirror-frame' ? relics[index + 1] : source;
-  if (source.id === hushed || !target || target.id === hushed) return;
+  if (names(hushed, source.id) || !target || names(hushed, target.id)) return;
   return target.evaluate || target.retrigger ? target : undefined;
 }
 
@@ -393,7 +393,7 @@ export function evaluatePokerScore(params: {
   /** The opponent braced itself against this hand. */
   braced?: boolean;
   /** A Curio the opponent silenced for this hand. */
-  hushed?: string;
+  hushed?: string | readonly string[];
   /** A Curio the opponent heated. Setting it off strengthens this hand. */
   heated?: string;
 }): ScoreBreakdown | null {
@@ -402,7 +402,7 @@ export function evaluatePokerScore(params: {
   const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
-  const owns = (id: string) => relics.some((r) => r.id === id && id !== params.hushed);
+  const owns = (id: string) => relics.some((r) => r.id === id && !names(params.hushed, id));
   const { kind, scoringCards: detected, decreed } = detectPokerHand(selectedCards, {
     shortHands: owns('four-pointed-star'),
     pairedSuits: owns('twin-prism'),
@@ -582,7 +582,7 @@ export function evaluatePokerScore(params: {
   const relicTriggers: RelicTriggerLog[] = [];
 
   for (const [i, relic] of relics.entries()) {
-    if (relic.id === params.hushed) continue;
+    if (names(params.hushed, relic.id)) continue;
     const acted: RelicEffectResult = targets[i]?.evaluate?.(ctx) ?? { triggered: false };
     // A finish is the Curio's own, so a mirror shines even with nothing to copy, and never as the next one does.
     const { addPower = 0, addMult = 0 } = relic.finish ? FINISHES[relic.finish] : {};

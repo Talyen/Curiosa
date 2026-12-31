@@ -107,10 +107,11 @@ export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 
   | 'hook' | 'smother' | 'ignite' | 'cage' | 'web' | 'brand'
   | 'ice' | 'camouflage' | 'duel' | 'tangle' | 'snow' | 'gale'
   | 'spores' | 'spear' | 'regrow' | 'smolder' | 'gulp' | 'gnaw' | 'fog'
-  | 'shed' | 'creep' | 'wed' | 'snuff' | 'rise' | 'hunt';
+  | 'shed' | 'creep' | 'wed' | 'snuff' | 'rise' | 'hunt'
+  | 'saw' | 'aim' | 'fetch' | 'stoke' | 'net' | 'lock';
 
 /** What a normal enemy has done to a card in hand. A fight only ever holds one kind, and a card one at a time. */
-export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'spored' | 'gnawed' | 'fogged' | 'wedded';
+export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'spored' | 'gnawed' | 'fogged' | 'wedded' | 'netted' | 'chewed';
 
 export interface Enemy {
   id: string;

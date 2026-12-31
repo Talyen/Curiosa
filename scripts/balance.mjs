@@ -36,7 +36,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openLock, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -193,6 +193,8 @@ function weighBuild(run, best) {
 /** Plays until the fight is won or the run is over. `note` records each move's progress. */
 function playFight(run, played, note, hits, weighed) {
   while (run.phase === 'playing' && run.enemyHp > 0) {
+    // A Curio is worth more than its toll.
+    for (const id of run.locked ?? []) run = note(openLock(run, id));
     run = useReagents(run);
     let best = bestPlay(run);
     while (
