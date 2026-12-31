@@ -1,0 +1,14 @@
+@layer app {
+/* The painted dice, cut from their picture and hung back where they were. Everything is sized from the picture's width. */
+.dice-scene { --wide: calc(var(--tall) * 0.75); position: relative; width: 100%; height: 100% }
+.dice-scene > .card-illustration { width: 100%; height: 100%; object-fit: cover; border-radius: var(--card-radius); box-shadow: 0 2.4rem 4.5rem rgb(0 0 0 / 0.55) }
+.die { --size: calc(var(--wide) * var(--edge)); position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2) }
+.die-glow { position: absolute; inset: -115%; opacity: 0.35; background: radial-gradient(closest-side, rgb(255 246 205 / 0.6), rgb(255 240 190 / 0.22) 45%, transparent) }
+.die-spin, .die-body { position: absolute; inset: 0; transform-style: preserve-3d }
+.die-face { position: absolute; inset: 0; backface-visibility: hidden }
+.die-face > b, .die-face > i { position: absolute; inset: 0; border-radius: 13% }
+/* A plain face under the rounded one closes the corners. */
+.die-face::before { content: ''; position: absolute; inset: 3.5%; background: #cfcbb4 }
+.die-face > b { background: var(--faces) calc(var(--wears) * 100% / 6) 0 / 700% 100% }
+.die-face > i { background: #1c3346 }
+}

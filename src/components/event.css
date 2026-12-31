@@ -54,6 +54,12 @@
 .event-choice:is(:focus-visible, :active, [aria-pressed=true]) .event-choice-name { color: var(--bright) }
 /* Role: text */
 .event-choice-rule { font-size: min(1.25rem, 2.7dvh); line-height: 1.4; text-wrap: pretty }
+/* While the dice are in the air the wager stands and the rest waits. */
+.event-choice { transition: opacity var(--tint) }
+.event-choice:disabled:not([data-taken]), .event-leave:disabled { opacity: 0.3 }
+.event-choice[data-taken]:disabled { opacity: 1 }
+.event-choice[data-taken]::before { transform: none; opacity: 1 }
+.event-choice[data-taken] .event-choice-name { color: var(--bright) }
 /* Role: action */
 .event-leave { min-height: var(--touch-target); font: var(--weight-semibold) min(1.6rem, 4.4dvh)/1.1 var(--font-display); color: var(--text-light); transform-origin: 0 50%; transition: transform var(--spring), color var(--tint), opacity var(--tint) }
 .event-leave.is-next { font-size: min(2.6rem, 6dvh); letter-spacing: -0.02em; color: var(--bright) }

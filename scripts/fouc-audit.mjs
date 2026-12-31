@@ -314,10 +314,10 @@ try {
 
     await waitFor('.menu-item');
     await setStage('title');
-    // Keep the HTML hints in sync with the actual title hand and Latin fonts.
+    // Keep the HTML hints in sync with the title hand and Latin fonts. Whether there is a run to continue isn't known that early.
     const missing = await evalJs(`(() => {
       const hints = new Set([...document.querySelectorAll('link[rel=preload]')].map(link => link.href));
-      const cards = [...document.querySelectorAll('.title-hand img')].map(img => img.src);
+      const cards = [...document.querySelectorAll('.title-hand [data-card]:not([data-card="frost-14"]) img')].map(img => img.src);
       const fonts = performance.getEntriesByType('resource').map(r => r.name)
         .filter(url => /-latin-(opsz|wght)-/.test(url) && url.endsWith('.woff2'));
       return [...cards, ...fonts].filter(url => !hints.has(url));

@@ -4,6 +4,7 @@
  * state model the UI renders from, so transitions wait for decoded bitmaps.
  */
 import { crateRoom, enemyRoomOf, eventRoomOf, reagentRoomOf } from './rooms';
+import { quitGame } from './device';
 import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
 import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
@@ -87,7 +88,7 @@ const menuByKey = import.meta.glob<string>('./assets/menu/*.webp', { eager: true
 export const menuArt = (name: string) => menuByKey[`./assets/menu/${name}.webp`] ?? '';
 const menuUrls = Object.values(menuByKey);
 /** The pieces each menu painting moves by, besides its figure, scene and room. */
-const MENU_PIECES: Record<string, string> = { 'fire-14': 'eye-', 'arcane-12': 'queen-', 'nature-11': 'mantis-' };
+const MENU_PIECES: Record<string, string> = { 'frost-14': 'orca-', 'nature-14': 'walnut-', 'fire-13': 'flame', 'fire-14': 'eye-', 'arcane-12': 'queen-', 'nature-11': 'mantis-' };
 const menuEntries = Object.entries(menuByKey).map(([path, url]) => [path.slice('./assets/menu/'.length), url] as const);
 const menuPaintingCache = new Map<string, string[]>();
 const menuPainting = (card: string) => {
@@ -254,7 +255,8 @@ export const omenSceneAssets = () => Object.entries(setupByKey).filter(([path]) 
 export const deckArtOf = (deck: DeckId) => deckByKey[`./assets/decks/${deck}.webp`];
 const tomeArtOf = (kind: HandKind) => tomeByKey[`./assets/tomes/${kind}.webp`];
 const reagentArtOf = (id: ReagentId) => reagentByKey[`./assets/reagents/${id}.webp`];
-const eventArtOf = (id: EventId) => eventByKey[`./assets/events/${id}.webp`];
+/** The dice table is met with its dice cut out, so that they can roll. */
+const eventPartsOf = (id: EventId) => (id === 'dice-table' ? ['dice-table-bare', 'dice-faces'] : [id]).map((part) => eventByKey[`./assets/events/${part}.webp`]);
 
 export const omenArtOf = (level: number) => omenByKey[`./assets/omens/${OMENS[level - 1]?.name.toLowerCase().replaceAll(' ', '-')}.webp`];
 export const unlockArtOf = ({ kind, id }: Pick<Unlock, 'kind' | 'id'>) => (kind === 'curio' ? curioArtOf(id)
@@ -263,23 +265,10 @@ export const unlockArtOf = ({ kind, id }: Pick<Unlock, 'kind' | 'id'>) => (kind 
   : kind === 'table' ? tableArt(id)
   : kind === 'omen' ? omenArtOf(Number(id)) : undefined);
 
-const TITLE_CARD_SPECS: ReadonlyArray<Pick<CardSpec, 'element' | 'rank'>> = [
-  { element: 'nature', rank: 12 },
-  { element: 'frost', rank: 14 },
-  { element: 'fire', rank: 14 },
-  { element: 'arcane', rank: 14 },
-  { element: 'nature', rank: 14 },
-];
-
-export function titleAssets(run: RunState | null, table?: string): string[] {
-  const surface = tableArt(table);
-  const urls: string[] = surface ? [surface] : [];
-  for (const card of TITLE_CARD_SPECS) urls.push(...cardArtOf(card));
-  if (run && (run.phase === 'playing' || run.phase === 'shop' || run.phase === 'victory')) {
-    const back = deckArtOf(run.deck);
-    if (back) urls.push(back);
-  }
-  return urls;
+/** The title's hand: Continue, New Run, the Collection, How to Play and Options, and Quit in a window that can. */
+export function titleAssets(run: RunState | null): string[] {
+  const cards = [...(run && ['playing', 'shop', 'victory'].includes(run.phase) ? ['frost-14'] : []), 'nature-14', 'fire-2', 'arcane-12', 'nature-11', ...(quitGame ? ['fire-13'] : [])];
+  return [menuArt('stroke'), ...cards.flatMap(menuPainting)];
 }
 
 /** What New Run needs to open on a deck, and on the Omen it was last played with. */
@@ -314,7 +303,7 @@ export function runAssets(run: RunState | null): string[] {
     for (const offer of run.shrineOffers) push(tomeArtOf(offer.patternKey));
     for (const card of run.shopSample ?? []) urls.push(...cardArtOf(card));
     if (run.specimen) urls.push(...cardArtOf(run.specimen.card));
-    if (run.event) { push(eventArtOf(run.event)); push(eventRoomOf(run.event)); }
+    if (run.event) { for (const part of eventPartsOf(run.event)) push(part); push(eventRoomOf(run.event)); }
     for (const id of run.trophy ?? []) push(reagentArtOf(id));
     if (run.trophy) { push(enemyOf(run).art); push(enemyRoomOf(enemyOf(run).art)); }
     const nextEnemy = run.encounters[run.encounterIndex + 1];

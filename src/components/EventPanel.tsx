@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { sfx } from '../audio';
 import { levelOf } from '../game/pokerEngine';
 import { rulesOf } from '../game/run';
 import { EVENTS, favoredHand } from '../game/events';
@@ -7,6 +8,7 @@ import type { EventId } from '../game/types';
 import { GLIDE, prefersReducedMotion, released } from '../motion';
 import { eventRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
+import { Dice, DICE_MS } from './Dice';
 import { EventArt } from './EventArt';
 import { cardName, elementVars, faceKey } from './PlayingCard';
 import { Purse } from './Purse';
@@ -29,7 +31,7 @@ const TINTS: Record<EventId, [bright: string, deep: string]> = {
 const FIRE = { x: 0.545, y: 0.55 };
 
 /** Someone met on the way to the shop: who they are, what they ask, and then what came of it. */
-export function EventPanel({ id, before, run, outcome, purseSeat, bounty, pace, onAnswer, onLeave }: {
+export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, bounty, pace, onAnswer, onLeave }: {
   id: EventId;
   /** The run as it was when they were met, so the cards they take can be seen to go. */
   before: RunState;
@@ -43,6 +45,24 @@ export function EventPanel({ id, before, run, outcome, purseSeat, bounty, pace, 
   onLeave: () => void;
 }) {
   const event = EVENTS[id];
+  const dice = id === 'dice-table';
+  const won = dice && answer !== null ? now.gold > before.gold : null;
+  // The dice have the answer. Until they have stopped, nothing else gives it away.
+  const [stopped, setStopped] = useState(false);
+  const [wager, setWager] = useState<number | null>(null);
+  const rolling = won !== null && !stopped;
+  const run = rolling ? before : now;
+  const outcome = rolling ? null : answer;
+  useEffect(() => {
+    if (won === null) return;
+    const timer = window.setTimeout(() => {
+      setStopped(true);
+      if (won) sfx.sold(); else sfx.pay();
+    }, prefersReducedMotion() ? 0 : DICE_MS * pace);
+    return () => window.clearTimeout(timer);
+    // They stop once, at the speed they were thrown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [won]);
   const learned = id === 'library' && outcome !== null;
   const pockets = rulesOf(run).maxCurios;
   const sewn = id === 'aether-vellum' && pockets > rulesOf(before).maxCurios;
@@ -79,7 +99,7 @@ export function EventPanel({ id, before, run, outcome, purseSeat, bounty, pace, 
       <Settle host={felt} things=".event-portrait, .event-words, .event-said, .event-notes, .event-pockets, .event-cards, .event-choices, .event-choice, .event-leave" />
       <header className="shop-header"><Purse gold={run.gold} bounty={bounty} seat={purseSeat} pace={pace} /></header>
       <img className="event-room" src={eventRoomOf(id)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
-      <div className="event-portrait" aria-hidden="true"><EventArt id={id} />{id === 'crucible' && <i className="event-flare" />}</div>
+      <div className="event-portrait" aria-hidden="true">{dice ? <Dice won={won} pace={pace} /> : <EventArt id={id} />}{id === 'crucible' && <i className="event-flare" />}</div>
       <div className="event-words">
         <h1 className="event-name" id="event-name">{event.name}</h1>
         {event.cards && (
@@ -116,12 +136,12 @@ export function EventPanel({ id, before, run, outcome, purseSeat, bounty, pace, 
         )}
         <div className="event-choices">
           {outcome === null && event.choices(run).map((choice, i) => !choice.closed && (
-            <button key={choice.label} type="button" className="event-choice" onClick={() => onAnswer(i)}>
+            <button key={choice.label} type="button" className="event-choice" disabled={rolling} data-taken={(rolling && wager === i) || undefined} onClick={() => { setWager(i); onAnswer(i); }}>
               <span className="event-choice-name">{choice.label}</span>
               <span className="event-choice-rule"><RichEffectText text={choice.rule} /></span>
             </button>
           ))}
-          <button ref={leave} type="button" className={`event-leave ${outcome === null ? '' : 'is-next'}`} onClick={onLeave}>
+          <button ref={leave} type="button" className={`event-leave ${outcome === null ? '' : 'is-next'}`} disabled={rolling} onClick={onLeave}>
             {outcome === null ? 'Walk On' : 'To the Shop'}
           </button>
         </div>

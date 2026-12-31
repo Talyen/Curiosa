@@ -84,12 +84,12 @@ export function useBetweenFights({
     }, runAssets(next));
   };
 
-  const shopMove = (move: Move, sound?: () => void) => {
+  const shopMove = (move: Move, sound?: () => void, paid = true) => {
     if (!run || move.run === run || isSettling()) return;
     haptic.press();
     // Free picks and even trades move goods without moving coins.
-    if (move.run.gold < run.gold) sfx.pay();
-    if (move.run.gold > run.gold) sfx.sold();
+    if (paid && move.run.gold < run.gold) sfx.pay();
+    if (paid && move.run.gold > run.gold) sfx.sold();
     sound?.();
     const settled = commit(move);
     let shown = false;
@@ -107,7 +107,8 @@ export function useBetweenFights({
     if (answer.run === run) return;
     setMet({ id: run.event, before: run, outcome: answer.outcome });
     const id = run.event;
-    shopMove(answer, () => sfx.meeting(id));
+    // What the dice pay is heard once they have stopped.
+    shopMove(answer, () => sfx.meeting(id), id !== 'dice-table');
   };
 
   const handleLeaveEvent = () => {

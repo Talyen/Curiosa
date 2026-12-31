@@ -189,8 +189,13 @@ const SCENES = {
     await laid();
     await idle(2600);
   },
-  async menus({ press, idle }) {
+  async menus({ press, move, idle }) {
     await idle(600);
+    // The title's cards are drawn one after another, faster than they settle.
+    if (!args.against) for (const n of [2, 3, 1, 4, 2]) {
+      await move(`.title-names .menu-item:nth-child(${n})`);
+      await idle(170);
+    }
     // The Collection had another name in the build before it, and a comparison has to do the same in both.
     for (const name of [...(args.against ? [] : ['Collection']), 'How to Play', 'Options']) {
       await press('.menu-item', name);
@@ -378,6 +383,15 @@ const SCENES = {
     await press('.dealt-back');
     await idle(700);
   },
+  /** The painted dice are thrown, turn where they hang and give their answer. */
+  async dice({ press, idle }) {
+    await press('.menu-item', 'Continue');
+    await idle(1100);
+    await press('.event-choice');
+    await idle(2600);
+    await press('.event-leave.is-next');
+    await idle(900);
+  },
   async trophy({ press, idle }) {
     await press('.menu-item', 'Continue');
     await idle(1100);
@@ -454,11 +468,11 @@ const SCENES = {
   },
 };
 // The phase scene meets the Seraph, whose painting moves in layers.
-const SAVES = { opening: { fight: 0, deck: 'reliquary', opening: ['mourning-locket', 'elemental-chalice', 'cinder-urn'] }, ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, crate: { won: true, event: null, trophy: null, crate: { kind: 'curio', cost: 0, items: null } }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { opening: { fight: 0, deck: 'reliquary', opening: ['mourning-locket', 'elemental-chalice', 'cinder-urn'] }, ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, crate: { won: true, event: null, trophy: null, crate: { kind: 'curio', cost: 0, items: null } }, dice: { won: true, event: 'dice-table', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
-const CHANGED = ['setup', 'opening', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench', 'crate'];
+const CHANGED = ['dice', 'setup', 'opening', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench', 'crate'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
-const SECONDS = { opening: 4, bench: 8, crate: 8, furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
+const SECONDS = { opening: 4, bench: 8, crate: 8, furnace: 4.5, dice: 5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');
