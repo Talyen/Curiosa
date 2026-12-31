@@ -43,7 +43,6 @@ import {
   buyReagent,
   buySpecimen,
   canLeave,
-  continueEndless,
   curioStanding,
   enemyOf,
   enterFight,
@@ -368,24 +367,9 @@ export function App() {
     setScreen('title');
   };
 
-  const handleContinueEndless = () => {
-    if (!run || run.phase !== 'victory' || leavingRef.current) return;
-    const next = continueEndless(run, profileRef.current);
-    if (!next) return;
-    const opened = commit(next);
-    combat.clearTimers();
-    closeRunSheets();
-    leave(() => {
-      settleTable();
-      setBounty(next.bounty);
-      showRun(opened);
-    }, runAssets(opened));
-  };
-
   /** The pause menu stays up until the title is laid, since its cards become the title's hand. */
-  const handleSaveAndExit = (fromMenu = false) => {
+  const handleSaveAndExit = () => {
     combat.clearTimers();
-    if (!fromMenu) closeRunSheets();
     const pending = pendingRunRef.current;
     const left = pending ?? run;
     pendingRunRef.current = null;
@@ -1091,8 +1075,7 @@ export function App() {
             profile={profile}
             enemy={enemy}
             enemyHp={enemyHp}
-            onMenu={run.phase === 'victory' ? () => handleSaveAndExit() : handleAbandonRun}
-            onEndless={handleContinueEndless}
+            onMenu={handleAbandonRun}
             onReplay={handleReplaySeed}
             onNewRun={startAfterEnd}
             pace={speedScale}
@@ -1130,7 +1113,7 @@ export function App() {
           }}
           onClose={closeMenu}
           onRestart={handleReplaySeed}
-          onMainMenu={() => handleSaveAndExit(true)}
+          onMainMenu={handleSaveAndExit}
         />
       </Suspense>
 

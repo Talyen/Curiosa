@@ -1,7 +1,7 @@
 import { actName } from '../game/rules';
 import type { RunState } from '../game/run';
 
-/** A run the player can go back to. A won one waits so that Endless can still be chosen. */
+/** A run the player can go back to. A win closed before its ending was left can be seen again. */
 export const resumable = (run: RunState | null) => (run && run.phase !== 'defeat' ? run : null);
 
 /** Where a run stands, for the menu line that returns to it. */

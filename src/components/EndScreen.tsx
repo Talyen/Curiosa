@@ -211,7 +211,6 @@ interface EndScreenProps {
   enemy: Enemy;
   enemyHp: number;
   onMenu: () => void;
-  onEndless: () => void;
   onReplay: () => void;
   onNewRun: () => void;
   /** How long everything takes, as a share of its time at normal speed. */
@@ -227,7 +226,7 @@ interface EndScreenProps {
  * winning hand beneath. After a loss the opponent fills the table behind it. What the run found is turned over along the foot. Nothing
  * waits for any of it: the way on is there with the word, and a press on the table finishes the rest at once.
  */
-export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onReplay, onNewRun, pace, shake, rehearsing = false }: EndScreenProps) {
+export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNewRun, pace, shake, rehearsing = false }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const [hurried, setHurried] = useState(false);
   const won = run.phase === 'victory';
@@ -394,7 +393,6 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onEndless, onR
       )}
       <div className="end-way">
         <button type="button" className="end-do is-next" onClick={act(onNewRun)}>New Run</button>
-        {won && <button type="button" className="end-do" onClick={act(onEndless)}>Play on to {actName(enemy.act + 1)}</button>}
         {!won && run.dailyDate && run.seed && <button type="button" className="end-do" onClick={act(onReplay)}>Replay this deal</button>}
         {(won || run.dailyDate) && (
           <button type="button" className="end-do is-quiet" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>

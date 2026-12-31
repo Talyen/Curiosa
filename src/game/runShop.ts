@@ -126,7 +126,7 @@ export interface Bounty {
   mintingBonus: number;
 }
 
-/** Appends one Endless act (3 escalated fights) when the current lineup is exhausted. */
+/** Appends another act to a saved run that had already played on past Act III, when its lineup is exhausted. New runs end there. */
 function appendEndlessAct(run: RunState, random: () => number): RunState {
   const lastAct = run.encounters[run.encounters.length - 1]?.act ?? 2;
   const seenIds = new Set(run.encounters.slice(-9).map((e) => e.id));
@@ -242,20 +242,6 @@ export function openShop(
   });
   next.crate = chartersOpen && bossCache ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
   return { run: next, events: [holdings(next)], bounty };
-}
-
-/** Continues a victorious run into Endless mode (Act IV+), paying the Act III boss bounty and opening the shop. */
-export function continueEndless(
-  run: RunState,
-  unlocked: ShopUnlocks,
-  explicitRandom?: () => number
-): (Move & { bounty: Bounty }) | null {
-  if (run.phase !== 'victory') return null;
-  const { random, save } = resolveRng(run, explicitRandom);
-  // The win has announced what the run brought back. Endless announces only what it adds.
-  const extended = appendEndlessAct({ ...run, phase: 'playing', unlocks: [] }, random);
-  const shop = openShop(extended, unlocked, random);
-  return { ...shop, run: save(shop.run) };
 }
 
 /**

@@ -48,7 +48,6 @@ export {
   buyCurio,
   buyReagent,
   buySpecimen,
-  continueEndless,
   formatRunSummary,
   leaveCrate,
   leaveTrophy,

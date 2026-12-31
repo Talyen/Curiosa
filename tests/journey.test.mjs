@@ -8,7 +8,7 @@ import { applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProf
 import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
-  answerEvent, continueEndless, discardCards,
+  answerEvent, discardCards,
   enemyOf, enterFight, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf,
   startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
@@ -27,7 +27,7 @@ test('seeded runs deal the same encounters, opening hand, and draws', () => {
   assert.deepEqual(nextA.hand.map((c) => `${c.element}-${c.rank}`), nextB.hand.map((c) => `${c.element}-${c.rank}`));
 });
 
-test('continueEndless extends a victorious run into Act IV+ and updates the ledger', () => {
+test('a run saved past Act III plays on and updates the ledger', () => {
   let run = begin({ traits: true });
   run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1 };
   const won = playCards(run, first(run, 1), seeded());
@@ -40,15 +40,12 @@ test('continueEndless extends a victorious run into Act IV+ and updates the ledg
   assert.equal(profile.stats.history?.length, 1);
   assert.equal(profile.stats.history[0].won, true);
 
-  const endlessShop = continueEndless(won.run, unlocked, seeded());
-  assert.ok(endlessShop);
+  const endlessShop = openShop({ ...won.run, phase: 'playing', endless: true }, unlocked, seeded());
   assert.equal(endlessShop.run.phase, 'shop');
   assert.equal(endlessShop.run.endless, true);
   assert.equal(endlessShop.run.encounters.length, 12);
   assert.equal(endlessShop.run.encounters[9].act, 3);
   assert.equal(actName(3), 'Act IV');
-  const carried = continueEndless({ ...won.run, unlocks: [{ kind: 'curio', id: 'sundial', name: 'Dawn Dial' }] }, unlocked, seeded());
-  assert.deepEqual(carried.run.unlocks, [], 'the win already announced them');
 
   const act4 = startFight(endlessShop.run, 9, seeded());
   profile = enterFight(act4).events.reduce((p, e) => applyEvent(p, e).profile, profile);

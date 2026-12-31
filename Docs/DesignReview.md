@@ -35,7 +35,7 @@ These items from the review cannot be verified by headless Chrome or the balance
 - **Real cold devices:** Measure time to title, first deal, and first hit on an actual phone and mobile network.
 - **Physical inputs and accessibility:** Full run with a physical gamepad, touch device, and screen reader (focus return, announced plays, non-spoiler labels, enlarged text + high contrast on a short phone).
 - **Audio mix:** Balance quiet table, busy Curio chains, and boss breaks on phone speakers and headphones; test restrained music against room ambience.
-- **Comprehension:** A fresh [AI player](Playtest.md#the-ai-player) can check part of this. Verify players distinguish spending vs. scoring cards, spot pins and cracks at phone size without magnifying, understand full-shelf trades and permanent bargains, and notice Endless continuation without risking a recorded win.
+- **Comprehension:** A fresh [AI player](Playtest.md#the-ai-player) can check part of this. Verify players distinguish spending vs. scoring cards, spot pins and cracks at phone size without magnifying, and understand full-shelf trades and permanent bargains.
 
 ## Long-term mechanical risks to watch
 

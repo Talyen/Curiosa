@@ -36,7 +36,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, continueEndless, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
+  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canLeave, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -64,7 +64,6 @@ const COMMITS = 'commit' in args;
 const CAREFUL = COMMITS || 'careful' in args;
 const ORDERED = CAREFUL || 'ordered' in args;
 const MEETS = args.events !== 'off';
-const ENDLESS_CAP = Number(args.endless ?? 0);
 
 const WEAK_HANDS = new Set(['high_card', 'pair', 'two_pair']);
 const SLOTS = ['I·1', 'I·2', 'I·B', 'II·1', 'II·2', 'II·B', 'III·1', 'III·2', 'III·B'];
@@ -419,30 +418,9 @@ function playRun({ deck, omen, start, challenge }, seed) {
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
     if (!won) return { cleared: run.encounterIndex, hpLeft: run.enemyHp / enemy.maxHp, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
-    if (run.phase === 'victory') {
-      if (ENDLESS_CAP <= 0) return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
-      const cont = continueEndless(run, profile);
-      if (!cont) return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
-      run = startFight(shopEndless(cont.run, profile, played));
-      continue;
-    }
-    if (ENDLESS_CAP > 0 && run.endless && enemy.act + 1 >= 3 + ENDLESS_CAP && enemy.isBoss) {
-      return { cleared: run.encounterIndex + 1, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
-    }
+    if (run.phase === 'victory') return { cleared: run.encounters.length, traitLog, fights, played, weighed, builds, curios: run.relics.map((r) => r.id) };
     run = startFight(shop(run, profile, played));
   }
-}
-
-function shopEndless(run, unlocked, played) {
-  run = buyCurios(run);
-  if (slotsUsed(run.relics) < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
-    run = buyCurios(rerollShop(run, unlocked).run);
-  }
-  const favorites = Object.entries(playsByLevel(played)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
-  for (const tome of run.shrineOffers) if (favorites.includes(tome.patternKey)) run = studyTome(run, tome.id).run;
-  if (!APOTHECARY) return run;
-  for (const offer of run.apothecary) run = buyReagent(run, offer.id).run;
-  return buySpecimen(run).run;
 }
 
 /** Plays this worker's share: every `step`th run, from the `from`th. */

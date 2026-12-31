@@ -139,9 +139,9 @@ Design rules for unlock conditions:
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
 - **Record mastery without power:** The Collection says the highest Omen each Curio has won against. Locked items keep their places in gray and say what earns them when picked up.
 
-### Endless, seeds and the Daily Deal
+### The end of a run, seeds and the Daily Deal
 
-- **Endless:** After beating Act III, players can keep going into Act IV+. Health multiplies by 2.2x per act, first enemies carry 1 trait, second enemies and bosses carry 2 (3 for Act V+ bosses). The win is already banked, so losing in Endless costs nothing.
+- **A win ends the run.** Beating Act III is the end, and New Run is the next thing to do. Players could once go on to Act IV and beyond. That was removed on December 30, 2026: of 150 bot runs that always played on, about half beat Act III and 3% got through Act VI, so nearly every win became a loss. Omens carry difficulty for players who want more. Runs saved while playing on can still be finished, which is why `endless` and `createEndlessAct` remain.
 - **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (threats, meetings and crates draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen, challenge, and trait flag.
 - **Daily Deal:** Deterministic from the local date (seed, deck, and Omen 0 to II). Always uses enemy traits and the full versioned v1 item catalogue regardless of the player's personal unlocks, while still awarding personal unlocks. Fixed once opened so midnight cannot shift it mid-setup.
 - **Separate save slots:** The player's own run (`Continue`), the Daily Deal (`Daily Deal` / `Unfinished Deal`), and Sandbox each keep separate storage keys. Every committed play or reagent saves immediately so refreshing cannot undo an outcome.

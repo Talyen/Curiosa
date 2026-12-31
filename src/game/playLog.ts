@@ -121,7 +121,7 @@ export function describeMove(before: RunState, move: Move): string[] {
     lines.push(`Met ${EVENTS[before.event].name}. ${outcome}`);
   }
   if (before.phase === 'shop' && after.phase === 'shop') lines.push(...shopChanges(before, after));
-  if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`${before.phase === 'victory' ? 'Went on to Endless.' : 'Won the fight.'} ${shelf(after)}`);
+  if (before.phase !== 'shop' && after.phase === 'shop') lines.push(`Won the fight. ${shelf(after)}`);
   if (after.phase === 'playing' && (before.phase !== 'playing' || before.encounterIndex !== after.encounterIndex)) lines.push(meets(after));
   if (after.phase !== before.phase && after.phase === 'victory') lines.push('Won the run.');
   if (after.phase !== before.phase && after.phase === 'defeat') {

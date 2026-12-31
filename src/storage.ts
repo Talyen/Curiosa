@@ -229,7 +229,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
   }
 }
 
-/** Stores a run in progress, or forgets it once it has ended (victory stays resumable until New Run so Endless can be chosen). */
+/** Stores a run in progress, or forgets it once it has ended (a win stays until its ending is left, so closing the game doesn't lose it). */
 const sessionOnly = new Set<string>();
 export const isSessionOnly = (sandbox: boolean, daily = false) => unlockAll || sessionOnly.has(runKey(sandbox, daily));
 

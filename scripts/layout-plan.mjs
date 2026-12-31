@@ -35,7 +35,7 @@ consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
 
 /** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
 const elsewhere = new Set(('title dealt setup setup_first daily daily_long collection first_shop crate trophy furnace tailor ' +
-  'library collector salt alchemist dice duelist end end_many').split(' '));
+  'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });

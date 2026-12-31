@@ -49,7 +49,7 @@ test('CI covers every scene even for isolated changes, and only CI does', () => 
 test('a change to the table can be played at every size, on its own scenes', () => {
   const table = select({ table: undefined });
   assert.deepEqual(table.sizes, sizes);
-  assert.deepEqual(table.scenes, ['shop', 'fight', 'lost']);
+  assert.deepEqual(table.scenes, ['shop', 'fight', 'lost', 'lost_many', 'lost_bare']);
   assert.deepEqual(select({ table: undefined, cutout: undefined }).sizes, sizes);
   assert.throws(() => select({ table: undefined }, [shop], true));
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { describe, beforeEach } from 'node:test';
 import { clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, playLogText, saveProfile, saveRun } from '../src/storage.ts';
 import { newProfile } from '../src/game/progress.ts';
-import { continueEndless, discardCards, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
+import { discardCards, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
 import { begin, first, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -178,12 +178,12 @@ describe('local storage', () => {
     assert.equal(loadRun(false, true)?.seed, 'DAILY');
   });
 
-  test('victory resumes into Endless, defeat clears only the run', () => {
+  test('a win waits for its ending to be left, defeat clears only the run', () => {
     const profile = { ...newProfile(), omen: 1 };
     saveProfile(profile);
     const run = begin({ seed: 'FINAL' });
     saveRun(win({ ...run, encounterIndex: 8 }).run, false);
-    assert.equal(continueEndless(loadRun(false), unlocked).run.encounters.length, 12);
+    assert.equal(loadRun(false).phase, 'victory');
     const defeat = playCards({ ...run, enemyHp: 9999, turnsLeft: 1 }, first(run)).run;
     saveRun(defeat, false);
     assert.equal(loadRun(false), null);

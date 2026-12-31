@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { appendLines, addRun, describeMove, logText } from '../src/game/playLog.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { answerEvent, buyCharter, buyCurio, buyReagent, buySpecimen, continueEndless, discardCards, moveCard, openShop, passEvent, playCards, rerollShop, sellReagent, startFight, startRun, studyTome } from '../src/game/run.ts';
+import { answerEvent, buyCharter, buyCurio, buyReagent, buySpecimen, discardCards, moveCard, openShop, passEvent, playCards, rerollShop, sellReagent, startFight, startRun, studyTome } from '../src/game/run.ts';
 import { first, unlocked, win } from './run-fixtures.mjs';
 
 const begin = () => startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LOGGED' });
@@ -86,9 +86,4 @@ test('Charters, specimens and sold jars are logged like anything else traded', (
   assert.deepEqual(describeMove(shop, sellReagent(shop, 1)), ['Sold Rune Ink.']);
   const roomy = { ...shop, satchel: [] };
   assert.match(describeMove(roomy, buyReagent(roomy, shop.apothecary[0].id))[0], /^Took /);
-});
-
-test('going on to Endless is not logged as another win', () => {
-  const won = { ...startFight(begin(), 8), enemyHp: 0, phase: 'victory' };
-  assert.match(describeMove(won, continueEndless(won, unlocked))[0], /^Went on to Endless\. Offered/);
 });

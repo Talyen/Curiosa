@@ -76,7 +76,7 @@ export interface RunState {
   reliquaryPool?: string[];
   /** Whether enemy traits are active in this run (preserved for Endless acts). */
   traits?: boolean;
-  /** True once the player continues past Act III into Endless mode. */
+  /** Set only in runs saved while a win could be played on past Act III. They go on until they are lost. */
   endless?: boolean;
   /** Local YYYY-MM-DD date if this run is a Daily Deal. */
   dailyDate?: string;
