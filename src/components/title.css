@@ -52,8 +52,8 @@
 }
 /* A phone on its side has no height to spare. */
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
-  .title-column { gap: 2dvh }
-  .title-wordmark { font-size: min(17dvh, 9vw) }
+  .title-column { gap: 4dvh }
+  .title-wordmark { font-size: min(16dvh, 9vw) }
   .title-names { --size: min(41dvh / max(5, var(--n)), 5vw) }
   .title-names .menu-item { min-height: 0; padding: 0.4dvh 0 }
 }

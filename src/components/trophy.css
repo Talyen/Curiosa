@@ -86,6 +86,11 @@
   .trophy-actions { bottom: 0.4rem }
   .trophy-go { min-height: 0; padding: 0.3rem 0 }
 }
+/* A window twice as wide as it is tall runs out of height first. */
+@media (min-aspect-ratio: 2/1) and (min-height: 600.02px) {
+  .event-felt.trophy-felt { --card: min(10vw, 20.5dvh); gap: 1.4dvh }
+  .trophy-offers { grid-template-columns: repeat(3, 24dvh); margin-top: 1.2dvh }
+}
 @media (prefers-reduced-motion: reduce) {
   .trophy-foe, .trophy-name, .trophy-offer, .trophy-told > div, .trophy-card, .trophy-card.is-changed > .p-card, .trophy-felt[data-answered] .trophy-go { animation: none !important }
   .trophy-card > .p-card.is-before { visibility: hidden }
