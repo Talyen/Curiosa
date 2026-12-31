@@ -123,7 +123,7 @@
 @keyframes roseCrosses { from { opacity: 0; transform: translateX(-100%) } 20%, 80% { opacity: 1 } to { opacity: 0; transform: translateX(218%) } }
 
 /* Broken stone lies among the cards with no card beneath it, so the light that marks a chosen card runs along its edge. */
-.p-card.is-rubble, .p-card.is-rubble.is-selected { background: none; box-shadow: none; overflow: visible }
+.p-card.is-rubble, .p-card.is-rubble.is-selected { background: none; box-shadow: none; overflow: visible; -webkit-tap-highlight-color: transparent }
 .rubble { position: absolute; inset: 2% 1%; width: 98%; height: 96%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.55)) }
 .rubble-stone { fill: #dde2e1; stroke: #20272b; stroke-width: 2.4; stroke-linejoin: round }
 .rubble-dark { fill: #87949a; fill-opacity: 0.6 }
