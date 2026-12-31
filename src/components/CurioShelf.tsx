@@ -111,8 +111,10 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
         const from = before.current.get(id);
         if (!from || drag.current?.id === id || (from.left === to.left && from.top === to.top)) return;
         const seat = seats.current.get(id)!;
-        // Its sale goes with it.
-        for (const el of [seat, seat.parentElement!.querySelector('.sell-tag')]) {
+        const tag = seat.parentElement!.querySelector('.sell-tag');
+        // Its sale goes with it. Settle has slid that already when the shop changed as well, and one of them is enough.
+        tag?.getAnimations().forEach((slide) => { if (!(slide instanceof CSSTransition)) slide.cancel(); });
+        for (const el of [seat, tag]) {
           released(el?.animate(
             [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
             { duration: 280, easing: GLIDE }
