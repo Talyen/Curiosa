@@ -65,6 +65,10 @@ export async function stable() {
     const card = document.querySelector('.card-fan:not(.is-casting) .p-card');
     return card && card.getBoundingClientRect().top >= window.innerHeight;
   };
+  // A slow machine can draw a card in the same place twice on its way into the hand.
+  const gliding = () => document.getAnimations().some(({ effect, playState }) =>
+    playState === 'running' && Number.isFinite(effect?.getComputedTiming().endTime) && effect.target?.closest('.card-fan')
+    && effect.getKeyframes().some((frame) => 'translate' in frame || 'transform' in frame));
   do {
     await new Promise(requestAnimationFrame);
     drawn++;
@@ -72,7 +76,7 @@ export async function stable() {
       const { x, y, width, height } = el.getBoundingClientRect();
       return [x, y, width, height].map(Math.round).join();
     }).join(';');
-    if (boxes !== last || document.fonts.status === 'loading' || document.querySelector('.is-leaving, [data-closing]') || putAway()) {
+    if (boxes !== last || document.fonts.status === 'loading' || document.querySelector('.is-leaving, [data-closing]') || putAway() || gliding()) {
       since = performance.now();
       frames = 0;
     } else if (++frames >= 2 && (!entering || performance.now() - since >= 100)) {

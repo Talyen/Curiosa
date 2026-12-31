@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stable } from '../scripts/layout-page.mjs';
 
-/** A page that draws a frame every `ms`, with one button where `x` puts it on each. */
-function page(t, ms, x) {
+/** A page that draws a frame every `ms`, with one button where `x` puts it on each, and what is animating then. */
+function page(t, ms, x, animations = () => []) {
   let now = 0, frame = 0;
   const button = { getBoundingClientRect: () => ({ x: x(frame), y: 0, width: 10, height: 10 }) };
   const fakes = {
     window: {},
-    document: { querySelector: () => null, querySelectorAll: () => [button], fonts: { status: 'loaded' } },
+    document: { querySelector: () => null, querySelectorAll: () => [button], getAnimations: () => animations(frame), fonts: { status: 'loaded' } },
     performance: { now: () => now },
     requestAnimationFrame: (draw) => { now += ms; frame++; queueMicrotask(draw); },
   };
@@ -35,4 +35,12 @@ test('a layout that keeps moving on a slow machine fails before Chrome gives up 
   const now = page(t, 1100, (frame) => frame);
   await assert.rejects(stable(), /never settled/);
   assert.ok(now() < 30000);
+});
+
+test('a card still on its way into the hand is waited for, though it is drawn in one place', async (t) => {
+  const glide = (endTime) => ({ playState: 'running', effect: {
+    getComputedTiming: () => ({ endTime }), getKeyframes: () => [{ translate: '40px' }], target: { closest: () => ({}) } } });
+  const now = page(t, 100, () => 0, (frame) => [glide(Infinity), ...(frame < 8 ? [glide(300)] : [])]);
+  assert.equal(await stable(), true);
+  assert.ok(now() >= 900, `passed after ${now()}ms, before the card had landed`);
 });
