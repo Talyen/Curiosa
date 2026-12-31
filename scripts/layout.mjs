@@ -243,6 +243,44 @@ const SCENES = {
     await press('.menu-item', 'Daily Deal');
     await look('daily deal, longest deck rule', '.is-daily .nr-face.is-porcelain');
   } },
+  // A deck much changed by its run: copies of a card, more than one 2, some gone and a row for Chimeras and Fossils.
+  deck: { profile: veteran, run: () => {
+    const run = fight(4, lasting);
+    const kept = run.template.filter((c) => !(c.element === 'nature' && c.rank < 7));
+    const again = (element, rank, times) => Array.from({ length: times }, (_, i) => ({ ...run.template.find((c) => c.element === element && c.rank === rank), uid: `again-${element}-${rank}-${i}` }));
+    const changed = kept.map((c, i) => (c.element === 'arcane' && c.rank > 9 ? { ...c, treatment: ['gilded', 'crystal', 'runed'][i % 3] } : i % 11 === 4 ? { ...c, treatment: i % 2 ? 'fossil' : 'chimera' } : i % 13 === 5 ? { ...c, pin: 'brass' } : c));
+    return startFight({ ...run, template: [...changed, ...again('frost', 13, 3), ...again('fire', 12, 2), ...again('fire', 2, 1).map((c) => ({ ...c, treatment: 'crystal' }))] }, 4);
+  }, async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await press('[data-deck]');
+    await look('deck, much changed', 'dialog.deck-cards-dialog[open]');
+  } },
+  // The longest name and rule a reagent has, with a boss next, and then what it did.
+  bench: { profile: veteran, run: () => ({ ...shop(), satchel: [REAGENT_LIST.toSorted((a, b) => b.name.length - a.name.length)[0].id, REAGENT_LIST.toSorted((a, b) => b.rule.length - a.rule.length)[0].id, 'ember-salts', 'brimstone'] }), async play({ look, press, show }) {
+    await press('.menu-item', 'Continue');
+    await press('.satchel-slot');
+    await look('reagent with the longest name', '.bench-card');
+    await press('.shop-put-back');
+    await show('.shop-detail', 0);
+    await press('.satchel > :nth-child(2) .satchel-slot');
+    await look('reagent with the longest rule', '.bench-card');
+    await press('.shop-put-back');
+    await show('.shop-detail', 0);
+    await press('.satchel > :nth-child(3) .satchel-slot');
+    await press('.bench-card:enabled:nth-child(2)');
+    await press('.bench-card:enabled:nth-child(5)');
+    await look('reagent, cards chosen', '.bench-card[aria-pressed=true]');
+    await press('.bench-do.is-next');
+    await show('.shop-detail', 0);
+    await look('reagent used', '.shop-offer');
+  } },
+  ledger: { profile: { ...collector, stats: { ...collector.stats, runs: 141, wins: 39, bestHand: { kind: 'four_of_a_kind', damage: 12840000, deck: 'lodestone' }, bestStreak: 13, history: ['lodestone', 'vellum', 'porcelain', 'marginalia', 'iron', 'reliquary', 'vellum', 'nacre', 'vellum', 'vellum'].map((deck, i) => ({
+    deck, omen: 6 - (i % 7), won: i % 3 === 0, act: i % 3 ? i % 3 + 1 : 3, bestDamage: 12840000 / (i * i * 3 + 1) | 0, finalHand: 'full_house', traits: true, seed: `LEDGER${i}`, ...(i === 1 || i === 3 ? { seed: 'DAILY-20260101', dailyDate: '2026-01-01' } : {}),
+  })) } }, run: () => fight(7), async play({ look, press }) {
+    await press('.menu-item', 'Collection');
+    await press('.coll-name[data-name=ledger]');
+    await look('full Ledger', '.cabinet-history-row');
+  } },
   collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape }) {
     /** Opens a collection and lets the last one go. */
     const lay = async (id) => {

@@ -216,6 +216,8 @@ const SCENES = {
     await idle(300);
     await press('.coll-tile:nth-child(2)');
     await idle(900);
+    await press('.coll-name[data-name=ledger]');
+    await idle(900);
     await press('.coll-search');
     await idle(300);
     await key('Escape');
@@ -305,6 +307,34 @@ const SCENES = {
     await press('.event-leave');
     await idle(900);
   },
+  /** A reagent is put back, another changes two cards, and the last is hurried home. */
+  async bench({ press, idle }) {
+    await press('.menu-item', 'Continue');
+    await idle(1100);
+    await press('.event-choice');
+    await idle(700);
+    await press('.event-leave');
+    await idle(1100);
+    await press('.satchel-slot');
+    await idle(900);
+    await press('.shop-put-back');
+    await idle(700);
+    await press('.satchel-slot');
+    await idle(800);
+    for (let n = 0; n < 2; n++) {
+      await press('.bench-card:enabled[aria-pressed=false]');
+      await idle(120);
+    }
+    await idle(300);
+    await press('.bench-do.is-next');
+    await idle(2300);
+    await press('.satchel-slot');
+    await idle(700);
+    await press('.bench-card:enabled');
+    await idle(300);
+    await press('.bench-room');
+    await idle(1100);
+  },
   async trophy({ press, idle }) {
     await press('.menu-item', 'Continue');
     await idle(1100);
@@ -381,11 +411,11 @@ const SCENES = {
   },
 };
 // The phase scene meets the Seraph, whose painting moves in layers.
-const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
-const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus'];
+const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
-const SECONDS = { furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
+const SECONDS = { bench: 8, furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');

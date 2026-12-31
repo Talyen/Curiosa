@@ -10,18 +10,20 @@ const cutouts = ['375x812', '812x375', '744x1133'];
 // Only narrow iteration for components with known consumers. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
 const routes = [
-  ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop first_shop crate'],
+  ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop bench first_shop crate'],
+  ['ReagentBench.tsx reagent-bench.css', 'shop bench'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
-  ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx CollectionLedger.tsx collection.css', 'collection dealt first'],
+  ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx collection.css', 'collection ledger dealt first'],
+  ['CollectionLedger.tsx', 'collection ledger dealt'],
   ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many end_mixed lost lost_many lost_bare'],
   ['dealt.css', 'title fight setup setup_first'],
   ['DealtMenu.tsx DealtMoments.tsx HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
   ['RunSetup.tsx', 'setup setup_first'],
   ['run-setup.css DeckBack.tsx', 'setup setup_first daily daily_long'],
   ['DailySetup.tsx daily.css', 'daily daily_long'],
-  ['DeckDialog.tsx', 'fight'],
+  ['DeckDialog.tsx', 'fight deck'],
   ['EnemyInspectDialog.tsx enemy-held.css', 'fight golem'],
   ['EndScreen.tsx', 'end end_many end_mixed lost lost_many lost_bare'],
   ['BossPainting.tsx boss-painting.css', 'idle-stone-titan idle-seraph idle-iron-bear idle-blood-countess idle-forge-golem idle-frostwarden idle-blight-treant'],
@@ -31,10 +33,11 @@ const consumers = new Map(routes.flatMap(([files, scenes]) =>
 consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'end_mixed', 'lost', 'lost_many', 'lost_bare']);
 consumers.set('src/findPieces.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/collectionSets.ts', ['collection', 'dealt', 'first']);
+consumers.set('src/styles/deck.css', ['fight', 'deck']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
 
 /** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
-const elsewhere = new Set(('title dealt setup setup_first daily daily_long collection first_shop crate trophy furnace tailor ' +
+const elsewhere = new Set(('title dealt setup setup_first daily daily_long collection ledger deck bench first_shop crate trophy furnace tailor ' +
   'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
