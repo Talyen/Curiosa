@@ -81,10 +81,10 @@ Six others were cut on December 30, 2026. What they lent was already open, belon
 
 Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. All active Omens apply from the start of the run.
 
-1. **Guttering Candle:** Bosses allow 1 fewer discard.
+1. **Guttering Candle:** From Act II, bosses allow 1 fewer discard.
 2. **Doubled Shadow:** Normal enemies have 2 stages, so none falls to a single hand.
-3. **Tarnished Coin:** Curios cost $1 more.
-4. **Blood Moon:** Breaking a boss phase no longer delays its move.
+3. **Turned Coin:** From Act II, a staggered boss resists the element that scored most in the hand that broke it. If that was its Weakness, it becomes weak to what it used to resist. One color carries a build only so far, and the player can choose what to break a phase with. Two gentler rules were tried first: a new Weakness at random, and one set to the element Held least. Neither cost a careful bot anything.
+4. **Blood Moon:** From Act II, staggering a boss gives no Discard and no longer delays its move.
 5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
 6. **Iron Binding:** Some shop Curios are Bound and cannot be sold.
 
@@ -92,14 +92,16 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 
 | Omen | Opens | Why |
 | --- | --- | --- |
-| I | Weather Vane | One Pure Discard sets the weakness, so a scarce Discard counts for more |
+| I | Marginalia Deck | Higher hand levels make the hand you hold worth playing when Discards run short |
 | II | Enchanted Mirror | It doubles the Curio beside it |
-| III | Marginalia Deck | The same price rule, with cheaper Tomes in return |
-| IV | Winding Key | Each phase broken gives a Discard, and every third Discard restores a Play |
+| III | Weather Vane | One Pure Discard makes it Weak again to the color it has hardened against |
+| IV | Winding Key | A Stagger pays nothing now, so the Discards that are left have to buy more |
 | V | Void Prism | Resisted cards stop lowering the multiplier |
 | VI | Reliquary Deck | Four Curios at most, so each is a commitment |
 
 None of the four Curios belongs to a build in `BUILDS`, so every build can be finished before Omens open.
+
+**Difficulty belongs in Acts II and III.** Until December 30, 2026 the Candle also held in Act I and Omen III raised every Curio's price by $1. Both hurt most before there was a build, so higher Omens mostly ended runs early. Prefer a rule about how a later boss behaves over one that adds health or takes money.
 
 Each Omen should drop win rates by a steady step. Watch early losses as well as the win rate.
 

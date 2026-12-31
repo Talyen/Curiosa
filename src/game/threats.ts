@@ -209,8 +209,17 @@ export const phaseBounds = (enemy: Enemy, phase: number) => {
 export const fitStages = (enemy: Enemy, plays: number): Enemy =>
   stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
 
+/** The Omens that change a boss only once a build has come together. */
+const lateBoss = (enemy: Enemy) => enemy.isBoss && enemy.act >= 1;
+/** Turned Coin, the third: it comes to resist the element that broke it. */
+export const coinTurned = (enemy: Enemy, omen: number) => omen >= 3 && lateBoss(enemy);
+/** Blood Moon, the fourth: staggering it gives nothing and holds nothing up. */
+export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(enemy);
+
 /** What staggering an opponent does, in one line. */
-export const stagesRule = (enemy: Enemy) =>
-  enemy.isBoss
-    ? `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, delaying most moves once and changing its resistance. You also gain a discard. Half the damage left over carries into the next.`
-    : `Reaching a notch in its health staggers it, stopping what it was about to do and changing what it resists. You also gain a discard. Half the damage left over carries past the notch.`;
+export const stagesRule = (enemy: Enemy, omen = 0) => {
+  if (!enemy.isBoss) return 'Reaching a notch in its health staggers it, stopping what it was about to do and changing what it resists. You also gain a discard. Half the damage left over carries past the notch, though never enough to finish it.';
+  const blood = bloodMoon(enemy, omen);
+  const turns = coinTurned(enemy, omen) ? 'making it resist the element that broke it' : 'changing its resistance';
+  return `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, ${blood ? '' : 'delaying most moves once and '}${turns}. ${blood ? '' : 'You also gain a discard. '}Half the damage left over carries into the next, though no hand breaks two.`;
+};

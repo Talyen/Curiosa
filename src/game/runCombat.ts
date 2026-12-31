@@ -11,11 +11,12 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { abilityOf, ANGEL_STEPS, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
+import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
 import type {
   Ailment, ArcanaCard, CardRank, CardSpec, ChallengeId, DeckId, ElementType, HandKind, Relic, ScoreBreakdown, ScoringContext, ThreatId,
+  Enemy,
 } from './types.ts';
 import {
   ailingIds, canLeave, canPlay, isUnder, returnLoan, stuckIds, challengeCurios, enemyOf, fightRulesOf,
@@ -56,7 +57,7 @@ export function startRun(
     : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
     : [];
 
-  const rules = runRules(deck, omen, challenge);
+  const rules = runRules(deck, challenge);
   const run: RunState = {
     phase: 'playing',
     deck,
@@ -191,6 +192,15 @@ function arrive(run: RunState, random: () => number): RunState {
   const trick = trickOf(run);
   return trick ? useTrick(run, trick.id, sideRandom(run, 'ARRIVE', random)) : run;
 }
+
+/** The element most of these cards have. */
+const leadOf = (cards: ArcanaCard[]) => {
+  const { elements } = elementsOf(cards);
+  const count = (el: ElementType) => elements.filter((e) => e === el).length;
+  return [...new Set(elements)].sort((a, b) => count(b) - count(a))[0];
+};
+/** An opponent that has come to resist an element. In the color of its own weakness, it is weak to what it used to resist. */
+const hardened = ({ weakness, resistance }: Enemy, lead: ElementType) => ({ resistance: lead, weakness: weakness === lead ? resistance : weakness });
 
 const ail = (run: RunState, kind: Ailment, ids: string[]): RunState => ({ ...run, ailing: ids.length ? { kind, ids } : undefined });
 /** Lets go of whatever a reagent has undone: a web around one card, or a dye that no longer shows. */
@@ -360,13 +370,10 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
       return ail(run, 'frozen', ends);
     }
     case 'camouflage': {
-      const { elements } = elementsOf(scored);
       const enemy = enemyOf(run);
-      const count = (el: ElementType) => elements.filter((e) => e === el).length;
-      const [lead] = [...new Set(elements)].sort((a, b) => count(b) - count(a));
+      const lead = leadOf(scored);
       if (!lead || lead === enemy.resistance) return run;
-      // In the color of its own weakness, it is weak to what it used to resist.
-      const turned = { ...enemy, resistance: lead, weakness: enemy.weakness === lead ? enemy.resistance : enemy.weakness };
+      const turned = { ...enemy, ...hardened(enemy, lead) };
       return { ...run, encounters: run.encounters.map((e, i) => (i === run.encounterIndex ? turned : e)) };
     }
     case 'duel': {
@@ -985,9 +992,11 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   // Breaking a stage changes what it resists, so the hand that broke it may not break the next.
   if (broke) {
     const now = at(encounters, run.encounterIndex);
+    // Turned Coin (the third Omen): a boss hardens to the element that broke it, even one it was weak to.
+    const lead = coinTurned(enemy, run.omen) && leadOf(scoring);
     const others = ELEMENT_LIST.filter((el) => el !== now.weakness && el !== now.resistance);
-    const resistance = oneOf(others, sideRandom(run, 'BREAK', random));
-    encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, resistance } : e));
+    const turned = lead ? hardened(now, lead) : { resistance: oneOf(others, sideRandom(run, 'BREAK', random)) };
+    encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, ...turned } : e));
   }
 
   // Scribe's Pins level the winning hand once per held pin.
@@ -1017,7 +1026,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     ...next,
     enemyHp: hpAfter + healed,
     turnsLeft,
-    discardsLeft: next.discardsLeft + Number(broke),
+    discardsLeft: next.discardsLeft + Number(broke && !bloodMoon(enemy, run.omen)),
     weakHits: (run.weakHits ?? 0) + score.weakHits,
     gold: run.gold + score.goldEarned,
     runStats: {
@@ -1080,10 +1089,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     // What the toad held comes back on top of a full hand.
     if (run.swallowed && (broke || answered)) next = { ...next, hand: [...next.hand, ...run.swallowed], swallowed: undefined };
     const fed = feed(next);
-    const bloodMoon = run.omen >= 4 && enemy.isBoss;
     const provoked = Boolean(run.threat && THREATS[run.threat].answers);
     // A hand she called for has been sung, whatever else it did.
-    const stopped = (broke && !run.overdue && !bloodMoon && !provoked && !heeded) || answered;
+    const stopped = (broke && !run.overdue && !bloodMoon(enemy, run.omen) && !provoked && !heeded) || answered;
     const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, tugged: cards.some((c) => run.ailing?.ids.includes(c.id)), parried, broke, was: run.hushed });
     // The duel, the tentacles, the net and the weddings go on whether or not a card was lost, and only a loss is worth saying. Nor is a moth that stays put.
     const spared = run.threat === 'snuff' ? !run.hushed || after.hushed === run.hushed

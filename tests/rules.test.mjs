@@ -35,16 +35,14 @@ test('deck templates', () => {
 test('fight and run rules combine deck, traits and Omens', () => {
   assert.deepEqual(fightRules(enemy(), 'vellum', 0), { plays: 4, discards: 3, handSize: 8, bitterResistance: false });
   const boss = enemy({ tier: 'boss', isBoss: true });
-  assert.deepEqual(fightRules(boss, 'iron', 5), { plays: 3, discards: 1, handSize: 8, bitterResistance: true }, 'both Omens apply in Act I');
+  assert.deepEqual(fightRules(boss, 'iron', 5), { plays: 3, discards: 2, handSize: 8, bitterResistance: true }, 'the Candle waits for Act II');
   const later = { ...boss, act: 1 };
   assert.deepEqual(fightRules(later, 'iron', 1), { plays: 3, discards: 1, handSize: 8, bitterResistance: false });
   assert.deepEqual(fightRules(later, 'iron', 5), { plays: 3, discards: 1, handSize: 8, bitterResistance: true });
-  assert.deepEqual([runRules('reliquary', 0).curioOffers, runRules('reliquary', 0).maxCurios], [2, 4]);
-  const coin = (omen) => [runRules('vellum', omen).tomeCost, runRules('vellum', omen).rerollCost, runRules('vellum', omen).priceBump];
-  assert.deepEqual([coin(2), coin(3)], [[4, 2, 0], [4, 2, 1]]);
-  const marginalia = runRules('marginalia', 0);
+  assert.deepEqual([runRules('reliquary').curioOffers, runRules('reliquary').maxCurios], [2, 4]);
+  const marginalia = runRules('marginalia');
   assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 3, 1]);
-  const porcelain = runRules('porcelain', 0);
+  const porcelain = runRules('porcelain');
   assert.deepEqual(
     [porcelain.satchelSize, porcelain.reagentDiscount, porcelain.guaranteedSpecimen, porcelain.priceBump, porcelain.tomeCost],
     [3, 1, true, 1, 4]

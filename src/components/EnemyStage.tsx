@@ -5,7 +5,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
@@ -229,6 +229,7 @@ interface EnemyStageProps {
   blades?: { held: ElementType[]; after: ElementType[] };
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
+  omen?: number;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
   meets?: { weakness: boolean; resistance: boolean };
   /** Whether a boss's song shows its words. */
@@ -276,6 +277,7 @@ export function EnemyStage({
   fed = false,
   blades,
   bitterResistance = false,
+  omen = 0,
   meets,
   lyrics = false,
   rehearsing = false,
@@ -629,7 +631,7 @@ export function EnemyStage({
   // A normal enemy's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
   // One the hand itself set off is on its way whatever breaks, so it shows neither.
   const provoked = Boolean(threat && THREATS[threat].answers);
-  const putOff = casting && impactTag === 'Broken' && enemy.isBoss && !provoked;
+  const putOff = casting && impactTag === 'Broken' && enemy.isBoss && !provoked && !bloodMoon(enemy, omen);
   const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`;
   const ability = abilityOf(enemy.id)?.id;
   const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue && !provoked) : Boolean(threat || braced);
@@ -659,7 +661,7 @@ export function EnemyStage({
           <span>{damage}</span>
           {impactTag && (
             <span className="enemy-impact-tag">
-              {impactTag === 'Broken' ? 'Staggered. +1 Discard' : impactTag}
+              {impactTag === 'Broken' ? (bloodMoon(enemy, omen) ? 'Staggered' : 'Staggered. +1 Discard') : impactTag}
             </span>
           )}
         </div>
@@ -757,7 +759,7 @@ export function EnemyStage({
                     <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
                   </li>
                 ))}
-                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy)}</span></li>}
+                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen)}</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}
@@ -834,6 +836,7 @@ export function EnemyStage({
         </div>
         <div className="enemy-intro-affinities">
           <span
+            key={`weak-${enemy.weakness}`}
             className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`}
             style={{ color: weak.color }}
             title={`Weak to ${weak.name} (${rates.weak})`}
@@ -843,7 +846,7 @@ export function EnemyStage({
             <span>Weak to {weak.name}</span>
           </span>
           <span
-            key={enemy.resistance}
+            key={`resist-${enemy.resistance}`}
             className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`}
             style={{ color: resist.color }}
             title={`Resists ${resist.name} (${rates.resist})`}

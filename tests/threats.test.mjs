@@ -2,7 +2,7 @@ import { ordinary, unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSSES } from '../src/game/enemies.ts';
-import { RELIC_POOL } from '../src/game/data.ts';
+import { ELEMENT_LIST, RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
 import { abilityOf, fitStages, healthAfter, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
@@ -64,6 +64,26 @@ test('breaking a phase carries half of what is left over, calls off the threat, 
   assert.equal(after.weakness, before.weakness);
   assert.ok(![before.weakness, before.resistance].includes(after.resistance));
   assert.ok(playCards({ ...run, enemyHp: 1 }, one(run)).isLethal);
+});
+
+test('Turned Coin makes a staggered boss resist the element that broke it, from Act II', () => {
+  for (const [omen, act, learns] of [[2, 1, false], [3, 0, false], [3, 1, true], [6, 2, true]]) {
+    for (const element of ELEMENT_LIST) {
+      const run = boss({ enemyHp: 501, omen });
+      const hand = run.hand.map((c) => ({ ...c, element, treatment: undefined }));
+      const at = { ...run, hand, encounters: run.encounters.map((e) => ({ ...e, act })) };
+      const [was, now] = [enemyOf(at), enemyOf(playCards(at, one(at)).run)];
+      if (learns) assert.equal(now.resistance, element);
+      else assert.ok(![was.weakness, was.resistance].includes(now.resistance));
+      assert.equal(now.weakness, learns && element === was.weakness ? was.resistance : was.weakness, `Omen ${omen}, act ${act}`);
+    }
+  }
+});
+
+test('one hand breaks one stage at most, and leaves the next something to fight with', () => {
+  const enemy = { maxHp: 900, stages: 3 };
+  assert.deepEqual([[900, 200], [900, 300], [900, 400], [900, 1e6], [600, 1e6], [300, 299], [300, 1e6]].map(([hp, hit]) => healthAfter(enemy, hp, hit)),
+    [700, 600, 550, 330, 30, 1, 0]);
 });
 
 test('each threat is carried out after a hand that breaks nothing', () => {
@@ -134,10 +154,14 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   const stopped = playCards(normal, [normal.hand[0].id]);
   assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
 
-  const bloodMoon = playCards({ ...run, omen: 4 }, [spare(run)]);
-  assert.deepEqual([bloodMoon.broke, bloodMoon.acted, Boolean(bloodMoon.run.overdue)], [true, 'maul', false]);
+  for (const [act, acted, gained] of [[0, null, 1], [1, 'maul', 0]]) {
+    const later = { ...run, omen: 4, encounters: run.encounters.map((e) => ({ ...e, act })) };
+    const bloodMoon = playCards(later, [spare(later)]);
+    assert.deepEqual([bloodMoon.broke, bloodMoon.acted, Boolean(bloodMoon.run.overdue)], [true, acted, !acted]);
+    assert.equal(bloodMoon.run.discardsLeft - later.discardsLeft, gained, 'from Act II a staggered boss gives no Discard');
+  }
   const bloodNormal = playCards({ ...normal, omen: 4 }, [normal.hand[0].id]);
-  assert.equal(bloodNormal.acted, null, 'Blood Moon only keeps Boss moves from being delayed');
+  assert.equal(bloodNormal.acted, null, 'Blood Moon only changes bosses');
 });
 
 test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {

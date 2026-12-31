@@ -328,7 +328,7 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'play' && e.kind === 'four_of_a_kind',
   },
   { id: 'null-prism', ...firstWinAt(5) },
-  { id: 'weathervane', ...firstWinAt(1) },
+  { id: 'weathervane', ...firstWinAt(3) },
   {
     id: 'wax-seal',
     condition: 'Split a card with Quicksilver.',
@@ -404,7 +404,7 @@ export const REAGENT_CONDITIONS: (Condition & { id: ReagentId })[] = [
 export const DECK_CONDITIONS: Condition[] = [
   { id: 'lodestone', condition: 'Win a run.', test: (e) => e.type === 'run-won' },
   { id: 'reliquary', ...firstWinAt(6) },
-  { id: 'marginalia', ...firstWinAt(3) },
+  { id: 'marginalia', ...firstWinAt(1) },
   wonIn('nacre'),
   {
     id: 'iron',

@@ -245,7 +245,7 @@ export function actBossOf(run: RunState): Enemy | null {
 export const MAX_INTEREST = 4;
 export const interestFor = (gold: number) => Math.min(MAX_INTEREST, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) =>
-  runRules(run.deck, run.omen, run.challenge, run.extraCurioSlots ?? 0);
+  runRules(run.deck, run.challenge, run.extraCurioSlots ?? 0);
 /** Whether resisted cards will cost twice as much against the opponents a shop looks ahead to. */
 export const bitterAhead = (run: RunState) => run.omen >= 5;
 export const fightRulesOf = (run: RunState) =>

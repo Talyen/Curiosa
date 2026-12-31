@@ -10,10 +10,10 @@ export interface OmenDef {
 
 /** Difficulty levels. Each adds its rule to all those below it. */
 export const OMENS: OmenDef[] = [
-  { level: 1, name: 'Guttering Candle', rule: 'Boss fights allow 1 fewer {k:Discard}' },
+  { level: 1, name: 'Guttering Candle', rule: 'From Act II, Bosses allow 1 fewer {k:Discard}' },
   { level: 2, name: 'Doubled Shadow', rule: 'Normal enemies must be Staggered before they fall' },
-  { level: 3, name: 'Tarnished Coin', rule: 'Curios cost {g:$1} more' },
-  { level: 4, name: 'Blood Moon', rule: 'Staggering a Boss no longer delays its move' },
+  { level: 3, name: 'Turned Coin', rule: 'From Act II, a Staggered Boss {k:Resists} the element that broke it' },
+  { level: 4, name: 'Blood Moon', rule: 'From Act II, Staggering a Boss gives no {k:Discard} and delays no move' },
   { level: 5, name: 'Bitter Tide', rule: '{k:Resisted} cards subtract 0.5× instead of 0.25×' },
   { level: 6, name: 'Iron Binding', rule: 'Some shop Curios are {k:Bound} and cannot be sold' },
 ];
@@ -47,7 +47,7 @@ export function fightRules(
   const plays = challenge === 'minimalist' ? 2 : 4 - (deck === 'iron' ? 1 : 0);
   const rawDiscards =
     (enemy.isBoss ? 2 : 3) -
-    (enemy.isBoss && omen >= 1 ? 1 : 0) -
+    (enemy.isBoss && enemy.act >= 1 && omen >= 1 ? 1 : 0) -
     (mods.discardPenalty ?? 0);
   const discards = Math.max(0, rawDiscards);
   const handSize = Math.max(
@@ -76,7 +76,6 @@ export interface RunRules {
 
 export function runRules(
   deck: DeckId,
-  omen: number,
   challenge?: ChallengeId,
   extraCurioSlots = 0
 ): RunRules {
@@ -87,9 +86,7 @@ export function runRules(
         ? 1
         : MAX_RELICS - (deck === 'reliquary' ? 1 : 0)) + extraCurioSlots,
     curioOffers: deck === 'reliquary' ? 2 : 3,
-    priceBump:
-      (deck === 'marginalia' || deck === 'porcelain' ? 1 : 0) +
-      (omen >= 3 ? 1 : 0),
+    priceBump: deck === 'marginalia' || deck === 'porcelain' ? 1 : 0,
     tomeCost: 4 - (deck === 'marginalia' ? 2 : 0),
     tomeOffers: deck === 'marginalia' ? 3 : 2,
     rerollCost: 2,

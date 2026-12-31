@@ -149,7 +149,7 @@ test('the title screen adds choices only once there are some', () => {
 });
 
 test('the first win at each Omen opens one thing, and nothing else opens it', () => {
-  const rewards = [['curio', 'weathervane'], ['curio', 'mirror-frame'], ['deck', 'marginalia'], ['curio', 'clockwork-key'], ['curio', 'null-prism'], ['deck', 'reliquary']];
+  const rewards = [['deck', 'marginalia'], ['curio', 'mirror-frame'], ['curio', 'weathervane'], ['curio', 'clockwork-key'], ['curio', 'null-prism'], ['deck', 'reliquary']];
   const earned = (r) => r.unlocked.filter((u) => u.kind === 'curio' || u.kind === 'deck').map((u) => [u.kind, u.id]);
   const win = (omen) => ({ type: 'run-won', deck: 'vellum', omen });
   let profile = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'omens'], decks: ['vellum', 'lodestone'], omen: 1 };
@@ -261,8 +261,8 @@ test('New Run deals straight away until there is a deck or an Omen to choose', (
 });
 
 test('each Omen names what its first win opens', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((level) => omenReward(level).id), ['weathervane', 'mirror-frame', 'marginalia', 'clockwork-key', 'null-prism', 'reliquary']);
-  assert.equal(omenReward(3).kind, 'deck');
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((level) => omenReward(level).id), ['marginalia', 'mirror-frame', 'weathervane', 'clockwork-key', 'null-prism', 'reliquary']);
+  assert.equal(omenReward(1).kind, 'deck');
 });
 
 test('the ledger preserves a final hand across backups and reads older entries', () => {

@@ -930,6 +930,7 @@ export function App() {
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
+                omen={run.omen}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
@@ -1121,6 +1122,7 @@ export function App() {
           enemy={enemy}
           currentHp={enemyHp}
           bitterResistance={fight.bitterResistance}
+          omen={run?.omen}
           threat={run?.threat}
           overdue={run?.overdue}
         />

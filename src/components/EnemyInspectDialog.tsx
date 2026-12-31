@@ -18,6 +18,7 @@ interface EnemyInspectDialogProps {
   currentHp: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
+  omen?: number;
   threat?: ThreatId | null;
   /** A broken phase has put it off already. */
   overdue?: boolean;
@@ -29,6 +30,7 @@ export function EnemyInspectDialog({
   enemy,
   currentHp,
   bitterResistance = false,
+  omen = 0,
   threat = null,
   overdue = false,
 }: EnemyInspectDialogProps) {
@@ -80,7 +82,7 @@ export function EnemyInspectDialog({
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
-            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy)}</li>}
+            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy, omen)}</li>}
           </ul>
         </div>
       </div>
