@@ -60,7 +60,6 @@ export function fightRules(
 }
 
 export interface RunRules {
-  startingGold: number;
   maxCurios: number;
   curioOffers: number;
   /** Added to every Curio's price. */
@@ -80,7 +79,6 @@ export function runRules(
   extraCurioSlots = 0
 ): RunRules {
   return {
-    startingGold: 4,
     maxCurios:
       (challenge === 'alchemists-gambit'
         ? 1

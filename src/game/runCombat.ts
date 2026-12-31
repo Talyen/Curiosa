@@ -62,7 +62,7 @@ export function startRun(
     template,
     encounters: createEncounters(random, lineupOf({ omen, challenge })),
     encounterIndex: 0,
-    gold: rules.startingGold,
+    gold: 0,
     relics: challenge ? challengeCurios(challenge) : [],
     satchel: [],
     pokerLevels: {},
