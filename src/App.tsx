@@ -83,7 +83,8 @@ import { kindOf, useRunSlot } from './useRunSlot';
 import { menuPage, useSheets } from './useSheets';
 import { HURRY } from './useTimeline';
 
-const CollectionDialog = lazy(() => import('./components/CollectionDialog').then((m) => ({ default: m.CollectionDialog })));
+const loadCollection = () => import('./components/CollectionDialog').then((m) => ({ default: m.CollectionDialog }));
+const CollectionDialog = lazy(loadCollection);
 const loadMenu = () => import('./components/DealtMenu').then((m) => ({ default: m.DealtMenu }));
 const DealtMenu = lazy(loadMenu);
 
@@ -456,7 +457,8 @@ export function App() {
   useEffect(() => {
     warmAudio();
     warmGameAssets(run);
-    void loadMenu();
+    // Fetched before they are asked for. A newer build may take these files away while this page stays open.
+    for (const load of [loadMenu, loadCollection]) load().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
