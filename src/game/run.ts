@@ -19,6 +19,7 @@ export {
   rulesOf,
   sellValue,
   sortHand,
+  yetToDraw,
   type Crate,
   type CrateKind,
   type Move,

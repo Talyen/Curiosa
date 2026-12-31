@@ -67,6 +67,7 @@ import {
   startRun,
   studyTome,
   nextDiscardWakes,
+  yetToDraw,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { abilityOf } from './game/threats';
@@ -716,8 +717,7 @@ export function App() {
     return run.encounters.map((enc, idx) => ({ enc, idx })).filter(({ enc }) => enc.act === enemy.act);
   }, [run, enemy]);
 
-  // A card in the fog could still be anywhere, so it is listed with those to come.
-  const drawPile = phase === 'shop' || !run ? undefined : [...run.drawPile, ...run.hand.filter((c) => ailingIds(run, 'fogged').includes(c.id))];
+  const drawPile = phase === 'shop' || !run ? undefined : yetToDraw(run);
   const deckCount = (drawPile ?? run?.template)?.length ?? 0;
   const lodestoneElement = useMemo(() => {
     if (run?.deck !== 'lodestone') return undefined;

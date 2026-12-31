@@ -207,6 +207,11 @@ export function ailingIds(run: Pick<RunState, 'ailing' | 'hand'>, kind: Ailment)
   const ids = run.ailing.ids.filter((id) => run.hand.some((c) => c.id === id));
   return kind === 'webbed' && ids.length < 2 ? [] : ids;
 }
+/** Cards still to come in this fight, as the player knows it. A card in the fog could be anywhere, so it is among them. */
+export function yetToDraw(run: Pick<RunState, 'ailing' | 'hand' | 'drawPile'>): ArcanaCard[] {
+  const fogged = ailingIds(run, 'fogged');
+  return [...run.drawPile, ...run.hand.filter((c) => fogged.includes(c.id))];
+}
 /** Cards that can't leave the hand at all. */
 export const stuckIds = (run: Pick<RunState, 'ailing' | 'hand'>) => [...ailingIds(run, 'caged'), ...ailingIds(run, 'frozen')];
 /** Whether these cards can leave the hand together: none caged or frozen, and a web only as a whole. */

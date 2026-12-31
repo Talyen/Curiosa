@@ -9,7 +9,7 @@ import { DECK_BY_ID } from '../game/decks';
 import { EVENTS } from '../game/events';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
 import { actName, OMENS, TIER_NAMES } from '../game/rules';
-import { actBossOf, bitterAhead, type Bounty, type RunState } from '../game/run';
+import { actBossOf, bitterAhead, type Bounty, type RunState, yetToDraw } from '../game/run';
 import { affinityRates, TRAITS } from '../game/traits';
 import { CurioArt } from './CurioArt';
 import { EventArt } from './EventArt';
@@ -122,7 +122,7 @@ export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | nul
         )}
         <div className="run-rules">
           {carried.map(({ id, ...kept }) => <Kept key={id} className="is-rule" {...kept} />)}
-          <p className="run-left"><strong>{between ? run.template.length : run.drawPile.length}</strong> {between ? 'cards in your deck' : `of ${run.template.length} cards left to draw`}</p>
+          <p className="run-left"><strong>{between ? run.template.length : yetToDraw(run).length}</strong> {between ? 'cards in your deck' : `of ${run.deckSize} cards left to draw`}</p>
         </div>
         {(run.seed || payout) && (
           <div className="run-foot">

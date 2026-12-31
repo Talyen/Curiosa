@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { BOSS_FAMILIES, ROSTER } from '../src/game/enemies.ts';
-import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, playCards, scoreCards, startFight, startRun, yetToDraw } from '../src/game/run.ts';
 import { abilityOf, THREAT_LIST, WEB_MAX } from '../src/game/threats.ts';
 import { unlocked } from './run-fixtures.mjs';
 
@@ -388,6 +388,7 @@ test('an enemy quiet before the last play speaks up when Winding Key wins one ba
 test('fog hides at most three cards, and lifts from those Held through a play', () => {
   const run = plain(meet('fen-ferryman'));
   assert.equal(run.ailing.ids.length, 3);
+  assert.equal(yetToDraw(run).length, run.drawPile.length + 3, 'what is hidden counts as still to come');
   const clear = run.hand.filter((c) => !run.ailing.ids.includes(c.id));
   const next = play(run, ...clear.slice(0, 4).map((c) => c.id)).run;
   assert.equal(next.ailing.ids.length, 3);

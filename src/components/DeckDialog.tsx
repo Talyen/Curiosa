@@ -1,7 +1,7 @@
 import { type CSSProperties, useMemo, useRef } from 'react';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { sortHand } from '../game/run';
-import { cardChanges, type treatmentEffects } from '../game/treatments';
+import { cardChanges, hasElement, type treatmentEffects } from '../game/treatments';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
 import { DialogHeader } from './DialogParts';
 import { CardFace } from './CardFace';
@@ -31,7 +31,8 @@ interface DeckDialogProps {
 interface Row {
   key: ElementType | 'other';
   label: string;
-  cards: (DeckCard & { spent: boolean })[];
+  /** `spent` is why a card isn't to come, or nothing if it is. */
+  cards: (DeckCard & { spent?: string })[];
 }
 
 type DeckRowsProps = Pick<DeckDialogProps, 'deck' | 'drawPile' | 'drawn' | 'deckId' | 'effects'>;
@@ -43,17 +44,16 @@ function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
     const inPlay = new Map(drawn?.map((c) => [c.uid, c]));
     const cards = drawPile
       ? [
-          ...drawPile.map((c) => ({ ...c, spent: false })),
-          ...deck.filter((c) => !waiting.has(c.uid)).map((c) => ({ ...(inPlay.get(c.uid) ?? c), spent: true })),
+          ...drawPile.map((c) => ({ ...c, spent: undefined })),
+          ...deck.filter((c) => !waiting.has(c.uid)).map((c) => ({ ...(inPlay.get(c.uid) ?? c), spent: inPlay.has(c.uid) ? 'drawn' : 'out of this fight' })),
         ]
-      : deck.map((c) => ({ ...c, spent: false }));
-    // Chimeras are every element and Fossils are none, so they share a row of their own.
-    const mixed = (c: CardSpec) => c.treatment === 'chimera' || c.treatment === 'fossil';
+      : deck.map((c) => ({ ...c, spent: undefined }));
+    // Chimeras are every element, and Fossils and gnawed cards are none, so they share a row of their own.
     const all: Row[] = [
       ...ELEMENT_LIST.map((el) => ({
-        key: el, label: ELEMENTS[el].name, cards: sortHand(cards.filter((c) => c.element === el && !mixed(c)), 'rank'),
+        key: el, label: ELEMENTS[el].name, cards: sortHand(cards.filter((c) => c.element === el && hasElement(c)), 'rank'),
       })),
-      { key: 'other', label: 'Chimeras and Fossils', cards: sortHand(cards.filter(mixed), 'rank') },
+      { key: 'other', label: 'Cards without one element', cards: sortHand(cards.filter((c) => !hasElement(c)), 'rank') },
     ];
     return all.filter((row) => row.cards.length > 0);
   }, [deck, drawPile, drawn]);
@@ -71,7 +71,7 @@ function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
                     const changes = cardChanges(card, deckId, effects);
                     const seat = { ...elementVars(card), '--i': i } as CSSProperties;
                     const className = `p-card is-deck-preview ${card.rank >= 11 && card.treatment !== 'fossil' ? 'is-face' : ''}`;
-                    const label = `${cardName(card)}${card.spent ? ', drawn' : ''}`;
+                    const label = `${cardName(card)}${card.spent ? `, ${card.spent}` : ''}`;
                     return (
                       <span key={card.id ?? card.uid} className={`deck-row-seat ${card.spent ? 'is-spent' : ''}`}>
                         {changes.length > 0 ? (
