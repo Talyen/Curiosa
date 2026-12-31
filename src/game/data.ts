@@ -314,7 +314,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'amber-matrix',
-    name: 'Amber Prison',
+    name: 'Dragon in Amber',
     cost: 5,
     icon: 'gem',
     accent: '#d99b43',
@@ -323,7 +323,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'chimera-crest',
-    name: 'Chimera Crest',
+    name: 'Motley Rooster',
     cost: 7,
     icon: 'sparkles',
     accent: '#c084fc',
@@ -423,7 +423,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'minting-die',
-    name: 'Minting Die',
+    name: 'Coin Carp',
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
@@ -449,7 +449,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'court-mirror',
-    name: 'Royal Summons',
+    name: 'Bell Queen',
     cost: 7,
     icon: 'bell',
     accent: '#fbbf24',
@@ -467,7 +467,7 @@ export const RELIC_POOL: Relic[] = [
   // Scaling xMult Curios
   {
     id: 'prism-shard',
-    name: 'Shattered Prism',
+    name: 'Glass Cat',
     cost: 7,
     icon: 'gem',
     accent: '#9fe3f0',
@@ -485,7 +485,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'wager-coin',
-    name: "Gambler's Mark",
+    name: 'Swallow Tattoo',
     cost: 6,
     icon: 'award',
     accent: '#f59e0b',
@@ -555,7 +555,7 @@ export const RELIC_POOL: Relic[] = [
   },
   {
     id: 'clockwork-key',
-    name: 'Winding Key',
+    name: 'Wind-Up Tree',
     cost: 7,
     icon: 'key',
     accent: '#f59e0b',

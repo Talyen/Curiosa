@@ -6,16 +6,22 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 
 | Then | Now |
 | --- | --- |
+| Amber Prison | Dragon in Amber |
 | Archmage’s Signet | Archmage’s Portal |
 | Balance Scales | Assayer’s Scale |
 | Bane Signet | Venom Ring |
 | Brass Vane | Weather Vane |
+| Chimera Crest | Motley Rooster |
 | Collector’s Loupe | Magnifying Glass |
+| Gambler’s Mark | Swallow Tattoo |
 | Lightened Pack | Empty Satchel |
+| Minting Die | Coin Carp |
 | Obsidian Urn | Vessel of Ashes |
-| Prism Shard | Shattered Prism |
+| Prism Shard, Shattered Prism | Glass Cat |
+| Royal Summons | Bell Queen |
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
+| Winding Key | Wind-Up Tree |
 
 ## December 30, 2026: the next resistance, one fresh AI reader
 

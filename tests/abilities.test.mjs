@@ -378,7 +378,7 @@ test('a gnawed card has no element for the fight, and a reagent can dye it again
   assert.ok(byId(next, run.hand[3].id).pale && !next.template.some((c) => c.pale));
 });
 
-test('an enemy quiet before the last play speaks up when Winding Key wins one back', () => {
+test('an enemy quiet before the last play speaks up when Wind-Up Tree wins one back', () => {
   const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
   const last = { ...plain(meet('molten-crawler', { relics: [key] })), turnsLeft: 1, threat: null, fightDiscards: 1 };
   const second = discardCards(last, [free(last)]).run;

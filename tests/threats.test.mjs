@@ -59,7 +59,7 @@ test('breaking a phase carries half of what is left over, calls off the threat, 
   assert.equal(play.run.discardsLeft, 3, 'breaking a boss phase grants +1 Discard');
   const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
   const keyed = playCards(boss({ enemyHp: 501, discardsLeft: 0, relics: [key] }), one(run));
-  assert.equal(keyed.run.discardsLeft, 1, 'Winding Key allows the stage reward');
+  assert.equal(keyed.run.discardsLeft, 1, 'Wind-Up Tree allows the stage reward');
   const after = enemyOf(play.run);
   assert.equal(after.weakness, before.weakness);
   assert.ok(![before.weakness, before.resistance].includes(after.resistance));

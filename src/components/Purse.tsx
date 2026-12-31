@@ -25,7 +25,7 @@ function paymentsOf(bounty: Bounty): Payment[] {
     ['bounty', bounty.reward, 'foe'],
     ['plays', bounty.unusedPlays, 'plays'],
     ['interest', bounty.interest, 'purse'],
-    ['Minting Die', bounty.mintingBonus, 'foe'],
+    ['Coin Carp', bounty.mintingBonus, 'foe'],
   ] as const).filter(([, worth]) => worth > 0).map(([name, worth, from]) => {
     const leaves = Array.from({ length: Math.min(MOST_COINS, worth) }, (_, i) => at + i * COIN_MS);
     at += Math.max(TURN_MS, leaves.length * COIN_MS + 140);

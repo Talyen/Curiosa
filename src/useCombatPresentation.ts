@@ -387,7 +387,7 @@ export function useCombatPresentation({
       const { isBoss } = currentEnemy;
       after(delay + breaksAt(isBoss), () => sfx.shatter(isBoss));
     }
-    // Gambler's Mark only ever grows as a fight ends, so it says so then, as the opponent falls.
+    // Swallow Tattoo only ever grows as a fight ends, so it says so then, as the opponent falls.
     const mark = run.relics.find((r) => r.id === 'wager-coin');
     if (mark && settled.phase !== 'victory' && (play.run.runStats.finalPlayWins ?? 0) > (run.runStats.finalPlayWins ?? 0)) {
       const badge = curioStanding(play.run, mark)?.match(/×[\d.]+/)?.[0] ?? '';

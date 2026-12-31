@@ -249,7 +249,7 @@ test('Crimson Arch bridges one rank, Portal wraps and the Quill levels the winni
   assert.equal(scoreCards(run, hand.map(c => ({ ...c, element: 'fire' }))).patternKey, 'straight_flush');
 });
 
-test('Carving Knife trims a lone discard, Wax Seal copies a winning Solo, and Minting Die pays on duplicate ranks', () => {
+test('Carving Knife trims a lone discard, Wax Seal copies a winning Solo, and Coin Carp pays on duplicate ranks', () => {
   const run = { ...begin(), relics: ['carving-knife', 'wax-seal', 'minting-die'].map(curio), enemyHp: 99999 };
   const trimmed = discardCards(run, first(run), seeded()).run;
   assert.equal(trimmed.template.length, 51);
@@ -284,7 +284,7 @@ test('Field Press grants a Reagent on a win if there is room', () => {
   assert.equal(full.satchel.length, 2);
 });
 
-test('Winding Key counts actions, not cards, and Lead Weight adds Power once', () => {
+test('Wind-Up Tree counts actions, not cards, and Lead Weight adds Power once', () => {
   let run = { ...begin(), relics: [curio('clockwork-key'), curio('lead-plummet')] };
   assert.equal(fightRulesOf(run).handSize, 8);
   for (let i = 1; i <= 3; i++) {
@@ -352,7 +352,7 @@ test('Enchanted Mirror copies retriggers, respecting shatter, silence and finish
   const score = (target, hushed, played = hand[0]) =>
     scoreCards({ ...begin(), hand: [played, hand[1]], relics: [mirror, target], hushed }, [played]);
   const standing = target => curioStanding({ ...begin(), relics: [mirror, target] }, mirror);
-  assert.equal(standing(bell), 'Copying Royal Summons');
+  assert.equal(standing(bell), 'Copying Bell Queen');
   assert.doesNotMatch(standing(curio('wax-seal')), /Copying/);
   assert.equal(score(bell).cardSteps.length, 3);
   assert.deepEqual(score(bell).scoringCurios, [mirror.id, bell.id], 'a finish does not count the same Curio twice');

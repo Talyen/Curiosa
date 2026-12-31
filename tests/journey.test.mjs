@@ -99,7 +99,7 @@ test('leaving a shop leads straight to the fight in the lineup', () => {
   assert.equal(met.encounterIndex, 1);
 });
 
-test("Gambler's Mark grows only when a fight is won on the Final Play", () => {
+test("Swallow Tattoo grows only when a fight is won on the Final Play", () => {
   const run = { ...begin(), enemyHp: 1 };
   assert.equal(playCards(run, first(run, 1)).run.runStats.finalPlayWins, 0);
   const last = { ...run, turnsLeft: 1 };
