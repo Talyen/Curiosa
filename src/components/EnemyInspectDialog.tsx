@@ -3,7 +3,7 @@ import { ELEMENTS } from '../game/data';
 import { actName, TIER_NAMES } from '../game/rules';
 import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
-import type { Enemy, ThreatId } from '../game/types';
+import type { ElementType, Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { useModalDialog } from './useModalDialog';
 import { enemyRoomOf } from '../rooms';
@@ -19,6 +19,7 @@ interface EnemyInspectDialogProps {
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   omen?: number;
+  nextResistance?: ElementType;
   threat?: ThreatId | null;
   /** A broken phase has put it off already. */
   overdue?: boolean;
@@ -31,6 +32,7 @@ export function EnemyInspectDialog({
   currentHp,
   bitterResistance = false,
   omen = 0,
+  nextResistance,
   threat = null,
   overdue = false,
 }: EnemyInspectDialogProps) {
@@ -82,7 +84,7 @@ export function EnemyInspectDialog({
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
-            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy, omen)}</li>}
+            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy, omen, nextResistance)}</li>}
           </ul>
         </div>
       </div>

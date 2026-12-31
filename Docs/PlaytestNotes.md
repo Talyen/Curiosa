@@ -17,6 +17,14 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
 
+## December 30, 2026: the next resistance, one fresh AI reader
+
+Three stills of two fights, 1280 × 800 and 320 × 568, with no rules and no play.
+
+- **The arrow after the Resistance was read as what comes next**, both times at 75% sure. It would have dropped both elements from its plans for the right reasons, and kept the ones neither named.
+- **It couldn't tell when the change comes.** The first Stagger shows that and the opponent's details say it. Not changed.
+- **It read the Jacks blocked by Crownless correctly**, from the crown struck out and the marks on the cards.
+
 ## December 30, 2026: damage past a phase, one fresh AI player
 
 A prepared Omen III save at Act II's second fight, on a production build, played from screenshots through the boss and one Act III fight. It won all three. Some pictures were broken in its copy, which was the test server and not the game.

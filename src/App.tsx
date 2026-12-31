@@ -46,6 +46,7 @@ import {
   bladesAfter,
   heedsCall,
   isUnder,
+  nextResistance,
   pleases,
   underBlades,
   lightOn,
@@ -476,6 +477,8 @@ export function App() {
     },
     [screen, run, selectedCards]
   );
+
+  const turning = run?.phase === 'playing' && screen === 'run' ? nextResistance(run, selectedCards.filter((c) => preview?.scoringIds.includes(c.id))) : undefined;
 
   useEffect(() => {
     warmAudio();
@@ -957,6 +960,7 @@ export function App() {
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
                 omen={run.omen}
+                nextResistance={turning}
                 meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
@@ -1149,6 +1153,7 @@ export function App() {
           currentHp={enemyHp}
           bitterResistance={fight.bitterResistance}
           omen={run?.omen}
+          nextResistance={turning}
           threat={run?.threat}
           overdue={run?.overdue}
         />

@@ -61,6 +61,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
   - Left with under a tenth of its health (of a boss's last bar), it sags in its frame and the sliver that remains pulses until the next hand is played. It shows only once the hit has landed, and never while a hand is counted (`isReeling`).
   - As plays run down, the opponent edges closer and the table darkens.
   - The table never writes out what an opponent does. Its ability is a seal and a name, and a boss's trait a mark and a name beside the Weakness and resistance. A tap or hover opens the full rule. So an ability has to be understood from what it does to the table.
+  - An arrow and a small mark after the Resistance say what it turns to once staggered. With no stage left to break there is none. Under Turned Coin the mark follows the chosen cards, and its place stays empty until there are some.
   - Threats sit in a wax-sealed crest on the portrait's top edge (never covering the art) and mark affected cards or Curios in place. A marked card wears a small copy of that seal in its lower left corner. What an enemy may draw on a card is set out in [Enemies](Enemies.md#abilities). Stopped threats cross out on hit; delayed boss threats keep their mark with a red-filled seal.
   - Boss health bars are visual-only (numbers live in tooltips/inspection) and empty fully before the card flips into its next phase. Normal bars mark stages with notches.
 

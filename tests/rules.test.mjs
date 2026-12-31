@@ -68,12 +68,12 @@ test('scoring applies Iron, Crownless and Dampening', () => {
   assert.equal(mendingHeal(enemy({ traits: ['mending'] }), ['arcane']), 10);
 });
 
-test('each resisted card costs more until a quarter of the hand is left', () => {
+test('each resisted card costs more until half of the hand is left, or a quarter in a Bitter Tide', () => {
   const base = { relics: [], patternLevels: {}, discardsLeft: 0, turnsLeft: 1, gold: 0, enemy: enemy() };
-  const hand = (...elements) => evaluatePokerScore({ ...base, selectedCards: elements.map((element, i) => ({ id: `c${i}`, rank: 10, element })) }).elementalMult;
-  assert.deepEqual([
-    hand('arcane'), hand('arcane', 'arcane'), hand('arcane', 'arcane', 'arcane'), hand('arcane', 'arcane', 'arcane', 'arcane'),
-  ], [0.75, 0.5, 0.25, 0.25]);
+  const score = (bitterResistance, elements) => evaluatePokerScore({ ...base, bitterResistance, selectedCards: elements.map((element, i) => ({ id: `c${i}`, rank: 10, element })) }).elementalMult;
+  const cards = [1, 2, 3, 5].map((n) => Array(n).fill('arcane'));
+  assert.deepEqual(cards.map((c) => score(false, c)), [0.75, 0.5, 0.5, 0.5]);
+  assert.deepEqual(cards.map((c) => score(true, c)), [0.5, 0.25, 0.25, 0.25]);
 });
 
 test('new Curios read the run and fight from the scoring context', () => {

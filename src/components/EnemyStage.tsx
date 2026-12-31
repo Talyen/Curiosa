@@ -5,7 +5,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
@@ -232,6 +232,8 @@ interface EnemyStageProps {
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   omen?: number;
+  /** What it will resist once staggered. */
+  nextResistance?: ElementType;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
   meets?: { weakness: boolean; resistance: boolean };
   /** Whether a boss's song shows its words. */
@@ -281,6 +283,7 @@ export function EnemyStage({
   blades,
   bitterResistance = false,
   omen = 0,
+  nextResistance,
   meets,
   lyrics = false,
   rehearsing = false,
@@ -767,7 +770,7 @@ export function EnemyStage({
                     <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
                   </li>
                 ))}
-                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen)}</span></li>}
+                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen, nextResistance)}</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}
@@ -857,11 +860,17 @@ export function EnemyStage({
             key={`resist-${enemy.resistance}`}
             className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`}
             style={{ color: resist.color }}
-            title={`Resists ${resist.name} (${rates.resist})`}
-            aria-label={`Resists ${resist.name}, ${rates.resist}`}
+            title={`Resists ${resist.name} (${rates.resist})${nextResistance ? `, then ${ELEMENTS[nextResistance].name} once Staggered` : ''}`}
+            aria-label={`Resists ${resist.name}, ${rates.resist}${nextResistance ? `, then ${ELEMENTS[nextResistance].name} once Staggered` : ''}`}
           >
             <ElementSvg element={enemy.resistance} size={17} />
             <span>Resists {resist.name}</span>
+            {stageFloor(enemy, currentHp) > 0 && (
+              <span className={`resist-next ${nextResistance ? '' : 'is-open'}`} style={{ color: nextResistance && ELEMENTS[nextResistance].color }} aria-hidden="true">
+                <svg width="7" height="11" viewBox="0 0 7 11" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m1.5 1.5 4 4-4 4" /></svg>
+                <ElementSvg element={nextResistance ?? enemy.resistance} size={16} />
+              </span>
+            )}
           </span>
           {enemy.traits.length > 0 && (
             <span className="enemy-intro-traits">

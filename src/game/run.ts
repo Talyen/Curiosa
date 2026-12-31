@@ -41,6 +41,7 @@ export {
   beatsDuel,
   bladesAfter,
   heedsCall,
+  nextResistance,
   pleases,
   underBlades,
   lightOn,

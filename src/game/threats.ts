@@ -1,5 +1,6 @@
 import { at } from './list.ts';
 import { armorCapOf, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
+import { ELEMENTS } from './data.ts';
 import type { Ailment, ElementType, Enemy, ThreatId } from './types.ts';
 
 /**
@@ -225,9 +226,10 @@ export const coinTurned = (enemy: Enemy, omen: number) => omen >= 3 && lateBoss(
 export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(enemy);
 
 /** What staggering an opponent does, in one line. */
-export const stagesRule = (enemy: Enemy, omen = 0) => {
-  if (!enemy.isBoss) return 'Reaching a notch in its health staggers it, stopping what it was about to do and changing what it resists. You also gain a discard. Half the damage left over carries past the notch, though never enough to finish it.';
+export const stagesRule = (enemy: Enemy, omen = 0, next?: ElementType) => {
+  const change = `changing its resistance${next ? ` to ${ELEMENTS[next].name}` : ''}`;
+  if (!enemy.isBoss) return `Reaching a notch in its health staggers it, stopping what it was about to do and ${change}. You also gain a discard. Half the damage left over carries past the notch, though never enough to finish it.`;
   const blood = bloodMoon(enemy, omen);
-  const turns = coinTurned(enemy, omen) ? 'making it resist the element that broke it' : 'changing its resistance';
+  const turns = coinTurned(enemy, omen) ? 'making it resist the element that broke it' : change;
   return `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, ${blood ? '' : 'delaying most moves once and '}${turns}. ${blood ? '' : 'You also gain a discard. '}Half the damage left over carries into the next, though no hand breaks two.`;
 };

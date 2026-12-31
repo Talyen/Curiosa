@@ -7,7 +7,8 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 ## Weakness and resistance
 
 - Each scoring card matching the enemy's **Weakness** adds `+0.25x` to the elemental multiplier.
-- Each scoring card matching its **Resistance** subtracts `-0.25x` (floor `0.25x`). [Bitter Tide](RunStructure.md#difficulty-levels) doubles the penalty.
+- Each scoring card matching its **Resistance** subtracts `-0.25x`, and a hand always keeps half its damage. In a [Bitter Tide](RunStructure.md#difficulty-levels) each subtracts twice as much and only a quarter is safe. The floor was 0.25x everywhere from December 29 to 30, 2026, which let a resistance nobody could see coming take three quarters of a Flush.
+- What it will resist after its next Stagger is settled as each stage begins and shown beside its Resistance, so a player can choose what to keep for the next stage. Under Turned Coin it follows the chosen cards instead (`nextResistance`).
 - Affinities should follow intuitive logic: Fire melts frost and burns wood/webs, Frost quenches flame and freezes liquid/metal, Nature covers living growth, venom, and acid, and Arcane breaks bindings and overcomes mundane foes.
 - Combat uses a 4:3 portrait for a normal enemy and a 16:9 one for a boss, with health along the bottom. Other screens crop a boss to its middle 4:3; inspection shows the full illustration. The shop preloads the next opponent without revealing it.
 

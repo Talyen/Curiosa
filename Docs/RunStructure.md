@@ -94,7 +94,7 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 2. **Doubled Shadow:** Normal enemies have 2 stages, so none falls to a single hand.
 3. **Turned Coin:** From Act II, a staggered boss resists the element that scored most in the hand that broke it. If that was its Weakness, it becomes weak to what it used to resist. One color carries a build only so far, and the player can choose what to break a phase with. Two gentler rules were tried first: a new Weakness at random, and one set to the element Held least. Neither cost a careful bot anything.
 4. **Blood Moon:** From Act II, staggering a boss gives no Discard and no longer delays its move.
-5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
+5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x, and a hand can fall to 0.25x instead of 0.5x.
 6. **Iron Binding:** Some shop Curios are Bound and cannot be sold.
 
 **What each Omen opens.** The first win at an Omen opens one thing that answers the rule just beaten, and nothing else opens it. This is why a player would pick one. Rework this list with existing content, never with bonuses or cosmetics.

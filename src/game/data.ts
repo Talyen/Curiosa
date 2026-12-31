@@ -594,7 +594,7 @@ export const RELIC_POOL: Relic[] = [
   },
 ];
 
-/** With `bitterResistance` (the fifth Omen), a resisted card subtracts twice as much. */
+/** A resisted hand keeps half its damage. With `bitterResistance` (the fifth Omen), each card subtracts twice as much and a quarter is left. */
 export function computeElementalMultiplier(
   scoringElements: ElementType[],
   enemy: Enemy,
@@ -607,7 +607,7 @@ export function computeElementalMultiplier(
   const effectiveResist = options.invertResistance ? 0 : resistHits;
   const resistStep = options.ignoreResistance ? 0 : bitterResistance ? 0.5 : 0.25;
   const raw = 1 + effectiveWeak * 0.25 - effectiveResist * resistStep;
-  const mult = Math.max(0.25, Math.round(raw * 100) / 100);
+  const mult = Math.max(bitterResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
   return { mult, hitWeakness: effectiveWeak > 0, hitResistance: effectiveResist > 0 };
 }
 

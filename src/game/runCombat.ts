@@ -11,7 +11,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, FURY_ACT, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
+import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, FURY_ACT, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, phaseIndexOf, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
 import type {
@@ -206,6 +206,17 @@ const leadOf = (cards: ArcanaCard[]) => {
 };
 /** An opponent that has come to resist an element. In the color of its own weakness, it is weak to what it used to resist. */
 const hardened = ({ weakness, resistance }: Enemy, lead: ElementType) => ({ resistance: lead, weakness: weakness === lead ? resistance : weakness });
+
+/** What staggering it turns it to resist. It is settled as each stage begins, so the player can be shown it. */
+const turnsTo = (run: RunState, scoring: ArcanaCard[]) => {
+  const enemy = enemyOf(run);
+  const others = ELEMENT_LIST.filter((el) => el !== enemy.weakness && el !== enemy.resistance);
+  const rng = createRng(seedToState(`${run.seed}-BREAK-${run.encounterIndex}-${phaseIndexOf(enemy, run.enemyHp)}`));
+  return (coinTurned(enemy, run.omen) && leadOf(scoring)) || oneOf(others, () => rng.next());
+};
+/** The same, while there is a stage left to break. Under Turned Coin it waits on the cards that would score. */
+export const nextResistance = (run: RunState, scoring: ArcanaCard[]): ElementType | undefined =>
+  !stageFloor(enemyOf(run), run.enemyHp) || (coinTurned(enemyOf(run), run.omen) && !scoring.length) ? undefined : turnsTo(run, scoring);
 
 const ail = (run: RunState, kind: Ailment, ids: string[]): RunState => ({ ...run, ailing: ids.length ? { kind, ids } : undefined });
 /** Lets go of whatever a reagent has undone: a web around one card, or a dye that no longer shows. */
@@ -1002,9 +1013,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   if (broke) {
     const now = at(encounters, run.encounterIndex);
     // Turned Coin (the third Omen): a boss hardens to the element that broke it, even one it was weak to.
-    const lead = coinTurned(enemy, run.omen) && leadOf(scoring);
-    const others = ELEMENT_LIST.filter((el) => el !== now.weakness && el !== now.resistance);
-    const turned = lead ? hardened(now, lead) : { resistance: oneOf(others, sideRandom(run, 'BREAK', random)) };
+    const turned = hardened(now, turnsTo(run, scoring));
     encounters = encounters.map((e, i) => (i === run.encounterIndex ? { ...e, ...turned } : e));
   }
 

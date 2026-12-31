@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSSES } from '../src/game/enemies.ts';
 import { ELEMENT_LIST, RELIC_POOL } from '../src/game/data.ts';
-import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { discardCards, enemyOf, fightRulesOf, nextResistance, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
 import { abilityOf, fitStages, healthAfter, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
@@ -77,6 +77,19 @@ test('Turned Coin makes a staggered boss resist the element that broke it, from 
       else assert.ok(![was.weakness, was.resistance].includes(now.resistance));
       assert.equal(now.weakness, learns && element === was.weakness ? was.resistance : was.weakness, `Omen ${omen}, act ${act}`);
     }
+  }
+});
+
+test('what a stagger turns it to resist is shown before it breaks, and comes true', () => {
+  for (const seed of ['ONE', 'TWO', 'THREE', 'FOUR']) for (const omen of [0, 3]) for (const trait of ['dull', 'shifting']) {
+    const start = boss({ seed, omen, enemyHp: 501 });
+    const run = { ...start, encounters: start.encounters.map((e) => ({ ...e, act: 1, traits: [trait] })) };
+    const scoring = run.hand.slice(0, 1);
+    const said = nextResistance(run, scoring);
+    assert.equal(enemyOf(playCards(run, scoring.map((c) => c.id)).run).resistance, said);
+    assert.equal(nextResistance({ ...run, turnsLeft: 2 }, scoring), said, 'waiting a play does not change it');
+    assert.equal(nextResistance(run, []), omen ? undefined : said, 'Turned Coin waits on the cards');
+    assert.equal(nextResistance({ ...run, enemyHp: 1 }, scoring), undefined, 'nothing follows the last stage');
   }
 });
 
