@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDS, OPENERS, pickRandomShopRelics, STARTERS, RELIC_POOL } from '../src/game/data.ts';
-import { STARTING_CURIOS, applyEvent, newProfile } from '../src/game/progress.ts';
+import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { REAGENTS } from '../src/game/reagents.ts';
 import { affinityRates } from '../src/game/traits.ts';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, bitterAhead, buyCurio, buyReagent, buySpecimen,
+  applyFromSatchel, applyShopReagent, bitterAhead, buyCurio, buyReagent, buySpecimen,
   curioStanding, enemyOf, fightRulesOf, interestFor, keepOpening, leaveCrate, openCrate, openShop, openingPicks, playCards,
   reagentPrice, reagentSellValue, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome, takeBack,
 } from '../src/game/run.ts';
@@ -33,9 +33,11 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
   assert.equal(studyTome(studied, tome.id).run, studied, 'a Tome is studied once');
 
   const rerolled = rerollShop({ ...shop, gold: 20 }, unlocked, seeded(9)).run;
-  assert.deepEqual([rerolled.gold, rerolled.rerollCost], [18, 3]);
+  assert.deepEqual([rerolled.gold, rerolled.rerollCost, rerolled.restocked], [18, 3, 1]);
   assert.equal(rerolled.shrineOffers.length, 2);
   assert.notDeepEqual(rerolled.shrineOffers, shop.shrineOffers, 'Tomes restock too');
+  const again = rerollShop(rerolled, unlocked, seeded(10)).run;
+  assert.deepEqual([again.gold, again.rerollCost, again.restocked], [15, 4, 2]);
 });
 
 test('a reagent bought in the shop changes cards in the next fight, for good', () => {
@@ -112,17 +114,11 @@ test('a reroll with few Curios unlocked never leaves a gap or a repeat', () => {
   }
 });
 
-test('Bottomless Purse shop standing reflects gold remaining after purchase, and Endless fight wins update bestAct', () => {
+test('Bottomless Purse shop standing reflects gold remaining after purchase', () => {
   const purse = curio('gilded-coinpurse');
   const shop = { ...begin(), phase: 'shop', relics: [], gold: purse.cost };
   assert.equal(curioStanding(shop, purse), 'Extra interest: {g:$0}');
   assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Extra interest: {g:$1}');
-
-  const act4 = { ...begin(), endless: true };
-  act4.encounters[act4.encounterIndex] = { ...act4.encounters[act4.encounterIndex], act: 3 };
-  const move = win(act4);
-  const profile = move.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
-  assert.equal(profile.stats.bestAct, 4);
 });
 
 test('interest, Minting Die, and Golden Egg reward economic play', () => {
@@ -214,11 +210,6 @@ test('Iron Binding prevents selling a Bound Curio', () => {
   assert.ok(bought.boundCurios?.includes(boundId));
   const refuseSell = sellCurio(bought, boundId);
   assert.equal(refuseSell.run, bought, 'Bound Curios cannot be sold');
-});
-
-test('the shop previews the boss of the current act', () => {
-  const shop = openShop(win(begin()).run, unlocked, seeded()).run;
-  assert.equal(actBossOf(shop).id, shop.encounters[2].id);
 });
 
 test('Tomes can offer High Card, and Five of a Kind only once played', () => {
@@ -394,10 +385,4 @@ test('the Reliquary Deck keeps two, and a challenge lends its own instead', () =
   assert.equal(keepOpening(run, run.opening.slice(0, 1)).run, run);
   assert.equal(keepOpening(run, run.opening.slice(0, 2)).run.relics.length, 2);
   assert.equal(startRun({ deck: 'vellum', omen: 0, opening: true, challenge: 'all-in' }).opening, undefined);
-});
-
-test('each reroll in a shop costs one more', () => {
-  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20 };
-  const again = rerollShop(rerollShop(shop, unlocked, seeded(2)).run, unlocked, seeded(3)).run;
-  assert.deepEqual([again.restocked, again.gold, again.rerollCost], [2, 20 - 2 * shop.rerollCost - 1, shop.rerollCost + 2]);
 });

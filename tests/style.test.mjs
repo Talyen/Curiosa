@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,18 +15,20 @@ test('src/ contains no banned punctuation (middle dots, em dashes, inline bullet
   );
 });
 
-test('both audits still fail the build from a folder with a space in its name', (t) => {
+test('both audits still fail the build from a folder with a space in its name', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa audit '));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const folder of ['scripts', 'src/assets']) fs.mkdirSync(path.join(root, folder), { recursive: true });
   fs.writeFileSync(path.join(root, 'src/preload.ts'), "export const label = 'one \u2014 two';\n");
   fs.writeFileSync(path.join(root, 'src/table.css'), '.card { transition: width 1s; }\n');
-  for (const name of ['style-audit.mjs', 'motion-audit.mjs']) {
+  await Promise.all(['style-audit.mjs', 'motion-audit.mjs'].map((name) => {
     fs.copyFileSync(path.resolve('scripts', name), path.join(root, 'scripts', name));
-    const { status, stderr } = spawnSync(process.execPath, [path.join('scripts', name)], { cwd: root, encoding: 'utf8' });
-    assert.equal(status, 1, name);
-    assert.match(stderr, /audit failed with 1 violation/);
-  }
+    return new Promise((resolve) => execFile(process.execPath, [path.join('scripts', name)], { cwd: root, encoding: 'utf8' }, (error, _stdout, stderr) => {
+      assert.equal(error?.code, 1, name);
+      assert.match(stderr, /audit failed with 1 violation/);
+      resolve();
+    }));
+  }));
 });
 
 test('src/preload.ts covers every WebP directory in src/assets/', () => {

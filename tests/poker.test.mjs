@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluatePokerScore, GUIDE_HAND_ORDER } from '../src/game/pokerEngine.ts';
+import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import { cards, curio, enemy } from './fixtures.mjs';
 
 const score = (selectedCards, relics = [], turnsLeft = 4) => evaluatePokerScore({
   selectedCards, enemy: enemy(), patternLevels: {}, relics, turnsLeft, discardsLeft: 3, gold: 0,
-});
-
-test('Five of a Kind leads the guide', () => {
-  assert.equal(GUIDE_HAND_ORDER[0], 'five_of_a_kind');
 });
 
 // Expected scoring ranks are examples, independent of the engine's grouping and sorting.

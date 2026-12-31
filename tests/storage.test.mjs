@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe, beforeEach } from 'node:test';
 import { clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, playLogText, saveProfile, saveRun, serializeRun } from '../src/storage.ts';
+import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from '../src/preferences.ts';
 import { newProfile } from '../src/game/progress.ts';
 import { discardCards, keepOpening, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
 import { begin, first, unlocked, win } from './run-fixtures.mjs';
@@ -240,5 +241,37 @@ describe('local storage', () => {
     saveRun(run, false);
     assert.equal(isSessionOnly(false), false);
     assert.equal(loadRun(false).seed, run.seed);
+  });
+
+  test('preferences migrate old audio switches, sanitize bad values, and survive storage errors', () => {
+    assert.deepEqual(loadPreferences(), DEFAULT_PREFERENCES);
+
+    localStorage.setItem('curiosa.preferences', JSON.stringify({ volume: 'low', ambience: false, shake: false }));
+    const migrated = loadPreferences();
+    assert.deepEqual(migrated.audio, { ...DEFAULT_PREFERENCES.audio, muted: false, master: 35, ambience: 0 });
+    assert.deepEqual([migrated.shake, migrated.vibration, migrated.keywordReminders, migrated.bossLyrics], [false, true, true, true]);
+
+    localStorage.setItem('curiosa.preferences', JSON.stringify({ sound: false }));
+    assert.equal(loadPreferences().audio.muted, true);
+
+    localStorage.setItem('curiosa.preferences', JSON.stringify({
+      speed: 'ludicrous',
+      audio: { muted: 1, master: Number.NaN, sfx: 40, ambience: 'loud', music: 60 },
+      keys: { play: 'd' },
+    }));
+    const sanitized = loadPreferences();
+    assert.equal(sanitized.speed, DEFAULT_PREFERENCES.speed);
+    assert.deepEqual(sanitized.audio, { muted: true, master: DEFAULT_PREFERENCES.audio.master, sfx: 40, ambience: DEFAULT_PREFERENCES.audio.ambience, music: 60 });
+    assert.equal(sanitized.keys.play, 'd');
+    assert.equal(new Set(Object.values(sanitized.keys)).size, Object.keys(DEFAULT_PREFERENCES.keys).length);
+
+    savePreferences({ ...DEFAULT_PREFERENCES, speed: 'turbo', largeText: true });
+    assert.deepEqual([loadPreferences().speed, loadPreferences().largeText], ['turbo', true]);
+
+    localStorage.setItem('curiosa.preferences', '{');
+    assert.deepEqual(loadPreferences(), DEFAULT_PREFERENCES);
+
+    localStorage.setItem = () => { throw new Error('quota exceeded'); };
+    assert.doesNotThrow(() => savePreferences(DEFAULT_PREFERENCES));
   });
 });

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { layoutCache } from '../scripts/layout-cache.mjs';
+import { stable } from '../scripts/layout-page.mjs';
 import { changedFiles, consumers, elsewhere, everyPlay, plan, seconds } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
@@ -127,4 +129,76 @@ test('layout plan only references existing source files and defined scenes', () 
   const referenced = new Set([...[...consumers.values()].flat(), ...elsewhere, ...Object.keys(seconds)]);
   const unknown = [...referenced].filter((scene) => !defined.has(scene));
   assert.deepEqual(unknown, [], `layout-plan references undefined scene(s): ${unknown.join(', ')}`);
+});
+
+test('layout reuse requires a passing viewport with identical build, fixtures, browser and selection', t => {
+  const root = scratch(t);
+  const files = ['dist/index.html', 'dist/assets/table.css', 'src/game/run.ts', 'scripts/layout.mjs',
+    'scripts/layout-page.mjs', 'scripts/layout-cache.mjs', 'scripts/plain-art.mjs', 'chrome'];
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), 'original');
+  }
+  const cache = (options = {}) => layoutCache(path.join(root, 'chrome'),
+    { base: '/', large: false, ...options }, root);
+  const size = '390x844';
+  assert.equal(cache().read(size, 'shop'), 0);
+  cache().write(size, { shop: 7 });
+  assert.equal(cache().read(size, 'shop'), 7);
+  assert.equal(cache().read(size, 'fight'), 0);
+  cache().write(size, { fight: 6 });
+  assert.equal(cache().read(size, 'shop'), 7);
+  assert.equal(cache().read('844x390', 'shop'), 0);
+  for (const options of [{ large: true }, { base: '/Curiosa/' }, { art: true }, { cutout: true }]) {
+    assert.equal(cache(options).read(size, 'shop'), 0);
+  }
+  for (const file of files) {
+    fs.appendFileSync(path.join(root, file), ' changed');
+    assert.equal(cache().read(size, 'shop'), 0, file);
+    fs.writeFileSync(path.join(root, file), 'original');
+  }
+  cache().write(size, { shop: 7 });
+  cache().write(size, { shop: 0 });
+  assert.equal(cache().read(size, 'shop'), 0);
+});
+
+/** A page that draws a frame every `ms`, with one button where `x` puts it on each, and what is animating then. */
+function fakePage(t, ms, x, animations = () => []) {
+  let now = 0, frame = 0;
+  const button = { getBoundingClientRect: () => ({ x: x(frame), y: 0, width: 10, height: 10 }) };
+  const fakes = {
+    window: {},
+    document: { querySelector: () => null, querySelectorAll: () => [button], getAnimations: () => animations(frame), fonts: { status: 'loaded' } },
+    performance: { now: () => now },
+    requestAnimationFrame: (draw) => { now += ms; frame++; queueMicrotask(draw); },
+  };
+  for (const [name, value] of Object.entries(fakes)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() => { if (before) Object.defineProperty(globalThis, name, before); else delete globalThis[name]; });
+  }
+  return () => now;
+}
+
+test('a screen that comes to rest passes however slowly it is drawn', async (t) => {
+  fakePage(t, 1100, (frame) => Math.min(frame, 3));
+  assert.equal(await stable(), true);
+});
+
+test('a layout that keeps moving still fails, promptly where frames are quick and before timeout when slow', async (t) => {
+  const fast = fakePage(t, 16, (frame) => frame);
+  await assert.rejects(stable(), /never settled in \d+ frames/);
+  assert.ok(fast() < 3100);
+
+  const slow = fakePage(t, 1100, (frame) => frame);
+  await assert.rejects(stable(), /never settled/);
+  assert.ok(slow() < 30000);
+});
+
+test('a card still on its way into the hand is waited for, though it is drawn in one place', async (t) => {
+  const glide = (endTime) => ({ playState: 'running', effect: {
+    getComputedTiming: () => ({ endTime }), getKeyframes: () => [{ translate: '40px' }], target: { closest: () => ({}) } } });
+  const now = fakePage(t, 100, () => 0, (frame) => [glide(Infinity), ...(frame < 8 ? [glide(300)] : [])]);
+  assert.equal(await stable(), true);
+  assert.ok(now() >= 900, `passed after ${now()}ms, before the card had landed`);
 });

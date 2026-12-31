@@ -4,7 +4,7 @@ import { EVENTS } from '../src/game/events.ts';
 import { handAtLevel, sharedLevels } from '../src/game/pokerEngine.ts';
 import { REAGENTS, applyReagent } from '../src/game/reagents.ts';
 import {
-  answerEvent, applyFromSatchel, discardCards, fightRulesOf, moveCard, openShop, playCards,
+  answerEvent, applyFromSatchel, discardCards, fightRulesOf, openShop, playCards,
   scoreCards, sortHand, startFight,
 } from '../src/game/run.ts';
 import { begin, first, ordinary, seeded, unlocked, win } from './run-fixtures.mjs';
@@ -118,16 +118,7 @@ test('a Tome adds a level to what a hand starts from', () => {
   assert.equal(handAtLevel('pair', 1, 1.5).mult, Math.ceil(one.mult * 1.5));
 });
 
-test('Flush Five and Flush House are detected and scored above Five of a Kind and Full House', () => {
-  const run = begin();
-  const make = (rank, element, i) => ({ uid: `c${i}`, id: `c${i}`, rank, element });
-  const flushFive = [make(14, 'fire', 1), make(14, 'fire', 2), make(14, 'fire', 3), make(14, 'fire', 4), make(14, 'fire', 5)];
-  const flushHouse = [make(12, 'arcane', 1), make(12, 'arcane', 2), make(12, 'arcane', 3), make(8, 'arcane', 4), make(8, 'arcane', 5)];
-  assert.equal(scoreCards(run, flushFive).patternKey, 'flush_five');
-  assert.equal(scoreCards(run, flushHouse).patternKey, 'flush_house');
-});
-
-test('a secret hand shares its ordinary hand level, and is never the worse one', () => {
+test('secret hands are detected, share their ordinary hand level, and always score above it', () => {
   for (let level = 1; level <= 12; level++) {
     for (const [secret, plain] of [['flush_house', 'full_house'], ['flush_five', 'five_of_a_kind']]) {
       const [a, b] = [handAtLevel(secret, level), handAtLevel(plain, level)];
@@ -135,9 +126,13 @@ test('a secret hand shares its ordinary hand level, and is never the worse one',
     }
   }
   const make = (rank, element, i) => ({ uid: `c${i}`, id: `c${i}`, rank, element });
+  const flushFive = [14, 14, 14, 14, 14].map((rank, i) => make(rank, 'fire', i));
   const flushHouse = [12, 12, 12, 8, 8].map((rank, i) => make(rank, 'arcane', i));
   const run = { ...begin(), pokerLevels: { full_house: 5 } };
-  assert.equal(scoreCards(run, flushHouse).basePower, handAtLevel('flush_house', 5).power);
+  assert.equal(scoreCards(run, flushFive).patternKey, 'flush_five');
+  const scored = scoreCards(run, flushHouse);
+  assert.equal(scored.patternKey, 'flush_house');
+  assert.equal(scored.basePower, handAtLevel('flush_house', 5).power);
 });
 
 test('whatever raises a secret hand raises the level it shares', () => {
@@ -160,13 +155,6 @@ test('A held Scribe’s Pin levels the winning hand', () => {
   const scribeRun = { ...base, hand: scribeHand, enemyHp: 1 };
   const afterScribe = playCards(scribeRun, [scribeHand[0].id], seeded(22)).run;
   assert.equal(afterScribe.pokerLevels.high_card, 2);
-});
-
-test('Moving a card changes its hand position', () => {
-  const base = begin();
-  const firstId = base.hand[0].id;
-  const moved = moveCard(base, firstId, 3).run;
-  assert.equal(moved.hand[3].id, firstId);
 });
 
 test('a legacy fight without a discard pile refills without duplicating held cards', () => {

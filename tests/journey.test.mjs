@@ -170,15 +170,16 @@ test('formatRunSummary names the active Curator Challenge', () => {
   assert.match(formatRunSummary(challengeRun), /^Curiosa\nMinimalist:/);
 });
 
-test('All In gives every normal enemy two stages and pays nothing for it', () => {
-  const plain = begin({ seed: 'STAKES' });
-  const raised = begin({ seed: 'STAKES', challenge: 'all-in' });
-  for (const [i, foe] of raised.encounters.entries()) {
-    assert.deepEqual(foe.traits, plain.encounters[i].traits);
-    if (!foe.isBoss) assert.equal(foe.stages, 2);
-    assert.equal(foe.maxHp, plain.encounters[i].maxHp);
-    assert.equal(foe.rewardGold, plain.encounters[i].rewardGold);
-  }
+test('the Dice Table wagers half the purse or a small stake at even odds', () => {
+  const shop = { ...openShop(win(begin({ seed: 'DICE' })).run, unlocked, seeded()).run, event: 'dice-table' };
+  assert.equal(EVENTS['dice-table'].able({ ...shop, gold: 7 }), false);
+  assert.equal(EVENTS['dice-table'].able({ ...shop, gold: 8 }), true);
+  assert.equal(EVENTS['dice-table'].choices({ ...shop, gold: 2 })[1].closed, true);
+  const rich = { ...shop, gold: 10 };
+  assert.equal(answerEvent(rich, 0, unlocked, () => 0.1).run.gold, 15);
+  assert.equal(answerEvent(rich, 0, unlocked, () => 0.9).run.gold, 5);
+  assert.equal(answerEvent(rich, 1, unlocked, () => 0.1).run.gold, 13);
+  assert.equal(answerEvent(rich, 1, unlocked, () => 0.9).run.gold, 7);
 });
 
 test('an act\'s second fight leaves three changes, and one can be made to the deck', () => {

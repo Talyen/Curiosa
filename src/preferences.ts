@@ -1,6 +1,6 @@
-import type { AudioSettings } from './audio';
-import { type Buttons, DEFAULT_BUTTONS, DEFAULT_KEYS, type Keys, readBindings, usableButton, usableKey } from './bindings';
-import { keep } from './device';
+import type { AudioSettings } from './audio.ts';
+import { type Buttons, DEFAULT_BUTTONS, DEFAULT_KEYS, type Keys, readBindings, usableButton, usableKey } from './bindings.ts';
+import { keep } from './device.ts';
 
 const KEY = 'curiosa.preferences';
 

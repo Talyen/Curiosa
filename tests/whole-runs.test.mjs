@@ -6,8 +6,8 @@ import { ROSTER } from '../src/game/enemies.ts';
 import { applyEvent, completeProfile, parseProfile } from '../src/game/progress.ts';
 import {
   answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, enterFight,
-  fightRulesOf, leaveCrate, leaveTrophy, moveCurio, openCrate, openShop, passEvent, playCards, rerollShop, sellCurio, sellReagent,
-  startFight, startRun, studyTome, takeBack, takeTrophy,
+  fightRulesOf, keepOpening, leaveCrate, leaveTrophy, moveCurio, openCrate, openLock, openShop, openingPicks, passEvent,
+  playCards, rerollShop, sellCurio, sellReagent, startFight, startRun, studyTome, takeBack, takeTrophy,
 } from '../src/game/run.ts';
 import { loadRun, saveRun } from '../src/storage.ts';
 import { seeded } from './run-fixtures.mjs';
@@ -70,13 +70,15 @@ function playRun(options, chance, where) {
   };
 
   take({ run: startRun(options), events: [] }, 'start');
+  if (run.opening) take(keepOpening(run, run.opening.slice(0, openingPicks(run))), 'opening');
   for (;;) {
     met.push(enemyOf(run).id);
     take(enterFight(run), 'enter');
     for (let turn = 0; run.phase === 'playing' && run.enemyHp > 0; turn++) {
       assert.ok(turn < 300, `${where}: the fight against ${enemyOf(run).name} never ends`);
       const roll = chance();
-      if (roll < 0.2) take(applyFromSatchel(run, Math.floor(chance() * 3), ids(run.hand, 3)), 'reagent');
+      if (run.locked?.length && roll < 0.2) take(openLock(run, run.locked[0]), 'unlock');
+      else if (roll < 0.2) take(applyFromSatchel(run, Math.floor(chance() * 3), ids(run.hand, 3)), 'reagent');
       else if (roll < 0.45) take(discardCards(run, ids(run.hand, 5)), 'discard');
       else {
         // A careless hand would seldom get past Act I, so a tired opponent usually falls to it.
@@ -135,7 +137,7 @@ test('whole runs keep to the rules and survive a reload after every move', (t) =
     // Every other run is a challenge's own.
     const challenge = i % 2 ? CHALLENGES[(i >> 1) % CHALLENGES.length].id : undefined;
     const seed = `WHOLE-${i + 1}`;
-    const { met: seen, phase, profile } = playRun({ deck, omen: i % 7, challenge, seed }, seeded(i + 1), `${seed} ${deck}`);
+    const { met: seen, phase, profile } = playRun({ deck, omen: i % 7, challenge, opening: !challenge && i % 4 === 0, seed }, seeded(i + 1), `${seed} ${deck}`);
     for (const id of seen) met.add(id);
     wins += phase === 'victory';
     assert.deepEqual(contents(parseProfile(JSON.parse(JSON.stringify(profile)))), contents(profile), `${seed}: the profile changed when saved`);

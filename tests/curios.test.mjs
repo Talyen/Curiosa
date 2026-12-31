@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { curioName, curioTitle, FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
+import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
@@ -8,7 +8,7 @@ import {
   scoreCards, startFight,
 } from '../src/game/run.ts';
 import { ordinary, begin, first, seeded } from './run-fixtures.mjs';
-import { cards, curio } from './fixtures.mjs';
+import { cards, curio, enemy } from './fixtures.mjs';
 
 test('Curios trigger in the order they lie, and can be moved in a fight or the shop', () => {
   const dial = curio('sundial');
@@ -158,13 +158,6 @@ test('Curios change which cards form and score a hand', () => {
   assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature']]), 0);
   assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 12);
   assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 12);
-});
-
-test('a finish leads the name of its Curio', () => {
-  const egg = curio('gilded-egg');
-  assert.equal(curioName(egg), egg.name);
-  assert.equal(curioName(withFinish(egg, 'lustrous')), `Lustrous ${egg.name}`);
-  assert.equal(curioTitle(withFinish(egg, 'lustrous')), `{f:Lustrous} ${egg.name}`);
 });
 
 test('a finish adds to every play, and a Weightless Curio takes no slot', () => {
@@ -455,14 +448,48 @@ test('Masquerade rewards a return to an earlier hand and Venom clears between fi
   assert.equal(startFight(high, 1, seeded()).weakHits, 0);
 });
 
-test('all Curio rules fit ten words and the existing collection', () => {
-  assert.equal(new Set(RELIC_POOL.map(r => r.id)).size, 59);
-  assert.equal(new Set(RELIC_POOL.map(r => r.name)).size, 59);
+test('all Curio rules fit ten words and have unique ids and names', () => {
+  assert.ok(RELIC_POOL.length > 0);
+  assert.equal(new Set(RELIC_POOL.map(r => r.id)).size, RELIC_POOL.length);
+  assert.equal(new Set(RELIC_POOL.map(r => r.name)).size, RELIC_POOL.length);
   for (const r of RELIC_POOL) {
     assert.ok(r.description.split(/\s+/).length <= 10, r.name);
     const plain = r.description.replace(/\{[brgek]:([^}]+)\}/g, '$1');
     assert.doesNotMatch(plain, /\.(?!\d)|[;:]/, `${r.name} should use plain lines without periods or colons`);
   }
+});
+
+test('Lone Wolf needs a single card played, not just one that scores', () => {
+  const run = { ...begin(), relics: [curio('lone-wolf')] };
+  const king = { ...run.hand[0], rank: 13 };
+  const triggers = (...played) => scoreCards(run, played).relicTriggers.length;
+  assert.equal(triggers(king), 1);
+  assert.equal(triggers({ ...king, treatment: 'fossil' }), 1);
+  assert.equal(triggers(king, { ...run.hand[1], rank: 2 }), 0);
+});
+
+test('retrigger, scaling, treatment, and elemental rule-bender Curios apply during scoring', () => {
+  const base = { patternLevels: {}, discardsLeft: 0, turnsLeft: 4, gold: 0, playsTotal: 4, enemy: enemy() };
+  const evalHand = (relics, list, extra = {}) => evaluatePokerScore({ ...base, relics: relics.map(curio), selectedCards: cards(list), ...extra });
+
+  assert.equal(evalHand(['collectors-loupe'], [[5, 'arcane']]).totalMult, 5);
+  assert.equal(evalHand(['collectors-loupe'], [[6, 'arcane']]).totalMult, 1);
+  assert.equal(evalHand(['amber-matrix'], [[5, 'fire', 'fossil']]).cardPower, 100);
+  assert.equal(evalHand(['chimera-crest'], [[5, 'fire', 'chimera']]).totalMult, 1);
+
+  const metro = evalHand(['metronome'], [[10, 'nature'], [10, 'fire', 'runed']]);
+  assert.equal(metro.cardSteps.length, 3);
+  assert.equal(metro.totalMult, 10);
+
+  assert.equal(evalHand(['alchemists-mortar'], [[5, 'fire']], { reagentsUsed: 5 }).totalMult, 2.5);
+  assert.equal(evalHand(['wager-coin'], [[5, 'fire']], { finalPlayWins: 2 }).totalMult, 2);
+
+  const breaker = evalHand(['ward-breaker'], [[5, 'arcane'], [5, 'arcane']]);
+  assert.deepEqual([breaker.elementalMult, breaker.hitWeakness, breaker.hitResistance], [1.5, true, false]);
+
+  const fork = evalHand(['resonant-tuning-fork'], [[5, 'frost'], [5, 'frost']]);
+  assert.deepEqual([fork.elementalMult, fork.cardSteps.length], [1.5, 3]);
+  assert.equal(evalHand(['null-prism'], [[5, 'arcane'], [5, 'arcane']]).elementalMult, 1);
 });
 
 test("Mimic's Tooth copies Power only onto cards the opponent allows to score Power", () => {

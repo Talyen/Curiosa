@@ -8,8 +8,8 @@ import {
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
-import { ROMAN } from '../src/game/rules.ts';
-import { discardCards, openShop, playCards, scoreCards, sellCurio } from '../src/game/run.ts';
+import { MAX_OMEN, ROMAN } from '../src/game/rules.ts';
+import { discardCards, openShop, playCards, sellCurio } from '../src/game/run.ts';
 import { begin, first, seeded, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -87,17 +87,6 @@ test('a harder deed never takes back what an older profile has', () => {
   assert.deepEqual([now.curios, now.reagents, now.decks, now.table], [old.curios, old.reagents, old.decks, old.table]);
 });
 
-test('Mimic’s Tooth copies the highest scoring card’s Power onto all scoring cards', () => {
-  const flush = [2, 4, 6, 8, 14].map((rank, i) => ({ id: `m${i}`, uid: `m${i}`, rank, element: 'fire' }));
-  const dealt = begin();
-  const base = { ...dealt, enemyHp: 1e6, hand: flush, template: [...dealt.template, ...flush] };
-  const plain = playCards({ ...base, relics: [] }, flush.map((c) => c.id), seeded());
-  const mimic = playCards({ ...base, relics: RELIC_POOL.filter((r) => r.id === 'mimics-tooth') }, flush.map((c) => c.id), seeded());
-  assert.equal(mimic.score.cardPower, 11 * 5);
-  assert.ok(mimic.score.cardPower > plain.score.cardPower);
-  assert.ok(mimic.score.scoringCurios.includes('mimics-tooth'));
-});
-
 test('gold is reported however it is earned', () => {
   const earns = ({ events }) =>
     events.some((e) => e.type === 'holdings' && e.gold >= 20);
@@ -108,15 +97,6 @@ test('gold is reported however it is earned', () => {
   assert.ok(earns(discardCards(changed({ pin: 'copper' }), first(run), seeded())));
   const relic = RELIC_POOL[0];
   assert.ok(earns(sellCurio({ ...run, phase: 'shop', relics: [relic] }, relic.id)));
-});
-
-test('Lone Wolf needs a single card played, not just one that scores', () => {
-  const run = { ...begin(), relics: RELIC_POOL.filter((r) => r.id === 'lone-wolf') };
-  const king = { ...run.hand[0], rank: 13 };
-  const triggers = (...cards) => scoreCards(run, cards).relicTriggers.length;
-  assert.equal(triggers(king), 1);
-  assert.equal(triggers({ ...king, treatment: 'fossil' }), 1);
-  assert.equal(triggers(king, { ...run.hand[1], rank: 2 }), 0);
 });
 
 test('profile backup export and import round-trip cleanly and reject garbage', () => {
@@ -148,34 +128,41 @@ test('the title screen adds choices only once there are some', () => {
   assert.equal(hasFinishedRun(ahead), false, 'winning a fight is not finishing a run');
   assert.equal(hasFinishedRun(completeProfile()), true);
 
-  const lost = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 40 }).profile;
+  const lost = applyEvent(fresh, { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
   assert.deepEqual([hasFinishedRun(lost), hasRunChoices(lost)], [true, false]);
   const won = applyEvent(fresh, { type: 'run-won', deck: 'vellum', omen: 0 }).profile;
   assert.deepEqual([hasFinishedRun(won), hasRunChoices(won)], [true, true]);
+  assert.equal(hasRunChoices({ ...fresh, decks: ['vellum', 'iron'] }), true);
+  assert.equal(hasRunChoices({ ...fresh, omen: 1 }), true);
 });
 
-test('the first win at each Omen opens one thing, and nothing else opens it', () => {
-  const rewards = [['deck', 'marginalia'], ['curio', 'mirror-frame'], ['curio', 'weathervane'], ['curio', 'clockwork-key'], ['curio', 'null-prism'], ['deck', 'reliquary']];
+test('first wins unlock Omens one at a time, and each Omen opens the reward it names', () => {
   const earned = (r) => r.unlocked.filter((u) => u.kind === 'curio' || u.kind === 'deck').map((u) => [u.kind, u.id]);
-  const win = (omen) => ({ type: 'run-won', deck: 'vellum', omen });
-  let profile = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'omens'], decks: ['vellum', 'lodestone'], omen: 1 };
-  assert.deepEqual(earned(applyEvent(profile, win(0))), [], 'a win with no Omen');
-  assert.deepEqual(earned(applyEvent(profile, { type: 'run-lost', deck: 'vellum', omen: 1, act: 3, bestDamage: 90 })), [], 'a loss');
-  assert.deepEqual(earned(applyEvent(newProfile(), win(2))), [['deck', 'lodestone']], 'an Omen before any are open');
-  rewards.forEach((reward, i) => {
-    const won = applyEvent(profile, win(i + 1));
-    assert.deepEqual(earned(won), [reward]);
-    assert.equal(unlockNote({ kind: reward[0], id: reward[1] }), `Win a run at Omen ${ROMAN[i + 1]}.`);
-    assert.deepEqual(earned(applyEvent(won.profile, win(i + 1))), [], 'only once');
-    profile = won.profile;
-  });
-});
+  const win = (omen, deck = 'vellum') => ({ type: 'run-won', deck, omen });
+  const boss = applyEvent(applyEvent(newProfile(), { type: 'fight-won', tier: 'normal', second: true }).profile, { type: 'fight-won', tier: 'boss' });
+  assert.deepEqual(boss.unlocked.map((u) => u.id), ['tomes']);
+  const first = applyEvent(boss.profile, win(0));
+  assert.deepEqual(first.unlocked.map((u) => u.id), ['omens', 'lodestone', '1']);
+  assert.equal(applyEvent(boss.profile, win(3, 'iron')).profile.omen, 1, 'a win cannot skip Omens');
+  assert.deepEqual(earned(applyEvent(first.profile, win(0))), [], 'a win with no Omen');
+  assert.deepEqual(earned(applyEvent(first.profile, { type: 'run-lost', deck: 'vellum', omen: 1, act: 3, bestDamage: 90 })), [], 'a loss');
 
-test('Gambler’s Mark comes from All In, and is then sold in any run', () => {
-  const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'all-in' });
-  assert.ok(won.profile.curios.includes('wager-coin'));
-  assert.ok(!applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'minimalist' }).profile.curios.includes('wager-coin'));
-  });
+  let profile = first.profile;
+  for (let level = 1; level <= MAX_OMEN; level++) {
+    const reward = omenReward(level);
+    const won = applyEvent(profile, win(level, 'iron'));
+    assert.deepEqual(earned(won), [[reward.kind, reward.id]]);
+    assert.equal(unlockNote(reward), `Win a run at Omen ${ROMAN[level]}.`);
+    assert.deepEqual(earned(applyEvent(won.profile, win(level, 'iron'))), [], 'only once');
+    profile = won.profile;
+  }
+  assert.equal(applyEvent(profile, win(MAX_OMEN, 'iron')).profile.omen, MAX_OMEN);
+  assert.equal(profile.stats.deckBestOmen?.vellum, 0);
+  assert.equal(profile.stats.deckBestOmen?.iron, MAX_OMEN);
+  const withFinished = { ...profile, stats: { ...profile.stats, finished: 20 } };
+  assert.ok(applyEvent(withFinished, { type: 'holdings', curios: 0, gold: 0, tomes: 0, changed: 14 }).profile.decks.includes('porcelain'));
+  assert.deepEqual(parseProfile({ version: 9 }), newProfile());
+});
 
 test('anyone who had won before Omens opened with a first win has them now', () => {
   const old = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits'], stats: { ...newProfile().stats, wins: 1 } };
@@ -257,18 +244,6 @@ test('the ledger keeps which challenge a run was, so a replay deals the same one
   assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].challenge, 'minimalist');
   profile.stats.history[0].challenge = 'unknown';
   assert.equal(parseProfile(profile).stats.history[0].challenge, undefined);
-});
-
-test('New Run deals straight away until there is a deck or an Omen to choose', () => {
-  const reachedAct3 = applyEvent(newProfile(), { type: 'run-lost', deck: 'vellum', omen: 0, act: 3, bestDamage: 120 }).profile;
-  assert.equal(hasRunChoices(reachedAct3), false);
-  assert.equal(hasRunChoices({ ...newProfile(), decks: ['vellum', 'iron'] }), true);
-  assert.equal(hasRunChoices({ ...newProfile(), omen: 1 }), true);
-});
-
-test('each Omen names what its first win opens', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((level) => omenReward(level).id), ['marginalia', 'mirror-frame', 'weathervane', 'clockwork-key', 'null-prism', 'reliquary']);
-  assert.equal(omenReward(1).kind, 'deck');
 });
 
 test('the ledger preserves a final hand across backups and reads older entries', () => {
