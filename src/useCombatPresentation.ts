@@ -43,6 +43,8 @@ function leadingElement(cards: ArcanaCard[]): ElementType | null {
   return lead && lead[1] * 2 > cards.length ? lead[0] : null;
 }
 
+/** Moves that take cards still in hand, which are seen to go before the hand closes over the gap. */
+const LOSES: readonly ThreatId[] = ['snatch', 'duel', 'gulp', 'hunt', 'saw', 'aim', 'net', 'tithe', 'blades', 'offer', 'maul', 'web', 'tangle', 'wed'];
 /** What a normal enemy turns cards into. */
 const TURNS = { tithe: 'gilded', sting: 'crystal' } as const;
 /** The card the Templar has just turned to gold, or the Scorpion to crystal. The deck still has it as it was. */
@@ -454,12 +456,11 @@ export function useCombatPresentation({
               after(FX_MS, () => setReagentAct(null));
             }
           }
-          if (acted === 'saw' || acted === 'aim' || acted === 'net' || acted === 'tithe' || acted === 'blades' || acted === 'offer') {
-            // The blade, the bolt and the rope are each seen to reach their card before it goes. The Templar simply takes his.
+          if (acted && LOSES.includes(acted)) {
+            // The blade, the stone or the shadow is seen to reach its card before it goes.
             const gone = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
             const kept = hand.filter((c) => !cards.includes(c));
-            const kind = acted === 'saw' ? 'saw' as const : acted === 'aim' ? 'shot' as const : acted === 'tithe' ? 'taken' as const
-              : acted === 'blades' ? 'cut' as const : acted === 'offer' ? 'stoned' as const : 'haul' as const;
+            const kind = acted === 'saw' ? 'saw' as const : acted === 'offer' ? 'stoned' as const : 'taken' as const;
             if (gone.length) {
               setReagentAct({
                 hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || ((kind === 'saw' || kind === 'stoned') && k.uid === c.uid)))]),

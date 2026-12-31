@@ -1,31 +1,8 @@
 @layer app {
-/* What enemies do to cards and Curios. The rule for what they may cover is in Ailments.tsx.
+/* What belongs to one enemy alone. What they do to cards is shared, in effects.css.
    Iron, flame, silk and smoke are materials, so their colors stay literal, as in marks.css. */
 
-.card-ailment {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-/* The cage slams down over the picture. */
-.card-ailment.is-caged { filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.55)); animation: cageDrop calc(300ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.5) }
-.ail-bar { fill: none; stroke: #23262d; stroke-width: 6 }
-.ail-bar.is-rail { stroke-width: 7.5 }
-.ail-shine { fill: none; stroke: #8d95a3; stroke-width: 1.3 }
-@keyframes cageDrop { from { opacity: 0; transform: translateY(-70%) } }
-
-/* The web is thrown from the lower corner. */
-.card-ailment.is-webbed { transform-origin: 0 100%; animation: webSpread calc(420ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-web { fill: none; stroke: #f4f1ea; stroke-width: 1.7; stroke-linecap: round }
-.ail-web.is-under { stroke: rgb(26 20 38 / 0.72); stroke-width: 4 }
-@keyframes webSpread { from { opacity: 0; transform: scale(0.2) } }
-
-/* The fire has the lower edge, and climbs no higher until the next Play. */
-.card-ailment.is-burning { transform-origin: 50% 100%; animation: catchFire calc(460ms * var(--game-speed, 1)) var(--ease-out) }
+/* The Wicker Sentinel's own fire. */
 .ail-ember { transform-origin: 50% 100%; animation: emberLick 900ms ease-in-out infinite alternate }
 .fire-tip { stop-color: #c4260b }
 .fire-body { stop-color: #f2601a; stop-opacity: 0.88 }
@@ -35,67 +12,8 @@
 @keyframes catchFire { from { opacity: 0; transform: scaleY(0) } }
 @keyframes emberLick { to { transform: scaleY(1.28) } }
 
-/* Ice grows up from the table's edge and holds the card where it lies. */
-.card-ailment.is-frozen { filter: drop-shadow(0 0 2px rgb(8 34 74 / 0.8)); transform-origin: 50% 100%; animation: iceGrow calc(420ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-ice { fill: #bfe9fb; fill-opacity: 0.56; stroke: #f6fdff; stroke-width: 1.6; stroke-linejoin: round }
-.ail-ice-facet { fill: #4aa3d8; fill-opacity: 0.34 }
-@keyframes iceGrow { from { opacity: 0; transform: scaleY(0) } }
-
-/* The jelly's arms reach up into the card. Lift one tangled card and the others are pulled down, as far as a short window has room for. */
-.card-ailment.is-tangled { transform-origin: 50% 100%; animation: iceGrow calc(520ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-arm { fill: none; stroke: #c96bf2; stroke-width: 5; stroke-linecap: round }
-.ail-arm.is-under { stroke: rgb(30 8 58 / 0.8); stroke-width: 8.5 }
-.ail-arm.is-lit { stroke: #ffe3ff; stroke-width: 1.6 }
-.card-fan:not(.is-casting):has(.is-tangled[aria-pressed='true']) .is-tangled:not([aria-pressed='true']) { --tug: clamp(0px, (100vh - 390px) * 0.04, 15px); animation: tugged 620ms ease-in-out infinite alternate }
-@keyframes tugged { from { rotate: -1.6deg; translate: 0 calc(var(--tug) / 2) } to { rotate: 1.6deg; translate: 0 var(--tug) } }
-
-/* Mushrooms push up from the lower edge. */
-.card-ailment.is-spored { filter: drop-shadow(0 1.5px 1px rgb(0 0 0 / 0.55)); transform-origin: 50% 100%; animation: iceGrow calc(560ms * var(--game-speed, 1)) cubic-bezier(0.3, 1.4, 0.5, 1) }
-.ail-stem { fill: #b9a888; stroke: #1c1512; stroke-width: 1.4 }
-.ail-cap { fill: #c9421c; stroke: #1c1512; stroke-width: 1.8; stroke-linejoin: round }
-.ail-spot { fill: #f07a3c }
-
-/* The Cobra's tail holds the card up. It sways, and won't go back down. */
-.card-ailment.is-charmed { overflow: visible; transform-origin: 0 80%; animation: webSpread calc(460ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-coil { fill: #2a55cc; stroke: #0a1238; stroke-width: 3; stroke-linejoin: round }
-.ail-scales { fill: none; stroke: #f0c65a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
-
-/* Pale roots run in from below and open into a flower. */
-.card-ailment.is-blooming { filter: drop-shadow(0 1.5px 1px rgb(0 0 0 / 0.5)); transform-origin: 20% 100%; animation: webSpread calc(620ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-pale { fill: none; stroke: #efe3e2; stroke-width: 4; stroke-linecap: round }
-.ail-pale.is-under { stroke: #33202c; stroke-width: 7.4 }
-.ail-petal { fill: #fbf1f0; stroke: #4a2a38; stroke-width: 1.8; stroke-linejoin: round }
-.ail-heart { fill: #e0768a; stroke: #4a2a38; stroke-width: 1.6 }
-
-/* A bride's ribbon joins two cards. Lift one alone and the other starts to fade. */
-.card-ailment.is-wedded { filter: drop-shadow(0 1.5px 1px rgb(20 10 24 / 0.6)); transform-origin: 50% 70%; animation: webSpread calc(460ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-ribbon { fill: none; stroke: #fbf6ea; stroke-width: 8 }
-.ail-ribbon.is-under { stroke: #3a2b3c; stroke-width: 11 }
-.ail-bow { fill: #fbf6ea; stroke: #3a2b3c; stroke-width: 1.8; stroke-linejoin: round }
-.ail-fold { fill: none; stroke: #b9a7ad; stroke-width: 1.8; stroke-linecap: round }
-.card-fan:not(.is-casting):has(.is-wedded[aria-pressed='true']) .is-wedded:not([aria-pressed='true']) { animation: widowed 700ms ease-in-out infinite alternate }
-@keyframes widowed { from { opacity: 0.85 } to { opacity: 0.35 } }
-
-/* A wet net, corks along its hem. Under the ropes the card still shows. */
-.card-ailment.is-netted { filter: drop-shadow(0 1.5px 1px rgb(0 0 0 / 0.5)); transform-origin: 50% 0; animation: netFalls calc(460ms * var(--game-speed, 1)) var(--ease-out) }
-.ail-net { fill: none; stroke: #dcc894; stroke-width: 1.9; stroke-linecap: round }
-.ail-net.is-under { stroke: #33260f; stroke-width: 3.8 }
-.ail-net.is-hem { stroke-width: 3.6 }
-.ail-net.is-hem.is-under { stroke-width: 6.4 }
-.ail-cork { fill: #c4622d; stroke: #33160a; stroke-width: 1.6 }
-@keyframes netFalls { from { opacity: 0; transform: translateY(-45%) scaleX(1.5) } }
-
-/* The hound brings it back with a mouthful missing. */
-.ail-bite { fill: #17131c }
-.ail-bite-edge { fill: none; stroke: #fbf4e2; stroke-width: 2.4; stroke-linejoin: round }
-
-/* The dot wanders a little, as a held breath does. */
-.p-card .card-sight { position: absolute; left: 50%; top: 58%; z-index: 3; width: 24%; aspect-ratio: 1; margin: -12% 0 0 -12%; pointer-events: none; animation: sightDrift 2.3s ease-in-out infinite alternate }
-.card-sight > span { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #fff 14%, #ff2a1f 24% 40%, rgb(40 0 4 / 0.7) 46%, rgb(255 30 20 / 0.5) 52%, transparent 71%) }
-@keyframes sightDrift { from { transform: translate(-22%, 12%) } 45% { transform: translate(14%, -16%) } to { transform: translate(24%, 14%) } }
-
 /* What an enemy does to a card you kept, once the hand is face up again. The first part of each waits for that. */
-.card-fx:is(.is-saw, .is-shot, .is-haul) { --fx: calc(1250ms * var(--game-speed, 1)) }
+.card-fx:is(.is-saw, .is-stoned) { --fx: calc(1250ms * var(--game-speed, 1)) }
 .p-card.fx-saw { background: none; box-shadow: none }
 .p-card.fx-saw > :is(.p-card-front, .card-mark, .card-pin) { visibility: hidden }
 .fx-half { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #fbf8ef }
@@ -116,20 +34,6 @@
   84%, to { opacity: 0; transform: translate(44%, 10%) }
 }
 
-/* He holds out his hand, and the gold goes to it. */
-.p-card.fx-taken { animation: tithed calc(1250ms * var(--game-speed, 1)) linear both }
-@keyframes tithed {
-  from, 42% { translate: 0; scale: 1; opacity: 1; animation-timing-function: ease-in-out }
-  54% { translate: 0 4%; scale: 0.96; opacity: 1; animation-timing-function: ease-in }
-  92%, to { translate: 0 -230%; scale: 0.4; opacity: 0 }
-}
-
-/* A blade goes through it, and it drops where it was cut. */
-.card-fx:is(.is-cut, .is-stoned) { --fx: calc(1250ms * var(--game-speed, 1)) }
-.p-card.fx-cut { animation: shotDown calc(1250ms * var(--game-speed, 1)) linear both }
-.fx-slash { position: absolute; left: -35%; top: 42%; width: 170%; height: 9%; background: linear-gradient(90deg, transparent, #fff 45%, #b9ffd6 70%, transparent); clip-path: polygon(0 50%, 60% 0, 100% 50%, 60% 100%); rotate: -32deg; animation: slashes var(--fx) linear both }
-@keyframes slashes { from, 40% { opacity: 0; transform: translateX(-70%) scaleX(0.2) } 47% { opacity: 1; transform: none } 60%, to { opacity: 0; transform: translateX(40%) scaleX(0.3) } }
-
 /* Stone creeps over it, and what is left is a lump of rubble. */
 .p-card.fx-stoned { animation: crumbles calc(1250ms * var(--game-speed, 1)) linear both }
 @keyframes crumbles {
@@ -141,11 +45,6 @@
 .fx-stone-crack { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #35120d; stroke-width: 2.6; stroke-linejoin: round; animation: stoneCracks var(--fx) linear both }
 @keyframes stoneOver { from, 36% { opacity: 0 } 58%, to { opacity: 0.94 } }
 @keyframes stoneCracks { from, 62% { opacity: 0 } 66%, to { opacity: 1 } }
-
-/* A pane from the rose window, in the corner no treatment uses, showing the element on its way to this card. */
-.p-card .card-pane { position: absolute; left: 4%; bottom: 3%; z-index: 3; width: 31%; aspect-ratio: 1; display: grid; place-items: center; background: #15101c; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); color: #fff; animation: smokeIn 220ms ease-out }
-.card-pane::before { content: ''; position: absolute; inset: 10%; background: linear-gradient(135deg, rgb(255 255 255 / 0.4), transparent 45%), var(--pane); clip-path: inherit }
-.card-pane > svg { position: relative; width: 44%; height: 44% }
 
 /* The rose window's light crosses the hand and takes the colors along with it. */
 .rose-light { position: absolute; inset: -18% -4% -6%; z-index: 40; overflow: hidden; pointer-events: none; mix-blend-mode: screen; mask: linear-gradient(transparent, #000 30%, #000 74%, transparent) intersect, linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent) }
@@ -163,29 +62,6 @@
 .rubble-dark { fill: #87949a; fill-opacity: 0.6 }
 .rubble-cut { fill: none; stroke: #5d6a70; stroke-width: 1.6; stroke-linecap: round }
 .p-card.is-rubble.is-selected .rubble { filter: drop-shadow(0 0 1px var(--select)) drop-shadow(0 0 2px var(--select)) drop-shadow(0 0 7px var(--select)) }
-
-/* The bolt goes in, and the card goes over backwards with it. */
-.p-card.fx-shot { animation: shotDown calc(1250ms * var(--game-speed, 1)) linear both }
-@keyframes shotDown {
-  from, 47% { translate: 0; rotate: 0deg; opacity: 1; animation-timing-function: ease-out }
-  54% { translate: 0 9%; rotate: 3deg; opacity: 1 }
-  68% { translate: 0 7%; rotate: 2deg; opacity: 1; animation-timing-function: ease-in }
-  to { translate: 0 90%; rotate: 16deg; opacity: 0 }
-}
-.fx-bolt { position: absolute; left: 50%; top: 8%; width: 26%; margin-left: -13%; overflow: visible; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6)); animation: boltFlies var(--fx) linear both }
-.bolt-shaft { stroke: #8a5a2c; stroke-width: 4 }
-.bolt-vane { fill: #d9dde2; stroke: #22262c; stroke-width: 1.4; stroke-linejoin: round }
-.bolt-head { fill: #aeb4bb; stroke: #22262c; stroke-width: 1.4; stroke-linejoin: round }
-@keyframes boltFlies { from, 34% { opacity: 0; transform: translateY(-420%) } 36% { opacity: 1 } 47%, to { opacity: 1; transform: none } }
-
-/* The rope pulls tight and the catch goes up to him. */
-.p-card.fx-haul { animation: hauledIn calc(1250ms * var(--game-speed, 1)) linear both }
-.fx-haul .card-fx .card-ailment { animation: none }
-@keyframes hauledIn {
-  from, 38% { translate: 0; scale: 1; opacity: 1; animation-timing-function: ease-in-out }
-  52% { translate: 0 -7%; scale: 0.92; opacity: 1; animation-timing-function: ease-in }
-  88%, to { translate: 0 -170%; scale: 0.6; opacity: 0 }
-}
 
 /* Into the fire, by way each card is told as it is thrown. */
 .card-fan.is-furnace .p-card.is-discarding { animation-name: cardFed }
@@ -341,55 +217,17 @@
 .tag-lines { stroke: #8a734a; stroke-width: 2.6; stroke-linecap: round }
 @keyframes tagSwings { from { opacity: 0; transform: rotate(-50deg); animation-timing-function: ease-in } 35% { opacity: 1; transform: rotate(22deg); animation-timing-function: ease-in-out } 65% { transform: rotate(-10deg); animation-timing-function: ease-in-out } to { opacity: 1; transform: none } }
 
-/* On the chain. One Play later it has been dragged half off its seat. */
-.curio-hook { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: hookBite calc(340ms * var(--game-speed, 1)) var(--ease-out) }
-.hook-iron { fill: none; stroke: #ffb347; stroke-width: 4.6; stroke-linecap: round }
-.hook-iron.is-edge { stroke: #401004; stroke-width: 8.5 }
-.hook-link { fill: none; stroke: #ff8a2a; stroke-width: 2 }
-@keyframes hookBite { from { opacity: 0; transform: translateY(-60%) } }
-/* The face and the hook lean together. The seat itself stays put, since dragging it moves that. */
-.curio-seat.is-hooked :is(.curio-seat-face, .curio-hook) { transition: rotate 320ms var(--ease-out), translate 320ms var(--ease-out), transform var(--lift) }
-.curio-seat.is-hooked[data-plays='1'] :is(.curio-seat-face, .curio-hook) { rotate: 7deg; translate: 0 -9% }
 /* Carried off. Its place on the shelf waits for it. */
 .curio-seat.is-taken .curio-seat-face { opacity: 0.16; filter: grayscale(1) }
 .curio-seat.is-taken .curio-seat-face::after { box-shadow: none }
 
-/* Screened, so the painting's dark parts fall away and only the wisps are left. */
-.curio-smoke { mix-blend-mode: screen; position: absolute; inset: -9% -11%; z-index: 2; pointer-events: none; animation: smokeIn calc(420ms * var(--game-speed, 1)) ease-out }
-.curio-smoke > span {
-  position: absolute;
-  inset: 0;
-  background: url("../assets/enemies/smoke-wraith.webp") 12% 72% / 330% auto;
-  mask: radial-gradient(ellipse at center, #000 52%, transparent 71%);
-  animation: smokeRoll 3.6s ease-in-out infinite alternate;
-}
-/* Still recognizable beneath, so nobody has to remember which Curio it was. */
-.curio-seat.is-smothered.is-hushed .curio-seat-face { filter: grayscale(0.5) brightness(0.62) }
-.curio-seat.is-smothered .curio-seat-face::after { box-shadow: none }
-/* The moth comes down on a Curio and closes over it. Its outline is traced from the painting. */
-.curio-moth { position: absolute; inset: auto -16%; top: 50%; aspect-ratio: 450 / 260; z-index: 2; margin-top: -40%; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.7)); pointer-events: none; animation: mothLands calc(620ms * var(--game-speed, 1)) var(--ease-out) }
-.curio-moth > span { position: absolute; inset: 0; background: url("../assets/enemies/death-moth.webp") 50% 48% / 111% 144%; clip-path: polygon(1% 2%, 12% 4%, 28% 13%, 40% 33%, 42% 22%, 44% 37%, 52% 37%, 54% 22%, 56% 33%, 66% 15%, 83% 4%, 99% 2%, 99% 13%, 92% 37%, 90% 50%, 77% 62%, 70% 62%, 80% 71%, 81% 83%, 77% 94%, 66% 99%, 58% 92%, 53% 88%, 50% 97%, 47% 88%, 40% 94%, 32% 99%, 21% 94%, 16% 81%, 18% 69%, 28% 62%, 14% 58%, 8% 44%, 3% 23%); animation: mothWings 2.6s ease-in-out infinite alternate }
-@keyframes mothLands { from { opacity: 0; transform: translateY(-120%) scale(1.5) rotate(-14deg) } }
-@keyframes mothWings { from, 40% { transform: none } to { transform: scaleX(0.82) } }
 @keyframes smokeIn { from { opacity: 0 } }
-@keyframes smokeRoll { from { transform: translateX(-5%) } to { transform: translateX(5%) } }
 
-/* An iron padlock, hung over the lower half of a Curio with its price on a tag. */
-.curio-seat.is-locked .curio-seat-face { filter: grayscale(0.6) brightness(0.7) }
+/* The price of a Curio kept in the dark, to be tapped. */
 .curio-lock { position: absolute; inset: 24% 0 0; z-index: 2; cursor: pointer; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.65)); animation: lockSnaps calc(340ms * var(--game-speed, 1)) var(--ease-out) }
-.curio-lock > svg { position: absolute; left: 50%; bottom: 5%; width: 68%; margin-left: -34%; overflow: visible; transform-origin: 50% 20% }
-.lock-shackle { fill: none; stroke: #b4bac2; stroke-width: 6; transform-origin: 43px 30px }
-.lock-shackle.is-edge { stroke: #14161a; stroke-width: 9.5 }
-.lock-body { fill: #6f5a34; stroke: #14161a; stroke-width: 2.4 }
-.lock-shine { stroke: #c9a864; stroke-width: 2.4; stroke-linecap: round }
-.lock-hole { fill: #14161a }
-.lock-tag { position: absolute; right: -4%; bottom: -3%; padding: 0.1em 0.4em 0.1em 0.55em; border-radius: 0.5em 0.15em 0.15em 0.5em; background: var(--cta); color: var(--cta-ink); font: var(--weight-bold) var(--text-sm)/1.2 var(--font-num); rotate: -6deg }
+.lock-tag { position: absolute; left: 50%; bottom: 6%; translate: -50% 0; padding: 0.1em 0.4em 0.1em 0.55em; border-radius: 0.5em 0.15em 0.15em 0.5em; background: var(--cta); color: var(--cta-ink); font: var(--weight-bold) var(--text-sm)/1.2 var(--font-num); rotate: -6deg }
 .curio-lock.is-open { pointer-events: none; animation: lockFalls 520ms ease-in both }
-.curio-lock.is-open .lock-shackle { transform: translateY(-7px) rotate(18deg) }
 @keyframes lockSnaps { from { opacity: 0; transform: translateY(-40%) } }
 @keyframes lockFalls { from, 30% { opacity: 1; transform: none } to { opacity: 0; transform: translateY(90%) rotate(20deg) } }
 
-/* The enemy's own seal, pressed into the card its next move is aimed at. The corner it sits in is the one no treatment uses. */
-.p-card .card-omen { position: absolute; left: 5%; bottom: 4%; z-index: 3; width: 27%; height: auto; aspect-ratio: 1 }
-.card-omen .omen-sigil { width: 66%; height: 66% }
 }

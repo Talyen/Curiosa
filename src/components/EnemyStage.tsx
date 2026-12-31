@@ -5,7 +5,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, stageTop, RISE_SHARE, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
@@ -16,7 +16,6 @@ import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { throwSparks } from '../sparks';
 import { crackAhead, shatter } from '../shatter';
-import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 import { RichEffectText, stripEffectMarkup } from './RichEffectText';
@@ -30,133 +29,6 @@ const HELD_MS = 60;
 /** How far a hit went past the health in front of it: nothing at an even kill, and all of it at eight times over. */
 export const overkill = (damage: number, enemy: Enemy) =>
   Math.max(0, Math.min(1, Math.log2(Math.max(1, damage * stagesOf(enemy) / enemy.maxHp)) / 3));
-
-/** Engraved sigil stamped inside the enemy's wax omen seal. */
-export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
-  return (
-    <svg className="omen-sigil" viewBox="0 0 20 20" width={15} height={15} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {id === 'snatch' && (
-        <>
-          <path d="M4.5 14.5c2.2-1.5 3.6-4.2 3.8-8.2" />
-          <path d="M8.8 15.5c2.1-1.6 3.7-4.4 4.1-8.8" />
-          <path d="M13.2 14.2c1.4-1.3 2.3-3.4 2.6-6.2" />
-        </>
-      )}
-      {id === 'steal' && (
-        <>
-          <circle cx="10" cy="10" r="6.2" />
-          <path d="M10 6.4v7.2M12.2 8.2c0-.9-1-1.4-2.2-1.4s-2.2.5-2.2 1.4 1 1.4 2.2 1.6 2.2.7 2.2 1.6-1 1.4-2.2 1.4-2.2-.5-2.2-1.4" />
-        </>
-      )}
-      {id === 'sap' && (
-        <>
-          <rect x="4.5" y="3.5" width="11" height="13" rx="1.6" />
-          <path d="M7.5 12.5l5-5M7.5 7.5l5 5" />
-        </>
-      )}
-      {(id === 'brace' || id === 'braced') && (
-        <>
-          <path d="M10 3.2L15.8 5.6v4.6c0 3.5-2.4 5.7-5.8 6.8-3.4-1.1-5.8-3.3-5.8-6.8V5.6L10 3.2z" />
-          <path d="M10 6.5v6.8" />
-        </>
-      )}
-      {id === 'mend' && (
-        <>
-          <path d="M10 3.4c2.8 3.6 4.8 6.2 4.8 8.6a4.8 4.8 0 0 1-9.6 0c0-2.4 2-5 4.8-8.6z" />
-          <path d="M10 9.6v4.2M7.9 11.7h4.2" />
-        </>
-      )}
-      {id === 'hush' && (
-        <>
-          <path d="M2.8 10c1.9-3.1 4.4-4.6 7.2-4.6s5.3 1.5 7.2 4.6c-1.9 3.1-4.4 4.6-7.2 4.6S4.7 13.1 2.8 10z" />
-          <circle cx="10" cy="10" r="2.2" />
-          <path d="M4.2 15.8L15.8 4.2" />
-        </>
-      )}
-      {id === 'root' && (
-        <>
-          <path d="M10 3v5.5" />
-          <path d="M10 8.5c0 3.4-1.2 5.2-5.2 7.8" />
-          <path d="M10 8.5c0 3.4 1.2 5.2 5.2 7.8" />
-          <path d="M10 8.5v8.3M7.6 13.2l-3.4-.6M12.4 13.2l3.4-.6" />
-        </>
-      )}
-      {id === 'heat' && (
-        <path d="M10 2.8c.6 3 4.8 4.8 4.8 9a4.8 4.8 0 0 1-9.6 0c0-2 1-3.3 2.2-4.4.2 1.5.9 2.2 1.6 2.5C8.7 7.2 8.9 4.8 10 2.8z" />
-      )}
-      {id === 'thirst' && (
-        <>
-          <path d="M5 3.5h10l-1 4.6a4 4 0 0 1-8 0z" />
-          <path d="M10 12v4.5M6.8 16.5h6.4" />
-        </>
-      )}
-      {id === 'freeze' && (
-        <path d="M10 2.8v14.4M3.8 6.4l12.4 7.2M16.2 6.4L3.8 13.6M7.9 3.9L10 6l2.1-2.1M7.9 16.1L10 14l2.1 2.1" />
-      )}
-      {id === 'maul' && (
-        <>
-          <path d="M5.2 13.2c0-2.6 2.2-4.4 4.8-4.4s4.8 1.8 4.8 4.4c0 2.2-2 3.3-4.8 3.3s-4.8-1.1-4.8-3.3z" />
-          <path d="M4 8.6V7.2M8 5.6V3.8M12 5.6V3.8M16 8.6V7.2" />
-        </>
-      )}
-      {id === 'purify' && (
-        <>
-          <circle cx="10" cy="10" r="3.2" />
-          <path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4" />
-        </>
-      )}
-      {id === 'hook' && <path d="M10 2.5v7.5M10 10v2.2a3.6 3.6 0 1 1-5.6-3M4.4 9.2l-.4 3.2M4.4 9.2l2.7 1.4" />}
-      {id === 'smother' && <path d="M3 13.5c2.2-2.4 4.2 1.8 7 0s4.2-1.4 7 0M4 9.5c2-2.2 3.8 1.6 6 0s3.8-1.3 6 0M6 5.5c1.4-1.6 2.6 1.2 4 0s2.6-1 4 0" />}
-      {id === 'ignite' && <path d="M6 16.5c-2.6-3.6.6-6 .4-9 1.7.9 2.2 2.3 2.2 3.5 1.6-1.8 2-4.4 1.2-7.5 3.8 2 6.2 8.6 4 13" />}
-      {id === 'cage' && <path d="M4 16.5V9a6 6 0 0 1 12 0v7.5zM8 16.5V4M12 16.5V4M10 3V1.5" />}
-      {id === 'web' && <path d="M10 2.5v15M2.5 10h15M4.7 4.7l10.6 10.6M15.3 4.7L4.7 15.3M10 6l2.8 1.2L14 10l-1.2 2.8L10 14l-2.8-1.2L6 10l1.2-2.8z" />}
-      {id === 'ice' && <path d="M10 2.5v15M3.5 6.25l13 7.5M16.5 6.25l-13 7.5M7.8 3.8L10 6l2.2-2.2M7.8 16.2L10 14l2.2 2.2" />}
-      {id === 'camouflage' && <path d="M3 11.5c2-5 12-5 14 0-2 5-12 5-14 0zM10 8.5v6M5.5 5.5L4 3.5M14.5 5.5L16 3.5" />}
-      {id === 'duel' && <path d="M4 3.5l10.5 10.5M16 3.5L5.5 14M12.5 16l4-4M7.5 16l-4-4" />}
-      {id === 'tangle' && <path d="M4 8.5a6 5.5 0 0 1 12 0zM6 8.5c-2 3 2 4 0 8.5M10 8.5c-2 3 2 5 0 9M14 8.5c-2 3 2 4 0 8.5" />}
-      {id === 'snow' && <path d="M10 6.5v11M10 9C8 3.5 3 3.5 2.5 6c0 4 4 5.5 7.5 5M10 9c2-5.5 7-5.5 7.5-3 0 4-4 5.5-7.5 5" />}
-      {id === 'gale' && <path d="M2.5 8h9.5a2.5 2.5 0 1 0-2.3-3.5M2.5 11.5h12.5a2.5 2.5 0 1 1-2.3 3.5M2.5 15h6" />}
-      {id === 'spores' && <path d="M3 10.5c0-9 14-9 14 0zM8.2 10.5L7.5 17h5l-.7-6.5M7 7.2h.1M11 6h.1M13.5 8.3h.1" />}
-      {id === 'spear' && <path d="M3.5 6.5a3.5 3.5 0 0 1 6.5 1.5L17 11l-7.5.5C8.5 14 6.5 16 4 17M6.8 6.8h.1" />}
-      {id === 'regrow' && <path d="M10 17.5V8M10 12c-4 0-5.5-2-5.5-5C8 7 10 9 10 12zM10 9.5c0-3.5 2-5.5 5.5-6 .3 3.5-1.5 6-5.5 6z" />}
-      {id === 'smolder' && <path d="M10 2.8c.6 3 4.8 4.8 4.8 9a4.8 4.8 0 0 1-9.6 0c0-2 1-3.3 2.2-4.4.2 1.5.9 2.2 1.6 2.5C8.7 7.2 8.9 4.8 10 2.8z" />}
-      {id === 'gulp' && <path d="M2.5 11c2.5 1.5 12.5 1.5 15 0-.5 4-3.5 6-7.5 6s-7-2-7.5-6zM3.5 8.5a2.5 2.5 0 0 1 5 0M11.5 8.5a2.5 2.5 0 0 1 5 0" />}
-      {id === 'gnaw' && <path d="M7.5 9.5C4 8 3.5 4.5 6 2.5c-.3 2.5 1 3.5 2.5 4M12.5 9.5c3.5-1.5 4-5 1.5-7 .3 2.5-1 3.5-2.5 4M6 13.5a4 4 0 0 1 8 0c0 2.5-1.5 4-4 4s-4-1.5-4-4zM10 9.5v8" />}
-      {id === 'fog' && <path d="M3 6.5c2.3-2 4.7 2 7 0s4.7 2 7 0M3 10.5c2.3-2 4.7 2 7 0s4.7 2 7 0M3 14.5c2.3-2 4.7 2 7 0s4.7 2 7 0" />}
-      {id === 'shed' && <path d="M4 15.5c4 2.5 12 1.5 12-1.5s-11-1.5-11-5 9-4.5 9-1M14 8.5l-1.5-2.5M14 8.5l2-2" />}
-      {id === 'creep' && <path d="M10 6.6a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM7.8 17.2L10 9l2.2 8.2zM8.8 10.2C5 10.6 2.6 8 2.3 4.8 5 5.2 8 6.8 9.2 9.2M11.2 10.2c3.8.4 6.2-2.2 6.5-5.4C15 5.2 12 6.8 10.8 9.2" />}
-      {id === 'wed' && <path d="M10 8.5C7 4 3 4.5 3 7.2S7.5 11 10 8.5c2.5 2.5 7 1.4 7-1.3S13 4 10 8.5zM9.5 9.5L6.5 16.5M10.5 9.5l3 7" />}
-      {id === 'snuff' && <path d="M10 6v9.5M10 8.5C7 3.5 2.5 3.5 2.5 6c0 3 3.5 4.5 7.5 4M10 8.5c3-5 7.5-5 7.5-2.5 0 3-3.5 4.5-7.5 4M10 11c-3.5 0-5 1.5-4.5 3.5S9 15.5 10 12.5M10 11c3.5 0 5 1.5 4.5 3.5S11 15.5 10 12.5" />}
-      {id === 'rise' && <path d="M10 17V7M5.5 11L10 6.5l4.5 4.5M4 3h12" />}
-      {id === 'hunt' && <path d="M3.5 4l3 2.2c2.2-.9 4.8-.9 7 0l3-2.2v6.5a6.5 6.5 0 0 1-13 0zM7.2 10h.1M12.8 10h.1M10 12v1.5" />}
-      {id === 'saw' && <path d="M2.5 6.5h15v4l-1.9 2.5-1.9-2.5-1.9 2.5-1.9-2.5-1.9 2.5-1.9-2.5-1.9 2.5-1.9-2.5z" />}
-      {id === 'aim' && <path d="M10 15.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM10 2v4.5M10 13.5V18M2 10h4.5M13.5 10H18" />}
-      {id === 'fetch' && <path d="M7 11.5l4.5-4.5c-1-2 1-4 2.7-2.7.2.9.6 1.3 1.5 1.5 1.3 1.7-.7 3.7-2.7 2.7L8.5 13c1 2-1 4-2.7 2.7-.2-.9-.6-1.3-1.5-1.5C3 12.5 5 10.5 7 11.5z" />}
-      {id === 'stoke' && <path d="M4 17V8.5L10 3l6 5.5V17zM10 8.5c.4 1.6 2.6 2.4 2.6 4.3a2.6 2.6 0 0 1-5.2 0c0-1.7 1.8-2.3 2.6-4.3z" />}
-      {id === 'net' && <path d="M2.5 4.5c5 2.5 10 2.5 15 0M4 5.5l9 11M8.5 6.3l6.5 7M16 5.5l-9 11M11.5 6.3l-6.5 7M7 16.5h6" />}
-      {id === 'lock' && <path d="M4.5 9h11v7.5h-11zM6.5 9V6.5a3.5 3.5 0 0 1 7 0V9M10 12v1.8" />}
-      {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
-      {id === 'call' && <path d="M10 2.5v1.7M4 14.5c1.8-1.6 1.6-3.4 1.9-5.6a4.1 4.1 0 0 1 8.2 0c.3 2.2.1 4 1.9 5.6zM8.4 17a1.8 1.8 0 0 0 3.2 0" />}
-      {id === 'tithe' && <path d="M10 9.5a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM2.5 12.5c3-.8 4.5 1.5 7 1.5h2.5M2.5 16.5c5 1.5 9.5 1 15-3.5-1.3-1.2-2.8-.6-5.5 1" />}
-      {id === 'accuse' && <path d="M10 17c-2-1.6-4.5-2-7.5-1.7V8.5c3-.3 5.5.1 7.5 1.7 2-1.6 4.5-2 7.5-1.7v6.8c-3-.3-5.5.1-7.5 1.7zM10 10v7M10 7.5c-2.2-1.4-1-3 .2-5 1.6 2 2.4 3.4-.2 5z" />}
-      {id === 'stain' && <path d="M10 17.2a7.2 7.2 0 1 0 0-14.4 7.2 7.2 0 0 0 0 14.4zM10 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM10 2.8v5M10 12.2v5M2.8 10h5M12.2 10h5" />}
-      {id === 'lend' && <path d="M3 10.5h14v6H3zM3.6 7.5C3.8 4.6 5.5 3 8 3h4c2.5 0 4.2 1.6 4.4 4.5zM10 9.5v3" />}
-      {id === 'crumble' && <path d="M8.5 2.5l5 1.5 1 4.5-4.5 1.5-3-3zM3 12.5l4-1 2.5 3-2 2.8H3.5zM12 13l4-.5 1.5 3-2 2H12z" />}
-      {id === 'burrow' && <path d="M2.5 15.5c3 0 4-4.5 7.5-4.5s4.5 4.5 7.5 4.5M10 2.5v5M7.5 5.2L10 7.7l2.5-2.5" />}
-      {id === 'offer' && <path d="M3 12c.8 3 3.5 4.7 7 4.7s6.2-1.7 7-4.7zM10 9.5c-2.6-1.7-1.3-3.6.2-6.5 1.9 2.5 2.9 4.6-.2 6.5z" />}
-      {id === 'sting' && <path d="M5 16.5c5 .8 9.5-1.5 9.5-6.5 0-3.5-2-5.5-4.7-5.5-2.3 0-3.8 1.5-3.8 3.3 0 1.5 1 2.5 2.3 2.5M8.3 10.3L5 12.5" />}
-      {id === 'blades' && <path d="M3.5 3c1 5 4.5 9 9.5 11M11 16l4-4M14 14.5l2.5 2.5M16.5 3c-1 5-4.5 9-9.5 11M9 16l-4-4M6 14.5L3.5 17" />}
-      {id === 'gaze' && <path d="M2.5 10C5 6.2 7.3 4.8 10 4.8S15 6.2 17.5 10C15 13.8 12.7 15.2 10 15.2S5 13.8 2.5 10zM10 7c-1.4 1.9-1.4 4.1 0 6 1.4-1.9 1.4-4.1 0-6z" />}
-      {id === 'bloom' && <path d="M10 9.5C7 7 7.5 3.5 10 2.5c2.5 1 3 4.5 0 7zM10 9.5c-3.5 1-6-.5-6.5-3.3M10 9.5c3.5 1 6-.5 6.5-3.3M10 9.5v4M10 13.5c-1.5 0-3 1.2-3.5 3.5M10 13.5c1.5 0 3 1.2 3.5 3.5" />}
-      {id === 'petrify' && (
-        <>
-          <polygon points="10,2.8 15.8,6.6 14.4,15.8 5.6,15.8 4.2,6.6" />
-          <path d="M10 2.8l-1.4 5.4 3.2 2.4-1.8 5.2" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 /** Reverse face of a boss card, briefly revealed as the card flips into its next phase. */
 function BossCardBack() {
@@ -204,6 +76,8 @@ interface EnemyStageProps {
   /** A broken phase has put it off already, so the next won't. */
   overdue?: boolean;
   braced?: boolean;
+  /** The share of its health it means to give itself back, or to lose if below nothing. */
+  mending?: number;
   /** The rank the Duelist has laid down, and whether the chosen cards beat it. */
   duel?: number;
   /** What is in the Mire Toad's belly, and whether the Wicker Sentinel burns. */
@@ -265,6 +139,7 @@ export function EnemyStage({
   threat = null,
   overdue = false,
   braced = false,
+  mending = 0,
   duel,
   swallowed,
   alight = false,
@@ -636,16 +511,14 @@ export function EnemyStage({
   const reeling = !vanquished && (!casting || seenHit !== damageFlashKey) && isReeling(enemy, currentHp);
 
   const hpPct = unhurt ? 100 : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
+  /** How much of the bar that comes to. It never heals past the stage it stands in. */
+  const ahead = casting || vanquished ? 0 : mending < 0 ? Math.min(hpPct, -mending * 100)
+    : (Math.min(mending * enemy.maxHp, stageTop(enemy, currentHp) - currentHp) / bounds.max) * 100;
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(bitterResistance);
-  // A normal enemy's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
-  // One the hand itself set off is on its way whatever breaks, so it shows neither.
-  const provoked = Boolean(threat && THREATS[threat].answers);
-  const putOff = casting && impactTag === 'Broken' && enemy.isBoss && !provoked && !bloodMoon(enemy, omen);
   const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`;
   const ability = abilityOf(enemy.id)?.id;
-  const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue && !provoked) : Boolean(threat || braced);
 
   return (
     <section
@@ -684,60 +557,6 @@ export function EnemyStage({
         </div>
       )}
 
-      {/* Thematic wax-sealed omen crest perched on the top frame edge, keeping the portrait unobstructed */}
-      <Settle host={stageRef} things=".monster-omen-bar" />
-      {showOmen && (
-        <div className="monster-omen-bar" data-stopped={(casting && !putOff) || undefined}>
-          {threat && (
-            <Tooltip
-              preferred="top"
-              triggerMode="hover"
-              disabled={casting || vanquished}
-              content={
-                <TooltipText title={`Next: ${THREATS[threat].short}`} rule={deedRule!} />
-              }
-            >
-              <button
-                type="button"
-                key={threat}
-                className={`monster-omen-seal ${overdue || putOff ? 'is-overdue' : ''}`}
-                disabled={casting || vanquished}
-                onClick={onInspect}
-                aria-label={`Next enemy move: ${THREATS[threat].short}. ${stripEffectMarkup(deedRule!)}`}
-              >
-                <span className="omen-wax" aria-hidden="true">
-                  <ThreatSigil id={threat} />
-                </span>
-                <span className="omen-label">{THREATS[threat].short}</span>
-              </button>
-            </Tooltip>
-          )}
-          {braced && !casting && (
-            <Tooltip
-              preferred="top"
-              triggerMode="hover"
-              disabled={vanquished}
-              content={
-                <TooltipText title="Braced" rule="This play deals 25% less damage." />
-              }
-            >
-              <button
-                type="button"
-                className="monster-omen-seal is-braced"
-                disabled={vanquished}
-                onClick={onInspect}
-                aria-label="Braced. This play deals 25% less damage."
-              >
-                <span className="omen-wax" aria-hidden="true">
-                  <ThreatSigil id="braced" />
-                </span>
-                <span className="omen-label">Braced 25%</span>
-              </button>
-            </Tooltip>
-          )}
-        </div>
-      )}
-
       {/* Full-art 4:3 landscape monster card (hover to quick-peek, click to inspect) */}
       <Tooltip
         preferred="right"
@@ -762,7 +581,7 @@ export function EnemyStage({
                 <span>Resists {resist.name}, {rates.resist}</span>
               </span>
             </div>
-            {(enemy.traits.length > 0 || threat || totalPhases > 1) && (
+            {(enemy.traits.length > 0 || threat || braced || totalPhases > 1) && (
               <ul className="curiosa-tooltip-traits">
                 {enemy.traits.map((t) => (
                   <li key={t} className="curiosa-tooltip-trait">
@@ -771,6 +590,7 @@ export function EnemyStage({
                   </li>
                 ))}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen, nextResistance)}</span></li>}
+                {braced && <li className="curiosa-tooltip-trait"><strong>Braced</strong><span>This Play deals 25% less damage.</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}
@@ -812,6 +632,7 @@ export function EnemyStage({
                 {answer?.deed === 'crumble' && !vanquished && <WingFalls key={answer.key} />}
                 {answer?.deed === 'sting' && !vanquished && <TailStrike key={answer.key} />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
+                {(braced || threat === 'brace') && !casting && !vanquished && <span className={`brace-rail ${braced ? '' : 'is-owed'}`} aria-hidden="true" />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
@@ -820,6 +641,9 @@ export function EnemyStage({
               <span className="monster-embedded-hp" aria-hidden="true">
                 <span className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
                 <span className="hud-hp-fill" style={{ transform: `scaleX(${hpPct / 100})` }} />
+                {/* What it will give itself, or what will burn away, already on the bar. */}
+                {ahead > 0 && <span className={`hp-ahead ${mending < 0 ? 'is-loss' : ''}`} style={{ left: `${mending < 0 ? hpPct - ahead : hpPct}%`, width: `${ahead}%` }} />}
+                {threat === 'rise' && !risen && <span className="hp-ahead is-reserve" style={{ left: 0, width: `${RISE_SHARE * 100}%` }} />}
                 {!enemy.isBoss && stageMarks(enemy).map((mark) => (
                   <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
                 ))}

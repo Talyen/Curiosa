@@ -5,7 +5,8 @@ import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { HEATED_X } from '../game/traits';
 import type { Relic } from '../game/types';
 import { GLIDE, prefersReducedMotion, released } from '../motion';
-import { CurioHook, CurioLock, CurioMoth, CurioSmoke, LoanTag } from './Ailments';
+import { CurioLock, LoanTag } from './Ailments';
+import { CurioEffect } from './CardEffect';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -35,12 +36,8 @@ export interface CurioShelfProps {
   heatedId?: string;
   /** The Curio on the Hook Hunter's chain, gone once it has no plays left. */
   hooked?: { id: string; left: number };
-  /** The Curio in the Smoke Wraith's smoke. */
-  smotheredId?: string;
   /** Curios under the Toll-Keeper's padlocks, and what he asks for each. `onOpen` says whether it was paid. */
   padlocks?: { ids: string[]; price: number; onOpen: (id: string) => boolean };
-  /** The Curio the Death Moth sits on. */
-  snuffedId?: string;
   /** The Curio the Archivist has lent in place of the player's own. */
   lentId?: string;
   /** Owned Curios that are Bound (Omen VI) and cannot be sold. */
@@ -77,7 +74,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, hooked, smotheredId, snuffedId, lentId, padlocks, boundIds = [], locked = false, foot, standing, seats: places = 0, trade, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, hooked, lentId, padlocks, boundIds = [], locked = false, foot, standing, seats: places = 0, trade, onMove }: CurioShelfProps) {
   const shelf = useRef<HTMLDivElement>(null);
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
@@ -262,7 +259,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     if (locked || !padlocks?.ids.includes(id)) return;
     dismissAllTooltips();
     if (!padlocks.onOpen(id)) {
-      const lock = seats.current.get(id)?.querySelector('.curio-lock > svg');
+      const lock = seats.current.get(id)?.querySelector('.lock-tag');
       if (!prefersReducedMotion()) released(lock?.animate([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '8deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], { duration: 300 }));
       return;
     }
@@ -289,8 +286,6 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
         const acting = flare?.relicId === relic.id ? flare : null;
         const isBound = boundIds.includes(relic.id);
         const chain = hooked?.id === relic.id ? hooked.left : null;
-        const smothered = relic.id === smotheredId;
-        const snuffed = relic.id === snuffedId;
         const padlocked = Boolean(padlocks?.ids.includes(relic.id));
         const seat = (
           <Tooltip
@@ -314,7 +309,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               type="button"
               data-curio={relic.id}
               data-keep={`curio-${relic.id}`}
-              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? `is-acting ${acting.times ? 'is-multiplying' : ''}` : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${chain === 0 ? 'is-taken' : padlocked ? 'is-locked' : relic.id === hushedId ? 'is-hushed' : ''} ${chain ? 'is-hooked' : ''} ${smothered || snuffed ? 'is-smothered' : ''} ${!locked && relic.id === hushTargetId ? 'is-hush-target' : ''} ${!locked && relic.id === heatedId ? 'is-heated' : ''} ${i === half ? 'is-across' : ''}`}
+              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? `is-acting ${acting.times ? 'is-multiplying' : ''}` : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${chain === 0 ? 'is-taken' : padlocked ? 'is-locked' : relic.id === hushedId ? 'is-hushed' : ''} ${chain ? 'is-hooked' : ''} ${!locked && relic.id === hushTargetId ? 'is-hush-target' : ''} ${!locked && relic.id === heatedId ? 'is-heated' : ''} ${i === half ? 'is-across' : ''}`}
               aria-label={`${curioName(relic)}${isBound ? ', Bound' : ''}${relic.id === lentId ? ', on loan' : ''}${chain === 0 ? ', taken' : chain ? ', hooked' : padlocked ? `, padlocked, opens for $${padlocks!.price}` : relic.id === hushedId ? ', silenced' : ''}${relic.id === hushTargetId ? ', targeted for silence' : ''}${relic.id === heatedId ? ', heated' : ''}`}
               style={acting?.times ? { '--heft': Math.min(1, Math.log2(acting.times) / 2).toFixed(2) } as CSSProperties : undefined}
               data-plays={chain ?? undefined}
@@ -334,9 +329,9 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               }}
             >
               <span key={acting?.key} className="curio-seat-face"><CurioArt relic={relic} /></span>
-              {chain ? <CurioHook /> : null}
-              {smothered && <CurioSmoke />}
-              {snuffed && <CurioMoth />}
+              {chain ? <CurioEffect kind="grip" />
+                : padlocked || (relic.id === hushedId && chain === null) ? <CurioEffect kind="smoke" />
+                : locked ? null : relic.id === heatedId ? <CurioEffect kind="embers" /> : relic.id === hushTargetId ? <CurioEffect kind="smoke" owed /> : null}
               {relic.id === lentId && <LoanTag />}
               {(padlocked || opened.includes(relic.id)) && <CurioLock price={padlocks?.price ?? 0} open={!padlocked} onOpen={() => unlock(relic.id)} />}
               {acting && (

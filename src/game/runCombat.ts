@@ -258,14 +258,41 @@ const prized = (run: RunState) => byRank(run.hand)[0]?.id;
 export const nextDiscardWakes = (run: RunState) => run.discardsLeft > 0 &&
   (run.threat === 'fetch' || run.threat === 'stoke' || (run.threat === 'creep' && run.steps === ANGEL_STEPS - 1));
 
-/** Every card its next move is aimed at. One step away, the Angel reaches for every Face card at once. */
-export const aimedAt = (run: RunState): string[] =>
-  run.threat === 'heat' ? [] : run.threat === 'creep' ? (nextDiscardWakes(run) ? run.hand.filter(isFaceCard).map((c) => c.id) : [])
+/** The share of its health the opponent means to give itself back after the next Play, if these are the cards played. A burning one loses it instead. */
+export const mendAhead = (run: RunState, played: string[] = []) => {
+  const held = run.hand.filter((c) => !played.includes(c.id));
+  const roots = held.filter((c) => run.rooted?.includes(c.id)).length * ROOT_SHARE;
+  switch (run.threat) {
+    case 'mend': return roots + MEND_SHARE;
+    case 'thirst': return roots + held.filter(isFaceCard).length * THIRST_SHARE;
+    case 'regrow': return REGROW_SHARE;
+    case 'smolder': return -REGROW_SHARE;
+    case 'bloom': return ailingIds(run, 'blooming').some((id) => !played.includes(id)) ? BLOOM_SHARE : 0;
+    default: return roots;
+  }
+};
+
+/** Every card its next move is aimed at. One step away, the Angel reaches for every Face card at once. The Frostwarden wants whatever matches a hand of one element. */
+export const aimedAt = (run: RunState, chosen: ArcanaCard[] = []): string[] =>
+  run.threat === 'heat' ? [] : run.threat === 'thirst' ? run.hand.filter(isFaceCard).map((c) => c.id)
+    : run.threat === 'freeze' ? frozenOut(run, chosen)
+    : run.threat === 'creep' ? (nextDiscardWakes(run) ? run.hand.filter(isFaceCard).map((c) => c.id) : [])
     : run.threat === 'aim' ? inSights(run, run.hand)
     : run.threat === 'tithe' ? run.hand.filter((c) => c.treatment === 'gilded').map((c) => c.id)
     : run.threat === 'accuse' ? accusedOf(run, run.hand)
     : run.threat === 'blades' ? underBlades(run.hand, run.blades)
     : run.marked ? [run.marked] : [];
+/** What a hand of one element would freeze out of the cards kept back. */
+const frozenOut = (run: RunState, chosen: ArcanaCard[]) => {
+  const element = sharedElement(chosen);
+  return element ? run.hand.filter((c) => !chosen.some((x) => x.id === c.id) && (c.treatment === 'chimera' || (hasElement(c) && c.element === element))).map((c) => c.id) : [];
+};
+/** Whether scoring these would undo what the enemy has done. */
+export const wouldFoil = (run: RunState, scored: CardSpec[]) => {
+  const foil = trickOf(run)?.foil;
+  const { elements, chimeras } = elementsOf(scored);
+  return Boolean(foil && !run.alight && (chimeras > 0 || elements.includes(foil)));
+};
 const inSights = (run: RunState, cards: ArcanaCard[]) =>
   cards.filter((c) => c.treatment !== 'fossil' && c.rank === run.sight).map((c) => c.id);
 /** Cards the Inquisitor has yet to set alight. */

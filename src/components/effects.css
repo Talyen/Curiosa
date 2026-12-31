@@ -1,0 +1,125 @@
+@layer app {
+/* The few effects every enemy shares. What each means is in CardEffect.tsx.
+   Each part has one movement of its own, so a part that needs two is nested. */
+.card-effect { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; pointer-events: none; transition: opacity calc(220ms * var(--game-speed, 1)) var(--ease-out), translate calc(260ms * var(--game-speed, 1)) var(--ease-out) }
+.effect-sheet { position: absolute; inset: 0; width: 100%; height: 100% }
+/* Choosing the card takes it out of reach. */
+.p-card.is-selected > .card-effect.is-owed { opacity: 0 }
+
+/* Taken: a shadow reaches down from the enemy, and its fingers work at the card. */
+.p-card.is-selected > .card-effect.is-grip { translate: 40% -45% }
+.grip-reach { position: absolute; inset: 0; transform-origin: 100% 0; animation: gripReach calc(620ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.grip-reach > img { transform-origin: 100% 0; animation: gripWork 2.8s ease-in-out infinite alternate }
+@keyframes gripReach { from { opacity: 0; transform: translate(55%, -60%) rotate(-14deg) } }
+@keyframes gripWork { from { transform: rotate(-1.5deg) scale(0.97) } to { transform: rotate(3deg) scale(1.05) } }
+
+/* Changed: what it will be climbs up from its foot. The face stays put while the line moves over it. */
+.p-card.is-selected > .card-effect.is-seep { translate: 0 40% }
+.seep-climb { position: absolute; inset: 0; animation: seepIn calc(700ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.seep-under { position: absolute; inset: 0; mask: url("../assets/effects/seep.webp") 0 0 / 100% 100% no-repeat; animation: seepLine 3.2s ease-in-out infinite alternate }
+.seep-face { position: absolute; inset: 0; background: linear-gradient(175deg, #fbf8ef, #efe8d5); animation: seepHeld 3.2s ease-in-out infinite alternate }
+.seep-face .p-card-corner { visibility: hidden }
+.seep-rim { position: absolute; inset: 0; background: color-mix(in srgb, var(--rim) 72%, #fff); mask: url("../assets/effects/seep-line.webp") 0 0 / 100% 100% no-repeat; animation: seepLine 3.2s ease-in-out infinite alternate }
+.seep-index { position: absolute; left: 7%; bottom: 3%; display: flex; align-items: center; gap: 0.12em; padding: 0.12em 0.3em; border-radius: 0.3em; background: rgb(255 252 243 / 0.92); color: var(--el-ink); font: var(--weight-bold) calc(var(--card-w, 102px) * 0.17)/1 var(--font-display) }
+.seep-index.is-pale { color: #45474c }
+.seep-index svg { width: 0.85em; height: 0.85em }
+@keyframes seepIn { from { opacity: 0; transform: translateY(38%) } }
+@keyframes seepLine { from { transform: translateY(2.5%) } to { transform: translateY(-3.5%) } }
+@keyframes seepHeld { from { transform: translateY(-2.5%) } to { transform: translateY(3.5%) } }
+
+/* Burning: first the edge smolders, then the fire has it. */
+.p-card.is-selected > .card-effect.is-smolder { translate: 0 30% }
+.smolder-creep { position: absolute; inset: 0; animation: smolderIn calc(700ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.smolder-creep > img { transform-origin: 60% 100%; animation: smolderCreep 2.4s ease-in-out infinite alternate }
+@keyframes smolderIn { from { opacity: 0; transform: translateY(35%) } }
+@keyframes smolderCreep { from { transform: translateY(17%) scale(1.04) } to { transform: translateY(11%) scale(1.04) } }
+.burn-char { animation: smolderIn calc(520ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.burn-flames { position: absolute; inset: 24% 0 0; overflow: hidden; animation: smolderIn calc(460ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.burn-flames > img { position: absolute; inset: 0 auto 0 0; width: 1600%; height: 100%; max-width: none; animation: flames 1.15s steps(16) infinite }
+@keyframes flames { to { transform: translateX(-100%) } }
+
+/* Locked, by ice or by iron. */
+.ice-grown { transform-origin: 50% 100%; animation: iceGrows calc(520ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.ice-gleam { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.55) 48%, rgb(210 240 255 / 0.25) 54%, transparent 62%); mask: url("../assets/effects/ice.webp") 0 0 / 100% 100% no-repeat; animation: iceGleam 5.5s ease-in-out infinite }
+@keyframes iceGrows { from { opacity: 0; transform: scale(1.35) } }
+@keyframes iceGleam { from, 55% { opacity: 0 } 72% { opacity: 1 } 90%, to { opacity: 0 } }
+.bars-fall { position: absolute; inset: 0; animation: barsFall calc(300ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.5) backwards }
+.is-owed > .bars-fall { animation: barsHang 2.6s ease-in-out infinite alternate }
+.p-card.is-selected > .card-effect.is-bars.is-owed { translate: 0 45% }
+@keyframes barsFall { from { opacity: 0; transform: translateY(-70%) } }
+@keyframes barsHang { from { transform: translateY(46%) } to { transform: translateY(41%) } }
+
+/* The Frostwarden's cold and the Treant's roots both wait at the foot of the card. */
+.is-ice.is-owed > .ice-grown { transform: translateY(26%); animation-name: iceNears }
+@keyframes iceNears { from { opacity: 0; transform: translateY(70%) } }
+.roots-climb { position: absolute; inset: 0; animation: rootsClimb calc(620ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.is-owed > .roots-climb { animation: rootsFeel 2.8s ease-in-out infinite alternate }
+.p-card.is-selected > .card-effect.is-roots.is-owed { translate: 0 45% }
+@keyframes rootsClimb { from { transform: translateY(62%) } }
+@keyframes rootsFeel { from { transform: translateY(40%) } to { transform: translateY(32%) } }
+
+/* The Bear's claws are in it already. */
+.claws-rake { transform-origin: 60% 0; animation: clawsRake calc(420ms * var(--game-speed, 1)) var(--ease-out) backwards }
+@keyframes clawsRake { from { opacity: 0; transform: translateY(-30%) scaleY(0.3) } }
+
+/* The Countess draws the red out of it. */
+.mist-rise { position: absolute; inset: 0; mask: linear-gradient(transparent 26%, #000 72%) }
+.mist-rise > span { position: absolute; inset: 0 0 -100%; background: linear-gradient(#e0122e, #7d0014); mask: url("../assets/effects/smoke.webp") 0 0 / 160% 50% repeat; opacity: 0.8; animation: mistRises 7s linear infinite }
+@keyframes mistRises { to { transform: translateY(-50%) } }
+
+/* Tied: a cord goes round it, and pulls when another end of it moves. */
+.cord { position: absolute; left: -7%; top: 48%; width: 114%; animation: cordOn calc(420ms * var(--game-speed, 1)) var(--ease-out) backwards }
+@keyframes cordOn { from { opacity: 0; transform: scaleX(1.5) } }
+.p-card.is-tugged { animation: tugged 620ms ease-in-out infinite alternate }
+@keyframes tugged { from { rotate: -1.2deg; translate: 0 -3% } to { rotate: 1.2deg; translate: 0 -5% } }
+
+/* Put off once, it has a tighter hold, and nothing will put it off again. */
+.card-fan.is-overdue .card-effect.is-owed { scale: 1.14 }
+/* The chosen cards would undo it, so it is already letting go. */
+.card-fan.is-answered .card-effect:is(.is-burning, .is-ice, .is-bars, .is-tied, .is-smolder, .is-seep, .is-grip) { opacity: 0.35 }
+
+/* The same shadow over a Curio, the purse or a button. */
+.curio-effect { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none }
+.curio-effect .burn-flames { inset: 42% 0 0 }
+.curio-seat.is-hooked .curio-seat-face { transition: rotate 320ms var(--ease-out), translate 320ms var(--ease-out), transform var(--lift) }
+.curio-seat.is-hooked[data-plays='1'] .curio-seat-face { rotate: 7deg; translate: 0 -9% }
+.smoke-drift { position: absolute; inset: 0 auto 0 0; width: 320%; background: url("../assets/effects/smoke.webp") 0 0 / 50% 100% repeat-x; opacity: 0.62; animation: smokeDrifts 14s linear infinite }
+.is-owed > .smoke-drift { mask: none; opacity: 0.45 }
+@keyframes smokeDrifts { to { transform: translateX(-50%) } }
+.reach { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none }
+.reach > img { position: absolute; right: -14%; top: -30%; width: 52%; height: 160%; transform-origin: 100% 0; filter: drop-shadow(0 0 1px #ff9a7a) drop-shadow(0 0 2px #d8442c); animation: gripWork 2.8s ease-in-out infinite alternate }
+/* Ice grown along the foot of the button. */
+.reach.is-rime { mask: linear-gradient(transparent 38%, #000 78%) }
+.reach.is-rime > img { inset: auto 0 0; width: 100%; height: 130%; filter: none; animation: iceNears calc(620ms * var(--game-speed, 1)) var(--ease-out) backwards }
+/* The words and what is left to spend stay on top of it. */
+.arcade-btn > .reach ~ span { position: relative }
+.run-progress-gold { position: relative; isolation: isolate }
+.run-progress-gold .reach { inset: -0.7rem -1.9rem -0.7rem 0; z-index: -1; mask: linear-gradient(to left, transparent, #000 0.8rem) }
+.run-progress-gold .reach > img { right: 0; top: 0; width: 2.7rem; height: 100% }
+
+/* It has had its moment: the hand closes, and the card goes up to whoever wanted it. */
+.p-card.fx-taken { animation: carriedOff calc(1250ms * var(--game-speed, 1)) linear both }
+.card-fx.is-taken { overflow: hidden }
+.card-fx.is-taken > img { transform-origin: 100% 0; animation: gripCloses calc(1250ms * var(--game-speed, 1)) linear both }
+@keyframes carriedOff {
+  from, 42% { translate: 0; rotate: 0deg; scale: 1; opacity: 1; animation-timing-function: ease-in-out }
+  54% { translate: 0 4%; rotate: -3deg; scale: 0.96; opacity: 1; animation-timing-function: ease-in }
+  92%, to { translate: 0 -230%; rotate: 9deg; scale: 0.4; opacity: 0 }
+}
+@keyframes gripCloses {
+  from, 30% { opacity: 1; transform: none; animation-timing-function: ease-in-out }
+  50%, to { opacity: 1; transform: rotate(6deg) scale(1.35) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.card-effect, .curio-effect, .reach) :is(img, span), .p-card.is-tugged { animation: none }
+  .smolder-creep > img { transform: translateY(14%) }
+  .is-owed > .roots-climb { transform: translateY(36%) }
+  .is-owed > .bars-fall { transform: translateY(44%) }
+}
+:root[data-reduced-motion="true"] :is(:is(.card-effect, .curio-effect, .reach) :is(img, span), .p-card.is-tugged) { animation: none }
+
+:root[data-reduced-motion="true"] .is-owed > .roots-climb { transform: translateY(36%) }
+:root[data-reduced-motion="true"] .smolder-creep > img { transform: translateY(14%) }
+:root[data-reduced-motion="true"] .is-owed > .bars-fall { transform: translateY(44%) }
+}

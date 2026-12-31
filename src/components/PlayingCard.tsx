@@ -5,17 +5,17 @@ import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
 import { COPPER_GOLD, PINS, RUBBLE, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardSpec, CardStep, ElementType, ThreatId } from '../game/types';
-import { Bolt, CardAilment, CardSight, SawBlade } from './Ailments';
+import { CardFog, SawBlade } from './Ailments';
+import { CardEffect, effectOf } from './CardEffect';
 import { CardFace, CardMarks, CardPin } from './CardFace';
-import { ThreatSigil } from './EnemyStage';
-import { ElementSvg } from './FantasyArt';
+import grip from '../assets/effects/grip.webp';
 import { Tooltip } from './Tooltip';
 import './marks.css';
 
 /** A reagent at work on a card. `before` is how the card looked when it was applied. */
 export interface CardFx {
   /** `source` is the card an Alembic copies. */
-  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'shot' | 'haul' | 'taken' | 'cut' | 'stoned';
+  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'taken' | 'stoned';
   before: CardSpec;
   /** Waits for the hand to be turned face up, so the change isn't lost in the deal. An opening hand takes longer. */
   lands?: boolean | 'dealt';
@@ -67,10 +67,8 @@ function FxLayer({ fx }: { fx: CardFx }) {
       {kind === 'infuse' && <span className="fx-dye" />}
       {kind === 'whet' && particles('fx-spark', 9)}
       {kind === 'saw' && <>{['is-top', 'is-foot'].map((half) => <span key={half} className={`fx-half ${half}`} style={elementVars(before)}><CardFace card={before} /></span>)}<SawBlade /></>}
-      {kind === 'shot' && <Bolt />}
-      {kind === 'cut' && <span className="fx-slash" />}
+      {kind === 'taken' && <img className="effect-sheet" src={grip} alt="" draggable={false} />}
       {kind === 'stoned' && <><span className="fx-stone" /><svg className="fx-stone-crack" viewBox="0 0 100 140" preserveAspectRatio="none"><path d="M38 -2L46 30L34 56L52 84L44 112L56 142M34 56L12 66L-2 62M52 84L78 78L102 92M46 30L70 22L82 -2" /></svg></>}
-      {kind === 'haul' && <CardAilment kind="netted" />}
       {kind === 'burn' && <><span className="fx-char" />{particles('fx-cinder', 10)}</>}
     </span>
   );
@@ -90,7 +88,7 @@ interface PlayingCardProps {
   isRefused?: boolean;
   /** The opponent will take this card if it is still held after the next play. */
   isMarked?: boolean;
-  /** The move the mark belongs to, stamped on the card in the same wax as the enemy's own seal. */
+  /** The move the mark belongs to, which decides how it shows on the card. */
   threat?: ThreatId;
   /** Held by the Blight Treant until it scores. */
   isRooted?: boolean;
@@ -98,6 +96,8 @@ interface PlayingCardProps {
   incoming?: ElementType;
   /** What a normal enemy has done to it. */
   ailment?: Ailment;
+  /** Tied to a chosen card, so it would go when that does. */
+  isTugged?: boolean;
   /** Played without scoring, and pulled back to the hand. */
   isStuck?: boolean;
   /** Suppressed by an enemy trait (Crownless). */
@@ -122,14 +122,6 @@ interface PlayingCardProps {
   onLongPressStart?: () => void;
 }
 
-/** Filled, so each root thins to a point as it climbs and crosses the others. */
-const ROOTS = [
-  'M-3 143L-3 116C10 112 20 104 31 95S50 74 68 71C56 77 48 86 39 98S24 124 26 143Z',
-  'M103 143L103 108C90 104 84 92 72 88S42 90 26 72C44 82 60 78 76 81S96 90 103 94Z',
-  'M36 143C42 128 56 124 64 114S72 92 88 84C82 94 80 108 72 120S60 134 62 143Z',
-  'M-3 104C8 98 10 84 9 72S12 50 20 42C16 54 18 64 17 76S12 102 -3 112Z',
-].join('');
-
 export function PlayingCard({
   card,
   cardRef,
@@ -146,6 +138,7 @@ export function PlayingCard({
   isRooted = false,
   incoming,
   ailment,
+  isTugged = false,
   isStuck = false,
   isMuted = false,
   isHiddenSlot = false,
@@ -187,6 +180,7 @@ export function PlayingCard({
     isMarked && 'is-marked',
     isRooted && 'is-rooted',
     ailment && `is-${ailment}`,
+    isTugged && 'is-tugged',
     isStuck && 'is-stuck',
     isMuted && 'is-muted',
     isHiddenSlot && 'is-hidden-slot',
@@ -201,6 +195,7 @@ export function PlayingCard({
   ].filter(Boolean).join(' ');
 
   const inFog = ailment === 'fogged';
+  const effect = inFog || card.rubble ? null : effectOf(card, { rooted: isRooted, ailment, incoming, threat: isMarked ? threat : undefined });
   const button = (
     <button
       ref={cardRef}
@@ -235,18 +230,8 @@ export function PlayingCard({
         <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
       )}
       {!inFog && <CardFace card={card} />}
-      {ailment && <CardAilment kind={ailment} />}
-      {isMarked && threat === 'aim' && <CardSight />}
-      {isMarked && threat && threat !== 'aim' && <span className="omen-wax card-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
-      {incoming && (
-        <span key={incoming} className="card-pane" style={{ '--pane': ELEMENTS[incoming].ink } as CSSProperties} aria-hidden="true"><ElementSvg element={incoming} /></span>
-      )}
-      {isRooted && (
-        <svg className="card-roots" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
-          <path d={ROOTS} className="is-bark" />
-          <path d={ROOTS} className="is-grain" />
-        </svg>
-      )}
+      {inFog && <CardFog />}
+      {effect && <CardEffect key={`${effect.kind}-${incoming ?? ''}`} effect={effect} ailment={ailment} />}
       {fx?.kind === 'treat' && fx.before.treatment && (
         <span className="fx-peel" aria-hidden="true"><CardMarks card={fx.before} /></span>
       )}

@@ -37,7 +37,9 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
 ];
 const PIN_IDS = ['brass', 'copper', 'iron', 'silver'] as const;
 /** Every ailment has to be told apart on the busiest cards, not only a plain one. */
-const AILING = ['burning', 'caged', 'webbed', 'frozen', 'tangled', 'spored', 'gnawed', 'fogged', 'wedded', 'netted', 'chewed'] as const;
+const AILING = ['burning', 'frozen', 'caged', 'webbed', 'tangled', 'wedded', 'charmed', 'spored', 'blooming', 'gnawed', 'fogged'] as const;
+/** One of each effect while it is still to come. */
+const OWED = ['snatch', 'accuse', 'cage', 'brand', 'gnaw', 'saw', 'sting', 'offer', 'petrify', 'purify'] as const;
 const FINISH_IDS: FinishId[] = ['lustrous', 'radiant', 'weightless'];
 /** A dark picture, a pale one, a busy one and the longest name. */
 const FINISHED = ['ember-signet', 'glacial-prism', 'gilded-coinpurse', 'scholars-quill'];
@@ -100,7 +102,21 @@ export function SpecimenSheet() {
         })}
       </div>
 
-      <h2>What enemies do to a card, over every treatment</h2>
+      <h2>What enemies are about to do to a card</h2>
+      <div className="specimen-grid">
+        {OWED.map((threat) => (
+          <figure key={threat}>
+            <div>
+              {[{}, ...MARKS.map(([, extra]) => extra).filter((extra) => extra.treatment && !extra.pin && !extra.rubble)].map((extra, i) => (
+                <PlayingCard key={i} card={make(([13, 7, 10, 12] as const)[i % 4]!, ELEMENT_LIST[(i + 1) % 4]!, { ...extra, ...(i ? { pin: PIN_IDS[i % 4]! } : {}) })} isMarked threat={threat} />
+              ))}
+            </div>
+            <figcaption>{threat}</figcaption>
+          </figure>
+        ))}
+      </div>
+
+      <h2>What enemies have done to a card, over every treatment</h2>
       <div className="specimen-grid">
         {AILING.map((ailment) => (
           <figure key={ailment}>
@@ -109,7 +125,7 @@ export function SpecimenSheet() {
                 <PlayingCard key={i} card={make(([13, 7, 10, 12] as const)[i % 4]!, ailment === 'burning' ? (i % 2 ? 'nature' : 'arcane') : ELEMENT_LIST[i % 4]!, { ...extra, ...(ailment === 'gnawed' && { pale: true }), ...(i ? { pin: PIN_IDS[i % 4]! } : {}) })} ailment={ailment} />
               ))}
               <PlayingCard card={make(9, 'nature', { treatment: 'runed', pin: 'brass' })} ailment={ailment} isSelected />
-              <PlayingCard card={make(8, 'arcane', { treatment: 'gilded', pin: 'silver' })} ailment={ailment} isMarked threat={ailment === 'caged' ? 'cage' : 'brand'} />
+              <PlayingCard card={make(8, 'arcane', { treatment: 'gilded', pin: 'silver' })} ailment={ailment} isTugged />
             </div>
             <figcaption>{ailment}</figcaption>
           </figure>

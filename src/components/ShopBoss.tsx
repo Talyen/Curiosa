@@ -2,7 +2,6 @@ import { ELEMENTS } from '../game/data';
 import { THREAT_LIST, threatRule } from '../game/threats';
 import { TRAITS } from '../game/traits';
 import type { Enemy } from '../game/types';
-import { ThreatSigil } from './EnemyStage';
 import { ElementSvg } from './FantasyArt';
 import { RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
@@ -32,17 +31,12 @@ export function ShopBoss({ boss, onInspect }: { boss: Enemy; onInspect: () => vo
         <button type="button" className="shop-boss-card" onClick={onInspect}
           aria-label={`${boss.name}, the next fight. Weak to ${weak.name}, resists ${resist.name}${move ? `. ${move.short}` : ''}`}>
           <img className="shop-boss-art" data-keep={`foe-${boss.id}`} src={boss.art} alt="" decoding="sync" draggable={false} />
-          {move && (
-            <span className="monster-omen-seal shop-boss-seal" aria-hidden="true">
-              <span className="omen-wax"><ThreatSigil id={move.id} /></span>
-              <span className="omen-label">{move.short}</span>
-            </span>
-          )}
         </button>
       </Tooltip>
       <strong className="shop-boss-name">{boss.name}</strong>
       <span className="shop-boss-affinity" style={{ color: weak.color }}><ElementSvg element={boss.weakness} size={16} /> Weak to {weak.name}</span>
       <span className="shop-boss-affinity" style={{ color: resist.color }}><ElementSvg element={boss.resistance} size={16} /> Resists {resist.name}</span>
+      {move && <span className="shop-boss-affinity">{move.short}</span>}
     </div>
   );
 }

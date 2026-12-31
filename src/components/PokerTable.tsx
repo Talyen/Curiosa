@@ -7,12 +7,13 @@ import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
-import { AILMENTS, ROOTED } from '../game/threats';
+import { draggedBy } from '../game/run';
+import { AILMENTS, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isCardSuppressed } from '../game/traits';
 import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
-import { ThreatSigil } from './EnemyStage';
+import { Reach, Rime } from './CardEffect';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
@@ -80,6 +81,10 @@ interface PokerTableProps {
   enemyBanner: ReactNode;
   /** The card the opponent will take, and the Curio it has silenced or is about to silence. */
   markedIds?: string[];
+  /** A broken phase has put its move off once, and nothing will again. */
+  overdue?: boolean;
+  /** The chosen cards would undo what it has done. */
+  answered?: boolean;
   /** The next Discard sets off the opponent's move, so the button wears its seal. */
   discardWakes?: boolean;
   /** The enemy's next move, which the marked card is stamped with. */
@@ -93,9 +98,6 @@ interface PokerTableProps {
   ailing?: { kind: Ailment; ids: string[] };
   /** The Curio on a chain, and the plays it has left. */
   hooked?: { id: string; left: number };
-  /** The Curio in the smoke, and the one under the moth. */
-  smotheredId?: string;
-  snuffedId?: string;
   /** The element the Wraith's light brings to each card, if the chosen ones are played. */
   incoming?: Map<string, ElementType>;
   /** The opponent is under the sand, where nothing can hit it. */
@@ -172,6 +174,8 @@ export function PokerTable({
   enemy,
   enemyBanner,
   markedIds,
+  overdue = false,
+  answered = false,
   discardWakes,
   threat,
   hushedId,
@@ -180,8 +184,6 @@ export function PokerTable({
   rootedIds = [],
   ailing,
   hooked,
-  smotheredId,
-  snuffedId,
   lentId,
   incoming,
   outOfReach = false,
@@ -265,7 +267,7 @@ export function PokerTable({
   );
   /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
   /** The opponent is still busy with the last hand's cards, so nothing shows yet of what it means to do next. */
-  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'shot' || kind === 'haul' || kind === 'taken' || kind === 'cut' || kind === 'stoned');
+  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'taken' || kind === 'stoned');
   const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
     if (!reagent) return false;
@@ -274,6 +276,8 @@ export function PokerTable({
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
   const limit = reagent?.targets ?? 5;
+  /** Cards tied to one that is chosen, which would be discarded with it gone. */
+  const tugged = draggedBy({ ailing, hand }, selectedIds);
   /** Everything chosen that the player picked up, and not the Cobra. */
   const charmed = !reagent && ailing?.kind === 'charmed' ? ailing.ids : [];
   const picked = selectedIds.filter((id) => !charmed.includes(id));
@@ -404,6 +408,7 @@ export function PokerTable({
   const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
   const changesOf = (card: ArcanaCard) => ailmentOf(card.id) === 'fogged' ? [AILMENTS.fogged] : [
+    ...(threat && markedIds?.includes(card.id) ? [{ name: THREATS[threat].short, rule: threatRule(threat, enemy, true) }] : []),
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
     ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
     ...cardChanges(card, deckId, effects),
@@ -640,7 +645,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} snuffedId={snuffedId} lentId={lentId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} lentId={lentId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -742,7 +747,7 @@ export function PokerTable({
         <div
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
-            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : threat === 'stoke' ? 'is-furnace' : ''}`} role="group" aria-label="Your Hand"
+            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : threat === 'stoke' ? 'is-furnace' : ''} ${overdue ? 'is-overdue' : ''} ${answered ? 'is-answered' : ''}`} role="group" aria-label="Your Hand"
               style={hand.length > 8 ? { '--dealt': hand.length, '--columns': Math.ceil(hand.length / 2) } as React.CSSProperties : undefined}
               data-expanded={hand.length > 8 || undefined}
               onKeyDown={(event) => {
@@ -891,6 +896,7 @@ export function PokerTable({
                   incoming: casting || reagent || landing ? undefined : incoming?.get(card.id),
                   // Played, it comes out of the fog.
                   ailment: midDeed || (isPlayed && ailmentOf(card.id) === 'fogged') ? undefined : ailmentOf(card.id),
+                  isTugged: !casting && !reagent && tugged.includes(card.id),
                   isMuted,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id] ?? (casting ? undefined : landing?.[card.id]),
@@ -1037,6 +1043,7 @@ export function PokerTable({
                   disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0 || outOfReach || chosen.some((c) => c.rubble)}
                   onClick={handlePlayClick}
                 >
+                  {threat === 'freeze' && !casting && turnsLeft > 0 && <Rime />}
                   <span>Play</span>
                   <ActionCount remaining={turnsLeft} isFinal={turnsLeft === 1} />
                 </button>
@@ -1053,7 +1060,7 @@ export function PokerTable({
                   }
                   onClick={handleDiscardClick}
                 >
-                  {discardWakes && threat && <span className="omen-wax dock-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
+                  {(discardWakes || threat === 'sap') && !casting && discardsLeft > 0 && <Reach />}
                   <span>Discard</span>
                   <ActionCount remaining={discardsLeft} />
                 </button>

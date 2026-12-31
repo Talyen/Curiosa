@@ -2,6 +2,7 @@ import { lazy, startTransition, Suspense, useCallback, useEffect, useEffectEvent
 import { flushSync } from 'react-dom';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
+import { Reach } from './components/CardEffect';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EndScreen } from './components/EndScreen';
@@ -39,6 +40,8 @@ import {
   buyCurio,
   ailingIds,
   aimedAt,
+  mendAhead,
+  wouldFoil,
   beatsDuel,
   buyReagent,
   buySpecimen,
@@ -80,7 +83,7 @@ import {
   silenced,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
-import { abilityOf, TOLL } from './game/threats';
+import { TOLL } from './game/threats';
 import type { ArcanaCard, ElementType, NewShelf, Relic } from './game/types';
 import { onSavesChanged } from './device';
 import { haptic } from './haptics';
@@ -807,6 +810,7 @@ export function App() {
               {(phase === 'playing' || phase === 'opening') && (
                 <span ref={goldRef} className="run-progress-gold" aria-hidden="true">
                   ${purse}
+                  {run.threat === 'steal' && !combat.casting && <Reach />}
                 </span>
               )}
             </button>
@@ -956,6 +960,7 @@ export function App() {
                 blades={run.blades && { held: run.blades, after: bladesLeft ?? run.blades }}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
+                mending={combat.casting ? 0 : mendAhead(run, selectedIds)}
                 bitterResistance={fight.bitterResistance}
                 omen={run.omen}
                 nextResistance={turning}
@@ -963,14 +968,14 @@ export function App() {
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
-            markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run)}
+            markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run, selectedCards)}
             discardWakes={nextDiscardWakes(run) || (run.discardsLeft > 0 && pleases(run, selectedCards))}
             threat={run.threat ?? undefined}
+            overdue={run.overdue}
+            answered={Boolean(preview && wouldFoil(run, selectedCards.filter((c) => preview.scoringIds.includes(c.id))))}
             rootedIds={run.rooted}
             ailing={run.ailing}
             hooked={run.hooked}
-            smotheredId={abilityOf(enemy.id)?.id === 'smother' ? run.hushed : undefined}
-            snuffedId={abilityOf(enemy.id)?.id === 'snuff' ? run.hushed : undefined}
             lentId={run.loan?.lent}
             outOfReach={isUnder(run)}
             incoming={run.threat === 'stain' ? lightOn(hand.filter((c) => !selectedIds.includes(c.id))) : undefined}

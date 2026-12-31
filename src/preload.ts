@@ -48,6 +48,9 @@ const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: 
 const partByKey = import.meta.glob<string>('./assets/enemies/parts/*.webp', { eager: true, query: '?url', import: 'default' });
 const enemyPartArt = (id: string) => Object.entries(partByKey).filter(([path]) => path.startsWith(`./assets/enemies/parts/${id}-`)).map(([, url]) => url);
 
+/** What enemies do to cards, shared among them all, so every fight has the whole set ready. */
+const effectByKey = import.meta.glob<string>('./assets/effects/*.webp', { eager: true, query: '?url', import: 'default' });
+
 const menuByKey = import.meta.glob<string>('./assets/menu/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** One layer of a painting the menu is dealt from. */
@@ -262,7 +265,7 @@ export function runAssets(run: RunState | null): string[] {
   } else if (run.phase === 'playing') {
     push(enemyOf(run).art);
     push(enemyRoomOf(enemyOf(run).art));
-    urls.push(...bossLayerArt(enemyOf(run).id), ...enemyPartArt(enemyOf(run).id));
+    urls.push(...bossLayerArt(enemyOf(run).id), ...enemyPartArt(enemyOf(run).id), ...Object.values(effectByKey));
     for (const card of run.hand) urls.push(...cardArtOf(card));
   } else if (run.phase === 'shop') {
     urls.push(...shopUrls);
@@ -278,7 +281,7 @@ export function runAssets(run: RunState | null): string[] {
     for (const id of run.trophy ?? []) push(reagentArtOf(id));
     if (run.trophy) { push(enemyOf(run).art); push(enemyRoomOf(enemyOf(run).art)); }
     const nextEnemy = run.encounters[run.encounterIndex + 1];
-    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); urls.push(...bossLayerArt(nextEnemy.id), ...enemyPartArt(nextEnemy.id)); }
+    if (nextEnemy) { push(nextEnemy.art); push(enemyRoomOf(nextEnemy.art)); urls.push(...bossLayerArt(nextEnemy.id), ...enemyPartArt(nextEnemy.id), ...Object.values(effectByKey)); }
     const boss = actBossOf(run);
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {

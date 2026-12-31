@@ -453,17 +453,17 @@ const SCENES = {
   // Every family with abilities, each enemy on a hand of already changed cards.
   ...Object.fromEntries([
     ['molten-crawler', '.card-ailment.is-burning'], ['haunted-cage', '.card-ailment.is-caged'], ['iron-spider', '.card-ailment.is-webbed'],
-    ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-hook'], ['smoke-wraith', '.curio-smoke'],
+    ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-effect.is-grip'], ['smoke-wraith', '.curio-effect.is-smoke'],
     ['icicle-lurker', '.card-ailment.is-frozen'], ['cave-stalker', '.monster-camouflage'], ['frozen-duelist', '.duel-card'],
-    ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-omen-seal'], ['blizzard', '.card-fan.is-windswept'],
-    ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-omen-seal'],
+    ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-full-art'], ['blizzard', '.card-fan.is-windswept'],
+    ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-full-art'],
     ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.card-fog'],
     ['blood-serpent', '.serpent-skin'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
-    ['death-moth', '.curio-moth'], ['tomb-knight', '.monster-omen-seal'], ['belfry-owl', '.p-card.is-marked'],
-    ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.card-sight'], ['briar-hound', '.arcade-btn.is-discard .dock-omen'],
+    ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.hp-ahead.is-reserve'], ['belfry-owl', '.p-card.is-marked'],
+    ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.p-card.is-marked'], ['briar-hound', '.arcade-btn.is-discard .reach'],
     ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
     ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],
-    ['hymnal-wraith', '.card-pane'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
+    ['hymnal-wraith', '.card-effect.is-seep'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
     ['canyon-wyrm', '.wyrm:not(.is-under)'], ['stone-idol', '.p-card.is-marked'], ['crystal-scorpion', '.p-card.is-marked'],
     ['jade-sentinel', '.sentinel-blade'], ['lapis-cobra', '.is-charmed[aria-pressed=true]'], ['marble-orchid', '.card-ailment.is-blooming'],
   ].map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }), ...(id === 'veiled-cantor' && { called: 'three_of_a_kind' }) }), async play({ look, press, show }) {
@@ -475,7 +475,7 @@ const SCENES = {
     await look(`${id}, as it arrives`, mark);
     if (id === 'iron-spider') {
       await press('.card-fan .p-card.is-webbed');
-      await look('a web lifted whole', '.card-fan .is-webbed[aria-pressed=true] ~ .is-webbed[aria-pressed=true], .card-fan > :has(.is-webbed[aria-pressed=true]) ~ :has(.is-webbed[aria-pressed=true])');
+      await look('one webbed card lifted, and the other tugged', '.card-fan .is-webbed.is-tugged');
       await press('.card-fan .p-card.is-webbed');
     }
     if (id === 'blight-heron') {
@@ -488,12 +488,12 @@ const SCENES = {
       await press('.card-fan .p-card');
       await press('.arcade-btn.is-discard');
       await show('.curio-seat-badge', 0);
-      await look('the angel about to take cards', '.arcade-btn.is-discard .dock-omen');
+      await look('the angel about to take cards', '.arcade-btn.is-discard .reach');
     }
     if (id === 'briar-hound') {
       await press('.card-fan .p-card');
       await press('.arcade-btn.is-discard');
-      await look('a card fetched back', '.card-ailment.is-chewed');
+      await look('a card fetched back', '.p-card.is-chewed');
     }
     if (id === 'hearth-stalker') {
       await press('.card-fan .p-card[aria-label*="of Frost"]');
@@ -557,6 +557,12 @@ const SCENES = {
     await press('.arcade-btn.is-play');
     await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
   } }])),
+  // What an opponent does to itself, to the purse and to the Discard button.
+  ...Object.fromEntries([['brace', '.brace-rail.is-owed'], ['braced', '.brace-rail:not(.is-owed)'], ['mend', '.hp-ahead'], ['steal', '.run-progress-gold .reach'], ['sap', '.arcade-btn.is-discard .reach']]
+    .map(([id, mark]) => [`threat-${id}`, { profile: veteran, run: () => { const run = against('stone-titan'); return { ...run, enemyHp: run.enemyHp * 0.8, threat: id === 'braced' ? 'steal' : id, braced: id === 'braced', marked: undefined }; }, async play({ look, press }) {
+      await press('.menu-item', 'Continue');
+      await look(`threat ${id}`, mark);
+    } }])),
   // The longest warning any opponent gives.
   first_boss: { profile: newProfile(), run: () => {
     const run = startRun({ deck: 'vellum', omen: 0, seed: 'LAYOUT' });
@@ -568,7 +574,10 @@ const SCENES = {
   } },
   frostwarden: { profile: veteran, run: () => against('frostwarden'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
-    await look('a hand about to be frozen', '.card-fan .p-card');
+    await look('a hand about to be frozen', '.reach.is-rime');
+    await press('.card-fan .p-card[aria-label*="of Nature"]');
+    await look('the cards that would freeze', '.card-effect.is-ice.is-owed');
+    await press('.card-fan .p-card[aria-pressed=true]');
     await press('.monster-card');
     await look('Frostwarden', 'dialog.enemy-plate[open]');
   } },
@@ -604,11 +613,11 @@ const SCENES = {
   // The longest abilities, met on a first run: no reagents, and the portrait at its largest.
   first_ability: { profile: newProfile(), run: () => firstFoe('spore-cap'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
-    await look('an ability in a first run', '.monster-omen-seal');
+    await look('an ability in a first run', '.monster-card');
   } },
   first_ability_long: { profile: newProfile(), run: () => firstFoe('wicker-sentinel'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
-    await look('the longest ability in a first run', '.monster-omen-seal');
+    await look('the longest ability in a first run', '.monster-card');
   } },
   first_shop: { profile: newProfile(), run: () => {
     const run = startFight(startRun({ deck: 'vellum', omen: 0, seed: 'LAYOUT' }), 0);

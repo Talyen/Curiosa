@@ -37,6 +37,8 @@ const lengthOf = (a: Animation) => Number(a.effect?.getComputedTiming().endTime 
 export function keepingPlace(change: () => void) {
   const before = document.getAnimations().filter((a) => a instanceof CSSAnimation).map((a) => [a, lengthOf(a)] as const);
   change();
+  // Asking for the width settles where the cards' own transitions start from. Skipped, a hurried hand jumps.
+  if (!document.body.offsetWidth) return;
   for (const [a, was] of before) {
     const is = lengthOf(a);
     if (is === was || !Number.isFinite(was) || !Number.isFinite(is) || !was || a.currentTime === null) continue;

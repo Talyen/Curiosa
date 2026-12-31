@@ -49,12 +49,12 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 | **Smoke Wraith** | Smoke silences one Curio, and drifts to the next after each Play | |
 | **Molten Crawler** | Sets a card alight. Held through a Play, it is ash for the fight | Frost |
 | **Haunted Cage** | Cages the marked card, which can't be played or discarded. Four cards always stay free | Fire |
-| **Iron Spider** | Webbed cards are played and discarded together. The web grows by one each Play, up to 4 cards | Frost |
+| **Iron Spider** | Playing or discarding a webbed card discards the others. The web grows by one each Play, up to 4 cards | Frost |
 | **Brander** | Turns the marked card to Fire, which it resists, for the fight | Play the card first |
-| **Icicle Lurker** | Freezes the outermost Held cards for a Play, then the next ones in. They can't be played or discarded | Fire |
+| **Icicle Lurker** | Freezes the outermost Held cards, then the next ones in, and always leaves 4 free. Ice stays until Fire or a stagger | Fire |
 | **Cave Stalker** | Takes on the element you score most, and resists it. Its picture takes the color | Vary your elements |
 | **Frozen Duelist** | Lays down a card each Play and marks your highest. The marked card is discarded if Held | Score a higher card than his |
-| **Frost Jelly** | Tangles three cards. Playing one discards the others still Held. They move each Play | Play none, or all of them |
+| **Frost Jelly** | Tangles three cards. Playing or discarding one discards the others. They move each Play | Play none, or all of them |
 | **Frost Moth** | Turns 2 of the cards drawn after each Play to Frost for the fight | |
 | **Blizzard** | Discards every Held card after each Play, and the hand is dealt again | |
 | **Spore Cap** | Mushrooms on a card take 1 rank off it each Play it is Held, and spread to the card beside it | Fire |
@@ -64,8 +64,8 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 | **Blight Beetle** | Eats the element off the marked card for the fight. The card turns gray | Play the card first |
 | **Fen Ferryman** | Hides up to 3 of the cards you draw, until Held through a Play | |
 | **Blood Serpent** | Has a new Weakness after each Play. Its coils take that element's color | Keep a mix of elements |
-| **Stone Angel** | Steps closer with each Discard. The third step takes every Face card Held, and it starts again. One step away, those cards and the Discard button wear its seal | Play the Face cards before then |
-| **Ghost Bride** | Weds two cards. If one leaves without the other, that one dies for the fight | Play or discard both |
+| **Stone Angel** | Steps closer with each Discard. The third step takes every Face card Held, and it starts again. One step away, a hand reaches for those cards and the Discard button | Play the Face cards before then |
+| **Ghost Bride** | Weds the highest and lowest cards. Playing or discarding one discards the other | Play or discard both |
 | **Death Moth** | Sits on a Curio and silences it. Scoring Fire draws it to the next one along | |
 | **Tomb Knight** | Gets back up once with 25% HP | Arcane in the hand that fells it |
 | **Belfry Owl** | Carries off your highest card for the fight if Held. Discard that card and it wants the next | Play the card |
@@ -94,14 +94,30 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 
 **How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. From Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
 
-**Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one object and nothing else.
+### Shared effects
+
+Every ability uses one of these, so a player who has met one enemy can read the next. A new enemy should pick from this list, and needs art of its own only if none fits.
+
+| Effect | Looks like | Used for |
+| --- | --- | --- |
+| **Taken** | A dark clawed hand reaching in | Cards, Curios, the purse and Discard about to be taken or cut |
+| **Changed** | The new surface and index seeping up from the foot | Brands, gnawing, stone, spores and anything else that alters a card |
+| **Burning** | Char and flames | Cards that burn away, and a heated Curio |
+| **Locked** | Iron bars, or ice | Cards that can't be played or discarded |
+| **Tied** | Silk, tendril, ribbon or coil | Cards that go together. Lifting one tugs the rest |
+| **Silenced** | Smoke, over a darkened Curio | Curios that don't work, or cost gold to use |
+| **Healing** | A pale band ahead of the health bar | Health about to come back, burn away or be held in reserve |
+
+The bosses add roots, claws, a red mist, frost along Play and an iron rail. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
+
+**Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one effect and nothing else.
 
 - It stays in the lower two thirds. The corner index and the pin are always clear.
 - It never recolors the face, and a fight uses only one kind.
 - A lasting change, like a brand, leaves no overlay. The card simply is Fire.
-- A card about to be hit wears the enemy's seal in its lower left corner, which no treatment uses. An outline alone read as a selection.
+- What is about to happen shows at the card's edge only. An outline read as a selection, and a seal had to be learned.
 - An effect that takes a card should be seen taking it. The saw, the bolt and the net each act on the card once the hand is face up, and nothing shows of the next move until they are done.
-- An ability set off by a Discard puts its seal on the Discard button.
+- An ability set off by a Discard puts the hand on the Discard button.
 - An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
 - Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
 - Rubble isn't a card, so it has no card behind it. It is a lump of stone lying in the hand, and Play dims while it is chosen.

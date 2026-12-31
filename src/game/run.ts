@@ -38,6 +38,8 @@ export {
 export {
   applyFromSatchel,
   aimedAt,
+  mendAhead,
+  wouldFoil,
   nextDiscardWakes,
   openLock,
   beatsDuel,
