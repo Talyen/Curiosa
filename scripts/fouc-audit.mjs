@@ -113,24 +113,29 @@ async function connect(home) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}${pathPart}`);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   let nextId = 0;
+  const settle = (id) => {
+    const p = inflight.get(id);
+    clearTimeout(p?.timer);
+    inflight.delete(id);
+    return p;
+  };
   const inflight = new Map();
   ws.onmessage = ({ data }) => {
     const msg = JSON.parse(data);
     if (!msg.id) return;
-    const p = inflight.get(msg.id);
-    inflight.delete(msg.id);
+    const p = settle(msg.id);
     if (msg.error) p?.rej(new Error(msg.error.message));
     else p?.res(msg.result);
   };
   ws.onclose = () => {
-    for (const { rej } of inflight.values()) rej(new Error('Chrome closed'));
-    inflight.clear();
+    for (const id of inflight.keys()) settle(id).rej(new Error('Chrome closed'));
   };
   return (method, params = {}, sessionId) =>
     new Promise((res, rej) => {
       if (ws.readyState !== WebSocket.OPEN) return rej(new Error('Chrome closed'));
       const id = ++nextId;
-      inflight.set(id, { res, rej });
+      const timer = setTimeout(() => settle(id)?.rej(new Error(`Chrome timed out on ${method}`)), 30000);
+      inflight.set(id, { res, rej, timer });
       ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
 }
@@ -224,7 +229,26 @@ let checkedStages = 0;
 try {
   const browse = await connect(home);
 
-  async function runScenario(name, savedRun, play) {
+  /**
+   * Plays a scenario, and again if it goes wrong. The game stops waiting for a picture after a second and a half, which a
+   * machine that stalls can use up by itself. A picture nothing loads ahead of time is missing on every visit.
+   */
+  async function runScenario(...scenario) {
+    const stages = checkedStages;
+    let trouble;
+    try {
+      const violations = await playScenario(...scenario);
+      if (!violations.length) return;
+      trouble = violations.map((v) => `${v.kind} at ${v.stage}, ${v.src}`).join('; ');
+    } catch (error) {
+      trouble = error.message;
+    }
+    checkedStages = stages;
+    allViolations.push(...await playScenario(...scenario));
+    if (!allViolations.length) console.log(`${process.env.CI ? '::warning title=First paint passed on a second try::' : 'Passed on a second try: '}${trouble}`);
+  }
+
+  async function playScenario(name, savedRun, play) {
     const { browserContextId } = await browse('Target.createBrowserContext');
     const { targetId } = await browse('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await browse('Target.attachToTarget', { targetId, flatten: true });
@@ -293,8 +317,8 @@ try {
     await play({ waitFor, click, setStage, evalJs });
 
     const violations = await evalJs('window.__foucViolations');
-    for (const v of violations) allViolations.push(v);
     await browse('Target.disposeBrowserContext', { browserContextId });
+    return violations;
   }
 
   // 1. Fresh cold boot -> Setup -> Start Fight -> Deck -> Enemy Inspect

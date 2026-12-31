@@ -389,6 +389,9 @@ if (!(part >= 1 && part <= parts)) {
 const chosen = args.only ? args.only.split(',') : Object.keys(SCENES).filter((name) => name !== 'idle' && (motion || (name !== 'first' && name !== 'defeat')) && !(args.against && CHANGED.includes(name)));
 const names = parts > 1 ? deal(chosen, (name) => SECONDS[name] ?? 1, part, parts) : chosen;
 
+/** How a run ends when it could not be played through, apart from a fault it found. */
+const STOPPED = 3;
+
 // The clock is turned by hand, so sharing the machine can't change what is found. A comparison also times the work,
 // which it could, so that keeps to one.
 const lanes = motion && !args.only && !args.part && !args.against && !args.home ? Math.min(names.length, Number(args.lanes ?? (process.env.CI ? 3 : 1))) : 1;
@@ -398,11 +401,22 @@ if (!Number.isInteger(lanes) || lanes < 1) {
 }
 if (lanes > 1) {
   console.log(HEADING);
-  const running = Array.from({ length: lanes }, (_, lane) => spawn(process.execPath, [
-    fileURLToPath(import.meta.url), ...process.argv.slice(2), `--part=${lane + 1}/${lanes}`, '--lane',
-  ], { stdio: 'inherit' }));
+  const running = new Set();
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { for (const child of running) child.kill(signal); });
-  const codes = await Promise.all(running.map((child) => new Promise((done) => child.once('exit', (code) => done(code ?? 1)))));
+  const play = (lane) => new Promise((done) => {
+    const child = spawn(process.execPath, [
+      fileURLToPath(import.meta.url), ...process.argv.slice(2), `--part=${lane + 1}/${lanes}`, '--lane',
+    ], { stdio: 'inherit' });
+    running.add(child);
+    child.once('exit', (code) => { running.delete(child); done(code ?? 1); });
+  });
+  const codes = await Promise.all(Array.from({ length: lanes }, async (_, lane) => {
+    const code = await play(lane);
+    if (code !== STOPPED) return code;
+    // A browser that hung or died says nothing about the game, so it gets one more. A fault in how things move never does.
+    console.log(`${process.env.CI ? '::warning title=Motion played again::' : ''}Lane ${lane + 1} stopped before it finished, so it plays again in a new browser.`);
+    return play(lane);
+  }));
   process.exit(codes.some(Boolean) ? 1 : 0);
 }
 
@@ -499,21 +513,33 @@ async function connect() {
   socket.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     if (!m.id) return heard.get(m.method)?.(m.params);
-    const { done, fail } = waiting.get(m.id);
+    const entry = waiting.get(m.id);
+    if (!entry) return;
+    const { done, fail, timer } = entry;
+    clearTimeout(timer);
     waiting.delete(m.id);
     if (m.error) fail(new Error(m.error.message));
     else done(m.result);
   };
   // A browser that dies would otherwise leave every question waiting for ever.
   socket.onclose = () => {
-    for (const { fail } of waiting.values()) fail(new Error('The browser closed'));
+    for (const { fail, timer } of waiting.values()) {
+      clearTimeout(timer);
+      fail(new Error('The browser closed'));
+    }
     waiting.clear();
   };
   return {
     send: (method, params = {}) => new Promise((done, fail) => {
       if (socket.readyState !== WebSocket.OPEN) return fail(new Error('The browser closed'));
-      waiting.set(++id, { done, fail });
-      socket.send(JSON.stringify({ id, method, params }));
+      const request = ++id;
+      // A lost answer once held a CI machine, and the next push, for eight minutes.
+      const timer = motion && setTimeout(() => {
+        waiting.delete(request);
+        fail(new Error(`The browser never answered ${method}`));
+      }, 90000);
+      waiting.set(request, { done, fail, timer });
+      socket.send(JSON.stringify({ id: request, method, params }));
     }),
     on: (method, act) => heard.set(method, act),
   };
@@ -732,6 +758,7 @@ function workIn(events, refresh) {
 }
 
 let failed = false;
+let stopped = false;
 let unsure = false;
 try {
   const { send, on } = await connect();
@@ -757,9 +784,18 @@ try {
     return result.value;
   };
   const load = async (page = '') => {
-    const loaded = new Promise((r) => on('Page.loadEventFired', r));
-    await send('Page.navigate', { url: url + page });
-    await loaded;
+    let timer;
+    const loaded = new Promise((r, fail) => {
+      on('Page.loadEventFired', r);
+      if (motion) timer = setTimeout(() => fail(new Error(`The page never loaded: ${page || 'the game'}`)), 30000);
+    });
+    loaded.catch(() => {});
+    try {
+      await send('Page.navigate', { url: url + page });
+      await loaded;
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
   /** Lets the game's time pass: by itself, or a frame at a time when the clock is turned by hand. */
@@ -1076,12 +1112,15 @@ try {
     console.log(`\nInconclusive: this machine was too busy to judge ${unsettled.join(', ')}. That is not a fault in the game. Try again when it is quiet.`);
   } else if (gate && !gateFailures.length) console.log('\nSmooth.');
 } catch (error) {
+  stopped = motion;
   failed = true;
   console.error(error);
 } finally {
   browser.kill();
+  const stuck = setTimeout(() => browser.kill('SIGKILL'), 5000);
   for (const server of servers) server.close();
   await exited;
+  clearTimeout(stuck);
   if (cold) {
     const caches = execFileSync('getconf', ['DARWIN_USER_CACHE_DIR'], { encoding: 'utf8' }).trim();
     for (const name of [nickname, `${nickname}.helper`]) fs.rmSync(path.join(caches, name), { recursive: true, force: true });
@@ -1089,4 +1128,4 @@ try {
   if (cold) fs.rmSync(path.join(home, `${nickname}.app`), { recursive: true, force: true });
   if (!args.home) fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
-process.exit(failed ? 1 : unsure ? 2 : 0);
+process.exit(stopped ? STOPPED : failed ? 1 : unsure ? 2 : 0);

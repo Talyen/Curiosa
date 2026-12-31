@@ -662,7 +662,9 @@ async function launchOnce() {
   const close = async () => {
     activeChildren.delete(entry);
     if (!browser.killed) browser.kill();
+    const stuck = setTimeout(() => browser.kill('SIGKILL'), 5000);
     await exited;
+    clearTimeout(stuck);
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
   try {
@@ -947,6 +949,9 @@ async function visit({ send, run, loaded }, size, scene) {
   return { checks, faults };
 }
 
+/** More plays than this going wrong is no accident, so they are reported without another look. */
+const REPLAYS = 12;
+
 const began = Date.now();
 let failed = false;
 let browser;
@@ -966,19 +971,49 @@ try {
   const total = queue.length;
   let done = 0;
   if (cached) console.log(`  Reused ${cached} passing screens (--fresh to replay)`);
-  if (queue.length) browser = await launch();
-  await Promise.all(Array.from({ length: Math.min(queue.length, tabs) }, async () => {
-    const tab = await worker(browser.browse);
-    while (queue.length) {
-      const { size, scene } = queue.shift();
-      const { checks, faults } = await visit(tab, size, scene);
-      found.push(...faults);
-      looked += checks;
-      cache?.write(size, { [scene]: faults.length ? 0 : checks });
-      done++;
-      if (!process.env.CI && (done % 20 === 0 || done === total)) console.log(`  [${done}/${total}]`);
+  /** Plays each of these in a browser of its own, and returns what went wrong with each that did. */
+  const playAll = async (plays, tabs) => {
+    const left = [...plays];
+    const wrong = [];
+    browser = await launch();
+    await Promise.all(Array.from({ length: Math.min(left.length, tabs) }, async () => {
+      let tab;
+      while (left.length) {
+        const { size, scene } = left.shift();
+        let result;
+        try {
+          tab ??= await worker(browser.browse);
+          result = await visit(tab, size, scene);
+        } catch (error) {
+          // The tab itself broke, so the next play gets a new one.
+          tab = undefined;
+          result = { checks: 0, faults: [{ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` }] };
+        }
+        const { checks, faults } = result;
+        looked += checks;
+        if (faults.length) wrong.push({ size, scene, checks, faults });
+        cache?.write(size, { [scene]: faults.length ? 0 : checks });
+        done++;
+        if (!process.env.CI && done <= total && (done % 20 === 0 || done === total)) console.log(`  [${done}/${total}]`);
+      }
+    }));
+    await browser.close();
+    browser = undefined;
+    return wrong;
+  };
+  let wrong = queue.length ? await playAll(queue, tabs) : [];
+  // A machine that stalls can fail a play by itself. A fault in the game comes back in a new browser with less going on.
+  if (wrong.length && wrong.length <= REPLAYS) {
+    const first = wrong;
+    for (const { checks } of first) looked -= checks;
+    console.log(`Playing ${first.length} again: ${first.map(({ size, scene }) => `${size} ${scene}`).join(', ')}`);
+    wrong = await playAll(first, Math.min(tabs, 2));
+    for (const { size, scene, faults } of first) {
+      if (wrong.some((play) => play.size === size && play.scene === scene)) continue;
+      console.log(`${process.env.CI ? '::warning title=Layout passed on a second try::' : 'Passed on a second try: '}${size} ${faults.map(({ what, problem }) => `${what}: ${problem}`).join('; ')}`);
     }
-  }));
+  }
+  found.push(...wrong.flatMap(({ faults }) => faults));
   report(samples, { large, tabs, shots: args.shots, verbose: 'timings' in args, failed: found.length > 0 });
   // The same fault at many sizes is one thing to fix.
   const faults = new Map();

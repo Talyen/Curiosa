@@ -40,7 +40,7 @@ The game must never scroll. When a change adds, moves or resizes anything on scr
 
 1. Build the current changes with `npm run build`. During iteration run `npm run layout`. It chooses scenes from Git changes and checks four sizes. Shared or unknown changes get every scene. Add new screens to `scripts/layout.mjs` and keep the affected scenes in `scripts/layout-plan.mjs` current.
 2. Before pushing, that pass must be clean against the final build. Look at the changed screens at 320x568 and 375x667 too, with `--only`, `--size` and `--shots`, since most faults start on the smallest phones. Leave the rest to CI, which plays every scene at all 21 sizes, plus four with larger text and 11 of Apple's, in about two minutes. Don't run `--table` or `--cutout` over many scenes here: that takes over ten minutes and holds up every other session. CI plays them on your branch before it reaches `main`, as [Shipping](#shipping) describes. To look into a CI failure, run its scenes and sizes with `--only` and `--size`, adding `--cutout` if its job had it.
-3. Passing scenes are reused automatically. Use `--fresh` for intermittent failures and `--timings` for per-scene measurements. Timing warnings are diagnostic.
+3. A play that fails is played again in a new browser, and only counts if it fails twice. “Passed on a second try” means something depends on timing, usually the check pressing or measuring too soon. If the same scene keeps saying it, fix the cause. Passing scenes are reused automatically. Use `--fresh` for intermittent failures and `--timings` for per-scene measurements. Timing warnings are diagnostic.
 
 ## Shipping
 
