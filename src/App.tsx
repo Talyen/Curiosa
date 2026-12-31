@@ -84,7 +84,7 @@ import {
   openLock,
   silenced,
 } from './game/run';
-import { SECRET_HAND_ORDER } from './game/pokerEngine';
+import { SECRET_HAND_ORDER, UNNAMED_HAND } from './game/pokerEngine';
 import { TOLL } from './game/threats';
 import type { ArcanaCard, ElementType, NewShelf, Relic } from './game/types';
 import { onSavesChanged } from './device';
@@ -488,7 +488,7 @@ export function App() {
       if (selectedCards.some((c) => ailingIds(run, 'fogged').includes(c.id))) return null;
       const score = scoreCards(run, selectedCards);
       return score && SECRET_HAND_ORDER.includes(score.patternKey) && !run.runStats.hands?.[score.patternKey]
-        ? { ...score, patternName: 'Secret hand' }
+        ? { ...score, patternName: UNNAMED_HAND }
         : score;
     },
     [screen, run, selectedCards]

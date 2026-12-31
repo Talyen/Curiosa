@@ -30,6 +30,8 @@ import { TooltipText } from './TooltipText';
 
 export interface LiveScoreDisplay {
   handName: string;
+  /** What the name was hidden behind until now. It turns over a letter at a time before the count. */
+  unmasks?: string;
   handLevel: number;
   power: number;
   mult: number;

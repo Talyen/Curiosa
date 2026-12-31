@@ -5,8 +5,10 @@ import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { type CardFx, DEALT_MS, DEED_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
+import { UNMASK_MS } from './components/ScoreEquation';
 import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
+import { SECRET_HAND_ORDER, UNNAMED_HAND } from './game/pokerEngine';
 import { REAGENTS } from './game/reagents';
 import { hasElement } from './game/treatments';
 import { abilityOf } from './game/threats';
@@ -234,12 +236,15 @@ export function useCombatPresentation({
       burstDamage: null,
     });
 
+    // The first time a secret hand is played, its name comes to light before anything is counted.
+    const secret = SECRET_HAND_ORDER.includes(score.patternKey) && !run.runStats.hands?.[score.patternKey];
     let power = score.basePower;
     let mult = score.baseMult;
     let pulseKey = 0;
     const showScore = (shown: { power: number; mult: number; times?: number }, totalDamage: number | null = null) =>
       setAnimScore({
         handName: score.patternName,
+        unmasks: secret ? UNNAMED_HAND : undefined,
         handLevel: score.patternLevel,
         ...shown,
         elementalMult: score.elementalMult,
@@ -254,7 +259,7 @@ export function useCombatPresentation({
     showScore({ power, mult });
     // A new player's first two hands linger on the count: once as it opens, and once before it lands.
     const linger = beginner && run.encounterIndex === 0 && run.turnsLeft > fightRulesOf(run).plays - 2 ? 650 : 0;
-    let delay = 380 + (cards.length - 1) * 45 + linger;
+    let delay = 380 + (cards.length - 1) * 45 + linger + (secret ? UNMASK_MS : 0);
 
     let previous: string | null = null;
     let stepIndex = 0;

@@ -12,6 +12,12 @@
   animation: eqEnter calc(260ms * var(--game-speed, 1)) var(--ease-out);
 }
 @keyframes eqEnter { from { opacity: 0; transform: translateY(10px) } }
+/* A secret hand's name, turned over a letter at a time. */
+.eq-unmasked { display: inline-block; transform-origin: 100% 100%; white-space: pre; perspective: 700px }
+.eq-unmasked > span:not(.sr-only) { display: inline-block; white-space: pre }
+.eq-unmasked > .is-turned { color: var(--ivory); animation: letterTurn calc(300ms * var(--game-speed, 1)) cubic-bezier(0.2, 0.8, 0.3, 1.2) }
+@keyframes letterTurn { from { transform: rotateX(95deg) scale(1.3) } }
+@media (prefers-reduced-motion: reduce) { .eq-unmasked > .is-turned { animation: none } }
 /* Role: name */
 .eq-hand { font: var(--weight-semibold) 1.9rem/1 var(--font-display); color: var(--text-light); transition: translate calc(260ms * var(--game-speed, 1)) var(--ease-out) }
 /* Role: label */
@@ -139,6 +145,7 @@
 @media (max-width: 650px) {
   .spell-equation { --total-limit: 5.5rem; flex-wrap: wrap; gap: 0.9rem 1.1rem }
   .eq-hand { width: 100%; text-align: center; font-size: 1.6rem }
+  .eq-unmasked { transform-origin: 50% 100% }
   .eq-math { gap: 0.35rem }
   .eq-num { font-size: min(4rem, 16vw) }
   /* It comes once the two numbers have drawn in to make room for it. */

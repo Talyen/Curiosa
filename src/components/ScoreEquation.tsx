@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { sfx } from '../audio';
 import { growthOf } from '../climb';
 import { ELEMENTS } from '../game/data';
+import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
 import { ElementSvg } from './FantasyArt';
 import type { CastingState, LiveScoreDisplay } from './PokerTable';
@@ -58,6 +60,50 @@ function useSwell(value: number, duration: number, times = 1) {
   return ref;
 }
 
+/** How long a hidden name takes to come to light, at normal speed: the cards land, its letters turn, and it is left to be read. */
+export const UNMASK_MS = 1350;
+const UNMASK_AFTER = 300;
+const LETTER_MS = 46;
+
+/** A name that was hidden turns over a letter at a time. */
+function Unmasked({ name, mask, pace }: { name: string; mask: string; pace: number }) {
+  const [turned, setTurned] = useState(prefersReducedMotion() ? name.length : 0);
+  const root = useRef<HTMLSpanElement>(null);
+  const long = Math.max(name.length, mask.length);
+  useEffect(() => {
+    if (turned >= long) return;
+    const timer = window.setTimeout(() => {
+      setTurned(turned + 1);
+      if (turned % 2 === 0) sfx.endLetter(turned / 2);
+      if (turned + 1 === long) {
+        sfx.surge();
+        haptic.tick(true);
+      }
+    }, (turned ? LETTER_MS : UNMASK_AFTER) * pace);
+    return () => window.clearTimeout(timer);
+  }, [turned, long, pace]);
+  useLayoutEffect(() => {
+    if (prefersReducedMotion()) return;
+    const grown = released(root.current?.animate([
+      { transform: 'none', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      { transform: 'scale(1.6)', offset: 0.24, easing: 'linear' },
+      { transform: 'scale(1.6)', offset: 0.76, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+      { transform: 'none' },
+    ], { duration: (UNMASK_MS - 60) * pace, delay: 60 * pace }));
+    return () => grown?.cancel();
+    // It grows once, at the speed it began at.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <span ref={root} className="eq-unmasked">
+      <span className="sr-only">{name}</span>
+      {Array.from({ length: long }, (_, i) => (
+        <span key={`${i}-${i < turned}`} aria-hidden="true" className={i < turned ? 'is-turned' : ''}>{(i < turned ? name : mask)[i]}</span>
+      ))}
+    </span>
+  );
+}
+
 /** The hand's name and its running score, shown while a play resolves. */
 export function ScoreEquation({ casting, score, speedScale, pace }: {
   casting: CastingState;
@@ -95,7 +141,7 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
   return (
     <div className={`spell-equation phase-${casting.phase} ${summed ? 'is-summed' : ''} ${leaving ? 'is-leaving' : ''}`}>
       <span className="eq-hand">
-        <RichEffectText text={score.handName} />
+        {score.unmasks ? <Unmasked name={score.handName} mask={score.unmasks} pace={pace} /> : <RichEffectText text={score.handName} />}
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
       </span>
       <div ref={math} className="eq-math">

@@ -139,6 +139,8 @@ export const POKER_HAND_ORDER: HandKind[] = [
 
 /** Secret hands, which join the Guide once played in a run. */
 export const SECRET_HAND_ORDER: HandKind[] = ['flush_five', 'flush_house'];
+/** What such a hand is called until it has been played once. */
+export const UNNAMED_HAND = 'Secret hand';
 
 type HandCounts = Partial<Record<HandKind, number>>;
 
