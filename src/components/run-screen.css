@@ -1,106 +1,119 @@
 @layer app {
 .dealt-screen.is-run { inset: 0; padding: 0; display: block }
 .dealt-screen.is-run > * { animation: none }
-/* The fall carries on for a moment on the far side of the pupil. */
-.dealt-screen .run-screen { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr); gap: 5dvh 5vw; padding: calc(5rem + var(--safe-top)) max(4vw, var(--safe-side)) max(4dvh, var(--safe-bottom)); animation: fallThrough calc(620 * var(--beat)) cubic-bezier(0.1, 0.7, 0.2, 1) calc(680 * var(--beat)) backwards }
+/* The boss at the end of this act leads. The road to it and what is carried stand beside it.
+   `--in` is when the screen can first be seen: the fall carries on for a moment on the far side of the pupil. */
+.dealt-screen .run-screen {
+  --in: 760;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  grid-template: "ahead road" auto "ahead kept" auto / minmax(0, 1fr) minmax(0, 1.02fr);
+  align-content: center;
+  gap: 5.4dvh 5vw;
+  padding: calc(4.4rem + var(--safe-top)) max(4.5vw, var(--safe-side)) max(4dvh, var(--safe-bottom));
+  animation: fallThrough calc(620 * var(--beat)) cubic-bezier(0.1, 0.7, 0.2, 1) calc(680 * var(--beat)) backwards;
+}
 @keyframes fallThrough { from { opacity: 0; transform: scale(0.72) } 45% { opacity: 1 } }
 /* Opened by itself, nothing dives through the eye. */
-.is-direct .dealt-screen .run-screen { animation: screenAppear calc(260 * var(--beat)) var(--ease-out) calc(120 * var(--beat)) backwards }
-
-.run-road { --foe: min(7.6vw, 17dvh); grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: end; margin: 0; padding: 0; list-style: none }
-.run-road > li { display: grid; justify-items: center; gap: 0.5rem }
-.run-road-act { display: flex; align-items: center; gap: min(0.9vw, 0.8rem) }
-.run-foe { position: relative; width: var(--foe); aspect-ratio: 3 / 4; border-radius: calc(var(--foe) * 0.08); background: #2a0d0b; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5) }
-.run-foe > :is(img, .deck-back) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; box-shadow: none }
-.run-foe.is-beaten img { filter: brightness(0.4) saturate(0.35) }
-.run-foe.is-hidden .deck-back { filter: sepia(0.5) brightness(0.36) }
-.run-foe.is-here { width: calc(var(--foe) * 1.22); box-shadow: 0 0 0 2px var(--bright), 0 0 34px rgb(255 140 40 / 0.45) }
-/* Role: label */
-.run-act { font: italic var(--weight-medium) var(--text-md)/1.2 var(--font-display); color: var(--text-light) }
-
+.is-direct .dealt-screen .run-screen { --in: 60; animation: screenAppear calc(200 * var(--beat)) linear backwards }
 /* The dragon's own light shows through, dimmed just enough to read over. */
 .run-screen::before { content: ''; position: absolute; z-index: -1; inset: -40%; background: rgb(12 3 2 / 0.44) }
 
-/* The boss at the end of this act leads. */
-.run-ahead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2.4vw; min-height: 0 }
-.run-ahead-art { width: min(29vw, 58dvh); aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--card-radius); rotate: -2deg; box-shadow: 0 1.6rem 3rem rgb(0 0 0 / 0.55) }
+.run-ahead { grid-area: ahead; display: grid; align-content: center; gap: 3.4dvh; min-width: 0 }
+.run-ahead-art { width: min(100%, 60dvh); aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--card-radius); rotate: -2deg; box-shadow: 0 1.6rem 3rem rgb(0 0 0 / 0.55); animation: runHeld calc(560 * var(--beat)) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--in) * var(--beat)) backwards }
+@keyframes runHeld { from { opacity: 0; rotate: -9deg; translate: -7vw 3dvh; scale: 0.86 } }
 .run-ahead-words { display: grid; gap: 1.2dvh }
-/* Role: name */
-.run-ahead-words > strong { font: var(--weight-semibold) min(2.5rem, 3vw, 5.6dvh)/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--ivory); text-wrap: balance }
+/* Role: moment */
+.run-ahead-words > strong { margin-bottom: 0.6dvh; rotate: -1.2deg; transform-origin: 0 50%; font: var(--weight-moment) min(4.9rem, 5.2vw, 9.4dvh)/1 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; color: var(--ivory) }
 /* Role: text */
-.run-ahead-words :is(p, span) { margin: 0; font-size: min(var(--text-base), 2.4dvh); line-height: 1.35 }
+.run-ahead-words :is(p, span) { margin: 0; font-size: min(1.2rem, 2.6dvh); line-height: 1.35 }
 .run-ahead-words > p { color: var(--text-light) }
 .run-ahead-words > span { display: flex; align-items: center; gap: 0.4rem }
 .run-ahead b { font-weight: var(--weight-semibold); color: var(--bright) }
+.run-ahead-words > * { animation: runSaid calc(420 * var(--beat)) var(--ease-out) calc((var(--in) + 100 + var(--nth, 0) * 55) * var(--beat)) backwards }
+.run-ahead-words > :nth-child(2) { --nth: 1 }
+.run-ahead-words > :nth-child(3) { --nth: 2 }
+.run-ahead-words > :nth-child(n + 4) { --nth: 3 }
+@keyframes runSaid { from { opacity: 0; transform: translateX(-2.4rem) } }
 
-/* What is carried: the Curios large, the terms of the run beneath, and the deck's count at the end of them. */
-.run-carried { display: grid; align-content: center; gap: 3dvh; min-width: 0; min-height: 0 }
-.run-curios { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 16dvh)); gap: 0.7rem }
-.run-kept { position: relative; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit }
+.run-road { --foe: min(4.35vw, 11dvh); grid-area: road; display: flex; justify-content: space-between; align-items: end; margin: 0; padding: 0; list-style: none }
+.run-road > li { display: grid; justify-items: center; gap: 0.5rem }
+.run-road-act { display: flex; align-items: end; gap: 0.35rem }
+.run-foe { position: relative; width: var(--foe); aspect-ratio: 3 / 4; border-radius: calc(var(--foe) * 0.08); background: #2a0d0b; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5); animation: runDealt calc(340 * var(--beat)) var(--ease-out) calc((var(--in) + 120 + var(--i) * 38) * var(--beat)) backwards }
+@keyframes runDealt { from { opacity: 0; translate: 2.4rem -1rem; rotate: 12deg } }
+.run-foe > :is(img, .deck-back) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; box-shadow: none }
+.run-foe.is-beaten > img { filter: grayscale(0.6) brightness(1.4) }
+.run-foe.is-hidden .deck-back { filter: sepia(0.5) brightness(0.36) }
+/* The one being fought, or the next, comes down last and hardest. */
+.run-foe.is-here { width: calc(var(--foe) * 1.3); box-shadow: 0 0 0 2px var(--bright), 0 0 34px rgb(255 140 40 / 0.45); animation: runHere calc(460 * var(--beat)) cubic-bezier(0.2, 1.4, 0.4, 1) calc((var(--in) + 420) * var(--beat)) backwards }
+@keyframes runHere { from { opacity: 0; scale: 1.7; rotate: -8deg } }
+/* Role: label */
+.run-act { font: italic var(--weight-medium) var(--text-lg)/1.2 var(--font-display); color: var(--text-light); animation: screenAppear calc(300 * var(--beat)) linear calc((var(--in) + 260 + var(--act) * 114) * var(--beat)) backwards }
+
+/* What is carried: the Curios large, and the terms of the run named beneath. */
+.run-carried { grid-area: kept; display: grid; align-content: start; gap: 4.4dvh; min-width: 0 }
+.run-curios { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.7rem }
+.run-kept { position: relative; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; transition: transform var(--lift); animation: runKept calc(380 * var(--beat)) var(--ease-out) calc((var(--in) + 260 + var(--i) * 40) * var(--beat)) backwards }
+@keyframes runKept { from { opacity: 0; translate: 0 2.2rem } }
+@media (hover: hover) { .run-kept:hover { transform: translateY(-3px) } }
 .run-kept-art { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 6px 16px rgb(0 0 0 / 0.5) }
 .run-kept-art > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
-.run-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem }
-.run-kept.is-rule { width: max(var(--touch-target), min(3.4rem, 7dvh)) }
-.is-rule .run-kept-art { border-radius: 0.35rem }
-/* Role: text */
-.run-left { flex-basis: 100%; margin: 0.6dvh 0 0; font-size: var(--text-base); line-height: 1.3; color: var(--text-light) }
-/* Role: number */
-.run-left strong { font: var(--weight-bold) var(--text-lg)/1 var(--font-num); font-variant-numeric: lining-nums; color: var(--ivory) }
-/* Role: text */
-.run-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.1rem 1.2rem; font-size: var(--text-xs); line-height: 1.35; color: var(--text-light) }
-.run-foot p { margin: 0 }
-.run-foot button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--touch-target); padding: 0; border: 0; background: none; font: inherit; color: inherit }
-.run-foot button > span { font-family: var(--font-num); font-variant-numeric: lining-nums; color: var(--ivory) }
-.run-foot button:hover { color: var(--ivory) }
+.run-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.9rem 1rem }
+.run-kept.is-rule { display: flex; align-items: center; gap: 0.7rem; min-height: var(--touch-target); text-align: left }
+.is-rule > .run-kept-art { flex: none; width: 2.7rem; border-radius: 0.35rem }
+/* Role: name */
+.run-kept-name { min-width: 0; font: var(--weight-semibold) var(--text-base)/1.15 var(--font-display); color: var(--text-light) }
 
-/* Taller than wide: the road, the boss and what is carried, one under another. */
+/* Taller than wide: the boss, the road and what is carried, one under another. */
 @media (max-aspect-ratio: 21/20) {
-  .dealt-screen .run-screen { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 2.4dvh; padding: calc(4rem + var(--safe-top)) 1rem max(1.6dvh, var(--safe-bottom)) }
-  .run-road { --foe: 8.8vw }
-  .run-road-act { gap: 1vw }
-  .run-act { font-size: var(--text-sm) }
-  .run-ahead { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2.2dvh }
-  .run-ahead-art { width: min(68vw, 33dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
-  /* Larger words, and a boss with two long traits, need some of the picture's room. */
-  :root[data-large-text] .run-ahead-art { width: min(68vw, 25dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
+  .dealt-screen .run-screen { grid-template: "ahead" minmax(0, 1fr) "road" auto "kept" auto / minmax(0, 1fr); gap: 2.6dvh; padding: calc(4rem + var(--safe-top)) 1.1rem max(1.6dvh, var(--safe-bottom)) }
+  .run-ahead { gap: 2.4dvh; justify-items: center }
+  .run-ahead-art { width: min(82vw, 26dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
+  :root[data-large-text] .run-ahead-art { width: min(82vw, 21dvh - 1.4 * (var(--safe-top) + var(--safe-bottom))) }
   .run-ahead-words { width: 100%; gap: 0.7dvh }
-  .run-ahead-words > strong { font-size: min(8vw, 4dvh, 2.6rem) }
-  .run-ahead-words :is(p, span) { font-size: clamp(var(--text-xs), 1.9dvh, var(--text-md)) }
-  .run-carried { gap: 1.2dvh }
-  .run-curios { grid-template-columns: repeat(var(--n), minmax(0, 12dvh)); gap: 0.45rem }
-  .run-rules { gap: 0.4rem }
-  .run-kept.is-rule { width: var(--touch-target) }
-  .run-kept.is-rule .run-kept-art { width: min(100%, 5dvh); margin: auto }
-  .run-foot button { min-height: 2rem }
+  .run-ahead-words > strong { font-size: min(11vw, 5.4dvh) }
+  .run-ahead-words :is(p, span) { font-size: clamp(var(--text-xs), 1.95dvh, var(--text-lg)) }
+  .run-road { --foe: min(8.2vw, 6.4dvh) }
+  .run-road-act { gap: 0.6vw }
+  .run-act { font-size: var(--text-md) }
+  .run-carried { gap: 1.8dvh }
+  .run-curios { grid-template-columns: repeat(var(--n), minmax(0, 12dvh)); justify-content: center; gap: 0.45rem }
+  .run-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem 0.8rem }
+  .is-rule > .run-kept-art { width: 2.1rem }
 }
-@media (max-aspect-ratio: 21/20) and (max-height: 700px) {
-  .dealt-screen .run-screen { gap: 1.2dvh; padding-top: calc(3.2rem + var(--safe-top)); padding-bottom: max(0.4dvh, var(--safe-bottom)) }
+@media (max-aspect-ratio: 21/20) and (max-height: 720px) {
+  .dealt-screen .run-screen { gap: 1.4dvh; padding-top: calc(3.2rem + var(--safe-top)); padding-bottom: max(0.4dvh, var(--safe-bottom)) }
   .run-act { display: none }
-  .run-ahead { gap: 1dvh }
+  .run-ahead { gap: 1.2dvh }
   .run-ahead-art { width: calc(24dvh - var(--safe-top)) }
   .run-ahead-words { gap: 0.2dvh }
   .run-ahead-words :is(p, span) { line-height: 1.25 }
-  .run-carried { gap: 0.6dvh }
+  .run-carried { gap: 0.8dvh }
   .run-curios { grid-template-columns: repeat(var(--n), minmax(0, 8dvh)) }
-  .run-rules { gap: 0.25rem }
-  .run-kept.is-rule { width: 2.4rem }
-  .run-left { font-size: var(--text-xs) }
+  .run-rules { gap: 0 0.6rem }
+  .run-kept.is-rule { min-height: 2rem; gap: 0.5rem }
+  .is-rule > .run-kept-art { width: 1.4rem; border-radius: 0.2rem }
+  .run-kept-name { font-size: var(--text-xs) }
 }
 /* A phone on its side, or a short window. */
 @media (min-aspect-ratio: 21/20) and (max-height: 680px) {
-  .dealt-screen .run-screen { gap: 0.8rem 3vw; padding: calc(3.2rem + var(--safe-top)) max(1.4rem, var(--safe-side)) max(0.5rem, var(--safe-bottom)) }
-  .run-road { --foe: min(6vw, 16dvh) }
+  .dealt-screen .run-screen { gap: 3.6dvh 4vw; padding: calc(3.2rem + var(--safe-top)) max(1.4rem, var(--safe-side)) max(0.5rem, var(--safe-bottom)) }
   .run-act { display: none }
-  .run-ahead { gap: 1.2rem }
-  .run-ahead-art { width: min(20vw, 46dvh) }
+  .run-ahead { gap: 2dvh }
+  .run-ahead-art { width: min(100%, 46dvh) }
   .run-ahead-words { gap: 0.2rem }
-  .run-ahead-words :is(p, span) { font-size: var(--text-xs); line-height: 1.25 }
-  .run-carried { gap: 1.4dvh }
-  .run-curios { grid-template-columns: repeat(var(--n), minmax(0, 13dvh)); gap: 0.4rem }
-  .run-rules { gap: 0.35rem }
-  .run-kept.is-rule { width: min(2.4rem, 9.5dvh) }
-  .run-left { flex-basis: auto; margin: 0 0 0 0.4rem; font-size: var(--text-xs) }
-  .run-foot button { min-height: 1.6rem }
+  .run-ahead-words :is(p, span) { font-size: clamp(var(--text-xs), 2.9dvh, var(--text-base)); line-height: 1.25 }
+  .run-road { --foe: min(4.2vw, 13dvh) }
+  .run-carried { gap: 3dvh }
+  .run-curios { grid-template-columns: repeat(var(--n), minmax(0, 17dvh)); gap: 0.4rem }
+  .run-rules { gap: 0.1rem 0.6rem }
+  .run-kept.is-rule { gap: 0.5rem; min-height: min(var(--touch-target), 9.6dvh) }
+  .is-rule > .run-kept-art { width: min(2rem, 8dvh) }
+  .run-kept-name { font-size: var(--text-xs) }
 }
-@media (prefers-reduced-motion: reduce) { .dealt-screen .run-screen, .is-direct .dealt-screen .run-screen { animation: none } }
+@media (prefers-reduced-motion: reduce) {
+  .dealt-screen .run-screen, .is-direct .dealt-screen .run-screen, .run-screen :is(.run-ahead-art, .run-ahead-words > *, .run-foe, .run-act, .run-kept) { animation: none }
+}
 }

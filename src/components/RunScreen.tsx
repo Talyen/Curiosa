@@ -1,15 +1,12 @@
-import { Check, Copy } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { sfx } from '../audio';
-import { copyText } from '../clipboard';
+import { type CSSProperties, type ReactNode } from 'react';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID } from '../game/decks';
 import { EVENTS } from '../game/events';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
-import { actName, OMENS, TIER_NAMES } from '../game/rules';
-import { actBossOf, bitterAhead, type Bounty, type RunState, yetToDraw } from '../game/run';
+import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
+import { actBossOf, bitterAhead, type RunState } from '../game/run';
 import { affinityRates, TRAITS } from '../game/traits';
 import { CurioArt } from './CurioArt';
 import { EventArt } from './EventArt';
@@ -23,22 +20,19 @@ import './run-screen.css';
 
 /** What the dragon sees: who has been beaten, who waits, and what is carried. The deck and the hand levels have screens of their own. */
 
-/** A thing carried. Its rule is read on it. */
-function Kept({ art, name, title = name, rule, className }: { art: ReactNode; name: string; title?: string; rule: string; className: string }) {
+/** A thing carried. Its rule is read on it. A Curio is known by its picture, and the terms of the run by name. */
+function Kept({ art, name, title = name, rule, order, named }: { art: ReactNode; name: string; title?: string; rule: string; order: number; named?: boolean }) {
   return (
     <Tooltip triggerMode="inspect" preferred="top" content={<TooltipText title={title} rule={rule} />}>
-      <button type="button" className={`run-kept ${className}`} aria-label={name}>
+      <button type="button" className={`run-kept ${named ? 'is-rule' : 'is-curio'}`} style={{ '--i': order } as CSSProperties} aria-label={name}>
         <span className="run-kept-art">{art}</span>
+        {named && <span className="run-kept-name">{name}</span>}
       </button>
     </Tooltip>
   );
 }
 
-export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | null }) {
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
-
+export function RunScreen({ run }: { run: RunState }) {
   const between = run.phase === 'shop';
   const boss = actBossOf(run);
   const rates = boss && affinityRates(boss, bitterAhead(run));
@@ -60,45 +54,15 @@ export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | nul
   const penalty = run.discardPenalty ?? 0;
   const carried = [
     { id: 'deck', art: <span className={`deck-back is-${run.deck}`} />, name: deck.name, rule: deck.rule },
-    ...OMENS.filter((o) => o.level <= run.omen).map((o) => ({ id: `omen-${o.level}`, art: <OmenArt omen={o} />, name: o.name, rule: o.rule })),
+    ...OMENS.filter((o) => o.level === run.omen).map((o) => ({ id: 'omen', art: <OmenArt omen={o} />, name: `Omen ${ROMAN[o.level]}`, rule: OMENS.filter((x) => x.level <= run.omen).map((x) => x.rule).join('\n') })),
     ...(run.charters ?? []).map((id) => ({ id, art: <CharterArt id={id} />, name: CHARTERS[id].name, rule: CHARTERS[id].rule })),
     ...(tailored ? [{ id: 'pocket', art: <EventArt id="aether-vellum" />, name: EVENTS['aether-vellum'].name, rule: tailored }] : []),
     ...(penalty > 0 ? [{ id: 'salt', art: <EventArt id="philosophers-salt" />, name: EVENTS['philosophers-salt'].name, rule: `${penalty} fewer Discard${penalty === 1 ? '' : 's'} in every fight.` }] : []),
   ];
 
-  const copySeed = async () => {
-    if (!run.seed) return;
-    sfx.uiClick();
-    if (!await copyText(run.seed)) return;
-    setCopied(true);
-    window.clearTimeout(copyTimer.current);
-    copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
-  };
-
   return (
     <div className="run-screen">
       <h1>This Run</h1>
-
-      <ol className="run-road" aria-label="Opponents">
-        {acts.slice(from, from + 3).map((act) => (
-          <li key={act}>
-            <span className="run-road-act">
-              {run.encounters.map((enemy, i) => {
-                if (enemy.act !== act) return null;
-                const beaten = i < at;
-                const known = beaten || enemy === boss || (i === at && !between);
-                const said = `${known ? enemy.name : TIER_NAMES[enemy.tier]}${beaten ? ', beaten' : i === at ? (between ? ', next' : ', now') : known ? ', ahead' : ', unknown'}`;
-                return (
-                  <span key={i} role="img" aria-label={said} className={`run-foe ${beaten ? 'is-beaten' : known ? '' : 'is-hidden'} ${i === at ? 'is-here' : ''}`}>
-                    {known ? <img src={enemy.art} alt="" draggable={false} /> : <span className={`deck-back is-${run.deck}`} />}
-                  </span>
-                );
-              })}
-            </span>
-            <span className="run-act">{actName(act)}</span>
-          </li>
-        ))}
-      </ol>
 
       <section className="run-ahead" aria-label="Boss of this act">
         {boss && rates && (
@@ -114,26 +78,36 @@ export function RunScreen({ run, payout }: { run: RunState; payout: Bounty | nul
         )}
       </section>
 
+      <ol className="run-road" aria-label="Opponents">
+        {acts.slice(from, from + 3).map((act, order) => (
+          <li key={act} style={{ '--act': order } as CSSProperties}>
+            <span className="run-road-act">
+              {run.encounters.map((enemy, i) => {
+                if (enemy.act !== act) return null;
+                const beaten = i < at;
+                const known = beaten || enemy === boss || (i === at && !between);
+                const said = `${known ? enemy.name : TIER_NAMES[enemy.tier]}${beaten ? ', beaten' : i === at ? (between ? ', next' : ', now') : known ? ', ahead' : ', unknown'}`;
+                return (
+                  <span key={i} role="img" aria-label={said} className={`run-foe ${beaten ? 'is-beaten' : known ? '' : 'is-hidden'} ${i === at ? 'is-here' : ''}`} style={{ '--i': i - from * 3 } as CSSProperties}>
+                    {known ? <img src={enemy.art} alt="" draggable={false} /> : <span className={`deck-back is-${run.deck}`} />}
+                  </span>
+                );
+              })}
+            </span>
+            <span className="run-act">{actName(act)}</span>
+          </li>
+        ))}
+      </ol>
+
       <section className="run-carried" aria-label="What you carry">
         {run.relics.length > 0 && (
           <div className="run-curios" style={{ '--n': Math.max(5, run.relics.length) } as CSSProperties}>
-            {run.relics.map((relic) => <Kept key={relic.id} className="is-curio" art={<CurioArt relic={relic} />} name={curioName(relic)} title={curioTitle(relic)} rule={curioRule(relic)} />)}
+            {run.relics.map((relic, i) => <Kept key={relic.id} order={i} art={<CurioArt relic={relic} />} name={curioName(relic)} title={curioTitle(relic)} rule={curioRule(relic)} />)}
           </div>
         )}
         <div className="run-rules">
-          {carried.map(({ id, ...kept }) => <Kept key={id} className="is-rule" {...kept} />)}
-          <p className="run-left"><strong>{between ? run.template.length : yetToDraw(run).length}</strong> {between ? 'cards in your deck' : `of ${run.deckSize} cards left to draw`}</p>
+          {carried.map(({ id, ...kept }, i) => <Kept key={id} named order={run.relics.length + i} {...kept} />)}
         </div>
-        {(run.seed || payout) && (
-          <div className="run-foot">
-            {payout && <p>Last payout: ${payout.reward} bounty, ${payout.unusedPlays} for spare plays, ${payout.interest} interest{payout.mintingBonus > 0 && `, $${payout.mintingBonus} bonus`}</p>}
-            {run.seed && (
-              <button type="button" onClick={copySeed} aria-label={copied ? 'Seed copied' : `Copy seed ${run.seed}`}>
-                {run.dailyDate ? `Daily run, ${run.dailyDate}` : 'Seed'} <span>{run.seed}</span> {copied ? <Check size={15} /> : <Copy size={15} />}
-              </button>
-            )}
-          </div>
-        )}
       </section>
     </div>
   );

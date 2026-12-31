@@ -1,7 +1,7 @@
 import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefCallback, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { getRankShort } from '../game/pokerEngine';
-import type { Bounty, RunState } from '../game/run';
+import type { RunState } from '../game/run';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
 import { prefersReducedMotion, released } from '../motion';
 import { ensureImages, menuArt as layer, overviewAssets } from '../preload';
@@ -122,7 +122,6 @@ interface DealtMenuProps {
   page: MenuPage;
   run: RunState | null;
   /** What the last fight paid. */
-  payout: Bounty | null;
   /** 1 is ordinary speed, and less is faster. */
   pace: number;
   /** Progress lasts only until the browser closes. */
@@ -142,7 +141,7 @@ const first = (page: MenuPage, key: number): Thrown => {
   return { key, choice, tilt: TILTS[key % TILTS.length]! };
 };
 
-export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle, guide, options, onClose, onRestart, onMainMenu }: DealtMenuProps) {
+export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, options, onClose, onRestart, onMainMenu }: DealtMenuProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const names = useRef<(HTMLButtonElement | null)[]>([]);
   const backButton = useRef<HTMLButtonElement>(null);
@@ -457,7 +456,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
             <section className={`dealt-screen is-${top.choice.id}`} key={top.choice.id} aria-label={top.choice.name}>
               <WayOut to="back" ref={backButton} className="dealt-back" onClick={back} />
               {top.choice.id === 'guide' && <HowToPlay pace={pace} {...guide} />}
-              {top.choice.id === 'run' && run && <RunScreen run={run} payout={payout} />}
+              {top.choice.id === 'run' && run && <RunScreen run={run} />}
               {top.choice.id === 'options' && <><span className="dealt-place" /><Options pace={pace} {...options} /></>}
             </section>
           )}

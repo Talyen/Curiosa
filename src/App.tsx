@@ -1085,7 +1085,6 @@ export function App() {
           open={menuPage(sheet) !== null}
           page={menuPage(sheet) ?? 'menu'}
           run={run}
-          payout={bounty}
           pace={speedScale}
           sessionOnly={isSessionOnly(preferences.unlockAll, Boolean(run?.dailyDate))}
           atTitle={screen === 'title' && !leaving}
