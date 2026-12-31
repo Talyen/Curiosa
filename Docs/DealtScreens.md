@@ -6,6 +6,8 @@ The owner then approved the look for meetings, trophies, enemy details and the D
 
 Read this before changing those screens or bringing the look to another part of the game. The code is in `DealtMenu.tsx` and `DealtMoments.tsx`, with the art in `src/assets/menu/`.
 
+The title (`MainMenu.tsx`) is a hand of the same cards, one to each choice: the orca for Continue, the walnut dragon for New Run, the paper crane for the Collection, the Queen for How to Play, the mantis for Options and, where there is one, the Fire King for Quit. The chosen card stands up out of the hand and the room becomes its painting. How to Play and Options are dealt from the very card the title is holding, and it goes back when they close. Leaving a run brings the walnut dragon with you. Everything a card is made of, its shade included, sits inside the part that flies in, so no outline or shadow waits on the table before its card comes.
+
 New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up large in a room of its own cloth, then goes to the table to deal. Its art is in `src/assets/setup/`, and [the run guide](RunStructure.md#decks) says what the screen may ask.
 
 ## What makes it work
@@ -29,9 +31,9 @@ New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up l
 ## The other rooms
 
 - **Rooms.** `scripts/rooms.py` makes a dim, soft room from every meeting, enemy, reagent and shopkeeper painting. Using a reagent between fights stands in its room (`ReagentBench.tsx`), and an open crate in the shopkeeper's (`CrateRoom.tsx`). Run it after adding or repainting one. Rooms are small and lossless, because compression shows as blocks once they fill a screen. The limits at the top of the script keep words readable on any part of one.
-- **Meetings (`EventPanel.tsx`).** The person stands in their own room and each choice is a large name with its full terms beneath. The words start level with the picture, so nothing above an answer moves when it comes. The Furnace takes its cards into the fire and flares.
+- **Meetings (`EventPanel.tsx`).** The person stands in their own room and each choice is a large name with its full terms beneath. The words start level with the picture, so nothing above an answer moves when it comes. The Furnace takes its cards into the fire and flares. At the Dice Table the painted dice are real ones (`Dice.tsx`), cut from the picture and hung back where they were. They roll there, yours over the empty chair, and never fly out or appear twice. The words, the purse and the way on wait until both have stopped.
 - **The first Curio (`OpeningRoom.tsx`).** The shopkeeper's whole painting is the place. Its three open drawers are where the Curios come from and where the two not kept go back. The one kept flies on to its place at the table. One press is the whole choice, with nothing to confirm.
-- **Trophies (`TrophyPanel.tsx`).** The beaten enemy keeps the room. Offers are the reagents' own pictures, and the one taken stays lit.
+- **Trophies (`TrophyPanel.tsx`).** The beaten enemy stands where a shopkeeper would and its room fills the window. Offers are only their pictures, as in the shop. Resting on one says what it is, and the one in hand keeps its name and rule beneath it. The cards are a hand along the foot. What is taken is poured over the cards it was given to, they turn over, and they go into the deck on the way out.
 - **Enemy details (`EnemyInspectDialog.tsx`).** A look in the middle of a fight, so it only fades up and a press anywhere puts it away. What the enemy does next comes before its lasting rules. On a phone the words take what they need and the whole picture fits in the rest.
 - **This Run.** The act's boss leads. The cards and hand levels have screens of their own, so neither is here. The boss is set down first, then the road is dealt an opponent at a time, with the present one last.
 

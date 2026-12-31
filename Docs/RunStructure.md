@@ -13,7 +13,7 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 - **No repeats:** Draw 3 bosses from `src/game/enemies.ts` without replacement, then 2 normals from each boss's [family](Enemies.md#boss-families).
 - **Scaling:** Act I is beatable with a starter deck and a few Curios; Act III requires a real build. Base Act I health is 140 (first fight), 350 (second), and 600 (boss), scaling across acts by 1x, 3x, and 7x (with extra act II/III bumps for the first two fights, rounded to 10; see `enemies.ts`).
 - **Economy:** Runs start with no gold: [the first Curio](#the-first-curio) is the start, and the first fight pays for the first shop. Act I bounties are $5 / $7 / $10 and rise by $1 per act. Every fight grants 4 plays (3 discards for normals, 2 for bosses). Unused plays pay $1 each, plus **$1 interest per $5 held** (up to $4). Bottomless Purse adds another $1 per $5 outside that cap.
-- **Secret hands:** A Flush House or Flush Five shares its ordinary hand's Tome level so studied levels are never wasted. They have no Tomes of their own and are named only once played.
+- **Secret hands:** A Flush House or Flush Five shares its ordinary hand's Tome level so studied levels are never wasted. They have no Tomes of their own and are named only once played: the first time, the name turns over a letter at a time before the count.
 
 ### Phases, stages, and threats
 
