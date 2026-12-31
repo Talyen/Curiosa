@@ -51,7 +51,7 @@ Commit, merge and push finished work yourself. The owner has approved this for e
 3. Commit only the changes that belong to the task, one commit per idea, with a message that says what changed and why. Leave changes you didn't make alone and mention them.
 4. Fetch and rebase your unpushed commits if `origin/main` has moved. If the change needed a layout check, let CI play your branch before it goes to `main`:
    - Push it with `git push origin HEAD:refs/heads/<task>` and start CI with `gh workflow run ci.yml --ref <task>`. Only `main` can publish. Branches don't wait their turn as `main` does, but GitHub runs 20 jobs at once, so a run can queue for a few minutes when several sessions ship together.
-   - Watch that run in the background with `gh run watch`. If it fails, fix it on the branch and run it again. If it passes, push the same commit to `main`, then remove the branch with `git push origin --delete <task>`.
+   - Watch that run in the background with `gh run watch`. If it fails, fix it on the branch and run it again. If it passes, push the same commit to `main`, which publishes that build without playing it all again. Then remove the branch with `git push origin --delete <task>`.
    - If `main` moves meanwhile, rebase and repeat the quick checks in step 2. Run the branch again only if what landed touches the same screens or shared styles.
 
    Other changes go straight to `main`. **A push that changes more than guides publishes the game** to GitHub Pages through `.github/workflows/deploy.yml`.

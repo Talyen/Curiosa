@@ -24,6 +24,11 @@ jobs:
     name: Build, Tests & Color Audit
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.seen.outputs.passed }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,28 +50,45 @@ jobs:
           # Work compared with the last build measures against the one before, which may be days old.
           retention-days: 14
           compression-level: 0
+      # The same source always builds the same files. If this very build, checked by these very scripts, has passed on a
+      # branch, main publishes it without playing it all again. A run started by hand always plays everything.
+      # Each run leaves its build's name, and counts once it has succeeded. Only this repository's own runs do, since a
+      # fork could give an artifact any name it liked.
+      - name: Look for a run this build has passed
+        id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          print=$(find dist scripts src/game .github/workflows/ci.yml -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-40)
+          echo "print=$print" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > build.txt
+          [[ "$GITHUB_EVENT_NAME" == push ]] || exit 0
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=build-$print" \
+            --jq '.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id') || runs=
+          for run in $runs; do
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" == success ]] || continue
+            echo "passed=$run" >> "$GITHUB_OUTPUT"
+            echo "This build passed every check in [run $run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run)." >> "$GITHUB_STEP_SUMMARY"
+            break
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ steps.seen.outputs.print }}
+          path: build.txt
+          retention-days: 7
+          overwrite: true
 
   # The browser checks and the balance bot only need the scripts and the rules, so they leave the art behind.
   layout:
     needs: checks
-    name: Layout (${{ matrix.selection }})
+    if: needs.checks.outputs.passed == ''
+    name: Layout (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        selection:
-          - --part=1/7
-          - --part=2/7
-          - --part=3/7
-          - --part=4/7
-          - --part=5/7
-          - --part=6/7
-          - --part=7/7
-          - --large --size=320x540,360x780,768x1024,1280x600
-          - --cutout --part=1/3
-          - --cutout --part=2/3
-          - --cutout --part=3/3
+        part: [1/12, 2/12, 3/12, 4/12, 5/12, 6/12, 7/12, 8/12, 9/12, 10/12, 11/12, 12/12]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,7 +102,7 @@ jobs:
         with:
           name: production
           path: dist
-      - run: node scripts/layout.mjs --base=/Curiosa/ --failures=review/layout ${{ matrix.selection }}
+      - run: node scripts/layout.mjs --base=/Curiosa/ --failures=review/layout --every --part=${{ matrix.part }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -93,9 +115,14 @@ jobs:
   # graphics card, so frame rate is measured by hand on a quiet computer with `npm run perf:gate`.
   motion:
     needs: checks
-    name: Motion
+    if: needs.checks.outputs.passed == ''
+    name: Motion (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -109,11 +136,12 @@ jobs:
         with:
           name: production
           path: dist
-      - run: node scripts/perf.mjs --motion --base=/Curiosa/
+      - run: node scripts/perf.mjs --motion --base=/Curiosa/ --part=${{ matrix.part }}
 
   # Pictures and fonts must be ready before a screen shows them, on a first visit with nothing cached.
   first-paint:
     needs: checks
+    if: needs.checks.outputs.passed == ''
     name: First Paint
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -154,12 +182,11 @@ jobs:
         with:
           node-version: 24
       # Paired runs use the same seeds for every deck. Only reuse a complete report
-      # for identical rules, bot, settings and runtime. Manual runs always recompute it.
+      # for identical rules, bot, settings and runtime.
       # New files in src/game count until they are left out here, and tests/balance-cache.test.mjs
       # checks that the bot never loads the ones that are.
       - uses: actions/cache@v6
         id: report
-        if: github.event_name != 'workflow_dispatch'
         with:
           path: balance.txt
           key: balance-${{ steps.node.outputs.node-version }}-${{ matrix.args }}-${{ hashFiles('src/game/**', '!src/game/playLog.ts', '!src/game/glossary.ts', 'scripts/balance.mjs', 'scripts/heavy-gate.mjs') }}
@@ -175,9 +202,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The browser checks are skipped for a build that has passed them, which would skip this too unless told otherwise.
   deploy:
     needs: [checks, layout, motion, first-paint, balance]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() && !failure() && needs.checks.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     permissions:
       contents: read
       pages: write

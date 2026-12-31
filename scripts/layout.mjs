@@ -9,6 +9,7 @@
 //   npm run layout -- --size=390x844,1440x900   only these sizes
 //   npm run layout -- --only=shop,end           only these scenes
 //   npm run layout -- --part=1/4                a quarter of the plays, to share the work between machines
+//   npm run layout -- --every --part=1/12      a twelfth of all CI plays: every size, larger text and Apple's screens
 //   npm run layout -- --tabs=3                  override concurrent viewport tabs (default: 3 local, 4 CI)
 //   npm run layout -- --large                  with Larger Text and High Contrast on
 //   npm run layout -- --cutout                  as an app on Apple's phones and tablets, clear of the camera and corners
@@ -25,7 +26,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { leftToCI, plan } from './layout-plan.mjs';
+import { everyPlay, leftToCI, plan } from './layout-plan.mjs';
 import { enterGate } from './heavy-gate.mjs';
 import { report } from './layout-timings.mjs';
 import { plainArt } from './plain-art.mjs';
@@ -796,7 +797,10 @@ async function worker(browse) {
   return { send, run, loaded: () => browse.once('Page.loadEventFired', sessionId, 15000) };
 }
 
-async function visit({ send, run, loaded }, size, scene) {
+async function visit({ send, run, loaded }, { size, scene, as }) {
+  const large = as.includes('large');
+  const cutout = as.includes('cutout');
+  const where = as ? `${size} ${as}` : size;
   let checks = 0;
   const faults = [];
   const [width, height] = size.split('x').map(Number);
@@ -805,8 +809,9 @@ async function visit({ send, run, loaded }, size, scene) {
   const deviceScaleFactor = args.shots || width * height < 1.5e6 ? 1 : 0.4;
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: touch });
   await send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-  const [above, below, aside] = ('cutout' in args && CUTOUTS[size]) || [0, 0, 0];
-  if ('cutout' in args) await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: above, bottom: below, left: aside, right: aside } });
+  const [above, below, aside] = (cutout && CUTOUTS[size]) || [0, 0, 0];
+  // The last play in this tab may have left some.
+  if (cutout || 'every' in args) await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: above, bottom: below, left: aside, right: aside } });
   const mouse = (type, at, more = {}) => send('Input.dispatchMouseEvent', { type, ...at, ...more });
   // Only a press may scroll its target into reach. Observing a screen must never fix it.
   const find = (selector, { text = '', count, press = false, timeout = 5000 } = {}) =>
@@ -890,7 +895,7 @@ async function visit({ send, run, loaded }, size, scene) {
     if (!dir) return;
     fs.mkdirSync(dir, { recursive: true });
     const { data } = await send('Page.captureScreenshot');
-    fs.writeFileSync(path.join(dir, `${size}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(data, 'base64'));
+    fs.writeFileSync(path.join(dir, `${where.replaceAll(' ', '-')}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(data, 'base64'));
   };
   const hands = {
     buy, press, show, type, escape,
@@ -911,7 +916,7 @@ async function visit({ send, run, loaded }, size, scene) {
       await still();
       checks++;
       const problems = await run(`(${inspect.toString()})(${JSON.stringify(MAY_SCROLL)}, ${JSON.stringify([above, aside, below])})`);
-      for (const problem of problems) faults.push({ size, what, problem });
+      for (const problem of problems) faults.push({ size: where, what, problem });
       await shoot(what, problems.length > 0);
     },
   };
@@ -921,7 +926,7 @@ async function visit({ send, run, loaded }, size, scene) {
     const state = {
       'curiosa.preferences': JSON.stringify({
         ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
-        ...('large' in args && { largeText: true, highContrast: true }),
+        ...(large && { largeText: true, highContrast: true }),
       }),
       'curiosa.profile': JSON.stringify(profile),
       ...(start && { 'curiosa.run': serializeRun(start()), 'curiosa.log': JSON.stringify([{ seed: 'LAYOUT', title: 'A run', lines: ['A move'] }]) }),
@@ -932,20 +937,20 @@ async function visit({ send, run, loaded }, size, scene) {
     if (random) clock = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `Math.random = () => ${random}` })).identifier;
     await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
     await open();
-    if ('large' in args) await show('html[data-large-text][data-high-contrast]');
+    if (large) await show('html[data-large-text][data-high-contrast]');
     await play(hands);
     const errors = await run('window.layoutErrors');
     if (errors.length) throw new Error(errors.join(', '));
   } catch (error) {
-    faults.push({ size, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
-    console.error(size, scene, error.message.split('\n')[0]);
+    faults.push({ size: where, what: scene, problem: `could not be played: ${error.message.split('\n')[0]}` });
+    console.error(where, scene, error.message.split('\n')[0]);
     await shoot(`${scene}-stopped`, true).catch(() => {});
   } finally {
     if (clock) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock });
     clock = undefined;
   }
   const ms = Math.round(performance.now() - began);
-  samples.push({ scene, size, ms });
+  samples.push({ scene, size: where, ms });
   return { checks, faults };
 }
 
@@ -956,12 +961,17 @@ const began = Date.now();
 let failed = false;
 let browser;
 try {
-  const { mode, sizes, scenes, work } = plan(args, 'cutout' in args ? Object.keys(CUTOUTS) : SIZES, Object.keys(SCENES));
+  const every = 'every' in args;
+  const as = ['large', 'cutout'].filter((kind) => kind in args).join(' ');
+  const { mode, scenes, work } = every
+    ? { mode: 'every', scenes: Object.keys(SCENES), work: everyPlay(SIZES, Object.keys(CUTOUTS), Object.keys(SCENES), args.part) }
+    : plan(args, 'cutout' in args ? Object.keys(CUTOUTS) : SIZES, Object.keys(SCENES));
+  if (!every) for (const play of work) play.as = as;
   const tabs = Math.min(work.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));
   if (!Number.isInteger(tabs) || tabs < 1) throw new Error('Invalid --tabs');
-  console.log(`Layout ${mode}${args.part ? ` ${args.part}` : ''}, ${work.length} plays at ${sizes.length} sizes: ${scenes.join(', ')}`);
+  console.log(`Layout ${mode}${args.part ? ` ${args.part}` : ''}, ${work.length} plays: ${scenes.join(', ')}`);
   const large = 'large' in args;
-  const cache = process.env.CI || args.shots || args.failures ? null : layoutCache(CHROME, { base, large, cutout: 'cutout' in args, art: 'art' in args });
+  const cache = process.env.CI || args.shots || args.failures || every ? null : layoutCache(CHROME, { base, large, cutout: 'cutout' in args, art: 'art' in args });
   let cached = 0;
   const queue = work.filter(({ size, scene }) => {
     const count = !('fresh' in args) && cache?.read(size, scene);
@@ -979,11 +989,12 @@ try {
     await Promise.all(Array.from({ length: Math.min(left.length, tabs) }, async () => {
       let tab;
       while (left.length) {
-        const { size, scene } = left.shift();
+        const play = left.shift();
+        const { size, scene } = play;
         let result;
         try {
           tab ??= await worker(browser.browse);
-          result = await visit(tab, size, scene);
+          result = await visit(tab, play);
         } catch (error) {
           // The tab itself broke, so the next play gets a new one.
           tab = undefined;
@@ -991,7 +1002,7 @@ try {
         }
         const { checks, faults } = result;
         looked += checks;
-        if (faults.length) wrong.push({ size, scene, checks, faults });
+        if (faults.length) wrong.push({ ...play, checks, faults });
         cache?.write(size, { [scene]: faults.length ? 0 : checks });
         done++;
         if (!process.env.CI && done <= total && (done % 20 === 0 || done === total)) console.log(`  [${done}/${total}]`);
@@ -1006,11 +1017,11 @@ try {
   if (wrong.length && wrong.length <= REPLAYS) {
     const first = wrong;
     for (const { checks } of first) looked -= checks;
-    console.log(`Playing ${first.length} again: ${first.map(({ size, scene }) => `${size} ${scene}`).join(', ')}`);
+    console.log(`Playing ${first.length} again: ${first.map(({ size, scene, as }) => [size, as, scene].filter(Boolean).join(' ')).join(', ')}`);
     wrong = await playAll(first, Math.min(tabs, 2));
-    for (const { size, scene, faults } of first) {
-      if (wrong.some((play) => play.size === size && play.scene === scene)) continue;
-      console.log(`${process.env.CI ? '::warning title=Layout passed on a second try::' : 'Passed on a second try: '}${size} ${faults.map(({ what, problem }) => `${what}: ${problem}`).join('; ')}`);
+    for (const { size, scene, as, faults } of first) {
+      if (wrong.some((play) => play.size === size && play.scene === scene && play.as === as)) continue;
+      console.log(`${process.env.CI ? '::warning title=Layout passed on a second try::' : 'Passed on a second try: '}${size}${as && ` ${as}`} ${faults.map(({ what, problem }) => `${what}: ${problem}`).join('; ')}`);
     }
   }
   found.push(...wrong.flatMap(({ faults }) => faults));
@@ -1023,7 +1034,7 @@ try {
   }
   for (const [fault, where] of faults) console.log(`${fault}\n    ${where.join(', ')}`);
   failed = found.length > 0 || !(looked + cached);
-  console.log(`${failed ? '\n' : ''}${looked + cached} screens at ${sizes.length} sizes, ${faults.size || 'no'} ${faults.size === 1 ? 'fault' : 'faults'}, in ${Math.round((Date.now() - began) / 1000)}s`);
+  console.log(`${failed ? '\n' : ''}${looked + cached} screens, ${faults.size || 'no'} ${faults.size === 1 ? 'fault' : 'faults'}, in ${Math.round((Date.now() - began) / 1000)}s`);
 } catch (error) {
   failed = true;
   console.error(error);

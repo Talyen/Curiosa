@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { changedFiles, plan } from '../scripts/layout-plan.mjs';
+import { changedFiles, everyPlay, plan } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
 const sizes = Array.from({ length: 34 }, (_, n) => `${320 + n}x568`);
@@ -44,6 +44,21 @@ test('CI covers every scene even for isolated changes, and only CI does', () => 
   assert.deepEqual(plays.toSorted(), sizes.flatMap(size => scenes.map(scene => `${size} ${scene}`)).toSorted());
   const fights = parts.map(p => p.work.filter(({ scene }) => scene === 'fight').length);
   assert.ok(Math.max(...fights) - Math.min(...fights) <= 1, fights.join());
+});
+
+test('the parts CI plays cover every scene at every size, enlarged and on Apple screens, once each', () => {
+  const ci = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const pieces = ci.match(/part: \[([^\]]+\/12)\]/)[1].split(', ');
+  const apple = ['375x812', '812x375'];
+  const parts = pieces.map((piece) => everyPlay(sizes, apple, scenes, piece));
+  const name = ({ size, scene, as }) => `${size} ${as} ${scene}`;
+  const wanted = [['', sizes], ['large', ['320x540', '360x780', '768x1024', '1280x600']], ['cutout', apple]]
+    .flatMap(([as, sizes]) => sizes.flatMap((size) => scenes.map((scene) => name({ size, scene, as }))));
+  const played = parts.flat().map(name);
+  assert.equal(played.length, wanted.length);
+  assert.deepEqual(new Set(played), new Set(wanted));
+  for (const piece of ['0/4', '5/4', 'x', '1/9999']) assert.throws(() => everyPlay(sizes, apple, scenes, piece));
+  assert.throws(() => select({ every: undefined }), /CI plays/);
 });
 
 test('a change to the table can be played at every size, on its own scenes', () => {
