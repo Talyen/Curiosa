@@ -225,9 +225,12 @@ const dyeable = (cards: ArcanaCard[], to: ElementType) =>
 /** The heron wants the best card in hand. */
 const prized = (run: RunState) => byRank(run.hand)[0]?.id;
 
+/** Whether one more Discard brings the Angel all the way. */
+export const nextDiscardWakes = (run: RunState) => run.threat === 'creep' && run.steps === ANGEL_STEPS - 1 && run.discardsLeft > 0;
+
 /** Every card its next move is aimed at. One step away, the Angel reaches for every Face card at once. */
 export const aimedAt = (run: RunState): string[] =>
-  run.threat === 'heat' ? [] : run.threat === 'creep' ? (run.steps === ANGEL_STEPS - 1 ? run.hand.filter(isFaceCard).map((c) => c.id) : [])
+  run.threat === 'heat' ? [] : run.threat === 'creep' ? (nextDiscardWakes(run) ? run.hand.filter(isFaceCard).map((c) => c.id) : [])
     : run.marked ? [run.marked] : [];
 
 /** The hand a trick follows. None of it exists as an enemy arrives. */

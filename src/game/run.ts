@@ -31,6 +31,7 @@ export {
 export {
   applyFromSatchel,
   aimedAt,
+  nextDiscardWakes,
   beatsDuel,
   curioStanding,
   discardCards,

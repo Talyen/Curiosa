@@ -63,7 +63,7 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 | **Blight Beetle** | Eats the element off the marked card for the fight. The card turns gray | Play the card first |
 | **Fen Ferryman** | Hides up to 3 of the cards you draw, until Held through a Play | |
 | **Blood Serpent** | Has a new Weakness after each Play. Its coils take that element's color | Keep a mix of elements |
-| **Stone Angel** | Steps closer with each Discard. The third step takes every Face card Held, and it starts again. One step away, those cards wear its seal | Play the Face cards before then |
+| **Stone Angel** | Steps closer with each Discard. The third step takes every Face card Held, and it starts again. One step away, those cards and the Discard button wear its seal | Play the Face cards before then |
 | **Ghost Bride** | Weds two cards. If one leaves without the other, that one dies for the fight | Play or discard both |
 | **Death Moth** | Sits on a Curio and silences it. Scoring Fire draws it to the next one along | |
 | **Tomb Knight** | Gets back up once with 25% HP | Arcane in the hand that fells it |

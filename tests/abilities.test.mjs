@@ -401,7 +401,7 @@ test('the serpent has a new Weakness after each play, never one it resists', () 
   }
 });
 
-test('the angel comes closer with each discard, and takes the nobles on the third', () => {
+test('the angel comes closer with each discard, and takes every Face card on the third', () => {
   const run = { ...plain(meet('stone-angel')), discardsLeft: 5 };
   const court = { ...run, hand: run.hand.map((c, i) => ({ ...c, rank: i < 3 ? 11 + i : 2 + i })) };
   const [one, two, three] = court.hand.slice(5).map((c) => c.id);
@@ -409,6 +409,7 @@ test('the angel comes closer with each discard, and takes the nobles on the thir
   const near = discardCards(discardCards(court, [one]).run, [two]).run;
   assert.equal(near.steps, 2);
   assert.deepEqual([aimedAt(court).length, aimedAt(near).filter((id) => nobles.includes(id)).length], [0, 3], 'one step away it reaches for them');
+  assert.deepEqual(aimedAt({ ...near, discardsLeft: 0 }), [], 'with no Discard left it can come no closer');
   assert.ok(nobles.every((id) => near.hand.some((c) => c.id === id)));
   assert.equal(play(near, two === near.hand[0].id ? near.hand[1].id : near.hand[0].id).run.steps, 2, 'a play neither helps nor hurts');
   const taken = discardCards(near, [three]).run;

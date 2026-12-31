@@ -12,6 +12,7 @@ import { isCardSuppressed } from '../game/traits';
 import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
+import { ThreatSigil } from './EnemyStage';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
@@ -79,6 +80,8 @@ interface PokerTableProps {
   enemyBanner: ReactNode;
   /** The card the opponent will take, and the Curio it has silenced or is about to silence. */
   markedIds?: string[];
+  /** The next Discard sets off the opponent's move, so the button wears its seal. */
+  discardWakes?: boolean;
   /** The enemy's next move, which the marked card is stamped with. */
   threat?: ThreatId;
   hushedId?: string;
@@ -159,6 +162,7 @@ export function PokerTable({
   enemy,
   enemyBanner,
   markedIds,
+  discardWakes,
   threat,
   hushedId,
   hushTargetId,
@@ -986,13 +990,14 @@ export function PokerTable({
                 <button
                   type="button"
                   className="arcade-btn is-discard"
-                  aria-label={`Discard, ${discardsLeft} left`}
+                  aria-label={`Discard, ${discardsLeft} left${discardWakes ? ', sets off the opponent' : ''}`}
                   data-spent={discardsLeft === 0 || undefined}
                   disabled={
                     isAnimating || selectedIds.length === 0 || discardsLeft <= 0
                   }
                   onClick={onDiscard}
                 >
+                  {discardWakes && threat && <span className="omen-wax dock-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
                   <span>Discard</span>
                   <ActionCount remaining={discardsLeft} />
                 </button>

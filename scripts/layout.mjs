@@ -393,7 +393,7 @@ const SCENES = {
     ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.card-fog'],
     ['blood-serpent', '.serpent-skin'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
     ['death-moth', '.curio-moth'], ['tomb-knight', '.monster-omen-seal'], ['belfry-owl', '.p-card.is-marked'],
-  ].map(([id, mark]) => [id, { profile: veteran, run: () => family(id), async play({ look, press, show }) {
+  ].map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }) }), async play({ look, press, show }) {
     const playOne = async (element) => {
       await press(`.card-fan:not(.is-casting) .p-card[aria-label*="of ${element}"]:not(.is-marked):not(:disabled)`);
       await press('.arcade-btn.is-play');
@@ -415,7 +415,7 @@ const SCENES = {
       await press('.card-fan .p-card');
       await press('.arcade-btn.is-discard');
       await show('.curio-seat-badge', 0);
-      await look('the angel a step closer', '.card-fan:not(:has(.is-discarding)) .p-card:not(:disabled)');
+      await look('the angel about to take cards', '.arcade-btn.is-discard .dock-omen');
     }
     if (id === 'ghost-bride') {
       await press('.card-fan .p-card.is-wedded');

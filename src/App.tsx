@@ -66,6 +66,7 @@ import {
   sortHand,
   startRun,
   studyTome,
+  nextDiscardWakes,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { abilityOf } from './game/threats';
@@ -923,6 +924,7 @@ export function App() {
               />
             }
             markedIds={aimedAt(run)}
+            discardWakes={nextDiscardWakes(run)}
             threat={run.threat ?? undefined}
             rootedIds={run.rooted}
             ailing={run.ailing}
