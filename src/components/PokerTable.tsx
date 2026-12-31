@@ -158,6 +158,9 @@ function ActionCount({ remaining, isFinal = false }: { remaining: number; isFina
 /** How far outside a card a press can land and still have been meant for it. */
 const NEAR_MISS = 14;
 
+/** Letters that fit on one line of a phone. */
+const NOTE_LINE = 42;
+
 export function PokerTable({
   hand,
   relics,
@@ -411,6 +414,10 @@ export function PokerTable({
   // What an enemy has just done to it matters most. Its tooltip still lists everything.
   const grip = inspected && ailmentOf(inspected.id);
   const hold = grip && AILMENTS[grip];
+  /** What to say about the inspected card, a line for each thing done to it. Its full note is a long press away. */
+  const notes = hold ? [hold.rule] : inspected ? changesOf(inspected).flatMap((c) => c.rule.split('\n')).slice(0, 3) : [];
+  /** More than one line on a phone, once the markup is taken out. */
+  const longNote = notes.length > 1 || (notes[0] ?? '').replace(/\{\w:|\}/g, '').length > NOTE_LINE;
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
   // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
@@ -724,8 +731,8 @@ export function PokerTable({
                     <span className="is-mult"><RollingNumber value={preview.baseMult} duration={160} />{scoreDisplay?.named && !showInspectedWhisper && <small> Mult</small>}</span>
                   </span>
                   {showInspectedWhisper && inspected && (
-                    <span className="whisper-note">
-                      <RichEffectText text={hold ? hold.rule : changesOf(inspected).map((c) => c.rule).join(' ')} />
+                    <span className={`whisper-note ${longNote ? 'is-long' : ''}`}>
+                      {notes.map((rule) => <span key={rule}><RichEffectText text={rule} /></span>)}
                     </span>
                   )}
                 </>

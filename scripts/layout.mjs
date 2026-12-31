@@ -423,6 +423,24 @@ const SCENES = {
     await press('.monster-card');
     await look('Forge Golem', 'dialog.enemy-plate[open]');
   } },
+  // The longest notes a card can have, under an opponent's Weakness and resistance.
+  notes: { profile: veteran, run: () => {
+    const run = family('hearth-stalker');
+    const longest = [['chimera', 'silver'], ['fossil', 'brass'], ['chimera', 'brass'], ['chimera']];
+    const as = (c, [treatment, pin]) => ({ ...c, treatment, pin });
+    const kinds = new Map(run.hand.slice(0, 4).map((c, i) => [c.uid, longest[i]]));
+    const change = (c) => (kinds.has(c.uid) ? as(c, kinds.get(c.uid)) : c);
+    return { ...run, hand: run.hand.map(change), template: run.template.map(change) };
+  }, async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    for (const card of ["Scribe's-pinned Chimera", 'Echo-pinned Fossil', 'Echo-pinned Chimera']) {
+      await press(`.card-fan .p-card[aria-label^="${card}"]`);
+      await look(`the note on ${card}`, '.whisper-note > span + span');
+      await press('.card-fan .p-card[aria-pressed=true]');
+    }
+    await press('.card-fan .p-card[aria-label^="Chimera"]');
+    await look('the note on a Chimera', '.whisper-note');
+  } },
   // The bosses whose paintings move in layers.
   ...Object.fromEntries(['stone-titan', 'seraph', 'iron-bear', 'blood-countess', 'forge-golem', 'frostwarden', 'blight-treant'].map((id) => [`idle-${id}`, { profile: veteran, run: () => against(id), async play({ look, press }) {
     await press('.menu-item', 'Continue');
