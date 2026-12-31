@@ -386,3 +386,15 @@ test('the Reliquary Deck keeps two, and a challenge lends its own instead', () =
   assert.equal(keepOpening(run, run.opening.slice(0, 2)).run.relics.length, 2);
   assert.equal(startRun({ deck: 'vellum', omen: 0, opening: true, challenge: 'all-in' }).opening, undefined);
 });
+
+test('a Curio that works on changed cards waits until the deck has one', () => {
+  const all = RELIC_POOL.map((r) => r.id);
+  const seen = (deck) => new Set(Array.from({ length: 400 }, (_, i) => pickRandomShopRelics([], 3, all, seeded(i), 2, deck)).flat().map((r) => r.id));
+  const plain = begin().template;
+  const waiting = ['amber-matrix', 'assayers-scale', 'prism-shard', 'pincushion', 'curators-seal', 'siphon-vial'];
+  const shown = (deck) => waiting.filter((id) => seen(deck).has(id));
+  const withFirst = (change) => plain.map((c, i) => (i ? c : { ...c, ...change }));
+  assert.deepEqual(shown(plain), []);
+  assert.deepEqual(shown(withFirst({ treatment: 'fossil' })), ['amber-matrix', 'curators-seal', 'siphon-vial']);
+  assert.deepEqual(shown(withFirst({ pin: 'iron' })), ['pincushion']);
+});

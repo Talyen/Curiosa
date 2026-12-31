@@ -1,4 +1,4 @@
-import type { ElementMeta, ElementType, Enemy, HandKind, Relic, RelicEffectResult, ScoringContext } from './types.ts';
+import type { CardSpec, ElementMeta, ElementType, Enemy, HandKind, Relic, RelicEffectResult, ScoringContext } from './types.ts';
 
 export const ELEMENTS: Record<ElementType, ElementMeta> = {
   fire: {
@@ -664,15 +664,30 @@ export function pickStarters(shownIds: string[], count: number, unlockedIds: str
   return Array.from({ length: Math.min(count, open.length) }, () => draw(draw(open).flat())).flat();
 }
 
-/** Offers come only from the Curios the player has unlocked, any as likely as another but for the dear ones early on. */
+/** Curios that act only on cards changed in one way. They wait until the deck has such a card, so none is dead on the shelf. */
+const ACTS_ON: Record<string, (card: CardSpec) => boolean> = {
+  'amber-matrix': (c) => c.treatment === 'fossil',
+  'assayers-scale': (c) => c.treatment === 'gilded',
+  'prism-shard': (c) => c.treatment === 'crystal',
+  pincushion: (c) => Boolean(c.pin),
+  'curators-seal': (c) => Boolean(c.treatment),
+  'siphon-vial': (c) => Boolean(c.treatment),
+};
+export const hasUseFor = (id: string, deck: CardSpec[]) => !ACTS_ON[id] || deck.some(ACTS_ON[id]);
+
+/**
+ * Offers come only from the Curios the player has unlocked, any as likely as another but for the dear ones early on.
+ * One that works on changed cards waits for the deck to have some.
+ */
 export function pickRandomShopRelics(
   ownedIds: string[],
   count: number,
   unlockedIds: string[],
   random = Math.random,
-  act = 0
+  act = 0,
+  deck?: CardSpec[]
 ): Relic[] {
-  const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id));
+  const available = RELIC_POOL.filter((r) => unlockedIds.includes(r.id) && !ownedIds.includes(r.id) && (!deck || hasUseFor(r.id, deck)));
   const picked: Relic[] = [];
   while (picked.length < count && available.length) {
     const total = available.reduce((sum, r) => sum + offerOdds(r, act), 0);

@@ -48,19 +48,19 @@ function stockCurios(run: RunState, unlocked: ShopUnlocks, random: () => number,
   const started = companions(run.relics.map((r) => r.id)).length > 0;
   // Until a build is under way, the first act's shelves hold the start of two, and one place for anything.
   const starts = act === 0 && !started ? pickStarters(shown, Math.min(2, curioOffers - 1), unlocked.curios, random) : [];
-  const open = pickRandomShopRelics([...shown, ...starts.map((r) => r.id)], curioOffers - starts.length, unlocked.curios, random, act);
+  const open = pickRandomShopRelics([...shown, ...starts.map((r) => r.id)], curioOffers - starts.length, unlocked.curios, random, act, run.template);
   const fresh = [...starts];
   fresh.splice(Math.floor(random() * (starts.length + 1)), 0, ...open);
   // With few Curios unlocked, a reroll can run out of new ones. Bring back what was just shown over leaving a gap.
   const held = [...run.relics, ...fresh].map((r) => r.id);
   const again = fresh.length < curioOffers
-    ? pickRandomShopRelics(held, curioOffers - fresh.length, unlocked.curios, random, act)
+    ? pickRandomShopRelics(held, curioOffers - fresh.length, unlocked.curios, random, act, run.template)
     : [];
   const picked = [...fresh, ...again];
   // One place is kept for whatever has been started, or a build would be left to luck.
   const wanted = companions(run.relics.map((r) => r.id));
   if (picked.length && wanted.length && !picked.some((r) => wanted.includes(r.id))) {
-    const [suited] = pickRandomShopRelics([...shown, ...picked.map((r) => r.id)], 1, wanted.filter((id) => unlocked.curios.includes(id)), random, act);
+    const [suited] = pickRandomShopRelics([...shown, ...picked.map((r) => r.id)], 1, wanted.filter((id) => unlocked.curios.includes(id)), random, act, run.template);
     if (suited) picked[picked.length - 1] = suited;
   }
   const offers = picked.map((r) => ({ ...r, cost: r.cost + priceBump }));
@@ -108,7 +108,7 @@ export function openCrate(run: RunState, unlocked: ShopUnlocks, fallback: () => 
   const shown = [...run.relics, ...run.shopRelics].flatMap((r) => (r ? [r.id] : []));
   const act = run.encounters[run.encounterIndex + 1]?.act ?? enemyOf(run).act;
   // It is packed for the act after this one, so dear Curios turn up in it sooner.
-  const picked = pickRandomShopRelics(shown, 3, unlocked.curios, random, act + 1);
+  const picked = pickRandomShopRelics(shown, 3, unlocked.curios, random, act + 1, run.template);
   if (!picked.length) return refused(run);
   return { run: { ...run, takeBacks: undefined, gold: run.gold - crate.cost, crate: { ...crate, kind, items: finished(picked, CRATE_FINISH, random) } }, events: [] };
 }

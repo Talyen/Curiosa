@@ -1,4 +1,4 @@
-import { RELIC_POOL } from './data.ts';
+import { hasUseFor, RELIC_POOL } from './data.ts';
 import { curioTitle, finishWord } from './finishes.ts';
 import { levelOf, playsByLevel, raisedNames } from './pokerEngine.ts';
 import type { RunState } from './run.ts';
@@ -135,4 +135,4 @@ export function pickEvent(run: RunState, boss: boolean, random: () => number): E
 
 /** Curios the run doesn't hold and the shop isn't selling. The Collector can pay with any the player has found. */
 export const collectorCurios = (run: RunState, unlocked: string[]) =>
-  RELIC_POOL.filter((r) => unlocked.includes(r.id) && ![...run.relics, ...run.shopRelics].some((o) => o?.id === r.id));
+  RELIC_POOL.filter((r) => unlocked.includes(r.id) && hasUseFor(r.id, run.template) && ![...run.relics, ...run.shopRelics].some((o) => o?.id === r.id));
