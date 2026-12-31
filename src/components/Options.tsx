@@ -13,6 +13,9 @@ import { playLogText } from '../storage';
 import { Strings } from './DealtMoments';
 import { DialogTabs, GlideRow } from './DialogParts';
 
+/** On the website, so the app, the desktop window and the App Store all lead to the same words. */
+const SITE = 'https://talyen.github.io/Curiosa/';
+
 type Page = 'gameplay' | 'display' | 'sound' | 'controls' | 'data';
 const PAGES: readonly { id: Page; label: string }[] = [
   { id: 'gameplay', label: 'Gameplay' },
@@ -310,6 +313,10 @@ export function Options({
             <p className="option-about-copy" role="status">
               {backupStatus === 'ok' ? 'Collection restored.' : unlockAll ? 'Sandbox has no progress to back up.'
                 : `A backup moves your collection and records to another ${inApp ? 'device' : 'browser'}. Your current run stays here.`} <span>Version {version}</span>
+            </p>
+            <p className="option-links">
+              <a href={`${SITE}support.html`} target="_blank" rel="noreferrer">Support</a>
+              <a href={`${SITE}privacy.html`} target="_blank" rel="noreferrer">Privacy</a>
             </p>
           </>
         )}

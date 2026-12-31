@@ -279,6 +279,10 @@
 /* Role: text */
 .dealt-settings .option-about-copy { margin: 1.1rem 0 0; padding: 0; border: 0; text-align: left; font-size: var(--text-sm); line-height: 1.4; color: var(--text-light) }
 .dealt-settings .option-about-copy span { color: var(--text-muted); white-space: nowrap }
+/* Role: action. Quiet, since hardly anyone needs them, but as tall as a thumb. */
+.option-links { display: flex; gap: 1.6rem; margin: 0; font-size: var(--text-sm) }
+.option-links a { display: flex; align-items: center; min-height: var(--touch-target); font-weight: var(--weight-semibold); color: var(--text-muted); text-decoration: underline; text-underline-offset: 0.25em }
+.option-links a:hover { color: var(--text-light) }
 .dealt-settings .shortcuts-list { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 0 0.8rem; margin: 0.6rem 0 0 }
 .dealt-settings .shortcut-row { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: center; min-height: min(2.9rem, 6.4dvh); padding: 0; border: 0; background: none }
 .dealt-settings .shortcut-row dd { margin: 0; text-align: left; color: var(--text-light) }
