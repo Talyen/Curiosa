@@ -71,7 +71,8 @@
 
 @media (max-aspect-ratio: 1/1) {
   .shop-detail { grid-template: "jar" auto "words" auto "cards" auto "do" auto / minmax(0, 1fr); justify-items: center }
-  .bench-jar { width: min(48vw, 21dvh) }
+  /* What the camera and home bar leave is the room there is. */
+  .bench-jar { width: min(48vw, (100dvh - var(--safe-top) - var(--safe-bottom)) * 0.17) }
   .bench-words { justify-items: center; margin-top: 2.4dvh; text-align: center }
   .bench-name { transform-origin: 50% 50%; font-size: min(11.5vw, 6.4dvh) }
   .bench-rule { font-size: min(1.6rem, 2.4dvh, 4.6vw) }
@@ -83,7 +84,7 @@
   .bench-card[aria-pressed=true], [data-used] .bench-card:is(.is-changed, .is-gone):disabled { transform: translateY(-0.4rem) }
   .bench-actions { margin-top: 2.6dvh }
 }
-@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
   .shop-detail { padding-bottom: max(0.4rem, var(--safe-bottom)) }
   .bench-jar { width: 16dvh }
   .bench-words { gap: 0.3rem; margin-top: 1.4dvh }
