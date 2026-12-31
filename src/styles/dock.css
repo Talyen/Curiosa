@@ -53,12 +53,15 @@
   display: grid;
   grid-area: 1 / 2;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.65rem;
+  gap: clamp(0.65rem, 3vw, 2.75rem);
 }
 
 .felt-table.is-proportional .dock-buttons .arcade-btn {
-  padding: 0.75rem 1.2rem;
+  --word: clamp(2.1rem, min(3.6vw, 5.6dvh), 3.1rem);
+  --coin: clamp(1.35rem, 3.2dvh, 1.9rem);
+  padding: 0;
   min-width: 8.25rem;
+  min-height: var(--touch-target);
 }
 .felt-table.is-proportional :where(.action-dock[data-jars]) .dock-buttons { grid-template-columns: 1fr var(--jars-w) 1fr }
 :where(.action-dock[data-jars]) .dock-action:last-child { grid-column: 3 }
@@ -96,61 +99,44 @@
   justify-items: stretch;
 }
 
-.action-count-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.3rem;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-num);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1;
-}
-
-.arcade-btn.is-play .action-count-badge {
-  background: rgb(28 19 5 / 0.16);
-  color: inherit;
-}
-
-.arcade-btn.is-play:disabled .action-count-badge {
-  background: rgb(var(--gold-rgb) / 0.22);
-  color: var(--gold-pale);
-}
-
-.arcade-btn.is-play .action-count-badge.is-final {
-  background: var(--ember);
-  color: var(--cta-ink);
-  box-shadow: 0 0 8px rgb(var(--ember-rgb) / 0.55);
-}
-
-.arcade-btn.is-play:disabled .action-count-badge.is-final {
-  background: rgb(var(--ember-rgb) / 0.3);
-  color: var(--ember-text);
+/* Play and Discard are said on the cloth, each over the coins it has left to spend. Role: moment */
+.dock-buttons .arcade-btn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  border: 0;
+  background: none;
   box-shadow: none;
+  color: var(--ivory);
+  font: var(--weight-moment) var(--word)/0.95 var(--font-display);
+  letter-spacing: -0.035em;
+  text-shadow: 0 0.2rem 0.8rem rgb(0 0 0 / 0.55);
+  white-space: nowrap;
+  transition: none;
 }
+.dock-word { transition: transform var(--spring), opacity var(--tint) }
+.arcade-btn.is-play .dock-word { rotate: -2.4deg; color: var(--gold-pale) }
+.arcade-btn.is-discard .dock-word { rotate: 1.6deg; color: var(--discard-text) }
+.arcade-btn.shop-action-btn .dock-word { rotate: 1.6deg; font-size: 0.8em; opacity: 0.85 }
+.dock-buttons .arcade-btn:is(:hover, :active, :disabled) { filter: none; transform: none; background: none; box-shadow: none }
+.dock-buttons .arcade-btn:hover:enabled .dock-word { transform: translateY(-3px) scale(1.03) }
+.dock-buttons .arcade-btn:active:enabled .dock-word { transform: translateY(4px) scale(0.95); transition-duration: var(--press-time) }
+.dock-buttons .arcade-btn:disabled .dock-word { opacity: 0.55 }
+.dock-buttons .arcade-btn[data-spent] .dock-word { opacity: 0.3 }
+/* The coins overlap, and draw closer when a Curio has added to them. */
+.dock-coins { display: flex; align-items: center; justify-content: center; height: var(--coin) }
+.dock-coin { position: relative; width: var(--coin); height: var(--coin) }
+.dock-coin + .dock-coin { margin-left: calc(min(0.88, 3.4 / (var(--of) - 1)) * var(--coin) - var(--coin)) }
+.dock-coin > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.dock-coin-face, .dock-coin-last { transition: opacity 280ms var(--ease-out) }
+.dock-coin-face { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5)) }
+.dock-coin-last:not([data-lit]), .dock-coin-spent { opacity: 0 }
+.dock-coin[data-gone] > .dock-coin-face { opacity: 0.16 }
+/* Role: number */
+.dock-left { margin-left: 0.35rem; font: var(--weight-bold) var(--text-md)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0 }
 
-.arcade-btn.is-discard .action-count-badge {
-  background: rgb(17 25 32 / 0.16);
-  color: inherit;
-}
-
-.arcade-btn.is-discard:disabled .action-count-badge {
-  background: rgb(var(--discard-rgb) / 0.2);
-  color: var(--discard-text);
-}
-
-/* The button rests, but what is left to spend stays readable until it is spent. */
-.arcade-btn[data-spent]:disabled .action-count-badge {
-  background: rgb(var(--parchment-rgb) / 0.07);
-  color: rgb(var(--parchment-rgb) / 0.38);
-  box-shadow: none;
-}
-
-/* Co-equal solid metallic plaques: burnished gold for Play/Next, burnished pewter for Discard. */
-.arcade-btn.is-play,
+/* A solid metallic plaque: burnished gold for the way on. */
 .arcade-btn.is-next {
   background: linear-gradient(180deg, var(--cta-top) 0%, var(--cta) 100%);
   color: var(--cta-ink);
@@ -160,30 +146,14 @@
     0 3px 0 var(--cta-edge),
     0 8px 16px rgb(var(--felt-deep-rgb) / 0.5);
 }
-.arcade-btn:is(.is-play, .is-next):active:not(:disabled) {
+.arcade-btn.is-next:active:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgb(var(--white-rgb) / 0.35),
     0 1px 0 var(--cta-edge),
     0 3px 8px rgb(var(--felt-deep-rgb) / 0.35);
 }
 
-.arcade-btn.is-discard {
-  background: linear-gradient(180deg, var(--discard-top) 0%, var(--discard) 100%);
-  color: var(--discard-ink);
-  border-color: rgb(var(--white-rgb) / 0.28);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--white-rgb) / 0.48),
-    0 3px 0 var(--discard-edge),
-    0 8px 16px rgb(var(--felt-deep-rgb) / 0.5);
-}
-.arcade-btn.is-discard:active:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgb(var(--white-rgb) / 0.38),
-    0 1px 0 var(--discard-edge),
-    0 3px 8px rgb(var(--felt-deep-rgb) / 0.35);
-}
-
-/* Secondary actions on the felt: Reroll / Skip (gold-rimmed) and Put Back / Cancel (parchment-rimmed). */
+/* Reroll is gold-rimmed. */
 .arcade-btn.is-reroll {
   background: linear-gradient(180deg, rgb(var(--felt-deep-rgb) / 0.7), rgb(var(--felt-deep-rgb) / 0.88));
   color: var(--gold);
@@ -193,16 +163,7 @@
     0 3px 0 rgb(var(--felt-deep-rgb) / 0.9),
     0 8px 16px rgb(var(--felt-deep-rgb) / 0.36);
 }
-.arcade-btn.shop-action-btn {
-  background: linear-gradient(180deg, rgb(var(--felt-deep-rgb) / 0.68), rgb(var(--felt-deep-rgb) / 0.86));
-  color: var(--text-light);
-  border-color: var(--border-control);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--parchment-rgb) / 0.16),
-    0 3px 0 rgb(var(--felt-deep-rgb) / 0.9),
-    0 8px 16px rgb(var(--felt-deep-rgb) / 0.36);
-}
-.arcade-btn:is(.is-reroll, .shop-action-btn):active:not(:disabled) {
+.arcade-btn.is-reroll:active:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgb(var(--parchment-rgb) / 0.1),
     0 1px 0 rgb(var(--felt-deep-rgb) / 0.9),
@@ -220,7 +181,7 @@
     0 2px 0 rgb(var(--felt-deep-rgb) / 0.65),
     0 4px 10px rgb(var(--felt-deep-rgb) / 0.24);
 }
-.arcade-btn:is(.is-play, .is-next):disabled {
+.arcade-btn.is-next:disabled {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--cta) 22%, var(--hud-bg)),
@@ -233,32 +194,9 @@
     0 2px 0 rgb(var(--felt-deep-rgb) / 0.7),
     0 4px 10px rgb(var(--felt-deep-rgb) / 0.26);
 }
-.arcade-btn.is-discard:disabled {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--discard) 19%, var(--hud-bg)),
-    color-mix(in srgb, var(--discard) 11%, var(--hud-bg))
-  );
-  color: var(--discard-text);
-  border-color: rgb(var(--discard-rgb) / 0.44);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--discard-rgb) / 0.18),
-    0 2px 0 rgb(var(--felt-deep-rgb) / 0.7),
-    0 4px 10px rgb(var(--felt-deep-rgb) / 0.26);
-}
 .arcade-btn.is-reroll:disabled {
   color: rgb(var(--gold-rgb) / 0.45);
   border-color: rgb(var(--gold-rgb) / 0.18);
-}
-/* Once all uses are spent (0 remaining), the plate drops to quiet recessed felt. */
-.arcade-btn[data-spent]:disabled {
-  background: rgb(var(--felt-deep-rgb) / 0.58);
-  color: rgb(var(--parchment-rgb) / 0.36);
-  border-color: rgb(var(--parchment-rgb) / 0.12);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--white-rgb) / 0.05),
-    0 1px 0 rgb(var(--felt-deep-rgb) / 0.5),
-    0 2px 6px rgb(var(--felt-deep-rgb) / 0.2);
 }
 @keyframes impactFloat {
   0% {

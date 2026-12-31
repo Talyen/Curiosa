@@ -73,11 +73,14 @@
   .practice-said { display: none }
 }
 /* A phone on its side: the hand's name says enough, and the rows close up. */
+@media (min-aspect-ratio: 21/20) and (max-height: 740px) {
+  .practice-side button { min-height: 5.8dvh }
+}
 @media (min-aspect-ratio: 21/20) and (max-height: 640px) {
   .practice-top { --row: min(1.05rem, 4dvh); padding-top: 0; grid-template-rows: minmax(0, 1fr) }
   .practice-queen { margin-top: 2.2rem }
   .practice-side, .practice[data-page=hands] .practice-side { margin-top: 2.3rem }
-  .practice-side button { min-height: 6.4dvh }
+  .practice-side button { min-height: 5.4dvh }
   .practice-side button small { font-size: var(--text-sm) }
   .practice-head { margin-bottom: 0.2rem }
   .practice-side :is(dl > div, li) { padding: 0.8dvh 0; font-size: var(--text-sm) }

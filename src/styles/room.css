@@ -140,6 +140,10 @@
 @media (max-width: 650px) and (max-height: 620px) {
   .felt-table:has(.felt-arena) { --portrait: min(92vw, 23dvh - var(--safe-top) * 1.4) }
 }
+/* The narrowest phones break a long note about a card into three lines, and the portrait makes way for the third. */
+@media (max-width: 370px) and (max-height: 760px) {
+  .felt-table:has(.felt-arena) { --foe-w: calc(var(--portrait) - 1.1rem) }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .monster-lean .monster-full-art, .felt-fold, .felt-fold > .felt-layer, .felt-fold::after { animation: none !important }

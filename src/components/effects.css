@@ -91,6 +91,11 @@
 /* Ice grown along the foot of the button. */
 .reach.is-rime { mask: linear-gradient(transparent 38%, #000 78%) }
 .reach.is-rime > img { inset: auto 0 0; width: 100%; height: 130%; filter: none; animation: iceNears calc(620ms * var(--game-speed, 1)) var(--ease-out) backwards }
+/* A word has no edge to cut them off, so both fade into the cloth: the hand closes on its last letter, and the ice spreads from under the coins. */
+.dock-buttons .reach { overflow: visible; border-radius: 0 }
+.dock-buttons .reach > img { right: -12%; top: -18%; width: 38%; height: 118%; mask: linear-gradient(to left, transparent, #000 45%) }
+.dock-buttons .reach.is-rime { inset: 22% -2% -0.8rem; mask: radial-gradient(ellipse 50% 43% at 50% 43%, #000 60%, transparent) }
+.dock-buttons .reach.is-rime > img { inset: auto 0 14%; width: 100%; height: 118%; mask: none }
 /* The words and what is left to spend stay on top of it. */
 .arcade-btn > .reach ~ span { position: relative }
 .run-progress-gold { position: relative; isolation: isolate }
