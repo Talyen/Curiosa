@@ -12,17 +12,16 @@ permissions:
   contents: read
   actions: read
 
-# The newest build is the one worth knowing about.
-concurrency:
-  group: work
-  cancel-in-progress: true
-
 jobs:
   work:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
     name: Compare (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The newest build is the one worth knowing about. Set here, not above, so a skipped run stops nothing.
+    concurrency:
+      group: work-${{ matrix.part }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
