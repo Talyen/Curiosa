@@ -402,7 +402,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 }
 /* Where the height is short a Curio's name goes back onto its picture. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1), (max-width: 650px) and (max-aspect-ratio: 1/1) and (max-height: 700px) {
-  .shop-display:not([data-spelled]) .curio-row .offer-title { position: absolute; inset: auto 0 calc(100% + 0.15rem); padding: 1rem 0.25rem 0.25rem; border-radius: 0 0 var(--card-radius) var(--card-radius); background: linear-gradient(transparent, rgb(0 0 0 / 0.75) 60%); font-size: var(--text-xs); text-align: center }
+  .shop-display:not([data-spelled]) .curio-row .offer-title { position: absolute; inset: auto 0 calc(100% + 0.15rem); padding: 1rem 0.25rem 0.25rem; border-radius: 0 0 var(--card-radius) var(--card-radius); background: linear-gradient(transparent, rgb(0 0 0 / 0.75) 60%); font-size: min(var(--text-xs), 15cqi); text-align: center }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   /* What is sold has faded already, and the words would run together. */
