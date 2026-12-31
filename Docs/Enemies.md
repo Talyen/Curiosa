@@ -40,7 +40,7 @@ Every normal enemy belongs to a family. The 32 shared enemies that came from Alc
 
 ## Abilities
 
-Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarden, Blight Treant and Blood Countess families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarden, Blight Treant, Blood Countess and Iron Bear families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
 
 | Enemy | What it does | What stops it |
 | --- | --- | --- |
@@ -68,6 +68,12 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 | **Death Moth** | Sits on a Curio and silences it. Scoring Fire draws it to the next one along | |
 | **Tomb Knight** | Gets back up once with 25% HP | Arcane in the hand that fells it |
 | **Belfry Owl** | Carries off your highest card for the fight if Held. Discard that card and it wants the next | Play the card |
+| **Log Reaver** | Saws your highest card in two if Held. Each half has half its rank, rounded down, and keeps its element, treatment and pin. The hand grows by one | Play the card, or feed him an 8 for a pair of 4s |
+| **Ridge Scout** | Aims at the rank you hold most of, and discards every card of it still Held. Cards drawn since are safe | Play the whole set |
+| **Briar Hound** | Brings one card back, a little chewed, each time you Discard | Discard several at once |
+| **Hearth Stalker** | Heals 3% HP for each card you Discard | Discard a Frost card. Its fire is out for the fight |
+| **Gorge Angler** | Nets three cards, and discards the ones still Held. It casts again after each Play | Play the netted cards |
+| **Toll-Keeper** | Padlocks two Curios. They do nothing until paid for | Tap a lock to pay $2 |
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
@@ -81,6 +87,8 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 - It never recolors the face, and a fight uses only one kind.
 - A lasting change, like a brand, leaves no overlay. The card simply is Fire.
 - A card about to be hit wears the enemy's seal in its lower left corner, which no treatment uses. An outline alone read as a selection.
+- An effect that takes a card should be seen taking it. The saw, the bolt and the net each act on the card once the hand is face up, and nothing shows of the next move until they are done.
+- An ability set off by a Discard puts its seal on the Discard button.
 - An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
 - Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
 - A gnawed card really has no element (`pale`), so gray always means that.
