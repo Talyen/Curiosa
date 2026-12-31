@@ -111,80 +111,14 @@
   color: var(--text-muted);
 }
 /* Role: number */
-.cabinet-omen-numeral {
-  margin-right: 0.25rem;
-  font-family: var(--font-num);
-  font-weight: var(--weight-bold);
-  color: var(--ember-text);
-}
 
-/* Collector's ledger in the Collection */
-.cabinet-ledger-stats {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.4rem;
-}
-.cabinet-stat {
-  display: grid;
-  gap: 0.1rem;
-}
-.cabinet-stat-label {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-}
-.cabinet-stat-value {
-  margin: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  font-family: var(--font-num);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  color: var(--text-light);
-}
-.cabinet-stat-sub {
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-regular);
-  color: var(--text-muted);
-}
-
+/* The Ledger's runs. Their look is in collection.css. */
 .cabinet-history {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-}
-.cabinet-history-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 0.6rem;
-  min-height: var(--touch-target);
-  border-top: 1px solid var(--border-hud);
-  font-size: var(--text-xs);
-}
-.cabinet-history-result {
-  font-family: var(--font-num);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: var(--weight-bold);
-  min-width: 3.1rem;
-}
-.cabinet-history-result.is-win { color: var(--gold) }
-.cabinet-history-result.is-loss { color: var(--text-muted) }
-.cabinet-history-meta {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-num);
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--text-muted);
+  grid-template-columns: minmax(0, 1fr);
 }
 .cabinet-history-daily {
   font-size: var(--text-xs);

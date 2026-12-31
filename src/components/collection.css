@@ -93,10 +93,38 @@ dialog.guide-dialog.coll-dialog { --dialog-width: 100vw; --dialog-height: 100dvh
 .coll-page .cabinet-glossary { gap: 0 }
 .coll-page .cabinet-glossary-row { padding: 0.6rem 0; border-top: 1px solid var(--border-hud); border-radius: 0; background: none }
 .coll-page .cabinet-glossary-row:first-child { border-top: none }
-.coll-page .cabinet-history-row { padding-block: 0.4rem }
-@media (min-height: 40rem) and (min-width: 60rem) { .coll-page :is(.cabinet-history-row, .cabinet-history-daily) { font-size: var(--text-sm) } }
-.coll-page .cabinet-ledger-stats { margin-bottom: 0.9rem }
-.coll-page .cabinet-stat-value { font-size: var(--text-xl) }
+/* The Ledger leads with the best hand ever played. */
+.ledger-best { container-type: inline-size; display: grid; margin: 0.4rem 0 0 }
+/* Role: moment */
+.ledger-best-number { font: var(--weight-moment) min(clamp(3.2rem, 8.6dvh, 5.4rem), 15cqi)/1 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.03em; color: var(--gold-bright); transform-origin: 0 60%; animation: ledgerBest 460ms var(--ease-spring) 60ms backwards }
+@keyframes ledgerBest { from { opacity: 0; transform: scale(0.8) } }
+/* Role: text */
+.ledger-best-hand, .ledger-tally { font-size: var(--text-md); color: var(--text-light) }
+.ledger-best-hand { margin-top: 0.3rem }
+.ledger-tally { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin: 0.9rem 0 1.1rem }
+/* Role: number */
+.ledger-tally b { font: var(--weight-bold) var(--text-xl)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums }
+/* Each run: the deck it was played with, how it ended and its best hit. */
+.cabinet-history-row { display: flex; align-items: center; gap: 1rem; min-height: var(--touch-target); padding-block: 0.55rem; border-top: 1px solid var(--border-hud); animation: ledgerRow 340ms var(--ease-out) calc(120ms + var(--i) * 35ms) backwards }
+@keyframes ledgerRow { from { opacity: 0; transform: translateX(-1.4rem) } }
+.ledger-deck { flex: none; width: 2.7rem; aspect-ratio: 3 / 4; border-radius: 0.3rem; overflow: hidden; box-shadow: 0 0.2rem 0.6rem rgb(0 0 0 / 0.5) }
+.ledger-deck > img { display: block; width: 100%; height: 100%; object-fit: cover }
+.ledger-run { flex: 1; min-width: 0; display: grid; gap: 0.15rem }
+/* Role: name */
+.cabinet-history-result { font: var(--weight-semibold) var(--text-lg)/1.15 var(--font-display); color: var(--text-light) }
+.cabinet-history-result.is-win { color: var(--gold) }
+/* Role: text */
+.ledger-about { display: flex; flex-wrap: wrap; gap: 0 0.9rem; font-size: var(--text-sm); color: var(--text-muted) }
+/* Role: number */
+.cabinet-history-meta { display: inline-flex; align-items: center; gap: 0.6rem; font: var(--weight-bold) var(--text-xl)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--text-light) }
+.cabinet-history { container-type: inline-size }
+@container (max-width: 24rem) {
+  .cabinet-history-row { gap: 0.8rem }
+  .cabinet-history-meta { gap: 0.2rem; font-size: var(--text-md) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ledger-best-number, .cabinet-history-row { animation: none }
+}
 /* Role: label */
 .coll-none { margin: 1.4rem 0; font: italic var(--weight-medium) var(--text-lg)/1.4 var(--font-display); color: var(--text-muted) }
 
