@@ -7,12 +7,11 @@ import { arriveFrom, FLIGHT_MS, sendTo, shake, sweepLater, swell } from '../flig
 import { haptic } from '../haptics';
 import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
-import { CHARTERS } from '../game/charters';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { handAtLevel, playsByLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentDef, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, type CrateKind, isCrateOpen, type TomeOffer } from '../game/run';
-import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
+import type { CardSpec, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
@@ -26,7 +25,7 @@ import { Satchel } from './Satchel';
 import { extractGlossary, RichEffectText } from './RichEffectText';
 import { ShopBoss } from './ShopBoss';
 import { Tooltip } from './Tooltip';
-import { CharterArt, CrateArt } from './ShopArt';
+import { CrateArt } from './ShopArt';
 import { CrateRoom, type CrateThing } from './CrateRoom';
 import shopkeeperArt from '../assets/shop/shopkeeper.webp';
 import { Meanings, TooltipText } from './TooltipText';
@@ -36,9 +35,6 @@ const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 const tomeCoverOf = (kind: HandKind) => tomeCovers[`../assets/tomes/${kind}.webp`];
-
-/** A long word may break at its joint, so it stays on a small paper. */
-const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\u00AD');
 
 interface ShopPanelProps {
   /** Where the purse is shown beside the act, as it is in a fight. */
@@ -54,8 +50,6 @@ interface ShopPanelProps {
   apothecary: ApothecaryOffer[];
   /** A prepared card, won in the All In challenge or sold to the Porcelain Deck. */
   specimen: Specimen | null;
-  /** Act-level permanent Charter offer, if still available this act. */
-  shopCharter: CharterId | null;
   /** A sealed crate, or what was in it once it is open. */
   crate: Crate | null;
   /** Owned Curio IDs that are Bound (Omen VI) and cannot be sold. */
@@ -68,8 +62,6 @@ interface ShopPanelProps {
   /** Times the shelves have been restocked here, which is when goods are dealt again. */
   restocked: number;
   rerollCost: number;
-  /** House Favor Charter: first reroll in this shop is free. */
-  freeRerollAvailable: boolean;
   /** The run's hands: their levels, how often each was played, and the deck's Mult. */
   pokerLevels: Partial<Record<HandKind, number>>;
   handsPlayed: Partial<Record<HandKind, number>>;
@@ -93,7 +85,6 @@ interface ShopPanelProps {
   onBuyRelic: (id: string) => void;
   onBuyShrine: (offerId: string) => void;
   onBuyReagent: (offerId: string) => void;
-  onBuyCharter: (id: CharterId) => void;
   onOpenCrate: () => void;
   onLeaveCrate: () => void;
   /** Uses a carried reagent on cards laid out from the deck. */
@@ -190,7 +181,6 @@ export function ShopPanel({
   shrineOffers,
   apothecary,
   specimen,
-  shopCharter,
   crate,
   boundCurios,
   shopBoundCurios,
@@ -198,7 +188,6 @@ export function ShopPanel({
   satchel,
   restocked,
   rerollCost,
-  freeRerollAvailable,
   pokerLevels,
   handsPlayed,
   multScale,
@@ -215,7 +204,6 @@ export function ShopPanel({
   onBuyRelic,
   onBuyShrine,
   onBuyReagent,
-  onBuyCharter,
   onOpenCrate,
   onLeaveCrate,
   onUseReagent,
@@ -262,7 +250,7 @@ export function ShopPanel({
     });
   };
   useClaimedTouch(shop, '.shop-offer, .satchel-slot, [data-curio]');
-  const drag = useShopDrag(shop, [gold, relics, satchel, shopRelics, shrineOffers, apothecary, specimen, shopCharter, crate]);
+  const drag = useShopDrag(shop, [gold, relics, satchel, shopRelics, shrineOffers, apothecary, specimen, crate]);
   const opener = useRef<HTMLButtonElement | null>(null);
   const carried = typeof open === 'number' ? satchel[open] : undefined;
   const using = carried && REAGENTS[carried];
@@ -285,7 +273,6 @@ export function ShopPanel({
       if (document.documentElement.dataset.keyboard && opener.current?.isConnected) opener.current.focus({ preventScroll: true });
     };
   }, [benched]);
-  const shopCharterDef = shopCharter ? CHARTERS[shopCharter] : null;
   const crateKind = crate?.kind ?? 'curio';
   const crateLabel = crateName(crate);
   const crateRule = crateKind === 'apothecary'
@@ -330,11 +317,11 @@ export function ShopPanel({
   // so there is room to say what each does. It stays so until they leave, whatever they learn meanwhile.
   const [firstLook] = useState(firstRun);
   const roomy = useSyncExternalStore(watchRoom, () => window.matchMedia(ROOMY).matches);
-  const hasGoods = Boolean(shrineOffers.length || apothecary.length || specimen || shopCharterDef || crate);
+  const hasGoods = Boolean(shrineOffers.length || apothecary.length || specimen || crate);
   const spelled = firstLook && roomy && !hasGoods;
-  // A Charter or a crate leaves its place behind, so nothing beside it moves or changes size.
-  const [lay] = useState({ charter: Boolean(shopCharterDef), crate: Boolean(crate) });
-  const above = shopRelics.length + (lay.charter ? 1 : 0) + (lay.crate ? 1 : 0);
+  // A crate leaves its place behind, so nothing beside it moves or changes size.
+  const [lay] = useState({ crate: Boolean(crate) });
+  const above = shopRelics.length + (lay.crate ? 1 : 0);
   const below = apothecary.length + (specimen ? 1 : 0) + shrineOffers.length;
 
   // Old goods are swept off before new ones are dealt.
@@ -595,12 +582,12 @@ export function ShopPanel({
       <div className="shop-keeper">
         <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
         <button type="button" className="arcade-btn is-reroll shop-reroll"
-          disabled={!freeRerollAvailable && gold < rerollCost} onClick={() => {
+          disabled={gold < rerollCost} onClick={() => {
             shut();
-            sweepGoods('.shop-offer:enabled:not(.charter, .crate)');
+            sweepGoods('.shop-offer:enabled:not(.crate)');
             onRerollShop();
           }}>
-          {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
+          {`Reroll $${rerollCost}`}
         </button>
         {boss && <ShopBoss boss={boss} onInspect={onInspectBoss} />}
       </div>
@@ -633,26 +620,12 @@ export function ShopPanel({
               })}
               {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
             </div>
-            {shopCharterDef ? (
-              <div className="goods-group" role="group" aria-label="Charter">
-                <Spot shelf="Charter">
-                  <Offer key={shopCharterDef.id} className="charter" title={shopCharterDef.name} rule={`${shopCharterDef.rule}\nLasts the rest of the run`}
-                    label={`Buy Charter ${shopCharterDef.name}, $${shopCharterDef.cost}`}
-                    style={dealt(shopRelics.length)}
-                    price={`$${shopCharterDef.cost}`} short={gold < shopCharterDef.cost}
-                    onBuy={(event) => buyFor(event, shopCharterDef.cost, '.charter-art', '.run-progress-pill', () => sfx.goods(false), () => onBuyCharter(shopCharterDef.id))}>
-                    <CharterArt id={shopCharterDef.id} />
-                    <span className="offer-title">{breakable(shopCharterDef.name)}</span>
-                  </Offer>
-                </Spot>
-              </div>
-            ) : lay.charter && <Spot />}
             {crate && !crateOpen ? (
               <div className="goods-group" role="group" aria-label="Crate">
                 <Spot shelf="Crate">
                   <Offer className="crate" title={crateLabel} rule={[crateRule, crateNote].filter(Boolean).join(' ')}
                     label={`Open ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
-                    style={dealt(shopRelics.length + (lay.charter ? 1 : 0))}
+                    style={dealt(shopRelics.length)}
                     price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
                     onBuy={(event) => {
                       if (!pays(event, crate.cost)) return;

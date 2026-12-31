@@ -190,11 +190,9 @@
 .tome-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none }
 .tome .offer-title { border-radius: 0 0 var(--radius-sm) var(--radius-sm) }
 
-/* A deed for the whole run, with its name written under what it grants. */
-.charter.shop-offer, .crate.shop-offer { border-radius: var(--radius-sm) }
-.charter .offer-title { inset: 50% 4% 24%; display: grid; place-items: center; padding: 0; background: none; color: var(--shop-ink); text-shadow: none }
-.charter-art, .crate-art { display: block; width: 100%; height: 100%; border-radius: inherit }
-.shop-offer > :is(.charter-art, .crate-art) { position: absolute; inset: 0; pointer-events: none }
+.crate.shop-offer { border-radius: var(--radius-sm) }
+.crate-art { display: block; width: 100%; height: 100%; border-radius: inherit }
+.shop-offer > .crate-art { position: absolute; inset: 0; pointer-events: none }
 
 /* Role: label */
 .offer-bound {
@@ -261,7 +259,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-felt .shop-display[data-spelled] .shop-offer[aria-describedby]:enabled { transform: none }
   .curio-seat.is-free, .satchel-slot.is-free { transition: background-color var(--tint), outline-color var(--tint) }
   .curio-seat.is-free, .shop-felt .satchel-slot.is-free { outline: 2px solid transparent; outline-offset: -2px }
-  /* A Tome, a Charter, a card or a crate takes no place, so the whole shelf lights. */
+  /* A Tome, a card or a crate takes no place, so the whole shelf lights. */
   .shop-felt .curio-shelf { border-radius: var(--radius-sm); outline: 2px solid transparent; outline-offset: 3px; transition: outline-color var(--tint) }
   .shop-felt:has(.shop-offer:not([data-to])[aria-describedby]) .curio-shelf { outline-color: var(--gold-pale) }
   .shop-felt:has(.shop-offer[data-to='shelf'][aria-describedby]) .curio-shelf > :is(.is-free:first-child, :not(.is-free) + .is-free),

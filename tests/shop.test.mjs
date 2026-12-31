@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDS, pickRandomShopRelics, STARTERS, RELIC_POOL } from '../src/game/data.ts';
 import { RELIQUARY_GIFTS } from '../src/game/decks.ts';
-import { CHARTER_LIST, pickActCharter } from '../src/game/charters.ts';
 import { STARTING_CURIOS, applyEvent, newProfile } from '../src/game/progress.ts';
 import { REAGENTS } from '../src/game/reagents.ts';
 import { affinityRates } from '../src/game/traits.ts';
 import {
-  actBossOf, applyFromSatchel, applyShopReagent, bitterAhead, buyCharter, buyCurio, buyReagent, buySpecimen,
+  actBossOf, applyFromSatchel, applyShopReagent, bitterAhead, buyCurio, buyReagent, buySpecimen,
   curioStanding, enemyOf, fightRulesOf, interestFor, leaveCrate, openCrate, openShop, playCards,
   reagentPrice, reagentSellValue, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome, takeBack,
 } from '../src/game/run.ts';
@@ -157,19 +156,7 @@ test('a carried reagent can be used on the shop sample', () => {
   assert.equal(applied.gold, 17);
 });
 
-test('Act Charters persist across rerolls, apply permanent rules, and Bosses leave a crate', () => {
-  const shop = { ...openShop(win(begin()).run, unlocked, seeded(1)).run, gold: 30, shopCharter: 'free-reroll' };
-  const afterReroll = rerollShop(shop, unlocked, seeded(2)).run;
-  assert.equal(afterReroll.shopCharter, 'free-reroll', 'rerolls keep the Act Charter');
-
-  const bought = buyCharter(afterReroll, 'free-reroll').run;
-  assert.equal(bought.shopCharter, null);
-  assert.ok(bought.charters.includes('free-reroll'));
-  assert.equal(bought.freeRerollAvailable, true);
-  const freeRoll = rerollShop(bought, unlocked, seeded(3)).run;
-  assert.equal(freeRoll.gold, bought.gold, 'House Favor makes the first reroll free');
-  assert.equal(freeRoll.freeRerollAvailable, false);
-
+test('a boss leaves a crate, free to open', () => {
   // Defeating an Act I Boss opens a 3-reagent Apothecary and leaves a crate, free to open.
   const bossWin = win({ ...begin(), encounterIndex: 2 }).run;
   const bossShop = openShop(bossWin, unlocked, seeded(4)).run;
@@ -221,17 +208,6 @@ test('the shop quotes the resistance the next fight will use', () => {
   assert.deepEqual(affinityRates({ ...boss, traits: ['volatile'] }), { weak: '+50%', resist: '−50%' });
 });
 
-test('Illuminated Margin stocks the most-played hand', () => {
-  const base = begin();
-  const favored = {
-    ...win(base).run,
-    charters: ['deep-tomes'],
-    runStats: { ...base.runStats, hands: { full_house: 5, pair: 1 } },
-  };
-  const favoredShop = openShop(favored, unlocked, seeded(23)).run;
-  assert.ok(favoredShop.shrineOffers.some((o) => o.patternKey === 'full_house'));
-});
-
 test('Iron Binding prevents selling a Bound Curio', () => {
   const omen6 = startRun({ deck: 'vellum', omen: 6, traits: true }, seeded(30));
   const act1Won = win({ ...omen6, encounterIndex: 0, gold: 50 }).run;
@@ -248,27 +224,17 @@ test('the shop previews the boss of the current act', () => {
   assert.equal(actBossOf(shop).id, shop.encounters[2].id);
 });
 
-test('Illuminated Margin can offer High Card and unlocks Five of a Kind after play', () => {
+test('Tomes can offer High Card, and Five of a Kind only once played', () => {
   const won = win(begin()).run;
   const tomes = hands => {
-    const run = { ...won, charters: ['deep-tomes'], runStats: { ...won.runStats, hands } };
-    return openShop(run, unlocked, () => 0.99).run.shrineOffers.map(o => o.patternKey);
+    const run = { ...won, runStats: { ...won.runStats, hands } };
+    return Array.from({ length: 60 }, (_, i) => openShop(run, unlocked, seeded(i)).run.shrineOffers.map(o => o.patternKey)).flat();
   };
   const before = tomes({ high_card: 1 });
   assert.ok(before.includes('high_card'));
   assert.ok(!before.includes('five_of_a_kind'));
   assert.ok(tomes({ high_card: 1, five_of_a_kind: 2 }).includes('five_of_a_kind'));
 });
-
-for (const id of ['deep-tomes', 'pinned-specimens']) {
-  test(`${id} waits for its own mechanic even as the last unowned charter`, () => {
-    const owned = CHARTER_LIST.map(c => c.id).filter(c => c !== id);
-    const tomes = pickActCharter(owned, () => 0, unlocked);
-    const pins = pickActCharter(owned, () => 0, { mechanics: ['apothecary'], reagents: ['brass-pin'] });
-    assert.equal(tomes, id === 'deep-tomes' ? id : null);
-    assert.equal(pins, id === 'pinned-specimens' ? id : null);
-  });
-}
 
 /** Everything about a run except how it got there. */
 const standing = ({ takeBacks: _takeBacks, ...run }) => run;
@@ -277,14 +243,14 @@ test('every deal in a shop can be taken back exactly, last first', () => {
   const egg = curio('gilded-egg');
   const opened = openShop(win({ ...begin(), relics: [egg] }).run, unlocked, seeded()).run;
   const shop = {
-    ...opened, gold: 99, satchel: ['rune-ink'], shopCharter: CHARTER_LIST[0].id,
+    ...opened, gold: 99, satchel: ['rune-ink'],
     specimen: { id: 's', card: { rank: 9, element: 'frost', treatment: 'runed' }, cost: 4, purchased: false },
     crate: { kind: 'curio', cost: 0, items: [curio('metronome')] },
   };
   const deals = [
     (r) => buyCurio(r, 'metronome'), (r) => buyCurio(r, shop.shopRelics[0].id), (r) => sellCurio(r, egg.id), (r) => sellReagent(r, 0),
     (r) => buyReagent(r, shop.apothecary[0].id), (r) => studyTome(r, shop.shrineOffers[0].id),
-    (r) => buyCharter(r, shop.shopCharter), buySpecimen,
+    buySpecimen,
   ];
   const steps = [shop];
   for (const act of deals) {
@@ -404,19 +370,8 @@ test('the Reliquary Deck opens with a Curio every player has, and one that start
   assert.deepEqual([...gifts].sort(), [...RELIQUARY_GIFTS].sort());
 });
 
-test('a free reroll restocks the shop as a paid one does', () => {
-  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20, freeRerollAvailable: true };
-  const free = rerollShop(shop, unlocked, seeded(2)).run;
-  assert.deepEqual([shop.restocked, free.restocked, free.rerollCost], [0, 1, shop.rerollCost]);
-  assert.equal(rerollShop(free, unlocked, seeded(3)).run.restocked, 2);
-});
-
-test('an act the shop opens up partway through still offers its Charter, and only once', () => {
-  const beat = (run, place) => ({ ...startFight(run, place), enemyHp: 0 });
-  const closed = openShop(beat(begin(), 2), { ...unlocked, mechanics: [] }).run;
-  assert.equal(closed.shopCharter ?? null, null);
-  const open = openShop(beat(closed, 3), unlocked).run;
-  assert.ok(open.shopCharter, 'the Apothecary opened within the act');
-  const bought = buyCharter({ ...open, gold: 30 }, open.shopCharter).run;
-  assert.equal(openShop(beat(bought, 4), unlocked).run.shopCharter, null, 'once bought, the act has no other');
+test('each reroll in a shop costs one more', () => {
+  const shop = { ...openShop(win(begin()).run, unlocked, seeded()).run, gold: 20 };
+  const again = rerollShop(rerollShop(shop, unlocked, seeded(2)).run, unlocked, seeded(3)).run;
+  assert.deepEqual([again.restocked, again.gold, again.rerollCost], [2, 20 - 2 * shop.rerollCost - 1, shop.rerollCost + 2]);
 });

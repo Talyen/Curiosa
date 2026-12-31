@@ -4,7 +4,7 @@ import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { KEYWORD_GLOSSARY, type Keyword } from '../game/glossary';
 import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_ORDER } from '../game/pokerEngine';
 import { newProfile } from '../game/progress';
-import { enemyOf, type Move, moveCard, type RunState, scoreCards, startFight, startRun } from '../game/run';
+import { enemyOf, MAX_INTEREST, type Move, moveCard, type RunState, scoreCards, startFight, startRun } from '../game/run';
 import { affinityRates, rankPower } from '../game/traits';
 import type { ArcanaCard, CardRank, DeckId, ElementType, HandKind } from '../game/types';
 import { useCombatPresentation } from '../useCombatPresentation';
@@ -91,7 +91,6 @@ export interface HowToPlayProps {
   multScale?: number;
   deckId?: DeckId;
   deckElement?: ElementType;
-  interestCap?: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
 }
@@ -100,7 +99,7 @@ const nothing = () => {};
 const NOBODY = 'none' as ElementType;
 
 export function HowToPlay({
-  pace, pokerLevels = {}, handsPlayed = {}, multScale = 1, deckId = 'vellum', deckElement, interestCap = 4, bitterResistance = false,
+  pace, pokerLevels = {}, handsPlayed = {}, multScale = 1, deckId = 'vellum', deckElement, bitterResistance = false,
 }: HowToPlayProps & { pace: number }) {
   const kinds = [...SECRET_HAND_ORDER.filter((k) => (handsPlayed[k] ?? 0) > 0), ...GUIDE_HAND_ORDER];
   /** More than any hand can deal here. */
@@ -222,7 +221,7 @@ export function HowToPlay({
       <p key={term} className="practice-meaning" aria-live="polite">{KEYWORD_GLOSSARY[term]}</p>, ''],
     run: [
       facts('Three acts', [['Fights in each', '3'], ['The last of them', 'Boss']]),
-      facts('After a fight', [['Unused play', '+$1'], ['Every $5 held', '+$1'], ['Most interest', `$${interestCap}`]]),
+      facts('After a fight', [['Unused play', '+$1'], ['Every $5 held', '+$1'], ['Most interest', `$${MAX_INTEREST}`]]),
       'Interest is paid on the gold you keep'],
   };
   const [left, right, said] = sides[page];

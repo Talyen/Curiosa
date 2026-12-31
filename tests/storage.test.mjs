@@ -131,6 +131,16 @@ describe('local storage', () => {
     assert.equal(loadRun(false), null, 'a won deal has nothing left to play');
   });
 
+  test('a run that had bought Charters gets their price back, once', () => {
+    const shop = openShop(win(begin()).run, unlocked).run;
+    localStorage.setItem('curiosa.run', serializeRun({ ...shop, gold: 5, charters: ['extra-hand', 'free-reroll'], shopCharter: 'deep-tomes', charterAct: 0, freeRerollAvailable: true }));
+    const loaded = loadRun(false);
+    assert.equal(loaded.gold, 19);
+    assert.ok(!('charters' in loaded) && !('shopCharter' in loaded));
+    saveRun(loaded, false);
+    assert.equal(loadRun(false).gold, 19);
+  });
+
   test('a win waits for its ending to be left, defeat clears only the run', () => {
     const profile = { ...newProfile(), omen: 1 };
     saveProfile(profile);

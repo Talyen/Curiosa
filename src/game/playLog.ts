@@ -1,5 +1,4 @@
 import { CHALLENGE_BY_ID } from './challenges.ts';
-import { CHARTERS } from './charters.ts';
 import { ELEMENTS } from './data.ts';
 import { DECK_BY_ID } from './decks.ts';
 import { EVENTS } from './events.ts';
@@ -79,8 +78,6 @@ function shopChanges(before: RunState, after: RunState): string[] {
     const sold = jarGone(before.satchel, after.satchel);
     if (sold) lines.push(`Sold ${REAGENTS[sold].name}.`);
   }
-  const charter = after.charters?.find((id) => !before.charters?.includes(id));
-  if (charter) lines.push(`Took the ${CHARTERS[charter].name} Charter.`);
   if (before.specimen && !before.specimen.purchased && after.specimen?.purchased) lines.push(`Took the specimen: ${card(before.specimen.card)}.`);
   if (after.runStats.tomes > before.runStats.tomes) {
     const raised = GUIDE_HAND_ORDER.find((kind) => levelOf(after.pokerLevels, kind) > levelOf(before.pokerLevels, kind));

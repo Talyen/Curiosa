@@ -56,7 +56,6 @@ export {
 export {
   answerEvent,
   applyShopReagent,
-  buyCharter,
   buyCurio,
   buyReagent,
   buySpecimen,

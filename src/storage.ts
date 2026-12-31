@@ -97,6 +97,11 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'loan' | 'sh
   /** Left from the Daily Deal. */
   dailyDate?: unknown;
   dailyPool?: unknown;
+  /** Left from the Charters a shop once sold. */
+  charters?: unknown;
+  shopCharter?: unknown;
+  charterAct?: unknown;
+  freeRerollAvailable?: unknown;
   relics: PricedId[];
   loan?: { took: PricedId; lent: string };
   shopRelics: (PricedId | null)[];
@@ -152,6 +157,9 @@ function validTomes(run: SavedRun) {
     (!tomes || (Array.isArray(tomes) && tomes.every(known)));
 }
 
+/** The most any Charter cost. */
+const CHARTER_PRICE = 7;
+
 export function loadRun(sandbox: boolean): RunState | null {
   if (unlockAll) return null;
   try {
@@ -183,12 +191,15 @@ export function loadRun(sandbox: boolean): RunState | null {
     if (encounters.some((e) => !e.art)) return null;
     const {
       version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward,
-      dailyDate: _dailyDate, dailyPool: _dailyPool, ...state
+      dailyDate: _dailyDate, dailyPool: _dailyPool,
+      charters, shopCharter: _shopCharter, charterAct: _charterAct, freeRerollAvailable: _freeReroll, ...state
     } = run;
     const event = run.event ?? shopPreparation;
     const trophy = run.trophy?.filter((id) => Object.hasOwn(REAGENTS, id));
     return {
       ...state,
+      // A Charter's price is given back, since what it did is gone.
+      gold: run.gold + (Array.isArray(charters) ? charters.length * CHARTER_PRICE : 0),
       // Saves from before the Apothecary have none of these; drop unknown reagent ids.
       satchel: (run.satchel ?? []).filter((id) => Object.hasOwn(REAGENTS, id)),
       apothecary: (run.apothecary ?? []).filter((o) => o && Object.hasOwn(REAGENTS, o.reagent)),

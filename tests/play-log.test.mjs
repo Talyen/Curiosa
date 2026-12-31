@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { appendLines, addRun, describeMove, logText } from '../src/game/playLog.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { answerEvent, buyCharter, buyCurio, buyReagent, buySpecimen, discardCards, moveCard, openShop, passEvent, playCards, rerollShop, sellReagent, startFight, startRun, studyTome } from '../src/game/run.ts';
+import { answerEvent, buyCurio, buyReagent, buySpecimen, discardCards, moveCard, openShop, passEvent, playCards, rerollShop, sellReagent, startFight, startRun, studyTome } from '../src/game/run.ts';
 import { first, unlocked, win } from './run-fixtures.mjs';
 
 const begin = () => startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LOGGED' });
@@ -39,14 +39,11 @@ test('moves join their own run, rearranging says nothing, and a loss is recorded
   assert.equal(log.length, 5);
 });
 
-test('a paid or free reroll is recorded even when every Curio returns', () => {
+test('a reroll is recorded even when every Curio returns', () => {
   const shop = openShop(win(begin()).run, unlocked).run;
   const smallPool = { ...unlocked, curios: shop.shopRelics.map(r => r.id) };
-  for (const freeRerollAvailable of [true, false]) {
-    const before = { ...shop, gold: 10, freeRerollAvailable };
-    const move = rerollShop(before, smallPool);
-    assert.match(describeMove(before, move)[0], /^Rerolled. Offered/);
-  }
+  const before = { ...shop, gold: 10 };
+  assert.match(describeMove(before, rerollShop(before, smallPool))[0], /^Rerolled. Offered/);
 });
 
 test('a challenge is named in the log', () => {
@@ -76,12 +73,11 @@ test('a meeting is logged with what came of it', () => {
   assert.deepEqual(describeMove(shop, passEvent(shop)), ['Met The Old Collector. Walked on.']);
 });
 
-test('Charters, specimens and sold jars are logged like anything else traded', () => {
+test('Specimens and sold jars are logged like anything else traded', () => {
   const shop = {
-    ...openShop(win(begin()).run, unlocked).run, gold: 50, shopCharter: 'extra-hand', satchel: ['rune-ink', 'rune-ink'],
+    ...openShop(win(begin()).run, unlocked).run, gold: 50, satchel: ['rune-ink', 'rune-ink'],
     specimen: { id: 's', card: { rank: 9, element: 'frost', treatment: 'runed' }, cost: 4, purchased: false },
   };
-  assert.deepEqual(describeMove(shop, buyCharter(shop, 'extra-hand')), ['Took the Broad Table Charter.']);
   assert.deepEqual(describeMove(shop, buySpecimen(shop)), ['Took the specimen: 9 Frost runed.']);
   assert.deepEqual(describeMove(shop, sellReagent(shop, 1)), ['Sold Rune Ink.']);
   const roomy = { ...shop, satchel: [] };

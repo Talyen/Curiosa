@@ -36,7 +36,7 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openLock, openCrate, openShop, passEvent, playCards,
+  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, leaveCrate, moveCurio, openLock, openCrate, openShop, passEvent, playCards,
   rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
@@ -390,8 +390,7 @@ function shop(run, unlocked, played) {
     }
   }
   run = openBox(buyCurios(run), unlocked);
-  if (run.shopCharter && run.gold >= 9) run = buyCharter(run, run.shopCharter).run;
-  if (slotsUsed(run.relics) < rulesOf(run).maxCurios && (run.freeRerollAvailable || run.gold >= run.rerollCost + 6)) {
+  if (slotsUsed(run.relics) < rulesOf(run).maxCurios && run.gold >= run.rerollCost + 6) {
     run = buyCurios(rerollShop(run, unlocked).run);
   }
   const favorites = Object.entries(playsByLevel(played)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);

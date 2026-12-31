@@ -103,7 +103,6 @@ test('a seed deals the same Lodestone Deck every time, and a replay keeps its tr
 test('leaving a shop leads straight to the fight in the lineup', () => {
   const won = win(begin({ traits: true, seed: 'STRAIGHT' }));
   const { run: shop } = openShop(won.run, unlocked);
-  assert.equal(shop.freeRerollAvailable, false, 'only House Favor gives a free reroll');
   const met = startFight(shop);
   assert.equal(enemyOf(met).id, won.run.encounters[1].id);
   assert.equal(met.encounterIndex, 1);

@@ -58,7 +58,7 @@ export function startRun(
     : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
     : [];
 
-  const rules = runRules(deck, omen, [], challenge);
+  const rules = runRules(deck, omen, challenge);
   const run: RunState = {
     phase: 'playing',
     deck,
@@ -66,7 +66,6 @@ export function startRun(
     ...(seed ? { seed } : {}),
     ...(rng ? { rngState: rng.state } : {}),
     ...(challenge ? { challenge } : {}),
-    charters: [],
     traits,
     template,
     encounters: createEncounters(random, lineupOf({ traits, omen, challenge })),
@@ -107,7 +106,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
   let enemy = at(encounters, encounterIndex);
-  const limits = fightRules(enemy, run.deck, run.omen, run.charters ?? [], run.challenge, {
+  const limits = fightRules(enemy, run.deck, run.omen, run.challenge, {
     relics: run.relics,
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,

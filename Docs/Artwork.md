@@ -24,7 +24,7 @@ Keep 2K masters in the private `Curiosa` Google Drive folder (never in git). The
 | **Shopkeeper** | `shop/` | `shopkeeper.webp` | 4:3, 1200x900 | The magpie of the Curio Shop. Mirrored from its master, so it faces the goods. Its head must show both in a tall crop at the right and in a wide strip across the top. |
 | **Menu** | `menu/` | `<card>-fig`, `-bg`, `-room` and moving parts | As the card it is cut from | See [Dealt screens](DealtScreens.md#making-a-card-move). |
 
-Charters and sealed crates have no image files; they are drawn in `src/components/ShopArt.tsx`. Missing card, Curio, or reagent art falls back to drawn emblems.
+Sealed crates have no image files; they are drawn in `src/components/ShopArt.tsx`. Missing card, Curio, or reagent art falls back to drawn emblems.
 
 **Export command:** convert the 2K master with `cwebp -q 88 -m 6 -resize <width> 0 master.jpg -o name.webp` (`480`, `720`, or `1200`). Always verify card corners and Curio labels at phone size before shipping.
 

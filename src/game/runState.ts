@@ -7,7 +7,7 @@ import { createRng, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
 import { TWO_PLAY_ARMOR_CAP } from './traits.ts';
 import type { Ailment,
-  ArcanaCard, CardSpec, ChallengeId, CharterId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
+  ArcanaCard, CardSpec, ChallengeId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
 
 /**
@@ -80,8 +80,6 @@ export interface RunState {
   endless?: boolean;
   /** Active Curator Challenge, if any. */
   challenge?: ChallengeId;
-  /** Permanent Act Charters bought during this run. */
-  charters?: CharterId[];
   /** Permanent extra Curio slots from the Pale Tailor. */
   extraCurioSlots?: number;
   /** Permanent hand size modifier from the Pale Tailor. */
@@ -188,16 +186,10 @@ export interface RunState {
   shrineOffers: TomeOffer[];
   apothecary: ApothecaryOffer[];
   specimen: Specimen | null;
-  /** Current Act's permanent Charter offer (persists across rerolls until bought or next Act). */
-  shopCharter?: CharterId | null;
-  /** 0-indexed act for which `shopCharter` was stocked. */
-  charterAct?: number;
   /** Seeded sample of the deck, for applying a reagent directly in the shop. */
   shopSample?: CardSpec[];
   /** A sealed crate for sale. Once it is opened its Curios lie on the shelf, and one of them can be taken. */
   crate?: Crate | null;
-  /** True when House Favor Charter grants one free reroll in this shop. */
-  freeRerollAvailable?: boolean;
   rerollCost: number;
   /** Times this shop's shelves have been restocked. A free reroll leaves the price as it was. */
   restocked?: number;
@@ -253,13 +245,13 @@ export function actBossOf(run: RunState): Enemy | null {
   return run.encounters.find((e) => e.act === next.act && e.isBoss) ?? null;
 }
 export const MAX_INTEREST = 4;
-export const interestFor = (gold: number, cap = MAX_INTEREST) => Math.min(cap, Math.max(0, Math.floor(gold / 5)));
+export const interestFor = (gold: number) => Math.min(MAX_INTEREST, Math.max(0, Math.floor(gold / 5)));
 export const rulesOf = (run: RunState) =>
-  runRules(run.deck, run.omen, run.charters ?? [], run.challenge, run.extraCurioSlots ?? 0);
+  runRules(run.deck, run.omen, run.challenge, run.extraCurioSlots ?? 0);
 /** Whether resisted cards will cost twice as much against the opponents a shop looks ahead to. */
 export const bitterAhead = (run: RunState) => run.omen >= 5;
 export const fightRulesOf = (run: RunState) =>
-  fightRules(enemyOf(run), run.deck, run.omen, run.charters ?? [], run.challenge, {
+  fightRules(enemyOf(run), run.deck, run.omen, run.challenge, {
     relics: run.relics.filter((r) => !names(silenced(run), r.id)),
     discardsLeft: run.discardsLeft,
     handSizeMod: run.handSizeMod ?? 0,

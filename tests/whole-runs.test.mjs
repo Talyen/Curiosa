@@ -5,7 +5,7 @@ import { DECKS } from '../src/game/decks.ts';
 import { ROSTER } from '../src/game/enemies.ts';
 import { applyEvent, completeProfile, parseProfile } from '../src/game/progress.ts';
 import {
-  answerEvent, applyFromSatchel, applyShopReagent, buyCharter, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, enterFight,
+  answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, discardCards, enemyOf, enterFight,
   fightRulesOf, leaveCrate, leaveTrophy, moveCurio, openCrate, openShop, passEvent, playCards, rerollShop, sellCurio, sellReagent,
   startFight, startRun, studyTome, takeBack, takeTrophy,
 } from '../src/game/run.ts';
@@ -100,7 +100,6 @@ function playRun(options, chance, where) {
       () => sellReagent(run, 0),
       () => applyShopReagent(run, 0, some(run.shopSample ?? [], 3).map((c) => c.uid)),
       () => studyTome(run, pick(run.shrineOffers)?.id),
-      () => (run.shopCharter ? buyCharter(run, run.shopCharter) : null),
       () => buySpecimen(run),
       () => openCrate(run, profile),
       () => leaveCrate(run),

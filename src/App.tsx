@@ -35,7 +35,6 @@ import { actName, ROMAN } from './game/rules';
 import {
   applyShopReagent,
   type Bounty,
-  buyCharter,
   buyCurio,
   ailingIds,
   aimedAt,
@@ -1028,7 +1027,6 @@ export function App() {
             shrineOffers={run.shrineOffers}
             apothecary={run.apothecary}
             specimen={run.specimen}
-            shopCharter={run.shopCharter ?? null}
             crate={run.crate ?? null}
             boundCurios={run.boundCurios ?? []}
             shopBoundCurios={run.shopBoundCurios ?? []}
@@ -1036,7 +1034,6 @@ export function App() {
             satchel={run.satchel}
             restocked={run.restocked ?? 0}
             rerollCost={run.rerollCost}
-            freeRerollAvailable={Boolean(run.freeRerollAvailable)}
             pokerLevels={run.pokerLevels}
             handsPlayed={run.runStats.hands ?? {}}
             multScale={rules.multScale}
@@ -1054,7 +1051,6 @@ export function App() {
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
             onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
             onBuyReagent={(id) => shopMove(buyReagent(run, id))}
-            onBuyCharter={(id) => shopMove(buyCharter(run, id), sfx.pageTurn)}
             onOpenCrate={() => shopMove(openCrate(run, profileRef.current))}
             onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
             onUseReagent={(slot, uids, effect) => shopMove(applyShopReagent(run, slot, uids), () => sfx.reagentApply(effect))}
@@ -1095,7 +1091,6 @@ export function App() {
             multScale: rules.multScale,
             deckId: run.deck,
             deckElement: lodestoneElement,
-            interestCap: rules.interestCap,
             bitterResistance: fight?.bitterResistance,
           } : {}}
           options={{

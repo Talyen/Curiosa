@@ -75,16 +75,6 @@ export type TraitId =
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron' | 'porcelain';
 
-export type CharterId =
-  | 'extra-hand'
-  | 'extra-satchel'
-  | 'extra-curio-offer'
-  | 'high-interest'
-  | 'free-reroll'
-  | 'extra-discard'
-  | 'pinned-specimens'
-  | 'deep-tomes';
-
 /** Someone met on the way to the shop. The first four come after a boss. */
 export type EventId =
   | 'philosophers-salt'

@@ -90,7 +90,7 @@ const curios = longest.slice(0, 6)
   .map((r, i) => (i ? r : { ...r, finish: 'weightless' }));
 
 /** Everything a run can gather that lasts. */
-const lasting = { charters: ['extra-hand', 'deep-tomes', 'high-interest'], extraCurioSlots: 1, handSizeMod: -1, discardPenalty: 1, pokerLevels: { flush: 6, full_house: 3, pair: 2, straight: 2, three_of_a_kind: 4 } };
+const lasting = { extraCurioSlots: 1, handSizeMod: -1, discardPenalty: 1, pokerLevels: { flush: 6, full_house: 3, pair: 2, straight: 2, three_of_a_kind: 4 } };
 function fight(index, more = {}) {
   const run = startRun({ deck: 'vellum', omen: 6, traits: true, seed: 'LAYOUT' });
   // A secret hand is named wherever the hand it shares a level with is.
@@ -382,7 +382,7 @@ const SCENES = {
   satchel: { profile: { ...veteran, table: 'wishes' }, run: () => {
     const relics = ['alchemist-flask', 'winnowing-fan', 'mourning-locket', 'clockwork-key', 'herbarium']
       .map(id => RELIC_POOL.find(r => r.id === id));
-    return startFight({ ...fight(0), relics, satchel: REAGENT_LIST.slice(0, 3).map(r => r.id), charters: ['extra-hand', 'extra-discard'] }, 0);
+    return startFight({ ...fight(0), relics, satchel: REAGENT_LIST.slice(0, 3).map(r => r.id), handSizeMod: 1 }, 0);
   }, async play({ look, press, choose }) {
     await press('.menu-item', 'Continue');
     await look('expanded hand', '.card-fan[data-expanded]');
@@ -565,9 +565,6 @@ const SCENES = {
     await look('shop, a Tome bought', '.shop-offer.tome:disabled');
     await buy('.shop-offer.is-specimen');
     await look('shop, a specimen bought', '.shop-offer.is-specimen:disabled');
-    await buy('.shop-offer.charter');
-    await show('.shop-offer.charter', 0);
-    await look('shop, a Charter bought');
   } },
   // The longest abilities, met on a first run: no traits, no reagents, and the portrait at its largest.
   first_ability: { profile: newProfile(), run: () => firstFoe('spore-cap'), async play({ look, press }) {

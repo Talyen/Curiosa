@@ -1,6 +1,5 @@
 import { names, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
-import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, pickStarters } from './data.ts';
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEndlessAct } from './enemies.ts';
@@ -13,7 +12,7 @@ import {
 } from './reagents.ts';
 import { actName, ROMAN, runRules } from './rules.ts';
 import { hasElement } from './treatments.ts';
-import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
+import type { CardSpec, Enemy, HandKind, Relic } from './types.ts';
 import {
  enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, returnLoan, rulesOf, sellValue, sideRandom, silenced,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
@@ -39,7 +38,7 @@ function stockShelf(
   return {
     apothecary: stockApothecary(reagents, random, afterBoss ? 3 : undefined, rules.reagentDiscount),
     specimen: rules.guaranteedSpecimen
-      ? stockSpecimen(reagents, random, Boolean(rules.pinnedSpecimens || afterBoss)) : null,
+      ? stockSpecimen(reagents, random, afterBoss) : null,
   };
 }
 
@@ -139,21 +138,7 @@ function stockTomes(run: RunState, unlocked: ShopUnlocks, rules: ReturnType<type
   const plays = playsByLevel(run.runStats.hands);
   // Five of a Kind takes a shaped deck, so its Tome waits until it has been played.
   const pool: HandKind[] = [...(plays.five_of_a_kind ? ['five_of_a_kind' as const] : []), ...POKER_HAND_ORDER];
-  let picks: HandKind[] = [];
-  if (run.charters?.includes('deep-tomes')) {
-    let fav: HandKind | null = null;
-    let max = 0;
-    for (const k of pool) {
-      const count = plays[k] ?? 0;
-      if (count > max) {
-        max = count;
-        fav = k;
-      }
-    }
-    if (fav) picks.push(fav);
-  }
-  const rest = shuffle(pool.filter((k) => !picks.includes(k)), random);
-  picks = [...picks, ...rest].slice(0, rules.tomeOffers);
+  const picks = shuffle(pool, random).slice(0, rules.tomeOffers);
   return picks.map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: rules.tomeCost, purchased: false }));
 }
 
@@ -186,7 +171,7 @@ export function openShop(
   const nextEnemy = prepared.encounters[prepared.encounterIndex + 1];
   const shopAct = nextEnemy?.act ?? beaten.act;
   const active = (id: string) => !names(silenced(prepared), id) && prepared.relics.some((r) => r.id === id);
-  const interest = interestFor(prepared.gold, rules.interestCap) +
+  const interest = interestFor(prepared.gold) +
     (active('gilded-coinpurse') ? Math.floor(prepared.gold / 5) : 0);
   const bounty: Bounty = {
     from: prepared.gold,
@@ -198,16 +183,11 @@ export function openShop(
   const totalPayout = bounty.reward + bounty.unusedPlays + interest;
   const eggGrow = active('gilded-egg') ? 3 : 0;
   const cleared = { ...prepared, ...closed, shopRelics: [] };
-  const chartersOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
-  // Until they open there is none to note, or an act they open partway through would count its Charter as already bought.
-  const nextCharter = !chartersOpen
-    ? undefined
-    : prepared.charterAct === shopAct && prepared.shopCharter !== undefined
-      ? prepared.shopCharter
-      : pickActCharter(prepared.charters ?? [], random, unlocked);
+  /** Meetings and crates wait until the shop sells more than Curios. */
+  const shopOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
   const bossCache = beaten.isBoss;
   const wonTrophy = beaten.second && unlocked.mechanics.includes('apothecary');
-  const event = !chartersOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
+  const event = !shopOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
     ? null
     : pickEvent({ ...prepared, gold: prepared.gold + totalPayout }, bossCache, sideRandom(prepared, 'WHO', random));
   const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
@@ -241,17 +221,14 @@ export function openShop(
     shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, random),
     shrineOffers: stockTomes(cleared, unlocked, rules, random),
     ...stockShelf(unlocked, rules, random, bossCache),
-    shopCharter: nextCharter,
-    charterAct: chartersOpen ? shopAct : undefined,
     event,
     met: event ? [...(prepared.met ?? []), event] : prepared.met,
-    trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random), rules.pinnedSpecimens) : null,
+    trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random)) : null,
     shopSample: drawShopSample(prepared.template, random),
-    freeRerollAvailable: rules.firstRerollFree,
     rerollCost: rules.rerollCost,
     restocked: 0,
   });
-  next.crate = chartersOpen && bossCache ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
+  next.crate = shopOpen && bossCache ? pickCrate(unlocked, sideRandom(next, 'CRATE-KIND', random)) : null;
   return { run: next, events: [holdings(next)], bounty };
 }
 
@@ -561,21 +538,6 @@ export function buyReagent(run: RunState, offerId: string): Move {
   return { run: next, events: [holdings(next)] };
 }
 
-/** Buys the Act's permanent Charter upgrade. */
-export function buyCharter(run: RunState, id: CharterId): Move {
-  const def = CHARTERS[id];
-  if (run.phase !== 'shop' || !def || run.shopCharter !== id || run.gold < def.cost) return refused(run);
-  const charters = [...(run.charters ?? []), id];
-  const next = deal(run, {
-    ...run,
-    gold: run.gold - def.cost,
-    charters,
-    shopCharter: null,
-    ...(id === 'free-reroll' ? { freeRerollAvailable: true } : {}),
-  });
-  return { run: next, events: [holdings(next)] };
-}
-
 /** Adds the prepared card to the deck. The Nacre Deck leaves its element as it was sold. */
 export function buySpecimen(run: RunState): Move {
   const offer = run.specimen;
@@ -651,11 +613,10 @@ export function applyShopReagent(run: RunState, slot: number, uids: string[], ex
   return { run: next, events: [{ type: 'reagent-used', reagent: reagent.id }, holdings(next)] };
 }
 
-/** Restocks every shelf except the Act Charter. Costs $1 more each time (or $0 with House Favor). */
+/** Restocks every shelf. Costs $1 more each time. */
 export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?: () => number): Move {
   const { random, save } = resolveRng(run, explicitRandom);
-  const isFree = Boolean(run.freeRerollAvailable);
-  const cost = isFree ? 0 : run.rerollCost;
+  const cost = run.rerollCost;
   if (run.gold < cost || run.phase !== 'shop' || isCrateOpen(run.crate)) return refused(run);
   const nextEnemy = run.encounters[run.encounterIndex + 1];
   const shopAct = nextEnemy?.act ?? enemyOf(run).act;
@@ -672,8 +633,7 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
       // Older All In saves may hold a card that was won. It stays until it is taken.
       ...(run.specimen?.cost === 0 ? { specimen: run.specimen } : {}),
       shopSample: drawShopSample(run.template, random),
-      freeRerollAvailable: false,
-      rerollCost: isFree ? run.rerollCost : run.rerollCost + 1,
+      rerollCost: cost + 1,
       restocked: (run.restocked ?? 0) + 1,
     }),
     events: [],

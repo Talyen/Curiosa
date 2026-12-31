@@ -1,6 +1,5 @@
 import { type CSSProperties, type ReactNode } from 'react';
 import { CHALLENGE_BY_ID } from '../game/challenges';
-import { CHARTERS } from '../game/charters';
 import { ELEMENTS } from '../game/data';
 import { DECK_BY_ID } from '../game/decks';
 import { EVENTS } from '../game/events';
@@ -13,7 +12,6 @@ import { EventArt } from './EventArt';
 import { ElementSvg } from './FantasyArt';
 import { OmenArt } from './OmenArt';
 import { RichEffectText } from './RichEffectText';
-import { CharterArt } from './ShopArt';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 import './run-screen.css';
@@ -55,7 +53,6 @@ export function RunScreen({ run }: { run: RunState }) {
   const carried = [
     { id: 'deck', art: <span className={`deck-back is-${run.deck}`} />, name: deck.name, rule: deck.rule },
     ...OMENS.filter((o) => o.level === run.omen).map((o) => ({ id: 'omen', art: <OmenArt omen={o} />, name: `Omen ${ROMAN[o.level]}`, rule: OMENS.filter((x) => x.level <= run.omen).map((x) => x.rule).join('\n') })),
-    ...(run.charters ?? []).map((id) => ({ id, art: <CharterArt id={id} />, name: CHARTERS[id].name, rule: CHARTERS[id].rule })),
     ...(tailored ? [{ id: 'pocket', art: <EventArt id="aether-vellum" />, name: EVENTS['aether-vellum'].name, rule: tailored }] : []),
     ...(penalty > 0 ? [{ id: 'salt', art: <EventArt id="philosophers-salt" />, name: EVENTS['philosophers-salt'].name, rule: `${penalty} fewer Discard${penalty === 1 ? '' : 's'} in every fight.` }] : []),
   ];

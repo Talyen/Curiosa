@@ -330,7 +330,7 @@ export function trophyOf(id: ReagentId): ReagentDef {
 }
 
 /** Three changes to choose from, of three kinds: no two Salts together, and no two Pins. */
-export function stockTrophy(unlocked: string[], random = Math.random, guaranteedPin = false): ReagentId[] {
+export function stockTrophy(unlocked: string[], random = Math.random): ReagentId[] {
   // Burning and distilling take cards away, and a trophy only adds.
   const pool = REAGENT_LIST.filter((r) => unlocked.includes(r.id) && r.effect.kind !== 'burn' && r.effect.kind !== 'distil');
   const picked: ReagentDef[] = [];
@@ -341,7 +341,6 @@ export function stockTrophy(unlocked: string[], random = Math.random, guaranteed
     if (next) picked.push(next);
     return Boolean(next);
   };
-  if (guaranteedPin) take(pool.filter((r) => r.effect.kind === 'pin'));
   while (picked.length < TROPHY_OFFERS) {
     const left = pool.filter((r) => !picked.includes(r) &&
       (r.effect.kind === 'treat' || !picked.some((p) => p.effect.kind === r.effect.kind)));
