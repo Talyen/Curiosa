@@ -10,6 +10,10 @@ public struct CapacitorView: UIViewControllerRepresentable {
 }
 
 final class GameViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(CloudSavePlugin())
+    }
+
     #if targetEnvironment(simulator)
     // `npm run release:ios` opens the app with --check. It answers once the game has drawn, then quits.
     // Built for the simulator only, so none of this reaches a player.

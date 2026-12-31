@@ -1,4 +1,4 @@
-import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
@@ -70,6 +70,7 @@ import {
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
 import { abilityOf } from './game/threats';
 import type { ArcanaCard, ElementType, NewShelf, Relic } from './game/types';
+import { onSavesChanged } from './device';
 import { haptic } from './haptics';
 import { keepingPlace, prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
@@ -315,12 +316,20 @@ export function App() {
     onMovedCurio: () => updatePreferences({ movedCurio: true }),
   });
 
-  const keepProfile = (next: Profile) => {
+  const keepProfile = (next: Profile, replacing = false) => {
     if (preferences.unlockAll) return;
     profileRef.current = next;
     setProfile(next);
-    saveProfile(next);
+    saveProfile(next, replacing);
   };
+
+  const takeNews = useEffectEvent(() => {
+    const next = loadProfile();
+    if (!preferences.unlockAll) profileRef.current = next;
+    setProfile(next);
+    for (const slot of [regular, sandbox]) slot.refresh(screen === 'run');
+  });
+  useEffect(() => onSavesChanged(() => takeNews()), []);
 
   /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
   const handleBegin = ({ deck, omen, seed, dailyDate, traits, challenge, reliquaryPool }:
@@ -353,7 +362,7 @@ export function App() {
   };
 
   const handleResetProfile = () => {
-    keepProfile(parseProfile(null));
+    keepProfile(parseProfile(null), true);
     setSheet(null);
     settleTable();
     for (const unlockAll of [false, true]) for (const daily of [false, true]) clearRun(unlockAll, daily);
@@ -1074,7 +1083,7 @@ export function App() {
             onPreferencesChange: updatePreferences,
             onRestoreDefaults: restoreDefaults,
             profile: savedProfile,
-            onImportProfile: keepProfile,
+            onImportProfile: (next) => keepProfile(next, true),
             onResetProfile: handleResetProfile,
           }}
           onClose={closeMenu}

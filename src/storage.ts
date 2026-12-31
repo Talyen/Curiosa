@@ -1,4 +1,4 @@
-import { forget, keep } from './device.ts';
+import { forget, keep, startedOver } from './device.ts';
 import { ELEMENT_LIST, RELIC_POOL } from './game/data.ts';
 import { DECK_BY_ID } from './game/decks.ts';
 import { enemyArt } from './game/enemies.ts';
@@ -58,9 +58,11 @@ export function loadProfile(): Profile {
   }
 }
 
-export function saveProfile(profile: Profile) {
+/** A profile that replaces the last one also replaces it on the player's other devices, instead of joining it. */
+export function saveProfile(profile: Profile, replacing = false) {
   if (unlockAll) return;
   try {
+    if (replacing) startedOver();
     keep(PROFILE_KEY, JSON.stringify(profile));
   } catch {
     // Private browsing may disable storage. Keep progress for this session.

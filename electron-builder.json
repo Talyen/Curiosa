@@ -2,7 +2,7 @@
   "appId": "io.github.talyen.curiosa",
   "productName": "Curiosa",
   "directories": { "output": "release", "buildResources": "desktop" },
-  "files": ["dist", "desktop/main.mjs", "desktop/icon.png", "!node_modules"],
+  "files": ["dist", "desktop/main.mjs", "desktop/preload.cjs", "desktop/icon.png", "!node_modules"],
   "icon": "desktop/icon.png",
   "npmRebuild": false,
   "mac": { "target": ["dmg"], "category": "public.app-category.card-games" },

@@ -1,8 +1,8 @@
 // Desktop window for Curiosa on macOS and Windows.
 // `npm run dev:desktop` plays the source with live reload. `npm run desktop` plays the production build.
 // `--check` opens the game out of sight with an empty save, and exits once it has drawn. Releases run it.
-import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron';
-import { mkdtempSync } from 'node:fs';
+import { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } from 'electron';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -61,7 +61,38 @@ async function serveSource() {
   return `http://127.0.0.1:${DEV_PORT}/`;
 }
 
+/**
+ * The game's saves in one plain file, which Steam Cloud carries between computers when the game is played through Steam.
+ * The folder is set in Steamworks, so it can't move. See Docs/Saves.md.
+ */
+function keepSaves(url) {
+  const file = path.join(app.getPath('userData'), 'saves', 'curiosa.json');
+  const ours = (event) => event.senderFrame?.url.startsWith(url);
+  ipcMain.handle('save:read', (event) => {
+    if (!ours(event)) return null;
+    try {
+      return readFileSync(file, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT') return null;
+      // Better to play without the file than to replace one that is only locked.
+      throw error;
+    }
+  });
+  ipcMain.on('save:write', (event, text) => {
+    if (!ours(event) || typeof text !== 'string') return;
+    try {
+      mkdirSync(path.dirname(file), { recursive: true });
+      // Moved into place whole, so a crash never leaves half a save.
+      writeFileSync(`${file}.new`, text);
+      renameSync(`${file}.new`, file);
+    } catch (error) {
+      console.error('The save file could not be written.', error);
+    }
+  });
+}
+
 function openWindow(url) {
+  keepSaves(url);
   win = new BrowserWindow({
     title: NAME,
     icon,
@@ -74,6 +105,7 @@ function openWindow(url) {
     backgroundColor: '#0a2019',
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(root, 'desktop/preload.cjs'),
       devTools: dev,
       sandbox: true,
       contextIsolation: true,

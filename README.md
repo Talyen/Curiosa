@@ -42,7 +42,7 @@ The version comes from `package.json`, as on the Mac. The build number is the co
 
 Before the first signed build:
 
-1. Sign in to Xcode with the Apple account, under Settings, Accounts. Xcode then makes the App Store certificate and profile itself. The team is read from a certificate already in the keychain. Set `APPLE_TEAM_ID` to use another.
+1. Sign in to Xcode with the Apple account, under Settings, Accounts. Xcode then makes the App Store certificate and profile itself. The team is read from a certificate already in the keychain. Set `APPLE_TEAM_ID` to use another. The app also asks for iCloud, which Xcode adds to the app's ID by itself.
 2. Make the app at [App Store Connect](https://appstoreconnect.apple.com) with the ID `io.github.talyen.curiosa`, which can't change after the first upload.
 3. Give it the [privacy policy](https://talyen.github.io/Curiosa/privacy.html) and [support](https://talyen.github.io/Curiosa/support.html) addresses. Both pages are in `public/` and are linked from Options, as Apple asks. Change the policy, and its date, in the same push as anything that changes what the game stores or sends.
 4. Answer its questions. The game collects nothing, tracks nobody and uses no encryption of its own (`ios/App/App/PrivacyInfo.xcprivacy` and `Info.plist` say so in the app). It has poker hands but no betting.
@@ -52,6 +52,7 @@ A simulator can't show everything. Before submitting, play one run from TestFlig
 - Cards, buttons and long presses feel right under a thumb, both ways up, and hits can be felt.
 - The ring switch silences the game, and music playing from another app carries on.
 - The run is still there after the app is closed from the app switcher.
+- A run started on the phone continues on an iPad with the same Apple Account, as [the saves guide](Docs/Saves.md) describes.
 - It stays smooth and cool through a whole boss fight.
 
 To work on it by hand, run `npm run build`, then `npx cap sync ios`, then `npx cap open ios`. `src/device.ts` holds everything the game does differently inside the app. After raising a Capacitor version, run `npx cap sync ios` and commit what changes.
@@ -130,9 +131,10 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - `src/styles/`: shared styles, loaded in order by `src/index.css`. The design tokens and type roles are in `tokens.css`.
 - `src/input.ts`: arrow-key and controller input
 - `src/storage.ts` and `src/preferences.ts`: what is kept between visits
+- `src/cloud.ts`: how saves reach iCloud and Steam Cloud, and what wins when two devices differ
 - `src/assets/`: illustrations and sounds
 - `public/`: the app icons, the web manifest, the privacy and support pages, and the service worker that lets the game run offline
-- `desktop/`: the Electron window and its icon
+- `desktop/`: the Electron window, its save file and its icon
 - `ios/`: the iPhone and iPad app, and `src/device.ts` for what the game does differently in it
 - `tests/`: the rules, roster and style tests
 - `scripts/`: the balance report, the layout and smoothness checks, and the color, style, motion, art and first paint audits

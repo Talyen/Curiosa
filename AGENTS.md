@@ -28,6 +28,8 @@ Review card treatments and reagent effects at `/?specimens` in development. Read
 
 Read [the artwork guide](Docs/Artwork.md) before adding card, Curio or enemy art, and run `npm run audit:art` on any new or repainted WebP before keeping it. After changing a Curio's layers, run `npm run audit:curios`. Give each picture its own place, camera and palette, and leave out gold rings, sun or moon discs and empty one-color backdrops, which the art had drifted into. Whether the figure or the background has facets depends on the subject, so decide it for each piece.
 
+Read [the saves guide](Docs/Saves.md) before changing what is saved, or how a save reaches iCloud or Steam Cloud.
+
 Read [the enemies guide](Docs/Enemies.md) before changing the roster, and [the sound guide](Docs/Sound.md) before adding or changing a sound.
 
 `npm run layout`, `motion`, `balance` and `perf` enter the gate this Mac's projects share by themselves (`scripts/heavy-gate.mjs`), which runs two heavy jobs at a time. Don't wrap them in `heavy_lane.py`. They may wait up to 15 minutes for a place and are stopped after 15 minutes of running, so run them in the background. Exit code 75 means no place came free and nothing ran, so run it again. Never delete the gate's files to get in: a crashed job frees its own place.

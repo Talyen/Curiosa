@@ -30,5 +30,11 @@ export function useRunSlot(sandbox: boolean) {
     setLastChoice({ deck: 'vellum', omen: 0 });
   };
 
-  return { run: runs[onTable], runs, setRun, lastChoice, setLastChoice, reset };
+  /** Another device has saved. The run being played here stays, and will be the newer one. */
+  const refresh = (playing: boolean) => setRuns((held) => ({
+    main: playing && onTable === 'main' ? held.main : loadRun(sandbox),
+    daily: playing && onTable === 'daily' ? held.daily : loadRun(sandbox, true),
+  }));
+
+  return { run: runs[onTable], runs, setRun, lastChoice, setLastChoice, reset, refresh };
 }

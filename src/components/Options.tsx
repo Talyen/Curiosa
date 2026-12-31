@@ -2,7 +2,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { version } from '../../package.json';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
-import { inApp, shareFile } from '../device';
+import { inApp, shareFile, synced } from '../device';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import { dateKeyOf } from '../game/rng';
 import { canVibrate, haptic, setVibration } from '../haptics';
@@ -322,7 +322,7 @@ export function Options({
         )}
         {panel === 'restore' && (
           <div className="option-panel" onKeyDown={dismiss}>
-            <h2>Restore a collection</h2>
+            <h2>Restore a collection{synced && ' on every device you sync'}</h2>
             <input type="text" className="option-backup-input" value={backupInput} placeholder="Paste CURIOSA1:... code" aria-label="Collection backup code"
               spellCheck={false} autoComplete="off" autoFocus
               onChange={(e) => { setBackupInput(e.target.value); if (backupStatus === 'err') setBackupStatus('idle'); }} />
@@ -335,7 +335,7 @@ export function Options({
         )}
         {panel === 'reset' && (
           <div className="option-panel" onKeyDown={dismiss}>
-            <h2>Erase your collection, records, regular run and Sandbox run?</h2>
+            <h2>Erase your collection, records, regular run and Sandbox run{synced && ' on every device you sync'}?</h2>
             <div className="option-actions">
               <button type="button" className="option-action is-danger" onClick={onResetProfile}>Erase All</button>
               <button type="button" className="option-action" autoFocus onClick={() => ask(null)}>Cancel</button>
