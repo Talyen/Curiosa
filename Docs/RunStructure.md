@@ -19,7 +19,7 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
-- **Stages and phases:** An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
+- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after; first runs cap bosses at 2 phases and give normals none). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
 - **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
@@ -215,10 +215,20 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 | Plain wins, first run | 72% | 63% |
 
 - The plain bot buys the dearest thing whether or not it suits, so a shelf of build starts serves it worse. A careful bot's first run went from 97% to 90%, measured with an earlier Vessel.
-- **Twin Fangs is now past the 30% target.** It is the only start for its build, so it is offered more often, and the bot takes it 80% of the time. Look at it next.
+- Twin Fangs passed the 30% target. It is the only start for its build, so it is offered more often. It was changed next, below.
 - The careful bot judges a Curio on shuffled hands, not on a dealt fight, so it can't see what Vessel does and takes it 2% of the time. Runs that open with it win 47% on the plain bot, about the same as an ordinary run. Two earlier versions, turning the highest or lowest scoring card of the first Play, won 33% and 36%, and hurt a player who bought them.
 - No deck passed Vellum by more than chance.
 - A fresh AI player opened with Vessel, described it correctly before buying, and twice passed up a higher hand (a pair of Aces, then two pair) to score its Crystal.
+
+**Twin Fangs asks for two Pairs, December 30, 2026** (the same 400 seeds). It gave +4 Mult for each Pair, which any hand could use. It now gives +12 for scoring two.
+
+| | +4 each Pair | +12 for two Pairs | ×2.5 for two Pairs | ×3 for three of a rank |
+| --- | ---: | ---: | ---: | ---: |
+| Taken when within reach | 80% | 75% | 69% | 39% |
+| In careful wins | 35% | 20% | 17% | 10% |
+| Careful wins | 82% | 79% | 76% | 74% |
+
+With +12, plain wins went from 49% to 44% with everything unlocked and from 63% to 60% on a first run. A plain run that opens with it wins 63%, down from 74%, still above an ordinary run. High Card, Pair and Two Pair fell from 61% to 59% of plays. Frostbite Prism now leads careful wins at 28%. Decks stayed level at 400 runs each: Vellum 44%, Lodestone 43%, Nacre 45%, Reliquary 45%. A fresh AI player predicted it correctly both times, and doubted only whether a Full House counts, so the rule now says “Hands with 2 Pairs”.
 
 **Key lessons from tuning (keep these in mind before changing numbers):**
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.

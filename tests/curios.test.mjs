@@ -14,10 +14,10 @@ test('Curios trigger in the order they lie, and can be moved in a fight or the s
   const dial = curio('sundial');
   const fang = curio('twin-fang-dagger');
   const run = { ...begin(), relics: [dial, fang] };
-  const queens = run.hand.slice(0, 2).map((c, i) => ({
-    ...c, rank: 12, element: i ? 'fire' : 'frost', treatment: undefined, pin: undefined,
+  const queens = run.hand.slice(0, 4).map((c, i) => ({
+    ...c, rank: i < 2 ? 12 : 9, element: i % 2 ? 'fire' : 'frost', treatment: undefined, pin: undefined,
   }));
-  const pair = { ...run, hand: [...queens, ...run.hand.slice(2)] };
+  const pair = { ...run, hand: [...queens, ...run.hand.slice(4)] };
   const ids = queens.map((c) => c.id);
 
   assert.ok(orderMatters([dial, fang]), 'a multiplier ahead of an adder');
@@ -152,11 +152,12 @@ test('Curios change which cards form and score a hand', () => {
   assert.ok(decree([[9, 'fire'], [9, 'frost'], [12, 'nature']]));
   assert.ok(!decree([[12, 'fire'], [12, 'frost']]), 'those Queens scored without it');
 
-  // Twin Fangs counts disjoint pairs.
-  const fang = (list) => scoreCards({ ...base, relics: [curio('twin-fang-dagger')] }, cards(list)).relicTriggers[0].addMult;
-  assert.equal(fang([[9, 'fire'], [9, 'frost']]), 4);
-  assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 8);
-  assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 8);
+  // Twin Fangs asks for two disjoint pairs.
+  const fang = (list) => scoreCards({ ...base, relics: [curio('twin-fang-dagger')] }, cards(list)).relicTriggers[0]?.addMult ?? 0;
+  assert.equal(fang([[9, 'fire'], [9, 'frost']]), 0);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature']]), 0);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]), 12);
+  assert.equal(fang([[9, 'fire'], [9, 'frost'], [9, 'nature'], [4, 'fire'], [4, 'frost']]), 12);
 });
 
 test('a finish leads the name of its Curio', () => {
@@ -230,12 +231,12 @@ test('Silver Thimble turns the highest held card into a Talisman on a win', () =
 
 test('Enchanted Mirror copies the Curio immediately to its right', () => {
   const base = begin();
-  const pairHand = cards([[9, 'fire'], [9, 'frost']]);
+  const pairHand = cards([[9, 'fire'], [9, 'frost'], [4, 'fire'], [4, 'frost']]);
   const mirrorRun = { ...base, relics: [curio('mirror-frame'), curio('twin-fang-dagger')] };
   const singleRun = { ...base, relics: [curio('twin-fang-dagger')] };
   const mirrorScore = scoreCards(mirrorRun, pairHand);
   const singleScore = scoreCards(singleRun, pairHand);
-  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 4);
+  assert.equal(mirrorScore.totalMult - singleScore.totalMult, 12);
   assert.equal(mirrorScore.relicTriggers.length, 2);
   assert.equal(curioStanding(mirrorRun, curio('mirror-frame')), 'Copying Twin Fangs.');
 });

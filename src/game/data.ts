@@ -122,7 +122,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'swords',
     accent: '#fb7185',
-    description: 'Each scoring Pair gives {r:+4 Mult}',
+    description: 'Hands with 2 Pairs give {r:+12 Mult}',
     evaluate: (ctx) => {
       const unmatched = new Set<number>();
       let pairs = 0;
@@ -130,7 +130,7 @@ export const RELIC_POOL: Relic[] = [
         if (unmatched.delete(rank)) pairs++;
         else unmatched.add(rank);
       }
-      return mult(4 * pairs);
+      return mult(pairs >= 2 ? 12 : 0);
     },
   },
   {

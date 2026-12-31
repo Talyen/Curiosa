@@ -33,13 +33,15 @@ Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 
 | Measure | Before | Current | Target |
 | --- | ---: | ---: | ---: |
-| Same cards as with no build (Act III, careful) | 50% | 39% | <= 40% |
-| Same cards as with no build (Act III, plain) | 54% | 53% | <= 40% |
-| High Card, Pair, and Two Pair share (careful) | 68% | 56% | <= 50% |
-| Most common Curio in careful wins | 31% | 30% | <= 30% |
-| Act III normals ended in one hit (careful) | 51% | 56% | <= 40% |
+| Same cards as with no build (Act III, careful) | 50% | 38% | <= 40% |
+| Same cards as with no build (Act III, plain) | 54% | 51% | <= 40% |
+| High Card, Pair, and Two Pair share (careful) | 68% | 59% | <= 50% |
+| Most common Curio in careful wins | 31% | 28% | <= 30% |
+| Act III normals ended in one hit (careful) | 51% | 31% | <= 40% |
 
-The careful “Before” column is from before the Curio rework on December 28. “Current” is 800 paired runs after rarity was removed on December 29. The plain row is from December 27, before eleven Curios were reworked, so measure it again before tuning from it. The first and fourth rows now sit at their targets, too close to call them settled. Lead Weight leads careful wins at 30% and is taken in 89% of offers, so watch it next. Twin Fangs fell to 23%. The new rules improved hand variety, though fights still end too quickly.
+The careful “Before” column is from before the Curio rework on December 28. “Current” is 400 paired runs on December 30, after the first shelves began offering starts, enemy abilities came to every run and Twin Fangs asked for two Pairs. Frostbite Prism leads careful wins at 28%.
+
+**When adding a batch of Curios:** list each in `BUILDS` (`src/game/data.ts`) if it starts or follows a build, and leave it out if it is general power. Straights, Court, Kindred, Lone Card and Glass have only one start each, so that Curio turns up more than it should. Give those a second start first. A start must cost what a first shop can pay, work on its own, and ask for something a run without it wouldn't do.
 
 **Why the bot gates are still short:**
 - **Finished builds do diverge** (complete Straight, Kindred, Held, Element, and Lone Card builds pick different cards from each other 52 to 100% of the time), but the bot shops opportunistically and rarely finishes one build.
