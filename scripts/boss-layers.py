@@ -62,18 +62,45 @@ def spread(image, keep):
 
 def titan(folder):
     im, empty = load(folder, 'stone-titan.jpg'), load(folder, 'titan-empty.jpg')
-    fore = cut(im, [(435, 905), (530, 850), (600, 825), (680, 775), (700, 740), (730, 690), (770, 680), (805, 690), (840, 668), (890, 675), (915, 705), (945, 682), (990, 690), (1015, 718), (1060, 712), (1160, 660), (1260, 610), (1290, 575), (1400, 475), (1430, 450), (1470, 440), (1485, 370), (1495, 355), (1520, 365), (1552, 300), (1590, 305), (1605, 330), (1605, 905)])
-    ridge = cut(im, [(-5, 295), (12, 295), (40, 330), (80, 315), (100, 385), (124, 356), (145, 390), (178, 415), (230, 455), (280, 500), (335, 508), (380, 532), (500, 512), (565, 503), (590, 520), (600, 545), (650, 592), (720, 585), (760, 630), (800, 680), (840, 905), (-5, 905)]) & (1 - fore)
-    body = cut(im, [(285, 510), (300, 400), (330, 300), (370, 235), (405, 155), (450, 150), (535, 138), (550, 110), (585, 80), (600, 60), (620, 20), (650, -5), (890, -5), (915, 60), (935, 30), (970, 50), (1015, 50), (1070, 75), (1140, 100), (1220, 120), (1280, 175), (1300, 240), (1340, 290), (1360, 380), (1395, 425), (1415, 470), (1400, 900), (700, 900), (760, 640), (690, 560), (640, 470), (600, 390), (530, 350), (485, 345), (455, 420), (400, 480), (385, 530)], 22) & (1 - ridge) & (1 - fore)
+    rock = cut(empty, [(435, 905), (530, 835), (600, 822), (650, 770), (715, 750), (755, 720), (820, 712), (890, 695), (970, 692), (1000, 730), (1060, 730), (1135, 745), (1180, 685), (1215, 680), (1290, 575), (1400, 475), (1430, 450), (1470, 440), (1485, 370), (1495, 355), (1520, 365), (1552, 300), (1590, 305), (1605, 330), (1605, 905)])
+    ridge = cut(im, [(-5, 295), (12, 295), (40, 330), (80, 315), (100, 385), (124, 356), (145, 390), (178, 415), (230, 455), (280, 500), (335, 508), (380, 532), (500, 512), (565, 503), (590, 520), (600, 545), (650, 592), (720, 585), (760, 630), (800, 680), (840, 905), (-5, 905)])
+    hand = cut(im, [(666, 818), (698, 742), (728, 692), (775, 676), (806, 692), (835, 666), (885, 674), (907, 706), (942, 680), (988, 692), (1008, 714), (1060, 706), (1160, 655), (1262, 606), (1255, 640), (1215, 680), (1185, 690), (1150, 745), (1115, 780), (1092, 802), (1062, 812), (1042, 835), (1012, 872), (974, 870), (962, 838), (932, 852), (906, 880), (862, 872), (852, 834), (832, 840), (806, 864), (764, 860), (752, 830), (738, 826), (716, 850), (680, 840)], 9)
+    near = cut(im, [(1040, 905), (1100, 800), (1150, 745), (1185, 690), (1215, 680), (1290, 575), (1400, 475), (1430, 450), (1470, 440), (1485, 370), (1495, 355), (1520, 365), (1552, 300), (1590, 305), (1605, 330), (1605, 905)]) & (1 - hand)
+    body = cut(im, [(285, 510), (300, 400), (330, 300), (370, 235), (405, 155), (450, 150), (535, 138), (550, 110), (585, 80), (600, 60), (620, 20), (650, -5), (890, -5), (915, 60), (935, 30), (970, 50), (1015, 50), (1070, 75), (1140, 100), (1220, 120), (1280, 175), (1300, 240), (1340, 290), (1360, 380), (1395, 425), (1415, 470), (1400, 900), (700, 900), (760, 640), (690, 560), (640, 470), (600, 390), (530, 350), (485, 345), (455, 420), (400, 480), (385, 530)], 22)
     head = cut(im, [(602, 60), (620, 20), (650, -5), (890, -5), (912, 50), (922, 95), (945, 90), (960, 130), (962, 190), (950, 232), (952, 300), (935, 360), (900, 420), (850, 452), (812, 450), (760, 405), (720, 350), (680, 300), (645, 265), (625, 220), (600, 150)]) & body
-    yield 'sky', spread(empty, 1 - grow(ridge | fore, 14)), None
-    yield 'body', spread(im, body & (1 - grow(head, 4)) & (1 - grow(fore, 9))), body | (grow(body, 45) & (ridge | fore))
+    down = np.arange(H)[:, None]
+    front = ridge | near | hand | ((rock > 0) & (down > 770)).astype(np.uint8)
+    seen = body & (1 - grow(front, 5))
+    # What the ridge hides goes on straight down, and his flank down and to the right as it is painted, so nothing pokes out as he rises.
+    below, slant = np.zeros((141, 5), np.uint8), np.zeros((141, 141), np.uint8)
+    below[:71] = 1
+    cv2.line(slant, (70, 70), (10, 0), 1, 5)
+    under = cv2.dilate(body, below)
+    under[:, :830] = cv2.dilate(body, slant)[:, :830]
+    under[:, :560] = 0
+    whole_body = seen | (under & front) | (body & front)
+    whole_body[430:, 560:] = cv2.morphologyEx(whole_body, cv2.MORPH_CLOSE, round_(9))[430:, 560:]
+    # The far arm sinks into mist, as painted.
+    fade = whole_body.astype(np.float32)
+    fade[:, :560] *= np.clip((492 - down) / 95, 0, 1) ** 1.3
+    core = seen & (1 - grow(head, 4))
+    core[540:, 640:840] &= cv2.erode(seen, round_(11))[540:, 640:840]
+    yield 'sky', spread(empty, 1 - grow(ridge | rock, 12)), None
+    yield 'body', spread(im, core), fade
     yield 'head', im, head
-    yield 'ridge', spread(im, ridge & (1 - grow(fore, 9))), ridge | (grow(ridge, 45) & fore)
-    yield 'fore', im, fore
-    # Where the waterfall runs, drawn by hand. Its water and the drifting mist are small tiles, painted once.
+    yield 'ridge', spread(im, ridge & (1 - grow(rock, 7))), ridge | (grow(ridge, 40) & rock)
+    yield 'rock', empty, rock
+    yield 'hand', im, hand
+    yield 'near', spread(im, near & (1 - grow(hand, 4))), near
+    # Where the waterfall runs, drawn by hand, thinning into its own spray.
     fall = cv2.resize(cv2.imread(os.path.join(folder, 'titan-fall.png'), 0), (W, H)) / 255
-    yield 'fall', np.full_like(im, 255), fall
+    yield 'fall', np.full_like(im, 255), fall * np.clip((668 - down) / 110, 0, 1)
+    # Loose stones under his fingers, cut from the rock they lie on.
+    for n, (x, y, r) in enumerate([(730, 790, 20), (800, 800, 15), (905, 810, 18), (1000, 815, 13), (760, 772, 11)]):
+        t = np.arange(7) / 7 * 2 * np.pi + n
+        stone = shape(np.int32(np.stack([x + r * np.cos(t) * (1 + 0.2 * np.sin(5 * t)), y + r * 0.75 * np.sin(t)], 1)))
+        ink = stone & (1 - cv2.erode(stone, round_(1)))
+        yield f'stone{n}', np.where(ink[..., None] > 0, (34, 20, 38), empty * 1.12), stone
 
 
 def seraph(folder):
@@ -111,12 +138,11 @@ def seraph(folder):
                 tucked |= grow(m, 12) & wings & (1 - region)
             yield f"{name}-{'left' if left else 'right'}", spread(im, m), m | tucked
     yield 'figure', bare, figure
-    # Two banks of the same cloud, nearer and out of focus, in the bottom corners.
-    bank = np.dstack([spread(bare, clouds & (1 - grow(figure, 6))), clouds * 255.0]).astype(np.float32)
-    left, right = (cv2.warpAffine(bank, np.float32([[1.5, 0, x], [0, 1.5, 190]]), (W, H), borderMode=cv2.BORDER_REPLICATE) for x in (-60, -740))
-    near = cv2.GaussianBlur(np.hstack([left[:, :W // 2], right[:, W // 2:]]), (0, 0), 5)
-    gap = np.clip((np.abs(np.arange(W) - W / 2) - 260) / 160, 0, 1)
-    yield 'near', near[..., :3], near[..., 3] / 255 * gap
+    # The same cloud, turned over and joined to itself, streams past without an end.
+    bank = np.dstack([spread(bare, clouds & (1 - grow(figure, 6))), clouds * 255.0]).astype(np.float32)[300:, :540]
+    bank[..., 3] *= np.clip(np.arange(600) / 140, 0, 1)[:, None]
+    tile = cv2.resize(np.hstack([bank, bank[:, ::-1]]), (W, H))
+    yield 'stream', cv2.GaussianBlur(tile[..., :3], (0, 0), 3), cv2.GaussianBlur(tile[..., 3], (0, 0), 5) / 255
 
 
 def smooth_under(image, hole):
@@ -146,8 +172,9 @@ def save(boss, layers):
         if mask is not None:
             alpha = Image.fromarray((soft(mask, 0.9) * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)
             rgb.putalpha(alpha)
-            box = alpha.point(lambda v: 255 if v > 4 else 0).getbbox()
-            rgb = rgb.crop(box)
+            if name != 'stream':  # a tile keeps its full size, so it still meets itself
+                box = alpha.point(lambda v: 255 if v > 4 else 0).getbbox()
+                rgb = rgb.crop(box)
         rgb.save(file, quality=88, method=6)
         places[name] = [round(100 * v, 3) for v in (box[0] / w, box[1] / h, (box[2] - box[0]) / w, (box[3] - box[1]) / h)]
         view = paint if mask is None else (paint * soft(mask, 0.9)[..., None] + np.array([90, 200, 90]) * (1 - soft(mask, 0.9)[..., None])).astype(np.uint8)

@@ -13,12 +13,12 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 
 ## Bosses that move
 
-In a fight the Stone Titan and the Seraph are drawn in layers that move apart (`BossPainting.tsx`), so the frame has depth. The other five still breathe as one picture until theirs are cut. Generated video loops were tried and rejected: they barely moved, or things in them came and went.
+In a fight the Stone Titan and the Seraph are drawn in layers that move apart (`BossPainting.tsx`), so the frame is a living scene. The other five still breathe as one picture until theirs are cut. Generated video was tried several times and rejected: it floated, stopped and restarted at the loop, and things in it came and went. The owner wants these idles beautiful and interesting to watch, with no attack animations, since the player has no health to lose.
 
 1. **Get what is behind.** Ask Flow to paint the figure, or its wings, out of the finished 16:9 painting. It leaves everything else exactly in place, which gives real paint for whatever a moving part uncovers.
-2. **Cut it.** Draw round each part in `scripts/boss-layers.py`, which finds the true edges, carries the paint on under whatever stands in front, and records where each layer lies. Add `--check=<picture>` to see the cuts on green.
-3. **Move it.** Give each part a depth, so far things slide one way and near things the other, then a movement of its own that suits what it is: a hillside breathes, a wing beats from its shoulder. Parts are rigid. Never stretch paint, make things appear or fade, or fall back on glowing eyes.
-4. **Close the loop.** Every movement divides evenly into sixteen seconds, and each element has only one, so nest an element to combine two. Then watch all sixteen seconds and look at the joins at both ends of the sway.
+2. **Cut it.** Draw round each part in `scripts/boss-layers.py`, which finds the true edges, carries the paint on under whatever stands in front, and records where each layer lies. Add `--check=<picture>` to see the cuts on green. Keep the body whole and separate only what truly moves alone: a head, a hand, a wing. `all-*.webp` are the mist, water, rain, snow and motes any boss can use.
+3. **Move it.** Give each part a depth, so far things slide one way and near things the other, then a movement of its own that suits what it is: a hillside breathes, a wing beats from its shoulder. Give it one act of its own (the Titan takes a new grip and stones fall), and let light, weather and living things cross the scene around it. Never make things pop in or fall back on glowing eyes.
+4. **Close the loop.** Every movement divides evenly into sixteen seconds, and each element has only one, so nest an element to combine two. Movements that turn back should do so at different moments, or the whole scene stops and starts. Then watch all sixteen seconds, and compare the change from frame to frame across the join with the frames either side.
 
 ## Boss families
 

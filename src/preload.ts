@@ -38,9 +38,10 @@ const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: t
 const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
 /** The layers of each boss that moves, cut from its painting by scripts/boss-layers.py. */
 export const bossByKey = import.meta.glob<string>('./assets/bosses/*.webp', { eager: true, query: '?url', import: 'default' });
+const bossMovesArt = (boss: string) => Object.keys(bossByKey).some((path) => path.startsWith(`./assets/bosses/${boss}-`));
 /** What a boss is drawn from in battle besides its painting, so none of it arrives late. */
 const bossLayerArt = (boss: string) => Object.entries(bossByKey)
-  .filter(([path]) => path.startsWith(`./assets/bosses/${boss}-`)).map(([, url]) => url);
+  .filter(([path]) => path.startsWith(`./assets/bosses/${boss}-`) || (bossMovesArt(boss) && path.startsWith('./assets/bosses/all-'))).map(([, url]) => url);
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
 const menuByKey = import.meta.glob<string>('./assets/menu/*.webp', { eager: true, query: '?url', import: 'default' });
