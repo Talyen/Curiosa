@@ -28,6 +28,8 @@ Charters and sealed crates have no image files; they are drawn in `src/component
 
 **Export command:** convert the 2K master with `cwebp -q 88 -m 6 -resize <width> 0 master.jpg -o name.webp` (`480`, `720`, or `1200`). Always verify card corners and Curio labels at phone size before shipping.
 
+**After repainting a meeting or an enemy**, delete its old picture in `events/rooms/` or `enemies/rooms/` before running `python3 scripts/rooms.py`. The script skips any painting that already has a room, so the old one would stay.
+
 ## Visual style and Google Flow rules
 
 Every illustration should feel like the same painter visiting a different place: rich color, a sculptural drawing with no outer ink outline, luminous pale tinted light breathing against jewel-rich shadows, and one impossible idea legible at thumbnail size.
@@ -106,7 +108,7 @@ Enemies sit centered at the top of the battle table looking toward the player's 
 
 Source library masters live in Drive (`Shared Assets/Audio/Source Library`); additional foley reels are documented in [Sound](Sound.md).
 
-- **Format:** Mono MP3, 44.1 kHz, 96 kbps, peaked near 0 dB, trimmed to at most 1.5 s, saved in `src/assets/sfx/`.
+- **Format:** Mono MP3 (`card-ripple.mp3` alone is stereo), 44.1 kHz, 96 kbps, peaked near 0 dB, trimmed to at most 1.5 s, saved in `src/assets/sfx/`.
 - **Mixing:** Always set playback volume, pitch, and offsets in `src/audio.ts`, never baked into the audio file.
 
 ## Music

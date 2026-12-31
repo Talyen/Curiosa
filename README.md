@@ -104,7 +104,7 @@ Build first. The layout check plays the production game in headless Chrome. It c
 | Iterating | `npm run layout` | Affected scenes at 320×540, 360×780, 667×375 and 1280×600 |
 | Chasing a fault in the table's shared styles | `npm run layout -- --table` | Every scene with the table, at all 21 sizes. Slow, so CI normally does this |
 | Looking closer | `npm run layout -- --only=shop --size=390x844,844x390` | The scenes and sizes named |
-| Before a layout change reaches `main`, and on every push to it, in CI | `gh workflow run ci.yml --ref <branch>` | Every scene at all 21 sizes, and larger text at four |
+| Before a layout change reaches `main`, and on every push to it, in CI | `gh workflow run ci.yml --ref <branch>` | Every scene at all 21 sizes, larger text at four, and 11 of Apple's screens |
 
 The full check runs only in CI, which holds the deploy if it fails. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
 
@@ -117,7 +117,7 @@ The full check runs only in CI, which holds the deploy if it fails. The default 
 
 CI skips pushes that only change guides. Otherwise it builds once. Seven jobs share out every scene at every standard size, an eighth checks larger text on phones, a tablet and a desktop, and three more check the iPhone and iPad app’s screens. They swap each painting for a flat picture of the same size, because drawing the art takes most of the time and can’t move anything. Screenshots of faults show those stand-ins, so add `--art` or `--shots` locally to see the real thing. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
 
-The motion job plays every scene with `npm run motion`, turning its clock one frame at a time, with the browser’s own animation clock stopped, so a slow or busy machine can’t change the answer. It fails if a card jumps, a card flashes its other face, two animations move one element at once, or an animation needs layout or paint. It uses the same stand-ins. Locally, name the scenes you changed, as in `npm run motion -- --only=shop,pause`. A separate job runs `npm run audit:fouc`, which opens the main screens with nothing cached and slow pictures, and fails if one shows before its art and fonts are ready. Two more jobs play this build and the last published one side by side, with the real art, and warn if the new one needs more layout, styling, script or code. They never hold a deploy. None of these can measure frame rate.
+The motion job plays every scene with `npm run motion`, turning its clock one frame at a time, with the browser’s own animation clock stopped, so a slow or busy machine can’t change the answer. It fails if a card jumps, a card flashes its other face, two animations move one element at once, or an animation needs layout or paint. It uses the same stand-ins. Locally, name the scenes you changed, as in `npm run motion -- --only=shop,pause`. A separate job runs `npm run audit:fouc`, which opens the main screens with nothing cached and slow pictures, and fails if one shows before its art and fonts are ready. After a push to `main` passes, a separate workflow (`.github/workflows/work.yml`) plays that build and the one before it side by side, with the real art, and warns if the new one needs more layout, styling, script or code. It never holds a deploy. None of these can measure frame rate.
 
 On main, CI publishes the tested build through the Pages workflow after all checks pass. To rerun everything with fresh balance reports and redeploy, run **CI** manually on main.
 
@@ -152,4 +152,5 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - [Playtesting](Docs/Playtest.md): what the bot, an AI player and the owner can each tell us, with [notes from past sessions](Docs/PlaytestNotes.md)
 - [Artwork](Docs/Artwork.md): how to add card, Curio, enemy and other art
 - [Sound](Docs/Sound.md): what each sound means and where the recordings came from
+- [Saves](Docs/Saves.md): what is kept, how it reaches iCloud and Steam Cloud, and which copy wins
 - [Design review](Docs/DesignReview.md): phone performance targets and checks that still need a real device

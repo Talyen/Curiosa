@@ -25,7 +25,7 @@ Use it after a change to rules, a new opponent move, or anything a first-time pl
 - **Give it a new profile.** Use a clean browser context, so nothing is unlocked. For a late-game question, give it a prepared save instead and say only that it's partway through a run.
 - **Let it see only what a player sees.** It plays from screenshots with clicks, touches and keys. It must not read the page's text, labels or state through developer tools, since those can say more than the screen does.
 - **Use both sizes.** Play a first run at 1440 × 900 and another at 390 × 844.
-- **Match the seed** when comparing two versions.
+- **Match the deal** when comparing two versions, by giving both the same prepared save. The game has no way to enter a seed.
 - **Take the game's own log afterward.** Options, Data, Recent Runs copies the last five runs move by move: every hand and what was kept back, every purchase and what else was affordable, and the Curios carried at the end, won or lost. It works for the owner's runs too. It stays in the browser until someone copies it.
 
 ### What to tell it
@@ -75,7 +75,7 @@ Check the answers against the log. An answer the log doesn't support counts as n
 The owner's time is the scarcest thing here. Ask for it only when the answer needs a person, after the bot and the AI player have found what they can.
 
 - **Ask one question about one thing**, answerable in about ten minutes: “Does the Forge Golem's heat feel like a threat or a gift?”
-- **Set the moment up.** Give a link, seed or save that starts right there, and say what to look at.
+- **Set the moment up.** Give a link or a prepared save that starts right there, and say what to look at.
 - **Don't wait.** Ship what is ready, say which part is a guess, and carry on. The owner can change it later.
 - **Record the answer in their words**, with the date.
 

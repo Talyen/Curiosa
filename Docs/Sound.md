@@ -51,7 +51,7 @@ Keep important contacts audible in either ear. The effects are centered, with a 
 
 ## Sources and checks
 
-The existing library cuts and export format are listed in [Artwork](Artwork.md#sounds). Eight original OpenAI Sound foley reels supplied fourteen new mono cuts. The local masters are under `~/.local/share/Curiosa/Foley/`. The cuts were trimmed, filtered, faded and peak matched before MP3 encoding. Set playback levels, offsets and pitch in `src/audio.ts`.
+The export format is in [Artwork](Artwork.md#sounds). Eight original OpenAI Sound foley reels supplied fourteen new mono cuts. The local masters are under `~/.local/share/Curiosa/Foley/`. The cuts were trimmed, filtered, faded and peak matched before MP3 encoding. Set playback levels, offsets and pitch in `src/audio.ts`.
 
 | Reel | Cuts |
 | --- | --- |

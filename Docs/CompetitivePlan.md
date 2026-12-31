@@ -50,7 +50,8 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify that once-delayed moves, and Freeze and Thirst, actually change plays.
-2. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
-3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
-4. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.
+1. **Finish the enemy abilities.** The Iron Bear, Seraph and Stone Titan families still fight with only threats and traits. [Enemies](Enemies.md#abilities) has the owner's test for a good one.
+2. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify that once-delayed moves, and Freeze and Thirst, actually change plays.
+3. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
+4. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
+5. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.
