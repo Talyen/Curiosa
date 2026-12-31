@@ -25,6 +25,7 @@ import {
 import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from './game/types';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
+import { breaksAt } from './shatter';
 import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
@@ -334,10 +335,9 @@ export function useCombatPresentation({
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
-    // The fall ends just before the table clears. It matches enemyVanquish in responsive.css.
     if (isLethal && !prefersReducedMotion()) {
       const { isBoss } = currentEnemy;
-      after(delay + (isBoss ? 520 + 1050 * 0.8 : 360 + 520 * 0.8), () => sfx.topple(isBoss));
+      after(delay + breaksAt(isBoss), () => sfx.shatter(isBoss));
     }
     // Gambler's Mark only ever grows as a fight ends, so it says so then, as the opponent falls.
     const mark = run.relics.find((r) => r.id === 'wager-coin');

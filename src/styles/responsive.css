@@ -192,20 +192,11 @@
 .enemy-intro-affinities .enemy-intro-chip.is-met { transform: translateY(-2px) scale(1.08); border-bottom-color: currentColor }
 .enemy-intro-chip > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 
-/* A lethal hit topples the enemy card before the table moves on. */
-.enemy-card-stage.is-vanquished .monster-card {
-  animation: enemyVanquish calc(520ms * var(--game-speed, 1)) calc(360ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.5) forwards;
-}
-/* A boss takes its time going down. */
-.enemy-card-stage.is-boss.is-vanquished .monster-card {
-  animation-duration: calc(1050ms * var(--game-speed, 1));
-  animation-delay: calc(520ms * var(--game-speed, 1));
-}
-@keyframes enemyVanquish {
-  20% { transform: translateY(-5px) rotate(1deg) }
-  80% { transform: translateY(calc(40px + 22px * var(--over, 0))) rotate(calc(-8deg - 10deg * var(--over, 0))) scale(calc(0.88 - 0.08 * var(--over, 0))); opacity: 0.85 }
-  to { transform: translateY(calc(43px + 24px * var(--over, 0))) rotate(calc(-8.5deg - 11deg * var(--over, 0))) scale(calc(0.87 - 0.09 * var(--over, 0))); opacity: 0 }
-}
+/* A lethal hit breaks the enemy card before the table moves on. Its pieces take its place, a moment before it goes. */
+.enemy-card-stage.is-vanquished .monster-card { animation: enemyBroken 1ms calc(355ms * var(--game-speed, 1)) forwards }
+/* A boss holds together longer. Both follow breaksAt in shatter.ts. */
+.enemy-card-stage.is-boss.is-vanquished .monster-card { animation-delay: calc(575ms * var(--game-speed, 1)) }
+@keyframes enemyBroken { to { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) {
   .enemy-card-stage.is-vanquished .monster-card { animation: none; opacity: 0 }
 }

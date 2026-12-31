@@ -13,6 +13,7 @@ import { BossLyrics } from './BossLyrics';
 import { DuelCard, ToadBelly, WickerFire } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { throwSparks } from '../sparks';
+import { shatter } from '../shatter';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -407,6 +408,7 @@ export function EnemyStage({
   const ringRef = useRef<HTMLSpanElement>(null);
   const scarRef = useRef<HTMLSpanElement>(null);
   const sparksRef = useRef<HTMLSpanElement>(null);
+  const shardsRef = useRef<HTMLSpanElement>(null);
   const over = impactDamage === null ? 0 : overkill(impactDamage, enemy);
   useEffect(() => {
     if (impactDamage === null || prefersReducedMotion()) return;
@@ -417,6 +419,10 @@ export function EnemyStage({
       { duration: (vanquished ? 380 : 240) * hitScale, easing: 'ease-out' }
     ));
     // They outlast the recoil, so they are left to finish by themselves.
+    if (vanquished && shardsRef.current) {
+      const picture = braceRef.current?.firstElementChild ?? null;
+      shatter(shardsRef.current, { art: enemy.art, picture, boss: enemy.isBoss, over, pace: hitScale });
+    }
     if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
@@ -467,7 +473,6 @@ export function EnemyStage({
           { transform: 'translate(0, 0) scale(1)' },
           { transform: blown, offset: 0.14 },
           { transform: blown, offset: 0.5 },
-          { transform: 'translate(4px, 3px) scale(1)', offset: 0.8 },
           { transform: 'translate(0, 0) scale(1)' },
         ],
         { duration: (enemy.isBoss ? 520 : 360) * hitScale, easing: 'ease-out' }
@@ -561,6 +566,7 @@ export function EnemyStage({
       aria-label={`Enemy: ${enemy.name}`}
     >
       <span ref={ringRef} className="monster-ring" aria-hidden="true" />
+      <span ref={shardsRef} className="foe-shards" aria-hidden="true" />
       <span ref={sparksRef} className="hit-sparks" data-element={impactElement ?? undefined} aria-hidden="true" />
       {/* The hit, as it lands */}
       {impactDamage !== null && (

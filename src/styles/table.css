@@ -242,7 +242,18 @@
   opacity: 0;
   pointer-events: none;
 }
-.is-vanquished .monster-pall { opacity: 0.62; transition: opacity calc(420ms * var(--game-speed, 1)) var(--ease-out) }
+.is-vanquished .monster-pall { opacity: 0.35; transition: opacity calc(420ms * var(--game-speed, 1)) var(--ease-out) }
+/* What the card breaks into. The light behind it shows through the cracks and along every broken edge. */
+.foe-shards { --hot: color-mix(in srgb, var(--struck, var(--gold)) 55%, rgb(var(--white-rgb))); position: absolute; z-index: 28; top: 0; left: 50%; width: var(--foe-w); height: var(--frame-height); margin-left: calc(var(--foe-w) / -2); color: var(--hot); pointer-events: none }
+.foe-shards > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--card-radius); overflow: hidden; fill: none; stroke-linejoin: round; stroke-linecap: round }
+.crack-glow { stroke: var(--struck, var(--gold)); opacity: 0.55; filter: blur(5px) }
+.crack-gap { stroke: rgb(0 0 0 / 0.72); translate: 0.6px 1.2px }
+.crack-hot { stroke: var(--hot) }
+.shatter-light { position: absolute; inset: -35%; opacity: 0; background: radial-gradient(closest-side, rgb(var(--white-rgb) / 0.95), color-mix(in srgb, var(--hot) 60%, transparent) 16%, color-mix(in srgb, var(--struck, var(--gold)) 26%, transparent) 42%, transparent) }
+.shatter-piece { position: absolute; opacity: 0 }
+.shatter-piece > canvas { display: block; width: 100%; height: 100% }
+.shatter-piece > i { position: absolute; inset: 0; opacity: 0; background: linear-gradient(118deg, transparent 18%, rgb(var(--ivory-rgb)) 48%, rgb(var(--ivory-rgb) / 0.5) 60%, transparent 82%) }
+.shatter-mote { position: absolute; border-radius: 50%; opacity: 0; background: var(--hot); box-shadow: 0 0 6px 1px var(--struck, var(--gold)) }
 .monster-ring {
   position: absolute;
   top: 0;
