@@ -179,6 +179,14 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
     search.current?.focus();
   };
 
+  /** The Ledger opens on the deck of its newest run, and the traits on the last boss met. */
+  const told = (id: string) => {
+    const ids = id === 'ledger' ? profile.stats.history?.map((run) => `decks/${run.deck}`)
+      : [...(profile.enemies ?? [])].reverse().filter((e) => BOSSES.some((b) => b.id === e)).map((e) => `bestiary/${e}`);
+    const at = (ids ?? []).find((of) => list.some((p) => p.id === of && p.found));
+    return list.find((p) => p.id === at);
+  };
+
   const tableId = held.set === 'tables' ? held.id.slice('tables/'.length) : null;
   // A challenge is met on what it opens, until it has, and nowhere else.
   const challenge = !held.found && hasChallenges(profile) ? CHALLENGES.find((c) => c.opens === held.id.split('/')[1]) : undefined;
@@ -219,7 +227,7 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
         </header>
         <WayOut to="home" className="coll-home" onClick={() => dialogRef.current?.close()} />
         <CollectionShelves
-          sets={sets} held={held} finding={finding} found={found} activeTable={`tables/${activeTable}`} onFind={setFinding} onTake={take}
+          sets={sets} held={held} finding={finding} found={found} activeTable={`tables/${activeTable}`} onFind={setFinding} onTake={take} about={told}
           read={(id) => (id === 'traits' ? <TraitsPage /> : <LedgerPage profile={profile} />)}
         />
         <CollectionHeld held={inHand} onStep={step} />

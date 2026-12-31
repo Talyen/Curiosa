@@ -76,12 +76,14 @@ interface CollectionShelvesProps {
   activeTable: string;
   /** What is written under a collection that holds no pieces. */
   read: (id: string) => ReactNode;
+  /** What is written has nothing to pick up, so what it tells of comes out with it. */
+  about: (id: string) => Kept | undefined;
   onFind: (to: Finding | null) => void;
   onTake: (p: Kept) => void;
 }
 
 /** Every collection under its own banner. One at a time is open, and the rest make room for it. */
-export function CollectionShelves({ sets, held, finding, found, activeTable, read, onFind, onTake }: CollectionShelvesProps) {
+export function CollectionShelves({ sets, held, finding, found, activeTable, read, about, onFind, onTake }: CollectionShelvesProps) {
   const [open, setOpen] = useState<string | null>(held.set);
   const [leaving, setLeaving] = useState<string | null>(null);
   const [cols, setCols] = useState(5);
@@ -117,7 +119,14 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
     opening.current?.();
     opening.current = whenReady(to ? firstOf(s) : [], () => move(to, s.id));
   };
+  /** The page that brought the one in hand out. It stays open under it. */
+  const page = useRef<{ id: string; brought: string } | null>(null);
   const move = (to: string | null, pivot: string) => {
+    const brings = to && sets.find((s) => s.id === to)?.written ? about(to) : undefined;
+    if (to && brings && brings.id !== held.id) {
+      page.current = { id: to, brought: brings.id };
+      onTake(brings);
+    }
     stood.current = { pivot, tops: new Map(names().map((el) => [el.dataset.name!, el.getBoundingClientRect().top])) };
     setLeaving(open && open !== to ? open : null);
     setOpen(to);
@@ -163,6 +172,9 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
   useLayoutEffect(() => {
     if (held.id === heldWas.current) return;
     heldWas.current = held.id;
+    const brought = page.current;
+    page.current = null;
+    if (!finding && open && brought?.id === open && brought.brought === held.id) return;
     if (!finding && held.set !== open) move(held.set, held.set); else reveal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held.id]);
