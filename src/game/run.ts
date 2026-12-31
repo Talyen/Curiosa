@@ -11,6 +11,8 @@ export {
   canLeave,
   canPlay,
   stuckIds,
+  draggedBy,
+  TIES,
   isUnder,
   silenced,
   challengeCurios,

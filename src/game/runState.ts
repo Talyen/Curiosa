@@ -212,11 +212,13 @@ export const refused = (run: RunState): Move => ({ run, events: [] });
 export const silenced = (run: Pick<RunState, 'hushed' | 'locked'>) => (run.locked?.length ? run.locked : run.hushed);
 
 export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
-/** Cards still in hand that an enemy has done this to. A web needs two cards to hold. */
+/** The ailments that tie cards together. When one of them leaves the hand, the rest are discarded. */
+export const TIES: readonly Ailment[] = ['webbed', 'tangled', 'wedded'];
+/** Cards still in hand that an enemy has done this to. A tie needs two cards to hold. */
 export function ailingIds(run: Pick<RunState, 'ailing' | 'hand'>, kind: Ailment): string[] {
   if (run.ailing?.kind !== kind) return [];
   const ids = run.ailing.ids.filter((id) => run.hand.some((c) => c.id === id));
-  return kind === 'webbed' && ids.length < 2 ? [] : ids;
+  return TIES.includes(kind) && ids.length < 2 ? [] : ids;
 }
 /** Cards still to come in this fight, as the player knows it. A card in the fog could be anywhere, so it is among them. */
 export function yetToDraw(run: Pick<RunState, 'ailing' | 'hand' | 'drawPile'>): ArcanaCard[] {
@@ -227,11 +229,12 @@ export function yetToDraw(run: Pick<RunState, 'ailing' | 'hand' | 'drawPile'>): 
 export const stuckIds = (run: Pick<RunState, 'ailing' | 'hand'>) => [...ailingIds(run, 'caged'), ...ailingIds(run, 'frozen')];
 /** Whether the opponent is out of reach. With no Discard left to lure it, it is never under. */
 export const isUnder = (run: Pick<RunState, 'under' | 'discardsLeft'>) => Boolean(run.under) && run.discardsLeft > 0;
-/** Whether these cards can leave the hand together: none caged or frozen, and a web only as a whole. */
-export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
-  const web = ailingIds(run, 'webbed');
-  return !stuckIds(run).some((id) => ids.includes(id)) &&
-    (web.every((id) => ids.includes(id)) || !web.some((id) => ids.includes(id)));
+/** Whether these cards can leave the hand: none of them caged or frozen. */
+export const canLeave = (run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]) => !stuckIds(run).some((id) => ids.includes(id));
+/** The cards these would drag out of the hand with them, being tied to one of them. */
+export function draggedBy(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): string[] {
+  const tied = run.ailing && TIES.includes(run.ailing.kind) ? ailingIds(run, run.ailing.kind) : [];
+  return tied.some((id) => ids.includes(id)) ? tied.filter((id) => !ids.includes(id)) : [];
 }
 /** Whether these cards can be played together. Rubble can only be thrown out, and a charmed card goes with every hand. */
 export const canPlay = (run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]) =>

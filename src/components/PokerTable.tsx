@@ -280,13 +280,11 @@ export function PokerTable({
   /** Whether a card moved here would stay. Ice keeps its cards at the ends of the hand, and the fog keeps its own together. */
   const staysAt = (id: string, over: string) =>
     ailmentOf(id) !== 'frozen' && ailmentOf(over) !== 'frozen' && (ailmentOf(id) === 'fogged') === (ailmentOf(over) === 'fogged');
-  /** Everything that moves when this card does: itself, or the whole web it is caught in. */
-  const groupOf = (id: string) => (!reagent && ailmentOf(id) === 'webbed' ? ailing!.ids : [id]);
   /** One more card can join those already picked. */
   const canPick = (id: string, picked = selectedIds) => {
     const card = hand.find((c) => c.id === id);
     if (!reagent && (ailmentOf(id) === 'caged' || ailmentOf(id) === 'frozen')) return false;
-    return picked.length + groupOf(id).filter((x) => !picked.includes(x)).length <= limit && !(card && isCardIneligible(card, picked));
+    return picked.length + Number(!picked.includes(id)) <= limit && !(card && isCardIneligible(card, picked));
   };
   const refuseCard = (id: string) => {
     sfx.refuse();
@@ -813,14 +811,13 @@ export function PokerTable({
                   return;
                 }
                 const applySweepToggle = (id: string) => {
-                  const group = groupOf(id);
-                  if (drag.selected.has(id)) group.forEach((x) => drag.selected.delete(x));
+                  if (drag.selected.has(id)) drag.selected.delete(id);
                   else {
                     if (!canPick(id, [...drag.selected])) {
                       refuseCard(id);
                       return;
                     }
-                    group.forEach((x) => drag.selected.add(x));
+                    drag.selected.add(id);
                   }
                   toggleCard(id);
                 };

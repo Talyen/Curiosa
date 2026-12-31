@@ -19,7 +19,7 @@ import type {
   Enemy,
 } from './types.ts';
 import {
-  ailingIds, canLeave, canPlay, isUnder, returnLoan, stuckIds, challengeCurios, enemyOf, fightRulesOf,
+  ailingIds, canLeave, canPlay, draggedBy, isUnder, TIES, returnLoan, stuckIds, challengeCurios, enemyOf, fightRulesOf,
   holdings, lineupOf, openingPicks, raiseHand, silenced, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
@@ -222,9 +222,8 @@ const ail = (run: RunState, kind: Ailment, ids: string[]): RunState => ({ ...run
 /** Lets go of whatever a reagent has undone: a web around one card, or a dye that no longer shows. */
 function easeAilment(run: RunState): RunState {
   const kind = run.ailing?.kind;
-  if (kind === 'webbed') return ail(run, kind, ailingIds(run, kind));
-  // Burning one half of a couple away sets the other free.
-  if (kind === 'wedded') return ail(run, kind, ailingIds(run, kind).length > 1 ? ailingIds(run, kind) : []);
+  // Burning a card away frees whatever is left tied to nothing.
+  if (kind && TIES.includes(kind)) return ail(run, kind, ailingIds(run, kind));
   if (kind === 'gnawed') return ail(run, kind, run.hand.filter((c) => c.pale).map((c) => c.id));
   if (kind !== 'branded' && kind !== 'snowed') return run;
   const dye = kind === 'branded' ? 'fire' : 'frost';
@@ -320,8 +319,8 @@ const sawable = (run: RunState) => byRank(run.hand.filter((c) => c.treatment !==
 interface Aftermath {
   /** The Curio its smoke has just left. */
   was?: string;
-  /** One of the cards the jelly had hold of was played. */
-  tugged?: boolean;
+  /** Cards tied to one that was played, which go after it. */
+  pulled?: string[];
   scored?: ArcanaCard[];
   /** What was Held, in the order it lay. */
   kept?: ArcanaCard[];
@@ -335,7 +334,7 @@ const toss = (run: RunState, ids: string[]): RunState => ({
 });
 
 /** One turn of a normal enemy's trick. */
-function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugged = false, scored = [], kept = [], parried = false }: Aftermath = {}): RunState {
+function useTrick(run: RunState, id: ThreatId, random: () => number, { was, pulled = [], scored = [], kept = [], parried = false }: Aftermath = {}): RunState {
   switch (id) {
     case 'hook': {
       if (run.hooked) {
@@ -364,10 +363,11 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
       return target ? ail(run, 'caged', [...ailingIds(run, 'caged'), target.id]) : run;
     }
     case 'web': {
-      const web = ailingIds(run, 'webbed');
-      const free = shuffle(run.hand.filter((c) => !web.includes(c.id)), random).map((c) => c.id);
-      if (web.length >= WEB_MAX || free.length < (web.length ? 1 : 2)) return run;
-      return ail(run, 'webbed', [...web, ...free.slice(0, web.length ? 1 : 2)]);
+      const after = toss(run, pulled);
+      const web = pulled.length ? [] : ailingIds(after, 'webbed');
+      const free = shuffle(after.hand.filter((c) => !web.includes(c.id)), random).map((c) => c.id);
+      if (web.length >= WEB_MAX || free.length < (web.length ? 1 : 2)) return pulled.length ? ail(after, 'webbed', []) : run;
+      return ail(after, 'webbed', [...web, ...free.slice(0, web.length ? 1 : 2)]);
     }
     case 'brand': {
       const open = brandable(run);
@@ -377,13 +377,13 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
       return ail({ ...run, hand }, 'branded', [...ailingIds(run, 'branded'), target.id]);
     }
     case 'ice': {
-      // It creeps inward: the cards that were frozen thaw, and the next ones in freeze.
+      // It creeps inward, two cards at a time, and nothing thaws by itself.
       const old = ailingIds(run, 'frozen');
       const held = kept.filter((c) => !old.includes(c.id) && run.hand.some((h) => h.id === c.id));
       // As the fight opens nobody has laid the hand out yet, so its ends are the highest and lowest cards.
       const row = held.length > 1 ? held : byRank(run.hand.filter((c) => !old.includes(c.id)));
-      const ends = run.hand.length - 2 >= CAGE_LEAVES && row.length > 1 ? [at(row, 0).id, at(row, row.length - 1).id] : [];
-      return ail(run, 'frozen', ends);
+      const ends = run.hand.length - old.length - 2 >= CAGE_LEAVES && row.length > 1 ? [at(row, 0).id, at(row, row.length - 1).id] : [];
+      return ends.length ? ail(run, 'frozen', [...old, ...ends]) : run;
     }
     case 'camouflage': {
       const enemy = enemyOf(run);
@@ -397,7 +397,6 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
       return { ...(cut ? toss(run, [run.marked!]) : run), duel: oneOf([...DUEL_RANKS], random) };
     }
     case 'tangle': {
-      const pulled = tugged ? ailingIds(run, 'tangled') : [];
       const after = pulled.length ? toss(run, pulled) : run;
       const next = shuffle(after.hand, random).slice(0, TANGLED).map((c) => c.id);
       return ail(after, 'tangled', next.length > 1 ? next : []);
@@ -456,9 +455,10 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
       return { ...run, encounters: run.encounters.map((e, i) => (i === run.encounterIndex ? { ...e, weakness } : e)) };
     }
     case 'wed': {
-      const after = widow(run);
+      const after = pulled.length ? ail(toss(run, pulled), 'wedded', []) : run;
       if (ailingIds(after, 'wedded').length || after.hand.length < CAGE_LEAVES) return after;
-      return ail(after, 'wedded', shuffle(after.hand, random).slice(0, 2).map((c) => c.id));
+      const row = byRank(after.hand);
+      return ail(after, 'wedded', [at(row, 0).id, at(row, row.length - 1).id]);
     }
     case 'snuff': {
       const sat = run.relics.findIndex((r) => r.id === was);
@@ -568,12 +568,6 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, tugg
     case 'fog': return rollFog({ ...run, ailing: undefined }, run.hand.filter((c) => !kept.some((k) => k.id === c.id)), random);
     default: return run;
   }
-}
-
-/** A wed card whose partner has gone without it is gone for the fight. */
-function widow(run: RunState): RunState {
-  const left = ailingIds(run, 'wedded');
-  return left.length === 1 ? ail({ ...run, hand: run.hand.filter((c) => c.id !== left[0]) }, 'wedded', []) : run;
 }
 
 /** Hides cards just drawn, for as long as there is fog to spare. */
@@ -1110,7 +1104,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const provoked = Boolean(run.threat && THREATS[run.threat].answers);
     // A hand she called for has been sung, whatever else it did.
     const stopped = (broke && !run.overdue && !bloodMoon(enemy, run.omen) && !provoked && !heeded) || answered;
-    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, tugged: cards.some((c) => run.ailing?.ids.includes(c.id)), parried, broke, was: run.hushed });
+    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, pulled: draggedBy(run, cards.map((c) => c.id)), parried, broke, was: run.hushed });
     // The duel, the tentacles, the net and the weddings go on whether or not a card was lost, and only a loss is worth saying. Nor is a moth that stays put.
     const spared = run.threat === 'snuff' ? !run.hushed || after.hushed === run.hushed
       : (run.threat === 'duel' || run.threat === 'tangle' || run.threat === 'wed' || run.threat === 'net' || run.threat === 'tithe' || (run.threat === 'bloom' && !ailingIds(fed, 'blooming').length)) && fed.hand.every((c) => after.hand.some((x) => x.id === c.id));
@@ -1189,11 +1183,13 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   return { run: next, events, cards, score, dealt, hpAfter, healed: healed + mended, broke, acted, foiled, isLethal };
 }
 
-/** What a normal enemy does about a discard, once the hand is full again: the heron strikes, the statue steps closer, a widow follows her partner, and fog covers the new cards. */
+/** A hand is never left empty. */
+const fedOr = (run: RunState, random: () => number) => (run.hand.length ? run : refill(run, random, 1));
+
+/** What a normal enemy does about a discard, once the hand is full again: the heron strikes, the statue steps closer, and fog covers the new cards. */
 function startle(run: RunState, drawn: ArcanaCard[], random: () => number): RunState {
   if (run.threat === 'fog') return rollFog(run, drawn, random);
-  const fed = (left: RunState) => (left.hand.length ? left : refill(left, random, 1));
-  if (run.threat === 'wed') return fed(widow(run));
+  const fed = (left: RunState) => fedOr(left, random);
   // The owl's eyes move to the next best card, and the saw with them.
   if (run.threat === 'offer') {
     const open = petrifiable(run);
@@ -1284,7 +1280,10 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     ? reviseCards(kept, kept.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
     : kept;
   const drawn = refill(trimmed, random, Math.max(fightRulesOf(trimmed).handSize, fan ? run.hand.length + 1 : 0));
-  const stirred = stoke(startle(back ? ail(drawn, 'chewed', [back.id]) : drawn, drawn.hand.filter((c) => !run.hand.some((h) => h.id === c.id)), random), cards);
+  // Whatever was tied to a discarded card goes after it.
+  const pulled = draggedBy(run, cards.map((c) => c.id));
+  const loose = pulled.length && run.ailing ? fedOr(ail(toss(drawn, pulled), run.ailing.kind, []), random) : drawn;
+  const stirred = stoke(startle(back ? ail(loose, 'chewed', [back.id]) : loose, drawn.hand.filter((c) => !run.hand.some((h) => h.id === c.id)), random), cards);
   // An opponent is quiet before a last play. A Play won back means another follows, so it makes up its mind after all.
   const next = save(run.turnsLeft < 2 && stirred.turnsLeft >= 2 ? announce(stirred, random) : stirred);
   const events: ProgressEvent[] = [{

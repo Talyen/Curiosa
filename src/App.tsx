@@ -255,9 +255,10 @@ export function App() {
       const sorted = customHandOrder ? cards : sortHand(cards, sortMode);
       // A place among the rest would give away what the fog hides.
       const row = fogged ? [...sorted.filter((c) => !fogged.includes(c.id)), ...cards.filter((c) => fogged.includes(c.id))] : sorted;
-      // Ice holds its cards to the ends of the hand, however the rest is laid out.
-      const [left, right] = frozen ?? [];
-      return frozen ? [...row.filter((c) => c.id === left), ...row.filter((c) => c.id !== left && c.id !== right), ...row.filter((c) => c.id === right)] : row;
+      // Ice holds its cards to the ends of the hand, however the rest is laid out. It takes a left one, then a right.
+      if (!frozen) return row;
+      const held = (side: number) => frozen.filter((_, i) => i % 2 === side).flatMap((id) => row.filter((c) => c.id === id));
+      return [...held(0), ...row.filter((c) => !frozen.includes(c.id)), ...held(1).reverse()];
     },
     [sortMode, customHandOrder, frozen, fogged]
   );
@@ -668,12 +669,9 @@ export function App() {
     clearedRef.current = [];
     sfx.cardSelect(!selectedIds.includes(id));
     haptic.tap();
-    const web = applying === null ? ailingIds(run, 'webbed') : [];
-    const group = web.includes(id) ? web : [id];
     // A sweep can toggle several cards before the next render, so each builds on the last.
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => !group.includes(x))
-        : prev.length + group.length <= limit ? [...prev, ...group] : prev
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < limit ? [...prev, id] : prev
     );
   };
 

@@ -41,7 +41,7 @@ import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
   ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, keepOpening, leaveCrate, moveCurio, openingPicks, openLock, openCrate, openShop, passEvent, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, takeTrophy,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, TIES, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 import { enterGate } from './heavy-gate.mjs';
@@ -109,8 +109,8 @@ function slip(run, best) {
   return worse && canPlay(run, idsOf(worse.cards)) ? worse : best;
 }
 
-/** The bot leaves webs and cages where they are when it discards. */
-const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['webbed', 'fogged', 'charmed'].some((kind) => ailingIds(run, kind).includes(card.id));
+/** The bot leaves tied and caged cards where they are when it discards. */
+const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['fogged', 'charmed', ...TIES].some((kind) => ailingIds(run, kind).includes(card.id));
 
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {

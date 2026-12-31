@@ -80,13 +80,15 @@ test('there is always a hand to play around the cages', () => {
   }
 });
 
-test('a web leaves whole or not at all, grows, and is snapped by Frost', () => {
+test('a web drags off whatever is left behind, grows, and is snapped by Frost', () => {
   let run = plain(meet('iron-spider'));
   const [a, b] = run.ailing.ids;
-  assert.equal(play(run, a), null);
-  assert.equal(discardCards(run, [a]).run, run);
-  assert.ok(play(run, a, b));
-  assert.equal(discardCards(run, [a, b]).run.ailing && ailingIds(discardCards(run, [a, b]).run, 'webbed').length, 0);
+  const lone = play(run, a);
+  assert.ok(lone.acted === 'web' && lone.run.discardPile.some((c) => c.id === b));
+  assert.equal(ailingIds(lone.run, 'webbed').length, 2, 'it starts again with two');
+  const thrown = discardCards(run, [a]).run;
+  assert.ok(thrown.discardPile.some((c) => c.id === b) && !ailingIds(thrown, 'webbed').length);
+  assert.ok(!ailingIds(discardCards(run, [a, b]).run, 'webbed').length);
   assert.equal(play(run, a, b).run.ailing.ids.length, 2, 'it spins another');
   run = { ...run, turnsLeft: 12 };
   for (let i = 0; i < 5; i++) run = plain(play(run, free(run)).run);
@@ -168,15 +170,16 @@ test('with nothing to take, an enemy that wants Curios leaves the player be', ()
 const ranks = (run) => run.hand.map((c) => c.rank);
 const byId = (run, id) => run.hand.find((c) => c.id === id);
 
-test('ice holds the outer cards for one play, then creeps inward, and Fire thaws it', () => {
+test('ice holds the outer cards, creeps inward, always leaves four free, and only Fire thaws it', () => {
   const run = plain(meet('icicle-lurker'));
   const [left, right] = run.ailing.ids;
   assert.equal(play(run, left), null);
   assert.equal(discardCards(run, [right]).run, run);
   const laid = { ...run, hand: [byId(run, left), ...run.hand.filter((c) => !run.ailing.ids.includes(c.id)), byId(run, right)] };
   const next = play(laid, laid.hand[3].id).run;
-  assert.deepEqual(next.ailing.ids, [laid.hand[1].id, laid.hand[6].id], 'the next cards in');
-  assert.ok(canLeave(next, [left, right]));
+  assert.deepEqual(next.ailing.ids, [left, right, laid.hand[1].id, laid.hand[6].id], 'the next cards in, and none has thawed');
+  assert.equal(play(next, left), null);
+  assert.equal(play(next, free(next)).run.ailing.ids.length, 4, 'four cards stay free');
   const hot = { ...laid, hand: laid.hand.map((c, i) => (i === 3 ? { ...c, element: 'fire' } : c)) };
   const thawed = play(hot, hot.hand[3].id);
   assert.deepEqual([thawed.foiled, thawed.run.ailing], ['ice', undefined]);
@@ -434,12 +437,14 @@ test('the angel comes closer with each discard, and takes every Face card on the
   assert.equal(taken.steps, undefined, 'and it starts again');
 });
 
-test('a wed card dies if its partner leaves alone, by play or by discard, and not if they go together', () => {
+test('a wed card is discarded if its partner leaves alone, by play or by discard', () => {
   const run = plain(meet('ghost-bride'));
   const [a, b] = run.ailing.ids;
   const lone = play(run, a);
   assert.equal(lone.acted, 'wed');
-  assert.ok(![...lone.run.hand, ...lone.run.drawPile, ...lone.run.discardPile].some((c) => c.id === b));
+  assert.ok(lone.run.discardPile.some((c) => c.id === b));
+  const couple = lone.run.ailing.ids.map((id) => byId(lone.run, id).rank);
+  assert.deepEqual(couple.sort((x, y) => x - y), [Math.min(...ranks(lone.run)), Math.max(...ranks(lone.run))], 'the highest and the lowest');
   assert.equal(lone.run.ailing.ids.length, 2, 'and two more are wed');
   assert.ok(!discardCards(run, [a]).run.hand.some((c) => c.id === b));
   const both = play(run, a, b);

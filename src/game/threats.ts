@@ -53,12 +53,12 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   smother: { id: 'smother', short: 'Smoke drifts', done: 'The smoke moved', tell: 'drifts to the next Curio', rule: 'Smoke silences one Curio, drifting to the next after each Play', by: 'smoke-wraith', ability: true, onCurios: true },
   ignite: { id: 'ignite', short: 'Sets alight', done: 'Card set alight', tell: 'sets a Held card alight', rule: 'Burning cards turn to ash if Held through a Play\nScoring Frost puts them out', by: 'molten-crawler', ability: true, foil: 'frost', undone: 'Fires out' },
   cage: { id: 'cage', short: 'Cages card', done: 'Card caged', tell: 'cages the marked card', rule: 'Cages the marked card if Held\nScoring Fire melts every cage', by: 'haunted-cage', ability: true, foil: 'fire', undone: 'Cages melted' },
-  web: { id: 'web', short: 'Spins web', done: 'Web spun', tell: 'webs one more card', rule: 'Webbed cards move as one, and the web grows after each Play\nScoring Frost snaps it', by: 'iron-spider', ability: true, foil: 'frost', undone: 'Web snapped' },
+  web: { id: 'web', short: 'Spins web', done: 'Web spun', tell: 'ties one more card', rule: 'Ties two cards, then one more after each Play. If one leaves your hand, the rest are discarded\nScoring Frost snaps the web', by: 'iron-spider', ability: true, foil: 'frost', undone: 'Web snapped' },
   brand: { id: 'brand', short: 'Brands card', done: 'Card branded', tell: 'brands the marked card', rule: 'Turns the marked card to Fire for this fight if Held', by: 'brander', ability: true },
-  ice: { id: 'ice', short: 'Ice creeps', done: 'Frozen', tell: 'freezes the outer cards', rule: 'Freezes the outermost cards you Hold for a Play\nScoring Fire thaws them', by: 'icicle-lurker', ability: true, foil: 'fire', undone: 'Thawed' },
+  ice: { id: 'ice', short: 'Ice creeps', done: 'Frozen', tell: 'freezes the outer cards', rule: 'Freezes the outermost cards you Hold after each Play\nScoring Fire thaws them all', by: 'icicle-lurker', ability: true, foil: 'fire', undone: 'Thawed' },
   camouflage: { id: 'camouflage', short: 'Camouflages', done: 'Changed color', tell: 'takes on the element you score most', rule: 'Takes on the element you score most, and resists it', by: 'cave-stalker', ability: true },
   duel: { id: 'duel', short: 'Duels', done: 'Card cut', tell: 'cuts the marked card', rule: 'Discards the marked card if Held, unless you score a higher card than his', by: 'frozen-duelist', ability: true, undone: 'Duel won' },
-  tangle: { id: 'tangle', short: 'Tangles cards', done: 'Dragged away', tell: 'trails over three cards', rule: 'Playing a tangled card discards the others you Hold', by: 'frost-jelly', ability: true },
+  tangle: { id: 'tangle', short: 'Tangles cards', done: 'Dragged away', tell: 'ties three more cards', rule: 'Ties three cards after each Play. If one leaves your hand, the rest are discarded', by: 'frost-jelly', ability: true },
   snow: { id: 'snow', short: 'Snows', done: 'Snowed under', tell: 'snows on two drawn cards', rule: 'Turns 2 cards you draw to Frost for this fight after each Play', by: 'frost-moth', ability: true },
   gale: { id: 'gale', short: 'Blows away', done: 'Blown away', tell: 'blows away the cards you keep', rule: 'Discards every card you Hold after each Play', by: 'blizzard', ability: true },
   spores: { id: 'spores', short: 'Spores spread', done: 'Spores spread', tell: 'rots a card and spreads', rule: 'Mushrooms rot Held cards by 1 rank each Play, and spread\nScoring Fire burns them off', by: 'spore-cap', ability: true, foil: 'fire', undone: 'Burned off' },
@@ -69,7 +69,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   gnaw: { id: 'gnaw', short: 'Gnaws card', done: 'Color eaten', tell: 'eats the color off the marked card', rule: 'Takes the element off the marked card if Held', by: 'blight-beetle', ability: true },
   shed: { id: 'shed', short: 'Sheds skin', done: 'Shed its skin', tell: 'sheds its skin', rule: 'Has a new Weakness after each Play', by: 'blood-serpent', ability: true },
   creep: { id: 'creep', short: 'Takes Face cards', done: 'Took Face cards', tell: 'steps closer when you Discard', rule: 'Steps closer each time you Discard\nThe third step takes every Face card you Hold', by: 'stone-angel', ability: true },
-  wed: { id: 'wed', short: 'Weds cards', done: 'Widowed', tell: 'weds two of your cards', rule: 'Weds two cards. If one leaves without the other, that one dies for this fight', by: 'ghost-bride', ability: true },
+  wed: { id: 'wed', short: 'Weds cards', done: 'Followed', tell: 'weds two of your cards', rule: 'Weds your highest card to your lowest. If one leaves your hand, the other is discarded', by: 'ghost-bride', ability: true },
   snuff: { id: 'snuff', short: 'Settles on Curio', done: 'Drawn to the flame', tell: 'stays on your Curio', rule: 'Silences the Curio it sits on\nScoring Fire draws it to the next one', by: 'death-moth', ability: true, onCurios: true },
   rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once with 25% HP, unless the hand that fells it scores Arcane', by: 'tomb-knight', ability: true },
   hunt: { id: 'hunt', short: 'Hunts card', done: 'Carried off', tell: 'carries off your highest card', rule: 'Carries off your highest card for this fight if Held', by: 'belfry-owl', ability: true },
@@ -98,15 +98,15 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
 export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   burning: { name: 'Burning', rule: 'Turns to ash for this fight if Held through a Play' },
   caged: { name: 'Caged', rule: 'Locked in your hand until you score Fire or stagger it' },
-  webbed: { name: 'Webbed', rule: 'Leaves your hand only with every card in the web' },
+  webbed: { name: 'Webbed', rule: 'If one webbed card leaves your hand, the rest are discarded' },
   branded: { name: 'Branded', rule: 'Fire until the fight ends' },
-  frozen: { name: 'Frozen', rule: 'Stuck in your hand for a Play, or until you score Fire' },
-  tangled: { name: 'Tangled', rule: 'Playing it discards the others' },
+  frozen: { name: 'Frozen', rule: 'Locked in your hand until you score Fire or stagger it' },
+  tangled: { name: 'Tangled', rule: 'If one tangled card leaves your hand, the rest are discarded' },
   snowed: { name: 'Snowed', rule: 'Frost until the fight ends' },
   spored: { name: 'Rotting', rule: 'Loses 1 rank each Play it is Held' },
   gnawed: { name: 'Gnawed', rule: 'Has no element until the fight ends' },
   fogged: { name: 'In the fog', rule: 'Clears once Held through a Play' },
-  wedded: { name: 'Wed', rule: 'Dies for this fight if they part' },
+  wedded: { name: 'Wed', rule: 'If its partner leaves your hand, this is discarded' },
   netted: { name: 'Netted', rule: 'Hauled in if Held through a Play' },
   chewed: { name: 'Chewed', rule: 'Fetched back by the hound, and as good as ever' },
   charmed: { name: 'Charmed', rule: 'Must be in your next Play, and can’t be discarded' },
@@ -117,7 +117,7 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
 export const WEB_MAX = 4;
 /** A cage always leaves at least this many cards to play with. */
 export const CAGE_LEAVES = 4;
-/** How many cards the jelly trails over, and the moth snows on. */
+/** How many cards the jelly ties, and the moth snows on. */
 export const TANGLED = 3;
 export const SNOWED = 2;
 /** The most cards the toad holds, and the fog hides. */
