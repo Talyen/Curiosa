@@ -162,7 +162,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.
 - `--decisions`: replays hands without the build to measure how often the build actually changed which cards were played.
 - `--challenges`: each challenge beside the same deck played plainly. Name some with `--challenges=minimalist,all-in`.
-- `--tension`, `--commit`, `--start=<id>`, `--reagents=off`, `--events=off`: diagnostic policies.
+- `--tension`, `--commit`, `--shape-first`, `--start=<id>`, `--reagents=off`, `--events=off`: diagnostic policies.
 
 ### Reading the numbers
 
@@ -172,20 +172,20 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 
 **Answering moves and the resistance floor, December 29, 2026 (Vellum, paired).** Freeze, Thirst and Heat now land through a phase break, and resistance keeps counting to 0.25x (it stopped at 0.5x). Measured apart and together, neither costs a run. Plain wins at Omen 0 went from 49% to 47% and at Omen V from 18% to 17% (1,000 seeds). Careful wins stayed at 86% (300 seeds). The share of moves that acted rose only from 27% to 28% for the careful bot, since most moves are the common ones, which a break still puts off once. If boss moves still feel easy to ignore, look at those next. The bot doesn't play around moves, so it can't say whether anyone changes a hand for these.
 
-**Current baseline, December 29, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes the Curio rework, Omens from Act I and the new Blood Moon.
+**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes build starts on the first shelves, the new Twin Fangs, abilities for four families and one trait at most.
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 49% | 40% | 29% | 19% | 19% | 18% | 21% |
-| Runs ended by the first boss | 11% | 19% | 24% | 30% | 30% | 30% | 31% |
+| Wins | 45% | 36% | 36% | 33% | 31% | 23% | 27% |
+| Runs ended by the first boss | 13% | 23% | 19% | 24% | 23% | 26% | 27% |
 
-| Deck at Omen 0 | Porcelain | Vellum | Lodestone | Marginalia | Iron | Nacre | Reliquary |
+| Deck at Omen 0 | Iron | Lodestone | Nacre | Marginalia | Vellum | Porcelain | Reliquary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 50% | 49% | 49% | 47% | 47% | 45% | 37% |
+| Wins | 50% | 48% | 47% | 46% | 45% | 45% | 44% |
 
-- A first run wins 70%.
-- **The top three Omens add nothing the bot can feel.** It doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person. Bitter Tide (V) is plain arithmetic, and it only moved losses earlier: Act I's second fight ended 17% of runs, up from 8%.
-- Only Reliquary clearly trails.
+- A first run wins 63%.
+- **Omens II, III, IV and VI barely move the bot.** Only the first and Bitter Tide (V) cost it a clear step. Doubled Shadow (II) used to, before it stopped giving second traits. The bot doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person.
+- No deck clearly leads or trails. Reliquary, 12 points behind Vellum on December 29, has caught up.
 
 **Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
 
@@ -238,6 +238,6 @@ With +12, plain wins went from 49% to 44% with everything unlocked and from 63% 
 - **Don't solve strong builds by inflating Act III health.** Higher late health punishes plain play hard while leaving careful multiplier stacks untouched. Tune how multipliers stack and let Omens carry skilled-player difficulty.
 - **Keep runs at 3 acts.** Prototyping a 4th act tanked plain win rates (to 17%) without making builds change card choices any more than 3 acts already do.
 - **Curio choice drives win rate more than anything else.** Watch `--offers` and `--decisions` so builds pull players toward different hands rather than rewarding generic play.
-- **Watch trailing decks.** Reliquary currently trails Vellum on the plain bot; check whether that reflects bot blind spots or real friction before buffing.
+- **Watch trailing decks.** When one falls behind Vellum, check whether that reflects bot blind spots or real friction before buffing it.
 
 Next: use [the playtest guide](Playtest.md) whenever a change affects readability (AI player) or feel (owner).

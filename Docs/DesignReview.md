@@ -42,4 +42,4 @@ These items from the review cannot be verified by headless Chrome or the balance
 1. **Do fights change your hand?** Track whether threats, stages, and resistances actually alter card selection and Curio order, rather than turning big hits into mandatory clicks.
 2. **Does deck shaping compete with Curios?** Measure how often altered cards are drawn, held, and scored; keep trophies and reagents meaningful alongside Curio multipliers.
 3. **Does saving snowball too hard?** Interest plus unused-play payouts can double-reward strong openings; monitor bank size and skipped purchases before tuning payouts.
-4. **Do all 7 decks keep distinct identities?** Keep Vellum as the control, investigate Reliquary's lag on paired seeds across Omens 0 to VI, and ensure no unlocked deck strictly outperforms Vellum.
+4. **Do all 7 decks keep distinct identities?** Keep Vellum as the control, compare the others with it on paired seeds at higher Omens as well as Omen 0, and ensure no unlocked deck strictly outperforms Vellum.
