@@ -1,11 +1,21 @@
 @layer app {
+.crash { --crash-card: min(23vw, 38dvh, 24rem); position: relative; flex: 1; display: grid; align-items: center; padding-inline: clamp(1rem, 7vw, 7.5rem) }
+.crash-words { position: relative; z-index: 1; display: grid; justify-items: start; gap: clamp(1.25rem, 5dvh, 3rem) }
 /* Role: moment */
 .crash h1 { margin: 0; max-width: 12ch; font: var(--weight-moment) var(--moment-size)/1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory); text-wrap: balance }
 /* Role: text */
 .crash p { margin: 0; font-size: var(--text-md); line-height: 1.4; color: var(--text-light) }
-/* Dropped where the title holds its hand. */
-.crash-card { position: absolute; right: clamp(3rem, 15vw, 21rem); top: 50%; width: var(--title-card); --card-radius: 18px; translate: 0 -50%; rotate: 17deg }
+.crash-card { position: absolute; right: clamp(3rem, 15vw, 21rem); top: 50%; width: var(--crash-card); --card-radius: 18px; translate: 0 -50%; rotate: 17deg }
+.crash-ways { display: grid; justify-items: start }
+/* Role: name */
+.crash .menu-item { min-height: var(--touch-target); padding: 0.3rem 0; border: none; background: none; font: var(--weight-medium) var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); white-space: nowrap; color: rgb(var(--text-light-rgb) / 0.88); transition: color var(--tint) }
+.crash .menu-item.is-lead { color: var(--gold-bright) }
+@media (hover: hover) { .crash .menu-item:hover { color: var(--ivory) } }
 @media (max-width: 820px) and (orientation: portrait) {
+  .crash { --crash-card: min(35vw, 21dvh, 190px); grid-template-rows: 1fr auto; padding: 0 1rem 1rem }
+  .crash-words { gap: 1rem }
   .crash-card { position: relative; inset: auto; place-self: end center; margin-bottom: 3rem; translate: none; --card-radius: 11px }
 }
+@media (max-height: 640px) { .crash .menu-item { font-size: var(--text-lg) } }
+@media (max-height: 480px) { .crash .menu-item { min-height: 0 } }
 }

@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { sfx } from '../audio';
 import { arriveFrom } from '../flight';
+import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 import { crateRoom } from '../rooms';
 import type { CrateKind } from '../game/run';
@@ -43,7 +44,7 @@ export function CrateRoom({ name, kind, things, from, taken, pace, onLeave }: Cr
     }
     arriveFrom(crate.current, from, pace);
     sfx.goods(true);
-    const burst = window.setTimeout(sfx.crate, BURST_MS * pace);
+    const burst = window.setTimeout(() => { sfx.crate(); haptic.hit(0.2, false); }, BURST_MS * pace);
     return () => window.clearTimeout(burst);
     // It is brought in once.
     // eslint-disable-next-line react-hooks/exhaustive-deps

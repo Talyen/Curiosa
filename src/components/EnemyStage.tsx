@@ -1,10 +1,11 @@
 import { bossMoves } from '../bossArt';
 import { BossPainting } from './BossPainting';
-import { takeKept } from '../flight';
+import { swell, takeKept } from '../flight';
 import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
+import { DUEL_HEALTH } from '../game/events';
 import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, stageTop, RISE_SHARE, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
@@ -14,6 +15,7 @@ import { BossLyrics } from './BossLyrics';
 import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, WickerFire, HearthFire, WingFalls } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
+import { haptic } from '../haptics';
 import { throwSparks } from '../sparks';
 import { crackAhead, shatter } from '../shatter';
 import { Tooltip } from './Tooltip';
@@ -29,6 +31,15 @@ const HELD_MS = 60;
 /** How far a hit went past the health in front of it: nothing at an even kill, and all of it at eight times over. */
 export const overkill = (damage: number, enemy: Enemy) =>
   Math.max(0, Math.min(1, Math.log2(Math.max(1, damage * stagesOf(enemy) / enemy.maxHp)) / 3));
+
+/** A boss is heard and felt as it lands. */
+function bossLands() {
+  sfx.bossArrive();
+  haptic.hit(1, false);
+}
+/** When a warned opponent shows what the Duelist's word was worth to it, and how long that stays, at normal speed. */
+const WARY_MS = 640;
+const WARY_READ_MS = 1500;
 
 /** Reverse face of a boss card, briefly revealed as the card flips into its next phase. */
 function BossCardBack() {
@@ -221,7 +232,7 @@ export function EnemyStage({
         { duration: length * speedScale }
       ));
       const nameAnim = nameAfter(length * lands);
-      const landing = window.setTimeout(() => (isBoss ? sfx.bossArrive() : sfx.opponentArrive()), length * lands * speedScale);
+      const landing = window.setTimeout(() => (isBoss ? bossLands() : sfx.opponentArrive()), length * lands * speedScale);
       return () => {
         crossing.cancel();
         nameAnim?.cancel();
@@ -253,12 +264,33 @@ export function EnemyStage({
       ],
       { duration: 1000 * speedScale }
     ));
-    const landing = window.setTimeout(() => !rehearsing && sfx.bossArrive(), 800 * speedScale);
+    const landing = window.setTimeout(() => !rehearsing && bossLands(), 800 * speedScale);
     return () => {
       arrival?.cancel();
       nameAnim?.cancel();
       window.clearTimeout(landing);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [introKey]);
+
+  // The Duelist sent word ahead. It lands with the health it would have had, then gathers the rest where it can be seen.
+  const warned = Boolean(enemy.wary) && currentHp >= enemy.maxHp && !rehearsing;
+  const [gather, setGather] = useState<'due' | 'shown' | null>(warned ? 'due' : null);
+  useLayoutEffect(() => {
+    setGather(warned ? 'due' : null);
+    if (!warned) return;
+    const gathers = window.setTimeout(() => {
+      setGather('shown');
+      sfx.gather();
+      haptic.hit(0.2, false);
+      swell(stageRef.current?.querySelector('.monster-card'), 1.05);
+    }, WARY_MS * speedScale);
+    const done = window.setTimeout(() => setGather(null), (WARY_MS + WARY_READ_MS) * speedScale);
+    return () => {
+      window.clearTimeout(gathers);
+      window.clearTimeout(done);
+    };
+    // It does this once, as it arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [introKey]);
 
@@ -487,6 +519,7 @@ export function EnemyStage({
       }, Math.round(dur * 0.5));
       landTimer = window.setTimeout(() => {
         setUnhurt(false);
+        if (!rehearsing) haptic.hit(0.4, false);
         released(ringRef.current?.animate(
           [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.26)', opacity: 0 }],
           { duration: Math.round(520 * hitScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
@@ -512,7 +545,7 @@ export function EnemyStage({
   if (!casting && seenHit !== damageFlashKey) setSeenHit(damageFlashKey);
   const reeling = !vanquished && (!casting || seenHit !== damageFlashKey) && isReeling(enemy, currentHp);
 
-  const hpPct = unhurt ? 100 : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
+  const hpPct = unhurt ? 100 : gather === 'due' ? 100 / DUEL_HEALTH : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
   /** How much of the bar that comes to. It never heals past the stage it stands in. */
   const ahead = casting || vanquished ? 0 : mending < 0 ? Math.min(hpPct, -mending * 100)
     : (Math.min(mending * enemy.maxHp, stageTop(enemy, currentHp) - currentHp) / bounds.max) * 100;
@@ -551,6 +584,9 @@ export function EnemyStage({
             </span>
           )}
         </div>
+      )}
+      {gather === 'shown' && !answer && (
+        <div className="enemy-impact-float is-heal" aria-live="polite"><span>+{Math.round(enemy.maxHp - enemy.maxHp / DUEL_HEALTH).toLocaleString()}</span></div>
       )}
       {answer && (
         <div key={`answer-${answer.key}`} className="enemy-impact-float is-heal" aria-live="polite">

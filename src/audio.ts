@@ -841,6 +841,11 @@ export const sfx = {
     }
   },
 
+  /** An opponent gathers more health than it came with. */
+  gather() {
+    playSample('boom', { gain: 0.15, rate: 0.94, maxDuration: 0.5 });
+  },
+
   crate(this: void) {
     playSample('crate', { gain: 0.35, rate: 1.08 });
   },

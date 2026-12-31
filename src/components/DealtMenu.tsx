@@ -49,22 +49,46 @@ const artOf = (c: Choice) => `${c.card[1]}-${c.card[0]}`;
 /** Where each thrown card comes to rest. A card is taken from the bottom only once a later one covers its exact place. */
 const TILTS = [8, 4.5, 10.5, 6.5, 12, 5.5];
 const THROWN = 'cubic-bezier(0.16, 0.84, 0.3, 1)';
+const HANDED_MS = 400;
+
+/** The title's own card of this painting, if it is the one drawn out of its hand. */
+const titleCard = (choice: Choice | undefined) => (choice && !prefersReducedMotion() ? document.querySelector<HTMLElement>(`main .title-seat.is-top > .title-card[data-card="${artOf(choice)}"]`) : null);
+/** What it takes to lay one box over another. */
+const onto = (box: DOMRect, over: DOMRect) =>
+  `translate(${over.left + over.width / 2 - box.left - box.width / 2}px, ${over.top + over.height / 2 - box.top - box.height / 2}px) scale(${over.width / box.width})`;
 
 interface Thrown { key: number; choice: Choice; tilt: number }
 
 /** One card in flight: it comes in spinning, turns face up, and lands with its weight. */
-function ThrownCard({ drifts, thrown, place, pace, out, woken, playing, deckId }: { drifts: RefCallback<HTMLElement>; thrown: Thrown; deckId: DeckId; place: 'top' | 'under' | 'open' | 'gone'; pace: number; out: number; woken: boolean; playing: boolean }) {
+function ThrownCard({ drifts, thrown, place, pace, out, woken, playing, deckId, handed }: { drifts: RefCallback<HTMLElement>; thrown: Thrown; deckId: DeckId; place: 'top' | 'under' | 'open' | 'gone'; pace: number; out: number; woken: boolean; playing: boolean; handed: boolean }) {
   const flight = useRef<HTMLDivElement>(null);
   const speed = useRef(pace);
   const c = thrown.choice;
   useLayoutEffect(() => {
-    if (prefersReducedMotion()) return;
-    const trip = released(flight.current?.animate([
+    const card = flight.current;
+    if (prefersReducedMotion() || !card) return;
+    const held = handed ? titleCard(thrown.choice) : null;
+    if (held) {
+      // The title is holding this very card, so it sets out from there, in the middle of whatever it was doing.
+      const trip = released(card.animate([{ transform: onto(card.getBoundingClientRect(), held.getBoundingClientRect()) }, { transform: 'none' }], { duration: HANDED_MS * speed.current, easing: 'cubic-bezier(0.5, 0, 0.12, 1)' }));
+      const moves = held.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation);
+      for (const a of card.getAnimations({ subtree: true })) {
+        if (!(a instanceof CSSAnimation)) continue;
+        const same = moves.findIndex((b) => b.animationName === a.animationName);
+        if (same >= 0) a.currentTime = moves.splice(same, 1)[0]!.currentTime;
+        else if (a.effect?.getTiming().iterations !== Infinity) a.finish();
+      }
+      held.style.visibility = 'hidden';
+      return () => { held.style.visibility = ''; trip.cancel(); };
+    }
+    const trip = released(card.animate([
       { transform: 'translate3d(46vw, 34vh, 0) rotate(38deg) rotateY(-200deg) scale(0.9)', easing: THROWN },
       { transform: 'translate3d(0, 0, 0) rotate(0deg) rotateY(0deg) scale(1.07)', offset: 0.76, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' },
       { transform: 'translate3d(0, 0, 0) rotate(0deg) rotateY(0deg) scale(1)' },
     ], { duration: 460 * speed.current }));
-    return () => trip?.cancel();
+    return () => trip.cancel();
+    // It is thrown once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const picture = <img src={layer(`${artOf(c)}-fig`)} alt="" draggable={false} />;
   const awake = place === 'top' || place === 'open';
@@ -160,6 +184,8 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
   const [woke, setWoke] = useState(false);
   /** The pile has fanned out into the title screen's hand. */
   const [home, setHome] = useState(false);
+  /** Its card came out of the title's hand, and goes back there. */
+  const [handed, setHanded] = useState(false);
   const top = pile[pile.length - 1];
   const direct = entry !== 'menu';
 
@@ -168,7 +194,9 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
     setWasOpen(open);
     if (open) {
       setEntry(page);
-      setPile([first(page, (top?.key ?? 0) + 1)]);
+      const thrown = first(page, (top?.key ?? 0) + 1);
+      setPile([thrown]);
+      setHanded(page !== 'menu' && Boolean(titleCard(thrown.choice)));
       setOpened(page !== 'menu');
       setOut(0);
       setWaking(false);
@@ -247,7 +275,14 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
       hand.cancel();
       if (fan.isConnected) released(fan.animate([{ translate: from }, { translate: '0 0' }], { duration: 400 * pace, easing: 'cubic-bezier(0.35, 0, 0.15, 1)' }));
     }
-    const done = window.setTimeout(shut, prefersReducedMotion() ? 0 : (direct ? 280 : 420) * pace);
+    const held = handed ? titleCard(top?.choice) : null;
+    const flight = dialog.current?.querySelector('.is-open .dealt-flight');
+    const pileBox = dialog.current?.querySelector<HTMLElement>('.dealt-pile');
+    if (held && flight && pileBox) {
+      const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = pileBox;
+      flight.animate([{ transform: 'none' }, { transform: onto(new DOMRect(x, y, w, h), held.getBoundingClientRect()) }], { duration: HANDED_MS * pace, easing: 'cubic-bezier(0.5, 0, 0.12, 1)', fill: 'forwards' });
+    }
+    const done = window.setTimeout(shut, prefersReducedMotion() ? 0 : (held ? HANDED_MS : direct ? 280 : 420) * pace);
     return () => window.clearTimeout(done);
     // Leaving happens once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,17 +342,19 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
     // These cards come from the pile, so they are not dealt a second time. The rest of the title arrives as it always does.
     for (const a of title.getAnimations({ subtree: true })) {
       const on = (a.effect as KeyframeEffect | null)?.target;
-      if (on?.closest('.title-hand')) a.finish(); else a.currentTime = 0;
+      if (on?.matches('.title-card, .title-rooms *')) a.finish(); else if (!on?.closest('.title-hand')) a.currentTime = 0;
     }
     const cards = [...title.querySelectorAll<HTMLElement>('.title-card')];
     const flights = cards.map((card, i) => {
-      const turn = parseFloat(getComputedStyle(card.parentElement!).rotate) || 0;
+      // Its seat is turned, moved and made smaller, so where it sets out from is told in the seat's own terms.
+      const seat = new DOMMatrix(getComputedStyle(card.parentElement!).transform);
       const at = card.getBoundingClientRect();
+      const back = new DOMMatrix([seat.a, seat.b, seat.c, seat.d, 0, 0]).inverse();
       const x = from.left + from.width / 2 - at.left - at.width / 2, y = from.top + from.height / 2 - at.top - at.height / 2;
-      const a = (-turn * Math.PI) / 180;
+      const size = from.width / card.offsetWidth;
       return released(card.animate([
-        { transformOrigin: '50% 50%', transform: `translate(${x * Math.cos(a) - y * Math.sin(a)}px, ${x * Math.sin(a) + y * Math.cos(a)}px) rotate(${-turn}deg) scale(${from.width / card.offsetWidth})` },
-        { transformOrigin: '50% 50%', transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
+        { transform: `matrix(${back.a * size}, ${back.b * size}, ${back.c * size}, ${back.d * size}, ${back.a * x + back.c * y}, ${back.b * x + back.d * y})` },
+        { transform: 'none' },
       ], { duration: 640 * pace, delay: (HANDOVER + (cards.length - 1 - i) * 34) * pace, fill: 'backwards', easing: 'cubic-bezier(0.45, 0, 0.15, 1)' }));
     });
     let cancelled = false;
@@ -395,7 +432,7 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
 
   return (
     <dialog ref={dialog} aria-label={direct ? top?.choice.name : 'Paused'}
-      className={`dealt-menu is-${phase} ${direct ? 'is-direct' : ''} ${opened ? `is-opened on-${top?.choice.id}` : ''} ${placed ? 'is-placed' : ''} ${waking ? 'is-waking' : ''} ${home ? 'is-home' : ''}`}
+      className={`dealt-menu is-${phase} ${direct ? 'is-direct' : ''} ${opened ? `is-opened on-${top?.choice.id}` : ''} ${placed ? 'is-placed' : ''} ${waking ? 'is-waking' : ''} ${home ? 'is-home' : ''} ${handed ? 'is-handed' : ''}`}
       style={{ '--bright': top?.choice.bright, '--pale': top?.choice.pale, '--deep': top?.choice.deep, '--game-speed': pace } as CSSProperties}
       onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); back(); }}
       // The browser reports a close a moment later, when another screen may already have been opened.
@@ -427,7 +464,7 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
           <div className="dealt-pile" aria-hidden="true">
             <div ref={lean} className="dealt-lean">
               {pile.map((t, i) => (
-                <ThrownCard key={t.key} drifts={drifts} thrown={t} pace={pace} deckId={deckId} out={t.choice.id === 'restart' ? out : 0} playing={!options.preferences.audio.muted} woken={waking && i === pile.length - 1}
+                <ThrownCard key={t.key} drifts={drifts} thrown={t} pace={pace} deckId={deckId} handed={handed} out={t.choice.id === 'restart' ? out : 0} playing={!options.preferences.audio.muted} woken={waking && i === pile.length - 1}
                   place={i === pile.length - 1 ? (opened ? 'open' : 'top') : opened ? 'gone' : 'under'} />
               ))}
             </div>

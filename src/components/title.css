@@ -1,0 +1,64 @@
+@layer app {
+/* The title: the choices are a hand of cards, and the one chosen makes the room. The cards are built as the pause menu's are, in dealt.css. */
+.felt-table > .title-screen { --beat: calc(1ms * var(--game-speed, 1)); position: fixed; inset: 0; z-index: 1; overflow: hidden; color: var(--ivory); user-select: none; -webkit-tap-highlight-color: transparent }
+.title-rooms::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.1) 52%, transparent) }
+
+/* Fanned about a point well below the hand. The chosen card straightens, rises and comes nearer. */
+.title-hand { position: absolute; --w: min(56dvh, 34vw); --turn: 15deg; --small: 0.84; --sink: -3%; left: 73%; top: 47%; width: var(--w); aspect-ratio: 3 / 4; margin: calc(var(--w) * -0.667) 0 0 calc(var(--w) * -0.5); perspective: 1500px }
+.title-seat { position: absolute; inset: 0; --round: calc(var(--w) * 0.047); transform-origin: 50% 150%; transform: translateY(var(--sink)) rotate(calc(var(--from) * var(--turn))) scale(var(--small)); transition: transform calc(520 * var(--beat)) cubic-bezier(0.3, 0, 0.1, 1); cursor: pointer }
+.title-seat.is-top { transform: translateY(0) rotate(0deg) scale(1) }
+/* Everything a card is made of, its shade included, comes in with it. */
+.title-card { position: absolute; inset: 0; animation: titleDeal calc(620 * var(--beat)) cubic-bezier(0.2, 0.7, 0.2, 1) calc((var(--i) * 70 + 120) * var(--beat)) backwards }
+@keyframes titleDeal { from { transform: translate(30vw, 130dvh) rotate(40deg) } }
+.title-card::after { content: ''; position: absolute; inset: 0; border-radius: var(--round); background: #06090c; opacity: 0; transition: opacity calc(320 * var(--beat)) linear; pointer-events: none }
+.is-under > .title-card::after { opacity: 0.38 }
+@media (hover: hover) { .title-seat.is-under:hover > .title-card::after { opacity: 0.12 } }
+.title-seat .dealt-face { backface-visibility: visible }
+/* Its step forward is an animation, and only the step back is a transition. */
+.title-seat.is-top .dealt-rise { transition: none }
+/* The paper crane hangs in the heat of its own fire. */
+.title-crane { position: absolute; inset: 0; transform-origin: 58% 41% }
+.dealt-figure .title-crane > img { position: absolute; inset: 0; width: 100%; height: 100% }
+.is-top .title-crane { animation: craneLift calc(1100 * var(--beat)) backwards }
+@keyframes craneLift { 0%, 16% { transform: none; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1) } 52% { transform: translateY(-3%) rotate(-4deg); animation-timing-function: ease-in-out } }
+.is-top .title-crane > img { animation: craneHang 3.4s ease-in-out infinite alternate }
+@keyframes craneHang { from { transform: translateY(0.7%) rotate(-0.9deg) } to { transform: translateY(-1.1%) rotate(1.1deg) } }
+
+.title-column { position: absolute; isolation: isolate; left: max(6.5vw, var(--safe-side) + 1rem); top: 0; bottom: 0; display: grid; align-content: center; gap: 4.4dvh; pointer-events: none }
+/* Role: moment. The one place the name is set this large. */
+.title-wordmark { margin: 0; font: var(--weight-moment) min(17dvh, 12vw)/0.9 var(--font-display); letter-spacing: -0.045em; rotate: -2deg; transform-origin: 0 100%; animation: titleSaid calc(620 * var(--beat)) var(--ease-out) backwards }
+@keyframes titleSaid { from { opacity: 0; transform: translateX(-9vw) } }
+.title-names { display: grid; justify-items: start; --size: min(37dvh / max(5, var(--n)), 5vw) }
+.title-names .menu-item { position: relative; display: block; min-height: var(--touch-target); padding: 0.7dvh 0; border: 0; background: none; color: inherit; text-align: left; pointer-events: auto; touch-action: manipulation; animation: titleSaid calc(460 * var(--beat)) var(--ease-out) calc((var(--i) * 55 + 160) * var(--beat)) backwards }
+/* Role: name */
+.title-name { position: relative; display: block; font: var(--weight-semibold) var(--size)/1.12 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; transform-origin: 0 50%; transition: transform calc(300 * var(--beat)) var(--ease-out) }
+.is-active > .title-name { transform: scale(1.1) }
+.menu-item:active > .title-name { transform: scale(1.04) }
+.title-lit { position: absolute; inset: 0; color: var(--pale); opacity: 0; transition: opacity calc(160 * var(--beat)) linear }
+.is-active .title-lit { opacity: 1 }
+.title-names .dealt-stroke { z-index: -1; left: -2vw; right: -2.4vw; top: -0.6dvh; bottom: -0.9dvh; width: auto; height: auto; transform: scaleX(0) }
+.title-names .is-active .dealt-stroke { transform: none; opacity: 0.92 }
+:root[data-keyboard] .title-names .menu-item:focus-visible { outline: none }
+
+/* Upright, the hand stands over the names. */
+@media (max-aspect-ratio: 1/1) {
+  .title-rooms::after { background: linear-gradient(transparent 38%, rgb(0 0 0 / 0.45) 62%) }
+  .title-hand { --w: min(26dvh, 56vw); --turn: 13deg; --small: 0.8; --sink: -5%; left: 50%; top: calc(23.5% + var(--safe-top) * 0.6) }
+  .title-column { left: 7vw; right: 4vw; bottom: max(3.5dvh, var(--safe-bottom)); align-content: end; gap: 1.6dvh }
+  .title-wordmark { font-size: min(10.5dvh, 23vw) }
+  .title-names { --size: min(25dvh / max(5, var(--n)), 10vw) }
+  .title-names .menu-item { padding: 0.55dvh 0 }
+  .title-names .dealt-stroke { left: -5vw; right: -7vw }
+}
+/* A phone on its side has no height to spare. */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .title-column { gap: 2dvh }
+  .title-wordmark { font-size: min(17dvh, 9vw) }
+  .title-names { --size: min(41dvh / max(5, var(--n)), 5vw) }
+  .title-names .menu-item { min-height: 0; padding: 0.4dvh 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-card, .title-crane, .title-crane > img, .title-wordmark, .title-names .menu-item { animation: none !important }
+  .title-seat, .title-card::after, .title-name, .title-lit, .title-names .dealt-stroke { transition: none }
+}
+}

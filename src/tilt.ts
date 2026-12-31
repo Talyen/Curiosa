@@ -4,7 +4,7 @@ import { prefersReducedMotion } from './motion';
  * What leans toward the pointer: a picture or a piece that can be picked up. Its parent gives the depth. The hand is
  * left out: depth there makes the browser draw every card a new way as it is dealt, and frames are lost.
  */
-const LEANS = '.title-card-seat, .shop-offer:enabled, .monster-card:enabled';
+const LEANS = '.shop-offer:enabled, .monster-card:enabled';
 /** How far a card turns at its very edge, in degrees. Something larger turns less. */
 const REACH = 8;
 /** How long it takes to follow the pointer most of the way. */
@@ -55,8 +55,7 @@ export function listenForTilt() {
   document.addEventListener('pointermove', (event) => {
     // Nothing leans while it is held, dragged or swept over.
     if (event.pointerType !== 'mouse' || event.buttons || prefersReducedMotion()) return letGo();
-    const seat = event.target instanceof Element ? event.target.closest<HTMLElement>(LEANS) : null;
-    const el = seat?.matches('.title-card-seat') ? seat.firstElementChild as HTMLElement : seat;
+    const el = event.target instanceof Element ? event.target.closest<HTMLElement>(LEANS) : null;
     if (el !== under) {
       letGo();
       under = el;

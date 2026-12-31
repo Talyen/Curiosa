@@ -22,15 +22,15 @@
 .felt-table.is-leaving :is(.title-hand, .title-column, .shop-display, .fan-stage, .action-dock) {
   transition: translate calc(220ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.8, 0.4);
 }
-.felt-table.is-leaving .title-hand { translate: 0 22% }
-.felt-table.is-leaving .title-column { translate: -1.5rem 0 }
+.felt-table.is-leaving .title-hand { translate: 0 30% }
+.felt-table.is-leaving .title-column { translate: -9vw 0 }
 .felt-table.is-leaving .shop-display { translate: 0 1.1rem }
 .felt-table.is-leaving .fan-stage { translate: 0 2.2rem }
 .felt-table.is-leaving .action-dock { translate: 0 1rem }
 
 /* Depth for whatever leans toward the pointer. */
 @media (hover: hover) and (pointer: fine) {
-  .title-card-seat, .goods-spot { perspective: 900px }
+  .goods-spot { perspective: 900px }
   .enemy-card-stage { perspective: 1200px; z-index: 22 }
 }
 

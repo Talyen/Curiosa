@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { sfx } from '../audio';
 import { type CoinsFrom, pourCoins, swell } from '../flight';
 import type { Bounty } from '../game/run';
+import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
 
 /** When the first coin leaves, how far apart coins leave, and how long each takes, at normal speed. */
@@ -99,6 +100,7 @@ export function Purse({ gold, bounty, seat, pace, purse }: {
           const step = i === 0 ? 0 : ++extra;
           after(ms + FALL_MS, () => {
             show(before + Math.round((worth * (n + 1)) / leaves.length));
+            haptic.tick(false);
             if (step) sfx.coinIn(step);
           });
         });

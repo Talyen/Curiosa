@@ -339,6 +339,12 @@
 .is-direct .dealt-screen { transition: opacity calc(200 * var(--beat)) linear }
 .is-direct.is-leaving .dealt-screen { opacity: 0 }
 
+/* Out of the title's hand: the same room is already there, so nothing crosses it, and the card goes back where it was. */
+.is-handed :is(.dealt-sweep, .dealt-sweep > div, .dealt-pile) { animation: none }
+.is-handed .dealt-rooms { animation: screenAppear calc(200 * var(--beat)) linear backwards }
+.is-handed .dealt-rooms::before, .is-handed .dealt-weather { animation-delay: 0ms }
+.is-handed.is-leaving .dealt-seat.is-open { transform: none; transition: transform calc(400 * var(--beat)) cubic-bezier(0.5, 0, 0.12, 1) }
+
 @media (prefers-reduced-motion: reduce) {
   .dealt-strings svg, .dealt-screen .dealt-strings .option-list > *, .dealt-settings h1, .dealt-name { animation: none }
   .dealt-pile, .dealt-sweep, .dealt-sweep > div, .dealt-rise, .dealt-figure, .dealt-figure *, .dealt-varnish i { animation: none !important }
