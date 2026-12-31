@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { deal } from './share.mjs';
 
-const quick = ['320x540', '360x780', '1280x600'];
+/** The smallest phone, a larger one, a small phone on its side and a short computer window. */
+const quick = ['320x540', '360x780', '667x375', '1280x600'];
 /** As an app on Apple's screens: one phone each way up, and a tablet. */
 const cutouts = ['375x812', '812x375', '744x1133'];
 
@@ -31,6 +32,10 @@ consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'lost']);
 consumers.set('src/findPieces.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/collectionSets.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
+
+/** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
+const elsewhere = new Set(('title dealt setup setup_first daily daily_long collection first_shop crate trophy furnace tailor ' +
+  'library collector salt alchemist dice duelist end end_many').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -74,17 +79,18 @@ const share = (sizes, scenes, part, parts) =>
 export const leftToCI = (args) => ('check' in args || 'full' in args) && 'CI plays every scene at every size on each push. Here, run the affected scenes, or name some with --only and --size.';
 
 export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = changedFiles) {
-  const modes = ['quick', 'full', 'size', 'part'].filter(key => key in args);
+  const modes = ['quick', 'full', 'size', 'part', 'table'].filter(key => key in args);
   const refused = !ci && leftToCI(args);
   if (refused) throw new Error(refused);
   if (modes.length > 1) throw new Error('Choose one layout mode.');
   const mode = modes[0] ?? (ci ? 'full' : 'quick');
-  if (ci && (mode === 'quick' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
+  if (ci && (mode === 'quick' || mode === 'table' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
   const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
   if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length * all.length)) throw new Error('Invalid --part');
   const selected = mode === 'size' ? args.size?.split(',') :
     mode !== 'quick' ? sizes : 'cutout' in args ? cutouts : quick;
   const scenes = 'only' in args ? args.only?.split(',') :
+    mode === 'table' ? all.filter(scene => !elsewhere.has(scene)) :
     mode === 'quick' && !ci ? affected(changes(), all) : all;
   if (!selected?.length || selected.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) ||
       !scenes?.length || scenes.some(scene => !all.includes(scene))) throw new Error('Invalid or empty layout selection.');

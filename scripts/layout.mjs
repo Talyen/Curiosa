@@ -1,8 +1,9 @@
 // Opens every screen of the production build at the sizes people play at, and fails if the page scrolls, a control or a
 // line of text is cut off, or one control covers another. It runs in a hidden Chrome of its own.
 //
-//   npm run build && npm run layout            affected scenes at three sizes
+//   npm run build && npm run layout            affected scenes at four sizes
 //                                              CI plays every scene at all 21 sizes on each push
+//   npm run layout -- --table                  every scene with the table at every size, after changing its shared styles
 //   npm run layout -- --timings                show every measured scene
 //   npm run layout -- --fresh                 replay even unchanged passing local checks
 //   npm run layout -- --size=390x844,1440x900   only these sizes

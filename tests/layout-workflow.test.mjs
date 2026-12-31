@@ -14,7 +14,7 @@ const select = (args, files = [shop], ci = false) => plan(args, sizes, scenes, c
 
 test('iteration narrows known changes, unions scenes, and errs on the side of coverage', () => {
   const result = select({});
-  assert.equal(result.sizes.length, 3);
+  assert.equal(result.sizes.length, 4);
   assert.deepEqual(result.scenes, ['shop', 'first_shop', 'crate']);
   assert.deepEqual(select({}, [shop, 'src/styles/end-screen.css', 'README.md', '.claude/worktrees/sibling/']).scenes, [...result.scenes, 'lost', 'end', 'end_many']);
   for (const files of [[], ['src/App.tsx'], [shop, 'src/new.ts'], ['src/styles/tokens.css']]) {
@@ -44,6 +44,14 @@ test('CI covers every scene even for isolated changes, and only CI does', () => 
   assert.deepEqual(plays.toSorted(), sizes.flatMap(size => scenes.map(scene => `${size} ${scene}`)).toSorted());
   const fights = parts.map(p => p.work.filter(({ scene }) => scene === 'fight').length);
   assert.ok(Math.max(...fights) - Math.min(...fights) <= 1, fights.join());
+});
+
+test('a change to the table can be played at every size, on its own scenes', () => {
+  const table = select({ table: undefined });
+  assert.deepEqual(table.sizes, sizes);
+  assert.deepEqual(table.scenes, ['shop', 'fight', 'lost']);
+  assert.deepEqual(select({ table: undefined, cutout: undefined }).sizes, sizes);
+  assert.throws(() => select({ table: undefined }, [shop], true));
 });
 
 function scratch(t) {
