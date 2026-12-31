@@ -553,7 +553,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#a855f7',
-    description: 'Strips {k:Treatments} from scoring cards\n{k:Grows} {r:×0.35 Mult} each',
+    description: 'Strips scoring {k:Treatments}\n{k:Grows} {r:×0.35 Mult} each',
     evaluate: (ctx) => ctx.treatmentsAbsorbed ? grown(1, 0.35, ctx.treatmentsAbsorbed) : { triggered: false },
   },
   {

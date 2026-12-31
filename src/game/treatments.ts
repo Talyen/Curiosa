@@ -58,7 +58,7 @@ export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice, though Curios count it once' },
   copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when discarded` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always starts in your opening hand' },
-  silver: { id: 'silver', name: "Scribe's Pin", rule: 'If {k:Held} when you win, levels up your winning hand' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: 'If {k:Held} when you win, levels up that hand' },
 };
 
 /** What a card's treatment will do next, in plain words. */
