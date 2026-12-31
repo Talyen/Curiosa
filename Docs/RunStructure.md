@@ -34,12 +34,12 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 
 ## Enemy traits
 
-Once unlocked, every act's second enemy and boss get a trait (`src/game/traits.ts`), and so does Act III's first enemy. Each boss always carries its signature trait first.
+Once unlocked, every act's second enemy and boss get a trait (`src/game/traits.ts`), and so does Act III's first enemy. A normal enemy with an ability has that instead, until Omen 2 gives everyone both. Nobody ever has two traits. A boss's trait is always its signature.
 
 Design rules for traits:
 
-- **Visible on the table:** Traits show as ember marks on the enemy card, names beneath the opponent, and direct reactions during scoring (suppressed badges, heal numbers, missing hand seats). Never hide a trait's effect in a log.
-- **No unwinnable pairs:** Armored (40% max hit) and Fleeting (-1 play) must never appear together, or the Iron Deck (3 plays) cannot win. All In's extra trait follows the same rule, and Armor added there replaces a boss's phases. Minimalist has 2 plays, so its Armored bosses cap at 50%. Fleeting would have no Play to take there, so it is never drawn.
+- **Visible on the table:** A trait shows as a mark and a name beside the opponent's Weakness and resistance, and through direct reactions during scoring (suppressed badges, heal numbers, missing hand seats). Its full rule opens with a tap or on hover. Never hide a trait's effect in a log.
+- **Always winnable:** Armored caps a hit at 40% of health. Minimalist has 2 plays, so its Armored bosses cap at 50%.
 - **Ask a specific question:** Prefer traits that force different hands or card order (Warded, Shifting, Fickle, Exacting, Crownless, Crescendo) over flat stat walls.
 
 ### Curios have no rarity
@@ -72,7 +72,7 @@ New Run deals immediately until there is a second deck or an Omen to choose. Aft
 | --- | --- | --- |
 | **Shifting Table** | Nacre Deck | Played on it. Every opponent swaps its weakness and resistance after each play |
 | **Minimalist** | Carving Knife | 28 cards and 2 plays, which shows what a thin deck does |
-| **All In** | Gambler's Mark | Another trait on every opponent, with the Mark |
+| **All In** | Gambler's Mark | A trait on every opponent, with the Mark |
 | **Alchemist's Gambit** | Alchemist's Mortar | The Mortar, and room for no other Curio |
 
 Six others were cut on December 30, 2026. What they lent was already open, belonged to an Omen, or was part of a build in `BUILDS`, and a build should never wait on a whole run being won. Add a challenge only with something of its own to open.
@@ -82,7 +82,7 @@ Six others were cut on December 30, 2026. What they lent was already open, belon
 Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. All active Omens apply from the start of the run.
 
 1. **Guttering Candle:** Bosses allow 1 fewer discard.
-2. **Doubled Shadow:** Each act's last two fights gain a 2nd trait.
+2. **Doubled Shadow:** Every opponent has a trait.
 3. **Tarnished Coin:** Curios cost $1 more.
 4. **Blood Moon:** Breaking a boss phase no longer delays its move.
 5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
@@ -202,6 +202,10 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 **Abilities in first runs, December 30, 2026** (400 paired seeds, Vellum, nothing unlocked). Abilities no longer wait for traits, and their enemies have 2 stages from Act II. The plain bot won 76% before and 74% after, the careful bot 98% and 97%. Act III's first enemy fell to one hit 27% of the time instead of 42% (careful 35% instead of 50%). Runs with everything unlocked play exactly as before.
 
 **Blight Treant family abilities, December 30, 2026** (the same 400 seeds and bot). The averages went from 50.0% to 47.7% at Omen 0 and from 20.4% to 19.7% at Omen V. No unlocked deck pulled ahead of the Vellum Deck. The bot doesn't plan around the heron or the mushrooms, and can't guess at cards in the fog. First runs, which meet these enemies too, went from 74% to 69%.
+
+**One trait at most, December 30, 2026** (400 paired seeds, plain bot). Second traits are gone, and Omen 2 gives everyone one instead. Nothing changed at Omen 0 or in first runs. Omen V went from 18.4% to 23.4% on average, because bosses there no longer have two. If later Omens should bite as hard as before, change an Omen, and don't bring second traits back.
+
+**Blood Countess family abilities, December 30, 2026** (the same seeds and bot). The averages went from 45.6% to 47.0% at Omen 0 and from 23.4% to 23.0% at Omen V, both within chance, and first runs from 63% to 62%. The bot doesn't count the Knight's second life or keep a couple together.
 
 **Starts on the first shelves, December 30, 2026** (Vellum, Omen 0, 400 paired seeds, before and after). Act I shelves now hold starts of two builds until the player owns part of one, Vessel of Ashes became the Glass start, and Lead Weight asks for five scoring cards instead of five played.
 

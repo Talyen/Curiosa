@@ -1,4 +1,4 @@
-import { unlocked } from './run-fixtures.mjs';
+import { ordinary, unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSSES } from '../src/game/enemies.ts';
@@ -255,10 +255,10 @@ test('the Seraph strips a treated card still held, and has another move with non
 });
 
 test('a normal opponent threatens from act III, and only once', () => {
-  assert.equal(startFight(begin(), 3).threat, null, 'act II normals stay clean');
-  const run = startFight(begin(), 6);
+  assert.equal(startFight(ordinary(begin()), 3).threat, null, 'act II normals stay clean');
+  const run = startFight(ordinary(begin()), 6);
   assert.ok(run.threat);
-  assert.equal(startFight(begin({ traits: false }), 6).threat, null, 'a first run is left alone');
+  assert.equal(startFight(ordinary(begin({ traits: false })), 6).threat, null, 'a first run is left alone');
   const next = playCards({ ...run, enemyHp: 1e6, encounters: run.encounters.map((e) => ({ ...e, traits: [], maxHp: 1e6 })) }, one(run));
   assert.equal(next.run.phase, 'playing');
   assert.equal(next.run.threat, null);

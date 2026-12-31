@@ -78,7 +78,7 @@ interface PokerTableProps {
   enemy: Enemy;
   enemyBanner: ReactNode;
   /** The card the opponent will take, and the Curio it has silenced or is about to silence. */
-  markedId?: string;
+  markedIds?: string[];
   /** The enemy's next move, which the marked card is stamped with. */
   threat?: ThreatId;
   hushedId?: string;
@@ -90,8 +90,9 @@ interface PokerTableProps {
   ailing?: { kind: Ailment; ids: string[] };
   /** The Curio on a chain, and the plays it has left. */
   hooked?: { id: string; left: number };
-  /** The Curio in the smoke. */
+  /** The Curio in the smoke, and the one under the moth. */
   smotheredId?: string;
+  snuffedId?: string;
   /** An effect that lands as the hand returns, without holding it up. */
   landing?: Record<string, CardFx> | null;
   relicFlare: RelicFlare | null;
@@ -158,7 +159,7 @@ export function PokerTable({
   discardsLeft,
   enemy,
   enemyBanner,
-  markedId,
+  markedIds,
   threat,
   hushedId,
   hushTargetId,
@@ -167,6 +168,7 @@ export function PokerTable({
   ailing,
   hooked,
   smotheredId,
+  snuffedId,
   landing = null,
   relicFlare,
   curioStanding,
@@ -579,7 +581,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} snuffedId={snuffedId} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -824,7 +826,7 @@ export function PokerTable({
                     : undefined,
                   isDiscarding,
                   isRefused: refusedId === card.id,
-                  isMarked: markedId === card.id && !casting,
+                  isMarked: Boolean(markedIds?.includes(card.id)) && !casting,
                   threat,
                   isRooted: rootedIds.includes(card.id),
                   // Played, it comes out of the fog.

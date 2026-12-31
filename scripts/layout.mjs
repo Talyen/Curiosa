@@ -391,6 +391,8 @@ const SCENES = {
     ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-omen-seal'], ['blizzard', '.card-fan.is-windswept'],
     ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-omen-seal'],
     ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.card-fog'],
+    ['blood-serpent', '.serpent-skin'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
+    ['death-moth', '.curio-moth'], ['tomb-knight', '.monster-omen-seal'], ['belfry-owl', '.p-card.is-marked'],
   ].map(([id, mark]) => [id, { profile: veteran, run: () => family(id), async play({ look, press, show }) {
     const playOne = async (element) => {
       await press(`.card-fan:not(.is-casting) .p-card[aria-label*="of ${element}"]:not(.is-marked):not(:disabled)`);
@@ -408,6 +410,17 @@ const SCENES = {
       await press('.arcade-btn.is-discard');
       await show('.curio-seat-badge', 0);
       await look('a card speared', '.card-fan:not(:has(.is-discarding)):not(:has(> :nth-child(8))) .p-card');
+    }
+    if (id === 'stone-angel') {
+      await press('.card-fan .p-card');
+      await press('.arcade-btn.is-discard');
+      await show('.curio-seat-badge', 0);
+      await look('the angel a step closer', '.card-fan:not(:has(.is-discarding)) .p-card:not(:disabled)');
+    }
+    if (id === 'ghost-bride') {
+      await press('.card-fan .p-card.is-wedded');
+      await look('one of a couple lifted', '.card-fan .is-wedded[aria-pressed=true]');
+      await press('.card-fan .p-card.is-wedded[aria-pressed=true]');
     }
     if (id === 'fen-ferryman') {
       await press('.card-fan .p-card.is-fogged');
@@ -432,7 +445,7 @@ const SCENES = {
       await look('one tangled card lifted', '.card-fan .is-tangled[aria-pressed=true]');
       await press('.card-fan .p-card.is-tangled');
     }
-    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-fogged)');
+    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-fogged, .is-wedded)');
     await press('.arcade-btn.is-play');
     await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
   } }])),

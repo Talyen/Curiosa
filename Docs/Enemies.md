@@ -40,7 +40,7 @@ Every normal enemy belongs to a family. The 32 shared enemies that came from Alc
 
 ## Abilities
 
-Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarden and Blight Treant families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarden, Blight Treant and Blood Countess families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
 
 | Enemy | What it does | What stops it |
 | --- | --- | --- |
@@ -62,10 +62,18 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 | **Mire Toad** | Swallows the marked card if Held, up to 3. They show in its belly | Frost brings them all back |
 | **Blight Beetle** | Eats the element off the marked card for the fight. The card turns gray | Play the card first |
 | **Fen Ferryman** | Hides up to 3 of the cards you draw, until Held through a Play | |
+| **Blood Serpent** | Has a new Weakness after each Play. Its coils take that element's color | Keep a mix of elements |
+| **Stone Angel** | Steps closer with each Discard. The third step takes every Face card Held, and it starts again. One step away, those cards wear its seal | Play the Face cards before then |
+| **Ghost Bride** | Weds two cards. If one leaves without the other, that one dies for the fight | Play or discard both |
+| **Death Moth** | Sits on a Curio and silences it. Scoring Fire draws it to the next one along | |
+| **Tomb Knight** | Gets back up once with 25% HP | Arcane in the hand that fells it |
+| **Belfry Owl** | Carries off your highest card for the fight if Held. Discard that card and it wants the next | Play the card |
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
-**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It replaces the enemy's first trait, and from Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
+**One of each.** An opponent has one ability, one trait, one Weakness and one resistance at most, whatever the Omen, the challenge or the act (`dealTrait` in `src/game/enemies.ts`). The owner asked for this in December 2026, to keep fights readable.
+
+**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. It stands in for the enemy's trait until Omen 2, and from Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one object and nothing else.
 
@@ -77,6 +85,7 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 - Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
 - A gnawed card really has no element (`pale`), so gray always means that.
 - A change nobody saw happen isn't understood. Snow waits for the first cards drawn, because cards already turned at the deal looked ordinary.
+- A cutout for part of a portrait, such as the Serpent's coils, goes in `src/assets/enemies/parts/`.
 - Check every new one over every treatment at `/?specimens`.
 
 ## Affinity balance

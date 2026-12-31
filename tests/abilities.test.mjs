@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { BOSS_FAMILIES, ROSTER } from '../src/game/enemies.ts';
-import { ailingIds, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { abilityOf, THREAT_LIST, WEB_MAX } from '../src/game/threats.ts';
 import { unlocked } from './run-fixtures.mjs';
 
@@ -27,7 +27,7 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
     if (ability.foil) assert.equal(ability.foil, foe.weakness);
     if (ability.id !== 'duel') assert.equal(Boolean(ability.foil), Boolean(ability.undone));
   }
-  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
+  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant', 'blood-countess']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
 
 test('an enemy with an ability has it before the first play, in a first run too', () => {
@@ -384,4 +384,90 @@ test('fog hides at most three cards, and lifts from those Held through a play', 
   assert.ok(dug.ailing.ids.length === 3 && dug.ailing.ids.every((id) => !byId(run, id)));
   const salts = { ...run, satchel: ['ember-salts'] };
   assert.equal(applyFromSatchel(salts, 0, [run.ailing.ids[0]]).run, salts);
+});
+
+const dyed = (run, id, element) => ({ ...run, hand: run.hand.map((c) => (c.id === id ? { ...c, element } : c)) });
+
+test('the serpent has a new Weakness after each play, never one it resists', () => {
+  let run = { ...plain(meet('blood-serpent')), turnsLeft: 12 };
+  assert.equal(enemyOf(run).weakness, 'frost', 'it arrives in its own skin');
+  for (let i = 0; i < 8; i++) {
+    const was = enemyOf(run).weakness;
+    const next = play(run, run.hand[0].id);
+    const now = enemyOf(next.run);
+    assert.equal(next.acted, 'shed');
+    assert.ok(now.weakness !== was && now.weakness !== now.resistance);
+    run = next.run;
+  }
+});
+
+test('the angel comes closer with each discard, and takes the nobles on the third', () => {
+  const run = { ...plain(meet('stone-angel')), discardsLeft: 5 };
+  const court = { ...run, hand: run.hand.map((c, i) => ({ ...c, rank: i < 3 ? 11 + i : 2 + i })) };
+  const [one, two, three] = court.hand.slice(5).map((c) => c.id);
+  const nobles = court.hand.slice(0, 3).map((c) => c.id);
+  const near = discardCards(discardCards(court, [one]).run, [two]).run;
+  assert.equal(near.steps, 2);
+  assert.deepEqual([aimedAt(court).length, aimedAt(near).filter((id) => nobles.includes(id)).length], [0, 3], 'one step away it reaches for them');
+  assert.ok(nobles.every((id) => near.hand.some((c) => c.id === id)));
+  assert.equal(play(near, two === near.hand[0].id ? near.hand[1].id : near.hand[0].id).run.steps, 2, 'a play neither helps nor hurts');
+  const taken = discardCards(near, [three]).run;
+  assert.ok(nobles.every((id) => !taken.hand.some((c) => c.id === id)));
+  assert.equal(taken.steps, undefined, 'and it starts again');
+});
+
+test('a wed card dies if its partner leaves alone, by play or by discard, and not if they go together', () => {
+  const run = plain(meet('ghost-bride'));
+  const [a, b] = run.ailing.ids;
+  const lone = play(run, a);
+  assert.equal(lone.acted, 'wed');
+  assert.ok(![...lone.run.hand, ...lone.run.drawPile, ...lone.run.discardPile].some((c) => c.id === b));
+  assert.equal(lone.run.ailing.ids.length, 2, 'and two more are wed');
+  assert.ok(!discardCards(run, [a]).run.hand.some((c) => c.id === b));
+  const both = play(run, a, b);
+  assert.equal(both.acted, null);
+  assert.ok(both.run.discardPile.some((c) => c.id === b));
+  const neither = play(run, free(run)).run;
+  assert.deepEqual(neither.ailing.ids, [a, b], 'they stay married');
+});
+
+test('the moth sits on one Curio until Fire draws it to the next', () => {
+  const run = plain(meet('death-moth'));
+  const sat = run.hushed;
+  assert.ok(sat);
+  const still = play(run, run.hand[0].id);
+  assert.deepEqual([still.run.hushed, still.acted], [sat, null]);
+  const lit = play(dyed(run, run.hand[0].id, 'fire'), run.hand[0].id);
+  const at = run.relics.findIndex((r) => r.id === sat);
+  assert.deepEqual([lit.run.hushed, lit.acted], [run.relics[(at + 1) % 3].id, 'snuff']);
+  const lone = plain(meet('death-moth', { relics: run.relics.slice(0, 1) }));
+  const dark = play(dyed(lone, lone.hand[0].id, 'fire'), lone.hand[0].id).run;
+  assert.equal(dark.hushed, undefined, 'a lone Curio is free for a play');
+  assert.equal(play(plain(dark), dark.hand[0].id).run.hushed, run.relics[0].id);
+});
+
+test('the knight gets back up once, unless Arcane is in the hand that fells it', () => {
+  const run = { ...plain(meet('tomb-knight')), enemyHp: 1 };
+  assert.equal(run.threat, 'rise');
+  const up = play(run, run.hand[0].id);
+  assert.deepEqual([up.isLethal, up.broke, up.acted, up.run.enemyHp], [false, false, 'rise', 25e4]);
+  assert.equal(up.run.threat, null);
+  assert.ok(play({ ...up.run, enemyHp: 1 }, up.run.hand[0].id).isLethal);
+  assert.ok(play(dyed(run, run.hand[0].id, 'arcane'), run.hand[0].id).isLethal);
+  const last = { ...run, turnsLeft: 1 };
+  assert.equal(play(last, last.hand[0].id).run.phase, 'defeat', 'and there may be no play left to do it with');
+});
+
+test('the owl wants the highest card, and looks to the next when that one is thrown away', () => {
+  const run = plain(meet('belfry-owl'));
+  const best = (r) => [...r.hand].sort((a, b) => b.rank - a.rank)[0].id;
+  const marked = best(run);
+  assert.equal(meet('belfry-owl').marked, best(meet('belfry-owl')));
+  const aimed = { ...run, marked };
+  const taken = play(aimed, run.hand[0].id);
+  assert.equal(taken.acted, 'hunt');
+  assert.ok(![...taken.run.hand, ...taken.run.drawPile, ...taken.run.discardPile].some((c) => c.id === marked));
+  assert.equal(play(aimed, marked).acted, null);
+  const next = discardCards(aimed, [marked]).run;
+  assert.equal(next.marked, best(next));
 });

@@ -220,6 +220,8 @@ export function openShop(
     duel: undefined,
     swallowed: undefined,
     alight: undefined,
+    steps: undefined,
+    risen: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

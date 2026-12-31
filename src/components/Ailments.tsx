@@ -21,6 +21,9 @@ const STEMS = 'M15.9 112C16.6 125.6 13.2 132.4 11.2 146.0H22.8C23.4 132.4 25.1 1
 const CAPS = 'M3 115.4C4.7 106.0 14.1 101.5 21.7 101.8C30.2 102.5 37.0 108.6 37 114.4C28.5 118.1 11.5 118.8 3 115.4ZM65 110.4C66.7 101.0 76.0 96.5 83.7 96.8C92.2 97.5 99.0 103.6 99 109.4C90.5 113.1 73.5 113.8 65 110.4ZM35 127.6C36.3 120.5 43.5 116.9 49.3 117.2C55.8 117.7 61.0 122.4 61 126.8C54.5 129.7 41.5 130.2 35 127.6ZM88 129.0C89.0 123.5 94.5 120.8 99.0 121.0C104.0 121.4 108.0 125.0 108 128.4C103.0 130.6 93.0 131.0 88 129.0ZM-8 132.0C-7.0 126.5 -1.5 123.8 3.0 124.0C8.0 124.4 12.0 128.0 12 131.4C7.0 133.6 -3.0 134.0 -8 132.0Z';
 const SPOTS = 'M8.1 110.6C13.2 104.9 20.0 103.5 26.8 104.9C20.0 105.9 13.2 108.6 8.1 110.6ZM70.1 105.6C75.2 99.9 82.0 98.5 88.8 99.9C82.0 100.9 75.2 103.6 70.1 105.6ZM38.9 124.0C42.8 119.5 48.0 118.5 53.2 119.5C48.0 120.3 42.8 122.4 38.9 124.0ZM91.0 126.2C94.0 122.8 98.0 122.0 102.0 122.8C98.0 123.4 94.0 125.0 91.0 126.2ZM-5.0 129.2C-2.0 125.8 2.0 125.0 6.0 125.8C2.0 126.4 -2.0 128.0 -5.0 129.2Z';
 const FOG_BANKS = ['M-60 150V40H-41c15 -16 33 -16 54 -0c15 -13 32 -13 52 -1c15 -14 32 -14 52 1c11 -11 25 -11 41 -1V150Z', 'M-60 150V68H-42c16 -14 35 -14 56 -1c11 -11 24 -11 38 -0c17 -14 38 -14 61 0c15 -14 33 -14 54 -1V150Z', 'M-60 150V94H-36c16 -14 35 -14 57 1c12 -10 27 -10 43 -1c12 -15 27 -15 44 -1c15 -10 33 -10 53 -0V150Z', 'M-60 150V118H-33c16 -14 36 -14 58 1c13 -10 28 -10 46 0c16 -11 35 -11 56 0c14 -15 30 -15 49 -1V150Z'];
+const RIBBON = 'M-4 104C20 98 34 96 50 97C66 96 82 98 104 104';
+const BOW = 'M50 97C40 78 14 76 15 90C16 102 38 106 50 97ZM50 97C60 78 86 76 85 90C84 102 62 106 50 97ZM46 98C42 112 34 122 26 134L36 131L41 138C46 124 50 112 50 99ZM54 98C58 112 66 122 74 134L64 131L59 138C54 124 50 112 50 99ZM44 91H56V104H44Z';
+const FOLDS = 'M44 95C36 89 28 87 22 89M56 95C64 89 72 87 78 89';
 const BARS = [9, 29.5, 50, 70.5, 91];
 const WEB_SPOKES = 'M-2 142L20 44M-2 142L58 54M-2 142L94 80M-2 142L103 118';
 const WEB_RINGS = 'M4 116C10 114 14 115 18 120C22 120 25 123 26 130C28 132 28 135 27 142M9 92C18 91 25 95 30 101C38 102 43 109 45 116C49 120 50 126 49 134M14 68C28 68 38 74 44 78C54 82 63 90 68 96C73 102 76 109 78 122';
@@ -69,6 +72,8 @@ function Drawing({ kind }: { kind: Ailment }) {
       return <><path className="ail-arm is-under" d={ARMS} /><path className="ail-arm" d={ARMS} /><path className="ail-arm is-lit" d={ARMS} /></>;
     case 'spored':
       return <><path className="ail-stem" d={STEMS} /><path className="ail-cap" d={CAPS} /><path className="ail-spot" d={SPOTS} /></>;
+    case 'wedded':
+      return <><path className="ail-ribbon is-under" d={RIBBON} /><path className="ail-ribbon" d={RIBBON} /><path className="ail-bow" d={BOW} /><path className="ail-fold" d={FOLDS} /></>;
     // The iron leaves nothing behind: the card simply is Fire now, and looks it. So does the snow, and a gnawed card is gray.
     case 'branded': case 'snowed': case 'gnawed': case 'fogged': return null;
   }
@@ -137,6 +142,27 @@ export function WickerFire() {
       ))}
     </svg>
   );
+}
+
+/** The Blood Serpent, in the color of its Weakness. Each new skin comes out from under the last. */
+export function SerpentSkin({ art, color }: { art: string; color: string }) {
+  return (
+    <span className="serpent">
+      <img className="monster-full-art" src={art} alt="" decoding="sync" draggable={false} />
+      <span className="serpent-skin" style={{ background: color }} />
+      <span key={color} className="serpent-husk" />
+    </span>
+  );
+}
+
+/** The Tomb Knight falls dark, all but the eyes, and is there again. */
+export function KnightRising() {
+  return <span className="knight-rising" aria-hidden="true"><span /></span>;
+}
+
+/** The Death Moth itself, sitting on a Curio. */
+export function CurioMoth() {
+  return <span className="curio-moth" aria-hidden="true"><span /></span>;
 }
 
 /** The Hook Hunter's chain over a Curio. */

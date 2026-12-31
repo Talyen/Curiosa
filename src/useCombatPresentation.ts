@@ -357,6 +357,9 @@ export function useCombatPresentation({
         ? 700
         : broke && currentEnemy.isBoss
           ? 560
+        // He lies there long enough to look beaten.
+        : acted === 'rise'
+          ? 800
           : broke
             ? Math.max(0, 430 / speedScale - 860)
             : 0;
@@ -457,15 +460,15 @@ export function useCombatPresentation({
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
     setEarned(settled.gold - run.gold);
-    // The heron's strike takes its card along with the rest.
-    const speared = run.threat === 'spear' && run.marked && !selectedIds.includes(run.marked) && !settled.hand.some((c) => c.id === run.marked) ? [run.marked] : [];
-    if (speared.length) {
-      const strike = { healed: 0, deed: 'spear' as const, key: performance.now() };
-      sfx.enemyDeed('spear');
+    // Whatever the opponent takes over a discard leaves along with the rest.
+    const taken = run.hand.filter((c) => !selectedIds.includes(c.id) && !settled.hand.some((h) => h.id === c.id)).map((c) => c.id);
+    if (run.threat && taken.length) {
+      const strike = { healed: 0, deed: run.threat, key: performance.now() };
+      sfx.enemyDeed(run.threat);
       setAnswer(strike);
       after(1300, () => setAnswer((now) => (now === strike ? null : now)));
-    }
-    setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...speared]);
+    } else if (settled.steps !== run.steps) sfx.enemyDeed('creep');
+    setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...taken]);
     onClearSelection();
     after(370, () => {
       void nextArtReady.then(() => {

@@ -161,6 +161,10 @@ export interface RunState {
   swallowed?: ArcanaCard[];
   /** The Wicker Sentinel has caught fire. */
   alight?: boolean;
+  /** How far the Stone Angel has come. */
+  steps?: number;
+  /** The Tomb Knight has already got back up. */
+  risen?: boolean;
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
   rooted?: string[];
 

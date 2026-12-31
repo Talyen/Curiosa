@@ -66,6 +66,12 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   smolder: { id: 'smolder', short: 'Burns', done: 'Burned', tell: 'burns', rule: 'Loses 8% HP after each Play', by: 'wicker-sentinel' },
   gulp: { id: 'gulp', short: 'Swallows card', done: 'Swallowed', tell: 'swallows the marked card', rule: 'Swallows the marked card if Held, up to 3\nScoring Frost makes it spit them all back', by: 'mire-toad', ability: true, foil: 'frost', undone: 'Spat out' },
   gnaw: { id: 'gnaw', short: 'Gnaws card', done: 'Color eaten', tell: 'eats the color off the marked card', rule: 'Takes the element off the marked card if Held', by: 'blight-beetle', ability: true },
+  shed: { id: 'shed', short: 'Sheds skin', done: 'Shed its skin', tell: 'sheds its skin', rule: 'Has a new Weakness after each Play', by: 'blood-serpent', ability: true },
+  creep: { id: 'creep', short: 'Takes Face cards', done: 'Took Face cards', tell: 'steps closer when you Discard', rule: 'Steps closer each time you Discard\nThe third step takes every Face card you Hold', by: 'stone-angel', ability: true },
+  wed: { id: 'wed', short: 'Weds cards', done: 'Widowed', tell: 'weds two of your cards', rule: 'Weds two cards. If one leaves without the other, that one dies for this fight', by: 'ghost-bride', ability: true },
+  snuff: { id: 'snuff', short: 'Settles on Curio', done: 'Drawn to the flame', tell: 'stays on your Curio', rule: 'Silences the Curio it sits on\nScoring Fire draws it to the next one', by: 'death-moth', ability: true, onCurios: true },
+  rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once with 25% HP, unless the hand that fells it scores Arcane', by: 'tomb-knight', ability: true },
+  hunt: { id: 'hunt', short: 'Hunts card', done: 'Carried off', tell: 'carries off your highest card', rule: 'Carries off your highest card for this fight if Held', by: 'belfry-owl', ability: true },
   fog: { id: 'fog', short: 'Fog rolls in', done: 'Fogged', tell: 'hides cards you draw', rule: 'Hides up to 3 cards you draw, until Held through a Play', by: 'fen-ferryman', ability: true },
 };
 
@@ -81,6 +87,7 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   spored: { name: 'Rotting', rule: 'Loses 1 rank each Play it is Held' },
   gnawed: { name: 'Gnawed', rule: 'Has no element until the fight ends' },
   fogged: { name: 'In the fog', rule: 'Clears once Held through a Play' },
+  wedded: { name: 'Wed', rule: 'Dies for this fight if they part' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
 export const WEB_MAX = 4;
@@ -94,6 +101,10 @@ export const BELLY = 3;
 export const FOGGED = 3;
 /** What the Sentinel grows back after a play, or loses once it is alight. */
 export const REGROW_SHARE = 0.08;
+/** Steps the Stone Angel takes to reach the table. */
+export const ANGEL_STEPS = 3;
+/** What the Tomb Knight gets back up with. */
+export const RISE_SHARE = 0.25;
 /** The Duelist never lays down a card so high that only an Ace would do, nor one that anything beats. */
 export const DUEL_RANKS = [6, 7, 8, 9, 10, 11, 12] as const;
 /** Plays a hooked Curio has left. */

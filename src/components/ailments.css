@@ -55,6 +55,15 @@
 .ail-cap { fill: #c9421c; stroke: #1c1512; stroke-width: 1.8; stroke-linejoin: round }
 .ail-spot { fill: #f07a3c }
 
+/* A bride's ribbon joins two cards. Lift one alone and the other starts to fade. */
+.card-ailment.is-wedded { filter: drop-shadow(0 1.5px 1px rgb(20 10 24 / 0.6)); transform-origin: 50% 70%; animation: webSpread calc(460ms * var(--game-speed, 1)) var(--ease-out) }
+.ail-ribbon { fill: none; stroke: #fbf6ea; stroke-width: 8 }
+.ail-ribbon.is-under { stroke: #3a2b3c; stroke-width: 11 }
+.ail-bow { fill: #fbf6ea; stroke: #3a2b3c; stroke-width: 1.8; stroke-linejoin: round }
+.ail-fold { fill: none; stroke: #b9a7ad; stroke-width: 1.8; stroke-linecap: round }
+.card-fan:not(.is-casting):has(.is-wedded[aria-pressed='true']) .is-wedded:not([aria-pressed='true']) { animation: widowed 700ms ease-in-out infinite alternate }
+@keyframes widowed { from { opacity: 0.85 } to { opacity: 0.35 } }
+
 /* The beetle has had the color. The rank is still good. */
 .card-illustration.is-pale { filter: grayscale(1) contrast(0.86) brightness(1.08) }
 .p-card .p-card-corner.is-pale { color: #45474c }
@@ -95,6 +104,23 @@
 /* Once alight, the Sentinel burns to the end. */
 .wicker-fire { position: absolute; inset: auto 0 0; width: 100%; height: 64%; transform-origin: 50% 100%; opacity: 0.92; pointer-events: none; animation: catchFire calc(620ms * var(--game-speed, 1)) var(--ease-out) }
 
+/* The serpent and its pool, cut out along their own outline. */
+.serpent { position: absolute; inset: 0; transform-origin: 50% 80%; animation: monsterBreathe 6.5s ease-in-out infinite alternate }
+.monster-lean .serpent > .monster-full-art { animation: none }
+.serpent-skin, .serpent-husk { position: absolute; inset: 0; mask: url("../assets/enemies/parts/serpent-skin.webp") center / cover }
+.serpent-skin { mix-blend-mode: color; opacity: 0.94 }
+.serpent-husk { background: #efe2c8; opacity: 0; transform-origin: 50% 100%; animation: shedSkin calc(900ms * var(--game-speed, 1)) ease-in }
+@keyframes shedSkin { from { opacity: 0.95 } to { opacity: 0; transform: translateY(16%) scale(1.12) } }
+
+/* The statue is nearer each time you look back. */
+.monster-full-art[data-near] { transition: scale calc(420ms * var(--game-speed, 1)) var(--ease-out), translate calc(420ms * var(--game-speed, 1)) var(--ease-out) }
+
+/* The Knight goes dark as his health runs out, then opens his eyes. */
+.knight-fallen { position: absolute; inset: 0; background: #06050a; opacity: 0.96; pointer-events: none; animation: smokeIn calc(420ms * var(--game-speed, 1)) ease-out }
+.knight-rising { position: absolute; inset: 0; background: #06050a; opacity: 0; pointer-events: none; animation: knightRises calc(1500ms * var(--game-speed, 1)) ease-in-out }
+.knight-rising > span { position: absolute; left: 50%; top: 16%; width: 11%; aspect-ratio: 5; translate: -50% -50%; background: radial-gradient(ellipse 18% 50% at 28% 50%, #ff7a55 25%, transparent), radial-gradient(ellipse 18% 50% at 72% 50%, #ff7a55 25%, transparent) }
+@keyframes knightRises { from, 60% { opacity: 0.96 } to { opacity: 0 } }
+
 /* ---- Curios ---- */
 
 /* On the chain. One Play later it has been dragged half off its seat. */
@@ -122,6 +148,11 @@
 /* Still recognizable beneath, so nobody has to remember which Curio it was. */
 .curio-seat.is-smothered.is-hushed .curio-seat-face { filter: grayscale(0.5) brightness(0.62) }
 .curio-seat.is-smothered .curio-seat-face::after { box-shadow: none }
+/* The moth comes down on a Curio and closes over it. Its outline is traced from the painting. */
+.curio-moth { position: absolute; inset: auto -16%; top: 50%; aspect-ratio: 450 / 260; z-index: 2; margin-top: -40%; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.7)); pointer-events: none; animation: mothLands calc(620ms * var(--game-speed, 1)) var(--ease-out) }
+.curio-moth > span { position: absolute; inset: 0; background: url("../assets/enemies/death-moth.webp") 50% 48% / 111% 144%; clip-path: polygon(1% 2%, 12% 4%, 28% 13%, 40% 33%, 42% 22%, 44% 37%, 52% 37%, 54% 22%, 56% 33%, 66% 15%, 83% 4%, 99% 2%, 99% 13%, 92% 37%, 90% 50%, 77% 62%, 70% 62%, 80% 71%, 81% 83%, 77% 94%, 66% 99%, 58% 92%, 53% 88%, 50% 97%, 47% 88%, 40% 94%, 32% 99%, 21% 94%, 16% 81%, 18% 69%, 28% 62%, 14% 58%, 8% 44%, 3% 23%); animation: mothWings 2.6s ease-in-out infinite alternate }
+@keyframes mothLands { from { opacity: 0; transform: translateY(-120%) scale(1.5) rotate(-14deg) } }
+@keyframes mothWings { from, 40% { transform: none } to { transform: scaleX(0.82) } }
 @keyframes smokeIn { from { opacity: 0 } }
 @keyframes smokeRoll { from { transform: translateX(-5%) } to { transform: translateX(5%) } }
 

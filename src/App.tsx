@@ -39,6 +39,7 @@ import {
   buyCharter,
   buyCurio,
   ailingIds,
+  aimedAt,
   beatsDuel,
   buyReagent,
   buySpecimen,
@@ -898,6 +899,8 @@ export function App() {
                 duel={run.threat === 'duel' ? run.duel : undefined}
                 swallowed={run.swallowed}
                 alight={run.alight}
+                steps={run.steps}
+                risen={run.risen}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
@@ -905,12 +908,13 @@ export function App() {
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
-            markedId={run.threat === 'heat' ? undefined : run.marked}
+            markedIds={aimedAt(run)}
             threat={run.threat ?? undefined}
             rootedIds={run.rooted}
             ailing={run.ailing}
             hooked={run.hooked}
             smotheredId={abilityOf(enemy.id)?.id === 'smother' ? run.hushed : undefined}
+            snuffedId={abilityOf(enemy.id)?.id === 'snuff' ? run.hushed : undefined}
             landing={combat.landing}
             heatedId={run.threat === 'heat' ? run.marked : undefined}
             hushedId={run.hushed}

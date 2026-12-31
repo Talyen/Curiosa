@@ -11,7 +11,7 @@ import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
-import { DuelCard, ToadBelly, WickerFire } from './Ailments';
+import { DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { throwSparks } from '../sparks';
 import { shatter } from '../shatter';
@@ -106,12 +106,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'ignite' && <path d="M6 16.5c-2.6-3.6.6-6 .4-9 1.7.9 2.2 2.3 2.2 3.5 1.6-1.8 2-4.4 1.2-7.5 3.8 2 6.2 8.6 4 13" />}
       {id === 'cage' && <path d="M4 16.5V9a6 6 0 0 1 12 0v7.5zM8 16.5V4M12 16.5V4M10 3V1.5" />}
       {id === 'web' && <path d="M10 2.5v15M2.5 10h15M4.7 4.7l10.6 10.6M15.3 4.7L4.7 15.3M10 6l2.8 1.2L14 10l-1.2 2.8L10 14l-2.8-1.2L6 10l1.2-2.8z" />}
-      {id === 'ice' && <path d="M10 2.5v15M3.5 6.25l13 7.500M16.5 6.25l-13 7.500M7.8 3.800L10 6l2.2-2.200M7.8 16.200L10 14l2.2 2.2" />}
-      {id === 'camouflage' && <path d="M3 11.500c2-5 12-5 14 0-2 5-12 5-14 0zM10 8.500v6M5.5 5.500L4 3.500M14.5 5.500L16 3.5" />}
-      {id === 'duel' && <path d="M4 3.500l10.5 10.500M16 3.500L5.5 14M12.5 16l4-4M7.5 16l-4-4" />}
-      {id === 'tangle' && <path d="M4 8.500a6 5.5 0 0 1 12 0zM6 8.500c-2 3 2 4 0 8.500M10 8.500c-2 3 2 5 0 9M14 8.500c-2 3 2 4 0 8.5" />}
-      {id === 'snow' && <path d="M10 6.500v11M10 9C8 3.5 3 3.5 2.5 6c0 4 4 5.5 7.5 5M10 9c2-5.5 7-5.5 7.5-3 0 4-4 5.5-7.5 5" />}
-      {id === 'gale' && <path d="M2.5 8h9.500a2.5 2.5 0 1 0-2.3-3.500M2.5 11.500h12.500a2.5 2.5 0 1 1-2.3 3.500M2.5 15h6" />}
+      {id === 'ice' && <path d="M10 2.5v15M3.5 6.25l13 7.5M16.5 6.25l-13 7.5M7.8 3.8L10 6l2.2-2.2M7.8 16.2L10 14l2.2 2.2" />}
+      {id === 'camouflage' && <path d="M3 11.5c2-5 12-5 14 0-2 5-12 5-14 0zM10 8.5v6M5.5 5.5L4 3.5M14.5 5.5L16 3.5" />}
+      {id === 'duel' && <path d="M4 3.5l10.5 10.5M16 3.5L5.5 14M12.5 16l4-4M7.5 16l-4-4" />}
+      {id === 'tangle' && <path d="M4 8.5a6 5.5 0 0 1 12 0zM6 8.5c-2 3 2 4 0 8.5M10 8.5c-2 3 2 5 0 9M14 8.5c-2 3 2 4 0 8.5" />}
+      {id === 'snow' && <path d="M10 6.5v11M10 9C8 3.5 3 3.5 2.5 6c0 4 4 5.5 7.5 5M10 9c2-5.5 7-5.5 7.5-3 0 4-4 5.5-7.5 5" />}
+      {id === 'gale' && <path d="M2.5 8h9.5a2.5 2.5 0 1 0-2.3-3.5M2.5 11.5h12.5a2.5 2.5 0 1 1-2.3 3.5M2.5 15h6" />}
       {id === 'spores' && <path d="M3 10.5c0-9 14-9 14 0zM8.2 10.5L7.5 17h5l-.7-6.5M7 7.2h.1M11 6h.1M13.5 8.3h.1" />}
       {id === 'spear' && <path d="M3.5 6.5a3.5 3.5 0 0 1 6.5 1.5L17 11l-7.5.5C8.5 14 6.5 16 4 17M6.8 6.8h.1" />}
       {id === 'regrow' && <path d="M10 17.5V8M10 12c-4 0-5.5-2-5.5-5C8 7 10 9 10 12zM10 9.5c0-3.5 2-5.5 5.5-6 .3 3.5-1.5 6-5.5 6z" />}
@@ -119,6 +119,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'gulp' && <path d="M2.5 11c2.5 1.5 12.5 1.5 15 0-.5 4-3.5 6-7.5 6s-7-2-7.5-6zM3.5 8.5a2.5 2.5 0 0 1 5 0M11.5 8.5a2.5 2.5 0 0 1 5 0" />}
       {id === 'gnaw' && <path d="M7.5 9.5C4 8 3.5 4.5 6 2.5c-.3 2.5 1 3.5 2.5 4M12.5 9.5c3.5-1.5 4-5 1.5-7 .3 2.5-1 3.5-2.5 4M6 13.5a4 4 0 0 1 8 0c0 2.5-1.5 4-4 4s-4-1.5-4-4zM10 9.5v8" />}
       {id === 'fog' && <path d="M3 6.5c2.3-2 4.7 2 7 0s4.7 2 7 0M3 10.5c2.3-2 4.7 2 7 0s4.7 2 7 0M3 14.5c2.3-2 4.7 2 7 0s4.7 2 7 0" />}
+      {id === 'shed' && <path d="M4 15.5c4 2.5 12 1.5 12-1.5s-11-1.5-11-5 9-4.5 9-1M14 8.5l-1.5-2.5M14 8.5l2-2" />}
+      {id === 'creep' && <path d="M10 6.6a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM7.8 17.2L10 9l2.2 8.2zM8.8 10.2C5 10.6 2.6 8 2.3 4.8 5 5.2 8 6.8 9.2 9.2M11.2 10.2c3.8.4 6.2-2.2 6.5-5.4C15 5.2 12 6.8 10.8 9.2" />}
+      {id === 'wed' && <path d="M10 8.5C7 4 3 4.5 3 7.2S7.5 11 10 8.5c2.5 2.5 7 1.4 7-1.3S13 4 10 8.5zM9.5 9.5L6.5 16.5M10.5 9.5l3 7" />}
+      {id === 'snuff' && <path d="M10 6v9.5M10 8.5C7 3.5 2.5 3.5 2.5 6c0 3 3.5 4.5 7.5 4M10 8.5c3-5 7.5-5 7.5-2.5 0 3-3.5 4.5-7.5 4M10 11c-3.5 0-5 1.5-4.5 3.5S9 15.5 10 12.5M10 11c3.5 0 5 1.5 4.5 3.5S11 15.5 10 12.5" />}
+      {id === 'rise' && <path d="M10 17V7M5.5 11L10 6.5l4.5 4.5M4 3h12" />}
+      {id === 'hunt' && <path d="M3.5 4l3 2.2c2.2-.9 4.8-.9 7 0l3-2.2v6.5a6.5 6.5 0 0 1-13 0zM7.2 10h.1M12.8 10h.1M10 12v1.5" />}
       {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
       {id === 'petrify' && (
         <>
@@ -180,6 +186,9 @@ interface EnemyStageProps {
   swallowed?: ArcanaCard[];
   alight?: boolean;
   parried?: boolean;
+  /** How close the Stone Angel stands, and whether the Tomb Knight has got back up. */
+  steps?: number;
+  risen?: boolean;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
@@ -216,6 +225,8 @@ export function EnemyStage({
   swallowed,
   alight = false,
   parried = false,
+  steps = 0,
+  risen = false,
   bitterResistance = false,
   meets,
   lyrics = false,
@@ -554,6 +565,7 @@ export function EnemyStage({
   const provoked = Boolean(threat && THREATS[threat].answers);
   const putOff = casting && impactTag === 'Broken' && enemy.isBoss && !provoked;
   const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`;
+  const ability = abilityOf(enemy.id)?.id;
   const showOmen = casting ? Boolean(threat && impactTag === 'Broken' && !overdue && !provoked) : Boolean(threat || braced);
 
   return (
@@ -698,15 +710,18 @@ export function EnemyStage({
                 <span className="monster-lean" style={{ '--menace': menace } as React.CSSProperties}>
                   <span ref={braceRef} className="monster-brace">
                     {bossMoves(enemy.id) ? <BossPainting boss={enemy.id} />
-                      : <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} />}
+                      : ability === 'shed' ? <SerpentSkin art={enemy.art} color={weak.color} />
+                      : <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} style={ability === 'creep' ? { scale: 1 + steps * 0.34, translate: `0 ${steps * 4}%`, transformOrigin: '50% 12%' } : undefined} data-near={ability === 'creep' || undefined} />}
                   </span>
                 </span>
                 {enemy.isBoss && displayPhase > 0 && !vanquished && (
                   <span className="monster-phase-aura" aria-hidden="true" />
                 )}
-                {abilityOf(enemy.id)?.id === 'camouflage' && <span key={enemy.resistance} className="monster-camouflage" style={{ '--skin': resist.color } as React.CSSProperties} aria-hidden="true" />}
+                {ability === 'camouflage' && <span key={enemy.resistance} className="monster-camouflage" style={{ '--skin': resist.color } as React.CSSProperties} aria-hidden="true" />}
                 {swallowed?.length && !vanquished ? <ToadBelly cards={swallowed} /> : null}
                 {alight && !vanquished && <WickerFire />}
+                {ability === 'rise' && currentHp === 0 && !vanquished && <span className="knight-fallen" aria-hidden="true" />}
+                {(risen || answer?.deed === 'rise') && !vanquished && <KnightRising />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}

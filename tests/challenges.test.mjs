@@ -2,8 +2,6 @@ import test from 'node:test';
 import { abilityOf } from '../src/game/threats.ts';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
-import { BOSSES, createEndlessAct } from '../src/game/enemies.ts';
-import { lineupOf } from '../src/game/runState.ts';
 import { threatRule } from '../src/game/threats.ts';
 import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';

@@ -613,6 +613,15 @@ export const sfx = {
       case 'smolder': playSample('fire', { gain: 0.22, rate: 0.9, maxDuration: 0.6 }); break;
       case 'gulp': playSample('drop', { gain: 0.34, rate: 0.55 }); break;
       case 'gnaw': playSample('tear', { gain: 0.18, rate: 1.7 }); break;
+      case 'shed': playSample('tear', { gain: 0.16, rate: 0.7 }); break;
+      case 'creep': playSample('block', { gain: 0.36, rate: 0.5 }); break;
+      case 'wed': playSample('tear', { gain: 0.2, rate: 1.2 }); break;
+      case 'snuff': playSample('sweep', { gain: 0.18, rate: 1.2 }); break;
+      case 'rise': playSample('topple', { gain: 0.34, rate: 0.7 }); break;
+      case 'hunt':
+        playSample('sweep', { gain: 0.22, rate: 0.9 });
+        playSample('snap', { gain: 0.26, rate: 0.8, delay: 0.1 });
+        break;
       case 'fog': playSample('rush', { gain: 0.13, rate: 0.55 }); break;
       case 'brand': playSample('fire', { gain: 0.26, rate: 1.4, maxDuration: 0.4 }); break;
     }

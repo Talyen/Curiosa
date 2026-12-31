@@ -130,7 +130,6 @@
 }
 @media (max-width:820px) {
   .felt-table.is-proportional .hand-name-whisper { margin-bottom:8px }
-  /* Two full rules fit between the opponent and the hand. */
 }
 @media (max-width:650px) {
   .felt-table.is-proportional .action-dock {
