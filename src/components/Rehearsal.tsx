@@ -264,13 +264,15 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
         )}
         {(scene === 'open' || scene === 'close') && <>
           <dialog open className="guide-dialog deck-cards-dialog is-felt" key={take}>
-            <div className="guide-dialog-inner"><div className="guide-body">{[0, 1, 2, 3].map((row) => <div className="deck-row" key={row}><span /><div className="deck-row-cards">
-              {library.slice(row * 13, row * 13 + 13).map((card, i) => (
-                <span key={card.id} className={`deck-row-seat ${i % 2 ? 'is-spent' : ''}`}>
-                  <span className="p-card is-deck-preview" style={{ ...elementVars(card), '--i': i } as React.CSSProperties}><CardFace card={card} preview /></span>
-                </span>
-              ))}
-            </div></div>)}</div></div>
+            <div className="guide-dialog-inner"><div className="guide-body"><div className="deck-plane" style={{ '--rows': 4, '--span': 12 } as React.CSSProperties}>
+              {[0, 1, 2, 3].map((row) => <div className="deck-row" key={row} style={{ '--suit': row } as React.CSSProperties}>
+                {library.slice(row * 13, row * 13 + 13).map((card, i) => (
+                  <span key={card.id} className={`deck-row-seat ${i % 5 ? '' : 'is-spent'}`} style={{ '--at': i, '--i': i } as React.CSSProperties}>
+                    <span className="p-card is-deck-preview" style={elementVars(card)}><CardFace card={card} preview /></span>
+                  </span>
+                ))}
+              </div>)}
+            </div></div></div>
           </dialog>
           <dialog open className="guide-dialog" key={`paper-${take}`}><div className="guide-header"><span className="guide-title">{enemy.name}</span></div></dialog>
           <div className="curiosa-tooltip is-rich" key={`tip-${take}`}><p>{enemy.name}</p></div>

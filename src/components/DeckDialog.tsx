@@ -3,13 +3,13 @@ import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { sortHand } from '../game/run';
 import { cardChanges, hasElement, type treatmentEffects } from '../game/treatments';
 import type { CardSpec, DeckId, ElementType } from '../game/types';
-import { DialogHeader } from './DialogParts';
 import { CardFace } from './CardFace';
 import { ElementSvg } from './FantasyArt';
 import { cardName, elementVars } from './PlayingCard';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
+import { WayOut } from './WayOut';
 
 type DeckCard = CardSpec & { id?: string };
 
@@ -37,7 +37,18 @@ interface Row {
 
 type DeckRowsProps = Pick<DeckDialogProps, 'deck' | 'drawPile' | 'drawn' | 'deckId' | 'effects'>;
 
-/** A row to each suit. Cards already drawn this fight are dimmed. */
+/** How far along its row each card lies, in ranks from the Ace. Cards of one rank share its place, each a little further on. */
+function placesOf(row: Row): Map<DeckCard, number> {
+  // Fossils have no rank to stand by, so their row is only laid out in order.
+  if (row.key === 'other') return new Map(row.cards.map((c, i) => [c, row.cards.length > 13 ? (i * 12) / (row.cards.length - 1) : i]));
+  const waiting = row.cards.filter((c) => !c.spent);
+  return new Map(row.cards.map((c) => {
+    const same = waiting.filter((o) => o.rank === c.rank);
+    return [c, 14 - c.rank + Math.max(0, same.indexOf(c)) / Math.max(1, same.length)];
+  }));
+}
+
+/** A row to each suit and a column to each rank. A card already drawn this fight leaves its place empty. */
 function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
   const rows = useMemo<Row[]>(() => {
     const waiting = new Set(drawPile?.map((c) => c.uid));
@@ -58,46 +69,53 @@ function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
     return all.filter((row) => row.cards.length > 0);
   }, [deck, drawPile, drawn]);
 
-  return rows.map((row) => {
-            const left = row.cards.filter((c) => !c.spent).length;
-            return (
-              <div key={row.key} className="deck-row" role="group" aria-label={`${row.label}, ${left}`}>
-                <span className="deck-row-mark" style={row.key === 'other' ? undefined : { color: ELEMENTS[row.key].color }}>
-                  {row.key !== 'other' && <ElementSvg element={row.key} size={16} />}
-                  <span className="deck-row-count">{left}</span>
+  const lain = rows.map((row) => ({ ...row, places: placesOf(row) }));
+  // More than one 2 needs the room of another column.
+  const span = Math.max(12, ...lain.flatMap((row) => [...row.places.values()]));
+  return (
+    <div className="deck-plane" style={{ '--rows': rows.length, '--span': span } as CSSProperties}>
+      {lain.map((row, r) => {
+        const left = row.cards.filter((c) => !c.spent);
+        return (
+          <div key={row.key} className="deck-row" role="group" aria-label={`${row.label}, ${left.length}`} style={{ '--suit': r } as CSSProperties}>
+            <span className="deck-row-mark" style={row.key === 'other' ? undefined : { color: ELEMENTS[row.key].color }}>
+              {row.key !== 'other' && <ElementSvg element={row.key} size={20} />}
+              <span className="deck-row-count">{left.length}</span>
+            </span>
+            {row.cards.map((card, i) => {
+              const label = `${cardName(card)}${card.spent ? `, ${card.spent}` : ''}`;
+              const at = row.places.get(card)!;
+              if (card.spent) {
+                const covered = row.key !== 'other' && left.some((c) => c.rank === card.rank);
+                return <span key={card.id ?? card.uid} role="img" aria-label={label} className={`deck-row-seat ${covered ? '' : 'is-spent'}`} style={{ '--at': at } as CSSProperties} />;
+              }
+              const changes = cardChanges(card, deckId, effects);
+              // As much of it as the next card leaves in sight.
+              const next = Math.min(...left.map((c) => row.places.get(c)!).filter((a) => a > at));
+              const face = (
+                <span className={`p-card is-deck-preview ${card.rank >= 11 && card.treatment !== 'fossil' ? 'is-face' : ''}`} style={elementVars(card)}>
+                  <CardFace card={card} preview />
                 </span>
-                <div className="deck-row-cards">
-                  {row.cards.map((card, i) => {
-                    const changes = cardChanges(card, deckId, effects);
-                    const seat = { ...elementVars(card), '--i': i } as CSSProperties;
-                    const className = `p-card is-deck-preview ${card.rank >= 11 && card.treatment !== 'fossil' ? 'is-face' : ''}`;
-                    const label = `${cardName(card)}${card.spent ? `, ${card.spent}` : ''}`;
-                    return (
-                      <span key={card.id ?? card.uid} className={`deck-row-seat ${card.spent ? 'is-spent' : ''}`}>
-                        {changes.length > 0 ? (
-                          <Tooltip
-                            triggerMode="inspect"
-                            preferred="top"
-                            content={<TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />}
-                          >
-                            <button type="button" aria-label={label} className="deck-row-trigger">
-                              <span className={className} style={seat}>
-                                <CardFace card={card} preview />
-                              </span>
-                            </button>
-                          </Tooltip>
-                        ) : (
-                          <span role="img" aria-label={label} className={className} style={seat}>
-                            <CardFace card={card} preview />
-                          </span>
-                        )}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-  });
+              );
+              return (
+                <span key={card.id ?? card.uid} className="deck-row-seat" style={{ '--at': at, '--shown': Math.min(next - at, 1), '--i': i } as CSSProperties}>
+                  {changes.length > 0 ? (
+                    <Tooltip
+                      triggerMode="inspect"
+                      preferred="top"
+                      content={<TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />}
+                    >
+                      <button type="button" aria-label={label} className="deck-row-trigger">{face}</button>
+                    </Tooltip>
+                  ) : <span role="img" aria-label={label}>{face}</span>}
+                </span>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** The whole deck at once. */
@@ -108,12 +126,10 @@ export function DeckDialog({ open, onClose, deck, drawPile, size = deck.length, 
   return (
     <dialog ref={dialogRef} className="guide-dialog deck-cards-dialog is-felt" aria-labelledby="deck-dialog-title" {...dialogProps}>
       <div className="guide-dialog-inner">
-        <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
-          Deck
-            <span className="deck-title-count">
-              {drawPile ? `${drawPile.length} of ${size} left` : `${deck.length} cards`}
-            </span>
-        </DialogHeader>
+        <header className="deck-head">
+          <h1 id="deck-dialog-title" className="deck-title"><span className="deck-title-number">{drawPile ? drawPile.length : deck.length}</span> {drawPile ? `of ${size} cards left` : 'cards in your deck'}</h1>
+        </header>
+        <form method="dialog"><WayOut to="back" type="submit" aria-label="Close deck" autoFocus /></form>
 
         <div className="guide-body">
           <DeckRows deck={deck} drawPile={drawPile} {...rest} />

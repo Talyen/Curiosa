@@ -3,72 +3,94 @@
   display: none;
 }
 
-/* The deck laid out: a row to each suit, overlapped so every corner shows. */
-dialog.deck-cards-dialog { --dialog-width: 53.75rem; --dialog-height: 48.75rem }
+/* The deck laid out over the whole table: a row to each suit and a column to each rank, so what is left of either shows at once.
+   On an upright screen the suits stand side by side. A card already drawn leaves its place empty. */
+dialog.guide-dialog.deck-cards-dialog.is-felt { --dialog-width: 100vw; --dialog-height: 100dvh; width: 100vw; max-width: none; height: 100dvh; max-height: none; overflow: hidden;
+  --felt-1: #1d5946; --felt-2: #10372b; --felt-3: #071913;
+  isolation: isolate; transform: none;
+  background:
+    repeating-linear-gradient(45deg, rgb(var(--white-rgb) / 0.018) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.038) 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse 85% 75% at 50% 50%, var(--felt-1) 0%, var(--felt-2) 54%, var(--felt-3) 100%) }
+:root[data-room="2"] dialog.deck-cards-dialog { --felt-1: #263f67; --felt-2: #172844; --felt-3: #0a1222 }
+:root[data-room="3"] dialog.deck-cards-dialog { --felt-1: #5c2430; --felt-2: #38151e; --felt-3: #1a090e }
+:root[data-room="4"] dialog.deck-cards-dialog { --felt-1: #343a47; --felt-2: #1f232b; --felt-3: #0d0f14 }
+.deck-cards-dialog .guide-body { display: contents }
 /* Role: text */
-.deck-title-count {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
+.deck-title { margin: 0; display: flex; align-items: baseline; gap: 0.6rem; font: var(--weight-regular) var(--text-md)/1.2 var(--font-body); letter-spacing: 0; color: var(--text-light) }
+/* Role: moment */
+.deck-title-number { font: var(--weight-moment) min(3.4rem, 8dvh)/1 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.03em; color: var(--ivory) }
+.deck-head { position: absolute; top: max(0.7rem, var(--safe-top) + 0.4rem); left: max(2rem, var(--safe-side)) }
 
-dialog.deck-cards-dialog .guide-body { padding-bottom: 1.85rem; overflow-x: hidden }
-.deck-row {
-  --seat: clamp(50px, 11vw, 5.5rem);
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 0.9rem;
-  align-items: center;
+/* Everything is placed by its share of the way across and down. --step goes from one rank to the next, and --line from one suit to the next. */
+.deck-plane {
+  position: absolute;
+  inset: calc(max(0.7rem, var(--safe-top) + 0.4rem) + min(3.4rem, 8dvh) + 0.9rem) max(2rem, var(--safe-side)) max(1.4rem, var(--safe-bottom)) calc(max(2rem, var(--safe-side)) + 4.2rem);
+  container-type: size;
 }
-.deck-row-mark { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 2.7rem }
-/* Role: number */
-.deck-row-count {
-  font-family: var(--font-num);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--text-light);
-}
-.deck-row-cards { display: flex; padding-right: calc(var(--seat) * 0.38) }
-/* Seats stay stationary for hit-testing so moving across the row never fights the pointer.
-   Only the card face inside glides: hovering lifts it and parts cards to its right. */
+.deck-row { display: contents; --seat: min((100cqh / var(--rows) - 0.7rem) * 0.75, 12.4cqw) }
+.deck-row-seat, .deck-row-mark { --step: calc((100cqw - var(--seat)) / var(--span)); --line: calc((100cqh - var(--seat) * 4 / 3) / max(1, var(--rows) - 1)) }
 .deck-row-seat {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: calc(var(--seat) * 0.8);
+  position: absolute;
+  left: calc(var(--at) * var(--step));
+  top: calc(var(--suit) * var(--line));
+  width: var(--seat);
+  height: calc(var(--seat) * 4 / 3);
 }
-.deck-row-seat:last-child { flex: 0 0 var(--seat); max-width: var(--seat) }
-.deck-row-trigger {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  text-align: left;
+.deck-row-mark {
+  position: absolute;
+  left: -4.2rem;
+  top: calc(var(--suit) * var(--line));
+  width: 3rem;
+  height: calc(var(--seat) * 4 / 3);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
 }
+/* Role: number */
+.deck-row-count { font: var(--weight-bold) var(--text-xl)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums; color: var(--text-light) }
+/* It answers where it can be seen, and not under the card that lies over it. */
+.deck-row-trigger { display: block; width: min(100%, var(--shown) * var(--step)); height: 100%; padding: 0; border: 0; background: none; text-align: left }
 .deck-row-trigger:focus-visible { outline: none }
 .deck-row-trigger:focus-visible .p-card { outline: 2px solid var(--focus-ring); outline-offset: 2px }
-.felt-table .deck-row-seat .p-card, .deck-row-seat .p-card {
-  display: block;
-  width: var(--seat);
-  max-width: none;
-  transform: translate3d(0, 0, 0);
-  transition: transform 200ms var(--ease-arrive);
-}
-.deck-row-seat.is-spent .p-card { filter: brightness(0.34) saturate(0.4); box-shadow: none }
+.felt-table .deck-row-seat .p-card, .deck-row-seat .p-card { display: block; width: var(--seat); max-width: none; margin: 0; transform: none; transition: transform 200ms var(--ease-arrive) }
+.deck-row-seat.is-spent { z-index: -1; border-radius: var(--radius-md); background: rgb(var(--felt-deep-rgb) / 0.4); box-shadow: inset 0 0 0 1px rgb(var(--parchment-rgb) / 0.12) }
+/* The one looked at comes up out of its row. Its place stays, so the pointer never loses it. */
 @media (hover: hover) {
-  .deck-row-seat:hover .p-card { transform: translate3d(0, -4px, 0) }
-  .deck-row-seat:hover ~ .deck-row-seat .p-card { transform: translate3d(calc(var(--seat) * 0.34), 0, 0) }
+  .deck-row-seat:hover { z-index: 5 }
+  .deck-row-seat:hover .p-card { transform: translateY(-4%) scale(1.14) }
 }
-.deck-row-seat:focus-within .p-card { transform: translate3d(0, -4px, 0) }
-.deck-row-seat:focus-within ~ .deck-row-seat .p-card { transform: translate3d(calc(var(--seat) * 0.34), 0, 0) }
+.deck-row-seat:focus-within { z-index: 5 }
+.deck-row-seat:focus-within .p-card { transform: translateY(-4%) scale(1.14) }
+
+/* Upright, the suits stand side by side. */
+@media (max-aspect-ratio: 1/1) {
+  .deck-head { left: max(1rem, var(--safe-side)) }
+  .deck-plane { inset: calc(max(0.7rem, var(--safe-top) + 0.4rem) + min(3.4rem, 8dvh) + 3.2rem) max(1rem, var(--safe-side)) max(1rem, var(--safe-bottom)) }
+  .deck-row { --seat: min(100cqw / var(--rows) - 0.7rem, 14cqh) }
+  .deck-row-seat, .deck-row-mark { --step: calc((100cqh - var(--seat) * 4 / 3) / var(--span)); --line: calc((100cqw - var(--seat)) / max(1, var(--rows) - 1)) }
+  .deck-row-seat { left: calc(var(--suit) * var(--line)); top: calc(var(--at) * var(--step)) }
+  .deck-row-mark { left: calc(var(--suit) * var(--line)); top: -2.5rem; width: var(--seat); height: 2rem; grid-auto-flow: column }
+  .deck-row-trigger { width: 100%; height: min(100%, var(--shown) * var(--step)) }
+}
+/* A phone on its side: the count stands beside the rows, which need all the height there is. */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .deck-title { display: grid; gap: 0.1rem; width: 4.8rem; font-size: var(--text-sm) }
+  .deck-plane { inset: max(0.5rem, var(--safe-top)) calc(max(1rem, var(--safe-side)) + 2.6rem) max(0.6rem, var(--safe-bottom)) calc(max(1rem, var(--safe-side)) + 9rem) }
+  .deck-head { left: max(1rem, var(--safe-side)) }
+  .deck-row { --seat: min((100cqh / var(--rows) - 0.4rem) * 0.75, 12.4cqw) }
+  .deck-row-mark { left: -3.2rem; width: 2.6rem; grid-auto-flow: column; align-items: center }
+  .deck-row-count { font-size: var(--text-lg) }
+}
 
 /* Each suit is spread from its first card as the deck is opened. */
-.deck-row-seat .p-card { animation: deckSpread 340ms var(--ease-out) }
-@keyframes deckSpread { from { translate: calc(var(--i) * -55%) 0 } }
+.deck-row-seat .p-card { animation: deckSpread 420ms var(--ease-out) calc(var(--i) * 9ms) backwards }
+@keyframes deckSpread { from { translate: calc(var(--i) * -55%) 0; opacity: 0 } }
+@media (max-aspect-ratio: 1/1) {
+  .deck-row-seat .p-card { animation-name: deckFall }
+}
+@keyframes deckFall { from { translate: 0 calc(var(--i) * -40%); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) {
   .deck-row-seat .p-card { animation: none; transition: none }
 }
