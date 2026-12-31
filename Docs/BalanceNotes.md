@@ -1,0 +1,64 @@
+# Balance notes
+
+What past changes did to the bot's results. [The run design](RunStructure.md#balance) explains the bot, holds the current baseline and keeps the lessons drawn from these.
+
+Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
+
+**Curio themes, December 28, 2026**. In 400 paired Vellum runs at Omen 0, the careful bot picked the same Act III cards as it would without a build 42% of the time, down from 50%. High Card, Pair and Two Pair fell from 68% to 60% of all plays. Wins rose from 82% to 86%. Act III one-hit normal fights rose from 51% to 56%, down from 65% in the initial rework after tuning Pyre Heart, Twin Fangs, Lead Weight and Astral Astrolabe. Twin Fangs still appeared in 43% of wins. Check that before making pairs stronger. The bot samples damage and rarely values deck edits or planned discards.
+
+**Answering moves and the resistance floor, December 29, 2026 (Vellum, paired).** Freeze, Thirst and Heat now land through a phase break, and resistance keeps counting to 0.25x (it stopped at 0.5x). Measured apart and together, neither costs a run. Plain wins at Omen 0 went from 49% to 47% and at Omen V from 18% to 17% (1,000 seeds). Careful wins stayed at 86% (300 seeds). The share of moves that acted rose only from 27% to 28% for the careful bot, since most moves are the common ones, which a break still puts off once. If boss moves still feel easy to ignore, look at those next. The bot doesn't play around moves, so it can't say whether anyone changes a hand for these.
+
+**Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
+
+**Challenges, December 30, 2026** (`--challenges`, 200 paired seeds, ordered bot; everything unlocked, then nothing). Shifting Table 57% and 63%, Minimalist 58% and 58%, Alchemist's Gambit 56% and 62%, against 49% to 54% and 67% to 78% on the same decks played plainly. The Gambit had been 87% and 94%, and Minimalist 77% and 79%, both easier than an ordinary run. Letting the Gambit hold only the Mortar, with no free reagents or gold, and giving Minimalist 2 plays, fixed both. All In was 86% and 82%. Dropping its extra gold alone only reached 83% and 78%, since the Mark's growth was what won. The Mark then changed to grow ×0.5 on a **Final Play** win, so that it works in any run. All In no longer needed extra health: another trait on every opponent, bosses included, wins **48% and 56%** (400 seeds, against 55% and 76% for Vellum played plainly). The bot never holds a winning hand back, so a person should do better with the Mark than it does. Starting an ordinary Vellum run with the Mark wins 63% against 55% without, where Runic Compass wins 54% and Elemental Chalice 57%. If every win counted it would be 91%, so if players stall through easy fights to grow it, count only an act's second fight and boss. Taking Carving Knife out of the starting Curios moved a first run from 71% to 77% (800 seeds), and the bot plays the Knife badly.
+
+**Beatable Armored bosses, December 30, 2026** (400 paired seeds, plain bot; everything unlocked, then nothing). Two hits capped at 40% could not beat an Armored boss in Minimalist, and the bot lost about half those fights. A 50% cap, the lowest that two hits can beat, took Minimalist from 53% and 56% to **63% and 67%**, against 54% and 77% for Vellum played plainly. If Minimalist should be harder, change something other than this cap. All In did not move (47% and 46% to 48% and 45%) when its extra trait began to follow the same limits.
+
+**Omen rewards, December 30, 2026** (Vellum, Omen 0, 1,600 paired seeds, ordered bot). Wins were 52% before and 54% after, and 53% with none of the four Omen Curios open. All are within chance, so holding them back costs a player without Omens almost nothing. The same change read 53% to 49% at 400 seeds, so don't act on a gap that size without more runs.
+
+**Forge Golem family abilities, December 30, 2026** (400 paired seeds, plain bot, everything unlocked). The seven decks averaged 49.9% before and 51.1% after at Omen 0, and 20.6% and 20.1% at Omen V. No deck moved beyond chance. The bot frees cards only by luck, since it doesn't plan around fire, webs or cages, so this shows the abilities are safe and says nothing about whether they are interesting. One family is a seventh of the fights, so measure again as others follow.
+
+**Frostwarden family abilities, December 30, 2026** (the same 400 seeds and bot). The averages were 51.1% before and 50.0% after at Omen 0, and 20.1% and 20.4% at Omen V, both within chance. The bot doesn't lay out its hand against the ice or plan around the duel, the tentacles or the gale, so a player who does should fare a little better.
+
+**Abilities in first runs, December 30, 2026** (400 paired seeds, Vellum, nothing unlocked). Abilities no longer wait for traits, and their enemies have 2 stages from Act II. The plain bot won 76% before and 74% after, the careful bot 98% and 97%. Act III's first enemy fell to one hit 27% of the time instead of 42% (careful 35% instead of 50%). Runs with everything unlocked play exactly as before.
+
+**Blight Treant family abilities, December 30, 2026** (the same 400 seeds and bot). The averages went from 50.0% to 47.7% at Omen 0 and from 20.4% to 19.7% at Omen V. No unlocked deck pulled ahead of the Vellum Deck. The bot doesn't plan around the heron or the mushrooms, and can't guess at cards in the fog. First runs, which meet these enemies too, went from 74% to 69%.
+
+**One trait at most, December 30, 2026** (400 paired seeds, plain bot). Second traits are gone, and Omen 2 gives everyone one instead. Nothing changed at Omen 0 or in first runs. Omen V went from 18.4% to 23.4% on average, because bosses there no longer have two. If later Omens should bite as hard as before, change an Omen, and don't bring second traits back.
+
+**A trait for everyone, and stages at Omen II, December 30, 2026** (400 paired seeds, ordered bot, Vellum). Once second traits were gone, Omen II only gave a trait to the few enemies without one, and cost the bot nothing (36% at both I and II). Now every enemy has a trait in ordinary runs, and Omen II gives every normal enemy 2 stages.
+
+- The extra traits cost almost nothing at Omen 0: 45% before, 44% after. The seven decks averaged 46% and 44%. First runs didn't change.
+- Omen II went from 36% to 30%. In Act I, normal fights won in one hand went from about a third to none, and first fights won on the last play from 10% to 22%.
+- All In takes the same stages in place of its trait, since every run has that now. It wins **58%** with everything unlocked and 58% with nothing, level with the other challenges.
+- A boss that repeated its own move every turn was tried for Omen II instead. The bot won 38%, so it added nothing.
+- The bot can't say whether two-hand opening fights feel tense or slow. That is for the owner.
+
+**Blood Countess family abilities, December 30, 2026** (the same seeds and bot). The averages went from 45.6% to 47.0% at Omen 0 and from 23.4% to 23.0% at Omen V, both within chance, and first runs from 63% to 62%. The bot doesn't count the Knight's second life or keep a couple together.
+
+**Starts on the first shelves, December 30, 2026** (Vellum, Omen 0, 400 paired seeds, before and after). Act I shelves now hold starts of two builds until the player owns part of one, Vessel of Ashes became the Glass start, and Lead Weight asks for five scoring cards instead of five played.
+
+| | Before | After |
+| --- | ---: | ---: |
+| Careful wins | 82% | 82% |
+| Same cards as with no build, Acts I, II and III (careful) | 83%, 51%, 40% | 81%, 47%, 36% |
+| Lead Weight taken when within reach | 94% | 51% |
+| Twin Fangs in careful wins | 26% | 35% |
+| Plain wins, everything unlocked | 53% | 49% |
+| Plain wins, first run | 72% | 63% |
+
+- The plain bot buys the dearest thing whether or not it suits, so a shelf of build starts serves it worse. A careful bot's first run went from 97% to 90%, measured with an earlier Vessel.
+- Twin Fangs passed the 30% target. It is the only start for its build, so it is offered more often. It was changed next.
+- The careful bot judges a Curio on shuffled hands, not on a dealt fight, so it can't see what Vessel does and takes it 2% of the time. Runs that open with it win 47% on the plain bot, about the same as an ordinary run. Two earlier versions, turning the highest or lowest scoring card of the first Play, won 33% and 36%, and hurt a player who bought them.
+- No deck passed Vellum by more than chance.
+- A fresh AI player opened with Vessel, described it correctly before buying, and twice passed up a higher hand (a pair of Aces, then two pair) to score its Crystal.
+
+**Twin Fangs asks for two Pairs, December 30, 2026** (the same 400 seeds). It gave +4 Mult for each Pair, which any hand could use. It now gives +12 for scoring two.
+
+| | +4 each Pair | +12 for two Pairs | ×2.5 for two Pairs | ×3 for three of a rank |
+| --- | ---: | ---: | ---: | ---: |
+| Taken when within reach | 80% | 75% | 69% | 39% |
+| In careful wins | 35% | 20% | 17% | 10% |
+| Careful wins | 82% | 79% | 76% | 74% |
+
+With +12, plain wins went from 49% to 44% with everything unlocked and from 63% to 60% on a first run. A plain run that opens with it wins 63%, down from 74%, still above an ordinary run. High Card, Pair and Two Pair fell from 61% to 59% of plays. Frostbite Prism now leads careful wins at 28%. Decks stayed level at 400 runs each: Vellum 44%, Lodestone 43%, Nacre 45%, Reliquary 45%. A fresh AI player predicted it correctly both times, and doubted only whether a Full House counts, so the rule now says “Hands with 2 Pairs”.

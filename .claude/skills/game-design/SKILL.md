@@ -55,4 +55,4 @@ Then play it. Reach the moment from question 1 in the running game and check tha
 
 Say what the player now does differently, what you measured, and what is still a guess. Keep three kinds of evidence apart: what the bot did, what an AI player did, and what the owner said. An AI player can show that something misleads. Only the owner can say it is fun. Never claim that newcomers understand it, and don't hold the work for outside testers.
 
-Record results that would change a later decision in `Docs/RunStructure.md` under Balance, or in the plan if they bear on one of its gates.
+Record results that would change a later decision in [the balance notes](../../../Docs/BalanceNotes.md), or in the plan if they bear on one of its gates.

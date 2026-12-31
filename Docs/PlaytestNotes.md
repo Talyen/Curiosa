@@ -55,7 +55,7 @@ A new profile at 1440 × 900, played from screenshots. It won in one run: a Fire
 
 **Fresh AI player** at 390 × 844 on the revised build read Winnowing Fan, Mourning Locket and Sundial correctly before the first purchase. It then discarded five cards including a Jack, saw six replacements and won with a Flush. At the second shop it bought Magnifying Glass by name without discovering hold to inspect. Later shops still rely on that gesture when other goods fill the table. The seed was not visible.
 
-**Bot** results and remaining balance questions are in [Run Structure](RunStructure.md#balance).
+**Bot** results and remaining balance questions are in [the balance notes](BalanceNotes.md).
 
 ## December 28, 2026: Velvet Cord
 

@@ -146,7 +146,7 @@ On main, CI publishes the tested build through the Pages workflow after all chec
 - [Competitive plan](Docs/CompetitivePlan.md): what is being worked on, what is on hold and the open gates
 - [Interaction design](Docs/InteractionDesign.md): how the table should behave, and what the player should and shouldn’t be told
 - [Dealt screens](Docs/DealtScreens.md): the look and motion of the pause menu and the screens it opens
-- [Runs, decks and progression](Docs/RunStructure.md): acts, enemy traits, decks, Omens, unlocks and balance
+- [Runs, decks and progression](Docs/RunStructure.md): acts, enemy traits, decks, Omens, unlocks and balance, with [what past changes measured](Docs/BalanceNotes.md)
 - [Deck shaping](Docs/DeckShaping.md): card treatments, pins, reagents and specimens
 - [Enemies](Docs/Enemies.md): the roster, affinities and where the art came from
 - [Playtesting](Docs/Playtest.md): what the bot, an AI player and the owner can each tell us, with [notes from past sessions](Docs/PlaytestNotes.md)
