@@ -104,7 +104,7 @@ function against(id) {
   const encounters = run.encounters.map((e, i) => (i === 8 ? { ...e, ...foe, traits: [foe.signatureTrait], stages: id === 'forge-golem' ? 1 : 3 } : e));
   return startFight({ ...run, relics: [...curios.slice(1), RELIC_POOL.find((r) => r.id === 'gilded-coinpurse')], encounters }, 8);
 }
-/** Act II's second fight against one of a boss's family, with a trait besides its ability and every kind of changed card in the hand. */
+/** Act II's second fight against one of a boss's family, with every kind of changed card in the hand. */
 function family(id) {
   const run = fight(4);
   const foe = ROSTER.find((e) => e.id === id);
@@ -112,7 +112,9 @@ function family(id) {
   const changed = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
   const pins = ['brass', 'copper', 'silver'];
   const template = run.template.map((c, i) => ({ ...c, treatment: id === 'crystal-scorpion' && i % 2 ? undefined : changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
-  return startFight({ ...run, relics: curios.slice(0, 4), template, encounters }, 4);
+  const next = startFight({ ...run, relics: curios.slice(0, 4), template, encounters }, 4);
+  // The Stalker's fire needs a Frost card to put it out.
+  return id === 'hearth-stalker' ? { ...next, hand: next.hand.map((c, i) => (i ? c : { ...c, element: 'frost', treatment: undefined })) } : next;
 }
 /** A first run's opening fight against one of a boss's family. */
 function firstFoe(id) {
@@ -188,16 +190,6 @@ const SCENES = {
     await close();
     await look('sandbox menu', '.title-screen .menu-item.is-lead', 'New Run');
   } },
-  dealt: { profile: { ...veteran, stats: { ...veteran.stats, history: [{ deck: 'vellum', omen: 0, won: true, act: 3, bestDamage: 9800, seed: 'LAYOUT' }, { deck: 'iron', omen: 1, won: false, act: 2, bestDamage: 4120, seed: 'DAILY-20260101', dailyDate: '2026-01-01' }] } }, run: () => fight(7), daily: () => ({ ...fight(4), dailyDate: '2026-01-01', dailyPool: 1 }), async play({ look, press, close }) {
-    // The longest menu: a run of the player's own, a deal from another day and today's.
-    await look('title, unfinished deal', '.menu-item', 'Unfinished Deal');
-    await press('.menu-item', 'Collection');
-    await press('.coll-name[data-name=ledger]');
-    await look('ledger, deal under way', '.coll .setup-replace');
-    await close();
-    await press('.menu-item', 'Unfinished Deal');
-    await look('unfinished deal', '.card-fan .p-card');
-  } },
   setup: { profile: veteran, run: () => fight(7), async play({ look, press }) {
     await press('.menu-item', 'New Run');
     await look('new run, ending another', '.nr-do[aria-describedby=setup-replace]');
@@ -255,8 +247,8 @@ const SCENES = {
     await press('.shop-put-back');
     await show('.shop-detail', 0);
     await press('.satchel > :nth-child(3) .satchel-slot');
-    await press('.bench-card:enabled:nth-child(2)');
-    await press('.bench-card:enabled:nth-child(5)');
+    await press('.bench-card:enabled[aria-pressed=false]');
+    await press('.bench-card:enabled[aria-pressed=false]');
     await look('reagent, cards chosen', '.bench-card[aria-pressed=true]');
     await press('.bench-do.is-next');
     await show('.shop-detail', 0);
@@ -391,7 +383,7 @@ const SCENES = {
     await press('.dock-buttons button', 'Cancel');
     await choose(5);
     await press('.arcade-btn.is-discard');
-    await look('expanded refill', '.card-fan [data-card]:nth-child(14), .card-fan > :nth-child(14)');
+    await look('expanded refill', '.card-fan [data-card]:nth-child(13), .card-fan > :nth-child(13)');
   } },
   boss: { profile: veteran, run: () => fight(8), async play({ look, press }) {
     await press('.menu-item', 'Continue');

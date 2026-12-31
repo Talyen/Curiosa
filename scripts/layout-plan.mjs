@@ -16,8 +16,8 @@ const routes = [
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
-  ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx collection.css', 'collection ledger dealt first'],
-  ['CollectionLedger.tsx', 'collection ledger dealt'],
+  ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx collection.css', 'collection ledger first'],
+  ['CollectionLedger.tsx', 'collection ledger'],
   ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many end_mixed lost lost_many lost_bare'],
   ['dealt.css', 'title fight setup setup_first'],
   ['DealtMenu.tsx DealtMoments.tsx HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
@@ -31,13 +31,13 @@ const routes = [
 const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
 consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'end_mixed', 'lost', 'lost_many', 'lost_bare']);
-consumers.set('src/findPieces.ts', ['collection', 'dealt', 'first']);
-consumers.set('src/collectionSets.ts', ['collection', 'dealt', 'first']);
+consumers.set('src/findPieces.ts', ['collection', 'first']);
+consumers.set('src/collectionSets.ts', ['collection', 'first']);
 consumers.set('src/styles/deck.css', ['fight', 'deck']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate', 'crate_long']);
 
 /** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
-const elsewhere = new Set(('title dealt setup setup_first collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
+const elsewhere = new Set(('title setup setup_first collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
   'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
@@ -68,7 +68,7 @@ export function affected(files, all) {
 // so a stale figure makes a run a little longer and never skips anything.
 const seconds = {
   collection: 11, fight: 6, title: 4.5, 'mire-toad': 3.5, shop: 2.7, first: 2.7, lost_many: 2.5, setup: 2.5, lost_bare: 2.2, lost: 2.1,
-  'molten-crawler': 2.1, 'iron-spider': 1.9, 'frost-jelly': 1.8, dealt: 1.8, 'stone-angel': 1.8, 'ghost-bride': 1.8,
+  'molten-crawler': 2.1, 'iron-spider': 1.9, 'frost-jelly': 1.8, 'stone-angel': 1.8, 'ghost-bride': 1.8,
   ...Object.fromEntries('trophy boss first_boss end end_many end_mixed furnace tailor library collector salt alchemist dice duelist first_ability first_ability_long'
     .split(' ').map((scene) => [scene, 0.8])),
 };

@@ -17,6 +17,15 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
 
+## December 30, 2026: damage past a phase, one fresh AI player
+
+A prepared Omen III save at Act II's second fight, on a production build, played from screenshots through the boss and one Act III fight. It won all three. Some pictures were broken in its copy, which was the test server and not the game.
+
+- **Carried damage was understood and used.** After reading the opponent's details once, it forecast a boss's next bar to within its range (313 of 750) and chose a hand for it.
+- **Its one wrong forecast was the limit.** It hit a notch for 2,412, expected a kill, and saw the enemy live on a sliver. The text said half carries over and not that one hand can't finish it. **Changed:** both rules now say so.
+- **It guessed that the element which breaks a phase decides what the boss becomes.** That wasn't the rule it was playing (Turned Coin then set the Weakness to the element Held least), and it never found that one. **Changed:** a staggered boss now resists the element that broke it.
+- **Ice on a frozen card read as a warning.** The details say “Next, it freezes” when two cards are frozen already, and it lost a flush to it. Not changed.
+
 ## December 30, 2026: the Stone Titan family's abilities, one fresh AI player
 
 It saw only still pictures at desktop size, with the ability names removed, and didn't play. It worked out the Wyrm, the Scorpion's mark, the Sentinel and the Cobra, and planned sound answers to each. The Sentinel was the clearest, because its marks change before the player commits.
