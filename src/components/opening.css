@@ -29,7 +29,8 @@
 .opening-name { margin: 0; rotate: -1.2deg; transform-origin: 0 50%; font: var(--weight-moment) min(5.4rem, 10.6cqi, 12dvh)/1 var(--font-display); letter-spacing: -0.04em; color: var(--ivory); white-space: nowrap; animation: openingSaid calc(420 * var(--beat)) var(--ease-out) calc(90 * var(--beat)) backwards }
 @keyframes openingSaid { from { opacity: 0; transform: translateY(1rem) } }
 
-.opening-things { --thing: min(15rem, 27cqi, 40dvh - 4rem); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4cqi }
+/* In a short window the pictures leave height for a name on two lines over a rule on three. */
+.opening-things { --thing: min(15rem, 27cqi, 40dvh - 4rem, 53dvh - 9.9rem); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4cqi }
 /* Each has its picture and its words as one thing to press. */
 .opening-thing { display: grid; grid-template-rows: auto auto 1fr; justify-items: start; gap: 0.5rem; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-light); text-align: left; -webkit-tap-highlight-color: transparent }
 .opening-picture { position: relative; display: block; width: var(--thing); aspect-ratio: 3 / 4 }
