@@ -92,7 +92,7 @@ function drawCracks(cracks: Edge[], width: number, height: number, size: number)
 
 /**
  * How far past the end of a stage a blow went, up to 1. The picture cracks where it will break in the end, from the point
- * struck outward, and keeps the cracks once their light has gone. They are only seen: the next stage has all its health.
+ * struck outward, and keeps the cracks once their light has gone. The cracks are only seen. What carries over is in the health bar.
  */
 export function crackAhead(host: HTMLElement, { art, over, pace }: { art: string; over: number; pace: number }): void {
   const [width, height] = [host.offsetWidth, host.offsetHeight];

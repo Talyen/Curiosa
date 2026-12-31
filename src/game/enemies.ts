@@ -103,11 +103,11 @@ const PLACE_TUNING = {
 const ACT_HEALTH = [1, 3, 7];
 const ACTS = ACT_HEALTH.length;
 
-/** The fights before a boss tighten in acts II–III so they stay meaningful once a build comes online. */
+/** Acts II and III tighten so they stay meaningful once a build comes online, and bosses only a little: more health there hurts plain play and strong builds barely notice. */
 const LATE_SCALE: Record<Place, number[]> = {
   first: [1, 1.7, 1.8],
   second: [1, 1.22, 1.25],
-  boss: [1, 1, 1],
+  boss: [1, 1.15, 1.3],
 };
 
 function actHealthMultiplier(act: number, place: Place = 'boss'): number {

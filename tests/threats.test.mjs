@@ -5,7 +5,7 @@ import { BOSSES } from '../src/game/enemies.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
-import { abilityOf, fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
+import { abilityOf, fitStages, healthAfter, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
@@ -47,12 +47,13 @@ test('stage limits and threat eligibility hold across the campaign', () => {
   }
 });
 
-test('a hand stops at the end of a phase, calls off the threat, grants +1 Discard, and changes resistance', () => {
+test('breaking a phase carries half of what is left over, calls off the threat, grants +1 Discard, and changes resistance', () => {
   const run = boss({ enemyHp: 501, threat: 'steal' });
+  const left = playCards(run, one(run)).score.finalDamage - 1;
   const before = enemyOf(run);
   const play = playCards(run, one(run));
   assert.ok(play.broke && !play.isLethal && play.acted === null);
-  assert.equal(play.run.enemyHp, 500);
+  assert.equal(play.run.enemyHp, 500 - Math.round(left / 2));
   assert.equal(play.run.gold, 9);
   assert.equal(play.run.turnsLeft, 3, 'a phase costs the play that broke it');
   assert.equal(play.run.discardsLeft, 3, 'breaking a boss phase grants +1 Discard');

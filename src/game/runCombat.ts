@@ -11,7 +11,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { abilityOf, ANGEL_STEPS, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
+import { abilityOf, ANGEL_STEPS, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
 import type {
@@ -907,12 +907,12 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
 
   const dealt = damageDealt(enemy, score.finalDamage, score.heated);
   const floor = stageFloor(enemy, run.enemyHp);
-  const hpAfter = Math.max(floor, run.enemyHp - dealt);
+  const hpAfter = healthAfter(enemy, run.enemyHp, dealt);
   const trick = trickOf(run);
   // The Knight falls and stands again, unless Arcane lays him to rest.
   const rose = hpAfter === 0 && trick?.id === 'rise' && !run.risen && !chimeras && !elements.includes('arcane');
   const isLethal = hpAfter === 0 && !rose;
-  const broke = !isLethal && !rose && hpAfter === floor;
+  const broke = !isLethal && !rose && hpAfter <= floor;
   const healed = rose ? Math.round(enemy.maxHp * RISE_SHARE) : isLethal || broke ? 0 : Math.min(stageTop(enemy, hpAfter) - hpAfter, mendingHeal(enemy, elements));
   const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
   const turnsLeft = run.turnsLeft - 1;

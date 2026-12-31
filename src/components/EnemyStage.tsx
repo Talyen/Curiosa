@@ -296,6 +296,8 @@ export function EnemyStage({
     setDisplayPhase(phase);
   };
   const [flipping, setFlipping] = useState(false);
+  /** A new bar is full as the card turns, and what was left of the blow bites into it as it lands. */
+  const [unhurt, setUnhurt] = useState(false);
 
   // Reset displayed phase whenever a fresh opponent arrives.
   useEffect(() => {
@@ -594,8 +596,12 @@ export function EnemyStage({
         ],
         { duration: dur }
       ));
-      swapTimer = window.setTimeout(() => face(actualPhase), Math.round(dur * 0.5));
+      swapTimer = window.setTimeout(() => {
+        setUnhurt(true);
+        face(actualPhase);
+      }, Math.round(dur * 0.5));
       landTimer = window.setTimeout(() => {
+        setUnhurt(false);
         released(ringRef.current?.animate(
           [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.26)', opacity: 0 }],
           { duration: Math.round(520 * hitScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
@@ -610,12 +616,13 @@ export function EnemyStage({
       window.clearTimeout(endTimer);
       flipAnim?.cancel();
       setFlipping(false);
+      setUnhurt(false);
     };
     // Runs once for each phase broken, at the speed it began with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bossPhased, actualPhase, vanquished]);
 
-  const hpPct = Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
+  const hpPct = unhurt ? 100 : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(bitterResistance);

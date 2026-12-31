@@ -173,8 +173,19 @@ export const stagesOf = (enemy: Enemy) => Math.max(1, enemy.stages ?? 1);
 /** Health left as each stage but the last ends, from the highest. */
 export const stageMarks = (enemy: Enemy) =>
   Array.from({ length: stagesOf(enemy) - 1 }, (_, i) => Math.round((enemy.maxHp * (stagesOf(enemy) - 1 - i)) / stagesOf(enemy)));
-/** Where the stage it stands in ends, and no single hand can take it lower. */
+/** Where the stage it stands in ends. */
 export const stageFloor = (enemy: Enemy, hp: number) => stageMarks(enemy).find((mark) => hp > mark) ?? 0;
+/** The share of a hit left over from breaking a stage that carries into the next. */
+const CARRIES = 0.5;
+/** What a stage always keeps of itself from that, so every one of them is still fought. */
+const KEEPS = 0.1;
+/** Health after a hit. One hand never breaks two stages. */
+export const healthAfter = (enemy: Enemy, hp: number, dealt: number) => {
+  const floor = stageFloor(enemy, hp);
+  if (!floor || hp - dealt >= floor) return Math.max(0, hp - dealt);
+  const next = stageFloor(enemy, floor);
+  return Math.max(next + Math.ceil((floor - next) * KEEPS), floor - Math.round((floor - (hp - dealt)) * CARRIES));
+};
 /** The most it can heal back to. */
 export const stageTop = (enemy: Enemy, hp: number) => stageMarks(enemy).filter((mark) => mark >= hp).at(-1) ?? enemy.maxHp;
 
@@ -201,5 +212,5 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
 /** What staggering an opponent does, in one line. */
 export const stagesRule = (enemy: Enemy) =>
   enemy.isBoss
-    ? `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, delaying most moves once and changing its resistance. You also gain a discard.`
-    : `No hand reaches past a notch in its health. Reaching one staggers it, stopping what it was about to do and changing what it resists. You also gain a discard.`;
+    ? `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, delaying most moves once and changing its resistance. You also gain a discard. Half the damage left over carries into the next.`
+    : `Reaching a notch in its health staggers it, stopping what it was about to do and changing what it resists. You also gain a discard. Half the damage left over carries past the notch.`;
