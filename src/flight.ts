@@ -127,6 +127,20 @@ export function shake(el: Element | null | undefined) {
   released(el.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 260, easing: 'ease-out' }));
 }
 
+/** A bell struck on its button: it gives, then rocks until it is still. */
+export function rung(el: Element | null | undefined) {
+  if (!el || prefersReducedMotion()) return;
+  released(el.animate([
+    { transform: 'none' },
+    { transform: 'scale(1.05, 0.88)', offset: 0.1 },
+    { transform: 'rotate(-7deg) scale(0.99, 1.04)', offset: 0.28 },
+    { transform: 'rotate(5deg)', offset: 0.48 },
+    { transform: 'rotate(-3deg)', offset: 0.66 },
+    { transform: 'rotate(1.5deg)', offset: 0.83 },
+    { transform: 'none' },
+  ], { duration: 620, easing: 'ease-in-out' }));
+}
+
 /** Where coins were earned: from the opponent, by plays left on their button, or by gold already held. */
 export type CoinsFrom = 'foe' | 'plays' | 'purse';
 

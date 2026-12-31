@@ -36,7 +36,7 @@ function stockShelf(
 ): Pick<RunState, 'apothecary' | 'specimen'> {
   if (!mechanics.includes('apothecary') && !rules.guaranteedSpecimen) return { apothecary: [], specimen: null };
   return {
-    apothecary: stockApothecary(reagents, random, afterBoss ? 3 : undefined, rules.reagentDiscount),
+    apothecary: stockApothecary(reagents, random, undefined, rules.reagentDiscount),
     specimen: rules.guaranteedSpecimen
       ? stockSpecimen(reagents, random, afterBoss) : null,
   };

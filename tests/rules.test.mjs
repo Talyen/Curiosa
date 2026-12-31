@@ -41,7 +41,7 @@ test('fight and run rules combine deck, traits and Omens', () => {
   assert.deepEqual(fightRules(later, 'iron', 5), { plays: 3, discards: 1, handSize: 8, bitterResistance: true });
   assert.deepEqual([runRules('reliquary').curioOffers, runRules('reliquary').maxCurios], [2, 4]);
   const marginalia = runRules('marginalia');
-  assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 3, 1]);
+  assert.deepEqual([marginalia.tomeCost, marginalia.tomeOffers, marginalia.priceBump], [2, 2, 1]);
   const porcelain = runRules('porcelain');
   assert.deepEqual(
     [porcelain.satchelSize, porcelain.reagentDiscount, porcelain.guaranteedSpecimen, porcelain.priceBump, porcelain.tomeCost],

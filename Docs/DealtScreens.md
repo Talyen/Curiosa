@@ -52,4 +52,4 @@ New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up l
 
 Ask which card, Curio or opponent already belongs to the moment. If one does, let its painting fill the room and let the press go into it. If none does, the screen probably wants the plain table.
 
-Use it for places the player goes, not things they glance at. The fight, the shop's goods, the deck viewer and tooltips stay on the felt, where the cards in play must be the brightest things on screen. Give each screen one picture. Several moving at once compete, and a wall of art was rejected in the Collection.
+Use it for places the player goes, not things they glance at. The fight, what the player carries in the shop, the deck viewer and tooltips stay on the felt, where the cards in play must be the brightest things on screen. Give each screen one picture. Several moving at once compete, and a wall of art was rejected in the Collection.

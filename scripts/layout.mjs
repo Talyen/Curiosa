@@ -129,9 +129,9 @@ const PREPARED = { id: 'specimen', card: { element: 'arcane', rank: 14, treatmen
 const TOMES = ['full_house', 'pair', 'three_of_a_kind', 'straight_flush'].map((patternKey) => ({ id: `tome-${patternKey}`, patternKey, cost: 4, purchased: false }));
 /** Names at their longest, each with a finish before it. A Weightless one always fits, so it isn't the first, which a full shelf refuses. */
 const FINISHED = RELIC_POOL.toSorted((a, b) => b.name.length - a.name.length).slice(0, 3).map((r, i) => withFinish(r, ['lustrous', 'weightless', 'radiant'][i]));
-const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shopRelics: [...FINISHED, longest.slice(6).find((r) => !FINISHED.some((f) => f.id === r.id))], apothecary: REAGENT_LIST.toSorted((a, b) => b.name.length - a.name.length).slice(0, 3).map((r) => ({ id: `jar-${r.id}`, reagent: r.id, cost: 3, purchased: false })), shrineOffers: TOMES, event: null, trophy: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
+const stocked = (at) => ({ ...openShop(fight(at, { enemyHp: 0 }), everything).run, shopRelics: FINISHED, apothecary: REAGENT_LIST.toSorted((a, b) => b.name.length - a.name.length).slice(0, 2).map((r) => ({ id: `jar-${r.id}`, reagent: r.id, cost: 3, purchased: false })), shrineOffers: TOMES.slice(0, 2), event: null, trophy: null, specimen: PREPARED, shopCharter: 'deep-tomes', crate: { cost: 0, items: null } });
 /** A boss's shop as most runs meet it, with a crate. */
-const usual = () => ({ ...stocked(5), shopRelics: FINISHED, shrineOffers: TOMES.slice(0, 2), specimen: null });
+const usual = () => ({ ...stocked(5), shopRelics: FINISHED, shrineOffers: TOMES.slice(0, 1), specimen: null });
 /** The last shop before a boss, the one whose name is longest on the way forward. */
 const shop = () => {
   const run = stocked(4);

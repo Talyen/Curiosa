@@ -16,7 +16,7 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
   const won = win(begin());
   const { run: shop, bounty } = openShop(won.run, unlocked, seeded());
   assert.equal(shop.gold, bounty.from + enemyOf(shop).rewardGold + 3);
-  assert.deepEqual([shop.shopRelics.length, shop.shrineOffers.length, shop.apothecary.length], [3, 2, 2]);
+  assert.deepEqual([shop.shopRelics.length, shop.shrineOffers.length, shop.apothecary.length], [3, 1, 2]);
   const bare = openShop(won.run, { ...unlocked, mechanics: [] }, seeded()).run;
   assert.deepEqual([bare.shrineOffers.length, bare.apothecary.length, bare.specimen], [0, 0, null]);
 
@@ -34,7 +34,7 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
 
   const rerolled = rerollShop({ ...shop, gold: 20 }, unlocked, seeded(9)).run;
   assert.deepEqual([rerolled.gold, rerolled.rerollCost, rerolled.restocked], [18, 3, 1]);
-  assert.equal(rerolled.shrineOffers.length, 2);
+  assert.equal(rerolled.shrineOffers.length, 1);
   assert.notDeepEqual(rerolled.shrineOffers, shop.shrineOffers, 'Tomes restock too');
   const again = rerollShop(rerolled, unlocked, seeded(10)).run;
   assert.deepEqual([again.gold, again.rerollCost, again.restocked], [15, 4, 2]);
@@ -121,7 +121,7 @@ test('Bottomless Purse shop standing reflects gold remaining after purchase', ()
   assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Extra interest: {g:$1}');
 });
 
-test('interest, Minting Die, and Golden Egg reward economic play', () => {
+test('interest, Coin Carp, and Golden Egg reward economic play', () => {
   assert.deepEqual([interestFor(0), interestFor(4), interestFor(5), interestFor(19), interestFor(25)], [0, 0, 1, 3, 4]);
   const die = curio('minting-die');
   const egg = curio('gilded-egg');
@@ -152,13 +152,13 @@ test('a carried reagent can be used on the shop sample', () => {
 });
 
 test('a boss leaves a crate, free to open', () => {
-  // Defeating an Act I Boss opens a 3-reagent Apothecary and leaves a crate, free to open.
+  // Defeating an Act I Boss leaves a crate, free to open.
   const bossWin = win({ ...begin(), encounterIndex: 2 }).run;
   const bossShop = openShop(bossWin, unlocked, seeded(4)).run;
-  assert.equal(bossShop.apothecary.length, 3);
+  assert.equal(bossShop.apothecary.length, 2);
   assert.equal(bossShop.crate.cost, 0);
   assert.equal(bossShop.specimen, null);
-  assert.equal(rerollShop({ ...bossShop, crate: null, event: null, gold: 50 }, unlocked, seeded(5)).run.apothecary.length, 3, 'a reroll restocks all three');
+  assert.equal(rerollShop({ ...bossShop, crate: null, event: null, gold: 50 }, unlocked, seeded(5)).run.apothecary.length, 2, 'a reroll restocks both');
 });
 
 test('a crate is paid for once, and gives up one of three Curios', () => {

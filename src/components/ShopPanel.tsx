@@ -4,7 +4,7 @@ import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayo
 import { sfx } from '../audio';
 import { isKey } from '../bindings';
 import { topDialog } from '../dialogs';
-import { arriveFrom, FLIGHT_MS, sendTo, shake, sweepLater, swell } from '../flight';
+import { arriveFrom, FLIGHT_MS, rung, sendTo, shake, sweepLater, swell } from '../flight';
 import { haptic } from '../haptics';
 import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
@@ -29,6 +29,7 @@ import { Tooltip } from './Tooltip';
 import { CrateArt } from './ShopArt';
 import { CrateRoom, type CrateThing } from './CrateRoom';
 import shopkeeperArt from '../assets/shop/shopkeeper.webp';
+import bellArt from '../assets/shop/bell.webp';
 import { crateRoom } from '../rooms';
 import { Meanings, TooltipText } from './TooltipText';
 import './shop.css';
@@ -334,8 +335,8 @@ export function ShopPanel({
   const [lay] = useState({ crate: Boolean(crate) });
   const above = shopRelics.length + (lay.crate ? 1 : 0);
   const below = apothecary.length + (specimen ? 1 : 0) + shrineOffers.length;
-  // The Curios stand in front of the smaller goods. A crate stands with the Curios only while there is nothing smaller.
-  const counter = below ? below + (lay.crate ? 1 : 0) : 0;
+  // The Curios stand in front of the smaller goods, which end with the bell.
+  const counter = below + (lay.crate ? 1 : 0) + 1;
 
   // Old goods are swept off before new ones are dealt.
   const swept = useRef<(() => void) | null>(null);
@@ -613,23 +614,17 @@ export function ShopPanel({
         )}
       </header>
 
-      <img className="shop-back" src={crateRoom} alt="" aria-hidden="true" decoding="sync" draggable={false} />
-      {/* The shopkeeper lays out other goods when asked, so that is asked here. */}
-      <div className="shop-keeper">
+      {/* The shop ends where your own table begins, so what lies on your cloth is yours. */}
+      <div className="shop-room" aria-hidden="true">
+        <img className="shop-back" src={crateRoom} alt="" decoding="sync" draggable={false} />
         <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
-        <button type="button" className="shop-reroll"
-          disabled={gold < rerollCost} onClick={() => {
-            shut();
-            sweepGoods('.shop-offer:enabled:not(.crate)');
-            onRerollShop();
-          }}>
-          Reroll <span className="shop-reroll-cost">${rerollCost}</span>
-        </button>
+      </div>
+      <div className="shop-keeper">
         {boss && <ShopBoss boss={boss} onInspect={onInspectBoss} />}
       </div>
 
-      <div className="shop-display" data-spelled={spelled || undefined} data-counter={counter ? '' : undefined}
-        style={{ '--across': counter ? shopRelics.length : above, '--small': counter } as CSSProperties}>
+      <div className="shop-display" data-spelled={spelled || undefined}
+        style={{ '--across': shopRelics.length, '--small': counter } as CSSProperties}>
         <div className="goods">
           <div className="goods-shelf">
             <div className="curio-row" role="group" aria-label="Curios for sale">
@@ -653,9 +648,8 @@ export function ShopPanel({
               })}
               {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
             </div>
-            {!counter && crateSpot}
           </div>
-          {counter > 0 && <div className="goods-shelf is-counter">
+          <div className="goods-shelf is-counter">
             {crateSpot}
             {(apothecary.length > 0 || specimen) && (
               <div className="goods-group" role="group" aria-label="Apothecary">
@@ -704,7 +698,24 @@ export function ShopPanel({
                 })}
               </div>
             )}
-          </div>}
+            {/* The bell on the counter asks the shopkeeper for other goods. */}
+            <div className="goods-spot is-bell">
+              <button type="button" className="shop-reroll" aria-label={`Reroll, $${rerollCost}`}
+                disabled={gold < rerollCost} onClick={(event) => {
+                  shut();
+                  sfx.shopBell();
+                  rung(event.currentTarget.querySelector('.shop-bell'));
+                  sweepGoods('.shop-offer:enabled:not(.crate)');
+                  onRerollShop();
+                }}>
+                <img className="shop-bell" src={bellArt} alt="" decoding="sync" draggable={false} />
+                <span className="offer-words">
+                  <span className="offer-title">Reroll</span>
+                  <span className="offer-price">${rerollCost}</span>
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

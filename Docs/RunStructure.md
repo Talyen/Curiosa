@@ -34,7 +34,7 @@ Before the first fight the shopkeeper opens three drawers and says **The First O
 
 ### Between fights: shops, choices, and rewards
 
-- **Ordinary shop:** Holds up to 7 goods: 3 Curios, 2 reagents (3 after a boss) and 2 Tomes. Charters, small permanent upgrades sold one per act, were cut on December 30, 2026: they crowded the shelf, and none asked for a different hand. A saved run gets the price of each back. `BUILDS` in `data.ts` says which Curios start each build and which follow. In Act I, until the player owns one from any build, a shelf holds starts of two different builds and one open place. Once a build is under way, the shelf holds at least one Curio that goes with it. The player is never told either rule. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
+- **Ordinary shop:** Holds up to 6 goods: 3 Curios, 2 reagents and 1 Tome, and a crate after a boss. The second Tome and a boss shop's third reagent were cut on December 31, 2026 because the shelf was crowded. Charters, small permanent upgrades sold one per act, were cut on December 30, 2026: they crowded the shelf, and none asked for a different hand. A saved run gets the price of each back. `BUILDS` in `data.ts` says which Curios start each build and which follow. In Act I, until the player owns one from any build, a shelf holds starts of two different builds and one open place. Once a build is under way, the shelf holds at least one Curio that goes with it. The player is never told either rule. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once the Apothecary or Tomes open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes, and the player keeps one. Its Curios are drawn as if for the next act and more often carry a finish.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
@@ -81,7 +81,7 @@ New Run deals immediately until there is a second deck or an Omen to choose. Aft
 | --- | --- | --- |
 | **Shifting Table** | Nacre Deck | Played on it. Every opponent swaps its weakness and resistance after each play |
 | **Minimalist** | Carving Knife | 28 cards and 2 plays, which shows what a thin deck does |
-| **All In** | Gambler's Mark | Every normal enemy has 2 stages, with the Mark |
+| **All In** | Swallow Tattoo | Every normal enemy has 2 stages, with the Tattoo |
 | **Alchemist's Gambit** | Alchemist's Mortar | The Mortar, and room for no other Curio |
 
 Six others were cut on December 30, 2026. What they lent was already open, belonged to an Omen, or was part of a build in `BUILDS`, and a build should never wait on a whole run being won. Add a challenge only with something of its own to open.
@@ -104,7 +104,7 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 | I | Marginalia Deck | Higher hand levels make the hand you hold worth playing when Discards run short |
 | II | Enchanted Mirror | It doubles the Curio beside it |
 | III | Weather Vane | One Pure Discard makes it Weak again to the color it has hardened against |
-| IV | Winding Key | A Stagger pays nothing now, so the Discards that are left have to buy more |
+| IV | Wind-Up Tree | A Stagger pays nothing now, so the Discards that are left have to buy more |
 | V | Void Prism | Resisted cards stop lowering the multiplier |
 | VI | Reliquary Deck | Four Curios at most, so each is a commitment |
 

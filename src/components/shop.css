@@ -42,18 +42,26 @@
 .shop-bounty > [data-paid] { opacity: 1; animation: sourceNamed calc(300ms * var(--game-speed, 1)) var(--ease-out) }
 @keyframes sourceNamed { from { opacity: 0; translate: 0 0.5rem } }
 
-.shop-back { position: fixed; inset: 0; z-index: -2; width: 100vw; height: 100dvh; object-fit: cover; pointer-events: none; animation: screenAppear var(--arrive) backwards }
+/* The room ends where your own table begins, so the goods stand in the shop and what is yours lies on your cloth. */
+.shop-room { position: absolute; z-index: -2; grid-area: 1 / 1 / 2 / -1; inset: -12rem -50vw calc(var(--shop-gap) * -0.5); clip-path: inset(0); pointer-events: none }
+.shop-room::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.4rem;
+  border-bottom: 3px solid color-mix(in srgb, var(--felt-edge), var(--gold-pale) 22%);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
+}
+.shop-back { position: fixed; inset: 0; width: 100vw; height: 100dvh; object-fit: cover; pointer-events: none; animation: screenAppear var(--arrive) backwards }
 /* The shopkeeper leans in from the right. */
 .shop-keeper {
   grid-area: keeper;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  gap: 1rem;
+  align-content: end;
   min-height: 0;
 }
 .shop-keeper-art {
   position: fixed;
-  z-index: -1;
   top: 50%;
   right: calc(var(--shop) * -0.4);
   translate: 0 -50%;
@@ -67,13 +75,17 @@
   animation: screenAppear var(--arrive) backwards;
 }
 /* Role: action. Said, not framed, as every way on from a painted place is. */
-.shop-reroll, .shop-next { min-height: var(--touch-target); padding: 0; border: 0; background: none; font-family: var(--font-display); color: var(--ivory); text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); transition: transform var(--spring), color var(--tint), opacity var(--tint) }
-.shop-reroll { grid-row: 2; justify-self: start; font-size: 1.7rem; font-weight: var(--weight-semibold); line-height: 1.1; white-space: nowrap }
-.shop-reroll-cost { color: var(--gold-pale); font-family: var(--font-num); font-variant-numeric: lining-nums tabular-nums }
-:is(.shop-reroll, .shop-next):disabled { color: var(--text-muted) }
-.shop-reroll:disabled .shop-reroll-cost { color: inherit }
-:is(.shop-reroll, .shop-next):active:enabled { transform: scale(0.96) }
-@media (hover: hover) { .shop-reroll:hover:enabled { transform: scale(1.06) rotate(-1.5deg) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
+.shop-next { min-height: var(--touch-target); padding: 0; border: 0; background: none; font-family: var(--font-display); color: var(--ivory); text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); transition: transform var(--spring), color var(--tint), opacity var(--tint) }
+.shop-next:disabled { color: var(--text-muted) }
+.shop-next:active:enabled { transform: scale(0.96) }
+/* The shopkeeper's bell stands at the end of the counter, and a tap on it asks for other goods. */
+.goods-spot.is-bell { margin-inline-start: auto }
+.shop-reroll { position: relative; padding: 0; border: 0; background: none; transition: transform var(--lift), opacity var(--tint) }
+.shop-bell { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0.5rem 0.6rem rgb(0 0 0 / 0.55)); transform-origin: 50% 96%; pointer-events: none; user-select: none }
+.shop-reroll:disabled .shop-bell { opacity: 0.45 }
+.shop-reroll:disabled :is(.offer-title, .offer-price) { color: var(--text-muted) }
+.shop-reroll:active:enabled { transform: translateY(3px) }
+@media (hover: hover) { .shop-reroll:hover:enabled { transform: translateY(-3px) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
 
 /* The goods. Each is as large as the room allows for as many as there are. */
 .shop-display {
@@ -94,13 +106,12 @@
 .goods {
   --cols: round(up, var(--small) / var(--lines), 1);
   --counter: min((100cqi - (var(--cols) - 1) * var(--goods-gap)) / var(--cols) - 0.1px, (var(--share) * 100cqb / var(--lines) - var(--small-words)) * 0.75, 8.5rem);
-  --below: 0px;
+  --below: calc(var(--lines) * (var(--counter) * 4 / 3 + var(--small-words)) + (var(--lines) - 1) * 0.5rem + var(--row-gap));
   --ware: min((100cqi - (var(--across) - 1) * var(--goods-gap)) / var(--across) - 0.1px, (100cqb - var(--below) - var(--words)) * 0.75, 14.5rem);
   position: relative;
   display: grid;
   gap: var(--row-gap);
 }
-[data-counter] > .goods { --below: calc(var(--lines) * (var(--counter) * 4 / 3 + var(--small-words)) + (var(--lines) - 1) * 0.5rem + var(--row-gap)) }
 .goods-shelf { display: flex; gap: var(--goods-gap) }
 .goods-shelf.is-counter { --ware: var(--counter); --words: var(--small-words); flex-wrap: wrap; row-gap: 0.5rem; align-items: end }
 .curio-row, .goods-group { display: contents }
@@ -108,9 +119,9 @@
 /* A first shop says what each Curio does under its price. Role: text */
 .curio-rule { margin-top: 0.3rem; font-size: var(--text-md); line-height: 1.38; text-wrap: pretty; color: var(--text-light) }
 
-.shop-offer, .goods-gap { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--card-radius) }
+.shop-offer, .goods-gap, .shop-reroll { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--card-radius) }
 /* A jar is as wide as it is tall, as it is in the satchel. */
-.shop-offer.reagent-offer { aspect-ratio: 1 }
+.shop-offer.reagent-offer, .shop-reroll { aspect-ratio: 1 }
 .shop-offer {
   isolation: isolate;
   position: relative;
@@ -299,7 +310,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 }
 
 /* The boss of the next fight waits just above the way to it, where there is room. Elsewhere the button names it. */
-.shop-boss { display: none; grid-row: 3 }
+.shop-boss { display: none }
 @media (min-width: 1101px) and (min-height: 701px) {
   .shop-boss { display: grid; grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: 0.9rem; align-items: center }
 }
@@ -352,9 +363,8 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-header { top: 3.2rem }
   .shop-bounty { padding: 0.3rem 0.6rem; border-radius: var(--radius-sm); background: var(--hud-bg); pointer-events: none }
 
-  .shop-keeper { display: flex; justify-content: flex-end; align-items: flex-end }
   .shop-keeper-art { top: 0; right: auto; left: calc(50vw - var(--shop) * 0.72); translate: none; mask-image: linear-gradient(#000 52%, transparent 98%); mask-composite: add }
-  .shop-reroll { font-size: 1.3rem }
+  .shop-room { grid-row: 1 / 3 }
   .shop-next { justify-self: end; align-self: center; margin: 0; transform-origin: 100% 50%; font-size: min(7.4vw, 5dvh, 3rem); text-align: right }
 
   /* The smaller goods lie three to a row, each beside its words. */
@@ -362,11 +372,14 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .goods { --counter: max(2.6rem, min(12.8vw, 6rem, (var(--counter-room, 50cqb) / var(--lines) - 0.5rem) * 0.75)) }
   .goods-shelf.is-counter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center }
   .is-counter .goods-spot { width: 100%; padding: 0 }
-  .is-counter :is(.shop-offer, .goods-gap) { width: var(--counter) }
+  .is-counter :is(.shop-offer, .goods-gap, .shop-reroll) { width: var(--counter) }
   .goods-shelf.is-counter .offer-words { inset: 0 auto 0 calc(100% + 0.45rem); width: calc(100cqi - var(--counter) - 0.45rem); align-content: center }
   .is-counter .offer-title { font-size: clamp(0.7rem, 9.4cqi, var(--text-md)) }
   /* A card says what it is. */
   .is-specimen .offer-title { display: none }
+  /* A first shop gives its height to the rules, so the bell stands by the shopkeeper. */
+  [data-spelled] .goods { --below: 0px }
+  [data-spelled] .goods-shelf.is-counter { position: absolute; inset: auto 0 calc(100% + 0.6rem) auto; display: block; width: 7.5rem }
 }
 @media (max-aspect-ratio: 1/1) and (min-width: 651px) { .shop-display { --counter-room: 38cqb } }
 @media (max-aspect-ratio: 1/1) and (min-height: 900px) { .shop-felt { grid-template-rows: clamp(2.75rem, 16dvh, 13rem) minmax(0, 1fr) auto auto } }
@@ -375,7 +388,11 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 @media (max-width: 650px) and (max-aspect-ratio: 1/1) {
   .shop-display { --goods-gap: 0.5rem; --row-gap: 0.5rem; --words: 4.3rem }
   .shop-display[data-spelled] { --words: 11.5rem; --goods-gap: 0.6rem }
+  /* Each Curio has a column of the row, and its words the whole of it, however small the height leaves the picture. */
+  .curio-row > .goods-spot { width: calc((100% - (var(--across) - 1) * var(--goods-gap)) / var(--across)) }
+  .curio-row > .goods-spot > :is(.shop-offer, .goods-gap) { width: min(100%, (100cqb - var(--below) - var(--words)) * 0.75) }
   .offer-words { inset: calc(100% + 0.35rem) -0.4rem auto 0; gap: 0.05rem }
+  [data-spelled] .curio-row .offer-words { right: auto; width: 100cqi }
   .offer-title { font-size: var(--text-xs) }
   .offer-price, .is-counter .offer-price { font-size: var(--text-base) }
   .curio-rule { font-size: var(--text-sm); line-height: 1.3 }
@@ -383,16 +400,15 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 @media (max-width: 650px) and (max-aspect-ratio: 1/1) and (max-height: 700px) {
   .shop-display { --words: 1.6rem; --row-gap: 0.6rem }
   .curio-row .offer-words { right: 0 }
-  @container ware (max-width: 3.9rem) { .curio-row .offer-title { display: none } }
 }
-/* Too narrow for a name beside a picture, so the smaller goods are named by a touch. */
+/* Too narrow for a name beside a picture, so the smaller goods are named by a touch, and Curios too where the window is short. */
 @media (max-width: 350px) { .is-counter .offer-title { display: none } }
+@media (max-width: 350px) and (max-height: 700px) { .shop-display .curio-row .offer-title { display: none } }
 
 /* A phone on its side, or a very short window. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .shop-felt { --shop-gap: 0.35rem; grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 14rem); column-gap: 0.8rem; padding: 2.9rem 0 0 }
-  .shop-keeper { gap: 0.3rem }
-  .shop-display { --words: 1.5rem; --small-words: 1.4rem; --goods-gap: 0.6rem; --row-gap: 0.3rem; --share: 0.4 }
+  .shop-display { --words: 1.5rem; --small-words: 1.7rem; --goods-gap: 0.6rem; --row-gap: 0.3rem; --share: 0.4 }
   .shop-display[data-spelled] { --words: 1.5rem }
   .shop-header { top: 2rem }
   .shop-bounty { font-size: var(--text-xs); white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-bg) }
@@ -407,7 +423,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   /* What is sold has faded already, and the words would run together. */
   .shop-offer:disabled .offer-price { display: none }
-  .shop-reroll { font-size: 1.15rem }
   .shop-next { margin: 0 0 0.2rem; font-size: min(1.7rem, 3.2vw) }
 }
 

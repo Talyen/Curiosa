@@ -86,7 +86,7 @@ export function runRules(
     curioOffers: deck === 'reliquary' ? 2 : 3,
     priceBump: deck === 'marginalia' || deck === 'porcelain' ? 1 : 0,
     tomeCost: 4 - (deck === 'marginalia' ? 2 : 0),
-    tomeOffers: deck === 'marginalia' ? 3 : 2,
+    tomeOffers: deck === 'marginalia' ? 2 : 1,
     rerollCost: 2,
     satchelSize: SATCHEL_SIZE + (deck === 'porcelain' ? 1 : 0),
     reagentDiscount: deck === 'porcelain' ? 1 : 0,
