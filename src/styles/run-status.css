@@ -1,22 +1,10 @@
 /* Traits, unlocks and the run's progress on the table */
-/* A trait's name opens what it does. Its reach is wider than the word. */
+/* A trait stands with its affinities, mark and name. Either opens what it does, with a reach wider than the word. */
 .enemy-intro-affinities .enemy-intro-chip.is-trait {
-  position: relative; padding: 0 0 2px; border: 0; border-bottom: 1px solid rgb(var(--ember-rgb) / 0.55);
-  background: none; font-family: inherit; color: var(--ember-text); cursor: pointer;
+  position: relative; border-width: 0 0 1px; background: none; padding-inline: 0; font-family: inherit; color: var(--ember-text); cursor: pointer;
 }
 .enemy-intro.is-visible .enemy-intro-chip.is-trait { pointer-events: auto }
-.enemy-intro-chip.is-trait::after { content: ''; position: absolute; inset: -0.6rem -0.5rem }
-
-/* A mark per trait, only where there is no room for their names. See room.css. */
-.monster-trait-marks {
-  position: absolute; top: 8px; right: 8px; z-index: 2;
-  display: none; gap: 4px; pointer-events: none;
-}
-.monster-trait-mark {
-  width: 9px; height: 9px; rotate: 45deg;
-  background: var(--ember);
-  box-shadow: 0 0 0 1.5px rgb(var(--felt-deep-rgb) / 0.85), 0 0 8px rgb(var(--ember-rgb) / 0.6);
-}
+.enemy-intro-chip.is-trait::after { content: ''; position: absolute; inset: -0.7rem -0.5rem }
 
 /* Absorbing: health returns after the hit. Ember marks hostile effects. */
 .enemy-impact-float.is-heal {

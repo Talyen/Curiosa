@@ -67,14 +67,6 @@ export interface CastingState {
 const asGlass = (card: ArcanaCard, casting: CastingState | null): ArcanaCard =>
   casting?.broken[card.id] && !card.treatment ? { ...card, treatment: 'crystal' } : card;
 
-/** One of the opponent's rules, said as it arrives. */
-export interface ArrivalNote {
-  name: string;
-  rule: string;
-  /** What it does, rather than a trait. */
-  move?: boolean;
-}
-
 interface PokerTableProps {
   hand: ArcanaCard[];
   relics: Relic[];
@@ -135,7 +127,6 @@ interface PokerTableProps {
   /** What stirs to show it can be moved. */
   nudge: 'hand' | 'curios' | 'cards' | null;
   /** The opponent's traits, said in full until the player first acts against it. */
-  arrivalNotes?: ArrivalNote[];
   /** Out of sight, to prepare the effects. It leaves the keyboard alone. */
   rehearsing?: boolean;
 }
@@ -202,7 +193,6 @@ export function PokerTable({
   onOpenPause,
   onHurry,
   nudge,
-  arrivalNotes = [],
   rehearsing = false,
 }: PokerTableProps) {
   const [isDesktop, setIsDesktop] = useState(
@@ -655,8 +645,8 @@ export function PokerTable({
             <div
               ref={whisperRef}
               className={`hand-name-whisper ${
-                !casting && (reagent || arrivalNotes.length || preview) ? 'is-visible' : ''
-              } ${arrivalNotes.length && !preview && !reagent ? 'is-hint' : ''}`}
+                !casting && (reagent || preview) ? 'is-visible' : ''
+              }`}
               role={reagent ? 'status' : undefined}
             >
               {reagent ? (
@@ -682,10 +672,6 @@ export function PokerTable({
                     </span>
                   )}
                 </>
-              ) : arrivalNotes.length ? (
-                <span className="arrival-notes">
-                  {arrivalNotes.map((note) => <span key={note.name} className={note.move ? 'is-move' : undefined}><strong>{note.name}</strong> <RichEffectText text={note.rule} /></span>)}
-                </span>
               ) : <RichEffectText text={lastHandNameRef.current || '\u00A0'} />}
             </div>
           )}

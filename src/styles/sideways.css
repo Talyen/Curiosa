@@ -15,10 +15,7 @@
 
   .felt-table.is-proportional .felt-arena .hand-section { gap: 4px; padding-top: 0 }
   .felt-arena .whisper-stage-slot { min-height: 2.6rem; align-items: center }
-  /* The opponent's rules stand side by side under its name. Its traits are named there, so theirs make way for what it does. */
-  .felt-arena .arrival-notes { display: flex; justify-content: center; align-items: center; gap: 1.4rem; width: calc(100vw - 2 * var(--end)); font-size: var(--text-xs); line-height: 1.2; translate: 0 -0.3rem }
-  .felt-arena .arrival-notes > span:has(+ .is-move) { display: none }
-  .felt-arena .hand-name-whisper:not(.is-hint) { translate: 0; font-size: var(--text-md) }
+  .felt-arena .hand-name-whisper { translate: 0; font-size: var(--text-md) }
 
   .felt-arena .card-fan {
     --span: calc(100vw - 2 * var(--end) - 2 * var(--thumb) - 1rem);

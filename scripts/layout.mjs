@@ -486,11 +486,11 @@ const SCENES = {
   // The longest abilities, met on a first run: no traits, no reagents, and the portrait at its largest.
   first_ability: { profile: newProfile(), run: () => firstFoe('spore-cap'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
-    await look('an ability in a first run', '.arrival-notes');
+    await look('an ability in a first run', '.monster-omen-seal');
   } },
   first_ability_long: { profile: newProfile(), run: () => firstFoe('wicker-sentinel'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
-    await look('the longest ability in a first run', '.arrival-notes');
+    await look('the longest ability in a first run', '.monster-omen-seal');
   } },
   first_shop: { profile: newProfile(), run: () => {
     const run = startFight(startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' }), 0);

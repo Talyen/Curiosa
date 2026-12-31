@@ -8,6 +8,7 @@ import { ELEMENTS } from '../game/data';
 import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
+import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
 import { DuelCard, ToadBelly, WickerFire } from './Ailments';
@@ -711,11 +712,6 @@ export function EnemyStage({
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
                 <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement && <ElementScar element={impactElement} />}</span>
-                {enemy.traits.length > 0 && (
-                  <span className="monster-trait-marks" aria-hidden="true">
-                    {enemy.traits.map((t) => <span key={t} className="monster-trait-mark" />)}
-                  </span>
-                )}
               </span>
               <span className="monster-embedded-hp" aria-hidden="true">
                 <span className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />
@@ -768,7 +764,12 @@ export function EnemyStage({
           {enemy.traits.length > 0 && (
             <span className="enemy-intro-traits">
               {enemy.traits.map((t) => (
-                <button key={t} type="button" className="enemy-intro-chip is-trait" disabled={casting} onClick={onInspect}>{TRAITS[t].name}</button>
+                <Tooltip key={t} preferred="bottom" triggerMode="hover" disabled={casting} content={<TooltipText title={TRAITS[t].name} rule={TRAITS[t].rule(enemy)} />}>
+                  <button type="button" className="enemy-intro-chip is-trait" disabled={casting} onClick={onInspect}>
+                    <TraitSigil id={t} />
+                    <span>{TRAITS[t].name}</span>
+                  </button>
+                </Tooltip>
               ))}
             </span>
           )}

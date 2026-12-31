@@ -10,7 +10,7 @@ import { EventPanel } from './components/EventPanel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
-import { type ArrivalNote, type LiveScoreDisplay, PokerTable } from './components/PokerTable';
+import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunSetup } from './components/RunSetup';
 import { DailySetup } from './components/DailySetup';
 import { ShopPanel } from './components/ShopPanel';
@@ -67,8 +67,7 @@ import {
   studyTome,
 } from './game/run';
 import { SECRET_HAND_ORDER } from './game/pokerEngine';
-import { abilityOf, stagesOf, threatRule, THREATS } from './game/threats';
-import { TRAITS } from './game/traits';
+import { abilityOf } from './game/threats';
 import type { ArcanaCard, ElementType, NewShelf, Relic } from './game/types';
 import { haptic } from './haptics';
 import { keepingPlace, prefersReducedMotion } from './motion';
@@ -692,47 +691,6 @@ export function App() {
             ? 'cards' as const
             : null;
 
-  // A trait is a rule for this fight, so it is said once in full as the opponent arrives. After the first
-  // move only its name stays, which opens the rule again. Three or more would fill the table.
-  const arrivalNotes =
-    run?.phase === 'playing' &&
-    fight &&
-    enemy &&
-    enemy.traits.length <= 2 &&
-    !run.lastFightHand &&
-    run.discardsLeft === fight.discards
-      ? enemy.traits.map((t): ArrivalNote => ({ name: TRAITS[t].name, rule: TRAITS[t].rule(enemy) }))
-      : [];
-  // Until a player has won a run, phases and stages are said the same way.
-  if (
-    enemy &&
-    fight &&
-    run?.phase === 'playing' &&
-    !profile.stats.wins &&
-    stagesOf(enemy) > 1 &&
-    enemy.traits.length < 2 &&
-    !run.lastFightHand &&
-    run.discardsLeft === fight.discards
-  ) {
-    arrivalNotes.push(
-      enemy.isBoss
-        ? {
-            name: 'Stagger',
-            rule: 'Emptying a bar delays most moves, +1 Discard',
-          }
-        : {
-            name: 'Stagger',
-            rule: 'No hand reaches past a notch. Reaching one stops its next move and gains 1 Discard.',
-          }
-    );
-  }
-
-  // A boss's own move is unlike anything met before, so it is said as its traits are while there is room.
-  if (enemy && fight && run?.phase === 'playing' && run.threat && THREATS[run.threat].by && arrivalNotes.length < 2 &&
-      !run.lastFightHand && run.discardsLeft === fight.discards) {
-    arrivalNotes.push({ name: THREATS[run.threat].short, rule: threatRule(run.threat, enemy, true), move: true });
-  }
-
   // The room stays as dark as the last play left it when a run is lost.
   const menace = run?.phase === 'defeat' ? 1 :
     run?.phase === 'playing' && fight && fight.plays > 1
@@ -982,7 +940,6 @@ export function App() {
             onOpenPause={() => openSheet({ kind: 'pause' })}
             onHurry={() => { if (combat.casting && !combat.hurried) keepingPlace(() => flushSync(combat.hurry)); }}
             nudge={nudge}
-            arrivalNotes={arrivalNotes}
           />
         )}
 

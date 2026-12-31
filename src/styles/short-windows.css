@@ -4,7 +4,6 @@
   .enemy-intro-name, .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md); line-height: 1.2 }
   .enemy-intro-affinities { flex-wrap: nowrap; max-width: none }
   .felt-table { --portrait: min(48vw, 44dvh) }
-  .hand-name-whisper.is-hint { translate: 0 0.6rem }
 }
 /* Room for a trait and a two-line ability above the hand, which only a window this short lacks. */
 @media (min-width: 651px) and (min-height: 561px) and (max-height: 640px) {
@@ -35,28 +34,12 @@
   .felt-table.is-proportional .hand-section { gap: 6px }
   .whisper-stage-slot { align-items: flex-end }
   .whisper-stage-slot:has(.whisper-note) { translate: 0 -8px }
-  .hand-name-whisper.is-hint { font-size: var(--text-base) }
 }
 /* The narrowest phones: Discard and its count both stay inside the button. */
 @media (max-width: 340px) {
   .felt-table.is-proportional .dock-buttons { gap: 6px }
   .felt-table.is-proportional .dock-buttons .arcade-btn { gap: 0.2rem }
   .dock-buttons .action-count-badge { min-width: 1.1rem; padding: 0 }
-}
-/* The opponent's rules name its traits, so on an upright phone the names make way for them, as they do for a
-   lifted card's own rule. The smallest
-   have room only for the names, and a phone on its side already shows those beside the portrait. */
-@media (max-width: 650px) {
-  .felt-table:has(.arrival-notes, .whisper-note) .enemy-intro-traits { display: none }
-  .arrival-notes { width: min(92vw, 22rem) }
-}
-@media (max-width: 650px) and (max-height: 760px) {
-  .arrival-notes { display: block }
-  .arrival-notes > span { font-size: 0 }
-  .arrival-notes > span + span { margin-left: 0.7rem }
-}
-@media (min-width: 651px) and (max-height: 560px) {
-  .arrival-notes { display: none }
 }
 /* Where the opponent's traits stand above the hand's name, it sits halfway to the lifted cards. */
 @media (min-width: 821px) and (min-height: 761px) {
