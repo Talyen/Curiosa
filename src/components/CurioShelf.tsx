@@ -61,7 +61,7 @@ const watchFlanks = (changed: () => void) => {
 };
 
 /** What a growing Curio would score now, taken from the words that say so. */
-const worthNow = (standing: string | null | undefined) => standing?.match(/\{\w:([+×])([\d.]+)/) ?? null;
+const worthNow = (standing: string | null | undefined) => standing?.match(/\{(\w):([+×])([\d.]+)/) ?? null;
 const GROWN_MS = 1600;
 
 /** How far a press travels before it is a drag and not a tap. */
@@ -123,17 +123,17 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
   }, [shownKey]);
 
   // One that grew says its new number on its face once, when the hand is over.
-  const [grown, setGrown] = useState<Record<string, string>>({});
+  const [grown, setGrown] = useState<Record<string, { badge: string; kind: RelicFlare['kind'] }>>({});
   const worth = useRef(new Map<string, string>());
   const standings = locked || foot ? '' : relics.map((r) => `${r.id} ${worthNow(standing?.(r))?.slice(1).join(' ') ?? ''}`).join('\n');
   useEffect(() => {
     if (!standings) return;
-    const news: Record<string, string> = {};
+    const news: typeof grown = {};
     for (const line of standings.split('\n')) {
-      const [id, sign, value] = line.split(' ');
+      const [id, tint, sign, value] = line.split(' ');
       if (!id) continue;
       const last = worth.current.get(id);
-      if (last !== undefined && value && Number(value) > Number(last)) news[id] = `${sign}${value}`;
+      if (last !== undefined && value && Number(value) > Number(last)) news[id] = { badge: `${sign}${value}`, kind: tint === 'b' ? 'power' : sign === '×' ? 'xmult' : 'mult' };
       worth.current.set(id, value ?? '0');
     }
     if (!Object.keys(news).length) return;
@@ -315,7 +315,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
                 <span key={`badge-${acting.key}`} className={`curio-seat-badge is-${acting.kind}`} role="status">{acting.badge}</span>
               )}
               {!acting && grown[relic.id] && (
-                <span className={`curio-seat-badge ${grown[relic.id]!.includes('×') ? 'is-xmult' : 'is-mult'} is-grown`} aria-hidden="true">{grown[relic.id]}</span>
+                <span className={`curio-seat-badge is-${grown[relic.id]!.kind} is-grown`} aria-hidden="true">{grown[relic.id]!.badge}</span>
               )}
             </button>
           </Tooltip>
