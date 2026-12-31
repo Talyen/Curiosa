@@ -56,6 +56,8 @@ export function ReagentBench({ using, cards, deck, chosen, became, boss, from, p
         // It has left the room, which fades without it.
         card.style.visibility = 'hidden';
       });
+      // What burned stays gone while the room fades.
+      bench.current?.querySelectorAll<HTMLElement>('.bench-card.is-gone').forEach((card) => { card.style.visibility = 'hidden'; });
       window.setTimeout(() => swell(pile), FLIGHT_MS * pace);
       onDone();
     };

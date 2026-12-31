@@ -13,6 +13,8 @@ interface SettleProps {
   things: string;
   /** Things among them that are brought in another way, so they only slide and fade. */
   brought?: string;
+  /** Something that covers all the rest while it is up, so what goes from under it goes unseen. */
+  over?: string;
   /** Let the host itself change height over time. For a sheet whose pages are of different lengths. */
   grow?: boolean;
   /** Off while something else moves the same things. */
@@ -86,7 +88,8 @@ export class Settle extends Component<SettleProps> {
 
     // Copies are laid once the slides are set, for a box that slides becomes the frame they are measured from.
     const gone = new Set<Element>([...before.lay.keys()].filter((node) => !node.isConnected));
-    const left = [...before.lay].filter(([node]) => gone.has(node) && !away(node, gone));
+    const covered = this.props.over && host.querySelector(`${this.props.over}:not(.is-ghost)`);
+    const left = covered ? [] : [...before.lay].filter(([node]) => gone.has(node) && !away(node, gone));
     copiesOf(left.map(([source, { at, parent }]) => ({ source, from: at, host: parent?.isConnected ? parent : host }))).forEach((ghost, i) => {
       const { scroll } = left[i]![1];
       // Setting this lays the page out again, and few of them scroll.

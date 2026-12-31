@@ -534,7 +534,7 @@ export function ShopPanel({
         event.preventDefault();
         putDown();
       }}>
-      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".curio-rule, .satchel, .satchel-slot, .sell-tag, .shop-detail, .shop-next, .shop-reroll" />
+      <Settle host={shop} over=".shop-detail" brought=".satchel-slot:not(.is-free)" things=".curio-rule, .satchel, .satchel-slot, .sell-tag, .shop-detail, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="sr-only" id="shop-title">{crateOpen ? crateLabel : 'Curio Shop'}</h1>
         <Purse gold={gold} bounty={bounty} seat={purseSeat} pace={speedScale} purse={purse} />
