@@ -5,7 +5,7 @@
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 1.4rem;
+  gap: 1.8rem;
   line-height: 1;
   white-space: nowrap;
   text-shadow: 0 2px 10px rgb(var(--felt-deep-rgb) / 0.7);
@@ -13,31 +13,29 @@
 }
 @keyframes eqEnter { from { opacity: 0; transform: translateY(10px) } }
 /* Role: name */
-.eq-hand { font: var(--weight-semibold) var(--text-lg)/1 var(--font-display); color: var(--text-light); transition: translate calc(260ms * var(--game-speed, 1)) var(--ease-out) }
+.eq-hand { font: var(--weight-semibold) 1.9rem/1 var(--font-display); color: var(--text-light); transition: translate calc(260ms * var(--game-speed, 1)) var(--ease-out) }
 /* Role: label */
-.eq-level { margin-left: 0.5rem; font: italic var(--weight-medium) var(--text-sm)/1 var(--font-display); color: var(--gold-pale) }
+.eq-level { margin-left: 0.5rem; font: italic var(--weight-medium) var(--text-md)/1 var(--font-display); color: var(--gold-pale) }
 .eq-math { display: flex; align-items: baseline; gap: 0.5rem; transform-origin: 50% 60%; transition: scale calc(260ms * var(--game-speed, 1)) var(--ease-out) }
 /* Role: number */
 .eq-num, .eq-total {
   font-family: var(--font-num);
-  font-size: 2rem;
+  font-size: min(4.25rem, 8.5dvh);
   font-weight: var(--weight-bold);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .eq-num.is-power { color: var(--chip-text) }
 /* A multiplication swells away from the sum beside it. */
 .eq-num.is-mult { color: var(--mult-text); transform-origin: 0 70% }
-/* Role: label. Beside its number, clear of the cards that rise from below as they score. */
-.eq-name { margin-left: 0.3rem; font: italic var(--weight-medium) var(--text-sm)/1 var(--font-display) }
-.eq-sign { font: var(--weight-regular) var(--text-lg)/1 var(--font-num); color: rgb(var(--parchment-rgb) / 0.7) }
-.eq-element { font-size: var(--text-xl); color: var(--ivory); animation: eqElement calc(300ms * var(--game-speed, 1)) var(--ease-out) }
+.eq-sign { font: var(--weight-regular) 2.4rem/1 var(--font-num); color: rgb(var(--parchment-rgb) / 0.7) }
+.eq-element { font-size: min(3rem, 6dvh); color: var(--ivory); animation: eqElement calc(300ms * var(--game-speed, 1)) var(--ease-out) }
 .eq-element.is-weak {
   color: var(--gold-pale);
   text-shadow: 0 2px 10px rgb(var(--felt-deep-rgb) / 0.8), 0 0 18px rgb(var(--gold-rgb) / 0.55);
 }
 .eq-element.is-resist { color: var(--ember-text) }
-.eq-sigil { display: inline-block; vertical-align: -0.12em; margin-right: 0.2rem }
-.eq-sigil svg { display: block }
+.eq-sigil { display: inline-block; vertical-align: -0.08em; margin-right: 0.2rem }
+.eq-sigil svg { display: block; width: 0.85em; height: 0.85em }
 @keyframes eqElement { 0% { opacity: 0; transform: translateY(-10px) scale(1.5) } 60% { opacity: 1 } }
 /* Power itself climbs to the total, struck by each multiplier in turn. ScoreClimb.tsx moves it. */
 .eq-value { display: inline-block }
@@ -48,7 +46,7 @@
   translate: -50% -50%;
   display: grid;
   justify-items: center;
-  font-size: min(2.5rem * (1 + 0.65 * var(--reach, 0)), 125vw / var(--digits), var(--total-limit, 5rem));
+  font-size: min(5.5rem * (1 + 0.5 * var(--reach, 0)), 110vw / var(--digits), var(--total-limit, 15dvh));
   line-height: 1;
   letter-spacing: var(--tracking-display);
 }
@@ -98,7 +96,7 @@
 /* The climbing number stands in for Power, and the words around the count make way. */
 .spell-equation.is-summed .is-power > .eq-value { visibility: hidden }
 .spell-equation.is-summed :is(.is-mult > .eq-value, .eq-element) { opacity: 0 }
-.spell-equation.is-summed :is(.eq-hand, .eq-sign, .eq-name) {
+.spell-equation.is-summed :is(.eq-hand, .eq-sign) {
   opacity: 0;
   transition: opacity calc(130ms * var(--game-speed, 1)) var(--ease-out);
 }
@@ -139,17 +137,16 @@
 [data-element=arcane] > .hit-piece { width: 1.9rem; height: 1.9rem; margin: -0.95rem 0 0 -0.95rem; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); background: radial-gradient(circle, rgb(var(--white-rgb)) 22%, color-mix(in srgb, var(--hot) 60%, rgb(var(--white-rgb))) 50%) }
 
 @media (max-width: 650px) {
-  .spell-equation { --total-limit: 4.5rem; flex-wrap: wrap; gap: 0.9rem 1.1rem }
-  .eq-hand { width: 100%; text-align: center; font-size: var(--text-md) }
+  .spell-equation { --total-limit: 5.5rem; flex-wrap: wrap; gap: 0.9rem 1.1rem }
+  .eq-hand { width: 100%; text-align: center; font-size: 1.6rem }
   .eq-math { gap: 0.35rem }
-  .eq-num { font-size: min(2.25rem, 9vw) }
+  .eq-num { font-size: min(4rem, 16vw) }
   /* It comes once the two numbers have drawn in to make room for it. */
-  .eq-element { font-size: min(var(--text-xl), 5.5vw); animation-duration: calc(220ms * var(--game-speed, 1)); animation-delay: calc(110ms * var(--game-speed, 1)); animation-fill-mode: backwards }
-  .eq-sigil svg { width: 1em; height: 1em }
+  .eq-element { font-size: min(2.2rem, 8.4vw); animation-duration: calc(220ms * var(--game-speed, 1)); animation-delay: calc(110ms * var(--game-speed, 1)); animation-fill-mode: backwards }
 }
 /* Leave the labels in the reading order on compact tables. */
 @media (max-width: 820px), (max-height: 560px) {
-  .eq-name, .whisper-start:has([title]) small {
+  .whisper-start:has([title]) small {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;
@@ -160,8 +157,9 @@
 }
 @media (min-width: 651px) and (max-width: 820px) {
   .spell-equation { gap: 0.7rem }
-  .eq-num { font-size: var(--text-xl) }
-  .eq-hand, .eq-element { font-size: var(--text-md) }
+  .eq-num { font-size: min(3.25rem, 7dvh) }
+  .eq-hand { font-size: var(--text-xl) }
+  .eq-element { font-size: min(2.25rem, 5dvh) }
 }
 /* A phone on its side has cards right under the count, so a scoring card swells downward instead of rising over it. */
 @media (min-width: 651px) and (max-height: 560px) {

@@ -129,7 +129,7 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
       write(second.at);
       const box = affinity.getBoundingClientRect();
       const c = middle(affinity);
-      const aside = Math.max(0, rest.x + el.offsetWidth * 0.84 / 2 + 8 - box.left);
+      const aside = Math.max(0, rest.x + el.offsetWidth * Math.max(0.84, small * 1.22) / 2 + 8 - box.left);
       strike(affinity, second.at, aside <= window.innerWidth - 16 - box.right
         ? { x: aside, y: rest.y - c.y }
         : { x: rest.x - c.x, y: rest.y - c.y + (el.offsetHeight + box.height) / 2 });

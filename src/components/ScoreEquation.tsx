@@ -84,7 +84,7 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
     const name = el.previousElementSibling as HTMLElement;
     const stacked = name.offsetTop + name.offsetHeight <= el.offsetTop;
     const room = window.innerWidth - 48 - (stacked ? 0 : name.offsetWidth * 2);
-    const size = Math.max(1, Math.min(growthOf(score.power, score.mult), room / wide));
+    const size = Math.min(growthOf(score.power, score.mult), room / wide);
     el.style.scale = size.toFixed(3);
     // The hand's name gives way as they grow.
     name.style.translate = stacked ? `0 ${(1 - size) * em}px` : `${((1 - size) * wide) / 2}px 0`;
@@ -99,9 +99,9 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}
       </span>
       <div ref={math} className="eq-math">
-        <div ref={power} className="eq-num is-power"><span className="eq-value"><RollingNumber value={score.power} duration={roll} /></span>{score.named && <span className="eq-name">Power</span>}</div>
+        <div ref={power} className="eq-num is-power"><span className="eq-value"><RollingNumber value={score.power} duration={roll} /></span></div>
         <span className="eq-sign" aria-hidden="true">×</span>
-        <div ref={mult} className="eq-num is-mult"><span className="eq-value"><RollingNumber value={score.mult} duration={roll} /></span>{score.named && <span className="eq-name">Mult</span>}</div>
+        <div ref={mult} className="eq-num is-mult"><span className="eq-value"><RollingNumber value={score.mult} duration={roll} /></span></div>
         {score.elementalMult !== 1 && showElement && (
           <span className={`eq-num eq-element ${score.elementalMult > 1 ? 'is-weak' : 'is-resist'}`}>
             {score.affinities.map((el) => (
