@@ -42,7 +42,8 @@ jobs:
           name: production
           path: dist
           if-no-files-found: error
-          retention-days: 3
+          # Work compared with the last build measures against the one before, which may be days old.
+          retention-days: 14
           compression-level: 0
 
   # The browser checks and the balance bot only need the scripts and the rules, so they leave the art behind.
@@ -130,52 +131,6 @@ jobs:
           name: production
           path: dist
       - run: node scripts/fouc-audit.mjs --base=/Curiosa/
-
-  # Warns when a change makes the browser do more work than the published build. A push that was cancelled
-  # or failed never went out, so comparing with it would hide what it added. It never holds a deploy.
-  work:
-    needs: checks
-    name: Work compared with the last build (${{ matrix.part }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    continue-on-error: true
-    # Two jobs, because the next push waits for this one to end even after the deploy.
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1/2, 2/2]
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/download-artifact@v8
-        with:
-          name: production
-          path: dist
-      - name: Build the last version
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          BEFORE=${BASE:-$(gh run list --workflow=ci.yml --branch=main --status=success --limit=1 --json=headSha --jq='.[0].headSha')}
-          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD^
-          echo "Comparing with $BEFORE"
-          git worktree add ../before "$BEFORE"
-          cd ../before
-          ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci
-          npm run build -- --base=/Curiosa/
-      - name: Compare
-        shell: bash
-        run: |
-          echo '## Work compared with the last build' >> "$GITHUB_STEP_SUMMARY"
-          node scripts/perf.mjs --motion --base=/Curiosa/ --against=../before/dist --part=${{ matrix.part }} | tee -a "$GITHUB_STEP_SUMMARY"
 
   balance:
     name: Balance (Omen ${{ matrix.omen }})

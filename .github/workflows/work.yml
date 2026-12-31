@@ -1,0 +1,71 @@
+name: Work compared with the last build
+
+# Warns when a published push makes the browser do more work than the build before it. It never holds a deploy, and it
+# runs apart from CI because the next push waits for every job there.
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+# The newest build is the one worth knowing about.
+concurrency:
+  group: work
+  cancel-in-progress: true
+
+jobs:
+  work:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
+    name: Compare (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          sparse-checkout: |
+            scripts
+            src/game
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # A push that was cancelled or failed never went out, so comparing with it would hide what it added.
+      - id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          THIS: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run list --workflow=ci.yml --branch=main --status=success --limit=20 --json=databaseId,headSha \
+            --jq="[.[] | select(.databaseId < $THIS)][0] | \"run=\(.databaseId)\nsha=\(.headSha)\"" | tee -a "$GITHUB_OUTPUT"
+      # The older build's rules make the save that both open.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.before.outputs.sha }}
+          path: before
+          sparse-checkout: src/game
+      - uses: actions/download-artifact@v8
+        with:
+          name: production
+          path: dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: production
+          path: before/dist
+          run-id: ${{ steps.before.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Compare
+        shell: bash
+        run: |
+          echo '## Work compared with the last build' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/perf.mjs --motion --base=/Curiosa/ --against=before/dist --part=${{ matrix.part }} | tee -a "$GITHUB_STEP_SUMMARY"
