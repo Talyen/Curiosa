@@ -49,30 +49,15 @@ test('fight and run rules combine deck, traits and Omens', () => {
   );
 });
 
-test('scoring applies Iron, Crownless, Dampening, Fickle, and Exacting', () => {
+test('scoring applies Iron and Mending', () => {
   const card = (rank, element, id = `${element}${rank}`) => ({ id, rank, element });
   const base = { relics: [], patternLevels: {}, discardsLeft: 0, turnsLeft: 1, gold: 0 };
   const pair = [card(10, 'arcane', 'a'), card(10, 'fire', 'b')];
   const plain = evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy() });
   assert.equal(plain.cardPower, 20);
-  const faces = [card(13, 'fire', 'k1'), card(13, 'frost', 'k2')];
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: faces, enemy: enemy({ traits: ['dull'] }) }).cardPower, 0);
-  const runedKing = { ...card(13, 'fire', 'rk'), treatment: 'runed' };
-  const runedKingScore = evaluatePokerScore({ ...base, selectedCards: [runedKing], enemy: enemy({ traits: ['dull'] }) });
-  assert.deepEqual([runedKingScore.cardPower, runedKingScore.cardMult], [0, 1], 'Crownless suppresses treatments on face cards');
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['dull'] }) }).cardPower, 20);
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: [card(5, 'fire', 'h')], enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy(), multScale: 1.5 }).baseMult, 3);
   assert.equal(damageDealt(enemy({ traits: ['armored'] }), 500), 40);
   assert.equal(mendingHeal(enemy({ traits: ['mending'] }), ['arcane']), 10);
-
-  const eightPair = [card(8, 'fire', 'e1'), card(8, 'nature', 'e2')];
-  const normalPair = evaluatePokerScore({ ...base, selectedCards: eightPair, enemy: enemy() });
-  const ficklePair = evaluatePokerScore({ ...base, selectedCards: eightPair, enemy: enemy({ traits: ['fickle'] }), fightHands: ['pair'] });
-  assert.equal(ficklePair.finalDamage, Math.round(normalPair.finalDamage * 0.5));
-  const exactingPair = evaluatePokerScore({ ...base, selectedCards: eightPair, enemy: enemy({ traits: ['exacting'] }) });
-  assert.equal(exactingPair.finalDamage, Math.round(normalPair.finalDamage * 0.5));
 });
 
 test('each resisted card costs more until half of the hand is left, or a quarter in a Bitter Tide', () => {
@@ -90,7 +75,8 @@ test('every trait reads plainly for one enemy and for any', () => {
       assert.match(plain, /^[A-Z0-9][^{}]+$/);
       assert.doesNotMatch(plain, /\.(?!\d)|[;:]/);
     }
-    assert.doesNotMatch(trait.rule(), /undefined|Fire|Frost|Nature|Arcane/);
+    // Snow is always Frost. Every other element depends on the opponent, so the general rule can't name one.
+    assert.doesNotMatch(trait.rule(), trait.id === 'snowfall' ? /undefined|Fire|Nature|Arcane/ : /undefined|Fire|Frost|Nature|Arcane/);
   }
 });
 

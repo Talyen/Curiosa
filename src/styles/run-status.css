@@ -79,14 +79,8 @@
 .hp-ahead.is-loss { background: linear-gradient(90deg, #ffb03a, #fff0b8) }
 .hp-ahead.is-reserve { background: linear-gradient(90deg, #cfd3da, #ffffff) }
 @keyframes hpAhead { from { opacity: 0.3 } to { opacity: 0.85 } }
-/* Iron slides across in front of one that braces. */
-.brace-rail { position: absolute; inset-inline: 0; bottom: 0; z-index: 3; aspect-ratio: 20; background: url("../assets/effects/rail.webp") 100% 0 / 100% 100%; border-radius: 0 0.3rem 0.3rem 0; pointer-events: none; animation: railShut calc(420ms * var(--game-speed, 1)) var(--ease-out) backwards }
-.brace-rail.is-owed { animation: railWaits 2.6s ease-in-out infinite alternate }
-@keyframes railShut { from { transform: translateX(-100%) } }
-@keyframes railWaits { from { transform: translateX(-68%) } to { transform: translateX(-63%) } }
-@media (prefers-reduced-motion: reduce) { .hp-ahead, .brace-rail { animation: none } .brace-rail.is-owed { transform: translateX(-66%) } }
-:root[data-reduced-motion="true"] :is(.hp-ahead, .brace-rail) { animation: none }
-:root[data-reduced-motion="true"] .brace-rail.is-owed { transform: translateX(-66%) }
+@media (prefers-reduced-motion: reduce) { .hp-ahead { animation: none } }
+:root[data-reduced-motion="true"] .hp-ahead { animation: none }
 
 /* Armored: cap notice rides under the reduced damage number. */
 .enemy-impact.is-stopped { color: var(--ember-text) }

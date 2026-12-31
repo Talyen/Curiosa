@@ -9,8 +9,9 @@ import { levelHand, POKER_HAND_DEFS, sharedLevels } from './game/pokerEngine.ts'
 import { appendLines, addRun, describeMove, logText, type LoggedRun } from './game/playLog.ts';
 import { REAGENTS } from './game/reagents.ts';
 import type { Crate, Move, RunState } from './game/run.ts';
+import { AILMENTS, THREATS } from './game/threats.ts';
 import { TRAITS } from './game/traits.ts';
-import type { ArcanaCard, CardSpec, ChallengeId, Enemy, EventId, FinishId, Relic } from './game/types.ts';
+import type { ArcanaCard, CardSpec, ChallengeId, Enemy, EventId, FinishId, Relic, TraitId } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
 const runKey = (sandbox: boolean) => `curiosa.${sandbox ? 'sandbox.' : ''}run`;
@@ -120,9 +121,11 @@ const isRelic = (r: Relic | null): r is Relic => Boolean(r);
 const placed = <T extends Omit<Enemy, 'art'>>(e: T): T =>
   (e.tier as string) === 'elite' ? { ...e, tier: 'normal', second: true } : e;
 
+/** What took the place of the traits four bosses used to have. */
+const RENAMED: Record<string, TraitId> = { fickle: 'embrace', austere: 'snowfall', exacting: 'ravenous', dull: 'rockslide' };
 /** Normal enemies once had traits too, and there were more of them. */
 const known = (e: Omit<Enemy, 'art'>, challenge?: ChallengeId) =>
-  e.isBoss || challenge === 'shifting-table' ? e.traits.filter((t) => Object.hasOwn(TRAITS, t)) : [];
+  e.isBoss || challenge === 'shifting-table' ? e.traits.map((t) => RENAMED[t] ?? t).filter((t) => Object.hasOwn(TRAITS, t)) : [];
 
 /** The first Curios, if there are still as many as the player may keep. Without them the run goes straight to its fight. */
 function offered(opening: unknown): string[] | undefined {
@@ -223,6 +226,9 @@ export function loadRun(sandbox: boolean): RunState | null {
       discarded: run.discarded ?? 0,
       ...(run.opening ? { opening: offered(run.opening) } : {}),
       encounters,
+      // An opponent caught halfway through something it no longer does lets it go, and thinks again after the next play.
+      ...(run.threat && !Object.hasOwn(THREATS, run.threat) ? { threat: null, marked: undefined, overdue: undefined } : {}),
+      ...(run.ailing && !Object.hasOwn(AILMENTS, run.ailing.kind) ? { ailing: undefined } : {}),
       relics: run.relics.map(priced).filter(isRelic),
       loan: loanOf(run.loan),
       event: event && Object.hasOwn(EVENTS, event) ? event : null,

@@ -294,25 +294,7 @@ def claws():
     save('claws', c, np.maximum.reduce([torn, lip * .96, shade]))
 
 
-def rail():
-    """An iron bar with rivets, slid across in front of an opponent that braces."""
-    h, w = 40, 800
-    yy, xx = np.mgrid[0:h, 0:w].astype(float)
-    grain = fbm(h, w, 5, 90, 331, 4)
-    hgt = np.minimum(tube(yy - 18 + (grain - .5) * 2, 14) * 1.05, 10.5) * (np.abs(yy - 18) < 15)
-    for x in range(40, w, 90):
-        q = np.hypot(xx - x, yy - 18)
-        hgt = np.where(q < 7, 10 + tube(q, 7) * .8, hgt)
-    solid = nd.gaussian_filter((hgt > 1).astype(float), .7)
-    d, s = light(nd.gaussian_filter(hgt, .8) + grain * 1.4 * (hgt > 1), 1.0)
-    rust = smooth(fbm(h, w, 2, 26, 341, 5), .52, .68)[..., None] * .5
-    iron = ramp(d, [(0, (14, 16, 22)), (.5, (58, 63, 74)), (.8, (118, 124, 138)), (1, (170, 176, 188))])
-    c = iron * (1 - rust) + iron * np.array([1.4, .85, .58]) * rust + (s ** 40)[..., None] * 140
-    drop = nd.gaussian_filter(np.roll(solid, 4, 0), 3) * .7 * (yy > 10)
-    save('rail', c * solid[..., None], np.maximum(solid, drop))
-
-
-MAKE = {f.__name__: f for f in (fire, char, ice, bars, cord, grip, smoke, seep, roots, claws, rail)}
+MAKE = {f.__name__: f for f in (fire, char, ice, bars, cord, grip, smoke, seep, roots, claws)}
 only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), MAKE)
 for name in only:
     MAKE[name]()

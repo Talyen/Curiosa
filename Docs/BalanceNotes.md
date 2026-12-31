@@ -17,6 +17,14 @@ These are 120 runs a row, so a few points of win rate mean nothing. Across ordin
 
 Swallow Tattoo grew by ×0.5 on any win with the last Play, which paid for stalling in easy fights. It now grows by ×1 when a boss falls that way. All In, which starts with it, went from 65% to 57% with everything unlocked and from 65% to 54% with nothing (200 seeds, ordered bot), against 57% and 50% without the challenge.
 
+**Boss traits and enemy abilities reworked, December 31, 2026** (Vellum, everything unlocked, paired, ordered bot, 1,200 runs). Fickle, Dampening, Exacting and Crownless cut damage out of sight, and became Embrace, Snowfall, Ravenous and Rockslide, which change the hand. Brace and Mend are gone. The Ferryman, Moth, Serpent, Hearth Stalker, Spore Cap, Jelly and Idol were reworked too. Wins at Omen 0 went from 55% to 63%, so bosses went from 600 to 660 health in Act I, which carries on through the acts. That left **60%, and 32% at Omen V**, against 55% and 30% before.
+
+- **Much of the rise is the Ferryman.** His fog ended 26% of the bot's fights with him, where an ordinary enemy in his place ends 3%. Now he ends 3%.
+- **The easy ones now cost something.** The Serpent, Hearth Stalker and Idol ended almost no fights before. The Serpent and Stalker now end about 2%, which is par, and the Idol under 1%.
+- **The seven traits are close together.** The bot lost 15% (Snowfall) to 22% (Armored) of its fights with each, over about 700 fights apiece.
+- **Decks kept their order** (500 runs each, before and after): Vellum 56% and 60%, Nacre 59% and 60%, Porcelain 62% and 64%, Marginalia 56% and 58%.
+- The bot never feeds the Bear, saves cards for the boat or collects Queens, so a player who does should find these a little easier than it did.
+
 **No starting gold, December 30, 2026** (Vellum, paired). The owner doubted a run should begin with gold now that it begins with a Curio, so the $4 went. At Omen 0 the careful bot went from 94% to 91% (200 seeds), the plain one from 58% to 52%, and a first run, which has no first Curio either, from 56% to 49% (400 seeds). The first shop had no Curio the bot could afford in 5 runs of 400, and in 27 with the Marginalia or Porcelain Deck, whose Curios cost $1 more. In Act I the same cards as with no build went from 61% to 65% of plays.
 
 **Finds per run, December 30, 2026** (`--career=15 --paired --ordered`, 150 careers, before and after on the same rules). Every deed got a turn and tables got harder deeds, as [the run design](RunStructure.md#how-much-a-run-finds) explains.

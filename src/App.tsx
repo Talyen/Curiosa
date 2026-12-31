@@ -54,7 +54,7 @@ import {
   nextResistance,
   pleases,
   underBlades,
-  lightOn,
+  turningAhead,
   curioStanding,
   enemyOf,
   enterFight,
@@ -82,7 +82,6 @@ import {
   startRun,
   studyTome,
   nextDiscardWakes,
-  yetToDraw,
   openLock,
   silenced,
 } from './game/run';
@@ -262,18 +261,15 @@ export function App() {
 
   const beginner = profile.stats.runs <= 1 || !profile.enemies?.length;
   const frozen = run?.ailing?.kind === 'frozen' ? run.ailing.ids : undefined;
-  const fogged = run?.ailing?.kind === 'fogged' ? run.ailing.ids : undefined;
   const arrange = useCallback(
     (cards: ArcanaCard[]) => {
-      const sorted = customHandOrder ? cards : sortHand(cards, sortMode);
-      // A place among the rest would give away what the fog hides.
-      const row = fogged ? [...sorted.filter((c) => !fogged.includes(c.id)), ...cards.filter((c) => fogged.includes(c.id))] : sorted;
+      const row = customHandOrder ? cards : sortHand(cards, sortMode);
       // Ice holds its cards to the ends of the hand, however the rest is laid out. It takes a left one, then a right.
       if (!frozen) return row;
       const held = (side: number) => frozen.filter((_, i) => i % 2 === side).flatMap((id) => row.filter((c) => c.id === id));
       return [...held(0), ...row.filter((c) => !frozen.includes(c.id)), ...held(1).reverse()];
     },
-    [sortMode, customHandOrder, frozen, fogged]
+    [sortMode, customHandOrder, frozen]
   );
   const baseHand = useMemo(() => (run ? arrange(run.hand) : []), [run, arrange]);
 
@@ -489,8 +485,6 @@ export function App() {
   const preview = useMemo(
     () => {
       if (screen !== 'run' || run?.phase !== 'playing') return null;
-      // Nobody can say what a hand comes to while part of it is in the fog.
-      if (selectedCards.some((c) => ailingIds(run, 'fogged').includes(c.id))) return null;
       const score = scoreCards(run, selectedCards);
       return score && SECRET_HAND_ORDER.includes(score.patternKey) && !run.runStats.hands?.[score.patternKey]
         ? { ...score, patternName: UNNAMED_HAND }
@@ -723,10 +717,9 @@ export function App() {
     const reagentId = run.satchel[slot];
     if (!reagentId) return;
     const reagent = REAGENTS[reagentId];
-    const fog = ailingIds(run, 'fogged');
-    // Kept in the order they were chosen, since an Alembic overwrites the first. One in the fog is let go, whatever it is.
+    // Kept in the order they were chosen, since an Alembic overwrites the first.
     const usable = pickedIds.filter((id) =>
-      !fog.includes(id) && selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
+      selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
     );
     setSelectedIds(usable.slice(0, reagent.targets));
     setApplying(slot);
@@ -777,7 +770,7 @@ export function App() {
 
   // Before the first hand is on the table the deck is whole, so what is missing from it can't give the hand away.
   const wholeDeck = phase === 'shop' || phase === 'opening';
-  const drawPile = wholeDeck || !run ? undefined : yetToDraw(run);
+  const drawPile = wholeDeck || !run ? undefined : run.drawPile;
   const deckCount = (drawPile ?? run?.template)?.length ?? 0;
   const lodestoneElement = useMemo(() => {
     if (run?.deck !== 'lodestone') return undefined;
@@ -972,6 +965,7 @@ export function App() {
                 overdue={run.overdue}
                 duel={run.threat === 'duel' ? run.duel : undefined}
                 swallowed={run.swallowed}
+                aboard={run.aboard}
                 alight={run.alight}
                 steps={run.steps}
                 risen={run.risen}
@@ -986,7 +980,6 @@ export function App() {
                 fed={run.fed}
                 blades={run.blades && { held: run.blades, after: bladesLeft ?? run.blades }}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
-                braced={run.braced}
                 mending={combat.casting ? 0 : mendAhead(run, selectedIds)}
                 bitterResistance={fight.bitterResistance}
                 omen={run.omen}
@@ -996,7 +989,7 @@ export function App() {
               />
             }
             markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run, selectedCards)}
-            discardWakes={nextDiscardWakes(run) || (run.discardsLeft > 0 && pleases(run, selectedCards))}
+            discardWakes={nextDiscardWakes(run)}
             threat={run.threat ?? undefined}
             overdue={run.overdue}
             answered={Boolean(preview && wouldFoil(run, scoringOf(run, selectedCards, preview)))}
@@ -1005,7 +998,7 @@ export function App() {
             hooked={run.hooked}
             lentId={run.loan?.lent}
             outOfReach={isUnder(run)}
-            incoming={run.threat === 'stain' ? lightOn(hand.filter((c) => !selectedIds.includes(c.id))) : undefined}
+            incoming={turningAhead(run, hand.filter((c) => !selectedIds.includes(c.id)))}
             padlocks={run.locked && { ids: run.locked, price: TOLL, onOpen: handleOpenLock }}
             landing={combat.landing}
             heatedId={run.threat === 'heat' ? run.marked : undefined}
@@ -1174,7 +1167,7 @@ export function App() {
         deck={run?.template ?? []}
         drawPile={drawPile}
         size={deckSize}
-        drawn={sheet?.kind === 'deck' && run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? [])] : undefined}
+        drawn={sheet?.kind === 'deck' && run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? []), ...(run.aboard ?? [])] : undefined}
         deckId={run?.deck}
         effects={sheet?.kind === 'deck' && run ? treatmentEffects(run.relics, silenced(run)) : undefined}
       />

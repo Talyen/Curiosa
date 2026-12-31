@@ -21,30 +21,30 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     name: 'Armored',
     rule: (e) => `Single hits cap at ${armorCapOf(e) * 100}% max HP`,
   },
-  dull: {
-    id: 'dull',
-    name: 'Crownless',
-    rule: () => 'Face cards give no {b:Power} or Treatments',
-  },
-  austere: {
-    id: 'austere',
-    name: 'Dampening',
-    rule: () => 'Hands start with {r:−1 Mult}, minimum 1',
-  },
   shifting: {
     id: 'shifting',
     name: 'Shifting',
     rule: () => 'Swaps Weakness and Resistance after each Play',
   },
-  fickle: {
-    id: 'fickle',
-    name: 'Fickle',
-    rule: () => 'Repeating a hand type this fight deals half damage',
+  embrace: {
+    id: 'embrace',
+    name: 'Embrace',
+    rule: () => 'After each Play, turns your lowest Held card into a Queen for this fight',
   },
-  exacting: {
-    id: 'exacting',
-    name: 'Exacting',
-    rule: () => 'Plays of fewer than 5 cards deal half damage',
+  snowfall: {
+    id: 'snowfall',
+    name: 'Snowfall',
+    rule: () => 'Each Play, turns 2 drawn cards to Frost for this fight',
+  },
+  ravenous: {
+    id: 'ravenous',
+    name: 'Ravenous',
+    rule: () => 'Mauls a card after every Play, but skips one if you Discard a Face card',
+  },
+  rockslide: {
+    id: 'rockslide',
+    name: 'Rockslide',
+    rule: () => 'After each Play, a boulder blocks a place in your hand until you stagger it',
   },
 };
 
@@ -63,17 +63,9 @@ export const rankPower = (rank: number) => (rank === 14 ? 11 : rank >= 10 ? 10 :
 /** J, Q and K, as at any card table. A Fossil has no rank. */
 export const isFaceCard = (card: Pick<CardSpec, 'rank' | 'treatment'>) => card.treatment !== 'fossil' && card.rank >= 11 && card.rank <= 13;
 
-/** Whether a trait silences this card's own power and treatment effects. */
-export function isCardSuppressed(card: ArcanaCard, enemy: Enemy): boolean {
-  return hasTrait(enemy, 'dull') && isFaceCard(card);
-}
-
-/** Power a scoring card adds against this enemy. */
-export function scoringCardPower(card: ArcanaCard, enemy: Enemy): number {
-  // A Fossil's power is its treatment, so traits that take a card's own power leave it alone.
-  if (card.treatment === 'fossil') return FOSSIL_POWER + (card.bonusPower ?? 0);
-  if (isCardSuppressed(card, enemy)) return 0;
-  return rankPower(card.rank) + (card.bonusPower ?? 0);
+/** Power a scoring card adds. */
+export function scoringCardPower(card: ArcanaCard): number {
+  return (card.treatment === 'fossil' ? FOSSIL_POWER : rankPower(card.rank)) + (card.bonusPower ?? 0);
 }
 
 /** The most of its health one hit takes from an Armored opponent, plainly and through a Curio it heated. */

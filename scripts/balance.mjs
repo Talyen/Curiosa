@@ -40,8 +40,8 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, keepOpening, leaveCrate, moveCurio, openingPicks, openLock, openCrate, openShop, passEvent, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, stuckIds, studyTome, TIES, takeTrophy,
+  ailingIds, boundIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, keepOpening, leaveCrate, moveCurio, openingPicks, openLock, openCrate, openShop, passEvent, playCards,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome, TIES, takeTrophy,
 } from '../src/game/run.ts';
 import { TRAITS } from '../src/game/traits.ts';
 import { enterGate } from './heavy-gate.mjs';
@@ -88,10 +88,7 @@ const idsOf = (cards) => cards.map((c) => c.id);
 
 function bestPlay(run) {
   let best = null;
-  // It can't see into the fog, and plays from there only when there is nothing else.
-  const hidden = ailingIds(run, 'fogged');
-  const seen = run.hand.filter((c) => !hidden.includes(c.id));
-  for (const cards of subsets(seen.length ? seen : run.hand)) {
+  for (const cards of subsets(run.hand)) {
     if (run.ailing && !canPlay(run, idsOf(cards))) continue;
     const score = scoreCards(run, cards);
     // Rubble can't be played.
@@ -110,8 +107,8 @@ function slip(run, best) {
   return worse && canPlay(run, idsOf(worse.cards)) ? worse : best;
 }
 
-/** The bot leaves tied and caged cards where they are when it discards. */
-const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['fogged', 'charmed', ...TIES].some((kind) => ailingIds(run, kind).includes(card.id));
+/** The bot leaves tied cards where they are when it discards, and those that can't go. */
+const leaves = (run, card) => !boundIds(run).includes(card.id) && !TIES.some((kind) => ailingIds(run, kind).includes(card.id));
 
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {

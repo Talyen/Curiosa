@@ -13,7 +13,7 @@ import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '
 import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
-import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, WickerFire, HearthFire, WingFalls } from './Ailments';
+import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, BoatSeats, WickerFire, HearthFire, WingFalls } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { haptic } from '../haptics';
@@ -83,17 +83,18 @@ interface EnemyStageProps {
   menace: number;
   /** What it did after the hand: health it restored, a threat it carried out, or both. */
   answer: { healed: number; deed: ThreatId | null; undone?: boolean; burned?: boolean; key: number } | null;
-  /** What it will do after the next play, and whether it is braced against that play. */
+  /** What it will do after the next play. */
   threat?: ThreatId | null;
   /** A broken phase has put it off already, so the next won't. */
   overdue?: boolean;
-  braced?: boolean;
   /** The share of its health it means to give itself back, or to lose if below nothing. */
   mending?: number;
   /** The rank the Duelist has laid down, and whether the chosen cards beat it. */
   duel?: number;
   /** What is in the Mire Toad's belly, and whether the Wicker Sentinel burns. */
   swallowed?: ArcanaCard[];
+  /** Who is out in the Ferryman's boat. */
+  aboard?: ArcanaCard[];
   alight?: boolean;
   parried?: boolean;
   /** How close the Stone Angel stands, and whether the Tomb Knight has got back up. */
@@ -150,10 +151,10 @@ export function EnemyStage({
   answer,
   threat = null,
   overdue = false,
-  braced = false,
   mending = 0,
   duel,
   swallowed,
+  aboard,
   alight = false,
   parried = false,
   steps = 0,
@@ -559,7 +560,7 @@ export function EnemyStage({
   return (
     <section
       ref={stageRef}
-      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''} ${reeling ? 'is-reeling' : ''}`}
+      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${reeling ? 'is-reeling' : ''}`}
       data-boss-phase={bossPhased ? displayPhase : undefined}
       data-struck={impactElement ?? undefined}
       data-keep={lastStand && !vanquished ? 'last-foe' : undefined}
@@ -592,7 +593,7 @@ export function EnemyStage({
       {answer && (
         <div key={`answer-${answer.key}`} className="enemy-impact-float is-heal" aria-live="polite">
           {answer.healed !== 0 && <span>{answer.healed > 0 ? '+' : '−'}{Math.abs(answer.healed).toLocaleString()}</span>}
-          {answer.deed && answer.deed !== 'mend' && <span className="enemy-deed">{answer.undone ? THREATS[answer.deed].undone : answer.burned ? 'Burned to ash' : THREATS[answer.deed].done}</span>}
+          {answer.deed && <span className="enemy-deed">{answer.undone ? THREATS[answer.deed].undone : answer.burned ? 'Burned to ash' : THREATS[answer.deed].done}</span>}
         </div>
       )}
 
@@ -620,7 +621,7 @@ export function EnemyStage({
                 <span>Resists {resist.name}, {rates.resist}</span>
               </span>
             </div>
-            {(enemy.traits.length > 0 || threat || braced || totalPhases > 1) && (
+            {(enemy.traits.length > 0 || threat || totalPhases > 1) && (
               <ul className="curiosa-tooltip-traits">
                 {enemy.traits.map((t) => (
                   <li key={t} className="curiosa-tooltip-trait">
@@ -630,7 +631,6 @@ export function EnemyStage({
                 ))}
                 {enemy.isBoss && <li className="curiosa-tooltip-trait"><strong>Boss</strong><span>{bossRule(enemy, omen)}</span></li>}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen, nextResistance)}</span></li>}
-                {braced && <li className="curiosa-tooltip-trait"><strong>Braced</strong><span>This Play deals 25% less damage.</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}
@@ -642,7 +642,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Health bar ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}${braced ? '. This play deals 25% less' : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Health bar ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}`}
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">
@@ -653,7 +653,7 @@ export function EnemyStage({
                       : ability === 'offer' ? <HungryIdol art={enemy.art} element={vanquished ? undefined : wanted} pleased={pleased} fed={fed} />
                       : ability === 'burrow' ? <DivingWyrm under={under} />
                       : ability === 'blades' && blades ? <FourBlades {...blades} />
-                      : ability === 'shed' ? <SerpentSkin art={enemy.art} color={weak.color} />
+                      : ability === 'bite' ? <SerpentSkin art={enemy.art} color={weak.color} />
                       : <img className="monster-full-art" src={enemy.art} alt="" decoding="sync" draggable={false} style={ability === 'creep' ? { scale: 1 + steps * 0.34, translate: `0 ${steps * 4}%`, transformOrigin: '50% 12%' } : undefined} data-near={ability === 'creep' || undefined} />}
                   </span>
                 </span>
@@ -662,6 +662,7 @@ export function EnemyStage({
                 )}
                 {ability === 'camouflage' && <span key={enemy.resistance} className="monster-camouflage" style={{ '--skin': resist.color } as React.CSSProperties} aria-hidden="true" />}
                 {swallowed?.length && !vanquished ? <ToadBelly cards={swallowed} /> : null}
+                {aboard?.length && !vanquished ? <BoatSeats cards={aboard} /> : null}
                 {alight && !vanquished && <WickerFire />}
                 {ability === 'stoke' && !vanquished && <HearthFire fed={answer?.deed === 'stoke' ? answer.key : undefined} out={doused} />}
                 {ability === 'rise' && currentHp === 0 && !vanquished && <span className="knight-fallen" aria-hidden="true" />}
@@ -672,7 +673,6 @@ export function EnemyStage({
                 {answer?.deed === 'crumble' && !vanquished && <WingFalls key={answer.key} />}
                 {answer?.deed === 'sting' && !vanquished && <TailStrike key={answer.key} />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
-                {(braced || threat === 'brace') && !casting && !vanquished && <span className={`brace-rail ${braced ? '' : 'is-owed'}`} aria-hidden="true" />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />

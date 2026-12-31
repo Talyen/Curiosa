@@ -65,10 +65,15 @@
 /* The Countess draws the red out of it. */
 .mist-rise { position: absolute; inset: 0; mask: linear-gradient(transparent 26%, #000 72%) }
 .mist-rise > span { position: absolute; inset: 0 0 -100%; background: linear-gradient(#e0122e, #7d0014); mask: url("../assets/effects/smoke.webp") 0 0 / 160% 50% repeat; opacity: 0.8; animation: mistRises 7s linear infinite }
+/* The same drift, from what is growing on it. */
+.mist-rise.is-spores > span { background: linear-gradient(#d9b45a, #7c4a12) }
 @keyframes mistRises { to { transform: translateY(-50%) } }
 
 /* Tied: a cord goes round it, and pulls when another end of it moves. */
 .cord { position: absolute; left: -7%; top: 48%; width: 114%; animation: cordOn calc(420ms * var(--game-speed, 1)) var(--ease-out) backwards }
+/* Spun round and round from the foot up, until only its corner shows. */
+.cocoon-spun > .cord { top: calc(78% - var(--turn) * 10%); rotate: calc((mod(var(--turn), 2) * 2 - 1) * (7deg + var(--turn) * 1deg)); animation-delay: calc(var(--turn) * 55ms * var(--game-speed, 1)) }
+.p-card.is-selected > .card-effect.is-cocoon.is-owed { translate: 0 45% }
 @keyframes cordOn { from { opacity: 0; transform: scaleX(1.5) } }
 .p-card.is-tugged { animation: tugged 620ms ease-in-out infinite alternate }
 @keyframes tugged { from { rotate: -1.2deg; translate: 0 -3% } to { rotate: 1.2deg; translate: 0 -5% } }
@@ -76,7 +81,7 @@
 /* Put off once, it has a tighter hold, and nothing will put it off again. */
 .card-fan.is-overdue .card-effect.is-owed { scale: 1.14 }
 /* The chosen cards would undo it, so it is already letting go. */
-.card-fan.is-answered .card-effect:is(.is-burning, .is-ice, .is-bars, .is-tied, .is-smolder, .is-seep, .is-grip) { opacity: 0.35 }
+.card-fan.is-answered .card-effect:is(.is-burning, .is-ice, .is-bars, .is-tied, .is-cocoon, .is-mist, .is-smolder, .is-seep, .is-grip) { opacity: 0.35 }
 
 /* The same shadow over a Curio, the purse or a button. */
 .curio-effect { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none }

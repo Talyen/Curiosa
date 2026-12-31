@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import type { ArcanaCard, CardRank, ElementType, HandKind, Relic } from '../game/types';
@@ -11,14 +11,12 @@ import { ElementSvg } from './FantasyArt';
 import './ailments.css';
 
 /**
- * What belongs to one enemy alone: its own picture changing, the fog, and what it does to a Curio.
+ * What belongs to one enemy alone: its own picture changing, and what it does to a Curio.
  * What enemies do to cards is shared, and lives in CardEffect.tsx.
  */
 
 const FLAMES = 'M-5.0 142.0C-12.5 118.4 15.2 111.0 7.6 96.1C5.8 88.7 11.4 84.3 17.0 80.0C14.9 89.9 21.2 97.4 24.2 111.0C30.2 123.4 28.0 134.6 25.0 142.0ZM23.0 142.0C16.0 126.0 41.9 121.0 39.1 110.9C40.6 105.9 35.8 102.9 31.0 100.0C32.8 106.7 47.5 111.8 50.3 121.0C55.9 129.4 53.8 137.0 51.0 142.0ZM47.0 142.0C39.0 115.4 68.6 107.0 60.2 90.2C58.2 81.8 64.6 76.9 71.0 72.0C68.6 83.2 75.0 91.6 78.2 107.0C84.6 121.0 82.2 133.6 79.0 142.0ZM75.0 142.0C67.5 123.0 95.2 117.0 92.5 105.0C94.2 99.0 88.6 95.5 83.0 92.0C85.1 100.0 101.2 106.0 104.2 117.0C110.2 127.0 108.0 136.0 105.0 142.0Z';
 const EMBERS = 'M4.0 142.0C0.0 129.1 14.8 125.0 10.6 116.8C9.6 112.8 12.8 110.4 16.0 108.0C14.8 113.4 18.0 117.5 19.6 125.0C22.8 131.8 21.6 137.9 20.0 142.0ZM30.0 142.0C26.0 132.9 40.8 130.0 39.4 124.2C40.4 121.4 37.2 119.7 34.0 118.0C35.2 121.8 44.0 124.7 45.6 130.0C48.8 134.8 47.6 139.1 46.0 142.0ZM56.0 142.0C51.5 126.8 68.2 122.0 63.2 112.4C62.0 107.6 66.0 104.8 70.0 102.0C68.5 108.4 71.8 113.2 73.5 122.0C77.2 130.0 75.8 137.2 74.0 142.0ZM82.0 142.0C78.0 131.4 92.8 128.0 91.4 121.3C92.4 117.9 89.2 116.0 86.0 114.0C87.2 118.5 96.0 121.8 97.6 128.0C100.8 133.6 99.6 138.6 98.0 142.0Z';
-const FOG_BANKS = ['M-60 150V40H-41c15 -16 33 -16 54 -0c15 -13 32 -13 52 -1c15 -14 32 -14 52 1c11 -11 25 -11 41 -1V150Z', 'M-60 150V68H-42c16 -14 35 -14 56 -1c11 -11 24 -11 38 -0c17 -14 38 -14 61 0c15 -14 33 -14 54 -1V150Z', 'M-60 150V94H-36c16 -14 35 -14 57 1c12 -10 27 -10 43 -1c12 -15 27 -15 44 -1c15 -10 33 -10 53 -0V150Z', 'M-60 150V118H-33c16 -14 36 -14 58 1c13 -10 28 -10 46 0c16 -11 35 -11 56 0c14 -15 30 -15 49 -1V150Z'];
-
 const FireInk = () => (
   <defs>
     <linearGradient id="ail-fire" x1="0" y1="0" x2="0" y2="1">
@@ -30,25 +28,6 @@ const FireInk = () => (
   </defs>
 );
 
-/** The one thing allowed to cover a whole card, because hiding it is the point. */
-export function CardFog() {
-  const mistId = `ail-mist-${useId()}`;
-  return (
-    <svg className="card-fog" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        {/* Each bank is bright along its crest and thins out below, as mist does. */}
-        <linearGradient id={mistId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f2f6f4" stopOpacity="0.95" />
-          <stop offset="0.3" stopColor="#b9c8c9" stopOpacity="0.6" />
-          <stop offset="0.75" stopColor="#6d8590" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="140" />
-      {FOG_BANKS.map((d) => <path key={d} d={d} fill={`url(#${mistId})`} />)}
-    </svg>
-  );
-}
-
 /** The card the Duelist has laid down at his feet. It falls over when the chosen cards would beat it. */
 export function DuelCard({ rank, beaten }: { rank: number; beaten: boolean }) {
   const { color, ink, bg } = ELEMENTS.frost;
@@ -59,21 +38,21 @@ export function DuelCard({ rank, beaten }: { rank: number; beaten: boolean }) {
   );
 }
 
-/** What the Mire Toad has swallowed, lying in the dark of its belly. */
-export function ToadBelly({ cards }: { cards: ArcanaCard[] }) {
+/** Cards an opponent has with it, small enough to be told apart. */
+const Carried = ({ cards }: { cards: ArcanaCard[] }) => cards.map((card, i) => {
+  const { color, ink, bg } = ELEMENTS[card.element];
   return (
-    <span className="toad-belly" aria-hidden="true">
-      {cards.map((card, i) => {
-        const { color, ink, bg } = ELEMENTS[card.element];
-        return (
-          <span key={card.id} style={{ '--seat': i - (cards.length - 1) / 2, '--el-color': color, '--el-ink': ink, '--el-bg': bg } as CSSProperties}>
-            <span><CardFace card={card} /></span>
-          </span>
-        );
-      })}
+    <span key={card.id} style={{ '--seat': i - (cards.length - 1) / 2, '--el-color': color, '--el-ink': ink, '--el-bg': bg } as CSSProperties}>
+      <span><CardFace card={card} /></span>
     </span>
   );
-}
+});
+
+/** What the Mire Toad has swallowed, lying in the dark of its belly. */
+export const ToadBelly = ({ cards }: { cards: ArcanaCard[] }) => <span className="toad-belly" aria-hidden="true"><Carried cards={cards} /></span>;
+
+/** The cards the Ferryman has aboard, until he brings them back. */
+export const BoatSeats = ({ cards }: { cards: ArcanaCard[] }) => <span className="boat-seats" aria-hidden="true"><Carried cards={cards} /></span>;
 
 /** Fire climbing the Wicker Sentinel, from the first Fire card to the end of the fight. */
 export function WickerFire() {

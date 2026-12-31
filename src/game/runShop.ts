@@ -203,6 +203,8 @@ export function openShop(
     hooked: undefined,
     duel: undefined,
     swallowed: undefined,
+    boarding: undefined,
+    aboard: undefined,
     alight: undefined,
     steps: undefined,
     risen: undefined,

@@ -77,7 +77,7 @@ export const seconds = {
   setup: 2.3, bench: 2.3, 'blight-heron': 2.2, lost: 2.1, 'toll-keeper': 2.0, 'stone-angel': 1.9, 'canyon-wyrm': 1.9,
   setup_first: 1.9, 'haunted-cage': 1.9, 'stone-idol': 1.8, brander: 1.8, 'gorge-angler': 1.8, 'cloister-statue': 1.8,
   'frost-jelly': 1.8, 'fen-ferryman': 1.8,
-  ...Object.fromEntries('trophy boss first_boss end end_many end_mixed furnace tailor library collector salt alchemist dice duelist first_ability first_ability_long opening_two first_triple threat-brace threat-sap threat-mend threat-braced threat-steal idle-blight-treant idle-seraph idle-blood-countess idle-iron-bear'
+  ...Object.fromEntries('trophy boss first_boss end end_many end_mixed furnace tailor library collector salt alchemist dice duelist first_ability first_ability_long opening_two first_triple threat-sap threat-steal trait-blood-countess trait-frostwarden trait-iron-bear trait-stone-titan idle-blight-treant idle-seraph idle-blood-countess idle-iron-bear'
     .split(' ').map((scene) => [scene, 0.9])),
 };
 

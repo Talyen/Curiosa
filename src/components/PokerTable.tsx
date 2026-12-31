@@ -8,16 +8,16 @@ import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
-import { draggedBy } from '../game/run';
+import { draggedBy, stuckIds } from '../game/run';
 import { AILMENTS, ROOTED, threatRule, THREATS } from '../game/threats';
-import { isCardSuppressed } from '../game/traits';
+import { isFaceCard } from '../game/traits';
 import { cardChanges, PINS, isEveryElement, treatmentEffects, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
 import discardCoin from '../assets/effects/coin-discard.webp';
 import lastCoin from '../assets/effects/coin-last.webp';
 import playCoin from '../assets/effects/coin-play.webp';
-import { Reach, Rime } from './CardEffect';
+import { Reach, Rime, type Turning } from './CardEffect';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { RollingNumber } from './RollingNumber';
 import { ScoreEquation } from './ScoreEquation';
@@ -110,7 +110,7 @@ interface PokerTableProps {
   /** The Curio on a chain, and the plays it has left. */
   hooked?: { id: string; left: number };
   /** The element the Wraith's light brings to each card, if the chosen ones are played. */
-  incoming?: Map<string, ElementType>;
+  incoming?: Map<string, Turning>;
   /** The opponent is under the sand, where nothing can hit it. */
   outOfReach?: boolean;
   /** The Curio the Archivist has lent. */
@@ -322,7 +322,7 @@ export function PokerTable({
   const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
     if (!reagent) return false;
-    if (card.rubble || ailmentOf(card.id) === 'fogged' || !canApply(reagent, card, deckId)) return true;
+    if (card.rubble || !canApply(reagent, card, deckId)) return true;
     return reagent.effect.kind === 'distil' && picked.length === 1 && picked[0] !== card.id &&
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
@@ -332,13 +332,14 @@ export function PokerTable({
   /** Everything chosen that the player picked up, and not the Cobra. */
   const charmed = !reagent && ailing?.kind === 'charmed' ? ailing.ids : [];
   const picked = selectedIds.filter((id) => !charmed.includes(id));
-  /** Whether a card moved here would stay. Ice keeps its cards at the ends of the hand, and the fog keeps its own together. */
+  /** Whether a card moved here would stay. Ice keeps its cards at the ends of the hand. */
   const staysAt = (id: string, over: string) =>
-    ailmentOf(id) !== 'frozen' && ailmentOf(over) !== 'frozen' && (ailmentOf(id) === 'fogged') === (ailmentOf(over) === 'fogged');
+    ailmentOf(id) !== 'frozen' && ailmentOf(over) !== 'frozen';
+  const stuck = stuckIds({ ailing, hand });
   /** One more card can join those already picked. */
   const canPick = (id: string, picked = selectedIds) => {
     const card = hand.find((c) => c.id === id);
-    if (!reagent && (ailmentOf(id) === 'caged' || ailmentOf(id) === 'frozen')) return false;
+    if (!reagent && stuck.includes(id)) return false;
     return picked.length + Number(!picked.includes(id)) <= limit && !(card && isCardIneligible(card, picked));
   };
   const refuseCard = (id: string) => {
@@ -359,8 +360,10 @@ export function PokerTable({
     }
     toggleCard(id);
   };
-  // Rooted cards stay behind, and tug if they are all that was chosen.
+  // Rooted cards stay behind, and tug if they are all that was chosen. The Jelly holds on, and so nothing goes.
   const onDiscard = () => {
+    const held = picked.find((id) => ailmentOf(id) === 'tangled');
+    if (held) return refuseCard(held);
     if (picked[0] && picked.every((id) => rootedIds.includes(id))) refuseCard(picked[0]);
     else discardChosen();
   };
@@ -457,7 +460,7 @@ export function PokerTable({
   // Picking up a single changed card is how you read what was done to it.
   const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
-  const changesOf = (card: ArcanaCard) => ailmentOf(card.id) === 'fogged' ? [AILMENTS.fogged] : [
+  const changesOf = (card: ArcanaCard) => [
     ...(threat && markedIds?.includes(card.id) ? [{ name: THREATS[threat].short, rule: threatRule(threat, enemy, true) }] : []),
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
     ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
@@ -639,14 +642,17 @@ export function PokerTable({
   };
 
   /** What feeds the Hearth Stalker flies into its chest, so each card is told the way from where it lies. */
+  /** What is thrown away now goes to the opponent: into the furnace, or down the Bear's throat. */
+  const swallows = threat === 'stoke' || (threat === 'maul' && enemy.traits.includes('ravenous') && hand.some((c) => (selectedIds.includes(c.id) || discardingIds.includes(c.id)) && isFaceCard(c)));
+  const mouth = threat === 'maul' ? [0.6, 0.55] as const : [0.53, 0.65] as const;
   const handleDiscardClick = () => {
-    const chest = threat === 'stoke' ? document.querySelector('.monster-card')?.getBoundingClientRect() : undefined;
+    const chest = swallows ? document.querySelector('.monster-card')?.getBoundingClientRect() : undefined;
     if (chest) selectedIds.forEach((id) => {
       const el = handNodeMap.current.get(id);
       const r = el?.getBoundingClientRect();
       if (!el || !r) return;
-      el.style.setProperty('--fly-x', `${chest.left + chest.width * 0.53 - r.left - r.width / 2}px`);
-      el.style.setProperty('--fly-y', `${chest.top + chest.height * 0.65 - r.top - r.height / 2}px`);
+      el.style.setProperty('--fly-x', `${chest.left + chest.width * mouth[0] - r.left - r.width / 2}px`);
+      el.style.setProperty('--fly-y', `${chest.top + chest.height * mouth[1] - r.top - r.height / 2}px`);
     });
     onDiscard();
   };
@@ -806,7 +812,7 @@ export function PokerTable({
         <div
           className={`fan-stage ${casting ? 'is-tucked' : ''}`}
         >
-            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : threat === 'stoke' ? 'is-furnace' : ''} ${overdue ? 'is-overdue' : ''} ${answered ? 'is-answered' : ''}`} role="group" aria-label="Your Hand"
+            <div className={`card-fan ${reagent ? 'is-applying' : ''} ${casting ? 'is-casting' : ''} ${threat === 'gale' ? 'is-windswept' : swallows ? 'is-furnace' : ''} ${overdue ? 'is-overdue' : ''} ${answered ? 'is-answered' : ''}`} role="group" aria-label="Your Hand"
               style={hand.length > 8 ? { '--dealt': hand.length, '--columns': Math.ceil(hand.length / 2) } as React.CSSProperties : undefined}
               data-expanded={hand.length > 8 || undefined}
               onKeyDown={(event) => {
@@ -931,7 +937,6 @@ export function PokerTable({
                 const fanAngle = angleAt(offset);
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
-                const isMuted = !casting && !reagent && ailmentOf(card.id) !== 'fogged' && isCardSuppressed(card, enemy);
                 const playedIdx = castingPlayedIdx?.get(card.id) ?? -1;
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;
@@ -939,7 +944,7 @@ export function PokerTable({
                 const changes = changesOf(card);
                 const cardTooltip =
                   changes.length > 0
-                    ? <TooltipText title={ailmentOf(card.id) === 'fogged' ? AILMENTS.fogged.name : cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />
+                    ? <TooltipText title={cardName(card)} rule={changes.map((c) => c.rule).join(' ')} />
                     : undefined;
 
                 // The same card in either layout. Only its place in the hand differs.
@@ -959,10 +964,8 @@ export function PokerTable({
                   threat,
                   isRooted: rootedIds.includes(card.id),
                   incoming: casting || reagent || landing ? undefined : incoming?.get(card.id),
-                  // Played, it comes out of the fog.
-                  ailment: midDeed || (isPlayed && ailmentOf(card.id) === 'fogged') ? undefined : ailmentOf(card.id),
+                  ailment: midDeed ? undefined : ailmentOf(card.id),
                   isTugged: !casting && !reagent && tugged.includes(card.id),
-                  isMuted,
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id] ?? (casting ? undefined : landing?.[card.id]),
                   disabled: isAnimating,

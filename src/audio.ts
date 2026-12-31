@@ -10,7 +10,7 @@
 import { isAway, onAwayChange } from './away';
 import { cardContacts } from './cardAudio';
 import type { ReagentEffect } from './game/reagents';
-import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId } from './game/types';
+import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId, TraitId } from './game/types';
 import { connectMusic, duckMusic, setMusicVolume } from './music';
 
 const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
@@ -595,7 +595,6 @@ export const sfx = {
     switch (deed) {
       case 'steal': playSample('coins-jingle', { gain: 0.27, rate: 0.74 }); break;
       case 'snatch': playSample('snap', { gain: 0.46, rate: 0.76 }); break;
-      case 'brace': playSample('block', { gain: 0.22, rate: 0.7 }); break;
       case 'sap': playSample('page-turn', { offset: 0.39, gain: 0.22, rate: 0.86 }); break;
       case 'petrify': playSample('freeze', { gain: 0.3, rate: 0.6, maxDuration: 0.6 }); break;
       case 'root':
@@ -611,7 +610,6 @@ export const sfx = {
       case 'maul': playSample('tear', { gain: 0.29, rate: 0.88 }); break;
       case 'purify': playSample('glass', { gain: 0.2, rate: 1.3 }); break;
       case 'hush': playSample('rush', { gain: 0.15, rate: 0.8 }); break;
-      case 'mend': sfx.enemyHeal(); return;
       case 'hook':
         playSample('snap', { gain: 0.32, rate: 0.7 });
         playSample('coins-jingle', { gain: 0.14, rate: 0.5, delay: 0.08 });
@@ -624,7 +622,7 @@ export const sfx = {
       case 'camouflage': playSample('sweep', { gain: 0.16, rate: 0.7 }); break;
       case 'duel': playSample('tear', { gain: 0.26, rate: 1.5 }); break;
       case 'tangle': playSample('rush', { gain: 0.16, rate: 1.1 }); break;
-      case 'snow': playSample('freeze', { gain: 0.18, rate: 1.4, maxDuration: 0.5 }); break;
+      case 'cocoon': playSample('sweep', { gain: 0.18, rate: 1.7 }); break;
       case 'gale': playSample('rush', { gain: 0.26, rate: 0.8 }); break;
       case 'spores': playSample('leaves', { gain: 0.26, rate: 1.25 }); break;
       case 'spear':
@@ -635,7 +633,7 @@ export const sfx = {
       case 'smolder': playSample('fire', { gain: 0.22, rate: 0.9, maxDuration: 0.6 }); break;
       case 'gulp': playSample('drop', { gain: 0.34, rate: 0.55 }); break;
       case 'gnaw': playSample('tear', { gain: 0.18, rate: 1.7 }); break;
-      case 'shed': playSample('tear', { gain: 0.16, rate: 0.7 }); break;
+      case 'bite': playSample('tear', { gain: 0.26, rate: 1.1 }); break;
       case 'creep': playSample('block', { gain: 0.36, rate: 0.5 }); break;
       case 'wed': playSample('tear', { gain: 0.2, rate: 1.2 }); break;
       case 'snuff': playSample('sweep', { gain: 0.18, rate: 1.2 }); break;
@@ -644,7 +642,8 @@ export const sfx = {
         playSample('sweep', { gain: 0.22, rate: 0.9 });
         playSample('snap', { gain: 0.26, rate: 0.8, delay: 0.1 });
         break;
-      case 'fog': playSample('rush', { gain: 0.13, rate: 0.55 }); break;
+      case 'ferry': playSample('pour', { gain: 0.24, rate: 0.55, maxDuration: 0.8 }); break;
+      case 'moor': playSample('pour', { gain: 0.2, rate: 0.75, maxDuration: 0.6 }); return;
       case 'saw':
         playSample('whet', { gain: 0.24, rate: 0.55, maxDuration: 0.4 });
         playSample('whet', { gain: 0.24, rate: 0.62, delay: 0.42, maxDuration: 0.4 });
@@ -689,6 +688,13 @@ export const sfx = {
     synthTone(150, 0.3, 'sine', 0.13, 65);
   },
 
+  /** A boss's trait, on top of whatever else it did. */
+  bossTrait(trait: TraitId | undefined) {
+    if (trait === 'embrace') playSample('gleam', { gain: 0.24, rate: 0.62 });
+    else if (trait === 'snowfall') playSample('freeze', { gain: 0.18, rate: 1.4, maxDuration: 0.5 });
+    else if (trait === 'rockslide') playSample('topple', { gain: 0.38, rate: 0.62 });
+  },
+
   /** What it had done comes undone: ice cracks, chains and threads give. */
   undone(deed: ThreatId) {
     if (deed === 'spores' || deed === 'regrow') playSample('fire', { gain: 0.26, rate: 1.1, maxDuration: 0.6 });
@@ -702,6 +708,7 @@ export const sfx = {
       playSample('bell', { gain: 0.24, rate: 1.1 });
       playSample('bell', { gain: 0.18, rate: 1.4, delay: 0.16 });
     }
+    else if (deed === 'maul') playSample('tear', { gain: 0.24, rate: 0.7 });
     else if (deed === 'offer') playSample('bell', { gain: 0.2, rate: 0.6 });
     else if (deed === 'blades') playSample('drop', { gain: 0.34, rate: 1.3 });
     else if (deed === 'ignite' || deed === 'accuse') playSample('drop', { gain: 0.28, rate: 0.8 });

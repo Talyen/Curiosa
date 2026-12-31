@@ -140,8 +140,18 @@ describe('local storage', () => {
     encounters[2] = { ...encounters[2], traits: ['fickle'] };
     localStorage.setItem('curiosa.run', serializeRun({ ...run, encounters }));
     const loaded = loadRun(false);
-    assert.deepEqual(loaded.encounters.flatMap((e) => e.traits), ['fickle']);
+    assert.deepEqual(loaded.encounters.flatMap((e) => e.traits), ['embrace']);
     assert.ok(!('traits' in loaded));
+  });
+
+  test('a fight saved before the opponents were reworked goes on with their new ways', () => {
+    const run = begin({ seed: 'OLD' });
+    const old = { ...run, threat: 'brace', braced: true, marked: undefined, ailing: { kind: 'fogged', ids: [run.hand[0].id] } };
+    localStorage.setItem('curiosa.run', serializeRun({ ...old, encounters: run.encounters.map((e) => (e.isBoss ? { ...e, traits: ['fickle', 'austere', 'exacting', 'dull'] } : e)) }));
+    const loaded = loadRun(false);
+    assert.deepEqual([loaded.threat, loaded.ailing, loaded.hand.length], [null, undefined, run.hand.length]);
+    assert.deepEqual(loaded.encounters[2].traits, ['embrace', 'snowfall', 'ravenous', 'rockslide']);
+    assert.ok(playCards(loaded, [loaded.hand[0].id]));
   });
 
   test('a run that had bought Charters gets their price back, once', () => {

@@ -76,6 +76,19 @@ The game's log covers all of the first run and only Act III's last two fights of
 
 Thirst landing unseen, the Cave Stalker's rule and the ending's stock line are as they were. No player has seen these changes yet.
 
+## December 31, 2026: reworked enemies and boss traits, two fresh AI players
+
+**AI player.** Each played six prepared Act II fights from stills, one at 1440 × 900 and one at 390 × 844. Neither knew anything had changed. Both opened the details only after guessing.
+
+- **Best decisions:** the Moth and the Icicle Lurker on desktop, the Countess and the Idol on the phone. One held the Moth's marked King on purpose and got four Kings. One played a pair of 9s so that an 8 became a third Queen, then broke a stage with Q Q Q J J.
+- **The Icicle Lurker stays as it is.** The player first took the ice for a warning and missed that it takes the ends, then left an Ace and a 3 at the ends as shields for a straight. That puzzle is the point of it.
+- **The boat worked.** Seeing the 6 in it explained the Ferryman, who then got a junk card as bait.
+- **Fixed: claws on Discard meant two things,** harm from the Hearth Stalker and a meal for the Bear. They now only mean harm.
+- **Fixed: one stray Frost card ended the Hearth Stalker for good** before the player knew what it did. Its fire now comes back after the next Play.
+- **Least interesting:** the Jelly, whose answer is its Weakness, the Spore Cap, and the Frostwarden, whose freeze on the Play button went unnoticed. Its Snowfall was only seen mid-turn. Look at these first if enemies still feel flat.
+- **Watch:** the Serpent's claws were missed at first against dark art, and one player read a cord across neighboring cards as tying them together.
+- The phone's Titan had no stages, which was a fault in the prepared save. In a run it always has two or three.
+
 ## December 31, 2026: reworked Curios, one fresh AI reader
 
 Twelve stills at 1280 × 800: three prepared hands, each with three Curios and their rules. No play, and no word that anything had changed.

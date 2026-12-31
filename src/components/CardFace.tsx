@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { getRankFull, getRankShort } from '../game/pokerEngine';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
+import { isBoulder } from '../game/treatments';
 import type { CardSpec } from '../game/types';
 import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
 
@@ -196,8 +197,20 @@ function CarvedFace() {
   );
 }
 
+/** A boulder off the Titan's shoulder, wedged into the hand. It fills its place from edge to edge. */
+function BoulderFace() {
+  return (
+    <svg className="rubble is-boulder" viewBox="0 0 100 133" aria-hidden="true">
+      <path className="rubble-stone" d="M22 16L52 5L80 15L96 44L98 84L84 116L52 129L18 121L3 90L4 46Z" />
+      <path className="rubble-dark" d="M80 15L96 44L98 84L84 116L52 129L18 121L3 90L30 98L62 92L78 62L70 34Z" />
+      <path className="rubble-cut" d="M22 16L36 38L70 34L80 15M36 38L30 98L18 121M70 34L78 62L98 58M30 98L62 92L78 62M62 92L84 116M36 38L4 46M44 54L52 62L48 74" />
+      <path className="rubble-moss" d="M22 16L52 5L72 12C70 20 60 17 55 23C48 30 40 22 34 28C28 32 22 26 22 16Z" />
+    </svg>
+  );
+}
+
 export const CardFace = memo(function CardFace({ card, preview = false }: { card: CardSpec; preview?: boolean }) {
-  if (card.rubble) return card.uid === 'rubble' ? <RubbleFace /> : <CarvedFace />;
+  if (card.rubble) return card.uid === 'rubble' ? <RubbleFace /> : isBoulder(card) ? <BoulderFace /> : <CarvedFace />;
   return (
     <>
       <CardFront card={card} preview={preview} />

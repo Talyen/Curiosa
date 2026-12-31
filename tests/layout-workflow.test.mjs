@@ -124,7 +124,8 @@ test('layout plan only references existing source files and defined scenes', () 
     ...[...block.matchAll(/\['([a-z][a-z0-9-]*)',\s*'\./g)].map((m) => m[1]),
     ...[...block.matchAll(/\['(salt|alchemist|dice|duelist|[a-z][a-z0-9_]*)',\s*'[a-z-]+'\]/g)].map((m) => m[1]),
     ...[...block.matchAll(/'(stone-titan|seraph|iron-bear|blood-countess|forge-golem|frostwarden|blight-treant)'/g)].map((m) => `idle-${m[1]}`),
-    ...[...block.matchAll(/\['(brace|braced|mend|steal|sap)',/g)].map((m) => `threat-${m[1]}`),
+    ...['blood-countess', 'frostwarden', 'iron-bear', 'stone-titan'].map((id) => `trait-${id}`),
+    ...[...block.matchAll(/\['(steal|sap)',/g)].map((m) => `threat-${m[1]}`),
   ]);
   const referenced = new Set([...[...consumers.values()].flat(), ...elsewhere, ...Object.keys(seconds)]);
   const unknown = [...referenced].filter((scene) => !defined.has(scene));

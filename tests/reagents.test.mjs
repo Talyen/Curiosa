@@ -234,14 +234,6 @@ test('all Treatment, Pin, and Reagent rules use natural lines without periods or
   }
 });
 
-test('Crownless stops a held Talisman', () => {
-  const heldCards = [card(12, 'arcane', { treatment: 'talisman' })];
-  const relics = [curio('velvet-cord')];
-  const hand = score([card(12, 'nature'), card(12, 'fire')], { heldCards, relics, enemy: enemy({ traits: ['dull'] }) });
-  assert.equal(hand.heldSteps.length, 0);
-  assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
-  assert.equal(hand.totalMult, 6);
-});
 
 test('the last Crystal in a deck cannot feed shatter bonuses without being removed', () => {
   const last = card(5, 'fire', { treatment: 'crystal', cracked: true });

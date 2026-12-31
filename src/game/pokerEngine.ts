@@ -1,8 +1,7 @@
 import { at, names } from './list.ts';
 import { FINISHES } from './finishes.ts';
-import { BRACED } from './threats.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, hasElement, isEveryElement, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
-import { HEATED_X, hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
+import { HEATED_X, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
   CardRank,
@@ -411,8 +410,6 @@ export function evaluatePokerScore(params: {
   finalPlayWins?: number;
   treatmentsAbsorbed?: number;
   runHands?: Partial<Record<HandKind, number>>;
-  /** The opponent braced itself against this hand. */
-  braced?: boolean;
   /** A Curio the opponent silenced for this hand. */
   hushed?: string | readonly string[];
   /** A Curio the opponent heated. Setting it off strengthens this hand. */
@@ -444,7 +441,7 @@ export function evaluatePokerScore(params: {
   const level = levelOf(patternLevels, kind);
 
   const { power: basePower, mult: rawBaseMult } = handAtLevel(kind, level, multScale);
-  const baseMult = Math.max(1, rawBaseMult - (hasTrait(enemy, 'austere') ? 1 : 0));
+  const baseMult = Math.max(1, rawBaseMult);
 
   // Cards score left to right in the player's hand order, so dragging cards controls sequencing.
   let cardMult = baseMult;
@@ -466,23 +463,19 @@ export function evaluatePokerScore(params: {
   let remaining = params.deckSize ?? Infinity;
   let shattered = 0;
   let goldEarned = 0;
-  const basePowers = scoringCards.map((c) => {
-    const suppressed = isCardSuppressed(c, enemy);
-    return scoringCardPower(c, enemy) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0);
-  });
+  const basePowers = scoringCards.map((c) => scoringCardPower(c) + (c.treatment === 'etched' ? ETCHED_POWER : 0));
   const mimicMax = owns('mimics-tooth') && basePowers.length > 1 ? Math.max(...basePowers) : null;
   const cardSteps: CardStep[] = scoringCards.flatMap((c, cardIdx) => {
-    const suppressed = isCardSuppressed(c, enemy);
     const ownPower = at(basePowers, cardIdx);
-    const power = !suppressed && mimicMax !== null ? mimicMax : ownPower;
+    const power = mimicMax !== null ? mimicMax : ownPower;
     if (power > ownPower) scoringCurios.add('mimics-tooth');
     const step: CardStep = {
       id: c.id,
       power,
-      addMult: !suppressed && c.treatment === 'runed' ? RUNED_MULT : 0,
-      xMult: !suppressed && c.treatment === 'crystal' ? CRYSTAL_X : 1,
-      gold: !suppressed && c.treatment === 'gilded' ? gildedGold : 0,
-      treatment: suppressed ? undefined : c.treatment,
+      addMult: c.treatment === 'runed' ? RUNED_MULT : 0,
+      xMult: c.treatment === 'crystal' ? CRYSTAL_X : 1,
+      gold: c.treatment === 'gilded' ? gildedGold : 0,
+      treatment: c.treatment,
     };
     if (step.gold > GILDED_GOLD) scoringCurios.add('assayers-scale');
     const isFace = isFaceCard(c);
@@ -524,7 +517,6 @@ export function evaluatePokerScore(params: {
 
   const heldTalismanCards = (params.heldCards ?? []).filter((c) => c.treatment === 'talisman');
   const heldSteps: CardStep[] = heldTalismanCards.flatMap((c) => {
-    if (isCardSuppressed(c, enemy)) return [];
     cardMult = Math.round(cardMult * TALISMAN_X * 100) / 100;
     return [{ id: c.id, power: 0, addMult: 0, xMult: TALISMAN_X, gold: 0, treatment: c.treatment, held: true }];
   });
@@ -653,11 +645,9 @@ export function evaluatePokerScore(params: {
     relicTriggers.push({ relicId: hot.id, relicName: hot.name, badge: `×${HEATED_X}`, kind: 'xmult', xMult: HEATED_X });
   }
 
-  const ficklePenalty = hasTrait(enemy, 'fickle') && (params.fightHands ?? []).includes(kind) ? 0.5 : 1;
-  const exactingPenalty = hasTrait(enemy, 'exacting') && selectedCards.length < 5 ? 0.5 : 1;
   const finalDamage = Math.max(
     1,
-    Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty * (params.braced ? BRACED : 1))
+    Math.round(totalPower * totalMult * elementalMult)
   );
 
   return {

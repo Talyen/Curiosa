@@ -37,9 +37,9 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
 ];
 const PIN_IDS = ['brass', 'copper', 'iron', 'silver'] as const;
 /** Every ailment has to be told apart on the busiest cards, not only a plain one. */
-const AILING = ['burning', 'frozen', 'caged', 'webbed', 'tangled', 'wedded', 'charmed', 'spored', 'blooming', 'gnawed', 'fogged'] as const;
+const AILING = ['burning', 'frozen', 'caged', 'webbed', 'tangled', 'wedded', 'charmed', 'cocooned', 'blooming', 'gnawed'] as const;
 /** One of each effect while it is still to come. */
-const OWED = ['snatch', 'accuse', 'cage', 'brand', 'gnaw', 'saw', 'sting', 'offer', 'petrify', 'purify'] as const;
+const OWED = ['snatch', 'accuse', 'cage', 'brand', 'gnaw', 'saw', 'sting', 'cocoon', 'offer', 'petrify', 'purify'] as const;
 const FINISH_IDS: FinishId[] = ['lustrous', 'radiant', 'weightless'];
 /** A dark picture, a pale one, a busy one and the longest name. */
 const FINISHED = ['ember-signet', 'glacial-prism', 'gilded-coinpurse', 'scholars-quill'];

@@ -533,13 +533,3 @@ test('retrigger, scaling, treatment, and elemental rule-bender Curios apply duri
   const fork = evalHand(['resonant-tuning-fork'], [[5, 'frost'], [5, 'frost']]);
   assert.deepEqual([fork.elementalMult, fork.cardSteps.length], [1.5, 3]);
 });
-
-test("Mimic's Tooth copies Power only onto cards the opponent allows to score Power", () => {
-  const base = begin();
-  const hand = cards([[8, 'fire', 'etched'], [8, 'nature'], [13, 'arcane'], [13, 'nature']]);
-  const foe = { ...enemyOf(base), traits: ['dull'], resistance: 'arcane', weakness: 'fire' };
-  const run = { ...base, hand, encounters: [foe], relics: [curio('mimics-tooth')] };
-  const score = scoreCards(run, hand);
-  assert.deepEqual(score.cardSteps.map(step => step.power), [33, 33, 0, 0]);
-  assert.equal(score.hitResistance, true);
-});

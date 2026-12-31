@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { BOSS_FAMILIES, ROSTER } from '../src/game/enemies.ts';
-import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, openLock, playCards, scoreCards, startFight, startRun, yetToDraw } from '../src/game/run.ts';
+import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, openLock, playCards, scoreCards, startFight, startRun, turningAhead } from '../src/game/run.ts';
 import { abilityOf, THREAT_LIST, WEB_MAX } from '../src/game/threats.ts';
 import { loadRun, saveRun } from '../src/storage.ts';
 import { unlocked } from './run-fixtures.mjs';
@@ -26,7 +26,7 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
     const foe = ROSTER.find((e) => e.id === ability.by);
     assert.ok(foe, ability.by);
     if (ability.foil) assert.equal(ability.foil, foe.weakness);
-    if (!['duel', 'stoke', 'call', 'offer', 'blades'].includes(ability.id)) assert.equal(Boolean(ability.foil), Boolean(ability.undone));
+    if (!['duel', 'stoke', 'call', 'offer', 'blades', 'bite'].includes(ability.id)) assert.equal(Boolean(ability.foil), Boolean(ability.undone));
   }
   for (const boss of ['forge-golem', 'frostwarden', 'blight-treant', 'blood-countess', 'iron-bear', 'seraph', 'stone-titan']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
@@ -206,27 +206,33 @@ test('the Duelist cuts the marked card unless a higher one than his scores', () 
   assert.ok(ranks(high.run).length && high.run.duel >= 6 && high.run.duel <= 12);
 });
 
-test('playing one tangled card drags off the others, and all of them together drags off none', () => {
-  const run = plain(meet('frost-jelly'));
+test('tangled cards can be played but not discarded, until Nature scores', () => {
+  const run = plain(meet('frost-jelly'), 'arcane');
   const [a, b, c] = run.ailing.ids;
+  assert.equal(discardCards(run, [a]).run, run);
+  assert.notEqual(discardCards(run, [free(run)]).run, run);
   const one = play(run, a);
-  assert.ok(one.acted === 'tangle' && !byId(one.run, b) && !byId(one.run, c));
-  const all = play(run, a, b, c);
-  assert.equal(all.run.hand.length, run.hand.length);
-  const none = play(run, free(run));
-  assert.ok(byId(none.run, a) && byId(none.run, b) && byId(none.run, c));
-  assert.equal(none.run.ailing.ids.length, 3);
+  assert.ok(one && byId(one.run, b) && byId(one.run, c), 'the others stay');
+  assert.equal(one.run.ailing.ids.length, 3, 'and it reaches for another');
+  const green = dyed(run, a, 'nature');
+  const freed = play(green, a);
+  assert.deepEqual([freed.foiled, freed.run.ailing], ['tangle', undefined]);
 });
 
-test('snow falls only on cards just drawn, and is gone from the deck after the fight', () => {
-  const run = plain(meet('frost-moth'));
-  assert.equal(run.ailing, undefined, 'none falls before the first draw');
-  const kept = run.hand.slice(3).map((c) => c.id);
-  const piled = { ...run, ailing: undefined, drawPile: run.drawPile.map((c) => ({ ...c, element: 'fire', treatment: undefined })) };
-  const next = play(piled, ...piled.hand.slice(0, 3).map((c) => c.id)).run;
-  assert.equal(next.ailing.ids.length, 2);
-  assert.ok(next.ailing.ids.every((id) => !kept.includes(id) && byId(next, id).element === 'frost'));
-  assert.deepEqual(next.template, run.template);
+test('the moth wraps the marked card, and it hatches into two Frost copies for the fight', () => {
+  const run = { ...plain(meet('frost-moth')), turnsLeft: 9 };
+  const { marked } = run;
+  const { uid, rank } = byId(run, marked);
+  const spun = play(run, free(run)).run;
+  assert.deepEqual(ailingIds(spun, 'cocooned'), [marked]);
+  assert.equal(play(spun, marked), null);
+  assert.equal(discardCards(spun, [marked]).run, spun);
+  const out = play(spun, spun.marked).run;
+  const pair = out.hand.filter((c) => c.uid === uid);
+  assert.deepEqual(pair.map((c) => [c.rank, c.element]), [[rank, 'frost'], [rank, 'frost']]);
+  assert.notEqual(pair[0].id, pair[1].id);
+  assert.deepEqual(out.template, run.template);
+  assert.ok(!ailingIds(play(run, marked).run, 'cocooned').length, 'played, it gets away');
 });
 
 test('the Blizzard leaves nothing that was Held, and the hand is full again', () => {
@@ -302,15 +308,18 @@ test('an enemy with an ability has two stages from Act II and one before', () =>
 
 const fire = (run, id) => ({ ...run, hand: run.hand.map((c) => (c.id === id ? { ...c, element: 'fire' } : c)) });
 
-test('mushrooms rot what is Held and spread beside it, until Fire burns them off', () => {
+test('mushrooms turn the next Held card to their own rank, until Fire burns them off', () => {
   const run = plain(meet('spore-cap'));
   const sick = run.hand[3];
-  const set = { ...run, ailing: { kind: 'spored', ids: [sick.id] } };
+  const set = { ...run, threat: 'spores', ailing: { kind: 'spored', ids: [sick.id] } };
+  const said = turningAhead(set, set.hand.slice(1));
+  assert.deepEqual([...said], [[set.hand[4].id, { rank: sick.rank }]], 'and it is shown first');
   const next = play(set, set.hand[0].id);
-  assert.equal(byId(next.run, sick.id).rank, sick.rank - 1);
   assert.deepEqual(next.run.ailing.ids, [sick.id, set.hand[4].id]);
-  assert.equal(byId(next.run, set.hand[4].id).rank, set.hand[4].rank, 'a fresh patch has not rotted anything yet');
+  assert.deepEqual([byId(next.run, sick.id).rank, byId(next.run, set.hand[4].id).rank], [sick.rank, sick.rank]);
   assert.deepEqual(next.run.template, run.template);
+  const past = play(set, set.hand[4].id).run;
+  assert.equal(byId(past, set.hand[5].id).rank, sick.rank, 'playing the next card passes it on to the one after');
   const hot = fire(set, set.hand[0].id);
   const burned = play(hot, hot.hand[0].id);
   assert.deepEqual([burned.foiled, burned.run.ailing], ['spores', undefined]);
@@ -389,35 +398,56 @@ test('an enemy quiet before the last play speaks up when Wind-Up Tree wins one b
   assert.ok(!play(won, free(won)).run.hand.some((c) => c.id === burning), 'and does what it says');
 });
 
-test('fog hides at most three cards, and lifts from those Held through a play', () => {
-  const run = plain(meet('fen-ferryman'));
-  assert.equal(run.ailing.ids.length, 3);
-  assert.equal(yetToDraw(run).length, run.drawPile.length + 3, 'what is hidden counts as still to come');
-  const clear = run.hand.filter((c) => !run.ailing.ids.includes(c.id));
-  const next = play(run, ...clear.slice(0, 4).map((c) => c.id)).run;
-  assert.equal(next.ailing.ids.length, 3);
-  assert.ok(next.ailing.ids.every((id) => !byId(run, id)), 'only new cards are hidden');
-  const two = clear.slice(0, 2).map((c) => c.id);
-  assert.equal(discardCards(run, two).run.ailing.ids.length, 3, 'no more fog than before');
-  const dug = discardCards(run, run.ailing.ids).run;
-  assert.ok(dug.ailing.ids.length === 3 && dug.ailing.ids.every((id) => !byId(run, id)));
-  const salts = { ...run, satchel: ['ember-salts'] };
-  assert.equal(applyFromSatchel(salts, 0, [run.ailing.ids[0]]).run, salts);
+test('the ferryman takes the marked cards that are Held, and brings them back on top of a full hand', () => {
+  const run = { ...plain(meet('fen-ferryman')), turnsLeft: 9 };
+  const [a, b] = run.boarding;
+  assert.deepEqual([run.threat, run.boarding.length, aimedAt(run)], ['ferry', 2, [a, b]]);
+  const other = run.hand.find((c) => !run.boarding.includes(c.id)).id;
+  const out = play(run, other);
+  assert.deepEqual([out.acted, out.run.aboard.map((c) => c.id).sort((x, y) => x.localeCompare(y)), out.run.threat], ['ferry', [a, b].sort((x, y) => x.localeCompare(y)), 'moor']);
+  assert.ok(!byId(out.run, a) && out.run.hand.length === run.hand.length - 2, 'and their places stay empty');
+  assert.equal(discardCards(out.run, [out.run.hand[0].id]).run.hand.length, run.hand.length - 2);
+  const back = play(out.run, out.run.hand[0].id);
+  assert.deepEqual([back.acted, back.run.aboard, back.run.hand.length], ['moor', undefined, run.hand.length + 2]);
+  assert.ok(byId(back.run, a) && byId(back.run, b) && back.run.threat === 'ferry');
+  const one = play(run, a).run;
+  assert.deepEqual(one.aboard.map((c) => c.id), [b], 'playing one leaves the other to go alone');
+  const none = play(run, a, b);
+  assert.deepEqual([none.run.aboard, none.run.threat], [undefined, 'ferry']);
+});
+
+test('a staggered ferryman gives back who he has, and nobody is lost between fights', () => {
+  let run = { ...plain(meet('fen-ferryman')), turnsLeft: 9 };
+  run = play(run, run.hand.find((c) => !run.boarding.includes(c.id)).id).run;
+  const [a] = run.aboard;
+  const encounters = run.encounters.map((e, i) => (i === 1 ? { ...e, maxHp: 1000, stages: 2 } : e));
+  const broke = play({ ...run, encounters, enemyHp: 501 }, run.hand[0].id);
+  assert.ok(broke.broke && !broke.run.aboard && byId(broke.run, a.id));
+  const won = play({ ...run, enemyHp: 1 }, run.hand[0].id).run;
+  assert.ok(openShop(won, unlocked).run.template.some((c) => c.uid === a.uid));
 });
 
 const dyed = (run, id, element) => ({ ...run, hand: run.hand.map((c) => (c.id === id ? { ...c, element } : c)) });
 
-test('the serpent has a new Weakness after each play, never one it resists', () => {
+test('the serpent bites off the marked card unless its Weakness scores, and changes that after each play', () => {
   let run = { ...plain(meet('blood-serpent')), turnsLeft: 12 };
   assert.equal(enemyOf(run).weakness, 'frost', 'it arrives in its own skin');
   for (let i = 0; i < 8; i++) {
     const was = enemyOf(run).weakness;
-    const next = play(run, run.hand[0].id);
-    const now = enemyOf(next.run);
-    assert.equal(next.acted, 'shed');
+    const now = enemyOf(play(run, run.hand[0].id).run);
     assert.ok(now.weakness !== was && now.weakness !== now.resistance);
-    run = next.run;
+    run = { ...run, encounters: run.encounters.map((e, at) => (at === 1 ? { ...e, weakness: now.weakness } : e)) };
   }
+  const set = { ...plain(meet('blood-serpent')), turnsLeft: 9 };
+  const { uid } = byId(set, set.marked);
+  const bitten = play(set, free(set));
+  assert.equal(bitten.acted, 'bite');
+  assert.ok([...bitten.run.hand, ...bitten.run.drawPile, ...bitten.run.discardPile].every((c) => c.uid !== uid), 'gone for the fight');
+  assert.ok(bitten.run.template.some((c) => c.uid === uid), 'and still in the deck');
+  const cold = dyed(set, free(set), 'frost');
+  const driven = play(cold, free(cold));
+  assert.deepEqual([driven.foiled, driven.acted, Boolean(byId(driven.run, set.marked))], ['bite', null, true]);
+  assert.notEqual(enemyOf(driven.run).weakness, 'frost', 'it changes its skin all the same');
 });
 
 test('the angel comes closer with each discard, and takes every Face card on the third', () => {
@@ -550,16 +580,23 @@ test('the hound brings one card back from every Discard, so a card thrown alone 
   assert.equal(discardCards(knife, [a.id]).run.template.length, run.template.length, 'the knife never gets to it');
 });
 
-test('the furnace heals from what is discarded until a Frost card puts it out', () => {
-  const run = { ...plain(meet('hearth-stalker')), enemyHp: 5e5, discardsLeft: 4 };
-  const fed = discardCards(run, run.hand.slice(0, 2).map((c) => c.id)).run;
-  assert.equal(fed.enemyHp, 56e4);
-  assert.equal(discardCards({ ...run, enemyHp: 99e4 }, run.hand.slice(0, 5).map((c) => c.id)).run.enemyHp, 1e6, 'never past full');
-  const cold = dyed(run, run.hand[0].id, 'frost');
-  const out = discardCards(cold, cold.hand.slice(0, 2).map((c) => c.id)).run;
-  assert.deepEqual([out.enemyHp, out.doused, out.threat], [5e5, true, null]);
-  assert.equal(discardCards(out, [out.hand.at(-1).id]).run.enemyHp, 5e5);
-  assert.equal(play(out, out.hand[0].id).run.threat, null, 'and it stays out');
+test('each Discard sets a Held card alight, and Frost thrown in puts every fire out until the next play', () => {
+  const run = { ...plain(meet('hearth-stalker')), discardsLeft: 4, turnsLeft: 9 };
+  const lit = discardCards(run, [run.hand[0].id]).run;
+  const [spark] = ailingIds(lit, 'burning');
+  assert.ok(ailingIds(lit, 'burning').length === 1 && byId(run, spark), 'never a card just drawn');
+  assert.equal(ailingIds(discardCards(lit, [lit.hand.find((c) => c.id !== spark).id]).run, 'burning').length, 2, 'the first burns on');
+  const { uid } = byId(lit, spark);
+  const held = play(lit, lit.hand.find((c) => c.id !== spark).id);
+  assert.equal(held.acted, 'stoke');
+  assert.ok([...held.run.hand, ...held.run.drawPile, ...held.run.discardPile].every((c) => c.uid !== uid));
+  assert.ok(play(lit, spark).run.discardPile.some((c) => c.uid === uid), 'played, it is safe');
+  const cold = dyed(lit, lit.hand.find((c) => c.id !== spark).id, 'frost');
+  const out = discardCards(cold, [cold.hand.find((c) => c.element === 'frost').id]).run;
+  assert.deepEqual([out.doused, out.threat, ailingIds(out, 'burning').length], [true, null, 0]);
+  assert.ok(!ailingIds(discardCards(out, [out.hand.at(-1).id]).run, 'burning').length, 'another Discard is safe');
+  const again = play(out, out.hand[0].id).run;
+  assert.deepEqual([again.threat, again.doused], ['stoke', undefined], 'then it draws again');
 });
 
 test('the net hauls in what is still under it, and lands on three more', () => {
@@ -720,13 +757,16 @@ test('the wyrm dives after a play, and only a discard brings it up, unless there
   assert.ok(!play(staged, run.hand[0].id).run.under, 'staggered, it stays up');
 });
 
-test('the idol turns a Held card to Rubble for the fight, unless the element it wants is discarded', () => {
+test('the idol turns a Held card to Rubble for the fight, unless the element it wants is scored or discarded', () => {
   const run = plain(meet('stone-idol'));
   assert.deepEqual([run.threat, Boolean(run.wanted)], ['offer', true]);
   assert.ok(run.hand.some((c) => c.id === run.marked), 'the card at risk is marked');
   const asked = { ...run, wanted: 'nature', marked: run.hand[4].id, discardsLeft: 3 };
   assert.equal(play(asked, asked.marked).acted, null, 'playing the marked card saves it');
-  const hurt = play(asked, run.hand[0].id);
+  const paid = play(asked, run.hand[0].id);
+  assert.deepEqual([paid.foiled, paid.acted, paid.run.hand.filter((c) => c.rubble).length], ['offer', null, 0], 'scoring it pleases the idol too');
+  const hungry = { ...asked, wanted: 'fire' };
+  const hurt = play(hungry, run.hand[0].id);
   assert.deepEqual([hurt.acted, hurt.run.hand.length, hurt.run.hand.filter((c) => c.rubble).length], ['offer', 8, 1]);
   assert.equal(hurt.run.template.length, run.template.length);
   const gone = run.hand[4];

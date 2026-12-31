@@ -18,12 +18,12 @@ function opponent(
 
 export const BOSSES: Opponent[] = [
   opponent('blight-treant', 'The Blight Treant', 'fire', 'nature', 'the-blight-treant', 'mending'),
-  opponent('blood-countess', 'The Blood Countess', 'nature', 'arcane', 'the-blood-countess', 'fickle'),
+  opponent('blood-countess', 'The Blood Countess', 'nature', 'arcane', 'the-blood-countess', 'embrace'),
   opponent('forge-golem', 'The Forge Golem', 'frost', 'fire', 'the-forge-golem', 'armored'),
-  opponent('frostwarden', 'The Frostwarden', 'fire', 'frost', 'the-frostwarden', 'austere'),
-  opponent('iron-bear', 'The Iron Bear', 'arcane', 'nature', 'iron-bear', 'exacting'),
+  opponent('frostwarden', 'The Frostwarden', 'fire', 'frost', 'the-frostwarden', 'snowfall'),
+  opponent('iron-bear', 'The Iron Bear', 'arcane', 'nature', 'iron-bear', 'ravenous'),
   opponent('seraph', 'The Seraph', 'arcane', 'fire', 'the-seraph', 'shifting'),
-  opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan', 'dull'),
+  opponent('stone-titan', 'The Stone Titan', 'nature', 'fire', 'the-stone-titan', 'rockslide'),
 ];
 
 /** Every normal enemy belongs to one boss. They fill both fights before it and appear in no other act. */
@@ -97,7 +97,7 @@ type Place = (typeof PLACES)[number];
 const PLACE_TUNING = {
   first: { maxHp: 140, rewardGold: 5 },
   second: { maxHp: 350, rewardGold: 7 },
-  boss: { maxHp: 600, rewardGold: 10 },
+  boss: { maxHp: 660, rewardGold: 10 },
 };
 
 const ACT_HEALTH = [1, 3, 7];

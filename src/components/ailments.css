@@ -58,6 +58,9 @@
 .rubble.is-carved .rubble-stone { fill: #c4674a }
 .rubble.is-carved .rubble-dark { fill: #6d2f26 }
 .rubble.is-carved .rubble-cut { stroke: #4a1d17; stroke-width: 3; stroke-linejoin: round }
+.rubble.is-boulder .rubble-stone { fill: #9c948a }
+.rubble.is-boulder .rubble-dark { fill: #4d4a4c; fill-opacity: 0.72 }
+.rubble.is-boulder .rubble-cut { stroke: #2f2d30; stroke-width: 2 }
 .rubble-moss { fill: #7f9a35; stroke: #2c3a14; stroke-width: 1.4 }
 .rubble-dark { fill: #87949a; fill-opacity: 0.6 }
 .rubble-cut { fill: none; stroke: #5d6a70; stroke-width: 1.6; stroke-linecap: round }
@@ -74,15 +77,6 @@
 /* The beetle has had the color. The rank is still good. */
 .card-illustration.is-pale { filter: grayscale(1) contrast(0.86) brightness(1.08) }
 .p-card .p-card-corner.is-pale { color: #45474c }
-
-/* Fog rolls over the whole card in banks. Flat bands read as a card back. */
-.card-fog { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: inherit; animation: smokeIn calc(420ms * var(--game-speed, 1)) ease-out }
-.card-fog rect { fill: #6d8590 }
-.card-fog path { animation: fogDrift 5s ease-in-out infinite alternate }
-.card-fog path:nth-of-type(2) { animation-duration: 4s; animation-direction: alternate-reverse }
-.card-fog path:nth-of-type(3) { animation-duration: 6s }
-.card-fog path:nth-of-type(4) { animation-duration: 4.6s; animation-direction: alternate-reverse }
-@keyframes fogDrift { from { transform: translateX(-7px) } to { transform: translateX(7px) } }
 
 /* In the Blizzard's wind, whatever isn't about to be played flaps about. */
 .card-fan.is-windswept:not(.is-casting) .p-card:not([aria-pressed='true']) { animation: flap 1.5s ease-in-out infinite alternate }
@@ -107,6 +101,11 @@
 .toad-belly > span { position: absolute; inset: 0; transform: translateX(calc(var(--seat) * 72%)) rotate(calc(var(--seat) * 9deg)); margin-left: -50%; transition: transform 260ms var(--ease-out) }
 .toad-belly > span > span { position: absolute; inset: 0; overflow: hidden; border-radius: 8%; background: #fbf8ef; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6); filter: brightness(0.72); animation: gulped calc(420ms * var(--game-speed, 1)) var(--ease-out) }
 @keyframes gulped { from { opacity: 0; transform: translateY(140%) scale(1.6) } }
+
+/* The Ferryman's passengers stand in the bow, down behind its boards. */
+.boat-seats { position: absolute; left: 34%; top: 50%; width: 32%; height: 27%; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 74%, 72% 100%, 28% 100%, 0 74%) }
+.boat-seats > span { position: absolute; left: 50%; bottom: -8%; width: 30%; aspect-ratio: 5 / 7; margin-left: -15%; transform: translateX(calc(var(--seat) * 175%)) rotate(calc(var(--seat) * 14deg)) }
+.boat-seats > span > span { position: absolute; inset: 0; overflow: hidden; border-radius: 8%; background: #fbf8ef; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6); filter: brightness(0.8); animation: gulped calc(420ms * var(--game-speed, 1)) var(--ease-out) }
 
 /* Once alight, the Sentinel burns to the end. */
 .wicker-fire { position: absolute; inset: auto 0 0; width: 100%; height: 64%; transform-origin: 50% 100%; opacity: 0.92; pointer-events: none; animation: catchFire calc(620ms * var(--game-speed, 1)) var(--ease-out) }

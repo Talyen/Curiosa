@@ -54,16 +54,16 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 | **Icicle Lurker** | Freezes the outermost Held cards, then the next ones in, and always leaves 4 free. Ice stays until Fire or a stagger | Fire |
 | **Cave Stalker** | Takes on the element you score most, and resists it. Its picture takes the color | Vary your elements |
 | **Frozen Duelist** | Lays down a card each Play and marks your highest. The marked card is discarded if Held | Score a higher card than his |
-| **Frost Jelly** | Tangles three cards. Playing or discarding one discards the others. They move each Play | Play none, or all of them |
-| **Frost Moth** | Turns 2 of the cards drawn after each Play to Frost for the fight | |
+| **Frost Jelly** | Tangles 3 cards after each Play. They can be played, but not discarded | Nature frees them all |
+| **Frost Moth** | Wraps the marked card, your highest, if Held. It is locked for one Play, then hatches into two Frost copies for the fight | Play the card, or let it hatch for a pair |
 | **Blizzard** | Discards every Held card after each Play, and the hand is dealt again | |
-| **Spore Cap** | Mushrooms on a card take 1 rank off it each Play it is Held, and spread to the card beside it | Fire |
+| **Spore Cap** | Mushrooms spread to the next card each Play and turn it to the same rank, which is shown first | Fire burns them off, or arrange the hand and let them make a set |
 | **Blight Heron** | Watches your highest card, and spears it if you discard anything else. Playing is safe | Discard that card |
 | **Wicker Sentinel** | Regrows 8% HP after each Play. Once alight it loses 8% each Play for the rest of the fight | Fire |
 | **Mire Toad** | Swallows the marked card if Held, up to 3. They show in its belly | Frost brings them all back |
 | **Blight Beetle** | Eats the element off the marked card for the fight. The card turns gray | Play the card first |
-| **Fen Ferryman** | Hides up to 3 of the cards you draw, until Held through a Play | |
-| **Blood Serpent** | Has a new Weakness after each Play. Its coils take that element's color | Keep a mix of elements |
+| **Fen Ferryman** | Takes 2 marked cards in his boat if Held, and their places stay empty. They come back after the next Play, on top of a full hand | Play them, or save them for the bigger hand |
+| **Blood Serpent** | Bites off the marked card, your highest, for the fight if Held. Its Weakness changes after each Play and its coils take that element's color | Score its Weakness, or play the card |
 | **Stone Angel** | Steps closer with each Discard. The third step takes every Face card Held, and it starts again. One step away, a hand reaches for those cards and the Discard button | Play the Face cards before then |
 | **Ghost Bride** | Weds the highest and lowest cards. Playing or discarding one discards the other | Play or discard both |
 | **Death Moth** | Sits on a Curio and silences it. Scoring Fire draws it to the next one along | |
@@ -72,7 +72,7 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 | **Log Reaver** | Saws your highest card in two if Held. Each half has half its rank, rounded down, and keeps its element, treatment and pin. The hand grows by one | Play the card, or feed him an 8 for a pair of 4s |
 | **Ridge Scout** | Aims at the rank you hold most of, and discards every card of it still Held. Cards drawn since are safe | Play the whole set |
 | **Briar Hound** | Brings one card back, a little chewed, each time you Discard | Discard several at once |
-| **Hearth Stalker** | Heals 3% HP for each card you Discard | Discard a Frost card. Its fire is out for the fight |
+| **Hearth Stalker** | Each Discard sets a Held card alight. Held through a Play, it is ash for the fight | Play the burning card, or discard a Frost card. Its fire is then out until the next Play |
 | **Gorge Angler** | Nets three cards, and discards the ones still Held. It casts again after each Play | Play the netted cards |
 | **Toll-Keeper** | Padlocks two Curios. They do nothing until paid for | Tap a lock to pay $2 |
 | **Veiled Cantor** | Calls a hand each Play, never the one just played. Any other hand costs a Discard | Play the hand she calls, for an extra Discard |
@@ -82,7 +82,7 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 | **Reliquary Archivist** | Puts a scoring Curio in her box and lends a stranger in its place | Stagger her |
 | **Cloister Statue** | Drops Rubble into the hand as it arrives and after each Play, up to 3 pieces. It can't be played and never enters the deck | Discard the Rubble |
 | **Canyon Wyrm** | Dives after each Play. No hand can reach it until you Discard. With no Discards left, it stays up | Discard, or stagger it |
-| **Stone Idol** | Wants an element each Play. Without it, the marked card turns to Rubble for the fight if Held, up to 3 | Discard a card of that element, or play the marked card |
+| **Stone Idol** | Wants an element each Play. Without it, the marked card turns to Rubble for the fight if Held, up to 3 | Score or discard a card of that element, or play the marked card |
 | **Crystal Scorpion** | Stings a card as it arrives, then the marked card if Held. A stung card is cracked Crystal: it gives ×2 Mult once more, then shatters for good | Play or discard the marked card |
 | **Jade Sentinel** | Holds a blade for each element. After each Play, each blade cuts one Held card, highest first | Score an element to knock its blade away |
 | **Lapis Cobra** | Charms a card each Play. It must be in your next hand and can't be discarded | Build the hand around it |
@@ -92,7 +92,21 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 
 **One of each.** A normal enemy has one ability, one Weakness and one resistance, and nothing else, whatever the Omen or the act. A boss has its move and its trait. The owner asked for this in December 2026, to keep fights readable.
 
-**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. From Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
+**How they run:** An ability is already at work when the fight opens and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. From Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
+
+### Boss traits
+
+A trait works after every Play the boss survives, whatever move it makes as well. Four used to be a silent damage cut (Fickle, Dampening, Exacting, Crownless). On December 31, 2026 they became things the boss does to the hand, and Brace and Mend, which any boss could do, were cut.
+
+| Boss | Trait | What it does | The way to use it |
+| --- | --- | --- | --- |
+| **Blood Countess** | Embrace | Turns your lowest Held card into a Queen for the fight. The card shows it first | Collect Queens, but her Thirst feeds on Face cards |
+| **Frostwarden** | Snowfall | Turns 2 cards you draw to Frost for the fight | Draw few cards, or build a Frost Flush he resists |
+| **Iron Bear** | Ravenous | Mauls a card every Play and makes no other move | Discard a Face card, and it skips one |
+| **Stone Titan** | Rockslide | Drops a boulder into a place in your hand, up to 3. It can't be moved | Stagger it, and they all go |
+| **Blight Treant** | Absorbing | Heals 10% HP when Nature scores | Leave Nature out |
+| **Forge Golem** | Armored | Caps the damage of a single hand | Spread damage over hands |
+| **Seraph** | Shifting | Swaps its Weakness and Resistance after each Play | Save the other element for the Play after |
 
 ### Shared effects
 
@@ -101,14 +115,14 @@ Every ability uses one of these, so a player who has met one enemy can read the 
 | Effect | Looks like | Used for |
 | --- | --- | --- |
 | **Taken** | A dark clawed hand reaching in | Cards, Curios, the purse and Discard about to be taken or cut |
-| **Changed** | The new surface and index seeping up from the foot | Brands, gnawing, stone, spores and anything else that alters a card |
+| **Changed** | The new surface and index seeping up from the foot | Brands, gnawing, stone and anything else that alters a card |
 | **Burning** | Char and flames | Cards that burn away, and a heated Curio |
 | **Locked** | Iron bars, or ice | Cards that can't be played or discarded |
-| **Tied** | Silk, tendril, ribbon or coil | Cards that go together. Lifting one tugs the rest |
+| **Tied** | Silk, tendril, ribbon or coil | Cards that go together, where lifting one tugs the rest, or that the Jelly won't let go. Wound right round, silk is a cocoon |
 | **Silenced** | Smoke, over a darkened Curio | Curios that don't work, or cost gold to use |
 | **Healing** | A pale band ahead of the health bar | Health about to come back, burn away or be held in reserve |
 
-The bosses add roots, claws, a red mist, frost along Play and an iron rail. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
+The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one effect and nothing else.
 
@@ -117,16 +131,17 @@ The bosses add roots, claws, a red mist, frost along Play and an iron rail. `scr
 - A lasting change, like a brand, leaves no overlay. The card simply is Fire.
 - What is about to happen shows at the card's edge only. An outline read as a selection, and a seal had to be learned.
 - An effect that takes a card should be seen taking it. The saw, the bolt and the net each act on the card once the hand is face up, and nothing shows of the next move until they are done.
-- An ability set off by a Discard puts the hand on the Discard button.
+- An ability set off by a Discard puts the hand on the Discard button, and the hand always means harm. A Discard that feeds the Idol or the Bear doesn't show it, since an AI player read the same claws both ways.
 - An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
-- Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
-- Rubble isn't a card, so it has no card behind it. It is a lump of stone lying in the hand, and Play dims while it is chosen.
+- The Ferryman's cards stand in his boat while he has them, so nobody has to remember what is coming back.
+- Nothing covers a whole card. Fog once did, and hid cards for no reason a player could use: it cost the bot ten times more runs than an ordinary enemy.
+- Rubble isn't a card, so it has no card behind it. It is a lump of stone lying in the hand, and Play dims while it is chosen. The Titan's boulder is bigger, and can't be picked up at all.
 - Where a painting shows the thing itself, change the painting. The Sentinel's blades are lifted out of hers and drawn in their elements' colors, and the Wyrm leaves its canyon empty.
 - The Cobra's card is raised by itself, because it is already part of the hand.
 - A lent Curio wears the Archivist's tag, and the player's own stands in her box on the portrait, so nobody has to remember which it was.
 - The Wraith's cards show a pane of glass with the element on its way to them, and it follows what is picked. Without it, a fresh AI player couldn't tell which cards would change or into what.
 - A gnawed card really has no element (`pale`), so gray always means that.
-- A change nobody saw happen isn't understood. Snow waits for the first cards drawn, because cards already turned at the deal looked ordinary.
+- A change nobody saw happen isn't understood. The Frostwarden's snow falls only on cards just drawn, in view, because cards already turned at the deal looked ordinary.
 - A cutout for part of a portrait, such as the Serpent's coils, goes in `src/assets/enemies/parts/`, named for the enemy (`canyon-wyrm-body.webp`) so it loads with the fight.
 - Check every new one over every treatment at `/?specimens`.
 

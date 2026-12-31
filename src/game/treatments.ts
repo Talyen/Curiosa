@@ -76,10 +76,13 @@ export function treatmentLabel(card: CardSpec): string | null {
 
 /** A lump of the Cloister Statue. */
 export const RUBBLE = { name: 'Rubble', rule: "Can't be played\nLeaves your hand by Discard" };
+/** One of the Stone Titan's. It takes a place in the hand, and only staggering it moves it. */
+export const BOULDER = { name: 'Boulder', rule: 'Blocks a place in your hand until you stagger the Titan' };
+export const isBoulder = (card: Pick<CardSpec, 'uid'>) => card.uid === 'boulder';
 
 /** Everything done to a card, each with its name and rule. */
 export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { name: string; rule: string }[] {
-  if (card.rubble) return [RUBBLE];
+  if (card.rubble) return [isBoulder(card) ? BOULDER : RUBBLE];
   const fixedOnNacre = deck === 'nacre' && card.infused && card.treatment !== 'fossil' && card.treatment !== 'chimera';
   return [
     ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, effects) }] : []),

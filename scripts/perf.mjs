@@ -109,7 +109,7 @@ function save({ fight = 5, foe, boss, hp, breaking, satchel = ['ember-salts', 'g
     template: run.template.map((c, i) => ({ ...c, treatment: TREATMENTS[i % 9], pin: PINS[i % 5] })),
   };
   if (foe) run = { ...run, relics: [], encounters: run.encounters.map((e, i) => (i === fight ? { ...e, ...ROSTER.find((enemy) => enemy.id === foe), traits: [], stages: undefined, isBoss: false } : e)) };
-  if (boss) run.encounters = run.encounters.map((e, i) => (i === fight ? { ...e, ...BOSSES.find((b) => b.id === boss) } : e));
+  if (boss) run.encounters = run.encounters.map((e, i) => (i === fight ? { ...e, ...BOSSES.find((b) => b.id === boss), traits: [BOSSES.find((b) => b.id === boss).signatureTrait] } : e));
   run = startFight(run, fight);
   run.enemyHp = hp ?? 1e6;
   // One more point of damage ends the first phase.
@@ -152,6 +152,20 @@ const SCENES = {
     await press('.arcade-btn.is-play');
     await scored();
   },
+  /** Two cards go out in the boat, and come back on top of a full hand. */
+  async ferry({ press, idle, choose, scored, laid }) {
+    await press('.menu-item', 'Continue');
+    await laid();
+    await idle(800);
+    for (let play = 0; play < 2; play++) {
+      await choose(1);
+      await press('.arcade-btn.is-play');
+      await scored();
+      await idle(900);
+    }
+  },
+  /** A boulder drops into the hand after each play. */
+  traits: (hands) => SCENES.ferry(hands),
   // A new player, from the title to their first hit. Meant for --cold.
   async first({ press, move, choose, idle, scored, laid }) {
     await press('.menu-item', 'New Run');
@@ -469,11 +483,11 @@ const SCENES = {
   },
 };
 // The phase scene meets the Seraph, whose painting moves in layers.
-const SAVES = { opening: { fight: 0, deck: 'reliquary', opening: ['mourning-locket', 'elemental-chalice', 'cinder-urn'] }, ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, crate: { won: true, event: null, trophy: null, crate: { kind: 'curio', cost: 0, items: null } }, dice: { won: true, event: 'dice-table', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { opening: { fight: 0, deck: 'reliquary', opening: ['mourning-locket', 'elemental-chalice', 'cinder-urn'] }, ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, ferry: { fight: 3, foe: 'fen-ferryman', satchel: [] }, traits: { boss: 'stone-titan', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, crate: { won: true, event: null, trophy: null, crate: { kind: 'curio', cost: 0, items: null } }, dice: { won: true, event: 'dice-table', trophy: null }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
-const CHANGED = ['dice', 'setup', 'opening', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench', 'crate'];
+const CHANGED = ['ferry', 'traits', 'dice', 'setup', 'opening', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench', 'crate'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
-const SECONDS = { opening: 4, bench: 8, crate: 8, furnace: 4.5, dice: 5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
+const SECONDS = { opening: 4, bench: 8, crate: 8, furnace: 4.5, dice: 5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, ferry: 6, traits: 6, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');

@@ -44,7 +44,7 @@ Cards score left to right in the order they lie in your hand, so dragging a sele
 
 Fossil and Chimera are rare because they change how hands form.
 
-- A Fossil never helps a pair, a Straight or a Flush, but it always scores. Its power counts as a treatment, so Crownless leaves it alone. Stone can’t be infused, sharpened or treated again, only pinned, copied or burned.
+- A Fossil never helps a pair, a Straight or a Flush, but it always scores. Stone can’t be infused, sharpened or treated again, only pinned, copied or burned.
 - A Chimera fixes flushes. For effects that count different elements, such as the Motley Rooster, it stands in for one of them, not all four.
 
 ### 3. Pin: how the card is mounted

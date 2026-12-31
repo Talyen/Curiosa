@@ -1,12 +1,11 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import { Ban } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
-import { COPPER_GOLD, PINS, RUBBLE, treatmentLabel } from '../game/treatments';
-import type { Ailment, ArcanaCard, CardSpec, CardStep, ElementType, ThreatId } from '../game/types';
-import { CardFog, SawBlade } from './Ailments';
-import { CardEffect, effectOf } from './CardEffect';
+import { BOULDER, COPPER_GOLD, isBoulder, PINS, RUBBLE, treatmentLabel } from '../game/treatments';
+import type { Ailment, ArcanaCard, CardSpec, CardStep, ThreatId } from '../game/types';
+import { SawBlade } from './Ailments';
+import { CardEffect, effectOf, type Turning } from './CardEffect';
 import { CardFace, CardMarks, CardPin } from './CardFace';
 import grip from '../assets/effects/grip.webp';
 import { Tooltip } from './Tooltip';
@@ -40,7 +39,7 @@ export const elementVars = (card: Pick<CardSpec, 'element'>) => {
 export const faceKey = (c: CardSpec) => [c.rank, c.pale ? 'pale' : c.element, c.treatment, c.pin, c.bonusPower].join();
 
 export function cardName(card: CardSpec): string {
-  if (card.rubble) return RUBBLE.name;
+  if (card.rubble) return isBoulder(card) ? BOULDER.name : RUBBLE.name;
   const name = [
     card.pin && `${PINS[card.pin].name.replace(' Pin', '')}-pinned`,
     treatmentLabel(card),
@@ -93,7 +92,7 @@ interface PlayingCardProps {
   /** Held by the Blight Treant until it scores. */
   isRooted?: boolean;
   /** The element the Hymnal Wraith's light is about to give it. */
-  incoming?: ElementType;
+  incoming?: Turning;
   /** What a normal enemy has done to it. */
   ailment?: Ailment;
   /** Tied to a chosen card, so it would go when that does. */
@@ -101,7 +100,6 @@ interface PlayingCardProps {
   /** Played without scoring, and pulled back to the hand. */
   isStuck?: boolean;
   /** Suppressed by an enemy trait (Crownless). */
-  isMuted?: boolean;
   isHiddenSlot?: boolean;
   /** The reagent in hand can't change this card. */
   isIneligible?: boolean;
@@ -140,7 +138,6 @@ export function PlayingCard({
   ailment,
   isTugged = false,
   isStuck = false,
-  isMuted = false,
   isHiddenSlot = false,
   isIneligible = false,
   fanAngle = 0,
@@ -182,10 +179,9 @@ export function PlayingCard({
     ailment && `is-${ailment}`,
     isTugged && 'is-tugged',
     isStuck && 'is-stuck',
-    isMuted && 'is-muted',
     isHiddenSlot && 'is-hidden-slot',
     isIneligible && 'is-ineligible',
-    card.rank >= 11 && card.treatment !== 'fossil' && ailment !== 'fogged' && 'is-face',
+    card.rank >= 11 && card.treatment !== 'fossil' && 'is-face',
     card.pale && 'is-pale',
     card.rubble && 'is-rubble',
     crystal === 'crack' && 'is-cracking',
@@ -194,8 +190,7 @@ export function PlayingCard({
     fx?.kind === 'treat' && fx.lands && (fx.lands === 'dealt' ? 'is-dealt' : 'is-turning'),
   ].filter(Boolean).join(' ');
 
-  const inFog = ailment === 'fogged';
-  const effect = inFog || card.rubble ? null : effectOf(card, { rooted: isRooted, ailment, incoming, threat: isMarked ? threat : undefined });
+  const effect = card.rubble ? null : effectOf(card, { rooted: isRooted, ailment, incoming, threat: isMarked ? threat : undefined });
   const button = (
     <button
       ref={cardRef}
@@ -204,7 +199,7 @@ export function PlayingCard({
       className={classes}
       style={
         {
-          ...(!inFog && elementVars(card)),
+          ...elementVars(card),
           '--fan-rot': `${fanAngle}deg`,
           '--fan-y': `${fanLift}px`,
           '--pop-tilt': `${popTilt}deg`,
@@ -212,7 +207,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={inFog ? 'Card in the fog' : [cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(incoming ? [`turning to ${ELEMENTS[incoming].name}`] : []), ...(ailment ? [ailment] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={[cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(incoming ? [`turning to ${cardName({ ...card, ...incoming })}`] : []), ...(ailment ? [ailment] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
@@ -220,18 +215,12 @@ export function PlayingCard({
           {badges.map((b) => <span key={`${b.kind}-${b.text}`} className={`card-pop-badge is-${b.kind}`}>{b.text}</span>)}
         </span>
       )}
-      {isMuted && !isPopping && (
-        <span className="card-muted-stamp" aria-hidden="true">
-          <Ban size={22} strokeWidth={2.5} />
-        </span>
-      )}
       {(isPopping && step?.gold) || (isDiscarding && card.pin === 'copper') ? <span className="gild-coin" aria-hidden="true">$</span> : null}
       {fx?.kind === 'copy' && (
         <span className="card-ghost" aria-hidden="true"><CardFace card={card} /></span>
       )}
-      {!inFog && <CardFace card={card} />}
-      {inFog && <CardFog />}
-      {effect && <CardEffect key={`${effect.kind}-${incoming ?? ''}`} effect={effect} ailment={ailment} />}
+      <CardFace card={card} />
+      {effect && <CardEffect key={`${effect.kind}-${incoming ? faceKey({ ...card, ...incoming }) : ''}`} effect={effect} ailment={ailment} />}
       {fx?.kind === 'treat' && fx.before.treatment && (
         <span className="fx-peel" aria-hidden="true"><CardMarks card={fx.before} /></span>
       )}

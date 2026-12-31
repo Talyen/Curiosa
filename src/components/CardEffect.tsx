@@ -1,4 +1,4 @@
-import type { ArcanaCard, Ailment, CardRank, CardSpec, ElementType, ThreatId } from '../game/types';
+import type { ArcanaCard, Ailment, CardRank, CardSpec, ThreatId } from '../game/types';
 import { ELEMENTS } from '../game/data';
 import { getRankShort } from '../game/pokerEngine';
 import bars from '../assets/effects/bars.webp';
@@ -35,14 +35,19 @@ export type CardEffectState =
   | { kind: 'roots'; owed?: boolean }
   /** Torn out of the deck itself, which only the Bear does. */
   | { kind: 'claws' }
-  /** The Countess draws on it. */
-  | { kind: 'mist' }
+  /** The Countess draws on it, or spores drift up off it. */
+  | { kind: 'mist'; spores?: boolean }
   | { kind: 'bars'; owed?: boolean }
-  /** Fastened to other cards, or to the next Play. */
+  /** Spun into silk, or about to be. */
+  | { kind: 'cocoon'; owed?: boolean }
+  /** Fastened to other cards, to the next Play or to the hand itself. */
   | { kind: 'tied'; cord: keyof typeof CORDS };
 
 const CORDS = { silk, tendril, ribbon, coil };
 const TIED: Partial<Record<Ailment, keyof typeof CORDS>> = { webbed: 'silk', tangled: 'tendril', wedded: 'ribbon', charmed: 'coil' };
+
+/** What a card kept back is about to become. */
+export type Turning = Partial<Pick<CardSpec, 'element' | 'rank'>>;
 
 const ranked = (card: CardSpec, by: number) => ({ ...card, rank: Math.min(14, Math.max(2, card.rank + by)) as CardRank });
 
@@ -60,19 +65,21 @@ const INTO: Partial<Record<ThreatId, (card: CardSpec) => CardSpec>> = {
 /** The new index is only shown when it differs from the old one. A stone has none. */
 const seep = (card: CardSpec, into: CardSpec): CardEffectState => ({ kind: 'seep', into, says: into.treatment !== 'fossil' && (into.rank !== card.rank || into.element !== card.element || Boolean(into.pale && !card.pale)) });
 
-export function effectOf(card: ArcanaCard, { ailment, threat, incoming, rooted }: { rooted?: boolean; ailment?: Ailment; threat?: ThreatId; incoming?: ElementType }): CardEffectState | null {
+export function effectOf(card: ArcanaCard, { ailment, threat, incoming, rooted }: { rooted?: boolean; ailment?: Ailment; threat?: ThreatId; incoming?: Turning }): CardEffectState | null {
   if (rooted) return { kind: 'roots' };
   if (ailment === 'burning') return { kind: 'burning' };
   if (ailment === 'frozen') return { kind: 'ice' };
   if (ailment === 'caged') return { kind: 'bars' };
   if (ailment === 'netted') return { kind: 'grip' };
-  if (ailment === 'spored') return seep(card, ranked(card, -1));
+  if (ailment === 'spored') return { kind: 'mist', spores: true };
+  if (ailment === 'cocooned') return { kind: 'cocoon' };
   if (ailment === 'blooming') return seep(card, ranked(card, 1));
   const cord = ailment && TIED[ailment];
   if (cord) return { kind: 'tied', cord };
-  if (incoming) return seep(card, { ...card, element: incoming });
+  if (incoming) return seep(card, { ...card, ...incoming });
   if (!threat) return null;
   if (threat === 'cage') return { kind: 'bars', owed: true };
+  if (threat === 'cocoon') return { kind: 'cocoon', owed: true };
   if (threat === 'root') return { kind: 'roots', owed: true };
   if (threat === 'freeze') return { kind: 'ice', owed: true };
   if (threat === 'maul') return { kind: 'claws' };
@@ -120,16 +127,18 @@ function Effect({ effect }: { effect: CardEffectState }) {
     case 'claws':
       return <img className="effect-sheet claws-rake" src={claws} alt="" draggable={false} />;
     case 'mist':
-      return <span className="mist-rise"><span /></span>;
+      return <span className={`mist-rise ${effect.spores ? 'is-spores' : ''}`}><span /></span>;
     case 'bars':
       return <span className="bars-fall"><img className="effect-sheet" src={bars} alt="" draggable={false} /></span>;
+    case 'cocoon':
+      return <span className="cocoon-spun">{(effect.owed ? [0, 1] : [0, 1, 2, 3, 4, 5, 6]).map((i) => <img key={i} className="cord" style={{ '--turn': i } as React.CSSProperties} src={silk} alt="" draggable={false} />)}</span>;
     case 'tied':
       return <img className="cord" src={CORDS[effect.cord]} alt="" draggable={false} />;
   }
 }
 
 export function CardEffect({ effect, ailment }: { effect: CardEffectState; ailment?: Ailment }) {
-  const owed = effect.kind === 'grip' || effect.kind === 'seep' || effect.kind === 'smolder' || effect.kind === 'claws' || effect.kind === 'mist' || ('owed' in effect && effect.owed);
+  const owed = effect.kind === 'grip' || effect.kind === 'seep' || effect.kind === 'smolder' || effect.kind === 'claws' || (effect.kind === 'mist' && !effect.spores) || ('owed' in effect && effect.owed);
   return (
     <span className={`card-effect is-${effect.kind} ${owed ? 'is-owed' : ''} ${ailment ? `card-ailment is-${ailment}` : ''}`} aria-hidden="true">
       <Effect effect={effect} />

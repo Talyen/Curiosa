@@ -6,6 +6,7 @@ import { type ApothecaryOffer, type DeckChange, type ReagentId, type Specimen } 
 import { createRng, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
 import { TWO_PLAY_ARMOR_CAP } from './traits.ts';
+import { isBoulder } from './treatments.ts';
 import type { Ailment,
   ArcanaCard, CardSpec, ChallengeId, DeckId, ElementType, Enemy, EventId, HandKind, Relic, ThreatId,
 } from './types.ts';
@@ -143,7 +144,6 @@ export interface RunState {
   /** A broken phase has put a boss's move off already, and won't again. */
   overdue?: boolean;
   /** What it did last. It lasts for one play. */
-  braced?: boolean;
   hushed?: string;
   /** What a normal enemy has done to cards in this hand. */
   ailing?: { kind: Ailment; ids: string[] };
@@ -153,6 +153,9 @@ export interface RunState {
   duel?: number;
   /** Cards in the Mire Toad's belly. */
   swallowed?: ArcanaCard[];
+  /** Cards the Ferryman means to take, and those out in his boat until the play after. */
+  boarding?: string[];
+  aboard?: ArcanaCard[];
   /** The Wicker Sentinel has caught fire. */
   alight?: boolean;
   /** How far the Stone Angel has come. */
@@ -171,7 +174,7 @@ export interface RunState {
   loan?: { took: Relic; lent: string };
   /** The Canyon Wyrm is under the sand, where no hand can reach it. */
   under?: boolean;
-  /** The element the Stone Idol wants discarded before the next play, and whether it has been. */
+  /** The element the Stone Idol wants before the next play, and whether it has been given. The Bear can be fed too. */
   wanted?: ElementType;
   fed?: boolean;
   /** Blades the Jade Sentinel still holds, one for each element. */
@@ -215,30 +218,28 @@ export const silenced = (run: Pick<RunState, 'hushed' | 'locked'>) => (run.locke
 
 export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
 /** The ailments that tie cards together. When one of them leaves the hand, the rest are discarded. */
-export const TIES: readonly Ailment[] = ['webbed', 'tangled', 'wedded'];
+export const TIES: readonly Ailment[] = ['webbed', 'wedded'];
 /** Cards still in hand that an enemy has done this to. A tie needs two cards to hold. */
 export function ailingIds(run: Pick<RunState, 'ailing' | 'hand'>, kind: Ailment): string[] {
   if (run.ailing?.kind !== kind) return [];
   const ids = run.ailing.ids.filter((id) => run.hand.some((c) => c.id === id));
   return TIES.includes(kind) && ids.length < 2 ? [] : ids;
 }
-/** Cards still to come in this fight, as the player knows it. A card in the fog could be anywhere, so it is among them. */
-export function yetToDraw(run: Pick<RunState, 'ailing' | 'hand' | 'drawPile'>): ArcanaCard[] {
-  const fogged = ailingIds(run, 'fogged');
-  return [...run.drawPile, ...run.hand.filter((c) => fogged.includes(c.id))];
-}
+/** What holds a card so that it can be neither played nor discarded. */
+const FAST: readonly Ailment[] = ['caged', 'frozen', 'cocooned'];
 /** Cards that can't leave the hand at all. */
 export function stuckIds(run: Pick<RunState, 'ailing' | 'hand'>): string[] {
   const kind = run.ailing?.kind;
-  return kind === 'caged' || kind === 'frozen' ? ailingIds(run, kind) : [];
+  return [...(kind && FAST.includes(kind) ? ailingIds(run, kind) : []), ...run.hand.filter(isBoulder).map((c) => c.id)];
 }
+/** Cards a Discard can't take. Some of them can still be played. */
+export const boundIds = (run: Pick<RunState, 'ailing' | 'hand'>): string[] =>
+  [...stuckIds(run), ...ailingIds(run, 'charmed'), ...ailingIds(run, 'tangled')];
 /** Whether the opponent is out of reach. With no Discard left to lure it, it is never under. */
 export const isUnder = (run: Pick<RunState, 'under' | 'discardsLeft'>) => Boolean(run.under) && run.discardsLeft > 0;
-/** Whether these cards can leave the hand: none of them caged or frozen. */
+/** Whether these cards can leave the hand: none of them is held fast. */
 export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
-  const kind = run.ailing?.kind;
-  if (kind !== 'caged' && kind !== 'frozen') return true;
-  return !ailingIds(run, kind).some((id) => ids.includes(id));
+  return !stuckIds(run).some((id) => ids.includes(id));
 }
 /** The cards these would drag out of the hand with them, being tied to one of them. */
 export function draggedBy(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): string[] {
@@ -247,10 +248,9 @@ export function draggedBy(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[])
 }
 /** Whether these cards can be played together. Rubble can only be thrown out, and a charmed card goes with every hand. */
 export function canPlay(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
-  const kind = run.ailing?.kind;
-  if ((kind === 'caged' || kind === 'frozen') && ailingIds(run, kind).some((id) => ids.includes(id))) return false;
+  if (!canLeave(run, ids)) return false;
   if (run.hand.some((c) => c.rubble && ids.includes(c.id))) return false;
-  return kind !== 'charmed' || ailingIds(run, 'charmed').every((id) => ids.includes(id));
+  return run.ailing?.kind !== 'charmed' || ailingIds(run, 'charmed').every((id) => ids.includes(id));
 }
 /** The Archivist gives back what she took, wherever the player has put the Curio she lent. */
 export const returnLoan = (run: RunState): RunState =>

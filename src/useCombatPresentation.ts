@@ -13,8 +13,7 @@ import { REAGENTS } from './game/reagents';
 import { hasElement } from './game/treatments';
 import { abilityOf } from './game/threats';
 import {
-  ailingIds,
-  stuckIds,
+  boundIds,
   applyFromSatchel,
   type Bounty,
   curioStanding,
@@ -46,7 +45,7 @@ function leadingElement(cards: ArcanaCard[]): ElementType | null {
 }
 
 /** Moves that take cards still in hand, which are seen to go before the hand closes over the gap. */
-const LOSES: readonly ThreatId[] = ['snatch', 'duel', 'gulp', 'hunt', 'saw', 'aim', 'net', 'tithe', 'blades', 'offer', 'maul', 'web', 'tangle', 'wed'];
+const LOSES: readonly ThreatId[] = ['snatch', 'duel', 'gulp', 'hunt', 'bite', 'ferry', 'saw', 'aim', 'net', 'tithe', 'blades', 'offer', 'maul', 'web', 'wed'];
 /** What a normal enemy turns cards into. */
 const TURNS = { tithe: 'gilded', sting: 'crystal' } as const;
 /** The card the Templar has just turned to gold, or the Scorpion to crystal. The deck still has it as it was. */
@@ -207,7 +206,7 @@ export function useCombatPresentation({
     const play = playCards({ ...run, hand }, selectedCards.map((c) => c.id));
     if (!play) return;
     clearFeedback();
-    const { cards, score, dealt, hpAfter, healed, broke, acted, foiled, isLethal } = play;
+    const { cards, score, dealt, hpAfter, healed, broke, acted, bore, foiled, isLethal } = play;
     const stopped = broke ? 'Broken' : dealt < score.finalDamage ? 'Armored' : null;
     let settled = commit(play);
     let payout: Bounty | null = null;
@@ -358,7 +357,7 @@ export function useCombatPresentation({
       delay += end * tempo;
     }
     // What was on fire and still Held is gone from the hand once the enemy has moved.
-    const burned = (acted === 'ignite' || acted === 'accuse') && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
+    const burned = (acted === 'ignite' || acted === 'accuse' || acted === 'stoke') && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
     const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
     // A plain hit gives the table back as quickly as it was counted. Its answer floats on over the next hand.
     const rest = settled.phase !== 'playing' || isLethal || broke || acted === 'rise' ? 1 : tempo;
@@ -419,7 +418,7 @@ export function useCombatPresentation({
       if (reply) {
         if (acted) sfx.enemyDeed(acted);
         else if (foiled) sfx.undone(foiled);
-        if (healed > 0 && acted !== 'mend') sfx.enemyHeal();
+        if (healed > 0) sfx.enemyHeal();
         setShownHp(hpAfter + healed);
         setAnswer(reply);
       }
@@ -450,7 +449,9 @@ export function useCombatPresentation({
           setImpactDamage(impactLeft);
           setImpactTag(tagLeft);
           setAnswer(reply);
-          if (acted === 'ignite' || acted === 'accuse') {
+          const now = (c: ArcanaCard) => settled.hand.find((h) => h.id === c.id) ?? c;
+          if (bore) after(acted ? 260 : 0, () => sfx.bossTrait(currentEnemy.traits[0]));
+          if (burned) {
             // What burned is seen to burn, in its place in the hand, before the hand closes over the gap.
             const ash = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
             if (ash.length) {
@@ -469,7 +470,7 @@ export function useCombatPresentation({
             const kind = acted === 'saw' ? 'saw' as const : acted === 'offer' ? 'stoned' as const : 'taken' as const;
             if (gone.length) {
               setReagentAct({
-                hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || ((kind === 'saw' || kind === 'stoned') && k.uid === c.uid)))]),
+                hand: arrange([...kept.map(now), ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || ((kind === 'saw' || kind === 'stoned') && k.uid === c.uid)))]),
                 fx: Object.fromEntries(gone.map((c) => [c.id, { kind, before: c }])),
               });
               after(DEED_MS, () => setReagentAct(null));
@@ -480,14 +481,16 @@ export function useCombatPresentation({
             setLanding({ [gilt.card.id]: { kind: 'treat', before: { ...gilt.card, treatment: undefined }, lands: true } });
             after(LAND_MS + FX_MS, () => setLanding(null));
           }
-          if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw' || acted === 'stain' || acted === 'bloom') {
+          if (bore || acted === 'brand' || acted === 'spores' || acted === 'gnaw' || acted === 'stain' || acted === 'bloom') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
             const seared = settled.hand.flatMap((c) => {
               const was = before.find((b) => b.id === c.id);
               return was && faceKey(was) !== faceKey(c) ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
             });
-            setLanding(Object.fromEntries(seared));
-            after(LAND_MS + FX_MS, () => setLanding(null));
+            if (seared.length) {
+              setLanding(Object.fromEntries(seared));
+              after(LAND_MS + FX_MS, () => setLanding(null));
+            }
           }
           after(40, () => {
             setImpactDamage(null);
@@ -505,7 +508,7 @@ export function useCombatPresentation({
 
   const discard = () => {
     if (!run || isBusy || applying !== null) return;
-    const stuck = [...stuckIds(run), ...ailingIds(run, 'charmed')];
+    const stuck = boundIds(run);
     const move = discardCards(run, selectedIds);
     if (move.run === run) return;
     clearFeedback();
@@ -556,10 +559,10 @@ export function useCombatPresentation({
         after(1300, () => setAnswer((now) => (now === strike ? null : now)));
       } else if (settled.steps !== run.steps) sfx.enemyDeed('creep');
       else if (run.under) after(340, () => sfx.enemyDeed('burrow'));
-      else if (settled.fed && !run.fed) after(300, () => sfx.undone('offer'));
-      else if (run.threat === 'fetch' || run.threat === 'stoke') {
+      else if (settled.fed && !run.fed && run.threat === 'offer') after(300, () => sfx.undone('offer'));
+      else if (run.threat === 'fetch' || (settled.fed && !run.fed && run.threat) || (run.threat === 'stoke' && (settled.doused || settled.ailing !== run.ailing))) {
         const deed = run.threat;
-        const out = Boolean(settled.doused);
+        const out = Boolean(settled.doused || settled.fed);
         const reply = { healed: settled.enemyHp - run.enemyHp, deed, undone: out, key: performance.now() };
         // It answers once the cards have reached it.
         after(300, () => {

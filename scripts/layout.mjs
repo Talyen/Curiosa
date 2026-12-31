@@ -484,8 +484,8 @@ const SCENES = {
     ['icicle-lurker', '.card-ailment.is-frozen'], ['cave-stalker', '.monster-camouflage'], ['frozen-duelist', '.duel-card'],
     ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-full-art'], ['blizzard', '.card-fan.is-windswept'],
     ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-full-art'],
-    ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.card-fog'],
-    ['blood-serpent', '.serpent-skin'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
+    ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.p-card.is-marked'],
+    ['blood-serpent', '.p-card.is-marked'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
     ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.hp-ahead.is-reserve'], ['belfry-owl', '.p-card.is-marked'],
     ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.p-card.is-marked'], ['briar-hound', '.arcade-btn.is-discard .reach'],
     ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
@@ -523,7 +523,10 @@ const SCENES = {
       await look('a card fetched back', '.p-card.is-chewed');
     }
     if (id === 'hearth-stalker') {
-      await press('.card-fan .p-card[aria-label*="of Frost"]');
+      await press('.card-fan .p-card:not([aria-label*="of Frost"])');
+      await press('.arcade-btn.is-discard');
+      await look('a Held card set alight', '.card-ailment.is-burning');
+      await press('.card-fan .p-card[aria-label*="of Frost"]:not(:disabled)');
       await press('.arcade-btn.is-discard');
       await look('the fire put out', '.hearth-dark');
     }
@@ -558,9 +561,9 @@ const SCENES = {
       await press('.card-fan .p-card.is-wedded[aria-pressed=true]');
     }
     if (id === 'fen-ferryman') {
-      await press('.card-fan .p-card.is-fogged');
-      await look('a card in the fog lifted', '.p-card.is-fogged[aria-pressed=true]');
-      await press('.card-fan .p-card.is-fogged[aria-pressed=true]');
+      await press('.card-fan .p-card:not(.is-marked)');
+      await press('.arcade-btn.is-play');
+      await look('cards in the boat', '.boat-seats > span:nth-child(2)');
     }
     if (id === 'mire-toad' || id === 'wicker-sentinel') {
       // Fire sets one alight. The other swallows two cards, then Frost empties it.
@@ -577,18 +580,33 @@ const SCENES = {
     }
     if (id === 'frost-jelly') {
       await press('.card-fan .p-card.is-tangled');
-      await look('one tangled card lifted', '.card-fan .is-tangled[aria-pressed=true]');
+      await press('.arcade-btn.is-discard');
+      await look('one tangled card lifted, which will not be discarded', '.card-fan .is-tangled[aria-pressed=true]');
       await press('.card-fan .p-card.is-tangled');
     }
-    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-fogged, .is-wedded, .is-netted, .is-charmed)');
+    await press('.card-fan .p-card:not(.is-caged, .is-webbed, .is-marked, .is-burning, .is-frozen, .is-tangled, .is-cocooned, .is-wedded, .is-netted, .is-charmed)');
     await press('.arcade-btn.is-play');
     await look(`${id}, after a play`, '.card-fan:not(.is-casting) .p-card:not(:disabled)');
   } }])),
   // What an opponent does to itself, to the purse and to the Discard button.
-  ...Object.fromEntries([['brace', '.brace-rail.is-owed'], ['braced', '.brace-rail:not(.is-owed)'], ['mend', '.hp-ahead'], ['steal', '.run-progress-gold .reach'], ['sap', '.arcade-btn.is-discard .reach']]
-    .map(([id, mark]) => [`threat-${id}`, { profile: veteran, run: () => { const run = against('stone-titan'); return { ...run, enemyHp: run.enemyHp * 0.8, threat: id === 'braced' ? 'steal' : id, braced: id === 'braced', marked: undefined }; }, async play({ look, press }) {
+  ...Object.fromEntries([['steal', '.run-progress-gold .reach'], ['sap', '.arcade-btn.is-discard .reach']]
+    .map(([id, mark]) => [`threat-${id}`, { profile: veteran, run: () => { const run = against('stone-titan'); return { ...run, enemyHp: run.enemyHp * 0.8, threat: id, marked: undefined }; }, async play({ look, press }) {
       await press('.menu-item', 'Continue');
       await look(`threat ${id}`, mark);
+    } }])),
+  // What each boss's trait has done to the hand after a play.
+  ...Object.fromEntries([['blood-countess', '.card-effect.is-seep'], ['frostwarden', '.card-fan .p-card[aria-label*="of Frost"]'], ['iron-bear', '.p-card.is-marked'], ['stone-titan', '.p-card.is-rubble']]
+    .map(([id, mark]) => [`trait-${id}`, { profile: veteran, run: () => { const run = against(id); return { ...run, threat: 'steal', marked: undefined }; }, async play({ look, press, show }) {
+      await press('.menu-item', 'Continue');
+      await press('.card-fan:not(.is-casting) .p-card:not(:disabled)');
+      await press('.arcade-btn.is-play');
+      await look(`${id}, after its trait`, `.card-fan:not(.is-casting) :is(${mark})`);
+      if (id === 'iron-bear') {
+        await press('.card-fan:not(.is-casting) .p-card:is([aria-label*="Jack"], [aria-label*="Queen"], [aria-label*="King"]):not(:disabled)');
+        await press('.arcade-btn.is-discard');
+        await look('the Bear fed, and its claws gone', '.enemy-deed');
+        await show('.p-card.is-marked', 0);
+      }
     } }])),
   // The longest warning any opponent gives.
   first_boss: { profile: newProfile(), run: () => {

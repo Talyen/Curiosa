@@ -62,11 +62,11 @@ export type EnemyTier = 'normal' | 'boss';
 export type TraitId =
   | 'mending'
   | 'armored'
-  | 'dull'
-  | 'austere'
   | 'shifting'
-  | 'fickle'
-  | 'exacting';
+  | 'embrace'
+  | 'snowfall'
+  | 'ravenous'
+  | 'rockslide';
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron' | 'porcelain';
 
@@ -90,17 +90,17 @@ export type NewShelf = 'apothecary' | 'tomes';
 export type ChallengeId = 'shifting-table' | 'minimalist' | 'all-in' | 'alchemists-gambit';
 
 /** What an opponent says it will do after the next play. */
-export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 'petrify' | 'root' | 'heat' | 'thirst' | 'freeze' | 'maul' | 'purify'
+export type ThreatId = 'snatch' | 'steal' | 'sap' | 'hush' | 'petrify' | 'root' | 'heat' | 'thirst' | 'freeze' | 'maul' | 'purify'
   | 'hook' | 'smother' | 'ignite' | 'cage' | 'web' | 'brand'
-  | 'ice' | 'camouflage' | 'duel' | 'tangle' | 'snow' | 'gale'
-  | 'spores' | 'spear' | 'regrow' | 'smolder' | 'gulp' | 'gnaw' | 'fog'
-  | 'shed' | 'creep' | 'wed' | 'snuff' | 'rise' | 'hunt'
+  | 'ice' | 'camouflage' | 'duel' | 'tangle' | 'cocoon' | 'gale'
+  | 'spores' | 'spear' | 'regrow' | 'smolder' | 'gulp' | 'gnaw' | 'ferry' | 'moor'
+  | 'bite' | 'creep' | 'wed' | 'snuff' | 'rise' | 'hunt'
   | 'saw' | 'aim' | 'fetch' | 'stoke' | 'net' | 'lock'
   | 'call' | 'tithe' | 'accuse' | 'stain' | 'lend' | 'crumble'
   | 'burrow' | 'offer' | 'sting' | 'blades' | 'gaze' | 'bloom';
 
 /** What a normal enemy has done to a card in hand. A fight only ever holds one kind, and a card one at a time. */
-export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'spored' | 'gnawed' | 'fogged' | 'wedded' | 'netted' | 'chewed' | 'stained' | 'charmed' | 'blooming';
+export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'cocooned' | 'embraced' | 'spored' | 'gnawed' | 'wedded' | 'netted' | 'chewed' | 'stained' | 'charmed' | 'blooming';
 
 export interface Enemy {
   id: string;

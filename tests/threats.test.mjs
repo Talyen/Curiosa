@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSSES } from '../src/game/enemies.ts';
 import { ELEMENT_LIST, RELIC_POOL } from '../src/game/data.ts';
-import { discardCards, enemyOf, fightRulesOf, nextResistance, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
+import { discardCards, enemyOf, fightRulesOf, nextResistance, openShop, playCards, scoreCards, startFight, startRun, turningAhead } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
-import { abilityOf, fitStages, healthAfter, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
+import { abilityOf, fitStages, healthAfter, isReeling, phaseBounds, phaseIndexOf, RUBBLE_MAX, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
@@ -81,7 +81,7 @@ test('Turned Coin makes a staggered boss resist the element that broke it, from 
 });
 
 test('what a stagger turns it to resist is shown before it breaks, and comes true', () => {
-  for (const seed of ['ONE', 'TWO', 'THREE', 'FOUR']) for (const omen of [0, 3]) for (const trait of ['dull', 'shifting']) {
+  for (const seed of ['ONE', 'TWO', 'THREE', 'FOUR']) for (const omen of [0, 3]) for (const trait of ['rockslide', 'shifting']) {
     const start = boss({ seed, omen, enemyHp: 501 });
     const run = { ...start, encounters: start.encounters.map((e) => ({ ...e, act: 1, traits: [trait] })) };
     const scoring = run.hand.slice(0, 1);
@@ -104,16 +104,6 @@ test('each threat is carried out after a hand that breaks nothing', () => {
   assert.equal(after('steal').run.gold, 7);
   assert.equal(after('sap').run.discardsLeft, 1);
   assert.equal(after('sap', { discardsLeft: 0 }).acted, null);
-  const mended = after('mend', { enemyHp: 800 });
-  assert.equal(mended.run.enemyHp, mended.hpAfter + 100);
-  assert.equal(after('mend', { enemyHp: 499 }).run.enemyHp, 500, 'never past a broken stage');
-
-  const braced = after('brace').run;
-  const plain = scoreCards({ ...braced, braced: false }, [braced.hand[0]]).finalDamage;
-  // Damage is rounded once, after bracing, so the plain hand's own rounding can put it out by one.
-  assert.ok(Math.abs(scoreCards(braced, [braced.hand[0]]).finalDamage - plain * 0.75) <= 1);
-  assert.equal(playCards({ ...braced, threat: 'steal' }, one(braced)).run.braced, false);
-
   const purse = RELIC_POOL.find((r) => r.id === 'beggars-bowl');
   const hushed = after('hush', { relics: [purse] }).run;
   assert.equal(hushed.hushed, purse.id);
@@ -161,8 +151,8 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   const spent = playCards(run, [run.marked]).run;
   assert.ok(spent.threat === 'maul' && spent.hand.some((c) => c.id === spent.marked), 'with its card gone it finds another');
   assert.equal(playCards({ ...run, turnsLeft: 2 }, [spare(run)]).run.threat, null, 'nothing is owed before a last play');
-  const other = playCards({ ...run, threat: 'mend', marked: undefined }, [run.hand[0].id]).run;
-  assert.ok(other.overdue && other.threat !== 'mend' && !THREATS[other.threat].answers, 'a heal gives way to a move a break can’t empty');
+  const other = playCards({ ...run, threat: 'steal', marked: undefined }, [run.hand[0].id]).run;
+  assert.deepEqual([other.overdue, other.threat], [true, 'steal'], 'a move with nothing to answer waits as well');
   const normal = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'normal', second: true })), threat: 'steal', marked: undefined };
   const stopped = playCards(normal, [normal.hand[0].id]);
   assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
@@ -184,7 +174,7 @@ test('the boss of act II turns over straight into its own move, and no broken ph
     return { ...met, encounters: met.encounters.map((e, i) => (i === 2 ? { ...e, act: 1, maxHp: 900000, stages: 3 } : e)), enemyHp: 600001, ...more };
   };
   const spare = (r) => r.hand.find((c) => c.id !== r.marked).id;
-  const run = second('iron-bear', { threat: 'brace', marked: undefined });
+  const run = second('iron-bear', { threat: 'steal', marked: undefined });
   const turned = playCards(run, [run.hand[0].id]);
   assert.deepEqual([turned.broke, turned.acted, turned.run.threat, turned.run.overdue], [true, null, 'maul', true]);
   const near = { ...turned.run, enemyHp: 300001 };
@@ -192,10 +182,10 @@ test('the boss of act II turns over straight into its own move, and no broken ph
   assert.deepEqual([again.broke, again.acted, again.run.threat], [true, 'maul', 'maul'], 'it lands through the next break, which sets off another');
   const calm = { ...turned.run, enemyHp: 600000 };
   assert.notEqual(playCards(calm, [spare(calm)]).run.threat, 'maul', 'after that it goes back to its turns');
-  const heated = second('forge-golem', { threat: 'brace', marked: undefined, relics: [RELIC_POOL.find((r) => r.id === 'beggars-bowl')] });
+  const heated = second('forge-golem', { threat: 'steal', marked: undefined, relics: [RELIC_POOL.find((r) => r.id === 'beggars-bowl')] });
   const hot = playCards(heated, one(heated)).run;
   assert.deepEqual([hot.threat, hot.overdue], ['heat', undefined], 'a move the hand sets off already says it lands');
-  const bare = second('forge-golem', { threat: 'brace', marked: undefined, relics: [] });
+  const bare = second('forge-golem', { threat: 'steal', marked: undefined, relics: [] });
   assert.ok(!['heat', null].includes(playCards(bare, one(bare)).run.threat), 'with nothing to do it to, it does something else');
 });
 
@@ -359,7 +349,7 @@ test('threats come from the seed, never repeat at once, and stop before the last
 
 test('a save from before stages and threats plays on as it was', () => {
   const run = startFight(begin(), 2);
-  const { threat: _t, marked: _m, braced: _b, hushed: _h, ...old } = run;
+  const { threat: _t, marked: _m, hushed: _h, ...old } = run;
   const encounters = old.encounters.map(({ stages: _s, ...e }) => e);
   const next = playCards({ ...old, encounters }, one(run));
   assert.equal(next.broke, false);
@@ -405,4 +395,62 @@ test('Heat fires when Essence Extractor strips its first treatment, but not on a
   assert.equal(absorbed.run.runStats.treatmentsAbsorbed, 1);
   assert.equal(absorbed.score.totalMult, 1.5);
   assert.equal(absorbed.run.hushed, vial.id);
+});
+
+/** The same boss with its own trait, every card its own rank and of one element. */
+const own = (id, element = 'nature', more = {}) => {
+  const run = meet(id, {}, [BOSSES.find((e) => e.id === id).signatureTrait]);
+  return { ...run, hand: run.hand.map((c, i) => ({ ...c, element, rank: 2 + i, treatment: undefined })), turnsLeft: 9, ...more };
+};
+const spareOf = (run) => run.hand.find((c) => c.id !== run.marked && !c.rubble && c.rank > 2).id;
+
+test('the Countess turns the lowest Held card into a Queen for the fight, and shows which', () => {
+  const run = own('blood-countess');
+  const low = run.hand[0];
+  const kept = run.hand.filter((c) => c.id !== run.hand[3].id);
+  assert.deepEqual([...turningAhead(run, kept)], [[low.id, { rank: 12 }]]);
+  const next = playCards(run, [run.hand[3].id]);
+  assert.deepEqual([next.bore, next.run.hand.find((c) => c.id === low.id).rank], [true, 12]);
+  assert.deepEqual(next.run.template, run.template);
+  assert.equal(turningAhead({ ...run, turnsLeft: 1 }, kept).size, 0, 'nothing follows the last play');
+});
+
+test('the Frostwarden snows on two cards just drawn, for the fight only', () => {
+  const run = own('frostwarden', 'nature', { threat: 'steal', marked: undefined });
+  const piled = { ...run, drawPile: run.drawPile.map((c) => ({ ...c, element: 'fire', treatment: undefined })) };
+  const next = playCards(piled, piled.hand.slice(0, 3).map((c) => c.id)).run;
+  const white = next.hand.filter((c) => c.element === 'frost');
+  assert.equal(white.length, 2);
+  assert.ok(white.every((c) => !run.hand.some((h) => h.id === c.id)));
+  assert.deepEqual(next.template, run.template);
+});
+
+test('the Bear mauls after every play, and a Face card thrown to it buys one off', () => {
+  const run = own('iron-bear', 'nature', { discardsLeft: 3 });
+  assert.equal(run.threat, 'maul');
+  const hit = playCards(run, [spareOf(run)]);
+  assert.deepEqual([hit.acted, hit.run.threat], ['maul', 'maul']);
+  assert.ok(!discardCards(run, [run.hand[0].id]).run.fed);
+  const king = { ...run, hand: run.hand.map((c, i) => (i ? c : { ...c, rank: 13 })) };
+  const fed = discardCards(king, [king.hand[0].id]).run;
+  assert.deepEqual([fed.fed, fed.threat], [true, null]);
+  const calm = playCards(fed, [fed.hand[1].id]);
+  assert.deepEqual([calm.acted, calm.run.threat, calm.run.fed, calm.run.template.length], [null, 'maul', undefined, run.template.length]);
+});
+
+test('the Titan’s boulders take places in the hand until it staggers, and are never cards', () => {
+  let run = own('stone-titan', 'nature', { threat: 'steal', marked: undefined });
+  const size = run.hand.length;
+  run = playCards(run, [run.hand[0].id]).run;
+  const stone = run.hand.find((c) => c.uid === 'boulder');
+  assert.deepEqual([run.hand.length, Boolean(stone)], [size, true]);
+  assert.equal(playCards(run, [stone.id]), null);
+  assert.equal(discardCards(run, [stone.id]).run, run);
+  for (let i = 0; i < 6; i++) run = playCards({ ...run, turnsLeft: 9, threat: 'steal', marked: undefined }, [spareOf(run)]).run;
+  assert.equal(run.hand.filter((c) => c.uid === 'boulder').length, RUBBLE_MAX);
+  assert.equal(run.hand.length, size);
+  const near = { ...run, encounters: run.encounters.map((e) => ({ ...e, maxHp: 1000 })), enemyHp: 501 };
+  const broke = playCards(near, [spareOf(near)]);
+  assert.ok(broke.broke && !broke.run.hand.some((c) => c.uid === 'boulder') && broke.run.hand.length === size);
+  assert.ok(![...run.template, ...run.drawPile, ...run.discardPile].some((c) => c.uid === 'boulder'));
 });
