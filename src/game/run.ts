@@ -55,6 +55,7 @@ export {
   keepOpening,
   playCards,
   scoreCards,
+  scoringOf,
   startFight,
   startRun,
   type Play,

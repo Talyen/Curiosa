@@ -1,7 +1,7 @@
 import { at, names } from './list.ts';
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
-import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, hasElement, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
+import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, hasElement, isEveryElement, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
 import { HEATED_X, hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
   ArcanaCard,
@@ -213,7 +213,8 @@ interface HandOptions {
   shortHands?: boolean;
   pairedSuits?: boolean;
   wildArcane?: boolean;
-  wrap?: boolean;
+  /** Archmage's Portal: an Ace stands in for any rank. */
+  wildAces?: boolean;
   skip?: boolean;
   tray?: boolean;
   decree?: boolean;
@@ -221,7 +222,7 @@ interface HandOptions {
 
 function findFlushGroups(cards: ArcanaCard[], minLen: number, opts: HandOptions): ArcanaCard[][] {
   if (cards.length < minLen) return [];
-  const wild = (c: ArcanaCard) => c.treatment === 'chimera' || (opts.wildArcane && hasElement(c) && c.element === 'arcane');
+  const wild = (c: ArcanaCard) => isEveryElement(c) || (opts.wildArcane && hasElement(c) && c.element === 'arcane');
   const chimeras = cards.filter(wild);
   const buckets = new Map<string, ArcanaCard[]>();
   for (const c of cards) {
@@ -264,26 +265,35 @@ function groupByRank(cards: ArcanaCard[]) {
   return byRank;
 }
 
+/** Most cards a Straight could take from these: one of each rank, and every Ace while they stand in for others. */
+const straightSize = (byRank: Map<number, ArcanaCard[]>, opts: HandOptions) =>
+  byRank.size + (opts.wildAces ? Math.max(0, (byRank.get(14)?.length ?? 0) - 1) : 0);
+
 function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, opts: HandOptions): ArcanaCard[] | null {
-  for (let len = Math.min(5, byRank.size); len >= minLen; len--) {
+  for (let len = Math.min(5, straightSize(byRank, opts)); len >= minLen; len--) {
     for (const ranks of len === 5 ? longStraights : shortStraights) {
       if (ranks.every(rank => byRank.has(rank))) return ranks.map(rank => byRank.get(rank)![0]!);
     }
-    if (!opts.skip && !opts.wrap) continue;
-    // Walk down from an actual card, highest first. Ace may end a low Straight or bridge 2 to King.
+    if (!opts.skip && !opts.wildAces) continue;
+    // Walk down from an actual card, highest first. An Ace may end a low Straight, and through the Portal fill any gap.
+    const aces = byRank.get(14) ?? [];
     for (const high of [...byRank.keys()].sort((a, b) => b - a)) {
+      if (opts.wildAces && high === 14) continue;
       const line: ArcanaCard[] = [];
+      const wild = opts.wildAces ? [...aces] : [];
       let skipped = false;
-      for (let rank = high; rank >= (opts.wrap ? high - len : 1); rank--) {
-        const card = byRank.get(rank < 2 ? rank + 13 : rank)?.[0];
+      for (let rank = high; rank >= 1; rank--) {
+        const card = (rank === 1 ? (opts.wildAces ? undefined : byRank.get(14)) : byRank.get(rank))?.[0] ?? wild.pop();
         if (!card) {
-          if (!opts.skip || skipped || (!opts.wrap && rank === 1)) break;
+          if (!opts.skip || skipped || rank === 1) break;
           skipped = true;
         } else {
           line.push(card);
           if (line.length === len) return line;
         }
       }
+      // Aces left over go above the highest card.
+      if (wild.length && line.length + Math.min(wild.length, 14 - high) >= len) return [...wild.slice(0, len - line.length), ...line];
     }
   }
   return null;
@@ -320,7 +330,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   const flushGroups = findFlushGroups(cards, minLen, opts);
   const flushCards = flushGroups[0] ?? null;
   let straightFlushCards: ArcanaCard[] | null = null;
-  if (byRank.size >= minLen) {
+  if (straightSize(byRank, opts) >= minLen) {
     for (const group of flushGroups) {
       const hit = findStraightCards(groupByRank(group), minLen, opts);
       if (hit && (!straightFlushCards || hit.length > straightFlushCards.length)) {
@@ -343,7 +353,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
     return { kind: isFlush ? 'flush_house' : 'full_house', scoringCards: house };
   }
   if (flushCards) return { kind: 'flush', scoringCards: flushCards };
-  const straightCards = byRank.size >= minLen ? findStraightCards(byRank, minLen, opts) : null;
+  const straightCards = straightSize(byRank, opts) >= minLen ? findStraightCards(byRank, minLen, opts) : null;
   if (straightCards) return { kind: 'straight', scoringCards: straightCards };
   if (largest.length === 3) return { kind: 'three_of_a_kind', scoringCards: largest };
   if (largest.length === 2 && second?.length === 2) {
@@ -361,6 +371,13 @@ export function scoringTarget(relics: Relic[], index: number, hushed?: string | 
   if (names(hushed, source.id) || !target || names(hushed, target.id)) return;
   return target.evaluate || target.retrigger ? target : undefined;
 }
+
+/** The leftmost card of a play, seen through a Prismatic Lens. Stone has no element to split. */
+export function throughLens(cards: ArcanaCard[], relics: Relic[], hushed?: string | readonly string[]): ArcanaCard[] {
+  if (names(hushed, 'prismatic-lens') || !relics.some((r) => r.id === 'prismatic-lens')) return cards;
+  return cards.map((c, i) => (i === 0 && hasLight(c) ? { ...c, lensed: true } : c));
+}
+const hasLight = (c: ArcanaCard) => c.treatment !== 'fossil' && c.treatment !== 'chimera';
 
 export function evaluatePokerScore(params: {
   selectedCards: ArcanaCard[];
@@ -385,6 +402,7 @@ export function evaluatePokerScore(params: {
   discardedFaces?: number;
   weakHits?: number;
   natureScored?: number;
+  resistedScored?: number;
   shatters?: number;
   lingering?: ElementType;
   reagentsUsed?: number;
@@ -398,8 +416,8 @@ export function evaluatePokerScore(params: {
   /** A Curio the opponent heated. Setting it off strengthens this hand. */
   heated?: string;
 }): ScoreBreakdown | null {
-  const { selectedCards, relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } =
-    params;
+  const { relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } = params;
+  const selectedCards = throughLens(params.selectedCards, relics, params.hushed);
   const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
@@ -418,7 +436,7 @@ export function evaluatePokerScore(params: {
     decree: owns('sovereign-crown'),
     wildArcane: owns('astral-astrolabe'),
     skip: owns('unbroken-seal'),
-    wrap: owns('dragonscale-brooch'),
+    wildAces: owns('dragonscale-brooch'),
   });
   const def = POKER_HAND_DEFS[kind];
   const level = levelOf(patternLevels, kind);
@@ -437,6 +455,7 @@ export function evaluatePokerScore(params: {
   if (sleeve) scoringCurios.add('gamblers-sleeve');
   if (owns('gilded-tray') && kind === 'pair' && selectedCards.filter(c => c.treatment !== 'fossil').length > 2) scoringCurios.add('gilded-tray');
   if (decreed) scoringCurios.add('sovereign-crown');
+  if (scoringCards.some((c) => c.lensed)) scoringCurios.add('prismatic-lens');
   const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
   const retriggers = relics.flatMap(({ id }, i) => {
     const effect = targets[i]?.retrigger;
@@ -496,7 +515,7 @@ export function evaluatePokerScore(params: {
   });
   // Stripping a treatment triggers Heat even before the first multiplier is earned.
   const absorbedUids = owns('siphon-vial') ? scoringCards
-    .filter(c => c.treatment && c.treatment !== 'fossil' && !cardSteps.some(s => s.id === c.id && s.crystal === 'shatter'))
+    .filter(c => c.treatment && !cardSteps.some(s => s.id === c.id && s.crystal === 'shatter'))
     .map(c => c.uid) : undefined;
   if (absorbedUids?.length) scoringCurios.add('siphon-vial');
   const cardPower = cardSteps.reduce((sum, s) => sum + s.power, 0);
@@ -521,7 +540,7 @@ export function evaluatePokerScore(params: {
   }
   const effectiveWeak = (invertResistance ? plainWeak + plainResist : plainWeak) + chimeras;
   const effectiveResist = invertResistance ? 0 : plainResist;
-  const resistStep = owns('null-prism') ? 0 : params.bitterResistance ? 0.5 : 0.25;
+  const resistStep = params.bitterResistance ? 0.5 : 0.25;
   const elementalMult = Math.max(
     params.bitterResistance ? 0.25 : 0.5,
     Math.round((1 + effectiveWeak * 0.25 - effectiveResist * resistStep) * 100) / 100
@@ -531,7 +550,7 @@ export function evaluatePokerScore(params: {
   if (invertResistance && plainResist > 0) scoringCurios.add('ward-breaker');
 
   const isWeakCard = (card: ArcanaCard) =>
-    card.treatment === 'chimera' || (hasElement(card) && (card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance)));
+    isEveryElement(card) || (hasElement(card) && (card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance)));
   const weakHits = effectiveWeak;
   const natureHits = plainNature + chimeras;
   if (weakHits && owns('hunters-ledger')) {
@@ -557,7 +576,6 @@ export function evaluatePokerScore(params: {
       }
     }
   }
-  if (hitResistance && owns('null-prism')) scoringCurios.add('null-prism');
 
   const scoringRanks = scoringCards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank);
   const firstPlay = params.fightHands ? !params.fightHands.length : turnsLeft === (params.playsTotal ?? 4);
@@ -572,6 +590,8 @@ export function evaluatePokerScore(params: {
     heldFrost: (params.heldCards ?? []).filter((c) => c.treatment === 'chimera' || (hasElement(c) && c.element === 'frost')).length,
     discardedFaces: params.discardedFaces ?? 0,
     natureScored: (params.natureScored ?? 0) + natureHits,
+    resistedScored: (params.resistedScored ?? 0) + effectiveResist,
+    lowestHeld: Math.min(...(params.heldCards ?? []).filter((c) => c.treatment !== 'fossil').map((c) => c.rank)),
     weakHits: (params.weakHits ?? 0) + weakHits,
     shattered,
     shatters: (params.shatters ?? 0) + shattered,
@@ -662,5 +682,6 @@ export function evaluatePokerScore(params: {
     heated: Boolean(hot),
     weakHits,
     natureHits,
+    resistHits: effectiveResist,
   };
 }

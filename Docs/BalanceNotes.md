@@ -99,3 +99,23 @@ With +12, plain wins went from 49% to 44% with everything unlocked and from 63% 
 **Ties, ice and the Bride, December 31, 2026** (Vellum, everything unlocked, no Omen, 400 paired seeds, plain bot). Webbed, tangled and wedded cards now follow one rule: use one and the others are discarded. Ice stays until Fire or a stagger instead of lasting a Play. Wins went from 51% to 48%, within what chance gives at that size. The bot doesn't save Fire for the ice, so a player who does should fare better.
 
 **A smaller shop, December 31, 2026** (400 paired seeds, careful bot, everything unlocked, no Omen). The second Tome and the third reagent after a boss were cut because the shelf was crowded. Vellum went from 90% to 88%, Marginalia from 91% to 87% and Porcelain stayed at 90%. Marginalia still gets one Tome more than the others. The difference between decks is close to chance.
+
+**Seven Curios reworked, December 31, 2026** (paired seeds, before and after, everything unlocked). Prismatic Lens, Void Prism, Winding Key (now Wind-Up Tree), Archmage's Portal, Lead Weight, Pyre Heart and Essence Extractor each got a new rule, and six Curios that need a certain kind of card now wait until the deck holds one (`hasUseFor` in `data.ts`).
+
+| Careful Vellum, Omen 0, 400 seeds | Before | After |
+| --- | ---: | ---: |
+| Wins | 91% | 91% |
+| Act III same cards as with no build | 38% | 36% |
+| High Card, Pair and Two Pair | 57% | 53% |
+| Most common Curio in wins (Frostbite Prism) | 28% | 29% |
+| Prismatic Lens taken, in wins | 90%, 21% | 70%, 23% |
+| Void Prism | 47%, 10% | 78%, 19% |
+| Archmage's Portal | 19%, 3% | 54%, 16% |
+| Lead Weight | 45%, 10% | 49%, 12% |
+| Pyre Heart | 44%, 14% | 43%, 15% |
+| Winding Key taken | 1% | 6% |
+
+- **The plain bot wins more**, on average about 6 points at Omen 0 (400 seeds, seven decks). At Omen V (1,500 seeds) Vellum went from 27% to 30%, Nacre from 26% to 34%, Porcelain from 30% to 33% and Lodestone from 27% to 33%. The cause wasn't measured apart. If runs now feel easy, or Nacre pulls further ahead, look first at the Curios that wait for a use, since this bot buys whatever it is shown.
+- **Rejected:** Lead Weight giving Mult equal to the lowest Held card. It was in 34% of careful wins even at $7, since any hand kept high cards for it. Pyre Heart at +2 a step was in 26%.
+- **Masquerade is nearest to automatic now**, taken 82% of the time and in 26% of wins, up from 75% and 21% without being touched. Look there next.
+- The bot spends its last Discard without a plan, so Winding Key's rate says little.

@@ -380,7 +380,7 @@ test('a gnawed card has no element for the fight, and a reagent can dye it again
 
 test('an enemy quiet before the last play speaks up when Wind-Up Tree wins one back', () => {
   const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
-  const last = { ...plain(meet('molten-crawler', { relics: [key] })), turnsLeft: 1, threat: null, fightDiscards: 1 };
+  const last = { ...plain(meet('molten-crawler', { relics: [key] })), turnsLeft: 1, threat: null, discardsLeft: 2 };
   const second = discardCards(last, [free(last)]).run;
   assert.deepEqual([second.turnsLeft, second.threat], [1, null], 'still the last play');
   const won = discardCards(second, [free(second)]).run;

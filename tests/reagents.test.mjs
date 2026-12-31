@@ -132,9 +132,10 @@ test('a Chimera completes flushes, strikes weaknesses and is never resisted', ()
   assert.equal(score([...four, chimera]).patternKey, 'flush');
   const alone = score([chimera]); // Its own element, Arcane, is resisted.
   assert.deepEqual([alone.elementalMult, alone.hitWeakness, alone.hitResistance], [1.25, true, false]);
-  const lens = { relics: [curio('prismatic-lens')] };
-  assert.equal(score([chimera], lens).totalMult, 4, 'it stands in for one element, not four');
-  assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 13);
+  const crest = { relics: [curio('chimera-crest')] };
+  const three = [card(9, 'fire'), card(9, 'frost'), card(9, 'nature')];
+  assert.equal(score([...three.slice(1), chimera], crest).relicTriggers.length, 0, 'it stands in for one element, not four');
+  assert.equal(score([...three, chimera], crest).relicTriggers.length, 1);
 });
 
 test('a Talisman multiplies from the hand, not from play', () => {

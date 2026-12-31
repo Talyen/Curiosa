@@ -39,7 +39,7 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `Gives {r:×${CRYSTAL_X} Mult}, cracks first then {k:Shatters}`,
+    rule: `Gives {r:×${CRYSTAL_X} Mult} twice, then {k:Shatters}`,
   },
   fossil: {
     id: 'fossil',
@@ -58,7 +58,7 @@ export const PINS: Record<Pin, PinDef> = {
   brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice, though Curios count it once' },
   copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when discarded` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always starts in your opening hand' },
-  silver: { id: 'silver', name: "Scribe's Pin", rule: 'Levels up your winning hand while {k:Held}' },
+  silver: { id: 'silver', name: "Scribe's Pin", rule: 'If {k:Held} when you win, levels up your winning hand' },
 };
 
 /** What a card's treatment will do next, in plain words. */
@@ -90,12 +90,14 @@ export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { n
 }
 
 /** Whether it has one element of its own. A Fossil has none, a gnawed card has lost its own, and a Chimera is all of them. */
-export const hasElement = (card: Pick<CardSpec, 'treatment' | 'pale'>) => card.treatment !== 'fossil' && card.treatment !== 'chimera' && !card.pale;
+export const hasElement = (card: Pick<CardSpec, 'treatment' | 'pale' | 'lensed'>) => card.treatment !== 'fossil' && !isEveryElement(card) && !card.pale;
+/** A Chimera, or the card under a Prismatic Lens. */
+export const isEveryElement = (card: Pick<CardSpec, 'treatment' | 'lensed'>) => card.treatment === 'chimera' || Boolean(card.lensed);
 
 /** The cards' own elements. Fossils have none, and a Chimera stands in for any one. */
 export function elementsOf(cards: CardSpec[]): { elements: ElementType[]; chimeras: number } {
   return {
     elements: cards.filter(hasElement).map((c) => c.element),
-    chimeras: cards.filter((c) => c.treatment === 'chimera').length,
+    chimeras: cards.filter(isEveryElement).length,
   };
 }

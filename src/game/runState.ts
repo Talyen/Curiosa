@@ -41,6 +41,8 @@ export interface RunStats {
   crystalsTriggered?: number;
   shatters?: number;
   natureScored?: number;
+  /** Resisted cards scored this run, which Void Prism feeds on. */
+  resistedScored?: number;
   /** Reagents applied this run (in fights or in the shop). */
   reagentsUsed?: number;
   /** Fights won on the Final Play this run. */

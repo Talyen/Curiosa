@@ -6,12 +6,12 @@ import { swell } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { draggedBy } from '../game/run';
 import { AILMENTS, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isCardSuppressed } from '../game/traits';
-import { cardChanges, PINS, treatmentEffects, treatmentLabel } from '../game/treatments';
+import { cardChanges, PINS, isEveryElement, treatmentEffects, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
 import discardCoin from '../assets/effects/coin-discard.webp';
@@ -55,6 +55,8 @@ export interface CastingState {
   playedCards: ArcanaCard[];
   origins: Record<string, CardOriginRect>;
   scoringIds: string[];
+  /** The card under a Prismatic Lens. */
+  lensedId?: string;
   /** Talismans kept in hand. They stay in view, since they act from there. */
   held: ArcanaCard[];
   /** Rooted cards that scored nothing. They go back to the hand as the rest are swept away. */
@@ -647,10 +649,19 @@ export function PokerTable({
     onDiscard();
   };
 
+  // Under the lens a card wears all four elements, as soon as it is chosen, so the player sees which one it is.
+  const lensedId = casting ? casting.lensedId
+    : !reagent && preview?.scoringCurios.includes('prismatic-lens') ? hand.find((c) => selectedIds.includes(c.id))?.id : undefined;
+  const underLens = hand.find((c) => c.id === lensedId);
+  const lensedCard = useMemo(() => (underLens ? { ...underLens, lensed: true } : undefined), [underLens]);
+  const shownAs = (card: ArcanaCard) => (lensedCard && card.id === lensedId ? lensedCard : card);
+
   /** While the element counts, the cards that struck the weakness rise and the resisted ones sink. */
   const affinityOf = (card: ArcanaCard) => {
-    if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil' || card.pale) return undefined;
-    if (card.treatment === 'chimera' || card.element === enemy.weakness) return 'strikes' as const;
+    if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil') return undefined;
+    if (isEveryElement(shownAs(card))) return 'strikes' as const;
+    if (card.pale) return undefined;
+    if (card.element === enemy.weakness) return 'strikes' as const;
     return card.element === enemy.resistance ? 'resisted' as const : undefined;
   };
 
@@ -706,7 +717,7 @@ export function PokerTable({
                     <div key={card.id} className={`stage-seat ${folds ? 'is-folding' : ''}`} style={foldStyle(idx)}>
                       <div className="flip-card-inner">
                         <PlayingCard
-                          card={asGlass(card, casting)}
+                          card={asGlass(shownAs(card), casting)}
                           cardRef={(el) => {
                             if (el) stageNodeMap.current.set(card.id, el);
                             else stageNodeMap.current.delete(card.id);
@@ -931,7 +942,7 @@ export function PokerTable({
 
                 // The same card in either layout. Only its place in the hand differs.
                 const cardProps = {
-                  card,
+                  card: shownAs(card),
                   cardRef: (el: HTMLButtonElement | null) => {
                     if (el) handNodeMap.current.set(card.id, el);
                     else handNodeMap.current.delete(card.id);
@@ -1043,7 +1054,7 @@ export function PokerTable({
                       <div className="flip-face flip-front">
                         <PlayingCard
                           {...cardProps}
-                          card={asGlass(card, casting)}
+                          card={asGlass(shownAs(card), casting)}
                           isScoring={isScoring}
                           affinity={affinityOf(card)}
                           isPopping={isPopping}

@@ -76,8 +76,11 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
-    description: 'Each scoring {e:fire} gives {r:+1 Mult} per scoring {e:fire}',
-    evaluate: (ctx) => mult(countElement(ctx, 'fire') ** 2),
+    description: 'Each scoring {e:fire} gives {r:+1 Mult} more than the last',
+    evaluate: (ctx) => {
+      const fires = countElement(ctx, 'fire');
+      return mult((fires * (fires + 1)) / 2);
+    },
   },
   {
     id: 'glacial-prism',
@@ -94,7 +97,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'leaf',
     accent: '#34d399',
-    description: 'Permanently gains {b:+1 Power} whenever {e:nature} scores',
+    description: '{k:Grows} {b:+1 Power} each time {e:nature} scores',
     evaluate: (ctx) => power(ctx.natureScored),
   },
   {
@@ -111,7 +114,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'crown',
     accent: '#f5b841',
-    description: 'Aces connect Kings and 2s in Straights',
+    description: 'Aces count as any rank in Straights',
   },
   {
     id: 'sovereign-crown',
@@ -169,11 +172,10 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'prismatic-lens',
     name: 'Prismatic Lens',
-    cost: 7,
+    cost: 8,
     icon: 'gem',
     accent: '#e879f9',
-    description: 'Gives {r:+3 Mult} for each element you score',
-    evaluate: (ctx) => mult(3 * distinctElements(ctx.scoringElements, ctx.chimeras)),
+    description: 'The leftmost card you play counts as every element',
   },
   {
     id: 'alchemist-flask',
@@ -505,10 +507,11 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'null-prism',
     name: 'Void Prism',
-    cost: 6,
+    cost: 7,
     icon: 'shield',
     accent: '#94a3b8',
-    description: '{k:Resisted} cards do not lower your multiplier',
+    description: '{k:Grows} {r:×0.1 Mult} each time a {k:Resisted} card scores',
+    evaluate: (ctx) => ctx.resistedScored ? grown(1, 0.1, ctx.resistedScored) : { triggered: false },
   },
   {
     id: 'weathervane',
@@ -550,7 +553,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'flask',
     accent: '#a855f7',
-    description: 'Strips scoring {k:Treatments} except {k:Fossil}\n{k:Grows} {r:×0.35 Mult} each',
+    description: 'Strips {k:Treatments} from scoring cards\n{k:Grows} {r:×0.35 Mult} each',
     evaluate: (ctx) => ctx.treatmentsAbsorbed ? grown(1, 0.35, ctx.treatmentsAbsorbed) : { triggered: false },
   },
   {
@@ -559,16 +562,16 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'key',
     accent: '#f59e0b',
-    description: 'Every 3 Discards this fight restore 1 Play',
+    description: 'Spending your last {k:Discard} gives +1 {k:Play}',
   },
   {
     id: 'lead-plummet',
     name: 'Lead Weight',
-    cost: 6,
+    cost: 7,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: 'Scoring 5 cards gives {b:+45 Power}',
-    evaluate: (ctx) => power(ctx.cardsScored >= 5 ? 45 : 0),
+    description: 'Gives {r:×3 Mult} if no {k:Held} card is below 10',
+    evaluate: (ctx) => multiply(ctx.lowestHeld >= 10, 3),
   },
   {
     id: 'tally-stick',
@@ -576,7 +579,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: 'Gives {r:+3 Mult} per Play in a repeat-hand {k:Streak}',
+    description: '{k:Grows} {r:+3 Mult} each repeated hand\nAnother hand resets it',
     evaluate: (ctx) => mult(ctx.lastHand === ctx.patternKey ? 3 * (ctx.handStreak ?? 0) : 0),
   },
   {
@@ -634,9 +637,9 @@ const offerOdds = (r: Relic, act: number) => (r.cost < DEAR ? 1 : DEAR_ODDS[Math
  */
 export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
 export const BUILDS: Record<BuildId, { starts: string[]; follows: string[] }> = {
-  element: { starts: ['ember-signet', 'elemental-chalice'], follows: ['astral-astrolabe', 'twin-prism', 'lingering-censer', 'thornwood-idol'] },
+  element: { starts: ['ember-signet', 'elemental-chalice'], follows: ['astral-astrolabe', 'twin-prism', 'prismatic-lens', 'lingering-censer', 'thornwood-idol'] },
   straights: { starts: ['runic-compass', 'unbroken-seal'], follows: ['four-pointed-star', 'dragonscale-brooch'] },
-  court: { starts: ['sovereign-crown', 'mourning-locket'], follows: ['court-mirror', 'mimics-tooth'] },
+  court: { starts: ['sovereign-crown', 'mourning-locket'], follows: ['court-mirror', 'mimics-tooth', 'lead-plummet'] },
   kindred: { starts: ['twin-fang-dagger', 'gilded-tray'], follows: ['minting-die', 'resonant-tuning-fork'] },
   lone: { starts: ['gamblers-sleeve', 'lone-wolf'], follows: ['wax-seal', 'carving-knife'] },
   glass: { starts: ['cinder-urn', 'glaziers-kiln'], follows: ['prism-shard', 'curators-seal'] },

@@ -34,7 +34,7 @@ Before the first fight the shopkeeper opens three drawers and says **The First O
 
 ### Between fights: shops, choices, and rewards
 
-- **Ordinary shop:** Holds up to 6 goods: 3 Curios, 2 reagents and 1 Tome, and a crate after a boss. The second Tome and a boss shop's third reagent were cut on December 31, 2026 because the shelf was crowded. Charters, small permanent upgrades sold one per act, were cut on December 30, 2026: they crowded the shelf, and none asked for a different hand. A saved run gets the price of each back. `BUILDS` in `data.ts` says which Curios start each build and which follow. In Act I, until the player owns one from any build, a shelf holds starts of two different builds and one open place. Once a build is under way, the shelf holds at least one Curio that goes with it. The player is never told either rule. Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
+- **Ordinary shop:** Holds up to 6 goods: 3 Curios, 2 reagents and 1 Tome, and a crate after a boss. The second Tome and a boss shop's third reagent were cut on December 31, 2026 because the shelf was crowded. Charters, small permanent upgrades sold one per act, were cut on December 30, 2026: they crowded the shelf, and none asked for a different hand. A saved run gets the price of each back. `BUILDS` in `data.ts` says which Curios start each build and which follow. In Act I, until the player owns one from any build, a shelf holds starts of two different builds and one open place. Once a build is under way, the shelf holds at least one Curio that goes with it. The player is never told either rule. A Curio that only acts on a certain kind of card, such as Dragon in Amber on Fossils or Pincushion on pins, isn't offered until the deck holds one (`hasUseFor` in `data.ts`). Roughly 1 in 12 shelf Curios carries a **finish** (Lustrous +20 Power, Radiant +4 Mult, or Weightless for 0 slots) at +$2 to $3. The finish leads the Curio's name (Lustrous Red Thread) and shows only in its picture: see [the interaction guide](InteractionDesign.md#shop-routes-and-rewards).
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once the Apothecary or Tomes open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes, and the player keeps one. Its Curios are drawn as if for the next act and more often carry a finish.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
@@ -104,8 +104,8 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 | I | Marginalia Deck | Higher hand levels make the hand you hold worth playing when Discards run short |
 | II | Enchanted Mirror | It doubles the Curio beside it |
 | III | Weather Vane | One Pure Discard makes it Weak again to the color it has hardened against |
-| IV | Wind-Up Tree | A Stagger pays nothing now, so the Discards that are left have to buy more |
-| V | Void Prism | Resisted cards stop lowering the multiplier |
+| IV | Wind-Up Tree | A Stagger pays nothing now, so the last Discard buys a Play |
+| V | Void Prism | Resisted cards cost more now, so each one feeds something |
 | VI | Reliquary Deck | Four Curios at most, so each is a commitment |
 
 None of the four Curios belongs to a build in `BUILDS`, so every build can be finished before Omens open.
@@ -190,7 +190,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
 
-**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, the Omens as listed above, and [the first Curio](#the-first-curio), which this bot takes without looking at it.
+**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, the Omens as listed above, and [the first Curio](#the-first-curio), which this bot takes without looking at it. The Curios reworked on December 31 came after it and raised this bot's wins by about 6 points at Omen 0: see [the balance notes](BalanceNotes.md).
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

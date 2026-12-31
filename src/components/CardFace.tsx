@@ -207,6 +207,13 @@ export const CardFace = memo(function CardFace({ card, preview = false }: { card
   );
 });
 
+/** All four elements in one sigil, for a card that counts as any of them. */
+const EveryElement = () => (
+  <span className="p-card-suit chimera-sigil">
+    {ELEMENT_LIST.map((element) => <span key={element} style={{ background: ELEMENTS[element].ink }} />)}
+  </span>
+);
+
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];
   const isFace = card.rank >= 11;
@@ -225,9 +232,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
         ))}
         <span className={`p-card-corner is-chimera ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
           <span className="p-card-rank">{getRankShort(card.rank)}</span>
-          <span className="p-card-suit chimera-sigil">
-            {ELEMENT_LIST.map((element) => <span key={element} style={{ background: ELEMENTS[element].ink }} />)}
-          </span>
+          <EveryElement />
         </span>
       </div>
     );
@@ -255,7 +260,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
       )}
       <span className={`p-card-corner ${gray} ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
         <span className="p-card-rank">{getRankShort(card.rank)}</span>
-        {!card.pale && <ElementSvg element={card.element} className="p-card-suit" />}
+        {card.lensed ? <EveryElement /> : !card.pale && <ElementSvg element={card.element} className="p-card-suit" />}
       </span>
     </div>
   );

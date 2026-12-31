@@ -30,6 +30,8 @@ export interface CardSpec {
   infused?: boolean;
   /** An enemy has eaten its color, so for this fight it has no element. */
   pale?: boolean;
+  /** Prismatic Lens shows it as every element, for the play it is in and no longer. */
+  lensed?: boolean;
   /** A lump of a broken statue, in a card's place for this fight. It is stone, so it is a Fossil too, but it can't be played. */
   rubble?: boolean;
   /** Permanent bonus Power added by Whetstone or Curios. */
@@ -142,6 +144,10 @@ export interface ScoringContext {
   discardedFaces: number;
   weakHits: number;
   natureScored: number;
+  /** Resisted cards scored this run, with those in this play. */
+  resistedScored: number;
+  /** Rank of the lowest card staying in hand, or Infinity with none. Stone has no rank to be low. */
+  lowestHeld: number;
   shattered: number;
   shatters: number;
   firstPlay: boolean;
@@ -210,6 +216,8 @@ export interface CardStep {
 
 export interface ScoreBreakdown {
   natureHits: number;
+  /** Scoring cards the opponent resisted. */
+  resistHits: number;
   weakHits: number;
   patternKey: HandKind;
   patternName: string;

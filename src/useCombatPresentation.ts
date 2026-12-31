@@ -225,6 +225,7 @@ export function useCombatPresentation({
       playedCards: cards,
       origins,
       scoringIds: score.scoringIds,
+      lensedId: score.scoringCurios.includes('prismatic-lens') ? cards[0]?.id : undefined,
       held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
       stuck: cards.filter((c) => settled.hand.some((h) => h.id === c.id)).map((c) => c.id),
       active: null,

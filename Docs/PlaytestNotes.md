@@ -23,6 +23,15 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Velvet Cord | Red Thread |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: reworked Curios, one fresh AI reader
+
+Twelve stills at 1280 × 800: three prepared hands, each with three Curios and their rules. No play, and no word that anything had changed.
+
+- **It predicted what all nine Curios do**, and picked its cards for them. With Prismatic Lens, Void Prism and Lead Weight it chose the Fire Flush led by a Frost King, into the Resistance, and named what each would add. It added Pyre Heart up correctly for four Fires (+10).
+- **Winding Key's (now Wind-Up Tree) “restores 1 Play” read as a refund** that might be wasted with every Play left. It isn't, so the rule now says “gives +1 Play”.
+- **Essence Extractor was the hardest.** It didn't know what a Treatment was, or whether losing one is for good. Not changed: it is only offered once the deck holds one, and the reader had none on the table. Look again if a player with treated cards is surprised.
+- **It couldn't tell whether “Grows” helps the hand that grows it.** It does. Every growing Curio says it this way, so this is one to watch in play.
+
 ## December 30, 2026: the next resistance, one fresh AI reader
 
 Three stills of two fights, 1280 × 800 and 320 × 568, with no rules and no play.

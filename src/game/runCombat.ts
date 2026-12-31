@@ -3,7 +3,7 @@ import { CHALLENGE_BY_ID } from './challenges.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, OPENERS, pickStarters, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters } from './enemies.ts';
-import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
+import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget, throughLens } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
 import {
   applyReagent, canApply, crystalChanges, type DeckChange, REAGENTS,
@@ -338,7 +338,7 @@ export const heedsCall = (run: Pick<RunState, 'threat' | 'called'>, kind?: HandK
 /** Curios that count through the whole run. */
 const RUN_COUNTERS = [
   'thornwood-idol', 'prism-shard', 'alchemists-mortar', 'wager-coin',
-  'siphon-vial', 'tally-stick', 'elemental-chalice', 'runic-compass',
+  'siphon-vial', 'null-prism', 'tally-stick', 'elemental-chalice', 'runic-compass',
 ];
 /** Curios that would do nothing for a stranger: they need a deck shaped for them, or a run spent feeding them. */
 const NEVER_LENT = ['assayers-scale', 'amber-matrix', 'pincushion', 'curators-seal', 'chimera-crest', 'mirror-frame', ...RUN_COUNTERS];
@@ -870,6 +870,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       handStreak: run.runStats.streak,
       runHands: run.runStats.hands,
       natureScored: run.runStats.natureScored ?? 0,
+      resistedScored: run.runStats.resistedScored ?? 0,
       shatters: run.runStats.shatters ?? 0,
       discardedFaces: run.discardedFaces ?? 0,
       weakHits: run.weakHits ?? 0,
@@ -883,7 +884,6 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   }
   if (!fighting) return null;
   if (relic.id === 'harlequin-mask' && run.lastFightHand) return `Last hand: ${POKER_HAND_DEFS[run.lastFightHand].name}`;
-  if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play`;
   if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}`;
   if (relic.id === 'sundial' && handsPlayed(run).length) return 'Used this fight';
   if (relic.id === 'glaziers-kiln' && run.fightDiscards) return 'Used this fight';
@@ -914,6 +914,7 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     fightHands: handsPlayed(run),
     previousHand: run.lastFightHand,
     natureScored: run.runStats.natureScored,
+    resistedScored: run.runStats.resistedScored,
     shatters: run.runStats.shatters,
     weakHits: run.weakHits,
     discardedFaces: run.discardedFaces,
@@ -927,6 +928,10 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     heated: run.threat === 'heat' ? run.marked : undefined,
   });
 }
+
+/** The cards that score, as the opponent meets them: what a Prismatic Lens shows counts against its tricks too. */
+export const scoringOf = (run: RunState, cards: ArcanaCard[], score: ScoreBreakdown | null) =>
+  throughLens(cards, run.relics, silenced(run)).filter((c) => score?.scoringIds.includes(c.id));
 
 export interface Play extends Move {
   cards: ArcanaCard[];
@@ -958,7 +963,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       : null;
   if (!score) return null;
   const enemy = enemyOf(run);
-  const scoring = cards.filter((c) => score.scoringIds.includes(c.id));
+  const scoring = scoringOf(run, cards, score);
   const { elements, chimeras } = elementsOf(scoring);
 
   const dealt = damageDealt(enemy, score.finalDamage, score.heated);
@@ -1018,10 +1023,10 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
         changes.push({ kind: 'add', card: copy, from: original.uid });
       }
     }
-    // Silver Thimble: winning a fight turns your highest held non-Fossil card into a Talisman.
+    // Silver Thimble: winning a fight turns your highest held untreated card into a Talisman, so nothing is lost.
     if (owns('silver-thimble')) {
       const candidate = [...remainingHand]
-        .filter((c) => c.treatment !== 'fossil' && c.treatment !== 'talisman')
+        .filter((c) => !c.treatment)
         .sort((a, b) => b.rank - a.rank)[0];
       const original = candidate && template.find((c) => c.uid === candidate.uid);
       if (original) {
@@ -1085,6 +1090,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       hands: nextHands,
       cardsLost: (run.runStats.cardsLost ?? 0) + shatteredCount,
       natureScored: (run.runStats.natureScored ?? 0) + score.natureHits,
+      resistedScored: (run.runStats.resistedScored ?? 0) + score.resistHits,
       shatters: (run.runStats.shatters ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
       finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
@@ -1165,7 +1171,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     gilded: scoring.filter((c) => c.treatment === 'gilded').length,
     shattered: shatteredCount > 0,
     fossils: scoring.filter((c) => c.treatment === 'fossil').length,
-    chimeras,
+    chimeras: scoring.filter((c) => c.treatment === 'chimera').length,
     heldTalismans: new Set(score.heldSteps.map((s) => s.id)).size,
     damage: dealt,
     deck: run.deck,
@@ -1301,7 +1307,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     encounters,
     fightDiscards,
     discardedFaces: (run.discardedFaces ?? 0) + cards.filter(isFaceCard).length,
-    turnsLeft: run.turnsLeft + Number(owns('clockwork-key') && fightDiscards % 3 === 0),
+    turnsLeft: run.turnsLeft + Number(owns('clockwork-key') && run.discardsLeft === 1),
     hand: run.hand.flatMap((c) => (c === fetched ? [back!] : cards.includes(c) ? [] : [c])),
     ...(run.discardPile !== undefined ? { discardPile: [...run.discardPile, ...(cutCard ? [] : real.filter((c) => c !== fetched))] } : {}),
     discardsLeft: run.discardsLeft - 1,

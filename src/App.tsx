@@ -74,6 +74,7 @@ import {
   sellReagent,
   takeBack,
   reagentPrice,
+  scoringOf,
   sellValue,
   sortHand,
   startRun,
@@ -490,7 +491,7 @@ export function App() {
     [screen, run, selectedCards]
   );
 
-  const turning = run?.phase === 'playing' && screen === 'run' ? nextResistance(run, selectedCards.filter((c) => preview?.scoringIds.includes(c.id))) : undefined;
+  const turning = run?.phase === 'playing' && screen === 'run' ? nextResistance(run, scoringOf(run, selectedCards, preview)) : undefined;
 
   useEffect(() => {
     warmAudio();
@@ -638,7 +639,7 @@ export function App() {
   };
 
   /** The blades the chosen cards would leave the Sentinel. */
-  const bladesLeft = run?.blades && bladesAfter(run, selectedCards.filter((c) => preview?.scoringIds.includes(c.id)));
+  const bladesLeft = run?.blades && bladesAfter(run, scoringOf(run, selectedCards, preview));
 
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
   const handleSort = () => {
@@ -987,7 +988,7 @@ export function App() {
             discardWakes={nextDiscardWakes(run) || (run.discardsLeft > 0 && pleases(run, selectedCards))}
             threat={run.threat ?? undefined}
             overdue={run.overdue}
-            answered={Boolean(preview && wouldFoil(run, selectedCards.filter((c) => preview.scoringIds.includes(c.id))))}
+            answered={Boolean(preview && wouldFoil(run, scoringOf(run, selectedCards, preview)))}
             rootedIds={run.rooted}
             ailing={run.ailing}
             hooked={run.hooked}

@@ -13,7 +13,6 @@ export const KEYWORD_GLOSSARY = {
   Face: 'A Jack, Queen or King.',
   Pure: 'All cards played or discarded together share an element.',
   Held: 'Cards kept in your hand when you Play.',
-  Streak: 'Consecutive Plays meeting the condition.',
 };
 
 export type Keyword = keyof typeof KEYWORD_GLOSSARY;

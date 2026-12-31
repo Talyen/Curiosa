@@ -53,7 +53,6 @@ const KEYWORD_CARDS: Record<Keyword, readonly Example[]> = {
   Pure: [[3, 'frost'], [7, 'frost'], [12, 'frost']],
   // What rises is played, and what stays down is Held.
   Held: [[7, 'fire'], [7, 'nature']],
-  Streak: [[4, 'fire'], [4, 'nature']],
 };
 const KEYWORDS = Object.keys(KEYWORD_CARDS) as Keyword[];
 
