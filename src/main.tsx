@@ -2,6 +2,7 @@ import './styles/layers.css';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { Crash } from './components/Crash';
 import { Launch } from './components/Launch';
 import { readyDevice } from './device';
 import { installFoucGuard } from './foucGuard';
@@ -72,7 +73,7 @@ void bootReady.then(() => {
   rootEl.dataset.ready = 'true';
   createRoot(rootEl).render(
     <StrictMode>
-      {Specimens ? <Suspense><Specimens /></Suspense> : <Launch><App /></Launch>}
+      {Specimens ? <Suspense><Specimens /></Suspense> : <Crash><Launch><App /></Launch></Crash>}
     </StrictMode>
   );
 });

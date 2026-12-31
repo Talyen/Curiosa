@@ -1,0 +1,11 @@
+@layer app {
+/* Role: moment */
+.crash h1 { margin: 0; max-width: 12ch; font: var(--weight-moment) var(--moment-size)/1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory); text-wrap: balance }
+/* Role: text */
+.crash p { margin: 0; font-size: var(--text-md); line-height: 1.4; color: var(--text-light) }
+/* Dropped where the title holds its hand. */
+.crash-card { position: absolute; right: clamp(3rem, 15vw, 21rem); top: 50%; width: var(--title-card); --card-radius: 18px; translate: 0 -50%; rotate: 17deg }
+@media (max-width: 820px) and (orientation: portrait) {
+  .crash-card { position: relative; inset: auto; place-self: end center; margin-bottom: 3rem; translate: none; --card-radius: 11px }
+}
+}
