@@ -98,7 +98,10 @@ function start() {
       ...(last.offset < 1 ? [{ ...last, offset: 1 }] : []),
     ], { duration: total }));
     running.push(trip);
+    let settled = false;
     trip.onfinish = trip.oncancel = () => {
+      if (settled) return;
+      settled = true;
       running = running.filter((other) => other !== trip);
       done?.();
     };
@@ -129,7 +132,10 @@ function turnOver({ el, deck, element }: DealtCard, delay: number, duration: num
     { rotate: '0 1 0 -90deg', offset: 0.45, easing: OPENING },
     { rotate: '0 1 0 0deg' },
   ], { delay, duration });
-  move(back, [{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { delay, duration }, () => back.remove());
+  move(back, [{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { delay, duration }, () => {
+    back.remove();
+    backs = backs.filter((other) => other !== back);
+  });
 }
 
 /**

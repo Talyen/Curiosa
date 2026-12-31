@@ -347,7 +347,7 @@ export function useCombatPresentation({
     } else {
       const { hits, surge, end } = climbOf(score.elementalMult, score.finalDamage);
       const falls = score.finalDamage < score.totalPower * score.totalMult;
-      hits.forEach(({ at, count }, i) => after(delay + at * tempo, () => sfx.scoreHit(i, count * tempo * speedScale, reach, i > 0 && falls)));
+      hits.forEach(({ at, count }, i) => after(delay + at * tempo, () => sfx.scoreHit(i, count * tempo * pace(), reach, i > 0 && falls)));
       if (surge) after(delay + surge, () => sfx.surge());
       delay += end * tempo;
     }

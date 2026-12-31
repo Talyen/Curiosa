@@ -224,13 +224,18 @@ export async function openCloud(store: CloudStore, local: Local, onNews: () => v
   };
 
   let started = false;
+  let heardChange = false;
   const first = store.read().then((text) => {
+    if (heardChange) return;
     if (started) hear(text);
     else receive(text);
   }).catch(() => {});
   await Promise.race([first, new Promise((resolve) => { setTimeout(resolve, START_MS); })]);
   started = true;
-  store.onChange?.(hear);
+  store.onChange?.((text) => {
+    heardChange = true;
+    hear(text);
+  });
 
   return {
     touched: (key) => {

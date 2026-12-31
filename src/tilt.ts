@@ -15,12 +15,14 @@ export function listenForTilt() {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const leaning = new Map<HTMLElement, { x: number; y: number; toX: number; toY: number }>();
   let under: HTMLElement | null = null;
+  let underBox: DOMRect | null = null;
   let raf = 0;
   let last = 0;
 
   const step = (now: number) => {
     const share = 1 - Math.exp(-Math.min(64, now - last) / EASE_MS);
     last = now;
+    let moving = false;
     leaning.forEach((lean, el) => {
       lean.x += (lean.toX - lean.x) * share;
       lean.y += (lean.toY - lean.y) * share;
@@ -29,9 +31,11 @@ export function listenForTilt() {
       if (!el.isConnected || (settled && !lean.toX && !lean.toY)) {
         el.style.rotate = '';
         leaning.delete(el);
-      } else el.style.rotate = turn > 0.02 ? `${(lean.x / turn).toFixed(3)} ${(lean.y / turn).toFixed(3)} 0 ${turn.toFixed(2)}deg` : '';
+      } else {
+        el.style.rotate = turn > 0.02 ? `${(lean.x / turn).toFixed(3)} ${(lean.y / turn).toFixed(3)} 0 ${turn.toFixed(2)}deg` : '';
+        if (!settled) moving = true;
+      }
     });
-    const moving = [...leaning.values()].some((l) => Math.hypot(l.toX - l.x, l.toY - l.y) >= 0.05);
     raf = moving ? requestAnimationFrame(step) : 0;
   };
   const wake = () => {
@@ -42,6 +46,7 @@ export function listenForTilt() {
   const letGo = () => {
     const lean = under && leaning.get(under);
     under = null;
+    underBox = null;
     if (!lean) return;
     lean.toX = lean.toY = 0;
     wake();
@@ -52,10 +57,12 @@ export function listenForTilt() {
     if (event.pointerType !== 'mouse' || event.buttons || prefersReducedMotion()) return letGo();
     const seat = event.target instanceof Element ? event.target.closest<HTMLElement>(LEANS) : null;
     const el = seat?.matches('.title-card-seat') ? seat.firstElementChild as HTMLElement : seat;
-    if (el !== under) letGo();
+    if (el !== under) {
+      letGo();
+      under = el;
+    }
     if (!el) return;
-    under = el;
-    const box = el.getBoundingClientRect();
+    const box = (underBox ??= el.getBoundingClientRect());
     if (!box.width) return;
     const reach = REACH * Math.min(1, 190 / box.width);
     const lean = leaning.get(el) ?? { x: 0, y: 0, toX: 0, toY: 0 };
@@ -66,4 +73,5 @@ export function listenForTilt() {
   }, { passive: true });
   document.addEventListener('pointerdown', letGo, { passive: true });
   document.documentElement.addEventListener('pointerleave', letGo);
+  window.addEventListener('resize', () => { underBox = null; }, { passive: true });
 }

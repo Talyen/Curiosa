@@ -9,14 +9,17 @@ export const SWIPE_PX = 44;
  */
 export function useSwipe(pull: (x: number) => number, drop: (by: number) => void) {
   const drag = useRef<{ id: number; x: number; y: number; by: number; sideways: boolean } | null>(null);
-  const end = () => {
+  const end = (e?: PointerEvent) => {
     const d = drag.current;
+    if (!d || (e && d.id !== e.pointerId)) return;
     drag.current = null;
-    if (d?.sideways) drop(d.by);
+    if (d.sideways) drop(d.by);
   };
   return {
     onPointerDown: (e: PointerEvent) => {
-      if (e.button === 0) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, sideways: false };
+      if (e.isPrimary && e.button === 0 && !drag.current) {
+        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, sideways: false };
+      }
     },
     onPointerMove: (e: PointerEvent) => {
       const d = drag.current;
@@ -27,7 +30,7 @@ export function useSwipe(pull: (x: number) => number, drop: (by: number) => void
       if (!d.sideways) {
         if (Math.abs(x) < 8 || Math.abs(x) < Math.abs(y)) return;
         d.sideways = true;
-        e.currentTarget.setPointerCapture(e.pointerId);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer ended */ }
       }
       d.by = pull(x);
     },

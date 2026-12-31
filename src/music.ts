@@ -54,6 +54,7 @@ interface Deck {
   /** The boss whose song this is. */
   boss?: string;
   audio: HTMLAudioElement;
+  source: MediaElementAudioSourceNode;
   gain: GainNode;
   leaving: boolean;
 }
@@ -142,12 +143,21 @@ function start(url: string, boss?: string) {
   const gain = ctx.createGain();
   gain.gain.value = 0;
   gain.gain.setTargetAtTime(1, ctx.currentTime, CROSSFADE / 3);
-  ctx.createMediaElementSource(audio).connect(gain).connect(filter);
-  const deck: Deck = { url, boss, audio, gain, leaving: false };
+  const source = ctx.createMediaElementSource(audio);
+  source.connect(gain).connect(filter);
+  const deck: Deck = { url, boss, audio, source, gain, leaving: false };
   decks.push(deck);
   if (boss) {
     audio.loop = true;
-    audio.currentTime = SONG_STARTS[boss] ?? 0;
+    const startAt = SONG_STARTS[boss] ?? 0;
+    if (startAt > 0) {
+      const seek = () => {
+        if (deck.leaving) return;
+        try { audio.currentTime = startAt; } catch { /* wait for metadata or play from start */ }
+      };
+      if (audio.readyState >= 1) seek();
+      else audio.addEventListener('loadedmetadata', seek, { once: true });
+    }
   }
   // A track is laid over its own beginning as it ends, so it needs no loop point.
   audio.addEventListener('timeupdate', () => {
@@ -180,6 +190,8 @@ function leave(deck: Deck) {
 function drop(deck: Deck) {
   deck.audio.pause();
   deck.audio.removeAttribute('src');
+  deck.audio.load();
+  deck.source.disconnect();
   deck.gain.disconnect();
   decks = decks.filter((d) => d !== deck);
 }

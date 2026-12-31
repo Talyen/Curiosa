@@ -33,7 +33,7 @@ export function fitPieces(groups: PieceGroup[], room: Room): { columns: number; 
     const columns = across(piece);
     if (tall(piece, columns) > room.height) continue;
     // Rows as even as they go, so seven lie four and three rather than five and two.
-    const most = Math.max(...groups.map((g) => g.count));
+    const most = Math.max(1, ...groups.map((g) => g.count));
     let even = Math.min(columns, most);
     while (even > 1 && tall(piece, even - 1) <= tall(piece, columns)) even--;
     return { columns: even, piece, fits: true };

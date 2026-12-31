@@ -175,13 +175,8 @@ export function pourCoins(purse: Element | null, source: CoinsFrom, delays: numb
 interface Kept { node: HTMLElement; from: DOMRect; ghost?: HTMLElement }
 let kept = new Map<string, Kept>();
 
-const inSight = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
-
-/** A reagent in use lies over the whole shop. What is under it stays there, or it would jump out in front. */
-const isUnder = (el: Element, sheet: Element | null) => {
-  if (!sheet || sheet.contains(el)) return false;
-  const box = el.getBoundingClientRect();
-  const over = sheet.getBoundingClientRect();
+const isUnder = (box: DOMRect, el: Element, sheet: Element | null, over: DOMRect | null) => {
+  if (!sheet || !over || sheet.contains(el)) return false;
   const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
   return x > over.left && x < over.right && y > over.top && y < over.bottom;
 };
@@ -191,10 +186,13 @@ export function holdKept(table: Element | null) {
   dropKept();
   if (!table || prefersReducedMotion()) return;
   const sheet = table.querySelector('.shop-detail');
+  const over = sheet ? sheet.getBoundingClientRect() : null;
   for (const node of table.querySelectorAll<HTMLElement>('[data-keep], [data-linger]')) {
     const name = node.dataset.keep ?? `edge-${node.dataset.linger}`;
-    if (kept.has(name) || !inSight(node) || isUnder(node, sheet)) continue;
-    kept.set(name, { node, from: node.getBoundingClientRect() });
+    if (kept.has(name) || !node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const from = node.getBoundingClientRect();
+    if (from.width <= 0 || isUnder(from, node, sheet, over)) continue;
+    kept.set(name, { node, from });
   }
   const crossing = [...kept.values()].filter(({ node }) => node.dataset.keep !== undefined);
   copiesOf(crossing.map(({ node, from }) => ({ source: node, from, host: table }))).forEach((ghost, i) => { crossing[i]!.ghost = ghost; });
@@ -221,8 +219,17 @@ export function releaseKept(table: Element | null, speedScale: number) {
   if (!table || !now.size) return;
   // Everything is read before anything is set going, so the page is laid out once and not once for each.
   const crossing = [...now].filter(([name, { node, ghost }]) => (name.startsWith('edge-') ? !node.isConnected : ghost)).map(([name, { node, from, ghost }]) => {
-    const seat = [...table.querySelectorAll(`[data-keep="${name}"], [data-kept="${name}"]`)].find((el) => el.getBoundingClientRect().width > 0);
-    return { node, from, ghost, seat, to: seat?.getBoundingClientRect() };
+    let seat: Element | undefined;
+    let to: DOMRect | undefined;
+    for (const el of table.querySelectorAll(`[data-keep="${name}"], [data-kept="${name}"]`)) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) {
+        seat = el;
+        to = rect;
+        break;
+      }
+    }
+    return { node, from, ghost, seat, to };
   });
   const edges = crossing.filter(({ ghost }) => !ghost);
   copiesOf(edges.map(({ node, from }) => ({ source: node, from, host: table }))).forEach((ghost, i) => { edges[i]!.ghost = ghost; });

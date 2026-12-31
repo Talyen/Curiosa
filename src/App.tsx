@@ -158,6 +158,7 @@ export function App() {
   const [leaving, setLeaving] = useState(false);
   /** The timer until the next screen, or BUILDING while that is being made. */
   const leavingRef = useRef(0);
+  const leavingCancelRef = useRef<(() => void) | null>(null);
   /** What the player keeps crosses from one screen to the next. This runs after the new screen's own effects. */
   const table = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -171,6 +172,13 @@ export function App() {
   /** Latest committed run while an animation is still playing, so Save & Quit never rolls it back. */
   const pendingRunRef = useRef<RunState | null>(null);
 
+  const cancelLeave = () => {
+    if (leavingRef.current > 0) window.clearTimeout(leavingRef.current);
+    leavingCancelRef.current?.();
+    leavingCancelRef.current = null;
+    leavingRef.current = 0;
+  };
+
   const leave = (next: () => void, urls: Iterable<string | undefined | null> = []) => {
     if (leavingRef.current) return;
     cancelPendingSheet();
@@ -178,11 +186,13 @@ export function App() {
       let settledSync = false;
       const cancel = whenReady(urls, () => {
         settledSync = true;
+        leavingCancelRef.current = null;
         leavingRef.current = 0;
         setLeaving(false);
         next();
       });
       if (!settledSync) {
+        leavingCancelRef.current = cancel;
         leavingRef.current = -1;
         setLeaving(true);
       } else {
@@ -204,13 +214,7 @@ export function App() {
       });
     }, LEAVE_MS * speedScale);
   };
-  useEffect(
-    () => () => {
-      if (leavingRef.current > 0) window.clearTimeout(leavingRef.current);
-      leavingRef.current = 0;
-    },
-    []
-  );
+  useEffect(() => cancelLeave, []);
 
   const clearTableControls = () => {
     setSelectedIds([]);
@@ -332,8 +336,8 @@ export function App() {
   });
 
   const keepProfile = (next: Profile, replacing = false) => {
-    if (preferences.unlockAll) return;
-    profileRef.current = next;
+    if (preferences.unlockAll && !replacing) return;
+    if (!preferences.unlockAll) profileRef.current = next;
     setProfile(next);
     saveProfile(next, replacing);
   };
@@ -387,6 +391,7 @@ export function App() {
   };
 
   const handleResetProfile = () => {
+    cancelLeave();
     keepProfile(parseProfile(null), true);
     setSheet(null);
     settleTable();
@@ -404,6 +409,7 @@ export function App() {
 
   /** The pause menu stays up until the title is laid, since its cards become the title's hand. */
   const handleSaveAndExit = () => {
+    if (leavingRef.current) return;
     combat.clearTimers();
     const pending = pendingRunRef.current;
     const left = pending ?? run;
@@ -442,6 +448,7 @@ export function App() {
   };
 
   const handleAbandonRun = () => {
+    if (leavingRef.current) return;
     combat.clearTimers();
     closeRunSheets();
     pendingRunRef.current = null;
@@ -574,42 +581,41 @@ export function App() {
   }, [inRun]);
 
   // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
+  const onGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && target.matches('input, textarea, select')) return;
+
+    if (event.key === 'm' || event.key === 'M') {
+      toggleMute();
+      return;
+    }
+    if (topDialog()) return;
+
+    if (event.key === 'h' || event.key === 'H') {
+      sfx.uiClick();
+      openSheet({ kind: 'guide' });
+      return;
+    }
+    if ((event.key === 'v' || event.key === 'V') && inRun) {
+      sfx.uiClick();
+      openDeck();
+      return;
+    }
+    if (event.key === 'Escape' && screen === 'run' && (phase === 'shop' || phase === 'opening')) {
+      // ShopPanel handles Esc while its side place is in use. Otherwise it pauses.
+      if (!document.querySelector('.shop-detail')) {
+        event.preventDefault();
+        sfx.uiClick();
+        openSheet({ kind: 'pause' });
+      }
+    }
+  });
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target && target.matches('input, textarea, select')) return;
-
-      if (event.key === 'm' || event.key === 'M') {
-        toggleMute();
-        return;
-      }
-      if (topDialog()) return;
-
-      if (event.key === 'h' || event.key === 'H') {
-        sfx.uiClick();
-        openSheet({ kind: 'guide' });
-        return;
-      }
-      if ((event.key === 'v' || event.key === 'V') && inRun) {
-        sfx.uiClick();
-        openDeck();
-        return;
-      }
-      if (event.key === 'Escape' && screen === 'run' && (phase === 'shop' || phase === 'opening')) {
-        // ShopPanel handles Esc while its side place is in use. Otherwise it pauses.
-        if (!document.querySelector('.shop-detail')) {
-          event.preventDefault();
-          sfx.uiClick();
-          openSheet({ kind: 'pause' });
-        }
-      }
-    };
+    const onKeyDown = (event: KeyboardEvent) => onGlobalKeyDown(event);
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-    // The deck only uses the run to load pictures early, and muting only reads whether sound is off.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inRun, screen, phase, preferences.audio.muted]);
+  }, []);
 
   /** The last selection cleared, which a second press puts back. */
   const clearedRef = useRef<string[]>([]);
@@ -659,23 +665,28 @@ export function App() {
     setSelectedIds((prev) => (run && canLeave(run, prev) ? prev : []));
   };
 
+  const pickedIdsRef = useRef(pickedIds);
+  pickedIdsRef.current = pickedIds;
+
   const handleToggleCard = (id: string) => {
     if (!run || isBusy) return;
     const satchelId = applying === null ? undefined : run.satchel[applying];
     if (charmed.includes(id)) return;
     const limit = satchelId ? REAGENTS[satchelId].targets : 5 - charmed.length;
+    const prev = pickedIdsRef.current;
+    const selected = prev.includes(id);
     // The last card a reagent can take uses it, so there is nothing left to confirm.
-    if (applying !== null && !selectedIds.includes(id) && selectedIds.length === limit - 1) {
-      combat.applyReagent([...selectedIds, id]);
+    if (applying !== null && !selected && prev.length === limit - 1) {
+      combat.applyReagent([...prev, id]);
       return;
     }
+    if (!selected && prev.length >= limit) return;
+    const next = selected ? prev.filter((x) => x !== id) : [...prev, id];
+    pickedIdsRef.current = next;
     clearedRef.current = [];
-    sfx.cardSelect(!selectedIds.includes(id));
+    sfx.cardSelect(!selected);
     haptic.tap();
-    // A sweep can toggle several cards before the next render, so each builds on the last.
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < limit ? [...prev, id] : prev
-    );
+    setSelectedIds(next);
   };
 
   const handleOpenLock = (id: string) => {
@@ -1143,9 +1154,9 @@ export function App() {
         deck={run?.template ?? []}
         drawPile={drawPile}
         size={deckSize}
-        drawn={run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? [])] : undefined}
+        drawn={sheet?.kind === 'deck' && run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? [])] : undefined}
         deckId={run?.deck}
-        effects={run ? treatmentEffects(run.relics, silenced(run)) : undefined}
+        effects={sheet?.kind === 'deck' && run ? treatmentEffects(run.relics, silenced(run)) : undefined}
       />
 
       {enemy && fight && (

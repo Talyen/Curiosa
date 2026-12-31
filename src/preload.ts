@@ -38,15 +38,45 @@ const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: t
 const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
 /** The layers of each boss that moves, cut from its painting by scripts/boss-layers.py. */
 export const bossByKey = import.meta.glob<string>('./assets/bosses/*.webp', { eager: true, query: '?url', import: 'default' });
-const bossMovesArt = (boss: string) => Object.keys(bossByKey).some((path) => path.startsWith(`./assets/bosses/${boss}-`));
+const bossSharedArt: string[] = [];
+const bossLayersById = new Map<string, string[]>();
+for (const [path, url] of Object.entries(bossByKey)) {
+  const file = path.slice('./assets/bosses/'.length);
+  if (file.startsWith('all-')) {
+    bossSharedArt.push(url);
+    continue;
+  }
+  const dash = file.indexOf('-');
+  if (dash > 0) {
+    // Keys like `blood-countess-body.webp` have multi-part boss IDs; index by all prefix segments ending at `-`.
+    for (let i = dash; i !== -1; i = file.indexOf('-', i + 1)) {
+      const prefix = file.slice(0, i);
+      const list = bossLayersById.get(prefix);
+      if (list) list.push(url);
+      else bossLayersById.set(prefix, [url]);
+    }
+  }
+}
 /** What a boss is drawn from in battle besides its painting, so none of it arrives late. */
-const bossLayerArt = (boss: string) => Object.entries(bossByKey)
-  .filter(([path]) => path.startsWith(`./assets/bosses/${boss}-`) || (bossMovesArt(boss) && path.startsWith('./assets/bosses/all-'))).map(([, url]) => url);
+const bossLayerArt = (boss: string) => {
+  const own = bossLayersById.get(boss);
+  return own ? [...own, ...bossSharedArt] : [];
+};
 const enemyByKey = import.meta.glob<string>('./assets/enemies/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** The pieces an enemy's ability moves its painting by. */
 const partByKey = import.meta.glob<string>('./assets/enemies/parts/*.webp', { eager: true, query: '?url', import: 'default' });
-const enemyPartArt = (id: string) => Object.entries(partByKey).filter(([path]) => path.startsWith(`./assets/enemies/parts/${id}-`)).map(([, url]) => url);
+const enemyPartsById = new Map<string, string[]>();
+for (const [path, url] of Object.entries(partByKey)) {
+  const file = path.slice('./assets/enemies/parts/'.length);
+  for (let i = file.indexOf('-'); i !== -1; i = file.indexOf('-', i + 1)) {
+    const prefix = file.slice(0, i);
+    const list = enemyPartsById.get(prefix);
+    if (list) list.push(url);
+    else enemyPartsById.set(prefix, [url]);
+  }
+}
+const enemyPartArt = (id: string) => enemyPartsById.get(id) ?? [];
 
 /** What enemies do to cards, shared among them all, so every fight has the whole set ready. */
 const effectByKey = import.meta.glob<string>('./assets/effects/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -58,10 +88,17 @@ export const menuArt = (name: string) => menuByKey[`./assets/menu/${name}.webp`]
 const menuUrls = Object.values(menuByKey);
 /** The pieces each menu painting moves by, besides its figure, scene and room. */
 const MENU_PIECES: Record<string, string> = { 'fire-14': 'eye-', 'arcane-12': 'queen-', 'nature-11': 'mantis-' };
-const menuPainting = (card: string) => menuUrls.filter((_, i) => {
-  const name = Object.keys(menuByKey)[i]!.replace('./assets/menu/', '');
-  return name.startsWith(`${card}-`) || name.startsWith(MENU_PIECES[card] ?? '?');
-});
+const menuEntries = Object.entries(menuByKey).map(([path, url]) => [path.slice('./assets/menu/'.length), url] as const);
+const menuPaintingCache = new Map<string, string[]>();
+const menuPainting = (card: string) => {
+  let urls = menuPaintingCache.get(card);
+  if (!urls) {
+    const piece = MENU_PIECES[card] ?? '?';
+    urls = menuEntries.filter(([name]) => name.startsWith(`${card}-`) || name.startsWith(piece)).map(([, url]) => url);
+    menuPaintingCache.set(card, urls);
+  }
+  return urls;
+};
 
 const cardUrls = Object.values(cardByKey);
 const deckUrls = Object.values(deckByKey);

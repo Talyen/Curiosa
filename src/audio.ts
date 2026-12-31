@@ -142,6 +142,8 @@ function createGraph(): AudioContext | null {
   return ctx;
 }
 
+let musicConnected = false;
+
 function ensureGraph(): AudioContext | null {
   // A count goes on by the clock in a hidden window. A sound for it would start the engine again.
   if (typeof document !== 'undefined' && document.hidden) return null;
@@ -152,10 +154,13 @@ function ensureGraph(): AudioContext | null {
   if (ctx.state !== 'running') {
     ctx.resume().catch(() => {});
   }
-  if (masterGain) connectMusic(ctx, masterGain, (playing) => {
-    musicPlaying = playing;
-    droneGain?.gain.setTargetAtTime(playing ? 0 : 1, ctx.currentTime, 0.8);
-  });
+  if (masterGain && !musicConnected) {
+    musicConnected = true;
+    connectMusic(ctx, masterGain, (playing) => {
+      musicPlaying = playing;
+      droneGain?.gain.setTargetAtTime(playing ? 0 : 1, ctx.currentTime, 0.8);
+    });
+  }
   if (ambienceLevel > 0 && !ambienceRunning) {
     startAmbience(ctx);
   }
@@ -367,16 +372,25 @@ function synthTone(freq: number, duration: number, type: OscillatorType, gain = 
   osc.stop(now + duration + 0.01);
 }
 
+let whiteNoiseBuffer: AudioBuffer | null = null;
+
+function getWhiteNoise(audioCtx: AudioContext): AudioBuffer {
+  if (!whiteNoiseBuffer || whiteNoiseBuffer.sampleRate !== audioCtx.sampleRate) {
+    const sampleCount = audioCtx.sampleRate;
+    const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) data[i] = Math.random() * 2 - 1;
+    whiteNoiseBuffer = buffer;
+  }
+  return whiteNoiseBuffer;
+}
+
 function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) {
   const audioCtx = ensureGraph();
   if (!audioCtx || !sfxBus) return;
-  const sampleCount = Math.max(1, Math.floor(audioCtx.sampleRate * duration));
-  const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < sampleCount; i++) data[i] = Math.random() * 2 - 1;
-
   const src = audioCtx.createBufferSource();
-  src.buffer = buffer;
+  src.buffer = getWhiteNoise(audioCtx);
+  src.loop = true;
   const filter = audioCtx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.value = filterFreq;
@@ -391,6 +405,7 @@ function synthNoise(duration: number, filterFreq: number, gain = 0.14, q = 1.2) 
   filter.connect(g);
   g.connect(sfxBus);
   src.start(now);
+  src.stop(now + duration + 0.01);
 }
 
 /* ---- Semantic game events ---- */

@@ -191,10 +191,12 @@ export function shatter(host: HTMLElement, { art, picture, boss, over, pace }: {
 
   const { svg, groups } = drawCracks(cracks, width, height, size);
   groups.forEach((group, i) => group.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 40 * pace, delay: gives * (0.06 + 0.13 * i), fill: 'both' }));
+  const owned: Element[] = [svg];
   const make = (name: string) => {
     const el = document.createElement('i');
     el.className = name;
     host.append(el);
+    owned.push(el);
     return el;
   };
   const light = make('shatter-light');
@@ -284,5 +286,7 @@ export function shatter(host: HTMLElement, { art, picture, boss, over, pace }: {
     if (toPaint.length && host.isConnected) requestAnimationFrame(paintSome);
   };
   image.decode().then(paintSome, () => {});
-  void Promise.allSettled(showing.map((a) => a.finished)).then(() => host.replaceChildren());
+  void Promise.allSettled(showing.map((a) => a.finished)).then(() => {
+    owned.forEach((el) => el.remove());
+  });
 }

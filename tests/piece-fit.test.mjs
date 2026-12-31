@@ -21,4 +21,5 @@ test('a small collection is laid out large, and a big one scrolls at the least s
   assert.equal(fitPieces(decks, room(1184, 640)).columns, 4);
   assert.equal(fitPieces(curios, room(350, 660)).columns, 4);
   assert.equal(fitPieces([{ count: 2, shape: 3 / 4 }], room(1184, 640)).columns, 2);
+  assert.equal(fitPieces([], room(1184, 640)).columns, 1);
 });

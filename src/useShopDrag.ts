@@ -25,8 +25,11 @@ export interface ShopDrag {
 /** Where the player's own side begins, wherever the window has put their things: halfway across any open felt above them. */
 const edgeOf = (host: HTMLElement) => {
   const boxes = (what: string) => [...host.querySelectorAll(what)].map((el) => el.getBoundingClientRect());
-  const mine = Math.min(...boxes('.curio-shelf, .satchel').map((r) => r.top));
-  const goods = Math.max(...boxes(host.querySelector('.crate-room') ? '.crate-things' : '.goods-spot').map((r) => r.bottom));
+  const mineBoxes = boxes('.curio-shelf, .satchel');
+  const goodsBoxes = boxes(host.querySelector('.crate-room') ? '.crate-things' : '.goods-spot');
+  if (!mineBoxes.length || !goodsBoxes.length) return Number.NaN;
+  const mine = Math.min(...mineBoxes.map((r) => r.top));
+  const goods = Math.max(...goodsBoxes.map((r) => r.bottom));
   return Math.min(mine - EDGE, (goods + mine) / 2);
 };
 
@@ -44,10 +47,17 @@ export function useShopDrag(shop: RefObject<HTMLElement | null>, traded: unknown
   const giveUp = useRef(0);
 
   const drag = useMemo<ShopDrag>(() => {
+    let cachedEdge: number | null = null;
+    const currentEdge = (host: HTMLElement) => {
+      if (cachedEdge === null) cachedEdge = edgeOf(host);
+      return cachedEdge;
+    };
     const lands = (carried: HTMLElement, y: number) => {
       const host = shop.current;
       if (!host) return false;
-      return isGoods(carried) ? y > edgeOf(host) : y < edgeOf(host) && Boolean(carried.querySelector('button.sell-tag'));
+      const edge = currentEdge(host);
+      if (Number.isNaN(edge)) return false;
+      return isGoods(carried) ? y > edge : y < edge && Boolean(carried.querySelector('button.sell-tag'));
     };
     const light = (on: boolean) => {
       const host = shop.current;
@@ -65,10 +75,13 @@ export function useShopDrag(shop: RefObject<HTMLElement | null>, traded: unknown
       },
       release: (carried, y) => {
         light(false);
-        if (!lands(carried, y)) return false;
+        const made = lands(carried, y);
+        cachedEdge = null;
+        if (!made) return false;
         accepted.current = false;
         (isGoods(carried) ? carried : carried.querySelector<HTMLElement>('.sell-tag'))?.click();
         if (!accepted.current) return false;
+        parting.current?.();
         const sold = !isGoods(carried);
         // What is sold leaves by its own copy. Goods stay where they were let go until they turn up among the player's things.
         if (sold) carried.style.visibility = 'hidden';
@@ -86,6 +99,7 @@ export function useShopDrag(shop: RefObject<HTMLElement | null>, traded: unknown
         return true;
       },
       rest: () => {
+        cachedEdge = null;
         light(false);
         hushTooltips(false);
       },
