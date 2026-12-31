@@ -169,8 +169,6 @@ test('an Echo Pin scores its card twice', () => {
   const crystal = card(5, 'fire', { treatment: 'crystal', pin: 'brass' });
   assert.deepEqual(score([crystal]).cardSteps.map((s) => s.crystal), ['crack', 'shatter']);
   assert.equal(score([{ ...crystal, cracked: true }]).cardSteps.length, 1, 'a shattered card has nothing left to score');
-  const kiln = score([{ ...crystal, cracked: true }], { relics: [curio('glaziers-kiln')] });
-  assert.deepEqual([kiln.totalMult, kiln.cardSteps.map((s) => s.crystal)], [4, [undefined, undefined]]);
 });
 
 test('Curios build on treatments and pins', () => {
@@ -206,16 +204,11 @@ test('on the Nacre Deck, inspection notes when Salts have fixed a card', () => {
   assert.deepEqual(cardChanges({ ...infused, treatment: 'chimera' }, 'nacre').map((c) => c.name), ['Chimera']);
 });
 
-test("Glazier's Kiln changes Crystal inspection copy so it no longer warns of shattering", () => {
-  const cracked = card(8, 'arcane', { treatment: 'crystal', cracked: true });
-  const relics = [curio('glaziers-kiln'), curio('assayers-scale')];
-  const gilded = card(8, 'fire', { treatment: 'gilded' });
-  const inspect = (c, hushed) => cardChanges(c, 'vellum', treatmentEffects(relics, hushed))[0].rule;
-  assert.match(inspect(gilded), /\$3/);
-  assert.match(inspect(gilded, 'assayers-scale'), /\$1/);
-  assert.match(inspect(cracked, 'glaziers-kiln'), /shatters/);
-  assert.match(cardChanges(cracked, 'vellum')[0].rule, /shatters/);
-  assert.match(inspect(cracked), /keeps it from shattering/);
+test("Assayer's Scale changes what a Gilded card says it pays, unless it is silenced", () => {
+  const relics = [curio('assayers-scale')];
+  const inspect = (hushed) => cardChanges(card(8, 'fire', { treatment: 'gilded' }), 'vellum', treatmentEffects(relics, hushed))[0].rule;
+  assert.match(inspect(), /\$3/);
+  assert.match(inspect('assayers-scale'), /\$1/);
 });
 
 test('shattering the last card in the deck never empties it, and Nacre skips already-infused same-element Salts', () => {

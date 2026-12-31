@@ -424,7 +424,7 @@ export function evaluatePokerScore(params: {
   const sleeve = owns('gamblers-sleeve') && selectedCards.length === 1 && selectedCards[0]?.treatment !== 'fossil';
   const inOrder = selectedCards.filter((c) => scoring.has(c.id));
   const scoringCards = sleeve ? inOrder.map((c) => ({ ...c, rank: 14 as const })) : inOrder;
-  const { hasKiln, gildedGold } = treatmentEffects(relics, params.hushed);
+  const { gildedGold } = treatmentEffects(relics, params.hushed);
   const scoringCurios = new Set<string>();
   if (sleeve) scoringCurios.add('gamblers-sleeve');
   if (owns('gilded-tray') && kind === 'pair' && selectedCards.filter(c => c.treatment !== 'fossil').length > 2) scoringCurios.add('gilded-tray');
@@ -472,7 +472,6 @@ export function evaluatePokerScore(params: {
       let crystal: CardStep['crystal'];
       if (step.treatment === 'crystal') {
         if (!cracked) crystal = 'crack';
-        else if (hasKiln) scoringCurios.add('glaziers-kiln');
         else if (remaining > 1) {
           crystal = 'shatter';
           remaining--;

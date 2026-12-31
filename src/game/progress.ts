@@ -232,17 +232,15 @@ export const STARTING_CURIOS = [
   'hunters-ledger',
   'empty-quiver',
   'unbroken-seal',
+  'gilded-tray',
+  'lone-wolf',
+  'glaziers-kiln',
 ];
 
 const THREE_OF_A_RANK: HandKind[] = ['three_of_a_kind', 'full_house', 'flush_house', 'four_of_a_kind', 'five_of_a_kind', 'flush_five'];
 
 /** Most conditions rehearse the play their Curio rewards, and a few come with an Omen or a challenge. */
 export const CURIO_CONDITIONS: Condition[] = [
-  {
-    id: 'lone-wolf',
-    condition: 'Finish a fight with a single card.',
-    test: (e) => e.type === 'fight-won' && e.lethalCards === 1,
-  },
   {
     id: 'obsidian-hourglass',
     condition: 'Finish a fight on your final play.',
@@ -274,11 +272,6 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'play' && e.kind === 'two_pair',
   },
   {
-    id: 'glaziers-kiln',
-    condition: 'Shatter a Crystal card.',
-    test: (e) => e.type === 'play' && Boolean(e.shattered),
-  },
-  {
     id: 'amber-matrix',
     condition: 'Score a Fossil card.',
     test: (e) => e.type === 'play' && (e.fossils ?? 0) >= 1,
@@ -308,11 +301,6 @@ export const CURIO_CONDITIONS: Condition[] = [
     id: 'four-pointed-star',
     condition: 'Play both a Flush and a Straight in one run.',
     test: (e) => e.type === 'play' && Boolean(e.flushAndStraight),
-  },
-  {
-    id: 'gilded-tray',
-    condition: 'Play 5 cards that make one Pair.',
-    test: (e) => e.type === 'play' && e.kind === 'pair' && e.cardsPlayed === 5,
   },
   {
     id: 'twin-prism',

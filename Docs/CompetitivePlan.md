@@ -25,7 +25,7 @@ Steps 0 through 5 were implemented on December 27, 2026. Several bot and AI-play
 | **2. Deck shaping out of shop** | Trophies from each act's second fight for free deck edits; move specimens/crates to rewards; cap ordinary shops at 8 goods. | Done | 10.6 changed cards by final boss (target >=10); <=8 shop goods met. |
 | **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | No AI player has yet set off Freeze or Thirst, or reported a delayed move landing; owner recall check open. |
 | **4. Fourth act** | Evaluate 12-fight runs. | Rejected | Tanked plain bot wins (17%) without improving hand variety. Runs stay at 9 fights. |
-| **5. First run and pitch** | 24 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | The seven boss songs are in; title and act music pending; first-fight AI pitch check and owner replay check open. |
+| **5. First run and pitch** | 27 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | The seven boss songs are in; title and act music pending; first-fight AI pitch check and owner replay check open. |
 
 ## Step 1 gates (`npm run balance -- --decisions`)
 
@@ -41,7 +41,7 @@ Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 
 The careful “Before” column is from before the Curio rework on December 28. “Current” is 400 paired runs on December 30, after the first shelves began offering starts, enemy abilities came to every run and Twin Fangs asked for two Pairs. Frostbite Prism leads careful wins at 28%.
 
-**When adding a batch of Curios:** list each in `BUILDS` (`src/game/data.ts`) if it starts or follows a build, and leave it out if it is general power. Straights, Court, Kindred, Lone Card and Glass have only one start each, so that Curio turns up more than it should. Give those a second start first. A start must cost what a first shop can pay, work on its own, and ask for something a run without it wouldn't do.
+**When adding a batch of Curios:** list each in `BUILDS` (`src/game/data.ts`) if it starts or follows a build, and leave it out if it is general power. Every build has two starts, and a test keeps it so. The second should pull another way from the first: Royal Decree scores faces where Mourning Locket throws them away. A start must cost what a first shop can pay, work on its own, and ask for something a run without it wouldn't do.
 
 **Why the bot gates are still short:**
 - **Finished builds do diverge** (complete Straight, Kindred, Held, Element, and Lone Card builds pick different cards from each other 52 to 100% of the time), but the bot shops opportunistically and rarely finishes one build.

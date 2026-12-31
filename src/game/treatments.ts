@@ -26,7 +26,6 @@ export const COPPER_GOLD = 2;
 export function treatmentEffects(relics: Relic[], hushed?: string | readonly string[]) {
   const active = (id: string) => !names(hushed, id) && relics.some(r => r.id === id);
   return {
-    hasKiln: active('glaziers-kiln'),
     gildedGold: active('assayers-scale') ? 3 : GILDED_GOLD,
   };
 }
@@ -66,11 +65,8 @@ export const PINS: Record<Pin, PinDef> = {
 export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused || card.bonusPower);
 
 /** What a card's treatment will do next, in plain words. */
-function treatmentRule(card: CardSpec, { hasKiln, gildedGold }: typeof plain): string {
+function treatmentRule(card: CardSpec, { gildedGold }: typeof plain): string {
   if (card.treatment === 'gilded') return `Earns {g:$${gildedGold}} when scored`;
-  if (card.treatment === 'crystal' && hasKiln) {
-    return `Gives {r:×${CRYSTAL_X} Mult} when scored\nGlazier's Kiln keeps it from shattering`;
-  }
   if (card.treatment === 'crystal' && card.cracked) return `Gives {r:×${CRYSTAL_X} Mult} next time it scores\nThen it shatters`;
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }

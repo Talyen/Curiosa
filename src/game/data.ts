@@ -302,10 +302,10 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'glaziers-kiln',
     name: "Glazier's Kiln",
-    cost: 7,
+    cost: 5,
     icon: 'flame',
     accent: '#8fdcec',
-    description: '{k:Crystal} cards crack when scored\nThey never {k:Shatter}',
+    description: 'First Discard each fight turns its highest card {k:Crystal} permanently',
   },
   {
     id: 'amber-matrix',
@@ -628,11 +628,11 @@ const offerOdds = (r: Relic, act: number) => (r.cost < DEAR ? 1 : DEAR_ODDS[Math
 export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | 'glass' | 'held';
 export const BUILDS: Record<BuildId, { starts: string[]; follows: string[] }> = {
   element: { starts: ['ember-signet', 'elemental-chalice'], follows: ['astral-astrolabe', 'twin-prism', 'lingering-censer', 'thornwood-idol'] },
-  straights: { starts: ['runic-compass'], follows: ['four-pointed-star', 'dragonscale-brooch', 'unbroken-seal'] },
-  court: { starts: ['sovereign-crown'], follows: ['mourning-locket', 'court-mirror'] },
-  kindred: { starts: ['twin-fang-dagger'], follows: ['gilded-tray', 'minting-die', 'resonant-tuning-fork'] },
-  lone: { starts: ['gamblers-sleeve'], follows: ['lone-wolf', 'wax-seal'] },
-  glass: { starts: ['cinder-urn'], follows: ['prism-shard', 'glaziers-kiln'] },
+  straights: { starts: ['runic-compass', 'unbroken-seal'], follows: ['four-pointed-star', 'dragonscale-brooch'] },
+  court: { starts: ['sovereign-crown', 'mourning-locket'], follows: ['court-mirror', 'mimics-tooth'] },
+  kindred: { starts: ['twin-fang-dagger', 'gilded-tray'], follows: ['minting-die', 'resonant-tuning-fork'] },
+  lone: { starts: ['gamblers-sleeve', 'lone-wolf'], follows: ['wax-seal', 'carving-knife'] },
+  glass: { starts: ['cinder-urn', 'glaziers-kiln'], follows: ['prism-shard', 'curators-seal'] },
   held: { starts: ['velvet-cord', 'glacial-prism'], follows: ['alchemist-flask', 'silver-thimble'] },
 };
 const MEMBERS = Object.values(BUILDS).map(({ starts, follows }) => [...starts, ...follows]);

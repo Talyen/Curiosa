@@ -391,8 +391,6 @@ test('Crystal scoring feeds Prism Shard before Curios act', () => {
   assert.equal(play.score.totalMult, 5.2);
   assert.equal(play.run.runStats.crystalsTriggered, 2);
   assert.equal(play.run.runStats.cardsLost, 1);
-  const safe = scoreCards({ ...run, relics: [curio('prism-shard'), curio('glaziers-kiln')] }, [hand[0]]);
-  assert.equal(safe.totalMult, 4);
 });
 
 test('Vessel turns the lowest untreated card of each opening hand to Crystal, for good', () => {
@@ -404,6 +402,21 @@ test('Vessel turns the lowest untreated card of each opening hand to Crystal, fo
   const again = startFight(run, 2, seeded(3));
   assert.equal(again.template.filter((c) => c.treatment === 'crystal').length, 2, 'one more each fight');
   assert.equal(startFight({ ...begin(), relics: [] }, 1, seeded()).glazed, undefined);
+});
+
+test("Glazier's Kiln turns the highest card of each fight's first Discard to Crystal, for good", () => {
+  const run = { ...begin(), relics: [curio('glaziers-kiln')] };
+  const ids = run.hand.slice(0, 3).map((c) => c.id);
+  const best = run.hand.slice(0, 3).sort((a, b) => b.rank - a.rank)[0];
+  const glassIn = (r) => r.template.filter((c) => c.treatment === 'crystal').map((c) => c.uid);
+  const once = discardCards(run, ids, seeded()).run;
+  assert.deepEqual(glassIn(once), [best.uid]);
+  assert.ok(!once.hand.some((c) => c.uid === best.uid), 'the card is given up for now');
+  assert.equal(glassIn(discardCards(once, first(once), seeded()).run).length, 1, 'only the first Discard');
+  assert.equal(glassIn(discardCards(startFight(once, 1, seeded()), startFight(once, 1, seeded()).hand.filter((c) => !c.treatment).slice(0, 1).map((c) => c.id), seeded()).run).length, 2, 'once more next fight');
+  assert.equal(glassIn(discardCards({ ...run, hushed: 'glaziers-kiln' }, ids, seeded()).run).length, 0);
+  const knife = discardCards({ ...run, relics: ['glaziers-kiln', 'carving-knife'].map(curio) }, ids.slice(0, 1), seeded()).run;
+  assert.deepEqual([glassIn(knife).length, knife.template.length], [0, run.template.length - 1], 'a card cut away is not fired');
 });
 
 test('Wax Seal copies count toward collection milestones immediately', () => {

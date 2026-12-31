@@ -85,7 +85,7 @@ test('profile backup export and import round-trip cleanly and reject garbage', (
 test('every unlock says how it was earned', () => {
   const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0 });
   for (const u of won.unlocked) assert.ok(unlockNote(u), u.name);
-  assert.equal(unlockNote({ kind: 'curio', id: 'lone-wolf' }), 'Finish a fight with a single card.');
+  assert.equal(unlockNote({ kind: 'curio', id: 'obsidian-hourglass' }), 'Finish a fight on your final play.');
 });
 
 test('the title screen adds choices only once there are some', () => {

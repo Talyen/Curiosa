@@ -471,54 +471,74 @@ export function useCombatPresentation({
     const settled = commit(move);
     const nextArtReady = ensureImages(runAssets(settled));
     const gen = runGenRef.current;
-    sfx.discard();
     haptic.press();
-    if (settled.gold > run.gold) sfx.coin();
-    const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
-      : settled.template.length < run.template.length ? ['carving-knife', 'Cut']
-      : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
-        ? ['lingering-censer', ELEMENTS[settled.lingering].name]
-        : settled.discarded - run.discarded === 5 && run.hushed !== 'winnowing-fan' && run.relics.some(r => r.id === 'winnowing-fan') &&
-            settled.hand.length > Math.max(run.hand.length, fightRulesOf(settled).handSize)
-          ? ['winnowing-fan', '+1'] : null;
-    if (signal) {
-      const caught: RelicFlare = { relicId: signal[0]!, badge: signal[1]!, kind: 'mult', key: performance.now() };
-      sfx.curioFlare(0);
-      setRelicFlare(caught);
-      after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
-    }
-    setEarned(settled.gold - run.gold);
-    // Whatever the opponent takes over a discard leaves along with the rest.
-    const taken = run.hand.filter((c) => !selectedIds.includes(c.id) && !settled.hand.some((h) => h.id === c.id)).map((c) => c.id);
-    if (run.threat && taken.length) {
-      const strike = { healed: 0, deed: run.threat, key: performance.now() };
-      sfx.enemyDeed(run.threat);
-      setAnswer(strike);
-      after(1300, () => setAnswer((now) => (now === strike ? null : now)));
-    } else if (settled.steps !== run.steps) sfx.enemyDeed('creep');
-    else if (run.threat === 'fetch' || run.threat === 'stoke') {
-      const deed = run.threat;
-      const out = Boolean(settled.doused);
-      const reply = { healed: settled.enemyHp - run.enemyHp, deed, undone: out, key: performance.now() };
-      // It answers once the cards have reached it.
-      after(300, () => {
-        if (out) sfx.undone(deed);
-        else sfx.enemyDeed(deed);
-        setAnswer(reply);
+    // Glazier's Kiln fires its card before the discard leaves, so the player sees which one and what it became.
+    const wasPlain = (uid: string) => run.template.some((c) => c.uid === uid && !c.treatment);
+    const fired = settled.template.find((c) => c.treatment === 'crystal' && wasPlain(c.uid));
+    const before = fired && hand.find((c) => c.uid === fired.uid);
+    if (before) {
+      const glass = hand.map((c) => (c === before ? { ...c, treatment: 'crystal' as const } : c));
+      setReagentAct({ hand: glass, fx: { [before.id]: { kind: 'treat', before } } });
+      sfx.glass();
+      setRelicFlare({ relicId: 'glaziers-kiln', badge: 'Crystal', kind: 'mult', key: performance.now() });
+      after(FX_MS, () => {
+        setRelicFlare(null);
+        setReagentAct({ hand: glass, fx: {} });
+        leave();
       });
-      after(1500, () => setAnswer((now) => (now === reply ? null : now)));
-    }
-    setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...taken]);
-    onClearSelection();
-    after(370, () => {
-      void nextArtReady.then(() => {
-        if (runGenRef.current !== gen) return;
-        sfx.refill();
-        setDiscardingIds([]);
-        setEarned(0);
-        showRun(settled);
+    } else leave();
+
+    function leave() {
+      if (!run) return;
+      sfx.discard();
+      if (settled.gold > run.gold) sfx.coin();
+      const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
+        : settled.template.length < run.template.length ? ['carving-knife', 'Cut']
+        : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
+          ? ['lingering-censer', ELEMENTS[settled.lingering].name]
+          : settled.discarded - run.discarded === 5 && run.hushed !== 'winnowing-fan' && run.relics.some(r => r.id === 'winnowing-fan') &&
+              settled.hand.length > Math.max(run.hand.length, fightRulesOf(settled).handSize)
+            ? ['winnowing-fan', '+1'] : null;
+      if (signal) {
+        const caught: RelicFlare = { relicId: signal[0]!, badge: signal[1]!, kind: 'mult', key: performance.now() };
+        sfx.curioFlare(0);
+        setRelicFlare(caught);
+        after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
+      }
+      setEarned(settled.gold - run.gold);
+      // Whatever the opponent takes over a discard leaves along with the rest.
+      const taken = run.hand.filter((c) => !selectedIds.includes(c.id) && !settled.hand.some((h) => h.id === c.id)).map((c) => c.id);
+      if (run.threat && taken.length) {
+        const strike = { healed: 0, deed: run.threat, key: performance.now() };
+        sfx.enemyDeed(run.threat);
+        setAnswer(strike);
+        after(1300, () => setAnswer((now) => (now === strike ? null : now)));
+      } else if (settled.steps !== run.steps) sfx.enemyDeed('creep');
+      else if (run.threat === 'fetch' || run.threat === 'stoke') {
+        const deed = run.threat;
+        const out = Boolean(settled.doused);
+        const reply = { healed: settled.enemyHp - run.enemyHp, deed, undone: out, key: performance.now() };
+        // It answers once the cards have reached it.
+        after(300, () => {
+          if (out) sfx.undone(deed);
+          else sfx.enemyDeed(deed);
+          setAnswer(reply);
+        });
+        after(1500, () => setAnswer((now) => (now === reply ? null : now)));
+      }
+      setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...taken]);
+      onClearSelection();
+      after(370, () => {
+        void nextArtReady.then(() => {
+          if (runGenRef.current !== gen) return;
+          sfx.refill();
+          setDiscardingIds([]);
+          setReagentAct(null);
+          setEarned(0);
+          showRun(settled);
+        });
       });
-    });
+    }
   };
 
   const applyReagent = (ids = selectedIds) => {

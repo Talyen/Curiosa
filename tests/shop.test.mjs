@@ -372,6 +372,7 @@ test('every build has a start that every player has and can afford after one fig
     const costs = starts.map((id) => curio(id).cost);
     assert.ok(starts.length && starts.every((id) => STARTING_CURIOS.includes(id)), build);
     assert.ok(Math.min(...costs) <= purse, build);
+    assert.ok(starts.length >= 2, `${build} has two ways in`);
     assert.ok(follows.length >= 2 && follows.every((id) => RELIC_POOL.some((r) => r.id === id)), build);
   }
   const all = Object.values(BUILDS).flatMap(({ starts, follows }) => [...starts, ...follows]);

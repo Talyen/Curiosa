@@ -161,7 +161,7 @@ test('unlocks add options only, and Omens open one at a time', () => {
   let p = applyEvent(newProfile(), second).profile;
   assert.deepEqual(p.mechanics, ['apothecary']);
   let r = applyEvent(p, { type: 'fight-won', tier: 'boss', lethalCards: 1, playsLeft: 2, discardsLeft: 1 });
-  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['imperial', 'iron', 'lone-wolf', 'tomes']);
+  assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['imperial', 'iron', 'tomes']);
   p = r.profile;
   r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
   assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone', 'midnight', 'hearth', 'moth'], 'a first win adds one deck and cosmetic tables');

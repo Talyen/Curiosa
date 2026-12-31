@@ -687,6 +687,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play.`;
   if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}.`;
   if (relic.id === 'sundial' && handsPlayed(run).length) return 'Used this fight.';
+  if (relic.id === 'glaziers-kiln' && run.fightDiscards) return 'Used this fight.';
   if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}.`;
   return null;
 }
@@ -1060,6 +1061,11 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   const back = fetched && drawnCopy(fetched, random);
   const cutCard = cards.length === 1 && !fetched && owns('carving-knife') && run.deckSize > 1 ? cards[0]! : null;
 
+  // Glazier's Kiln takes the best card thrown away. A treated card keeps what it has.
+  const [fired] = fightDiscards === 1 && owns('glaziers-kiln')
+    ? cards.filter((c) => !c.treatment && c !== cutCard).sort((a, b) => b.rank - a.rank) : [];
+  const spec = fired && run.template.find((c) => c.uid === fired.uid);
+
   const discarded = sharedElement(cards);
   if (discarded && owns('weathervane')) {
     const { weakness, resistance } = enemyOf(run);
@@ -1081,9 +1087,13 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD,
     ...(cutCard ? { runStats: { ...run.runStats, cardsLost: (run.runStats.cardsLost ?? 0) + 1 } } : {}),
   };
-  const trimmed = cutCard
-    ? reviseCards(baseNext, run.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
+  const glazed: CardSpec | undefined = spec && { ...spec, treatment: 'crystal', cracked: undefined };
+  const kept = glazed
+    ? reviseCards(baseNext, run.template.map((c) => (c === spec ? glazed : c)), [{ kind: 'revise', uid: glazed.uid, card: glazed }], random)
     : baseNext;
+  const trimmed = cutCard
+    ? reviseCards(kept, kept.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
+    : kept;
   const drawn = refill(trimmed, random, Math.max(fightRulesOf(trimmed).handSize, fan ? run.hand.length + 1 : 0));
   const stirred = stoke(startle(back ? ail(drawn, 'chewed', [back.id]) : drawn, drawn.hand.filter((c) => !run.hand.some((h) => h.id === c.id)), random), cards);
   // An opponent is quiet before a last play. A Play won back means another follows, so it makes up its mind after all.
@@ -1091,7 +1101,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
   const events: ProgressEvent[] = [{
     type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
   }];
-  if (cutCard || next.gold !== run.gold) events.push(holdings(next));
+  if (cutCard || glazed || next.gold !== run.gold) events.push(holdings(next));
   return { run: next, events };
 }
 

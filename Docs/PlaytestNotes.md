@@ -28,6 +28,14 @@ It saw only still pictures of each enemy before, during and after one move, with
 
 The new drawings have not had a second reading.
 
+## December 30, 2026: the reworked Kiln and cracks past a stage, one fresh AI player
+
+Nine screenshots at 1440 × 900, read in order with a forecast before each result. It did not play.
+
+- **It forecast Glazier's Kiln correctly from the rule and one hand:** which card would change, that it was then given up, and that a second Discard would do nothing. It weighed firing the Queen it wanted rid of against the Ace it wanted to keep, which is the choice intended. It wasn't sure the Crystal lasted beyond the fight, so the rule now says “permanently”.
+- **Cracks past a stage read as damage with no rule attached.** It judged the health left by the bar alone.
+- **Still unclear:** “Duels” struck through on the hit and back afterward looked like a power gone for good. Nothing said whether the damage past the notch was lost. It nearly missed Frozen Duelist's resistance turning to what had just hit it.
+
 ## December 30, 2026: a trait on every enemy and stages at Omen II, one fresh AI player
 
 A prepared Omen II run on the Vellum Deck (seed TABLE0) at 1440 × 900 on a production build, played from screenshots through Act I. It read How to Play and each opponent's details before its first play, so its forecasts say little about the table alone. Phone size was checked only from pictures.
