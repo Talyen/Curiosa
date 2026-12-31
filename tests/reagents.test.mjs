@@ -7,7 +7,9 @@ import {
   applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
 } from '../src/game/reagents.ts';
 import { cardChanges, PINS, treatmentEffects, TREATMENTS } from '../src/game/treatments.ts';
+import { applyFromSatchel } from '../src/game/run.ts';
 import { curio, enemy } from './fixtures.mjs';
+import { begin, ordinary } from './run-fixtures.mjs';
 
 const card = (rank, element, extra = {}) => ({ id: `${element}${rank}${extra.treatment ?? ''}`, uid: `u${rank}${element}`, rank, element, ...extra });
 const score = (cards, extra = {}) => evaluatePokerScore({
@@ -260,4 +262,19 @@ test('the last Crystal in a deck cannot feed shatter bonuses without being remov
   const result = score([last], { deckSize: 1, relics: [curio('prism-shard')] });
   assert.equal(result.cardSteps[0].crystal, undefined);
   assert.equal(result.totalMult, 2);
+});
+
+test('a reagent leaves the rank a card has rotted to, and only a Whetstone moves it', () => {
+  const run = ordinary(begin());
+  const [held] = run.hand;
+  const as = (rank) => (c) => (c.uid === held.uid ? { ...c, rank } : c);
+  /** The card in the deck, and as it stands in hand. */
+  const use = (reagent, rank, fight) => {
+    const rotted = { ...run, satchel: [reagent], template: run.template.map(as(rank)), hand: run.hand.map(as(fight)) };
+    const { run: next } = applyFromSatchel(rotted, 0, [held.id]);
+    return [next.template, next.hand].map((cards) => cards.find((c) => c.uid === held.uid).rank);
+  };
+  assert.deepEqual(use('whetstone', 14, 13), [14, 14], 'an Ace in the deck goes no higher');
+  assert.deepEqual(use('whetstone', 10, 7), [11, 8]);
+  assert.deepEqual(use('gold-leaf', 13, 9), [13, 9]);
 });

@@ -189,9 +189,15 @@ export function canApply(reagent: ReagentDef, card: CardSpec, deck: DeckId = 've
   }
 }
 
+/** One rank higher. A card that has rotted in hand may be an Ace in the deck, which goes no higher. */
+const raisedRank = (rank: CardRank) => Math.min(14, rank + 1) as CardRank;
+
 export type DeckChange =
-  /** With `from`, it became a copy of that card. `dyed` is what Salts did, the one change that sets the element in a fight. */
-  | { kind: 'revise'; uid: string; card: CardSpec; from?: string; dyed?: boolean }
+  /**
+   * With `from`, it became a copy of that card. `dyed` is what Salts did, the one change that sets the element in a fight,
+   * and `raised` is what a Whetstone did, the one change that moves the rank.
+   */
+  | { kind: 'revise'; uid: string; card: CardSpec; from?: string; dyed?: boolean; raised?: boolean }
   | { kind: 'remove'; uid: string }
   | { kind: 'add'; card: CardSpec; from: string };
 
@@ -236,11 +242,11 @@ export function applyReagent(
     }
     const revised: CardSpec =
       e.kind === 'infuse' ? { ...card, element: e.element, infused: true }
-      : e.kind === 'whet' ? { ...card, rank: (card.rank + 1) as CardRank }
+      : e.kind === 'whet' ? { ...card, rank: raisedRank(card.rank) }
       : e.kind === 'pin' ? { ...card, pin: e.pin }
       : { ...card, treatment: e.treatment, cracked: undefined };
     next = next.map((c) => (c.uid === uid ? revised : c));
-    changes.push({ kind: 'revise', uid, card: revised, ...(e.kind === 'infuse' && { dyed: true }) });
+    changes.push({ kind: 'revise', uid, card: revised, ...(e.kind === 'infuse' && { dyed: true }), ...(e.kind === 'whet' && { raised: true }) });
   }
   return { template: next, changes };
 }
@@ -271,7 +277,8 @@ export function crystalChanges(template: CardSpec[], crystals: { uid: string; cr
 /**
  * Carries deck changes into the fight in progress across hand, draw pile and discard pile.
  * New cards are shuffled into the draw pile. The Nacre Deck redraws elements each fight and
- * some enemies dye cards, so a card keeps this fight's element unless Salts change it.
+ * some enemies dye or rot cards, so a card keeps this fight's element unless Salts change it, and its rank unless
+ * a Whetstone does.
  */
 export function reviseFight(
   cards: { hand: ArcanaCard[]; deck: ArcanaCard[]; discard?: ArcanaCard[] },
@@ -287,17 +294,25 @@ export function reviseFight(
       discard = discard.filter((c) => c.uid !== change.uid);
     } else if (change.kind === 'revise') {
       const source = change.from && [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
-      const revise = (c: ArcanaCard) =>
-        c.uid === change.uid
-          ? { ...change.card, id: c.id, element: change.dyed ? change.card.element : (source || c).element, ...((source || c).pale && !change.dyed && { pale: true }) }
-          : c;
+      const revise = (c: ArcanaCard): ArcanaCard => {
+        if (c.uid !== change.uid) return c;
+        const { element, rank, pale } = source || c;
+        return {
+          ...change.card,
+          id: c.id,
+          rank: change.raised ? raisedRank(rank) : rank,
+          element: change.dyed ? change.card.element : element,
+          ...(pale && !change.dyed && { pale }),
+        };
+      };
       hand = hand.map(revise);
       deck = deck.map(revise);
       discard = discard.map(revise);
     } else {
       const at = Math.floor(random() * (deck.length + 1));
       const original = [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
-      const copy = drawnCopy({ ...change.card, element: original?.element ?? change.card.element }, random);
+      const { element, rank } = original ?? change.card;
+      const copy = drawnCopy({ ...change.card, element, rank }, random);
       deck = [...deck.slice(0, at), copy, ...deck.slice(at)];
     }
   }
@@ -305,7 +320,7 @@ export function reviseFight(
 }
 
 const TROPHY_TARGETS: Partial<Record<ReagentEffect['kind'], number>> = { infuse: 4, whet: 3, copy: 2, pin: 2 };
-export const TROPHY_OFFERS = 3;
+const TROPHY_OFFERS = 3;
 
 /** What an act's second enemy leaves behind works as the reagent does, on more cards at once. */
 export function trophyOf(id: ReagentId): ReagentDef {
