@@ -3,7 +3,7 @@
  * Every screen, phase, and dialog derives its required artwork from the same
  * state model the UI renders from, so transitions wait for decoded bitmaps.
  */
-import { enemyRoomOf, eventRoomOf, reagentRoomOf } from './rooms';
+import { crateRoom, enemyRoomOf, eventRoomOf, reagentRoomOf } from './rooms';
 import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
 import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
@@ -64,7 +64,7 @@ const curioUrls = Object.values(curioByKey);
 const tomeUrls = Object.values(tomeByKey);
 const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);
-const shopUrls = Object.values(shopByKey);
+const shopUrls = [...Object.values(shopByKey), crateRoom];
 const enemyUrls = Object.values(enemyByKey);
 
 /** The strip of painting behind a collection's name. */

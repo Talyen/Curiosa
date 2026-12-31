@@ -11,7 +11,7 @@ import { CHARTERS } from '../game/charters';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { handAtLevel, playsByLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentDef, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
-import { type Bounty, type Crate, isCrateOpen, type TomeOffer } from '../game/run';
+import { type Bounty, type Crate, type CrateKind, isCrateOpen, type TomeOffer } from '../game/run';
 import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
@@ -23,12 +23,13 @@ import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
 import { ReagentBench } from './ReagentBench';
 import { Satchel } from './Satchel';
-import { RichEffectText } from './RichEffectText';
+import { extractGlossary, RichEffectText } from './RichEffectText';
 import { ShopBoss } from './ShopBoss';
 import { Tooltip } from './Tooltip';
 import { CharterArt, CrateArt } from './ShopArt';
+import { CrateRoom, type CrateThing } from './CrateRoom';
 import shopkeeperArt from '../assets/shop/shopkeeper.webp';
-import { TooltipText } from './TooltipText';
+import { Meanings, TooltipText } from './TooltipText';
 import './shop.css';
 
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
@@ -119,7 +120,7 @@ const watchRoom = (changed: () => void) => {
 export type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
-export function Offer({ title, rule, label, className, style, price, sold, short, onBuy, to, children }: {
+export function Offer({ title, rule, label, className, style, price, sold, short, told, onBuy, to, children }: {
   title: string;
   rule: string;
   label: string;
@@ -129,14 +130,16 @@ export function Offer({ title, rule, label, className, style, price, sold, short
   sold?: boolean;
   /** The purse can't reach it. */
   short?: boolean;
+  /** Its name and rule are already read beside it, so a tap takes it, and holding it only explains its special words. */
+  told?: boolean;
   onBuy: (event: Press) => void;
   /** Where it will go. A free place there lights while a finger reads this, since dragging it there buys it. */
   to?: Full;
   children: ReactNode;
 }) {
   return (
-    <Tooltip triggerMode="tap" preferred="top" disabled={sold}
-      content={<TooltipText title={title} rule={rule} />}>
+    <Tooltip triggerMode={told ? 'long-press' : 'tap'} preferred="top" disabled={sold || (told && !extractGlossary(rule).length)}
+      content={told ? <TooltipText title={title}><Meanings rule={rule} /></TooltipText> : <TooltipText title={title} rule={rule} />}>
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
         disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
         {children}
@@ -183,7 +186,7 @@ export function ShopPanel({
   deck,
   gold,
   relics,
-  shopRelics: onShelf,
+  shopRelics,
   shrineOffers,
   apothecary,
   specimen,
@@ -225,12 +228,9 @@ export function ShopPanel({
   onUndo,
   onNextEncounter,
 }: ShopPanelProps) {
-  /** An open crate takes the place of the shop's own Curios until one is taken or all are left. */
+  /** An open crate has a room of its own over the shop until one thing is taken or all are left. */
   const crateOpen = isCrateOpen(crate);
   const unpacked = crate?.items ?? null;
-  const unpackedReagents = crate?.reagents ?? null;
-  const unpackedTomes = crate?.tomes ?? null;
-  const shopRelics: (Relic | null)[] = unpacked ?? onShelf;
   const slotsFull = slotsUsed(relics) >= maxCurios;
   const purse = useRef<HTMLSpanElement>(null);
   const [opened] = useState(() => ({ restocked, paying: payoutMs(bounty) }));
@@ -257,26 +257,31 @@ export function ShopPanel({
   const focusNextControl = () => {
     if (!document.documentElement.dataset.keyboard) return;
     requestAnimationFrame(() => {
-      const next = shop.current?.querySelector<HTMLButtonElement>('.shop-offer:not(:disabled), .shop-next');
-      next?.focus();
+      const room = shop.current?.querySelector('.crate-room:not([data-done])') ?? shop.current;
+      room?.querySelector<HTMLButtonElement>('.shop-offer:not(:disabled), .shop-next')?.focus();
     });
   };
   useClaimedTouch(shop, '.shop-offer, .satchel-slot, [data-curio]');
-  const drag = useShopDrag(shop, [gold, relics, satchel, onShelf, shrineOffers, apothecary, specimen, shopCharter, crate]);
+  const drag = useShopDrag(shop, [gold, relics, satchel, shopRelics, shrineOffers, apothecary, specimen, shopCharter, crate]);
   const opener = useRef<HTMLButtonElement | null>(null);
   const carried = typeof open === 'number' ? satchel[open] : undefined;
   const using = carried && REAGENTS[carried];
   /** One just used, while what it did is still being shown. The run has already moved on. */
   const [used, setUsed] = useState<{ using: ReagentDef; cards: CardSpec[]; chosen: string[] } | null>(null);
   const bench = used?.using ?? using;
-  // Nothing under it can be reached until it is put away. Then the slot it came from is taken up again.
+  // Nothing under it can be reached until it is put away. A crate leaves what is carried in reach, to be sold for room.
   const benched = Boolean(bench);
   useLayoutEffect(() => {
-    if (!benched || !shop.current) return;
-    const under = [...shop.current.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.shop-detail'));
+    if (!(benched || crateOpen) || !shop.current) return;
+    const covered = benched ? ':not(.shop-detail)' : '.shop-display, .shop-keeper, .shop-next';
+    const under = [...shop.current.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.matches(covered));
     under.forEach((el) => { el.inert = true; });
+    return () => under.forEach((el) => { el.inert = false; });
+  }, [benched, crateOpen]);
+  // Then the slot it came from is taken up again.
+  useLayoutEffect(() => {
+    if (!benched) return;
     return () => {
-      under.forEach((el) => { el.inert = false; });
       if (document.documentElement.dataset.keyboard && opener.current?.isConnected) opener.current.focus({ preventScroll: true });
     };
   }, [benched]);
@@ -293,6 +298,16 @@ export function ShopPanel({
   const specimenCard = specimen && { ...specimen.card, uid: '' };
   const specimenName = specimenCard ? cardName(specimenCard) : '';
   const specimenRule = specimenCard ? cardChanges(specimenCard, undefined, treatmentEffects(relics)).map((c) => c.rule).join(' ') : '';
+  /** Where the crate stood when it was opened. */
+  const crateFrom = useRef<DOMRect | null>(null);
+  /** One just emptied, while what was left in it drops away. The run has already moved on. */
+  const [emptied, setEmptied] = useState<{ name: string; kind: CrateKind; things: CrateThing[]; taken: string } | null>(null);
+  useEffect(() => {
+    if (!emptied) return;
+    crateFrom.current = null;
+    const gone = window.setTimeout(() => setEmptied(null), 320 * speedScale);
+    return () => window.clearTimeout(gone);
+  }, [emptied, speedScale]);
   const effectOf = (item: Relic) => [curioRule(item), standing(item)].filter(Boolean).join('\n');
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
@@ -319,7 +334,7 @@ export function ShopPanel({
   const spelled = firstLook && roomy && !hasGoods;
   // A Charter or a crate leaves its place behind, so nothing beside it moves or changes size.
   const [lay] = useState({ charter: Boolean(shopCharterDef), crate: Boolean(crate) });
-  const above = Math.max(onShelf.length, crateOpen ? 3 : 0) + (lay.charter ? 1 : 0) + (lay.crate ? 1 : 0);
+  const above = shopRelics.length + (lay.charter ? 1 : 0) + (lay.crate ? 1 : 0);
   const below = apothecary.length + (specimen ? 1 : 0) + shrineOffers.length;
 
   // Old goods are swept off before new ones are dealt.
@@ -438,11 +453,13 @@ export function ShopPanel({
   const buyRelic = (event: Press, item: Relic) => {
     if (!pays(event, unpacked ? 0 : item.cost, noRoomFor(item) && 'shelf')) return;
     bought.current = { from: event.currentTarget.getBoundingClientRect(), seat: `[data-curio="${item.id}"]`, land: () => sfx.goods(false) };
+    empty(item.id);
     onBuyRelic(item.id);
   };
   const buyJar = (event: Press, id: string, cost: number) => {
     if (!pays(event, cost, satchelFull && 'satchel')) return;
     bought.current = { from: event.currentTarget.getBoundingClientRect(), seat: `.satchel > :nth-child(${satchel.length + 1}) .satchel-slot`, land: () => sfx.glass() };
+    empty(id);
     onBuyReagent(id);
   };
   /** What isn't carried goes to where it can be looked up. */
@@ -457,7 +474,33 @@ export function ShopPanel({
     take();
   };
   const study = (event: Press, id: string, cost: number) =>
-    buyFor(event, cost, '.tome-cover', '[data-hands-book]', () => sfx.bookShut(), () => onBuyShrine(id));
+    buyFor(event, cost, '.tome-cover', '[data-hands-book]', () => sfx.bookShut(), () => {
+      empty(id);
+      onBuyShrine(id);
+    });
+
+  const crateThings: CrateThing[] = unpacked ? unpacked.filter((item) => item !== null).map((item) => {
+    const rule = [effectOf(item), shopBoundCurios.includes(item.id) && 'Bound: cannot be sold once taken.'].filter(Boolean).join('\n');
+    return { id: item.id, name: curioTitle(item), rule, picture: (
+      <Offer to="shelf" className="curio" title={curioTitle(item)} rule={rule} label={`Take ${curioName(item)}`} style={{ '--accent': item.accent } as CSSProperties} told
+        onBuy={(event) => buyRelic(event, item)}><CurioArt relic={item} /></Offer>
+    ) };
+  }) : crate?.reagents ? crate.reagents.map((reagent, i) => {
+    const [id, { name, rule }] = [`crate-reagent-${i}`, REAGENTS[reagent]];
+    return { id, name, rule, picture: (
+      <Offer to="satchel" className="reagent-offer" title={name} rule={rule} label={`Take ${name}`} told onBuy={(event) => buyJar(event, id, 0)}><ReagentArt id={reagent} /></Offer>
+    ) };
+  }) : (crate?.tomes ?? []).map((kind, i) => {
+    const [id, { name }] = [`crate-tome-${i}`, POKER_HAND_DEFS[kind]];
+    return { id, name, rule: tomeRule(kind), picture: (
+      <Offer className="tome" title={`Tome of ${name}`} rule={tomeRule(kind)} label={`Study Tome of ${name}`} told onBuy={(event) => study(event, id, 0)}>
+        <img className="tome-cover" src={tomeCoverOf(kind)} alt="" decoding="sync" draggable={false} />
+      </Offer>
+    ) };
+  });
+  /** What the room holds: an open crate, or one that has just been emptied. */
+  const room = crateOpen ? { name: crateLabel, kind: crateKind, things: crateThings } : emptied;
+  const empty = (taken: string) => { if (crateOpen) setEmptied({ name: crateLabel, kind: crateKind, things: crateThings, taken }); };
 
   /** What was just sold is out of sight at once. With two jars alike, its place may be the one that stays. */
   const sold = useRef<HTMLElement | null>(null);
@@ -519,7 +562,7 @@ export function ShopPanel({
   }) as CSSProperties;
 
   return (
-    <section ref={shop} className="shop-felt" data-accepts-at={acceptsAt} aria-labelledby="shop-title"
+    <section ref={shop} className="shop-felt" data-unpacking={room ? '' : undefined} data-accepts-at={acceptsAt} aria-labelledby="shop-title"
       onAnimationStart={event => {
         if (!bounty || heardDeal.current || event.animationName !== 'shelfDeal') return;
         heardDeal.current = true;
@@ -551,54 +594,24 @@ export function ShopPanel({
       {/* The shopkeeper lays out other goods when asked, so that is asked here. */}
       <div className="shop-keeper">
         <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
-        {crateOpen ? (
-          <button type="button" className="arcade-btn is-reroll shop-reroll" onClick={() => {
+        <button type="button" className="arcade-btn is-reroll shop-reroll"
+          disabled={!freeRerollAvailable && gold < rerollCost} onClick={() => {
             shut();
-            sweepGoods('.curio-row .shop-offer');
-            onLeaveCrate();
-          }}>Take Nothing</button>
-        ) : (
-          <button type="button" className="arcade-btn is-reroll shop-reroll"
-            disabled={!freeRerollAvailable && gold < rerollCost} onClick={() => {
-              shut();
-              sweepGoods('.shop-offer:enabled:not(.charter, .crate)');
-              onRerollShop();
-            }}>
-            {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
-          </button>
-        )}
+            sweepGoods('.shop-offer:enabled:not(.charter, .crate)');
+            onRerollShop();
+          }}>
+          {freeRerollAvailable ? 'Reroll Free' : `Reroll $${rerollCost}`}
+        </button>
         {boss && <ShopBoss boss={boss} onInspect={onInspectBoss} />}
       </div>
 
-      <div className="shop-display" inert={open !== null} data-spelled={spelled || undefined} data-dense={Math.max(above, below) > 6 || undefined}
+      <div className="shop-display" data-spelled={spelled || undefined} data-dense={Math.max(above, below) > 6 || undefined}
         style={{ '--across': Math.max(above, below), '--rows': below ? 2 : 1, '--all': above + below } as CSSProperties}>
         <div className="goods">
           <div className="goods-shelf">
-            <div className="curio-row" data-crate={crateOpen ? true : undefined} role="group" aria-label={crateOpen ? 'From the crate, take one' : 'Curios for sale'}>
-              {unpackedReagents ? unpackedReagents.map((reagentId, i) => {
-                const { name, rule } = REAGENTS[reagentId];
-                return (
-                  <Spot key={`crate-${i}`} shelf={i ? undefined : crateLabel}>
-                    <Offer className="curio" to="satchel" title={name} rule={rule} label={`Take ${name}`}
-                      style={dealt(i)} onBuy={(event) => buyJar(event, `crate-reagent-${i}`, 0)}>
-                      <ReagentArt id={reagentId} />
-                      <span className="offer-title">{name}</span>
-                    </Offer>
-                  </Spot>
-                );
-              }) : unpackedTomes ? unpackedTomes.map((kind, i) => {
-                const { name } = POKER_HAND_DEFS[kind];
-                return (
-                  <Spot key={`crate-${i}`} shelf={i ? undefined : crateLabel}>
-                    <Offer className="curio tome" title={`Tome of ${name}`} rule={tomeRule(kind)} label={`Study Tome of ${name}`}
-                      style={dealt(i)} onBuy={(event) => study(event, `crate-tome-${i}`, 0)}>
-                      <img className="tome-cover" src={tomeCoverOf(kind)} alt="" decoding="sync" draggable={false} />
-                      <span className="offer-title"><RichEffectText text={name} /></span>
-                    </Offer>
-                  </Spot>
-                );
-              }) : shopRelics.map((item, i) => {
-                const shelf = i ? undefined : unpacked ? crateLabel : 'Curios';
+            <div className="curio-row" role="group" aria-label="Curios for sale">
+              {shopRelics.map((item, i) => {
+                const shelf = i ? undefined : 'Curios';
                 if (!item) return <Spot key={i} shelf={shelf} />;
                 const isBound = shopBoundCurios.includes(item.id);
                 return (
@@ -606,9 +619,9 @@ export function ShopPanel({
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
                       title={curioTitle(item)}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
-                      label={`${unpacked ? 'Take' : 'Buy'} ${curioName(item)}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
+                      label={`Buy ${curioName(item)}, $${item.cost}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
-                      price={unpacked ? undefined : `$${item.cost}`} short={!unpacked && gold < item.cost}
+                      price={`$${item.cost}`} short={gold < item.cost}
                       onBuy={(event) => buyRelic(event, item)}>
                       <CurioArt relic={item} />
                       {isBound && <span className="offer-bound">Bound</span>}
@@ -618,15 +631,14 @@ export function ShopPanel({
                   </Spot>
                 );
               })}
-              {Array.from({ length: crateOpen ? Math.max(0, onShelf.length - 3) : 0 }, (_, i) => <Spot key={`held-${i}`} />)}
-              {!crateOpen && shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
+              {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
             </div>
             {shopCharterDef ? (
               <div className="goods-group" role="group" aria-label="Charter">
                 <Spot shelf="Charter">
                   <Offer key={shopCharterDef.id} className="charter" title={shopCharterDef.name} rule={`${shopCharterDef.rule}\nLasts the rest of the run`}
                     label={`Buy Charter ${shopCharterDef.name}, $${shopCharterDef.cost}`}
-                    style={dealt(onShelf.length)}
+                    style={dealt(shopRelics.length)}
                     price={`$${shopCharterDef.cost}`} short={gold < shopCharterDef.cost}
                     onBuy={(event) => buyFor(event, shopCharterDef.cost, '.charter-art', '.run-progress-pill', () => sfx.goods(false), () => onBuyCharter(shopCharterDef.id))}>
                     <CharterArt id={shopCharterDef.id} />
@@ -640,11 +652,11 @@ export function ShopPanel({
                 <Spot shelf="Crate">
                   <Offer className="crate" title={crateLabel} rule={[crateRule, crateNote].filter(Boolean).join(' ')}
                     label={`Open ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
-                    style={dealt(onShelf.length + (lay.charter ? 1 : 0))}
+                    style={dealt(shopRelics.length + (lay.charter ? 1 : 0))}
                     price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
                     onBuy={(event) => {
                       if (!pays(event, crate.cost)) return;
-                      sweepGoods('.curio-row .shop-offer');
+                      crateFrom.current = event.currentTarget.getBoundingClientRect();
                       onOpenCrate();
                     }}>
                     <CrateArt kind={crateKind} />
@@ -706,6 +718,18 @@ export function ShopPanel({
           </div>}
         </div>
       </div>
+
+      {room && (
+        <CrateRoom name={room.name} kind={room.kind} things={room.things} from={crateFrom.current}
+          taken={crateOpen ? null : emptied!.taken} pace={speedScale}
+          onLeave={() => {
+            shut();
+            setRefusal(null);
+            empty('');
+            onLeaveCrate();
+            focusNextControl();
+          }} />
+      )}
 
       {bench && (
         <ReagentBench key={bench.id} using={bench} cards={used?.cards ?? shopSample} deck={deck} chosen={used?.chosen ?? targets} boss={boss} from={opener.current} pace={speedScale}

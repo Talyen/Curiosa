@@ -26,7 +26,7 @@ export interface ShopDrag {
 const edgeOf = (host: HTMLElement) => {
   const boxes = (what: string) => [...host.querySelectorAll(what)].map((el) => el.getBoundingClientRect());
   const mine = Math.min(...boxes('.curio-shelf, .satchel').map((r) => r.top));
-  const goods = Math.max(...boxes('.goods-spot').map((r) => r.bottom));
+  const goods = Math.max(...boxes(host.querySelector('.crate-room') ? '.crate-things' : '.goods-spot').map((r) => r.bottom));
   return Math.min(mine - EDGE, (goods + mine) / 2);
 };
 

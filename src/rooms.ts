@@ -1,3 +1,4 @@
+import crateRoom from './assets/shop/rooms/shopkeeper.webp?url&no-inline';
 import type { ReagentId } from './game/reagents';
 import type { EventId } from './game/types';
 
@@ -14,3 +15,5 @@ const byPainting = new Map(Object.entries(enemyArt).map(([key, url]) => [fileOf(
 export const eventRoomOf = (id: EventId) => eventRooms[`./assets/events/rooms/${id}.webp`];
 export const reagentRoomOf = (id: ReagentId) => reagentRooms[`./assets/reagents/rooms/${id}.webp`];
 export const enemyRoomOf = (art: string) => byPainting.get(fileOf(art));
+/** Where a crate is opened: the shopkeeper's own room. */
+export { crateRoom };

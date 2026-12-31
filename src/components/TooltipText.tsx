@@ -11,23 +11,28 @@ interface TooltipTextProps {
   children?: ReactNode;
 }
 
+/** What the special words in a rule mean. */
+export function Meanings({ rule }: { rule: string }) {
+  const glossary = extractGlossary(rule);
+  return glossary.length > 0 && (
+    <ul className="curiosa-tooltip-traits curiosa-tooltip-glossary">
+      {glossary.map(({ term, note }) => (
+        <li key={term}>
+          {term}: {stripEffectMarkup(note)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** What a thing does, then what its special words mean. */
 export function RuleText({ rule }: { rule?: string }) {
-  const glossary = rule ? extractGlossary(rule) : [];
-  return (
+  return rule ? (
     <>
-      {rule && <p className="curiosa-tooltip-effect"><RichEffectText text={rule} /></p>}
-      {glossary.length > 0 && (
-        <ul className="curiosa-tooltip-traits curiosa-tooltip-glossary">
-          {glossary.map(({ term, note }) => (
-            <li key={term}>
-              {term}: {stripEffectMarkup(note)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="curiosa-tooltip-effect"><RichEffectText text={rule} /></p>
+      <Meanings rule={rule} />
     </>
-  );
+  ) : null;
 }
 
 /** What every rich tooltip says, in the same order: a name, then its rule. */

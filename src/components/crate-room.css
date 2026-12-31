@@ -1,0 +1,111 @@
+@layer app {
+/* What came out of a crate has the table to itself, over the shop, with what is carried still in reach below it.
+   `--burst` is when the lid gives. Everything else is timed from it. */
+.crate-back { position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: screenAppear calc(260ms * var(--game-speed, 1)) linear backwards }
+.shop-felt[data-unpacking] .shop-carried { z-index: 51 }
+.crate-room {
+  grid-area: 1 / 1 / 2 / -1;
+  position: relative;
+  z-index: 52;
+  container-type: size;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3.2cqb;
+  min-width: 0;
+  min-height: 0;
+  color: var(--text-light);
+}
+.crate-back[data-done] { animation: crateShut calc(300ms * var(--game-speed, 1)) linear both }
+@keyframes crateShut { to { opacity: 0 } }
+
+/* Role: moment */
+.crate-name { margin: 0; rotate: -1.2deg; font: var(--weight-moment) min(5.2rem, 7cqi, 15cqb)/1 var(--font-display); letter-spacing: -0.04em; color: var(--ivory); animation: crateNamed calc(420 * var(--beat)) var(--ease-out) calc((var(--burst) + 40) * var(--beat)) backwards }
+@keyframes crateNamed { from { opacity: 0; transform: translateY(1.6rem) scale(0.9) } }
+
+.crate-things { --thing: min(15rem, 30cqb, 22cqi); --apart: min(5cqi, 5rem); --column: min(18rem, 28cqi); position: relative; display: grid; grid-template-columns: repeat(3, var(--column)); gap: var(--apart) }
+.crate-thing { display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: 0.5rem; min-width: 0; text-align: center }
+/* Each comes out of the middle, where the crate broke, and turns to lie as it was dropped. */
+.crate-thing > .shop-offer { width: var(--thing); rotate: calc(var(--from) * 2.4deg);
+  animation: crateOut calc(520 * var(--beat)) cubic-bezier(0.18, 0.9, 0.25, 1) calc((var(--burst) + var(--i) * 70) * var(--beat)) backwards }
+@keyframes crateOut { from { opacity: 0; translate: calc(var(--from) * -1 * (var(--column) + var(--apart))) 1rem; rotate: calc(var(--from) * -14deg); scale: 0.55 } 30% { opacity: 1 } }
+/* Role: name */
+.crate-thing > h3 { margin: 0.3rem 0 0; font: var(--weight-semibold) clamp(var(--text-base), 5.6cqb, 1.7rem)/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; color: var(--ivory) }
+/* Role: text */
+.crate-thing > p { margin: 0; font-size: clamp(var(--text-sm), 3.8cqb, 1.1rem); line-height: 1.35; text-wrap: balance; white-space: pre-line }
+.crate-thing > :is(h3, p) { animation: crateSaid calc(320 * var(--beat)) var(--ease-out) calc((var(--burst) + 260 + var(--i) * 70) * var(--beat)) backwards }
+@keyframes crateSaid { from { opacity: 0; transform: translateY(0.6rem) } }
+/* Role: action */
+.crate-leave { grid-area: next; z-index: 52; place-self: center; min-height: var(--touch-target); padding: 0; border: 0; background: none; font: var(--weight-semibold) min(1.6rem, 5dvh, 6.4vw)/1.1 var(--font-display); color: var(--text-light); transition: transform var(--spring), color var(--tint); animation: screenAppear calc(300 * var(--beat)) linear calc((var(--burst) + 480) * var(--beat)) backwards }
+.crate-leave:active { transform: scale(0.96) }
+@media (hover: hover) { .crate-leave:hover { transform: scale(1.06); color: var(--ivory) } }
+
+/* The crate itself: carried in, set down, rattled, and broken into its four sides. */
+.crate-lands { position: absolute; inset: 0 0 auto; margin: auto; width: var(--thing); aspect-ratio: 3 / 4; pointer-events: none }
+.crate-rattle { position: absolute; inset: 0; animation: crateRattle calc(200 * var(--beat)) linear calc((var(--burst) - 210) * var(--beat)) }
+@keyframes crateRattle { 0%, 100% { rotate: 0deg } 20% { rotate: -3deg } 40% { rotate: 3.5deg } 60% { rotate: -4deg } 80% { rotate: 3deg } }
+.crate-rattle > span { position: absolute; inset: 0; animation: crateBreak calc(520 * var(--beat)) cubic-bezier(0.15, 0.7, 0.4, 1) calc(var(--burst) * var(--beat)) both }
+.crate-rattle > .is-lid { clip-path: inset(0 0 66% 0); --to: 14% -78%; --turn: 38deg }
+.crate-rattle > .is-left { clip-path: inset(34% 50% 26% 0); --to: -92% 8%; --turn: -46deg }
+.crate-rattle > .is-right { clip-path: inset(34% 0 26% 50%); --to: 96% -4%; --turn: 52deg }
+.crate-rattle > .is-foot { clip-path: inset(74% 0 0 0); --to: -10% 54%; --turn: -16deg }
+@keyframes crateBreak { 45% { opacity: 1 } to { opacity: 0; translate: var(--to); rotate: var(--turn); scale: 0.86 } }
+.crate-light { position: absolute; inset: -70% -90%; background: radial-gradient(closest-side, rgb(255 226 160 / 0.75), rgb(255 190 90 / 0.24) 45%, transparent); animation: crateLit calc(620 * var(--beat)) linear calc((var(--burst) - 40) * var(--beat)) both }
+@keyframes crateLit { from { opacity: 0; scale: 0.3 } 22% { opacity: 1; scale: 0.8 } to { opacity: 0; scale: 1.25 } }
+
+/* Over: what was taken has flown to its place, and the rest drop away. */
+:is(.crate-room, .crate-leave)[data-done] { pointer-events: none }
+:is(.crate-room[data-done] .crate-name, .crate-leave[data-done]) { animation: crateShut calc(160 * var(--beat)) linear both }
+.crate-room[data-done] .crate-thing > :is(h3, p) { animation: crateShut calc(140 * var(--beat)) linear both }
+.crate-room[data-done] .crate-thing > .shop-offer { animation: crateDropped calc(260 * var(--beat)) cubic-bezier(0.5, 0, 0.8, 0.4) both }
+.crate-room[data-done] .is-taken > .shop-offer { visibility: hidden }
+@keyframes crateDropped { to { opacity: 0; translate: 0 3rem; rotate: calc(var(--from) * 9deg) } }
+
+/* Taller than wide: one under another, each beside its words. */
+@media (max-aspect-ratio: 1/1) {
+  .shop-felt[data-unpacking] .shop-carried > * { position: relative; z-index: 51 }
+  .crate-room { grid-area: 1 / 1 / 3 / -1; gap: 3cqb }
+  .crate-name { font-size: min(12cqi, 10cqb) }
+  .crate-things { --thing: min(30cqi, 17cqb, 11rem); --apart: 2.4cqb; grid-template-columns: min(100cqi, 34rem) }
+  .crate-thing { grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr); justify-items: start; column-gap: 1.1rem; row-gap: 0.25rem; text-align: left }
+  .crate-thing > .shop-offer { grid-row: 1 / -1 }
+  .crate-thing > h3 { grid-row: 2; margin: 0; font-size: clamp(var(--text-base), 3.6cqb, 1.6rem) }
+  .crate-thing > p { grid-row: 3; font-size: clamp(var(--text-sm), 2.7cqb, 1.15rem); text-wrap: pretty }
+  @keyframes crateOut { from { opacity: 0; translate: 30cqi calc(var(--from) * -20cqb); rotate: calc(var(--from) * -14deg); scale: 0.55 } 30% { opacity: 1 } }
+  .crate-lands { inset: 0 }
+}
+@media (max-aspect-ratio: 1/1) {
+  :root[data-large-text] .crate-room { gap: 2cqb }
+  :root[data-large-text] .crate-name { font-size: min(11cqi, 8cqb) }
+  :root[data-large-text] .crate-thing > p { font-size: var(--text-xs); line-height: 1.25 }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .crate-room { gap: 1.6cqb }
+  .crate-name { font-size: min(11cqi, 8.4cqb) }
+  .crate-things { --apart: 1.8cqb }
+  .crate-thing { row-gap: 0.1rem }
+  .crate-thing > p { font-size: clamp(var(--text-xs), 3.6cqb, var(--text-sm)); line-height: 1.25 }
+}
+/* A short window. */
+@media (min-aspect-ratio: 1/1) and (max-height: 680px) {
+  .crate-room { gap: 3cqb }
+  .crate-name { font-size: min(5cqi, 13cqb) }
+  .crate-things { --thing: min(33cqb, 22cqi); --column: 30cqi; --apart: 2.5cqi }
+  .crate-thing { gap: 0.3rem }
+  .crate-thing > h3 { margin-top: 0.3rem }
+  .crate-thing > p { line-height: 1.25 }
+}
+/* A phone on its side: the name goes up between the tools, and the things have the height to themselves. */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .crate-room { align-content: start }
+  .crate-name { position: absolute; top: -2.5rem; font-size: min(4.4cqi, 2.2rem) }
+  .crate-things { --thing: min(26cqb, 20cqi); --column: 31cqi; --apart: 1.8cqi; margin-top: 2cqb }
+  .crate-thing { gap: 0.15rem }
+  .crate-thing > h3 { font-size: var(--text-base) }
+  .crate-thing > p { font-size: var(--text-xs); line-height: 1.2; text-wrap: pretty }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crate-back, .crate-leave, .crate-room :is(.crate-name, .shop-offer, h3, p) { animation: none !important }
+  :is(.crate-back, .crate-room, .crate-leave)[data-done] { visibility: hidden }
+}
+}

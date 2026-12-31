@@ -1053,7 +1053,7 @@ export function App() {
             onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
             onBuyReagent={(id) => shopMove(buyReagent(run, id))}
             onBuyCharter={(id) => shopMove(buyCharter(run, id), sfx.pageTurn)}
-            onOpenCrate={() => shopMove(openCrate(run, profileRef.current), sfx.crate)}
+            onOpenCrate={() => shopMove(openCrate(run, profileRef.current))}
             onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
             onUseReagent={(slot, uids, effect) => shopMove(applyShopReagent(run, slot, uids), () => sfx.reagentApply(effect))}
             onBuySpecimen={() => shopMove(buySpecimen(run))}
