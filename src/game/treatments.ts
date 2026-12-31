@@ -61,9 +61,6 @@ export const PINS: Record<Pin, PinDef> = {
   silver: { id: 'silver', name: "Scribe's Pin", rule: 'Levels up your winning hand while {k:Held}' },
 };
 
-/** Treated, pinned, infused or sharpened: the player's work, which a coin flip shouldn't take. */
-export const isChanged = (card: CardSpec) => Boolean(card.treatment || card.pin || card.infused || card.bonusPower);
-
 /** What a card's treatment will do next, in plain words. */
 function treatmentRule(card: CardSpec, { gildedGold }: typeof plain): string {
   if (card.treatment === 'gilded') return `Earns {g:$${gildedGold}} when scored`;

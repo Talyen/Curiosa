@@ -40,8 +40,13 @@ export const ELEMENT_LIST: ElementType[] = ['fire', 'frost', 'nature', 'arcane']
 export const MAX_RELICS = 5;
 
 /** Scoring cards of an element, Chimeras included. */
-const countElement = (ctx: ScoringContext, element: ElementType) =>
-  ctx.scoringElements.filter((e) => e === element).length + ctx.chimeras;
+const countElement = (ctx: ScoringContext, element: ElementType) => {
+  let count = ctx.chimeras;
+  for (const e of ctx.scoringElements) {
+    if (e === element) count++;
+  }
+  return count;
+};
 
 /** How many different elements these cards can make, each Chimera standing in for one. */
 export const distinctElements = (elements: ElementType[], chimeras: number) =>
@@ -601,8 +606,12 @@ export function computeElementalMultiplier(
   bitterResistance = false,
   options: { ignoreResistance?: boolean; invertResistance?: boolean } = {}
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
-  const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
-  const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
+  let weakHits = 0;
+  let resistHits = 0;
+  for (const e of scoringElements) {
+    if (e === enemy.weakness) weakHits++;
+    if (e === enemy.resistance) resistHits++;
+  }
   const effectiveWeak = options.invertResistance ? weakHits + resistHits : weakHits;
   const effectiveResist = options.invertResistance ? 0 : resistHits;
   const resistStep = options.ignoreResistance ? 0 : bitterResistance ? 0.5 : 0.25;

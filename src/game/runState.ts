@@ -226,19 +226,30 @@ export function yetToDraw(run: Pick<RunState, 'ailing' | 'hand' | 'drawPile'>): 
   return [...run.drawPile, ...run.hand.filter((c) => fogged.includes(c.id))];
 }
 /** Cards that can't leave the hand at all. */
-export const stuckIds = (run: Pick<RunState, 'ailing' | 'hand'>) => [...ailingIds(run, 'caged'), ...ailingIds(run, 'frozen')];
+export function stuckIds(run: Pick<RunState, 'ailing' | 'hand'>): string[] {
+  const kind = run.ailing?.kind;
+  return kind === 'caged' || kind === 'frozen' ? ailingIds(run, kind) : [];
+}
 /** Whether the opponent is out of reach. With no Discard left to lure it, it is never under. */
 export const isUnder = (run: Pick<RunState, 'under' | 'discardsLeft'>) => Boolean(run.under) && run.discardsLeft > 0;
 /** Whether these cards can leave the hand: none of them caged or frozen. */
-export const canLeave = (run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]) => !stuckIds(run).some((id) => ids.includes(id));
+export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
+  const kind = run.ailing?.kind;
+  if (kind !== 'caged' && kind !== 'frozen') return true;
+  return !ailingIds(run, kind).some((id) => ids.includes(id));
+}
 /** The cards these would drag out of the hand with them, being tied to one of them. */
 export function draggedBy(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): string[] {
   const tied = run.ailing && TIES.includes(run.ailing.kind) ? ailingIds(run, run.ailing.kind) : [];
   return tied.some((id) => ids.includes(id)) ? tied.filter((id) => !ids.includes(id)) : [];
 }
 /** Whether these cards can be played together. Rubble can only be thrown out, and a charmed card goes with every hand. */
-export const canPlay = (run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]) =>
-  canLeave(run, ids) && !run.hand.some((c) => c.rubble && ids.includes(c.id)) && ailingIds(run, 'charmed').every((id) => ids.includes(id));
+export function canPlay(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
+  const kind = run.ailing?.kind;
+  if ((kind === 'caged' || kind === 'frozen') && ailingIds(run, kind).some((id) => ids.includes(id))) return false;
+  if (run.hand.some((c) => c.rubble && ids.includes(c.id))) return false;
+  return kind !== 'charmed' || ailingIds(run, 'charmed').every((id) => ids.includes(id));
+}
 /** The Archivist gives back what she took, wherever the player has put the Curio she lent. */
 export const returnLoan = (run: RunState): RunState =>
   run.loan ? { ...run, relics: run.relics.map((r) => (r.id === run.loan!.lent ? run.loan!.took : r)), loan: undefined } : run;

@@ -1,7 +1,6 @@
 import { at, names } from './list.ts';
 import { FINISHES } from './finishes.ts';
 import { BRACED } from './threats.ts';
-import { computeElementalMultiplier } from './data.ts';
 import { CRYSTAL_X, elementsOf, ETCHED_POWER, GILDED_GOLD, hasElement, RUNED_MULT, TALISMAN_X, treatmentEffects } from './treatments.ts';
 import { HEATED_X, hasTrait, isCardSuppressed, isFaceCard, scoringCardPower } from './traits.ts';
 import type {
@@ -278,7 +277,7 @@ function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, op
       for (let rank = high; rank >= (opts.wrap ? high - len : 1); rank--) {
         const card = byRank.get(rank < 2 ? rank + 13 : rank)?.[0];
         if (!card) {
-          if (!opts.skip || skipped || rank === 1) break;
+          if (!opts.skip || skipped || (!opts.wrap && rank === 1)) break;
           skipped = true;
         } else {
           line.push(card);
@@ -321,10 +320,12 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   const flushGroups = findFlushGroups(cards, minLen, opts);
   const flushCards = flushGroups[0] ?? null;
   let straightFlushCards: ArcanaCard[] | null = null;
-  for (const group of flushGroups) {
-    const hit = findStraightCards(groupByRank(group), minLen, opts);
-    if (hit && (!straightFlushCards || hit.length > straightFlushCards.length)) {
-      straightFlushCards = hit;
+  if (byRank.size >= minLen) {
+    for (const group of flushGroups) {
+      const hit = findStraightCards(groupByRank(group), minLen, opts);
+      if (hit && (!straightFlushCards || hit.length > straightFlushCards.length)) {
+        straightFlushCards = hit;
+      }
     }
   }
 
@@ -342,7 +343,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
     return { kind: isFlush ? 'flush_house' : 'full_house', scoringCards: house };
   }
   if (flushCards) return { kind: 'flush', scoringCards: flushCards };
-  const straightCards = findStraightCards(byRank, minLen, opts);
+  const straightCards = byRank.size >= minLen ? findStraightCards(byRank, minLen, opts) : null;
   if (straightCards) return { kind: 'straight', scoringCards: straightCards };
   if (largest.length === 3) return { kind: 'three_of_a_kind', scoringCards: largest };
   if (largest.length === 2 && second?.length === 2) {
@@ -402,7 +403,14 @@ export function evaluatePokerScore(params: {
   const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
-  const owns = (id: string) => relics.some((r) => r.id === id && !names(params.hushed, id));
+  let activeRelics: Set<string> | null = null;
+  if (relics.length > 0) {
+    activeRelics = new Set();
+    for (const r of relics) {
+      if (!names(params.hushed, r.id)) activeRelics.add(r.id);
+    }
+  }
+  const owns = (id: string) => activeRelics !== null && activeRelics.has(id);
   const { kind, scoringCards: detected, decreed } = detectPokerHand(selectedCards, {
     shortHands: owns('four-pointed-star'),
     pairedSuits: owns('twin-prism'),
@@ -503,21 +511,29 @@ export function evaluatePokerScore(params: {
   // A Chimera strikes whatever the enemy is weak to, and nothing it resists.
   const { elements: scoringElements, chimeras } = elementsOf(scoringCards);
   const invertResistance = owns('ward-breaker');
-  const { mult: elementalMult, hitWeakness, hitResistance } = computeElementalMultiplier(
-    [...scoringElements, ...Array(chimeras).fill(enemy.weakness)],
-    enemy,
-    params.bitterResistance,
-    {
-      ignoreResistance: owns('null-prism'),
-      invertResistance,
-    }
+  let plainWeak = 0;
+  let plainResist = 0;
+  let plainNature = 0;
+  for (const e of scoringElements) {
+    if (e === enemy.weakness) plainWeak++;
+    if (e === enemy.resistance) plainResist++;
+    if (e === 'nature') plainNature++;
+  }
+  const effectiveWeak = (invertResistance ? plainWeak + plainResist : plainWeak) + chimeras;
+  const effectiveResist = invertResistance ? 0 : plainResist;
+  const resistStep = owns('null-prism') ? 0 : params.bitterResistance ? 0.5 : 0.25;
+  const elementalMult = Math.max(
+    params.bitterResistance ? 0.25 : 0.5,
+    Math.round((1 + effectiveWeak * 0.25 - effectiveResist * resistStep) * 100) / 100
   );
-  if (invertResistance && scoringElements.includes(enemy.resistance)) scoringCurios.add('ward-breaker');
+  const hitWeakness = effectiveWeak > 0;
+  const hitResistance = effectiveResist > 0;
+  if (invertResistance && plainResist > 0) scoringCurios.add('ward-breaker');
 
   const isWeakCard = (card: ArcanaCard) =>
     card.treatment === 'chimera' || (hasElement(card) && (card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance)));
-  const weakHits = scoringElements.filter((e) => e === enemy.weakness || (invertResistance && e === enemy.resistance)).length + chimeras;
-  const natureHits = scoringElements.filter((e) => e === 'nature').length + chimeras;
+  const weakHits = effectiveWeak;
+  const natureHits = plainNature + chimeras;
   if (weakHits && owns('hunters-ledger')) {
     scoringCurios.add('hunters-ledger');
     goldEarned += weakHits;

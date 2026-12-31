@@ -187,10 +187,14 @@ export function openShop(
   const shopOpen = unlocked.mechanics.includes('apothecary') || unlocked.mechanics.includes('tomes');
   const bossCache = beaten.isBoss;
   const wonTrophy = beaten.second && unlocked.mechanics.includes('apothecary');
+  const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
+  const nextShopBoundCurios = rollBoundCurios(nextShopRelics, prepared.omen, random);
+  const nextShrineOffers = stockTomes(cleared, unlocked, rules, random);
+  const nextShelf = stockShelf(unlocked, rules, random, bossCache);
+  const shopSample = drawShopSample(prepared.template, random);
   const event = !shopOpen || wonTrophy || (!bossCache && sideRandom(prepared, 'EVENT', random)() >= EVENT_CHANCE)
     ? null
-    : pickEvent({ ...prepared, gold: prepared.gold + totalPayout }, bossCache, sideRandom(prepared, 'WHO', random));
-  const nextShopRelics = stockCurios(cleared, unlocked, random, shopAct);
+    : pickEvent({ ...prepared, gold: prepared.gold + totalPayout, shopSample }, bossCache, sideRandom(prepared, 'WHO', random));
   const next: RunState = save({
     ...cleared,
     hushed: undefined,
@@ -218,13 +222,13 @@ export function openShop(
       ...(eggGrow ? { eggBonus: (prepared.runStats.eggBonus ?? 0) + eggGrow } : {}),
     },
     shopRelics: nextShopRelics,
-    shopBoundCurios: rollBoundCurios(nextShopRelics, prepared.omen, random),
-    shrineOffers: stockTomes(cleared, unlocked, rules, random),
-    ...stockShelf(unlocked, rules, random, bossCache),
+    shopBoundCurios: nextShopBoundCurios,
+    shrineOffers: nextShrineOffers,
+    ...nextShelf,
     event,
     met: event ? [...(prepared.met ?? []), event] : prepared.met,
     trophy: wonTrophy ? stockTrophy(unlocked.reagents, sideRandom(prepared, 'TROPHY', random)) : null,
-    shopSample: drawShopSample(prepared.template, random),
+    shopSample,
     rerollCost: rules.rerollCost,
     restocked: 0,
   });

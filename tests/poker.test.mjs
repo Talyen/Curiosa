@@ -70,3 +70,11 @@ test('a low Ace can finish a four-card straight, but a longer straight with Crim
   assert.deepEqual(score(low, star).scoringIds, ['c0', 'c1', 'c2', 'c3']);
   assert.equal(score(low, [curio('unbroken-seal'), ...star]).scoringIds.length, 5);
 });
+
+test('Archmage Portal and Crimson Arch can bridge a one-rank gap at Ace', () => {
+  const relics = ['dragonscale-brooch', 'unbroken-seal'].map(curio);
+  const hand = cards([[12, 'fire'], [13, 'nature'], [2, 'frost'], [3, 'arcane'], [4, 'fire']]);
+  const result = score(hand, relics);
+  assert.equal(result.patternKey, 'straight');
+  assert.equal(result.scoringIds.length, 5);
+});

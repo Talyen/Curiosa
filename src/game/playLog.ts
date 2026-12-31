@@ -101,7 +101,7 @@ export function describeMove(before: RunState, move: Move): string[] {
     lines.push(
       `Played ${move.score.patternName}: ${cards(move.cards)}. Kept ${cards(held)}. Dealt ${move.dealt} of ${before.enemyHp}. Curios that acted: ${names(before.relics.filter((r) => move.score.scoringCurios.includes(r.id)))}.${threat}${move.acted ? ' It did.' : ''}`
     );
-  } else if (before.phase === 'playing' && after.phase === 'playing' && after.discarded > before.discarded) {
+  } else if (before.phase === 'playing' && after.phase === 'playing' && (after.fightDiscards ?? 0) > (before.fightDiscards ?? 0)) {
     lines.push(`Discarded ${cards(before.hand.filter((c) => !has(after.hand, c.id)))}. ${after.discardsLeft} left.`);
   }
   const used = before.satchel.length > after.satchel.length && (after.runStats.reagentsUsed ?? 0) > (before.runStats.reagentsUsed ?? 0);
