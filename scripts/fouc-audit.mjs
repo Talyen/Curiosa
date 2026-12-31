@@ -320,7 +320,8 @@ try {
       const cards = [...document.querySelectorAll('.title-hand [data-card]:not([data-card="frost-14"]) img')].map(img => img.src);
       const fonts = performance.getEntriesByType('resource').map(r => r.name)
         .filter(url => /-latin-(opsz|wght)-/.test(url) && url.endsWith('.woff2'));
-      return [...cards, ...fonts].filter(url => !hints.has(url));
+      // The smallest pictures are built into the page.
+      return [...cards, ...fonts].filter(url => !url.startsWith('data:') && !hints.has(url));
     })()`);
     if (missing.length) throw new Error('Missing title preloads: ' + missing.join(', '));
     await play({ waitFor, click, setStage, evalJs });
