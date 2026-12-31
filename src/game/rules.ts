@@ -1,6 +1,5 @@
 import { MAX_RELICS } from './data.ts';
 import { SATCHEL_SIZE } from './reagents.ts';
-import { hasTrait } from './traits.ts';
 import type { ChallengeId, DeckId, Enemy, Relic } from './types.ts';
 
 export interface OmenDef {
@@ -49,13 +48,11 @@ export function fightRules(
   const rawDiscards =
     (enemy.isBoss ? 2 : 3) -
     (enemy.isBoss && omen >= 1 ? 1 : 0) -
-    (hasTrait(enemy, 'relentless') ? 1 : 0) -
     (mods.discardPenalty ?? 0);
   const discards = Math.max(0, rawDiscards);
   const handSize = Math.max(
     3,
-    8 -
-      (hasTrait(enemy, 'crowding') ? 1 : 0) +
+    8 +
       (mods.relics?.some((r) => r.id === 'alchemist-flask') ? (mods.discardsLeft ?? discards) : 0) +
       (mods.handSizeMod ?? 0)
   );

@@ -19,8 +19,8 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
-- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II), and so does a normal enemy with [an ability](Enemies.md#abilities) in either place. From Omen II, and in All In, every normal enemy has 2 stages from the first fight. Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after). Until traits are unlocked, bosses stop at 2 phases and only normal enemies with an ability have stages. Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
-- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
+- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II), and so does a normal enemy with [an ability](Enemies.md#abilities) in either place. From Omen II, and in All In, every normal enemy has 2 stages from the first fight. Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after). Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
+- **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
 ### Between fights: shops, choices, and rewards
@@ -32,15 +32,15 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 - **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes went with it.
 - **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain. The text is only what a choice costs and does, and then what changed, with no story. A choice the player can't take isn't shown, and nobody appears with nothing to offer.
 
-## Enemy traits
+## Boss traits
 
-Once unlocked, every opponent has one trait (`src/game/traits.ts`), from the first fight and at every Omen, beside its ability if it has one. First runs have none. Nobody ever has two traits, so an Omen or a challenge can't add difficulty by handing them out. A boss's trait is always its signature.
+Each boss has one trait of its own (`src/game/traits.ts`), in every run from the first. A normal enemy has none: it has one ability, one Weakness and one resistance. Every opponent had a trait until December 30, 2026, when the owner cut them, because an ability and a trait together were two things to learn about someone met once. Seven traits that no boss used went with them. The Shifting Table challenge still gives everyone Shifting, since that is its rule.
 
 Design rules for traits:
 
-- **Visible on the table:** A trait shows as a mark and a name beside the opponent's Weakness and resistance, and through direct reactions during scoring (suppressed badges, heal numbers, missing hand seats). Its full rule opens with a tap or on hover. Never hide a trait's effect in a log.
+- **Visible on the table:** A trait shows as a mark and a name beside the opponent's Weakness and resistance, and through direct reactions during scoring (suppressed badges, heal numbers). Its full rule opens with a tap or on hover. Never hide a trait's effect in a log.
 - **Always winnable:** Armored caps a hit at 40% of health. Minimalist has 2 plays, so its Armored bosses cap at 50%.
-- **Ask a specific question:** Prefer traits that force different hands or card order (Warded, Shifting, Fickle, Exacting, Crownless, Crescendo) over flat stat walls.
+- **Ask a specific question:** Prefer traits that force different hands or card order (Shifting, Fickle, Exacting, Crownless) over flat stat walls.
 
 ### Curios have no rarity
 
@@ -116,9 +116,7 @@ Secondary systems unlock one per run so early runs stay clean and readable. Neve
 1. **First runs:** Plays, discards, elemental affinities, Curios, and enemies' own abilities.
 2. **An act's second fight won:** Apothecary (reagents and trophies).
 3. **First boss defeated:** Tomes in the shop.
-4. **First win:** Lodestone Deck.
-5. **Next finished run:** Enemy traits. Abilities don't wait for these.
-6. **First win with traits:** Omens.
+4. **First win:** Lodestone Deck and Omens.
 
 A newly opened shop shelf introduces itself once in that shop and again on the run summary.
 
@@ -142,7 +140,7 @@ Design rules for unlock conditions:
 ### The end of a run, seeds and saves
 
 - **A win ends the run.** Beating Act III is the end, and New Run is the next thing to do. Players could once go on to Act IV and beyond. That was removed on December 30, 2026: of 150 bot runs that always played on, about half beat Act III and 3% got through Act VI, so nearly every win became a loss. Omens carry difficulty for players who want more. Runs saved while playing on can still be finished, which is why `endless` and `createEndlessAct` remain.
-- **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (threats, meetings and crates draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen, challenge, and trait flag.
+- **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (threats, meetings and crates draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen and challenge.
 - **No Daily Deal:** A fixed deal for each date was cut on December 30, 2026. With no one to compare it with, it was New Run with the choices taken away, and it needed its own save, catalogue and records. One left unfinished becomes the player's run once they have no other.
 - **Separate save slots:** The player's own run (`Continue`) and Sandbox keep separate storage keys. Every committed play or reagent saves immediately so refreshing cannot undo an outcome.
 

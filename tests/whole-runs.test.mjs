@@ -135,7 +135,7 @@ test('whole runs keep to the rules and survive a reload after every move', (t) =
     // Every other run is a challenge's own.
     const challenge = i % 2 ? CHALLENGES[(i >> 1) % CHALLENGES.length].id : undefined;
     const seed = `WHOLE-${i + 1}`;
-    const { met: seen, phase, profile } = playRun({ deck, omen: i % 7, traits: true, challenge, seed }, seeded(i + 1), `${seed} ${deck}`);
+    const { met: seen, phase, profile } = playRun({ deck, omen: i % 7, challenge, seed }, seeded(i + 1), `${seed} ${deck}`);
     for (const id of seen) met.add(id);
     wins += phase === 'victory';
     assert.deepEqual(contents(parseProfile(JSON.parse(JSON.stringify(profile)))), contents(profile), `${seed}: the profile changed when saved`);

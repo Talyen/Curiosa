@@ -108,7 +108,7 @@ export function HowToPlay({
     return Math.ceil((power + 55) * mult * 2.5);
   }));
   const begin = (): RunState => {
-    const run = startFight(startRun({ deck: multScale > 1 ? 'iron' : 'vellum', omen: bitterResistance ? 5 : 0, traits: false }), 0);
+    const run = startFight(startRun({ deck: multScale > 1 ? 'iron' : 'vellum', omen: bitterResistance ? 5 : 0 }), 0);
     // She is neither weak to anything nor strong against it until Elements makes her so.
     const queen = { ...enemyOf(run), traits: [], stages: undefined, maxHp: health, weakness: NOBODY, resistance: NOBODY };
     return holding({ ...run, pokerLevels, encounters: [queen, ...run.encounters.slice(1)], enemyHp: health }, FIRST);
@@ -123,7 +123,7 @@ export function HowToPlay({
   const stopRaising = () => { raising.current.forEach((t) => window.clearTimeout(t)); raising.current = []; };
   useEffect(() => stopRaising, []);
   const queen = enemyOf(run);
-  const rates = affinityRates(queen, bitterResistance);
+  const rates = affinityRates(bitterResistance);
 
   // Plays and discards run down as they do in a fight, and after the last play she shuffles and starts again.
   const commit = ({ run: next }: Move): RunState => {

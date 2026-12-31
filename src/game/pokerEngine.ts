@@ -438,12 +438,12 @@ export function evaluatePokerScore(params: {
   let shattered = 0;
   let goldEarned = 0;
   const basePowers = scoringCards.map((c) => {
-    const suppressed = isCardSuppressed(c, enemy, kind);
-    return scoringCardPower(c, enemy, kind) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0);
+    const suppressed = isCardSuppressed(c, enemy);
+    return scoringCardPower(c, enemy) + (!suppressed && c.treatment === 'etched' ? ETCHED_POWER : 0);
   });
   const mimicMax = owns('mimics-tooth') && basePowers.length > 1 ? Math.max(...basePowers) : null;
   const cardSteps: CardStep[] = scoringCards.flatMap((c, cardIdx) => {
-    const suppressed = isCardSuppressed(c, enemy, kind);
+    const suppressed = isCardSuppressed(c, enemy);
     const ownPower = at(basePowers, cardIdx);
     const power = !suppressed && mimicMax !== null ? mimicMax : ownPower;
     if (power > ownPower) scoringCurios.add('mimics-tooth');
@@ -510,7 +510,6 @@ export function evaluatePokerScore(params: {
     {
       ignoreResistance: owns('null-prism'),
       invertResistance,
-      volatile: hasTrait(enemy, 'volatile'),
     }
   );
   if (invertResistance && scoringElements.includes(enemy.resistance)) scoringCurios.add('ward-breaker');
@@ -618,14 +617,9 @@ export function evaluatePokerScore(params: {
 
   const ficklePenalty = hasTrait(enemy, 'fickle') && (params.fightHands ?? []).includes(kind) ? 0.5 : 1;
   const exactingPenalty = hasTrait(enemy, 'exacting') && selectedCards.length < 5 ? 0.5 : 1;
-  const crescendoMult = hasTrait(enemy, 'crescendo')
-    ? firstPlay
-      ? 0.5
-      : 1.25
-    : 1;
   const finalDamage = Math.max(
     1,
-    Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty * crescendoMult * (params.braced ? BRACED : 1))
+    Math.round(totalPower * totalMult * elementalMult * ficklePenalty * exactingPenalty * (params.braced ? BRACED : 1))
   );
 
   return {

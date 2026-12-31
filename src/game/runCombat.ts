@@ -30,7 +30,6 @@ export function startRun(
     deck: DeckId;
     omen: number;
     reliquaryPool?: string[];
-    traits: boolean;
     /** Lodestone's element. It comes from the seed unless given. */
     attunement?: ElementType;
     seed?: string;
@@ -40,7 +39,6 @@ export function startRun(
 ): RunState {
   const { attunement, challenge } = options;
   const omen = challenge ? 0 : options.omen;
-  const traits = challenge ? true : options.traits;
   const deck: DeckId = challenge ? CHALLENGE_BY_ID[challenge].deck : options.deck;
   const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
   const useSeeded = Boolean(cleanSeed) || !explicitRandom;
@@ -66,9 +64,8 @@ export function startRun(
     ...(seed ? { seed } : {}),
     ...(rng ? { rngState: rng.state } : {}),
     ...(challenge ? { challenge } : {}),
-    traits,
     template,
-    encounters: createEncounters(random, lineupOf({ traits, omen, challenge })),
+    encounters: createEncounters(random, lineupOf({ omen, challenge })),
     encounterIndex: 0,
     gold: rules.startingGold,
     relics: startRelics,
@@ -116,7 +113,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     enemy = staged;
     encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
   }
-  const cards = buildFightDeck(run.template, run.deck, enemy, random);
+  const cards = buildFightDeck(run.template, run.deck, random);
   const { hand, template, glazed } = glaze(run, cards.slice(0, limits.handSize));
   return save(announce(arrive({
     ...run,
@@ -574,8 +571,7 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
   const trick = trickOf(run);
   // How it falls is settled by the last hand of all, so the Knight is never quiet about it.
   if (trick?.id === 'rise') return run.risen ? quiet : { ...quiet, threat: 'rise' };
-  // Bosses and tricks are in every run. Other normal enemies join in along with traits, and an act's first only from act III, and only once.
-  if ((!enemy.isBoss && !trick && !run.traits) || run.turnsLeft < 2) return quiet;
+  if (run.turnsLeft < 2) return quiet;
   if (trick) {
     // Once it has its Curio it is done, and one that wants a Curio nobody has does nothing.
     if (trick.onCurios && (run.hooked?.left === 0 || !(trick.id === 'hook' ? scoringCurios(run) : trick.id === 'lock' ? run.locked ?? [] : trick.id === 'lend' ? [run.loan].filter(Boolean) : run.relics).length)) return quiet;
@@ -615,6 +611,7 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
     const marked = aim[trick.id]?.()[0]?.id;
     return aim[trick.id] && !marked ? quiet : { ...quiet, threat: trick.id, marked };
   }
+  // Without an ability yet, an act's first enemy does something only from act III, and only once.
   if (!enemy.isBoss && !enemy.second && (enemy.act < 2 || run.lastFightHand)) return quiet;
   const fresh = run.hand.filter((c) => c.treatment !== 'fossil');
   const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
@@ -742,7 +739,7 @@ function refill(run: RunState, random: () => number, target = fightRulesOf(run).
       // Legacy saved run without discardPile: reshuffle template cards not already in hand or drawPile.
       const inPlay = new Set([...run.hand, ...pile].map((c) => c.uid));
       const missing = run.template.filter((c) => !inPlay.has(c.uid));
-      const extra = buildFightDeck(missing, run.deck, undefined, random);
+      const extra = buildFightDeck(missing, run.deck, random);
       pile = [...pile, ...shuffle(extra, random)];
     }
   }
@@ -1136,7 +1133,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     omen: run.omen,
     act: enemy.act + 1,
     bestDamage,
-    traits: run.traits,
     seed: run.seed,
     ...(run.challenge ? { challenge: run.challenge } : {}),
   };
@@ -1146,7 +1142,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       tier: enemy.tier,
       second: Boolean(enemy.second),
       enemyId: enemy.id,
-      enemyTraits: enemy.traits,
       goldOnWin: next.gold,
       act: enemy.act + 1,
       lethalCards: cards.length,
@@ -1283,7 +1278,7 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
   // Whether a reagent suits a card would say what the fog hides.
   const fogged = ailingIds(run, 'fogged');
   const cards = uniqueIds.flatMap((id) => run.hand.filter((c) => c.id === id && !c.rubble && !fogged.includes(c.id) && canApply(reagent, c, run.deck)));
-  // Elusive can leave fewer cards in this fight than the permanent deck.
+  // Cards can be gone for the fight and still be in the permanent deck.
   const targets = reagent.effect.kind === 'burn' ? cards.slice(0, Math.max(0, run.deckSize - 1)) : cards;
   const { template, changes } = applyReagent(run.template, reagent, targets.map((c) => c.uid), run.deck, () => true);
   if (!changes.length) return refused(run);

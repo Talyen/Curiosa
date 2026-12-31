@@ -9,7 +9,8 @@ import { levelHand, POKER_HAND_DEFS, sharedLevels } from './game/pokerEngine.ts'
 import { appendLines, addRun, describeMove, logText, type LoggedRun } from './game/playLog.ts';
 import { REAGENTS } from './game/reagents.ts';
 import type { Crate, Move, RunState } from './game/run.ts';
-import type { ArcanaCard, CardSpec, Enemy, EventId, FinishId, Relic } from './game/types.ts';
+import { TRAITS } from './game/traits.ts';
+import type { ArcanaCard, CardSpec, ChallengeId, Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
 const runKey = (sandbox: boolean) => `curiosa.${sandbox ? 'sandbox.' : ''}run`;
@@ -97,6 +98,8 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'loan' | 'sh
   /** Left from the Daily Deal. */
   dailyDate?: unknown;
   dailyPool?: unknown;
+  /** Left from when enemy traits had to be unlocked. */
+  traits?: unknown;
   /** Left from the Charters a shop once sold. */
   charters?: unknown;
   shopCharter?: unknown;
@@ -116,6 +119,10 @@ const isRelic = (r: Relic | null): r is Relic => Boolean(r);
 /** An act's second fight was once a tier of its own, and saved as one. */
 const placed = <T extends Omit<Enemy, 'art'>>(e: T): T =>
   (e.tier as string) === 'elite' ? { ...e, tier: 'normal', second: true } : e;
+
+/** Normal enemies once had traits too, and there were more of them. */
+const known = (e: Omit<Enemy, 'art'>, challenge?: ChallengeId) =>
+  e.isBoss || challenge === 'shifting-table' ? e.traits.filter((t) => Object.hasOwn(TRAITS, t)) : [];
 
 const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 
@@ -187,12 +194,12 @@ export function loadRun(sandbox: boolean): RunState | null {
     ) {
       return null;
     }
-    const encounters = run.encounters.map((e) => ({ ...placed(e), art: enemyArt(e.id) }));
+    const encounters = run.encounters.map((e) => ({ ...placed(e), traits: known(e, run.challenge), art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     const {
       version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward,
       dailyDate: _dailyDate, dailyPool: _dailyPool,
-      charters, shopCharter: _shopCharter, charterAct: _charterAct, freeRerollAvailable: _freeReroll, ...state
+      traits: _traits, charters, shopCharter: _shopCharter, charterAct: _charterAct, freeRerollAvailable: _freeReroll, ...state
     } = run;
     const event = run.event ?? shopPreparation;
     const trophy = run.trophy?.filter((id) => Object.hasOwn(REAGENTS, id));

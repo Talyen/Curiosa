@@ -618,7 +618,7 @@ export function EnemyStage({
   const hpPct = Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
-  const rates = affinityRates(enemy, bitterResistance);
+  const rates = affinityRates(bitterResistance);
   // A normal enemy's move is crossed out as its stage breaks. A boss's darkens and stays, and the next break won't hold it.
   // One the hand itself set off is on its way whatever breaks, so it shows neither.
   const provoked = Boolean(threat && THREATS[threat].answers);

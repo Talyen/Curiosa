@@ -97,7 +97,7 @@ function collectionsOf(profile: Profile): Collection[] {
     ] : []),
     // Saying how many there are to meet would give away what is ahead.
     ...(met.length ? [set('bestiary', 'Bestiary', met.map(enemyPiece), { place: 'bestiary', order: profile.enemies, counted: false, says: (p) => foe.get(p.id) ?? '' })] : []),
-    ...(met.length && profile.mechanics.includes('traits') ? [written('traits', 'Enemy Traits')] : []),
+    ...(BOSSES.some((b) => profile.enemies.includes(b.id)) ? [written('traits', 'Boss Traits')] : []),
     ...(profile.omen > 0 ? [set('omens', 'Omens', OMENS.filter((o) => o.level <= profile.omen + 1).map((o) => omenPiece(o, profile)), { place: 'omens', order: OMENS.map((o) => String(o.level)).slice(0, profile.omen) })] : []),
     ...(hasFinishedRun(profile) ? [written('ledger', 'Ledger')] : []),
   ];

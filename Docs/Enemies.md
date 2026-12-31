@@ -7,7 +7,7 @@ See [Runs, decks, and progression](RunStructure.md) for act scaling, stages, thr
 ## Weakness and resistance
 
 - Each scoring card matching the enemy's **Weakness** adds `+0.25x` to the elemental multiplier.
-- Each scoring card matching its **Resistance** subtracts `-0.25x` (floor `0.25x`). [Bitter Tide](RunStructure.md#difficulty-levels) and the Volatile trait double the penalty, and Volatile doubles the bonus too.
+- Each scoring card matching its **Resistance** subtracts `-0.25x` (floor `0.25x`). [Bitter Tide](RunStructure.md#difficulty-levels) doubles the penalty.
 - Affinities should follow intuitive logic: Fire melts frost and burns wood/webs, Frost quenches flame and freezes liquid/metal, Nature covers living growth, venom, and acid, and Arcane breaks bindings and overcomes mundane foes.
 - Combat uses a 4:3 portrait for a normal enemy and a 16:9 one for a boss, with health along the bottom. Other screens crop a boss to its middle 4:3; inspection shows the full illustration. The shop preloads the next opponent without revealing it.
 
@@ -89,9 +89,9 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
-**One of each.** An opponent has one ability, one trait, one Weakness and one resistance at most, whatever the Omen, the challenge or the act (`dealTrait` in `src/game/enemies.ts`). The owner asked for this in December 2026, to keep fights readable.
+**One of each.** A normal enemy has one ability, one Weakness and one resistance, and nothing else, whatever the Omen or the act. A boss has its move and its trait. The owner asked for this in December 2026, to keep fights readable.
 
-**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. The enemy has a trait as well once traits are unlocked. From Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
+**How they run:** An ability is already at work when the fight opens (snow excepted) and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. From Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one object and nothing else.
 

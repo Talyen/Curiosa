@@ -74,8 +74,6 @@ export interface RunState {
   rngState?: number;
   /** What a Reliquary run's first Curio was drawn from, so a restart is dealt the same one. */
   reliquaryPool?: string[];
-  /** Whether enemy traits are active in this run (preserved for Endless acts). */
-  traits?: boolean;
   /** Set only in runs saved while a win could be played on past Act III. They go on until they are lost. */
   endless?: boolean;
   /** Active Curator Challenge, if any. */
@@ -274,8 +272,7 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
 }
 
 /** What a run asks of every lineup it deals, at the start and in Endless. */
-export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 'omen' | 'challenge'>) => ({
-  traits,
+export const lineupOf = ({ omen, challenge }: Pick<RunState, 'omen' | 'challenge'>) => ({
   omen,
   everyoneStaged: challenge === 'all-in',
   forceShifting: challenge === 'shifting-table',

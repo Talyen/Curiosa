@@ -58,20 +58,13 @@ export type HandKind =
 export type EnemyTier = 'normal' | 'boss';
 
 export type TraitId =
-  | 'warded'
   | 'mending'
-  | 'crowding'
-  | 'relentless'
-  | 'elusive'
-  | 'thick-hide'
   | 'armored'
   | 'dull'
   | 'austere'
   | 'shifting'
   | 'fickle'
-  | 'exacting'
-  | 'volatile'
-  | 'crescendo';
+  | 'exacting';
 
 export type DeckId = 'vellum' | 'lodestone' | 'reliquary' | 'marginalia' | 'nacre' | 'iron' | 'porcelain';
 

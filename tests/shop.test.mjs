@@ -197,19 +197,17 @@ test('apothecary and tome crates unpack and resolve cleanly', () => {
 });
 
 test('the shop quotes the resistance the next fight will use', () => {
-  const run = begin({ omen: 5, traits: true });
+  const run = begin({ omen: 5 });
   for (let i = 0; i + 1 < run.encounters.length; i++) {
     const shop = { ...run, encounterIndex: i };
     const next = fightRulesOf({ ...run, encounterIndex: i + 1 });
     assert.equal(bitterAhead(shop), next.bitterResistance, `after fight ${i + 1}`);
   }
-  const boss = { ...run.encounters[2], traits: [] };
-  assert.equal(affinityRates(boss, true).resist, '−50%');
-  assert.deepEqual(affinityRates({ ...boss, traits: ['volatile'] }), { weak: '+50%', resist: '−50%' });
+  assert.deepEqual([affinityRates(true), affinityRates()], [{ weak: '+25%', resist: '−50%' }, { weak: '+25%', resist: '−25%' }]);
 });
 
 test('Iron Binding prevents selling a Bound Curio', () => {
-  const omen6 = startRun({ deck: 'vellum', omen: 6, traits: true }, seeded(30));
+  const omen6 = startRun({ deck: 'vellum', omen: 6 }, seeded(30));
   const act1Won = win({ ...omen6, encounterIndex: 0, gold: 50 }).run;
   const boundShop = openShop(act1Won, unlocked, () => 0.2).run;
   const boundId = boundShop.shopBoundCurios[0];
@@ -366,7 +364,7 @@ test('act I shelves hold the start of two builds until one is under way', () => 
 
 test('the Reliquary Deck opens with a Curio every player has, and one that starts a build', () => {
   for (const id of RELIQUARY_GIFTS) assert.ok(STARTING_CURIOS.includes(id) && STARTERS.includes(id), id);
-  const gifts = new Set(Array.from({ length: 200 }, (_, i) => startRun({ deck: 'reliquary', omen: 0, traits: false, seed: `GIFT-${i}` }).relics[0].id));
+  const gifts = new Set(Array.from({ length: 200 }, (_, i) => startRun({ deck: 'reliquary', omen: 0, seed: `GIFT-${i}` }).relics[0].id));
   assert.deepEqual([...gifts].sort(), [...RELIQUARY_GIFTS].sort());
 });
 

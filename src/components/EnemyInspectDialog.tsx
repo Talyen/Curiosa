@@ -44,7 +44,7 @@ export function EnemyInspectDialog({
   const health = Math.max(0, Math.ceil(bossPhased ? Math.min(bounds.max, currentHp - bounds.floor) : currentHp));
   const barMax = bossPhased ? bounds.max : enemy.maxHp;
 
-  const rates = affinityRates(enemy, bitterResistance);
+  const rates = affinityRates(bitterResistance);
 
   return (
     // A look in the middle of a fight, so a press anywhere puts it away.

@@ -4,7 +4,7 @@ import { EVENTS } from '../src/game/events.ts';
 import { handAtLevel, sharedLevels } from '../src/game/pokerEngine.ts';
 import { REAGENTS, applyReagent } from '../src/game/reagents.ts';
 import {
-  answerEvent, applyFromSatchel, discardCards, enemyOf, fightRulesOf, moveCard, openShop, playCards,
+  answerEvent, applyFromSatchel, discardCards, fightRulesOf, moveCard, openShop, playCards,
   scoreCards, sortHand, startFight,
 } from '../src/game/run.ts';
 import { begin, first, ordinary, seeded, unlocked, win } from './run-fixtures.mjs';
@@ -99,11 +99,9 @@ test('combat rejects post-kill discards/reagents and enforces the 5-card limit',
   assert.equal(applyFromSatchel(dead, 0, first(dead, 1), seeded()).run, dead);
 });
 
-test('mid-fight reshuffle preserves Nacre elements, Elusive exclusions, and unique uids in hand', () => {
+test('mid-fight reshuffle preserves Nacre elements and unique uids in hand', () => {
   const run = begin({ deck: 'nacre' });
-  const encounters = run.encounters.map(e => ({ ...e, traits: ['elusive'] }));
-  const base = startFight({ ...run, encounters }, 0, seeded(12));
-  assert.ok(base.deckSize < base.template.length, 'Elusive removed cards');
+  const base = startFight(run, 0, seeded(12));
   const initialElements = new Map([...base.hand, ...base.drawPile].map((c) => [c.uid, c.element]));
   // Drain drawPile so the next discard forces a reshuffle from discardPile.
   const drained = { ...base, drawPile: base.drawPile.slice(0, 1), discardPile: base.drawPile.slice(1) };
@@ -171,21 +169,6 @@ test('Moving a card changes its hand position', () => {
   assert.equal(moved.hand[3].id, firstId);
 });
 
-test('Volatile amplifies weakness and Crescendo rewards later plays', () => {
-  const base = begin();
-  const e0 = enemyOf(base);
-  const volEnemy = { ...e0, traits: ['volatile'] };
-  const weakCard = { id: 'vw', uid: 'uvw', rank: 8, element: volEnemy.weakness };
-  const volScore = scoreCards({ ...base, encounters: base.encounters.map((e, i) => (i === 0 ? volEnemy : e)) }, [weakCard]);
-  assert.equal(volScore.elementalMult, 1.5);
-
-  const crescEnemy = { ...e0, traits: ['crescendo'] };
-  const crescRun = { ...base, encounters: base.encounters.map((e, i) => (i === 0 ? crescEnemy : e)) };
-  const firstPlayDmg = scoreCards({ ...crescRun, turnsLeft: 4 }, [weakCard]).finalDamage;
-  const secondPlayDmg = scoreCards({ ...crescRun, turnsLeft: 3, fightHands: ['pair'] }, [weakCard]).finalDamage;
-  assert.ok(secondPlayDmg > firstPlayDmg * 2, 'Crescendo halves Play 1 and boosts later plays');
-});
-
 test('a legacy fight without a discard pile refills without duplicating held cards', () => {
   const run = { ...begin(), drawPile: [], discardPile: undefined };
   const next = discardCards(run, first(run, 2), seeded()).run;
@@ -203,16 +186,3 @@ test('burning the entire remaining hand leaves a playable card even with no disc
   assert.ok(playCards(burned, first(burned), seeded()));
 });
 
-test('cards sitting out an Elusive fight cannot be counted as a playable reserve', () => {
-  const run = begin({ seed: 'LASTCARD' });
-  const weakness = enemyOf(run).weakness;
-  const encounters = [{ ...enemyOf(run), traits: ['elusive'] }];
-  const template = run.template.filter(c => c.element === weakness).slice(0, 2);
-  const fight = startFight({ ...run, encounters, template, satchel: ['brimstone', 'molten-glass'] }, 0);
-  assert.equal(fight.hand.length, 1);
-  assert.equal(applyFromSatchel(fight, 0, first(fight)).run, fight);
-  const glass = applyFromSatchel(fight, 1, first(fight)).run;
-  const cracked = playCards({ ...glass, enemyHp: 9999 }, first(glass)).run;
-  const next = playCards(cracked, first(cracked)).run;
-  assert.equal(next.hand[0]?.uid, fight.hand[0].uid);
-});

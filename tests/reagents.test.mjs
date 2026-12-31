@@ -19,9 +19,9 @@ const score = (cards, extra = {}) => evaluatePokerScore({
 test('every deck card has a lasting uid, and each draw a fresh id', () => {
   const deck = createDeckTemplate('vellum');
   assert.equal(new Set(deck.map((c) => c.uid)).size, 52);
-  const fight = buildFightDeck(deck, 'vellum', enemy(), createRng(41).next);
+  const fight = buildFightDeck(deck, 'vellum', createRng(41).next);
   assert.deepEqual(new Set(fight.map((c) => c.uid)), new Set(deck.map((c) => c.uid)));
-  const again = buildFightDeck(deck, 'vellum', enemy(), createRng(42).next);
+  const again = buildFightDeck(deck, 'vellum', createRng(42).next);
   assert.equal(new Set([...fight, ...again].map(c => c.id)).size, 104);
 });
 
@@ -75,7 +75,7 @@ test('reagents change the deck by uid', () => {
 
 test('deck changes reach every drawn copy in the fight', () => {
   const deck = createDeckTemplate('vellum');
-  const fight = buildFightDeck(deck, 'vellum', enemy(), createRng(41).next);
+  const fight = buildFightDeck(deck, 'vellum', createRng(41).next);
   const target = fight[0];
   const reshuffled = { hand: fight.slice(0, 8), deck: [...fight.slice(8), { ...target, id: 'again' }] };
   const { changes } = applyReagent(deck, REAGENTS['rune-ink'], [target.uid]);
@@ -92,7 +92,7 @@ test('deck changes reach every drawn copy in the fight', () => {
 
 test('on the Nacre Deck a treated card keeps the element on the table', () => {
   const deck = createDeckTemplate('nacre');
-  const fight = buildFightDeck(deck, 'nacre', enemy(), createRng(41).next);
+  const fight = buildFightDeck(deck, 'nacre', createRng(41).next);
   const shown = fight.find((c) => c.element !== deck.find((d) => d.uid === c.uid).element);
   const cards = { hand: [shown], deck: fight.filter((c) => c !== shown) };
   const gilt = reviseFight(cards, applyReagent(deck, REAGENTS['gold-leaf'], [shown.uid], 'nacre').changes);
@@ -103,11 +103,9 @@ test('on the Nacre Deck a treated card keeps the element on the table', () => {
   assert.deepEqual([fixed.hand[0].element, fixed.hand[0].infused], [base, true]);
 });
 
-test('Nacre keeps infused elements; Elusive keeps changed cards', () => {
+test('Nacre keeps infused elements', () => {
   const deck = createDeckTemplate('nacre').map((c) => ({ ...c, element: 'frost', infused: true }));
-  assert.ok(buildFightDeck(deck, 'nacre', enemy(), createRng(42).next).every((c) => c.element === 'frost'));
-  const treated = createDeckTemplate('vellum').map((c) => (c.element === 'frost' ? { ...c, treatment: 'etched' } : c));
-  assert.equal(buildFightDeck(treated, 'vellum', enemy({ traits: ['elusive'] }), createRng(43).next).length, 52);
+  assert.ok(buildFightDeck(deck, 'nacre', createRng(42).next).every((c) => c.element === 'frost'));
 });
 
 test('the Apothecary offers two different reagents', () => {
@@ -126,7 +124,6 @@ test('a Fossil scores with any hand but never helps form one', () => {
   const four = [2, 4, 6, 8].map((r) => card(r, 'fire'));
   assert.equal(score([...four, fossil]).patternKey, 'high_card');
   assert.deepEqual([score([fossil]).patternKey, score([fossil]).totalPower], ['high_card', 53]);
-  assert.equal(score([card(5, 'nature'), fossil], { enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 50);
 });
 
 test('a Chimera completes flushes, strikes weaknesses and is never resisted', () => {
@@ -135,7 +132,6 @@ test('a Chimera completes flushes, strikes weaknesses and is never resisted', ()
   assert.equal(score([...four, chimera]).patternKey, 'flush');
   const alone = score([chimera]); // Its own element, Arcane, is resisted.
   assert.deepEqual([alone.elementalMult, alone.hitWeakness, alone.hitResistance], [1.25, true, false]);
-  assert.equal(score([chimera], { enemy: enemy({ traits: ['warded'] }) }).cardPower, 9);
   const lens = { relics: [curio('prismatic-lens')] };
   assert.equal(score([chimera], lens).totalMult, 4, 'it stands in for one element, not four');
   assert.equal(score([card(9, 'fire'), card(9, 'frost'), chimera], lens).totalMult, 13);
@@ -237,17 +233,13 @@ test('all Treatment, Pin, and Reagent rules use natural lines without periods or
   }
 });
 
-test('Warded and Crownless stop held Talismans, but Thick Hide only affects played cards', () => {
+test('Crownless stops a held Talisman', () => {
   const heldCards = [card(12, 'arcane', { treatment: 'talisman' })];
   const relics = [curio('velvet-cord')];
-  const against = trait => score([card(12, 'nature'), card(12, 'fire')], { heldCards, relics, enemy: enemy({ traits: [trait] }) });
-  for (const trait of ['warded', 'dull']) {
-    const hand = against(trait);
-    assert.equal(hand.heldSteps.length, 0);
-    assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
-    assert.equal(hand.totalMult, 6);
-  }
-  assert.equal(against('thick-hide').heldSteps.length, 1);
+  const hand = score([card(12, 'nature'), card(12, 'fire')], { heldCards, relics, enemy: enemy({ traits: ['dull'] }) });
+  assert.equal(hand.heldSteps.length, 0);
+  assert.deepEqual(hand.scoringCurios, ['velvet-cord'], 'the card is still held');
+  assert.equal(hand.totalMult, 6);
 });
 
 test('the last Crystal in a deck cannot feed shatter bonuses without being removed', () => {

@@ -6,16 +6,16 @@ import { ROSTER } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
 import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
-import type { ChallengeId, DeckId, EnemyTier, HandKind, TraitId } from './types.ts';
+import type { ChallengeId, DeckId, EnemyTier, HandKind } from './types.ts';
 
 /**
  * Progress between runs. Unlocks only add options: nothing here may change a
  * number in the player's favor. See Docs/RunStructure.md.
  */
 
-export type Mechanic = 'apothecary' | 'tomes' | 'traits' | 'omens';
+export type Mechanic = 'apothecary' | 'tomes' | 'omens';
 
-const MECHANICS: Mechanic[] = ['apothecary', 'tomes', 'traits', 'omens'];
+const MECHANICS: Mechanic[] = ['apothecary', 'tomes', 'omens'];
 const ALL_ENEMY_IDS = ROSTER.map((e) => e.id);
 
 export interface RunRecord {
@@ -26,8 +26,6 @@ export interface RunRecord {
   act: number;
   bestDamage: number;
   finalHand?: HandKind;
-  /** Whether opponents had traits, so a replay deals the same fights. */
-  traits?: boolean;
   seed?: string;
   /** The Curator Challenge it was, whose rules a replay needs. */
   challenge?: ChallengeId;
@@ -113,8 +111,6 @@ export type ProgressEvent =
       second?: boolean;
       /** Defeated enemy's ID, recorded in the Collection's Bestiary. */
       enemyId?: string;
-      /** Enemy's traits in this fight. */
-      enemyTraits?: TraitId[];
       /** Gold held when the winning play landed (before payout). */
       goldOnWin?: number;
       /** 1-indexed act of the defeated enemy, so Endless progress updates bestAct immediately. */
@@ -156,8 +152,8 @@ export type ProgressEvent =
       /** Highest hand level reached this run. */
       maxHandLevel?: number;
     }
-  | { type: 'run-won'; finalHand?: HandKind; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; traits?: boolean; seed?: string; challenge?: ChallengeId }
-  | { type: 'run-lost'; finalHand?: HandKind; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; challenge?: ChallengeId };
+  | { type: 'run-won'; finalHand?: HandKind; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; seed?: string; challenge?: ChallengeId }
+  | { type: 'run-lost'; finalHand?: HandKind; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; seed?: string; challenge?: ChallengeId };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic' | 'table';
@@ -351,8 +347,8 @@ export const CURIO_CONDITIONS: Condition[] = [
   { id: 'clockwork-key', ...firstWinAt(4) },
   {
     id: 'lead-plummet',
-    condition: 'Win a fight against an enemy with the Crowding trait.',
-    test: (e) => e.type === 'fight-won' && Boolean(e.enemyTraits?.includes('crowding')),
+    condition: 'Defeat a boss by scoring 5 cards.',
+    test: (e) => e.type === 'fight-won' && e.tier === 'boss' && e.lethalScored === 5,
   },
   {
     id: 'beggars-bowl',
@@ -428,10 +424,7 @@ interface MechanicCondition extends Condition {
   about: string;
 }
 
-/** The end of a run, once. Losing in Endless ends a run already counted as a win. */
-const endsRun = (e: ProgressEvent) => e.type === 'run-won' || (e.type === 'run-lost' && !e.endless);
-
-/** Each is judged on the profile before the event, so one run's end opens one system. A first win brings a deck. Traits follow with the next finished run, and Omens once those are beaten. */
+/** Each is judged on the profile before the event, so a first run's end never opens a shelf and Omens together with it. */
 const MECHANIC_CONDITIONS: MechanicCondition[] = [
   {
     id: 'apothecary',
@@ -447,8 +440,7 @@ const MECHANIC_CONDITIONS: MechanicCondition[] = [
     about: 'Tomes are now stocked in the shop.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
-  { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Every enemy now has a trait.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
-  { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Omens are now open in New Run.', test: (e, before) => e.type === 'run-won' && e.traits !== false && before.mechanics.includes('traits') },
+  { id: 'omens', name: 'Omens', condition: 'Win a run.', about: 'Omens are now open in New Run.', test: (e) => e.type === 'run-won' },
 ];
 
 /** A run has been played to its end, won or lost. The furthest act says nothing, since it is noted after every fight. */
@@ -467,7 +459,7 @@ export function hasRunChoices(profile: Profile) {
 }
 
 export function omenCondition(level: number) {
-  return level === 1 ? 'Win a run with enemy traits.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
+  return level === 1 ? 'Win a run.' : `Win a run at Omen ${ROMAN[level - 1]}.`;
 }
 
 /** Existing milestones also credit players who earned a table before the shelf opened. */
@@ -542,7 +534,6 @@ function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' 
     act: event.act ?? 3,
     bestDamage: event.bestDamage ?? 0,
     ...(event.finalHand ? { finalHand: event.finalHand } : {}),
-    ...(event.traits === undefined ? {} : { traits: event.traits }),
     ...(event.seed ? { seed: event.seed } : {}),
     ...(event.challenge ? { challenge: event.challenge } : {}),
   };
@@ -687,13 +678,15 @@ export function parseProfile(raw: unknown): Profile {
   const mechanics = strings(p.mechanics).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
   // Anyone who has beaten a boss won the fight before it, which opens the Apothecary.
   if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');
+  // Omens once waited for a second win. A first one opens them now.
+  if (Number(p.stats?.wins) > 0 && !mechanics.includes('omens')) mechanics.push('omens');
   const curios = Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) => RELIC_POOL.some((r) => r.id === id));
   const parsed: Profile = {
     version: 1,
     curios,
     decks: Array.from(new Set(['vellum', ...strings(p.decks)])).filter((id) => Object.hasOwn(DECK_BY_ID, id)) as DeckId[],
     reagents: Array.from(new Set([...fresh.reagents, ...strings(p.reagents)])).filter((id): id is ReagentId => Object.hasOwn(REAGENTS, id)),
-    omen: Math.max(0, Math.min(MAX_OMEN, Math.floor(Number(p.omen) || 0))),
+    omen: Math.max(mechanics.includes('omens') ? 1 : 0, Math.min(MAX_OMEN, Math.floor(Number(p.omen) || 0))),
     mechanics,
     enemies: Array.from(new Set(strings(p.enemies))).filter((id) => ALL_ENEMY_IDS.includes(id)),
     stats: {
@@ -744,7 +737,6 @@ export function parseProfile(raw: unknown): Profile {
                 act: Math.max(1, Math.floor(r.act)),
                 bestDamage: Math.max(0, r.bestDamage),
                 ...(typeof r.finalHand === 'string' && Object.hasOwn(POKER_HAND_DEFS, r.finalHand) ? { finalHand: r.finalHand } : {}),
-                ...(typeof r.traits === 'boolean' ? { traits: r.traits } : {}),
                 ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
                 ...(typeof r.challenge === 'string' && Object.hasOwn(CHALLENGE_BY_ID, r.challenge) ? { challenge: r.challenge } : {}),
               })),

@@ -7,7 +7,7 @@ import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, s
 import { damageDealt } from '../src/game/traits.ts';
 import { abilityOf, fitStages, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
-const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'THREATEN', ...extra });
+const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
 const boss = (more = {}) => {
   const run = startFight({ ...begin(), gold: 9, relics: RELIC_POOL.slice(0, 2) }, 2);
@@ -129,7 +129,7 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   assert.equal(playCards({ ...run, turnsLeft: 2 }, [spare(run)]).run.threat, null, 'nothing is owed before a last play');
   const other = playCards({ ...run, threat: 'mend', marked: undefined }, [run.hand[0].id]).run;
   assert.ok(other.overdue && other.threat !== 'mend' && !THREATS[other.threat].answers, 'a heal gives way to a move a break can’t empty');
-  const normal = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'normal', second: true })), traits: true, threat: 'steal', marked: undefined };
+  const normal = { ...run, encounters: run.encounters.map((e) => ({ ...e, isBoss: false, tier: 'normal', second: true })), threat: 'steal', marked: undefined };
   const stopped = playCards(normal, [normal.hand[0].id]);
   assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
 
@@ -258,7 +258,6 @@ test('a normal opponent threatens from act III, and only once', () => {
   assert.equal(startFight(ordinary(begin()), 3).threat, null, 'act II normals stay clean');
   const run = startFight(ordinary(begin()), 6);
   assert.ok(run.threat);
-  assert.equal(startFight(ordinary(begin({ traits: false })), 6).threat, null, 'a first run is left alone');
   const next = playCards({ ...run, enemyHp: 1e6, encounters: run.encounters.map((e) => ({ ...e, traits: [], maxHp: 1e6 })) }, one(run));
   assert.equal(next.run.phase, 'playing');
   assert.equal(next.run.threat, null);

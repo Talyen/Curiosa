@@ -129,7 +129,7 @@ export interface Bounty {
 function appendEndlessAct(run: RunState, random: () => number): RunState {
   const lastAct = run.encounters[run.encounters.length - 1]?.act ?? 2;
   const seenIds = new Set(run.encounters.slice(-9).map((e) => e.id));
-  const extra = createEndlessAct(lastAct + 1, seenIds, random, { ...lineupOf(run), traits: run.traits ?? true });
+  const extra = createEndlessAct(lastAct + 1, seenIds, random, lineupOf(run));
   return { ...run, endless: true, encounters: [...run.encounters, ...extra] };
 }
 

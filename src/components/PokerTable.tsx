@@ -856,7 +856,7 @@ export function PokerTable({
                 const fanAngle = angleAt(offset);
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
-                const isMuted = !casting && !reagent && ailmentOf(card.id) !== 'fogged' && isCardSuppressed(card, enemy, isSelected ? preview?.patternKey : undefined);
+                const isMuted = !casting && !reagent && ailmentOf(card.id) !== 'fogged' && isCardSuppressed(card, enemy);
                 const playedIdx = casting ? casting.playedCards.findIndex((pc) => pc.id === card.id) : -1;
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;

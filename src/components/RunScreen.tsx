@@ -33,7 +33,7 @@ function Kept({ art, name, title = name, rule, order, named }: { art: ReactNode;
 export function RunScreen({ run }: { run: RunState }) {
   const between = run.phase === 'shop';
   const boss = actBossOf(run);
-  const rates = boss && affinityRates(boss, bitterAhead(run));
+  const rates = boss && affinityRates(bitterAhead(run));
   /** The fight being fought, or the next one. */
   const at = run.encounterIndex + (between ? 1 : 0);
   const acts = [...new Set(run.encounters.map((e) => e.act))];

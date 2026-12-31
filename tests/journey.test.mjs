@@ -16,7 +16,7 @@ import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
 test('seeded runs deal the same encounters, opening hand, and draws', () => {
-  const opts = { deck: 'vellum', omen: 0, traits: true, seed: 'curiosa-42' };
+  const opts = { deck: 'vellum', omen: 0, seed: 'curiosa-42' };
   const a = startRun(opts);
   const b = startRun(opts);
   assert.equal(a.seed, 'CURIOSA-42');
@@ -28,7 +28,7 @@ test('seeded runs deal the same encounters, opening hand, and draws', () => {
 });
 
 test('a run saved past Act III plays on and updates the ledger', () => {
-  let run = begin({ traits: true });
+  let run = begin();
   run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1 };
   const won = playCards(run, first(run, 1), seeded());
   assert.equal(won.run.phase, 'victory');
@@ -59,14 +59,14 @@ test('a run saved past Act III plays on and updates the ledger', () => {
 });
 
 test('defeating an opponent records it in the Bestiary', () => {
-  const run = startRun({ deck: 'vellum', omen: 0, seed: 'BEASTS', traits: true });
+  const run = startRun({ deck: 'vellum', omen: 0, seed: 'BEASTS' });
   const won = playCards({ ...run, enemyHp: 1, ailing: undefined }, first(run, 1));
   const profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
   assert.ok(profile.enemies.includes(enemyOf(run).id));
 });
 
 test('formatRunSummary formats a spoiler-free shareable summary', () => {
-  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234', traits: true });
+  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234' });
   run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1, relics: [RELIC_POOL[0]] };
   const won = playCards(run, first(run, 1));
   const summary = formatRunSummary(won.run);
@@ -78,8 +78,8 @@ test('formatRunSummary formats a spoiler-free shareable summary', () => {
   assert.match(formatRunSummary(huge), /Best hand 1,234,567/, 'digits are grouped as they are on the table');
 });
 
-test('a seed deals the same Lodestone Deck every time, and a replay keeps its traits', () => {
-  const options = { deck: 'lodestone', omen: 0, traits: true };
+test('a seed deals the same Lodestone Deck every time', () => {
+  const options = { deck: 'lodestone', omen: 0 };
   const a = startRun({ ...options, seed: 'ABCD-EFGH' });
   const b = startRun({ ...options, seed: ' abcd-efgh ' });
   assert.deepEqual(b.template, a.template);
@@ -89,27 +89,14 @@ test('a seed deals the same Lodestone Deck every time, and a replay keeps its tr
   assert.equal(a.template.filter((c) => c.element === element).length, 18, 'the element shown before the run is the one dealt');
   assert.equal(new Set(Array.from({ length: 60 }, (_, i) => seedAttunement(`SEED-${i}`))).size, 4);
 
-  const plain = startRun({ ...options, traits: false, seed: a.seed });
-  const last = { ...plain, encounterIndex: plain.encounters.length - 1, enemyHp: 1 };
-  const won = playCards(last, first(last, 1)).events.find((e) => e.type === 'run-won');
-  const ready = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits'], stats: { ...newProfile().stats, wins: 1 } };
-  const { profile } = applyEvent(ready, won);
-  assert.ok(!profile.mechanics.includes('omens'), 'Omens need a win against enemy traits');
-  assert.equal(profile.stats.history[0].traits, false);
-  assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].traits, false);
-  assert.ok(applyEvent(ready, { ...won, traits: true }).profile.mechanics.includes('omens'));
 });
 
 test('leaving a shop leads straight to the fight in the lineup', () => {
-  const won = win(begin({ traits: true, seed: 'STRAIGHT' }));
+  const won = win(begin({ seed: 'STRAIGHT' }));
   const { run: shop } = openShop(won.run, unlocked);
   const met = startFight(shop);
   assert.equal(enemyOf(met).id, won.run.encounters[1].id);
   assert.equal(met.encounterIndex, 1);
-});
-
-test('All In has traits even before traits are met elsewhere', () => {
-  assert.equal(enemyOf(begin({ challenge: 'all-in' })).traits.length, 1);
 });
 
 test("Gambler's Mark grows only when a fight is won on the Final Play", () => {
@@ -184,8 +171,8 @@ test('formatRunSummary names the active Curator Challenge', () => {
 });
 
 test('All In gives every normal enemy two stages and pays nothing for it', () => {
-  const plain = begin({ traits: true, seed: 'STAKES' });
-  const raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
+  const plain = begin({ seed: 'STAKES' });
+  const raised = begin({ seed: 'STAKES', challenge: 'all-in' });
   for (const [i, foe] of raised.encounters.entries()) {
     assert.deepEqual(foe.traits, plain.encounters[i].traits);
     if (!foe.isBoss) assert.equal(foe.stages, 2);
@@ -234,7 +221,7 @@ test('Boss bargains trade hand size or cards for shelf space or gold', () => {
 });
 
 test('Endless credits its banked victory even after another run finishes the same seed', () => {
-  const base = { deck: 'vellum', omen: 0, seed: 'SAME-SEED', traits: true };
+  const base = { deck: 'vellum', omen: 0, seed: 'SAME-SEED' };
   const challenge = { ...base, challenge: 'minimalist' };
   let profile = applyEvent(newProfile(), { ...challenge, type: 'run-won', finalHand: 'pair' }).profile;
   profile = applyEvent(profile, { ...base, type: 'run-won', finalHand: 'flush' }).profile;

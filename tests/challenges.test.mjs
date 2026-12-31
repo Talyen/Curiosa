@@ -26,7 +26,6 @@ test('a challenge replaces the selected deck and Omen even when started from an 
   assert.equal(run.deck, 'vellum');
   assert.equal(run.omen, 0);
   assert.equal(rulesOf(run).priceBump, 0);
-  assert.equal(run.encounters[1].traits.length, 1);
   assert.equal(run.encounters[1].stages ?? 1, 1, 'nor does it keep the Omen\'s stages');
 });
 

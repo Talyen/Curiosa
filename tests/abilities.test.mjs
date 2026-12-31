@@ -8,8 +8,8 @@ import { loadRun, saveRun } from '../src/storage.ts';
 import { unlocked } from './run-fixtures.mjs';
 
 /** Act I's second fight against this enemy, with far too much health to fall. */
-const meet = (id, more = {}, traits = true) => {
-  const run = startRun({ deck: 'vellum', omen: 0, traits, seed: 'ABILITY' });
+const meet = (id, more = {}) => {
+  const run = startRun({ deck: 'vellum', omen: 0, seed: 'ABILITY' });
   const foe = ROSTER.find((e) => e.id === id);
   return startFight({
     ...run, relics: RELIC_POOL.filter((r) => r.evaluate).slice(0, 3), ...more,
@@ -149,11 +149,11 @@ test('breaking a stage frees everything', () => {
   }
 });
 
-test('a run never opens against an enemy that needs a Curio, and an ability comes with a trait', () => {
+test('a run never opens against an enemy that needs a Curio, and only bosses have traits', () => {
   for (let i = 0; i < 120; i++) {
-    const run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: `OPEN${i}` });
+    const run = startRun({ deck: 'vellum', omen: 0, seed: `OPEN${i}` });
     assert.ok(!abilityOf(run.encounters[0].id)?.onCurios);
-    for (const e of run.encounters) assert.equal(e.traits.length, 1);
+    for (const e of run.encounters) assert.equal(e.traits.length, e.isBoss ? 1 : 0);
   }
 });
 
@@ -282,15 +282,16 @@ test('Ace Up the Sleeve beats the Duelist with a low card, unless it is silenced
   assert.equal(play({ ...set, hushed: 'gamblers-sleeve' }, low).acted, 'duel');
 });
 
-test('in a first run, an enemy with an ability has two stages from Act II and one before', () => {
+test('an enemy with an ability has two stages from Act II and one before', () => {
   let later = 0;
   for (let i = 0; i < 40; i++) {
-    const { encounters } = startRun({ deck: 'vellum', omen: 0, traits: false, seed: `STAGES${i}` });
+    const { encounters } = startRun({ deck: 'vellum', omen: 0, seed: `STAGES${i}` });
     encounters.forEach((enemy, place) => {
       if (enemy.isBoss) return;
       const able = Boolean(abilityOf(enemy.id)) && place >= 3;
+      const second = Boolean(enemy.second) && place >= 3;
       if (able) later++;
-      assert.equal(enemy.stages ?? 1, able ? 2 : 1, `${enemy.id} at ${place}`);
+      assert.equal(enemy.stages ?? 1, able || second ? 2 : 1, `${enemy.id} at ${place}`);
       assert.deepEqual(enemy.traits, []);
     });
   }

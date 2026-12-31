@@ -594,21 +594,19 @@ export const RELIC_POOL: Relic[] = [
   },
 ];
 
-/** With `bitterResistance` (the fifth Omen) or Volatile, a resisted card subtracts twice as much. */
+/** With `bitterResistance` (the fifth Omen), a resisted card subtracts twice as much. */
 export function computeElementalMultiplier(
   scoringElements: ElementType[],
   enemy: Enemy,
   bitterResistance = false,
-  options: { ignoreResistance?: boolean; invertResistance?: boolean; volatile?: boolean } = {}
+  options: { ignoreResistance?: boolean; invertResistance?: boolean } = {}
 ): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
   const weakHits = scoringElements.filter((e) => e === enemy.weakness).length;
   const resistHits = scoringElements.filter((e) => e === enemy.resistance).length;
   const effectiveWeak = options.invertResistance ? weakHits + resistHits : weakHits;
   const effectiveResist = options.invertResistance ? 0 : resistHits;
-  const weakStep = options.volatile ? 0.5 : 0.25;
-  const harshResist = bitterResistance || Boolean(options.volatile);
-  const resistStep = options.ignoreResistance ? 0 : harshResist ? 0.5 : 0.25;
-  const raw = 1 + effectiveWeak * weakStep - effectiveResist * resistStep;
+  const resistStep = options.ignoreResistance ? 0 : bitterResistance ? 0.5 : 0.25;
+  const raw = 1 + effectiveWeak * 0.25 - effectiveResist * resistStep;
   const mult = Math.max(0.25, Math.round(raw * 100) / 100);
   return { mult, hitWeakness: effectiveWeak > 0, hitResistance: effectiveResist > 0 };
 }

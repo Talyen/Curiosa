@@ -27,11 +27,9 @@ test('deck templates', () => {
   assert.equal(Math.max(...Object.values(counts)), 18);
   const attuned = createDeckTemplate('lodestone', createRng(2).next, 'frost');
   assert.equal(attuned.filter(c => c.element === 'frost').length, 18);
-  const nacre = buildFightDeck(createDeckTemplate('nacre'), 'nacre', enemy(), createRng(3).next);
+  const nacre = buildFightDeck(createDeckTemplate('nacre'), 'nacre', createRng(3).next);
   assert.equal(nacre.length, 52);
   assert.equal(new Set(nacre.map(c => c.id)).size, 52);
-  const elusive = buildFightDeck(createDeckTemplate('vellum'), 'vellum', enemy({ traits: ['elusive'] }), createRng(4).next);
-  assert.equal(elusive.filter(c => c.element === 'frost').length, 7);
 });
 
 test('fight and run rules combine deck, traits and Omens', () => {
@@ -41,7 +39,6 @@ test('fight and run rules combine deck, traits and Omens', () => {
   const later = { ...boss, act: 1 };
   assert.deepEqual(fightRules(later, 'iron', 1), { plays: 3, discards: 1, handSize: 8, bitterResistance: false });
   assert.deepEqual(fightRules(later, 'iron', 5), { plays: 3, discards: 1, handSize: 8, bitterResistance: true });
-  assert.equal(fightRules(enemy({ traits: ['crowding', 'relentless'] }), 'vellum', 0).handSize, 7);
   assert.deepEqual([runRules('reliquary', 0).curioOffers, runRules('reliquary', 0).maxCurios], [2, 4]);
   const coin = (omen) => [runRules('vellum', omen).tomeCost, runRules('vellum', omen).rerollCost, runRules('vellum', omen).priceBump];
   assert.deepEqual([coin(2), coin(3)], [[4, 2, 0], [4, 2, 1]]);
@@ -54,21 +51,17 @@ test('fight and run rules combine deck, traits and Omens', () => {
   );
 });
 
-test('scoring applies Iron, Warded and Thick Hide', () => {
+test('scoring applies Iron, Crownless and Dampening', () => {
   const card = (rank, element, id = `${element}${rank}`) => ({ id, rank, element });
   const base = { relics: [], patternLevels: {}, discardsLeft: 0, turnsLeft: 1, gold: 0 };
   const pair = [card(10, 'arcane', 'a'), card(10, 'fire', 'b')];
   const plain = evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy() });
   assert.equal(plain.cardPower, 20);
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['warded'] }) }).cardPower, 10);
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['thick-hide'] }) }).cardPower, 0);
   const faces = [card(13, 'fire', 'k1'), card(13, 'frost', 'k2')];
   assert.equal(evaluatePokerScore({ ...base, selectedCards: faces, enemy: enemy({ traits: ['dull'] }) }).cardPower, 0);
   const runedKing = { ...card(13, 'fire', 'rk'), treatment: 'runed' };
   const runedKingScore = evaluatePokerScore({ ...base, selectedCards: [runedKing], enemy: enemy({ traits: ['dull'] }) });
   assert.deepEqual([runedKingScore.cardPower, runedKingScore.cardMult], [0, 1], 'Crownless suppresses treatments on face cards');
-  const etchedResisted = { ...card(10, 'arcane', 'ea'), treatment: 'etched' };
-  assert.equal(evaluatePokerScore({ ...base, selectedCards: [etchedResisted], enemy: enemy({ traits: ['warded'] }) }).cardPower, 0, 'Warded suppresses treatments on resisted cards');
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['dull'] }) }).cardPower, 20);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: pair, enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
   assert.equal(evaluatePokerScore({ ...base, selectedCards: [card(5, 'fire', 'h')], enemy: enemy({ traits: ['austere'] }) }).baseMult, 1);
@@ -164,16 +157,11 @@ test('unlocks add options only, and Omens open one at a time', () => {
   assert.deepEqual(r.unlocked.map(u => u.id).sort(), ['imperial', 'iron', 'tomes']);
   p = r.profile;
   r = applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 });
-  assert.deepEqual(r.unlocked.map(u => u.id), ['lodestone', 'midnight', 'hearth', 'moth'], 'a first win adds one deck and cosmetic tables');
+  assert.deepEqual(r.unlocked.map(u => u.id), ['omens', 'lodestone', '1', 'midnight', 'hearth', 'moth'], 'a first win opens Omens, one deck and cosmetic tables');
   const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9 };
   assert.deepEqual(applyEvent(r.profile, { ...lost, act: 4, endless: true }).unlocked, [], 'the same run, played on');
-  assert.deepEqual(applyEvent(r.profile, { type: 'run-won', deck: 'vellum', omen: 0 }).unlocked.map(u => u.id), ['traits']);
-  r = applyEvent(r.profile, lost);
-  assert.deepEqual(r.unlocked.map(u => u.id), ['traits'], 'a loss moves things on too');
   assert.deepEqual(applyEvent(r.profile, lost).unlocked, []);
-  assert.equal(applyEvent(r.profile, { type: 'run-won', deck: 'iron', omen: 3 }).profile.omen, 1, 'a win can’t skip Omens');
-  r = applyEvent(r.profile, { type: 'run-won', deck: 'vellum', omen: 0 });
-  assert.deepEqual(r.unlocked.map(u => u.id), ['omens', '1']);
+  assert.equal(applyEvent(p, { type: 'run-won', deck: 'iron', omen: 3 }).profile.omen, 1, 'a win can’t skip Omens');
   assert.equal(r.profile.omen, 1);
   p = r.profile;
   assert.equal(applyEvent(p, { type: 'run-won', deck: 'vellum', omen: 0 }).profile.omen, 1);

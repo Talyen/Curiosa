@@ -413,7 +413,7 @@ function playRun({ deck, omen, start, challenge }, seed) {
   const played = {};
   const traitLog = [];
   const fights = [];
-  let run = startRun({ deck, omen, seed, challenge, traits: profile.mechanics.includes('traits') });
+  let run = startRun({ deck, omen, seed, challenge });
   // Some Curios can only be judged by starting with them, since the bot can't see what they grow into.
   if (args.start) run = { ...run, relics: args.start.split(',').map((id) => RELIC_POOL.find((r) => r.id === id)) };
   for (;;) {
@@ -586,7 +586,7 @@ else {
     }
   }
 
-  console.log('\nTraits: share of fights lost when the enemy had the trait');
+  console.log('\nTraits: share of fights lost against the boss with each');
   for (const [t, v] of Object.entries(allTraits).sort((a, b) => b[1].lost / b[1].faced - a[1].lost / a[1].faced)) {
     console.log(`  ${TRAITS[t].name.padEnd(12)} ${Math.round((v.lost / v.faced) * 100)}%  (${v.faced} fights)`);
   }

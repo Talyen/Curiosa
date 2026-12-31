@@ -81,7 +81,7 @@ const { REAGENT_LIST } = await import('../src/game/reagents.ts');
 
 const everything = completeProfile();
 const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 12, deckWins: { vellum: 5, lodestone: 4 }, deckBestOmen: { vellum: 3 } } };
-const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
+const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
 /** The same, with a deck and a reagent beyond the first ones. */
 const collector = { ...seeker, decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
 /** The longest descriptions, since those are what run out of room. */
@@ -92,7 +92,7 @@ const curios = longest.slice(0, 6)
 /** Everything a run can gather that lasts. */
 const lasting = { extraCurioSlots: 1, handSizeMod: -1, discardPenalty: 1, pokerLevels: { flush: 6, full_house: 3, pair: 2, straight: 2, three_of_a_kind: 4 } };
 function fight(index, more = {}) {
-  const run = startRun({ deck: 'vellum', omen: 6, traits: true, seed: 'LAYOUT' });
+  const run = startRun({ deck: 'vellum', omen: 6, seed: 'LAYOUT' });
   // A secret hand is named wherever the hand it shares a level with is.
   run.runStats.hands = { full_house: 2, flush_house: 1 };
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
@@ -108,7 +108,7 @@ function against(id) {
 function family(id) {
   const run = fight(4);
   const foe = ROSTER.find((e) => e.id === id);
-  const encounters = run.encounters.map((e, i) => (i === 4 ? { ...e, ...foe, traits: ['relentless'], stages: undefined, maxHp: 1e6 } : e));
+  const encounters = run.encounters.map((e, i) => (i === 4 ? { ...e, ...foe, traits: [], stages: undefined, maxHp: 1e6 } : e));
   const changed = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
   const pins = ['brass', 'copper', 'silver'];
   const template = run.template.map((c, i) => ({ ...c, treatment: id === 'crystal-scorpion' && i % 2 ? undefined : changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
@@ -116,7 +116,7 @@ function family(id) {
 }
 /** A first run's opening fight against one of a boss's family. */
 function firstFoe(id) {
-  const run = startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' });
+  const run = startRun({ deck: 'vellum', omen: 0, seed: 'LAYOUT' });
   const foe = ROSTER.find((e) => e.id === id);
   return startFight({ ...run, relics: curios.slice(0, 1), encounters: run.encounters.map((e, i) => (i ? e : { ...e, ...foe, traits: [], stages: undefined })) }, 0);
 }
@@ -188,7 +188,7 @@ const SCENES = {
     await close();
     await look('sandbox menu', '.title-screen .menu-item.is-lead', 'New Run');
   } },
-  dealt: { profile: { ...veteran, stats: { ...veteran.stats, history: [{ deck: 'vellum', omen: 0, won: true, act: 3, bestDamage: 9800, traits: true, seed: 'LAYOUT' }, { deck: 'iron', omen: 1, won: false, act: 2, bestDamage: 4120, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01' }] } }, run: () => fight(7), daily: () => ({ ...fight(4), dailyDate: '2026-01-01', dailyPool: 1 }), async play({ look, press, close }) {
+  dealt: { profile: { ...veteran, stats: { ...veteran.stats, history: [{ deck: 'vellum', omen: 0, won: true, act: 3, bestDamage: 9800, seed: 'LAYOUT' }, { deck: 'iron', omen: 1, won: false, act: 2, bestDamage: 4120, seed: 'DAILY-20260101', dailyDate: '2026-01-01' }] } }, run: () => fight(7), daily: () => ({ ...fight(4), dailyDate: '2026-01-01', dailyPool: 1 }), async play({ look, press, close }) {
     // The longest menu: a run of the player's own, a deal from another day and today's.
     await look('title, unfinished deal', '.menu-item', 'Unfinished Deal');
     await press('.menu-item', 'Collection');
@@ -263,13 +263,13 @@ const SCENES = {
     await look('reagent used', '.shop-offer');
   } },
   ledger: { profile: { ...collector, stats: { ...collector.stats, runs: 141, wins: 39, bestHand: { kind: 'four_of_a_kind', damage: 12840000, deck: 'lodestone' }, bestStreak: 13, history: ['lodestone', 'vellum', 'porcelain', 'marginalia', 'iron', 'reliquary', 'vellum', 'nacre', 'vellum', 'vellum'].map((deck, i) => ({
-    deck, omen: 6 - (i % 7), won: i % 3 === 0, act: i % 3 ? i % 3 + 1 : 3, bestDamage: 12840000 / (i * i * 3 + 1) | 0, finalHand: 'full_house', traits: true, seed: `LEDGER${i}`, ...(i === 1 || i === 3 ? { seed: 'DAILY-20260101', dailyDate: '2026-01-01' } : {}),
+    deck, omen: 6 - (i % 7), won: i % 3 === 0, act: i % 3 ? i % 3 + 1 : 3, bestDamage: 12840000 / (i * i * 3 + 1) | 0, finalHand: 'full_house', seed: `LEDGER${i}`, ...(i === 1 || i === 3 ? { seed: 'DAILY-20260101', dailyDate: '2026-01-01' } : {}),
   })) } }, run: () => fight(7), async play({ look, press }) {
     await press('.menu-item', 'Collection');
     await press('.coll-name[data-name=ledger]');
     await look('full Ledger', '.cabinet-history-row');
   } },
-  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, traits: true, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape }) {
+  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape }) {
     /** Opens a collection and lets the last one go. */
     const lay = async (id) => {
       await press(`.coll-name[data-name=${id}][aria-expanded=false]`);
@@ -286,7 +286,7 @@ const SCENES = {
     await look('collection, the next one', '.coll .closeup-words');
     await hold('.coll-tile.is-locked');
     await look('collection, not yet found', '.coll .closeup-words.is-locked');
-    for (const id of ['road', 'court', 'hunt', 'time', 'workshop', 'luck', 'decks', 'tables', 'apothecary', 'treatments', 'pins', 'bestiary', 'traits', 'omens', 'ledger']) {
+    for (const id of ['road', 'court', 'hunt', 'time', 'workshop', 'luck', 'decks', 'tables', 'apothecary', 'treatments', 'pins', 'bestiary', 'omens', 'ledger']) {
       await lay(id);
       await look(`collection ${id}`);
       // The longest deed there is to do.
@@ -329,7 +329,7 @@ const SCENES = {
   } },
   // A first hand with a long name and both Power and Mult labels.
   first_triple: { profile: newProfile(), run: () => startFight(startRun({
-    deck: 'vellum', omen: 0, traits: false, seed: 'THREE1478',
+    deck: 'vellum', omen: 0, seed: 'THREE1478',
   }), 0), async play({ press, choose, look }) {
     await press('.menu-item', 'Continue');
     await choose(5);
@@ -524,7 +524,7 @@ const SCENES = {
   } }])),
   // The longest warning any opponent gives.
   first_boss: { profile: newProfile(), run: () => {
-    const run = startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' });
+    const run = startRun({ deck: 'vellum', omen: 0, seed: 'LAYOUT' });
     const foe = BOSSES.find((e) => e.id === 'blood-countess');
     return { ...startFight({ ...run, encounters: run.encounters.map((e, i) => (i === 2 ? { ...e, ...foe, traits: [], stages: 2 } : e)) }, 2), threat: 'thirst' };
   }, async play({ look, press }) {
@@ -566,7 +566,7 @@ const SCENES = {
     await buy('.shop-offer.is-specimen');
     await look('shop, a specimen bought', '.shop-offer.is-specimen:disabled');
   } },
-  // The longest abilities, met on a first run: no traits, no reagents, and the portrait at its largest.
+  // The longest abilities, met on a first run: no reagents, and the portrait at its largest.
   first_ability: { profile: newProfile(), run: () => firstFoe('spore-cap'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look('an ability in a first run', '.monster-omen-seal');
@@ -576,7 +576,7 @@ const SCENES = {
     await look('the longest ability in a first run', '.monster-omen-seal');
   } },
   first_shop: { profile: newProfile(), run: () => {
-    const run = startFight(startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LAYOUT' }), 0);
+    const run = startFight(startRun({ deck: 'vellum', omen: 0, seed: 'LAYOUT' }), 0);
     const open = openShop({ ...run, enemyHp: 0 }, newProfile()).run;
     // The longest rules there are.
     return { ...open, gold: 60, event: null, shopRelics: longest.slice(0, 3) };

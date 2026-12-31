@@ -338,16 +338,11 @@ export function App() {
   });
   useEffect(() => onSavesChanged(() => takeNews()), []);
 
-  /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
-  const handleBegin = ({ deck, omen, seed, traits, challenge, reliquaryPool }:
-    Pick<RunState, 'deck' | 'omen' | 'seed' | 'traits' | 'challenge' | 'reliquaryPool'>) => {
+  const handleBegin = ({ deck, omen, seed, challenge, reliquaryPool }:
+    Pick<RunState, 'deck' | 'omen' | 'seed' | 'challenge' | 'reliquaryPool'>) => {
     if (leavingRef.current) return;
-    const { mechanics } = profileRef.current;
     if (!challenge) setLastChoice({ deck, omen });
-    const dealt = commit(enterFight(startRun({
-      deck, omen, seed, challenge, reliquaryPool,
-      traits: traits ?? mechanics.includes('traits'),
-    })));
+    const dealt = commit(enterFight(startRun({ deck, omen, seed, challenge, reliquaryPool })));
     combat.clearTimers();
     closeRunSheets();
     leave(() => {

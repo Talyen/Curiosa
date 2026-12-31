@@ -100,7 +100,7 @@ interface PlayingCardProps {
   ailment?: Ailment;
   /** Played without scoring, and pulled back to the hand. */
   isStuck?: boolean;
-  /** Suppressed by an enemy trait (Warded, Crownless, Thick Hide). */
+  /** Suppressed by an enemy trait (Crownless). */
   isMuted?: boolean;
   isHiddenSlot?: boolean;
   /** The reagent in hand can't change this card. */

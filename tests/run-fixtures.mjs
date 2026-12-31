@@ -9,7 +9,7 @@ export const seeded = (seed = 1) => () => {
 };
 export const unlocked = { curios: STARTING_CURIOS, mechanics: ['apothecary', 'tomes'], reagents: STARTING_REAGENTS };
 export const begin = (extra = {}) =>
-  startRun({ deck: 'vellum', omen: 0, traits: false, ...extra }, seeded());
+  startRun({ deck: 'vellum', omen: 0, ...extra }, seeded());
 /** The same run against opponents with no ability, for rules that have nothing to do with one. */
 export const ordinary = (run) => ({ ...run, threat: undefined, encounters: run.encounters.map((e) => ({ ...e, id: 'nobody' })) });
 export const first = (run, n = 1) => run.hand.slice(0, n).map((c) => c.id);

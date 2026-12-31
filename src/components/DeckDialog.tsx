@@ -20,7 +20,7 @@ interface DeckDialogProps {
   deck: CardSpec[];
   /** Cards still to draw in this fight. Left out between fights. */
   drawPile?: DeckCard[];
-  /** How many cards this fight began with. An Elusive opponent leaves some of the deck out. */
+  /** How many cards this fight began with. */
   size?: number;
   /** Cards drawn in this fight, which on the Nacre Deck have this fight's elements. */
   drawn?: DeckCard[];

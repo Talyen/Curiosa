@@ -46,15 +46,12 @@ export function LedgerPage({ profile }: { profile: Profile }) {
   );
 }
 
-/** What each trait an opponent can have does. */
+/** What each boss's trait does. */
 export const TraitsPage = () => (
   <dl className="cabinet-glossary">
     {TRAIT_LIST.map((t) => (
       <div key={t.id} className="cabinet-glossary-row">
-        <dt className="cabinet-item-name">
-          {t.name}{' '}
-          {t.tiers.length === 1 && <span className="cabinet-tier-pill">Bosses</span>}
-        </dt>
+        <dt className="cabinet-item-name">{t.name}</dt>
         <dd className="cabinet-item-note"><RichEffectText text={t.rule()} /></dd>
       </div>
     ))}

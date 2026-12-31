@@ -1,8 +1,6 @@
 import { oneOf } from './list.ts';
 import { ELEMENT_LIST, STARTERS } from './data.ts';
-import { hasTrait } from './traits.ts';
-import { isChanged } from './treatments.ts';
-import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Enemy } from './types.ts';
+import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType } from './types.ts';
 
 export interface DeckDef {
   id: DeckId;
@@ -104,26 +102,19 @@ export function drawnCopy(card: CardSpec, random = Math.random): ArcanaCard {
 }
 
 /**
- * A shuffled deck for one fight, after the deck's rule and the enemy's traits.
+ * A shuffled deck for one fight, after the deck's rule.
  * Cards with an Anchor Pin (id `iron`) are on top, so they are in the opening hand.
  */
 export function buildFightDeck(
   template: CardSpec[],
   deck: DeckId,
-  enemy?: Enemy,
   random = Math.random
 ): ArcanaCard[] {
-  let cards = template.map((card) =>
+  const cards = template.map((card) =>
     deck === 'nacre' && !card.infused
       ? { ...card, element: oneOf(ELEMENT_LIST, random) }
       : card
   );
-  if (enemy && hasTrait(enemy, 'elusive')) {
-    // Changed cards are the player's investment; a coin flip doesn't take them.
-    const weak = shuffle(cards.filter((c) => c.element === enemy.weakness && !isChanged(c)), random);
-    const removed = new Set(weak.slice(0, Math.floor(weak.length / 2)));
-    cards = cards.filter((c) => !removed.has(c));
-  }
   return shuffle(cards.map((c) => drawnCopy(c, random)), random)
     .sort((a, b) => Number(b.pin === 'iron') - Number(a.pin === 'iron'));
 }

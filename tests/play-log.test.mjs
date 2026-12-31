@@ -5,7 +5,7 @@ import { RELIC_POOL } from '../src/game/data.ts';
 import { answerEvent, buyCurio, buyReagent, buySpecimen, discardCards, moveCard, openShop, passEvent, playCards, rerollShop, sellReagent, startFight, startRun, studyTome } from '../src/game/run.ts';
 import { first, unlocked, win } from './run-fixtures.mjs';
 
-const begin = () => startRun({ deck: 'vellum', omen: 0, traits: false, seed: 'LOGGED' });
+const begin = () => startRun({ deck: 'vellum', omen: 0, seed: 'LOGGED' });
 
 test('the play log says what was chosen, and what it was chosen over', () => {
   const run = { ...begin(), enemyHp: 9999 };
@@ -47,7 +47,7 @@ test('a reroll is recorded even when every Curio returns', () => {
 });
 
 test('a challenge is named in the log', () => {
-  const run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'LOGGED', challenge: 'minimalist' });
+  const run = startRun({ deck: 'vellum', omen: 0, seed: 'LOGGED', challenge: 'minimalist' });
   assert.match(logText(addRun([], run)), /^Minimalist, Vellum Deck, Omen 0/);
 });
 

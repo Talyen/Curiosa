@@ -1,6 +1,5 @@
 import { at, oneOf } from './list.ts';
 import { abilityOf } from './threats.ts';
-import { TRAIT_LIST } from './traits.ts';
 import type { ElementType, Enemy, EnemyTier, TraitId } from './types.ts';
 
 type Opponent = ReturnType<typeof opponent>;
@@ -121,8 +120,6 @@ function actHealthMultiplier(act: number, place: Place = 'boss'): number {
 }
 
 export interface EncounterOptions {
-  /** Every opponent has a trait once the player has unlocked them. */
-  traits?: boolean;
   /** Difficulty level, 0 to 6. */
   omen?: number;
   /** All In: every normal enemy has two stages, as from Omen II. */
@@ -142,39 +139,28 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
   return picked;
 }
 
-/** Once traits are unlocked every opponent has one, and never more, beside its one ability, so there is never a list to read. */
-function dealTrait(opponent: Opponent, place: Place, random: () => number, options: EncounterOptions): TraitId[] {
-  if (!options.traits) return [];
-  if (options.forceShifting) return ['shifting'];
-  const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
-  const signature = tier === 'boss' ? opponent.signatureTrait : undefined;
-  const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
-  return [signature && pool.includes(signature) ? signature : oneOf(pool, random)];
-}
+/** A boss has its own trait in every run. A normal enemy has none: its ability is the one thing to learn about it. */
+const traitsOf = (opponent: Opponent, options: EncounterOptions): TraitId[] =>
+  options.forceShifting ? ['shifting'] : opponent.signatureTrait ? [opponent.signatureTrait] : [];
 
-function fightHealth(place: Place, act: number, options: EncounterOptions): number {
-  // First runs have no enemy traits; give Act III a modest bump so the finale still asks for a build.
-  const traitlessScale = !options.traits && act === 2 && place !== 'boss' ? 1.15 : 1;
-  return Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place) * traitlessScale) / 10) * 10;
-}
+const fightHealth = (place: Place, act: number) =>
+  Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place)) / 10) * 10;
 
 /** An act's second fight and its boss take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */
-function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = false) {
+function stageCount(place: Place, act: number, traits: TraitId[]) {
   if (place === 'first' || traits.includes('armored')) return 1;
-  // A first run learns stages at its bosses, two at a time, and at enemies with an ability from Act II.
-  if (!traitsOpen) return place === 'boss' ? 2 : 1;
   if (place === 'second') return act >= 1 ? 2 : 1;
   return act >= 1 ? 3 : 2;
 }
 
-/** An opponent as it stands in its act, with its traits drawn. */
-function stage(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): Enemy {
+/** An opponent as it stands in its act. */
+function stage(opponent: Opponent, place: Place, act: number, options: EncounterOptions): Enemy {
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
   const trick = tier === 'normal' && abilityOf(opponent.id);
-  const traits = dealTrait(opponent, place, random, options);
+  const traits = traitsOf(opponent, options);
   // From Omen II no normal enemy falls to one hand. A trick needs more than one to be worth watching, so from act II it always has two stages.
   const staged = tier === 'normal' && ((options.omen ?? 0) >= 2 || options.everyoneStaged);
-  const stages = staged || (trick && act >= 1) ? 2 : stageCount(place, act, traits, options.traits);
+  const stages = staged || (trick && act >= 1) ? 2 : stageCount(place, act, traits);
   return {
     id: opponent.id,
     name: opponent.name,
@@ -185,7 +171,7 @@ function stage(opponent: Opponent, place: Place, act: number, random: () => numb
     ...(place === 'second' ? { second: true } : {}),
     act,
     traits,
-    maxHp: fightHealth(place, act, options),
+    maxHp: fightHealth(place, act),
     ...(stages > 1 ? { stages } : {}),
     ...(options.armorCap && traits.includes('armored') ? { armorCap: options.armorCap } : {}),
     rewardGold: PLACE_TUNING[place].rewardGold + act,
@@ -208,7 +194,7 @@ function gather(boss: Opponent, act: number, random: () => number, seenIds?: Set
 export function createEncounters(random = Math.random, options: EncounterOptions = {}): Enemy[] {
   return draw(BOSSES, ACTS, random).flatMap((boss, act) => {
     const met = gather(boss, act, random);
-    return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
+    return PLACES.map((place, i) => stage(at(met, i), place, act, options));
   });
 }
 
@@ -221,7 +207,7 @@ export function createEndlessAct(
 ): Enemy[] {
   const fresh = BOSSES.filter((e) => !seenIds.has(e.id));
   const met = gather(oneOf(fresh.length ? fresh : BOSSES, random), act, random, seenIds);
-  return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
+  return PLACES.map((place, i) => stage(at(met, i), place, act, options));
 }
 
 /** Restores an enemy's artwork after loading a saved run. */

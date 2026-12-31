@@ -47,7 +47,7 @@ describe('local storage', () => {
   });
 
   test('a Reliquary restart after a reload keeps its original gift and deal', () => {
-    const run = begin({ seed: 'RESTART', deck: 'reliquary', traits: true });
+    const run = begin({ seed: 'RESTART', deck: 'reliquary' });
     saveRun({ ...run, relics: [] }, false);
     const saved = loadRun(false);
     const restarted = begin(saved);
@@ -56,14 +56,14 @@ describe('local storage', () => {
     assert.deepEqual(restarted.hand, run.hand);
 
     // Runs saved before the gifts were a fixed set drew from a longer list, which they still replay from.
-    const older = begin({ seed: 'RESTART', deck: 'reliquary', traits: true, reliquaryPool: ['bloodstone-ring', 'harlequin-mask'] });
+    const older = begin({ seed: 'RESTART', deck: 'reliquary', reliquaryPool: ['bloodstone-ring', 'harlequin-mask'] });
     assert.ok(['bloodstone-ring', 'harlequin-mask'].includes(older.relics[0].id));
     saveRun(older, false);
     assert.deepEqual(begin(loadRun(false)).relics, older.relics);
   });
 
   test('resuming mid-fight preserves the next deal, Curio effects and shop rolls', () => {
-    const run = begin({ seed: 'RESUME', deck: 'nacre', traits: true });
+    const run = begin({ seed: 'RESUME', deck: 'nacre' });
     const played = discardCards(run, first(run, 3)).run;
     const current = { ...played, relics: [{ ...curio('lone-wolf'), finish: 'radiant' }] };
     saveRun(current, false);
@@ -129,6 +129,16 @@ describe('local storage', () => {
     clearRun(false);
     localStorage.setItem('curiosa.daily', serializeRun({ ...begin({ seed: 'WON' }), phase: 'victory' }));
     assert.equal(loadRun(false), null, 'a won deal has nothing left to play');
+  });
+
+  test('a saved run keeps its bosses\' traits and drops everyone else\'s', () => {
+    const run = begin({ seed: 'TRAITS' });
+    const encounters = run.encounters.map((e) => ({ ...e, traits: e.isBoss ? ['warded'] : ['crowding'] }));
+    encounters[2] = { ...encounters[2], traits: ['fickle'] };
+    localStorage.setItem('curiosa.run', serializeRun({ ...run, encounters, traits: true }));
+    const loaded = loadRun(false);
+    assert.deepEqual(loaded.encounters.flatMap((e) => e.traits), ['fickle']);
+    assert.ok(!('traits' in loaded));
   });
 
   test('a run that had bought Charters gets their price back, once', () => {

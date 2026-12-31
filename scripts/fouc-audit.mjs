@@ -36,7 +36,7 @@ const veteran = {
 const curios = RELIC_POOL.slice(0, 5);
 
 function makeFight(index, more = {}) {
-  const run = startRun({ deck: 'vellum', omen: 2, traits: true, seed: 'FOUC' });
+  const run = startRun({ deck: 'vellum', omen: 2, seed: 'FOUC' });
   return { ...startFight({ ...run, gold: 88, relics: curios, satchel: REAGENT_LIST.slice(0, 2).map((r) => r.id) }, index), ...more };
 }
 

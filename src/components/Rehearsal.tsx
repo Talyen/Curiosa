@@ -35,7 +35,7 @@ const PATIENCE_MS = 30000;
 /** One boss fight against a shelf of Curios, and the shop after it. */
 function stage() {
   const profile = completeProfile();
-  const dealt = startRun({ deck: 'vellum', omen: 0, traits: true, seed: 'CURIOSA' });
+  const dealt = startRun({ deck: 'vellum', omen: 0, seed: 'CURIOSA' });
   const fight = startFight({ ...dealt, relics: RELIC_POOL.slice(0, 3), satchel: ['ember-salts'] }, 2);
   const run = { ...fight, enemyHp: 1 };
   const changed = { ...run, hand: fight.hand.map((card, i) => ({ ...card, rank: i % 2 ? 12 as const : card.rank, treatment: TREATMENTS[i], pin: PIN_HEADS[i % PIN_HEADS.length] })) };

@@ -152,7 +152,7 @@ test('the first win at each Omen opens one thing, and nothing else opens it', ()
   const rewards = [['curio', 'weathervane'], ['curio', 'mirror-frame'], ['deck', 'marginalia'], ['curio', 'clockwork-key'], ['curio', 'null-prism'], ['deck', 'reliquary']];
   const earned = (r) => r.unlocked.filter((u) => u.kind === 'curio' || u.kind === 'deck').map((u) => [u.kind, u.id]);
   const win = (omen) => ({ type: 'run-won', deck: 'vellum', omen });
-  let profile = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits', 'omens'], decks: ['vellum', 'lodestone'], omen: 1 };
+  let profile = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'omens'], decks: ['vellum', 'lodestone'], omen: 1 };
   assert.deepEqual(earned(applyEvent(profile, win(0))), [], 'a win with no Omen');
   assert.deepEqual(earned(applyEvent(profile, { type: 'run-lost', deck: 'vellum', omen: 1, act: 3, bestDamage: 90 })), [], 'a loss');
   assert.deepEqual(earned(applyEvent(newProfile(), win(2))), [['deck', 'lodestone']], 'an Omen before any are open');
@@ -171,8 +171,15 @@ test('Gambler’s Mark comes from All In, and is then sold in any run', () => {
   assert.ok(!applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'minimalist' }).profile.curios.includes('wager-coin'));
   });
 
+test('anyone who had won before Omens opened with a first win has them now', () => {
+  const old = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits'], stats: { ...newProfile().stats, wins: 1 } };
+  const now = parseProfile(old);
+  assert.deepEqual([now.mechanics, now.omen], [['apothecary', 'tomes', 'omens'], 1]);
+  assert.equal(parseProfile(newProfile()).omen, 0);
+});
+
 test('Omens advance one at a time, and Porcelain opens the Apothecary', () => {
-  const atOmen1 = { ...newProfile(), mechanics: ['traits', 'omens'], omen: 1 };
+  const atOmen1 = { ...newProfile(), mechanics: ['omens'], omen: 1 };
   const ahead = applyEvent(atOmen1, { type: 'run-won', deck: 'vellum', omen: 2 });
   assert.equal(ahead.profile.omen, 2, 'Omen II is not skipped');
   assert.deepEqual(ahead.unlocked.filter((u) => u.kind === 'omen').map((u) => u.id), ['2']);
@@ -239,7 +246,7 @@ test('a Curio keeps the highest Omen it has been carried to a win at', () => {
 });
 
 test('the ledger keeps which challenge a run was, so a replay deals the same one', () => {
-  const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9, traits: true, seed: 'THIN-1', challenge: 'minimalist' };
+  const lost = { type: 'run-lost', deck: 'vellum', omen: 0, act: 1, bestDamage: 9, seed: 'THIN-1', challenge: 'minimalist' };
   const { profile } = applyEvent(newProfile(), lost);
   assert.equal(parseProfile(JSON.parse(JSON.stringify(profile))).stats.history[0].challenge, 'minimalist');
   profile.stats.history[0].challenge = 'unknown';

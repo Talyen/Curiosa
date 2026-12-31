@@ -44,7 +44,7 @@ Cards score left to right in the order they lie in your hand, so dragging a sele
 
 Fossil and Chimera are rare because they change how hands form.
 
-- A Fossil never helps a pair, a Straight or a Flush, but it always scores. Its power counts as a treatment, so Warded and Thick Hide leave it alone. Stone can’t be infused, sharpened or treated again, only pinned, copied or burned.
+- A Fossil never helps a pair, a Straight or a Flush, but it always scores. Its power counts as a treatment, so Crownless leaves it alone. Stone can’t be infused, sharpened or treated again, only pinned, copied or burned.
 - A Chimera fixes flushes. For effects that count different elements, such as the Prismatic Lens, it stands in for one of them, not all four.
 
 ### 3. Pin: how the card is mounted
@@ -109,7 +109,6 @@ The deck view (the deck pile, or V) shows every card with its treatment at rest.
 
 - **Nacre Deck** redraws every element each fight, which would erase Infusions. Infused cards keep their element on the Nacre Deck, so its puzzle becomes deciding which cards to fix in place.
 - **Lodestone Deck** pairs naturally with Salts.
-- **Elusive** removes half the weakness cards for one fight. It never removes changed cards (treated, pinned or infused), so investment isn’t lost to a coin flip.
 - **Curios that change the deck** each ask for a different play. Carving Knife removes a card discarded alone. Wax Seal copies the card that wins a fight as a Solo. Silver Thimble turns the highest card held at a win into a Talisman. Essence Extractor strips the treatments that score, except Fossil, and grows for each. The last card in the deck is protected.
 - **Crystal** builds start two ways, from any deck. Vessel of Ashes opens each fight by turning the lowest untreated card in hand to Crystal, for good. Glazier’s Kiln fires the highest untreated card of each fight’s first Discard, so a better card means giving it up now. Shattered Prism grows for each one broken. The Kiln used to stop Crystal shattering, which did nothing without glass and took away its risk with it. The question is how to fit that card into a hand that scores it, and a low card is no great loss when it shatters.
 - **Other Curios** reward different investments. Certificate of Authenticity rewards treated cards, Pincushion rewards pins, Assayer’s Scale pays more for Gilded cards, Amber Prison repeats Fossils and Red Thread rewards keeping matching ranks in hand.
