@@ -87,6 +87,16 @@ test('two collections join, and neither loses anything', async () => {
   assert.deepEqual(joined.stats.deckWins, { vellum: 2, ember: 1 });
 });
 
+test('a win carried on past Act III stays one run, and two wins of one Daily Deal stay two', () => {
+  const win = { won: true, seed: 'A', deck: 'vellum', omen: 0, act: 3, bestDamage: 500 };
+  const history = (...runs) => profile({}, { history: runs });
+  const joined = (newer, older) => joinProfiles(history(newer), history(older)).stats.history;
+  const later = { ...win, act: 5, bestDamage: 900 };
+  assert.deepEqual(joined(later, win), [later]);
+  assert.equal(joined({ ...win, bestDamage: 900 }, win).length, 2);
+  assert.equal(joined({ ...later, seed: 'B' }, win).length, 2);
+});
+
 test('the run played last is the one that stays, and an ended run stays ended', async () => {
   const box = cloudBox();
   const phone = await (await device(box)).open();

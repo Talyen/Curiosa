@@ -2,6 +2,7 @@
  * Keeps the player's saves with the platform they play on: iCloud in the iPhone app, and a file Steam Cloud carries on
  * the desktop. The device's own copy is always written first and is all there is without a platform. See Docs/Saves.md.
  */
+import { DAILIES_KEPT, HISTORY_KEPT } from './game/progress.ts';
 
 /** Somewhere a platform keeps one text for us. */
 export interface CloudStore {
@@ -44,8 +45,12 @@ interface Mark {
 
 const isFields = (v: unknown): v is Fields => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const fieldsIn = (v: unknown) => (Array.isArray(v) ? v.filter(isFields) : []);
-const HISTORY_KEPT = 10;
-const DAILIES_KEPT = 30;
+
+/** Whether `later` is this same win, carried on past Act III since. Two wins of one Daily Deal are still two runs. */
+const wentOn = (win: Fields, later: Fields) =>
+  Boolean(win.won && later.won) && Number(later.act) > 3 &&
+  ['seed', 'deck', 'omen', 'dailyDate', 'challenge'].every((key) => win[key] === later[key]) &&
+  Number(later.act) >= Number(win.act) && Number(later.bestDamage) >= Number(win.bestDamage);
 
 /** Neither side loses anything: lists join, and of two numbers the higher stays. Where only one can be right, the newer is. */
 function join(newer: unknown, older: unknown): unknown {
@@ -72,7 +77,9 @@ export function joinProfiles(newer: unknown, older: unknown): unknown {
   // A best hand is one hand, not the best of each part.
   if (isFields(a.bestHand) && isFields(b.bestHand)) stats.bestHand = Number(b.bestHand.damage) > Number(a.bestHand.damage) ? b.bestHand : a.bestHand;
   if (a.history || b.history) {
-    const runs = new Map([...fieldsIn(a.history), ...fieldsIn(b.history)].map((run) => [JSON.stringify(run), run]));
+    const recent = fieldsIn(a.history);
+    const earlier = fieldsIn(b.history).filter((run) => !recent.some((later) => wentOn(run, later)));
+    const runs = new Map([...recent, ...earlier].map((run) => [JSON.stringify(run), run]));
     stats.history = [...runs.values()].slice(0, HISTORY_KEPT);
   }
   if (a.dailies || b.dailies) {

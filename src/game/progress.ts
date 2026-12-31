@@ -557,8 +557,8 @@ export function completeProfile(): Profile {
   };
 }
 
-const HISTORY_KEPT = 10;
-const DAILIES_KEPT = 30;
+export const HISTORY_KEPT = 10;
+export const DAILIES_KEPT = 30;
 
 export const dailyOn = (profile: Profile, date: string) => profile.stats.dailies?.find((d) => d.date === date);
 
