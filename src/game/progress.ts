@@ -458,7 +458,7 @@ interface MechanicCondition extends Condition {
 const endsRun = (e: ProgressEvent) => e.type === 'run-won' || (e.type === 'run-lost' && !e.endless);
 
 /** Each is judged on the profile before the event, so one run's end opens one system. A first win brings a deck. Traits follow with the next finished run, and Omens once those are beaten. */
-export const MECHANIC_CONDITIONS: MechanicCondition[] = [
+const MECHANIC_CONDITIONS: MechanicCondition[] = [
   {
     id: 'apothecary',
     name: 'The Apothecary',

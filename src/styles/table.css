@@ -42,21 +42,6 @@
   z-index: 1;
 }
 
-@keyframes screenFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.screen-stage {
-  animation: screenFadeIn var(--arrive);
-}
-
 /* One screen clears before the next is laid. The arena's parts only fade, since cards are measured as they are dealt,
    and the opponent is left out, since it comes in its own way. */
 .felt-arena > :not(.battle-center), .battle-center > :not(.enemy-card-stage), .shop-felt, .title-screen { animation: screenAppear var(--arrive) }
@@ -67,7 +52,7 @@
 .felt-table.is-leaving :is(.felt-arena, .shop-felt, .event-felt, .title-screen, .end-overlay) { opacity: 0 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen-stage, .felt-arena > *, .battle-center > *, .shop-felt, .title-screen, .felt-table > .table-utility-cluster, .run-progress-pill { animation: none }
+  .felt-arena > *, .battle-center > *, .shop-felt, .title-screen, .felt-table > .table-utility-cluster, .run-progress-pill { animation: none }
 }
 
 /* =========================================================

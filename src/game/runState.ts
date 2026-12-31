@@ -235,7 +235,7 @@ export const fightRulesOf = (run: RunState) =>
     discardPenalty: run.discardPenalty ?? 0,
   });
 /** Same catalogue for every player of a daily, independent of awards earned mid-run. */
-export const DAILY_POOL: ShopUnlocks = {
+const DAILY_POOL: ShopUnlocks = {
   curios: RELIC_POOL.map(r => r.id),
   reagents: REAGENT_LIST.map(r => r.id),
   mechanics: ['apothecary', 'tomes', 'traits', 'omens'],
@@ -296,7 +296,7 @@ export function sideRandom(run: RunState, what: string, fallback: () => number) 
   return () => rng.next();
 }
 
-export const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;
+const changedCards = (run: RunState) => run.template.filter((c) => c.treatment || c.pin).length;
 export const holdings = (run: RunState): ProgressEvent => ({
   type: 'holdings',
   curios: run.relics.length,

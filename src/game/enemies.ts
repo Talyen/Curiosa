@@ -111,7 +111,7 @@ const LATE_SCALE: Record<Place, number[]> = {
   boss: [1, 1, 1],
 };
 
-export function actHealthMultiplier(act: number, place: Place = 'boss'): number {
+function actHealthMultiplier(act: number, place: Place = 'boss'): number {
   const base =
     act < ACT_HEALTH.length
       ? at(ACT_HEALTH, act)

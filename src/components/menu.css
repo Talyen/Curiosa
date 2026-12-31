@@ -469,8 +469,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .guide-body[role=tabpanel] > *,
-  .cabinet-item .cabinet-curio,
-  .setup-stack { animation: none }
+  .cabinet-item .cabinet-curio { animation: none }
 }
 
 @media (prefers-reduced-motion: reduce) {

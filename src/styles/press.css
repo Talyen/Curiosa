@@ -2,7 +2,7 @@
    `scale` is separate from `transform`, so a control keeps whatever lift it already has. */
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
-  .text-link, .dialog-tab,
+  .dialog-tab,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
@@ -10,7 +10,7 @@
 }
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
-  .text-link, .dialog-tab,
+  .dialog-tab,
   .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
   .end-build-curio
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }

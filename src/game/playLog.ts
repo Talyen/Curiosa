@@ -131,7 +131,7 @@ export function describeMove(before: RunState, move: Move): string[] {
 }
 
 /** A new run's entry. */
-export const openLog = (run: RunState, sandbox: boolean): LoggedRun => ({
+const openLog = (run: RunState, sandbox: boolean): LoggedRun => ({
   sandbox,
   seed: run.seed ?? '',
   dailyDate: run.dailyDate ?? null,

@@ -75,7 +75,6 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
   const shelf = useRef<HTMLDivElement>(null);
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
-  const suppressClick = useRef(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   /** The order while a drag is under way. */
   const [order, setOrder] = useState<string[] | null>(null);
@@ -219,8 +218,6 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
         released(el.animate([{ translate: from }, { translate: '0 0' }], { duration: 280, easing: GLIDE }));
       }
     }
-    suppressClick.current = true;
-    window.setTimeout(() => { suppressClick.current = false; }, 0);
     setDraggingId(null);
     setOrder(null);
     if (sold) return;

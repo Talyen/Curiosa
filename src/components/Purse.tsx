@@ -37,7 +37,7 @@ const totalOf = (payments: Payment[]) => payments.reduce((sum, { worth }) => sum
 
 /** A fight pays once, on whichever screen comes after it first. */
 const poured = new WeakSet<Bounty>();
-export const isOwed = (bounty: Bounty | null): bounty is Bounty => Boolean(bounty && !poured.has(bounty));
+const isOwed = (bounty: Bounty | null): bounty is Bounty => Boolean(bounty && !poured.has(bounty));
 /** How long the paying takes, at normal speed. */
 export const payoutMs = (bounty: Bounty | null) => (isOwed(bounty) ? lastOf(paymentsOf(bounty)) : 0);
 

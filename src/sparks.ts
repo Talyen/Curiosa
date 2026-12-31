@@ -15,7 +15,7 @@ const DEBRIS: Record<ElementType | 'none', { fall: number; sway: number; turn: n
 };
 
 /** The same scatter for the same hit, so it never looks different on a replay. */
-function scatter(seed: number) {
+export function scatter(seed: number) {
   let s = (seed * 48271 + 11) % 2147483647;
   return () => (s = (s * 48271) % 2147483647) / 2147483647;
 }

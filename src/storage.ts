@@ -229,7 +229,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
   }
 }
 
-/** Stores a run in progress, or forgets it once it has ended (a win stays until its ending is left, so closing the game doesn't lose it). */
+/** Runs the browser wouldn't store, which last only until the game is closed. */
 const sessionOnly = new Set<string>();
 export const isSessionOnly = (sandbox: boolean, daily = false) => unlockAll || sessionOnly.has(runKey(sandbox, daily));
 
@@ -247,6 +247,7 @@ export function serializeRun(run: RunState): string {
   return JSON.stringify(saved);
 }
 
+/** Stores a run in progress, or forgets it once it has ended (a win stays until its ending is left, so closing the game doesn't lose it). */
 export function saveRun(run: RunState, sandbox: boolean) {
   if (unlockAll) return;
   const daily = Boolean(run.dailyDate);

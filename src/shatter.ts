@@ -1,4 +1,5 @@
 import { prefersReducedMotion, released } from './motion';
+import { scatter } from './sparks';
 
 const STEPS = 16;
 /** Where the blow landed, as a share of the card. The cracks run out from it. */
@@ -10,12 +11,6 @@ export const breaksAt = (boss: boolean) => (boss ? 560 : 340);
 
 type Point = [number, number];
 interface Edge { line: Point[]; reach: number }
-
-/** The same break for the same opponent, so it can be checked frame by frame. */
-function scatter(seed: number) {
-  let s = (seed * 48271 + 11) % 2147483647;
-  return () => (s = (s * 48271) % 2147483647) / 2147483647;
-}
 
 /** What is left of a shape on the near side of the line halfway between two points. */
 function nearer(shape: Point[], [ax, ay]: Point, [bx, by]: Point): Point[] {
@@ -164,6 +159,7 @@ export function shatter(host: HTMLElement, { art, picture, boss, over, pace }: {
   const seen = picture?.getBoundingClientRect() ?? card;
   const by = width / card.width;
   const paint = new DOMRectReadOnly((seen.left - card.left) * by, (seen.top - card.top) * by, seen.width * by, seen.height * by);
+  // The same break for the same opponent, so it can be checked frame by frame.
   const random = scatter(art.length + (boss ? 41 : 17));
   const { center, shapes, cracks } = pieces(width, height, boss ? [6, 11, 15] : [5, 9, 11], random);
   const gives = breaksAt(boss) * pace;

@@ -290,7 +290,7 @@ function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, op
   return null;
 }
 
-export function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
+function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   kind: HandKind;
   scoringCards: ArcanaCard[];
   /** Royal Decree brought in a Face card the hand itself left out. */
