@@ -252,16 +252,13 @@ test('Daily meetings use the shared pool while unversioned saves keep personal s
   assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
 });
 
-test('All In gives every opponent another trait, a Boss included, and pays nothing for it', () => {
+test('All In gives every opponent a trait and pays nothing for it', () => {
   const plain = begin({ traits: true, seed: 'STAKES' });
-  let raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
-  for (const place of [0, 1, 2]) {
-    if (place) raised = startFight({ ...openShop(win(raised).run, unlocked).run, trophy: null });
-    const usual = plain.encounters[place];
-    assert.ok(enemyOf(raised).raised);
-    assert.equal(enemyOf(raised).maxHp, usual.maxHp);
-    assert.equal(enemyOf(raised).traits.length, usual.traits.length + 1);
-    assert.equal(openShop(win(raised).run, unlocked).bounty.reward, usual.rewardGold);
+  const raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
+  for (const [i, foe] of raised.encounters.entries()) {
+    assert.equal(foe.traits.length, 1);
+    assert.equal(foe.maxHp, plain.encounters[i].maxHp);
+    assert.equal(foe.rewardGold, plain.encounters[i].rewardGold);
   }
 });
 

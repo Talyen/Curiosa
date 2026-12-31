@@ -2,7 +2,7 @@ import test from 'node:test';
 import { abilityOf } from '../src/game/threats.ts';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
-import { BOSSES, createEndlessAct, raiseStakes } from '../src/game/enemies.ts';
+import { BOSSES, createEndlessAct } from '../src/game/enemies.ts';
 import { lineupOf } from '../src/game/runState.ts';
 import { threatRule } from '../src/game/threats.ts';
 import { damageDealt, TRAITS } from '../src/game/traits.ts';
@@ -18,9 +18,9 @@ test('Shifting Table swaps affinities after a play', () => {
   assert.equal(enemyOf(afterShift).resistance, eBefore.weakness);
 });
 
-test('All In raises the first opponent and lends the Mark', () => {
+test('All In gives the first opponent a trait and lends the Mark', () => {
   const allIn = begin({ challenge: 'all-in' });
-  assert.equal(enemyOf(allIn).raised, true);
+  assert.equal(enemyOf(allIn).traits.length, 1);
   assert.ok(allIn.relics.some((r) => r.id === 'wager-coin'));
 });
 
@@ -84,27 +84,4 @@ test('two full hits always beat an Armored boss in Minimalist, and its rules say
   }
   const plain = begin({ seed: 'ARMOR0' }).encounters.map((e) => ({ ...e, traits: ['armored'] }))[2];
   assert.equal(damageDealt(plain, 1e9), Math.ceil(plain.maxHp * 0.4), 'other runs keep the usual cap');
-});
-
-test('raised stakes keep Armored apart from Fleeting and from phases', () => {
-  const foe = { ...BOSSES[0], isBoss: true, tier: 'boss', act: 1, maxHp: 1000, stages: 3 };
-  let armored = 0;
-  for (let i = 0; i < 40; i++) {
-    const roll = () => i / 40;
-    assert.ok(!raiseStakes({ ...foe, traits: ['armored'] }, roll).traits.includes('fleeting'));
-    assert.ok(!raiseStakes({ ...foe, traits: ['fleeting'] }, roll).traits.includes('armored'));
-    const raised = raiseStakes({ ...foe, traits: ['dull'] }, roll);
-    if (raised.traits.includes('armored')) armored++;
-    assert.equal(raised.stages, raised.traits.includes('armored') ? undefined : 3);
-  }
-  assert.ok(armored > 0);
-});
-
-test('Fleeting has no Play to take in Minimalist, so no Endless boss there has it', () => {
-  const bosses = (challenge) => Array.from({ length: 80 }, (_, i) =>
-    createEndlessAct(4, new Set(), seeded(i + 1), lineupOf({ traits: true, omen: 0, challenge }))[2]);
-  const fleeting = (e) => e.traits.includes('fleeting');
-  assert.ok(bosses(undefined).some(fleeting), 'other runs still meet it');
-  assert.ok(!bosses('minimalist').some(fleeting));
-  assert.ok(bosses('minimalist').every((e) => e.traits.length === 3), 'another trait takes its place');
 });

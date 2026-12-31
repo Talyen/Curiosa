@@ -2,7 +2,7 @@ import { at, oneOf } from './list.ts';
 import { CHALLENGE_BY_ID } from './challenges.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, RELIQUARY_GIFTS, shuffle } from './decks.ts';
-import { createEncounters, raiseStakes } from './enemies.ts';
+import { createEncounters } from './enemies.ts';
 import { evaluatePokerScore, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
 import {
@@ -109,10 +109,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
   const { random, save } = resolveRng(run, explicitRandom);
   let encounters = run.encounters;
   let enemy = at(encounters, encounterIndex);
-  if (run.challenge === 'all-in') {
-    enemy = raiseStakes(enemy, random);
-    encounters = encounters.map((e, i) => (i === encounterIndex ? enemy : e));
-  }
   const limits = fightRules(enemy, run.deck, run.omen, run.charters ?? [], run.challenge, {
     relics: run.relics,
     handSizeMod: run.handSizeMod ?? 0,

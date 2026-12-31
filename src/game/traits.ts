@@ -54,12 +54,6 @@ export const TRAITS: Record<TraitId, TraitDef> = {
     tiers: ['boss'],
     rule: (e) => `Single hits cap at ${armorCapOf(e) * 100}% max HP`,
   },
-  fleeting: {
-    id: 'fleeting',
-    name: 'Fleeting',
-    tiers: ['boss'],
-    rule: () => '1 fewer Play this fight',
-  },
   dull: {
     id: 'dull',
     name: 'Crownless',

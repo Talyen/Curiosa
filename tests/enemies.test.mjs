@@ -1,3 +1,4 @@
+import { seeded } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -68,17 +69,24 @@ test('an Endless act led by a boss with a family draws from it too', () => {
   assert.ok(family.includes(act[0].id) && family.includes(act[1].id) && act[0].id !== act[1].id);
 });
 
-test('Doubled Shadow adds a second trait to the last two fights of every act without inflating HP', () => {
+test('Doubled Shadow gives every opponent a trait, never two, without inflating HP', () => {
   const deal = omen => createEncounters(createRng(17).next, { traits: true, omen });
   const plain = deal(0);
   const harder = deal(4);
-  // An ability stands in for an enemy's first trait.
-  const due = (list, counts) => counts.map((n, i) => Math.max(0, n - Number(!list[i].isBoss && Boolean(abilityOf(list[i].id)))));
-  assert.deepEqual(plain.map(e => e.traits.length), due(plain, [0, 1, 1, 0, 1, 1, 1, 1, 1]));
-  assert.deepEqual(harder.map(e => e.traits.length), due(harder, [0, 2, 2, 0, 2, 2, 1, 2, 2]));
-  for (const [i, e] of harder.entries()) {
-    assert.equal(new Set(e.traits).size, e.traits.length);
-    assert.equal(e.maxHp, plain[i].maxHp);
+  // An ability stands in for a normal enemy's trait until then.
+  const able = e => !e.isBoss && Boolean(abilityOf(e.id));
+  assert.deepEqual(plain.map(e => e.traits.length), [0, 1, 1, 0, 1, 1, 1, 1, 1].map((n, i) => (able(plain[i]) ? 0 : n)));
+  assert.deepEqual(harder.map(e => e.traits.length), harder.map(() => 1));
+  for (const [i, e] of harder.entries()) assert.equal(e.maxHp, plain[i].maxHp);
+});
+
+test('nobody ever has more than one trait and one ability', () => {
+  const kinds = [{}, { omen: 6 }, { everyoneTraited: true }, { forceShifting: true }];
+  for (const [i, kind] of kinds.entries()) {
+    for (let act = 3; act < 7; act++) {
+      const foes = [...createEncounters(seeded(act + i * 10), { traits: true, ...kind }), ...createEndlessAct(act, new Set(), seeded(act), { traits: true, ...kind })];
+      assert.ok(foes.every(e => e.traits.length <= 1));
+    }
   }
 });
 
@@ -91,22 +99,17 @@ test('Endless avoids recent enemies until there are none left, then still deals 
   assert.deepEqual(act.map(e => e.tier), ['normal', 'normal', 'boss']);
   assert.equal(act[0].id, remaining);
   assert.notEqual(act[1].id, remaining, 'nobody stands twice in one act');
-  assert.deepEqual(act.map(e => e.traits.length + Number(!e.isBoss && Boolean(abilityOf(e.id)))), [1, 2, 2]);
+  assert.deepEqual(act.map(e => e.traits.length), [1, 1, 1]);
 });
 
-test('every Endless boss keeps its signature and leaves Iron a path to victory', () => {
+test('every Endless boss keeps its signature trait', () => {
   const seen = new Set(BOSSES.map(e => e.id));
   for (const boss of BOSSES) {
     seen.delete(boss.id);
-    // Sweep the bonus trait choices even when the signature is already Armored.
-    for (let i = 0; i < 16; i++) {
-      const [, second, e] = createEndlessAct(4, seen, () => i / 16, { traits: true, omen: 5 });
-      assert.equal(e.id, boss.id);
-      assert.equal(new Set(e.traits).size, 3);
-      assert.ok(e.traits.includes(boss.signatureTrait), e.name);
-      assert.ok(!(e.traits.includes('armored') && e.traits.includes('fleeting')), e.name);
-      assert.ok(!second.traits.some(t => ['armored', 'fleeting', 'dull', 'austere'].includes(t)));
-    }
+    const [, second, e] = createEndlessAct(4, seen, () => 0.5, { traits: true, omen: 5 });
+    assert.equal(e.id, boss.id);
+    assert.deepEqual(e.traits, [boss.signatureTrait], e.name);
+    assert.ok(!second.traits.some(t => ['armored', 'dull', 'austere'].includes(t)));
     seen.add(boss.id);
   }
 });

@@ -261,9 +261,10 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
 export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 'omen' | 'challenge'>) => ({
   traits,
   omen,
+  everyoneTraited: challenge === 'all-in',
   forceShifting: challenge === 'shifting-table',
-  // Two plays are the fewest there can be, so Armored gives way to them and Fleeting has none to take.
-  ...(challenge === 'minimalist' ? { armorCap: TWO_PLAY_ARMOR_CAP, barred: 'fleeting' as const } : {}),
+  // Two plays are the fewest there can be, so Armored gives way to them.
+  ...(challenge === 'minimalist' ? { armorCap: TWO_PLAY_ARMOR_CAP } : {}),
 });
 
 /** Setup and the first deal must show the same kit, even if a Curio is renamed. */

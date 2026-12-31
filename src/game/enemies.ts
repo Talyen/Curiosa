@@ -125,12 +125,12 @@ export interface EncounterOptions {
   traits?: boolean;
   /** Difficulty level, 0 to 6. */
   omen?: number;
-  /** Shifting Table challenge: every opponent has the Shifting trait. */
+  /** All In: every opponent has a trait, whatever its place. */
+  everyoneTraited?: boolean;
+  /** Shifting Table challenge: every opponent's trait is Shifting. */
   forceShifting?: boolean;
   /** The most one hit takes from an Armored opponent, if not the usual share. */
   armorCap?: number;
-  /** A trait that would do nothing under this run's rules, so no one has it. */
-  barred?: TraitId;
 }
 
 function draw<T>(pool: T[], count: number, random: () => number): T[] {
@@ -142,32 +142,19 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
   return picked;
 }
 
-function traitCount(place: Place, act: number, omen: number) {
-  if (act >= ACTS) {
-    if (place === 'first') return 1;
-    if (place === 'boss' && act >= ACTS + 1) return 3;
-    return 2;
-  }
-  if (place === 'first') return act >= 2 ? 1 : 0;
-  return omen >= 2 ? 2 : 1;
-}
-
-/** Armored and Fleeting never meet: two plays capped at 40% each would leave the Iron Deck no way to win. */
-const RIVALS: Partial<Record<TraitId, TraitId>> = { armored: 'fleeting', fleeting: 'armored' };
-
-function drawTraits(tier: EnemyTier, count: number, random: () => number, signature?: TraitId, barred?: TraitId): TraitId[] {
-  let pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier) && t.id !== barred).map((t) => t.id);
-  const traits: TraitId[] = [];
-  if (signature && count > 0 && pool.includes(signature)) {
-    traits.push(signature);
-    pool = pool.filter((t) => t !== signature && t !== RIVALS[signature]);
-  }
-  while (traits.length < count && pool.length) {
-    const trait = oneOf(pool, random);
-    traits.push(trait);
-    pool = pool.filter((t) => t !== trait && t !== RIVALS[trait]);
-  }
-  return traits;
+/**
+ * An opponent has one trait at most, beside its one ability, so there is never a list to read. A normal enemy's
+ * ability stands in for its trait, until a harder run gives everyone both.
+ */
+function dealTrait(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): TraitId[] {
+  if (!options.traits) return [];
+  if (options.forceShifting) return ['shifting'];
+  const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
+  const everyone = act >= ACTS || (options.omen ?? 0) >= 2 || options.everyoneTraited;
+  if (!everyone && tier === 'normal' && (abilityOf(opponent.id) || (place === 'first' && act < 2))) return [];
+  const signature = tier === 'boss' ? opponent.signatureTrait : undefined;
+  const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
+  return [signature && pool.includes(signature) ? signature : oneOf(pool, random)];
 }
 
 function fightHealth(place: Place, act: number, options: EncounterOptions): number {
@@ -189,19 +176,7 @@ function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = f
 function stage(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): Enemy {
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
   const trick = tier === 'normal' && abilityOf(opponent.id);
-  const baseTraits = options.traits
-    ? drawTraits(
-        tier,
-        // A normal enemy with a trick of its own has that in place of its first trait.
-        traitCount(place, act, options.omen ?? 0) - (trick ? 1 : 0),
-        random,
-        tier === 'boss' ? opponent.signatureTrait : undefined,
-        options.barred
-      )
-    : [];
-  const traits = options.forceShifting && !baseTraits.includes('shifting')
-    ? ['shifting' as TraitId, ...baseTraits]
-    : baseTraits;
+  const traits = dealTrait(opponent, place, act, random, options);
   // A trick needs more than one hand to be worth watching, so from act II even the first of an act has two stages.
   const stages = trick && act >= 1 && !traits.includes('armored') ? 2 : stageCount(place, act, traits, options.traits);
   return {
@@ -251,16 +226,6 @@ export function createEndlessAct(
   const fresh = BOSSES.filter((e) => !seenIds.has(e.id));
   const met = gather(oneOf(fresh.length ? fresh : BOSSES, random), act, random, seenIds);
   return PLACES.map((place, i) => stage(at(met, i), place, act, random, options));
-}
-
-/** The same opponent, boss or not, with one more trait, which All In gives everyone. */
-export function raiseStakes(enemy: Enemy, random: () => number): Enemy {
-  if (enemy.raised) return enemy;
-  const open = TRAIT_LIST.filter((t) => t.tiers.includes(enemy.isBoss ? 'boss' : 'normal')
-    && !enemy.traits.some((held) => held === t.id || RIVALS[held] === t.id));
-  const { id } = oneOf(open, random);
-  // Armor is limit enough without phases, however late it is put on.
-  return { ...enemy, raised: true, traits: [...enemy.traits, id], ...(id === 'armored' ? { stages: undefined } : {}) };
 }
 
 /** Restores an enemy's artwork after loading a saved run. */

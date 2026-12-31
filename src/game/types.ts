@@ -63,7 +63,6 @@ export type TraitId =
   | 'elusive'
   | 'thick-hide'
   | 'armored'
-  | 'fleeting'
   | 'dull'
   | 'austere'
   | 'shifting'
@@ -130,8 +129,6 @@ export interface Enemy {
   weakness: ElementType;
   resistance: ElementType;
   rewardGold: number;
-  /** All In raises the stakes with another trait. */
-  raised?: boolean;
   /** The Duelist sent word ahead, so it has more health. */
   wary?: boolean;
   art: string;
