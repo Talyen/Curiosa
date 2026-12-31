@@ -29,6 +29,7 @@ import { Tooltip } from './Tooltip';
 import { CrateArt } from './ShopArt';
 import { CrateRoom, type CrateThing } from './CrateRoom';
 import shopkeeperArt from '../assets/shop/shopkeeper.webp';
+import { crateRoom } from '../rooms';
 import { Meanings, TooltipText } from './TooltipText';
 import './shop.css';
 
@@ -112,12 +113,16 @@ const watchRoom = (changed: () => void) => {
 export type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
-export function Offer({ title, rule, label, className, style, price, sold, short, told, onBuy, to, children }: {
+export function Offer({ title, rule, label, className, style, name, note, price, sold, short, told, onBuy, to, children }: {
   title: string;
   rule: string;
   label: string;
   className: string;
   style?: CSSProperties;
+  /** Said beneath the picture, over the price. */
+  name?: string;
+  /** What it does, where there is room to say so. */
+  note?: string;
   price?: string;
   sold?: boolean;
   /** The purse can't reach it. */
@@ -135,7 +140,13 @@ export function Offer({ title, rule, label, className, style, price, sold, short
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
         disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
         {children}
-        {price && <span className="offer-price" data-tooltip-foot="">{price}</span>}
+        {(name || price) && (
+          <span className="offer-words" data-tooltip-foot="">
+            {name && <span className="offer-title"><RichEffectText text={name} /></span>}
+            {price && <span className="offer-price">{price}</span>}
+            {note && <span className="curio-rule"><RichEffectText text={note} /></span>}
+          </span>
+        )}
       </button>
     </Tooltip>
   );
@@ -144,11 +155,10 @@ export function Offer({ title, rule, label, className, style, price, sold, short
 const crateName = (crate: Crate | null) =>
   crate?.kind === 'apothecary' ? 'Apothecary Crate' : crate?.kind === 'tome' ? 'Tome Crate' : 'Sealed Crate';
 
-/** A place among the goods: what lies there, and the name of its shelf over the first of a kind. It is held once what lay there is gone. */
-function Spot({ shelf, children, ...late }: { shelf?: string; children?: ReactNode; 'data-late'?: string }) {
+/** A place among the goods. It is held once what lay there is gone. */
+function Spot({ children, ...late }: { children?: ReactNode; 'data-late'?: string }) {
   return (
     <div className="goods-spot" {...late}>
-      {shelf && <span className="goods-label" aria-hidden="true">{shelf}</span>}
       {children ?? <div className="goods-gap" aria-hidden="true" />}
     </div>
   );
@@ -324,6 +334,8 @@ export function ShopPanel({
   const [lay] = useState({ crate: Boolean(crate) });
   const above = shopRelics.length + (lay.crate ? 1 : 0);
   const below = apothecary.length + (specimen ? 1 : 0) + shrineOffers.length;
+  // The Curios stand in front of the smaller goods. A crate stands with the Curios only while there is nothing smaller.
+  const counter = below ? below + (lay.crate ? 1 : 0) : 0;
 
   // Old goods are swept off before new ones are dealt.
   const swept = useRef<(() => void) | null>(null);
@@ -553,6 +565,24 @@ export function ShopPanel({
     '--deal-delay': `${order * 45 + (restocked === opened.restocked ? (opened.paying ? 380 : 0) : 110)}ms`,
   }) as CSSProperties;
 
+  const crateSpot = crate && !crateOpen ? (
+              <div className="goods-group" role="group" aria-label="Crate">
+                <Spot>
+                  <Offer className="crate" title={crateLabel} rule={[crateRule, crateNote].filter(Boolean).join(' ')}
+                    label={`Open ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
+                    style={dealt(shopRelics.length)}
+                    name={crateLabel} price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
+                    onBuy={(event) => {
+                      if (!pays(event, crate.cost)) return;
+                      crateFrom.current = event.currentTarget.getBoundingClientRect();
+                      onOpenCrate();
+                    }}>
+                    <CrateArt kind={crateKind} />
+                  </Offer>
+                </Spot>
+              </div>
+            ) : lay.crate && <Spot />;
+
   return (
     <section ref={shop} className="shop-felt" data-unpacking={room ? '' : undefined} data-accepts-at={acceptsAt} aria-labelledby="shop-title"
       onAnimationStart={event => {
@@ -583,90 +613,72 @@ export function ShopPanel({
         )}
       </header>
 
+      <img className="shop-back" src={crateRoom} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       {/* The shopkeeper lays out other goods when asked, so that is asked here. */}
       <div className="shop-keeper">
         <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
-        <button type="button" className="arcade-btn is-reroll shop-reroll"
+        <button type="button" className="shop-reroll"
           disabled={gold < rerollCost} onClick={() => {
             shut();
             sweepGoods('.shop-offer:enabled:not(.crate)');
             onRerollShop();
           }}>
-          {`Reroll $${rerollCost}`}
+          Reroll <span className="shop-reroll-cost">${rerollCost}</span>
         </button>
         {boss && <ShopBoss boss={boss} onInspect={onInspectBoss} />}
       </div>
 
-      <div className="shop-display" data-spelled={spelled || undefined} data-dense={Math.max(above, below) > 6 || undefined}
-        style={{ '--across': Math.max(above, below), '--rows': below ? 2 : 1, '--all': above + below } as CSSProperties}>
+      <div className="shop-display" data-spelled={spelled || undefined} data-counter={counter ? '' : undefined}
+        style={{ '--across': counter ? shopRelics.length : above, '--small': counter } as CSSProperties}>
         <div className="goods">
           <div className="goods-shelf">
             <div className="curio-row" role="group" aria-label="Curios for sale">
               {shopRelics.map((item, i) => {
-                const shelf = i ? undefined : 'Curios';
-                if (!item) return <Spot key={i} shelf={shelf} />;
+                if (!item) return <Spot key={i} />;
                 const isBound = shopBoundCurios.includes(item.id);
                 return (
-                  <Spot key={`${restocked}-${item.id}`} shelf={shelf}>
+                  <Spot key={`${restocked}-${item.id}`}>
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
                       title={curioTitle(item)}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
                       label={`Buy ${curioName(item)}, $${item.cost}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
-                      price={`$${item.cost}`} short={gold < item.cost}
+                      name={curioTitle(item)} note={spelled ? curioRule(item) : undefined} price={`$${item.cost}`} short={gold < item.cost}
                       onBuy={(event) => buyRelic(event, item)}>
                       <CurioArt relic={item} />
                       {isBound && <span className="offer-bound">Bound</span>}
-                      <span className="offer-title"><RichEffectText text={curioTitle(item)} /></span>
                     </Offer>
-                    {spelled && <p className="curio-rule"><RichEffectText text={curioRule(item)} /></p>}
                   </Spot>
                 );
               })}
               {shopRelics.every(item => !item) && <span className="shelf-empty">Sold out</span>}
             </div>
-            {crate && !crateOpen ? (
-              <div className="goods-group" role="group" aria-label="Crate">
-                <Spot shelf="Crate">
-                  <Offer className="crate" title={crateLabel} rule={[crateRule, crateNote].filter(Boolean).join(' ')}
-                    label={`Open ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
-                    style={dealt(shopRelics.length)}
-                    price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
-                    onBuy={(event) => {
-                      if (!pays(event, crate.cost)) return;
-                      crateFrom.current = event.currentTarget.getBoundingClientRect();
-                      onOpenCrate();
-                    }}>
-                    <CrateArt kind={crateKind} />
-                  </Offer>
-                </Spot>
-              </div>
-            ) : lay.crate && <Spot />}
+            {!counter && crateSpot}
           </div>
-          {below > 0 && <div className="goods-shelf">
+          {counter > 0 && <div className="goods-shelf is-counter">
+            {crateSpot}
             {(apothecary.length > 0 || specimen) && (
               <div className="goods-group" role="group" aria-label="Apothecary">
                 {apothecary.map((item, i) => {
                   const { name, rule } = REAGENTS[item.reagent];
                   return (
-                    <Spot key={`${restocked}-${item.id}`} shelf={i ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
+                    <Spot key={`${restocked}-${item.id}`} {...laidLate('apothecary')}>
                       <Offer className="reagent-offer" to="satchel" title={name} rule={rule}
                         label={item.purchased ? `${name}, bought` : `Buy ${name}, $${item.cost}`}
                         style={dealt(above + i)}
-                        price={item.purchased ? 'Bought' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
+                        name={name} price={item.purchased ? 'Bought' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
                         onBuy={(event) => buyJar(event, item.id, item.cost)}>
                         <ReagentArt id={item.reagent} />
-                        <span className="offer-title">{name}</span>
                       </Offer>
                     </Spot>
                   );
                 })}
                 {specimen && (
-                  <Spot key={`${restocked}-${specimen.id}`} shelf={apothecary.length ? undefined : 'Apothecary'} {...laidLate('apothecary')}>
+                  <Spot key={`${restocked}-${specimen.id}`} {...laidLate('apothecary')}>
                     <Offer className="is-specimen" title={specimenName} rule={`Joins your deck. ${specimenRule}`}
                       label={specimen.purchased ? `${specimenName}, taken` : specimen.cost ? `Buy ${specimenName}, $${specimen.cost}` : `Take ${specimenName}`}
                       style={dealt(above + apothecary.length)}
-                      price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
+                      name={specimenName} price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
                       onBuy={(event) => buyFor(event, specimen.cost, '.specimen-card', '[data-deck]', () => sfx.cardSelect(false), onBuySpecimen)}>
                       <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={specimenCard!} preview /></span>
                     </Offer>
@@ -679,14 +691,13 @@ export function ShopPanel({
                 {shrineOffers.map((item, i) => {
                   const { name } = POKER_HAND_DEFS[item.patternKey];
                   return (
-                    <Spot key={`${restocked}-${item.id}`} shelf={i ? undefined : 'Tomes'} {...laidLate('tomes')}>
+                    <Spot key={`${restocked}-${item.id}`} {...laidLate('tomes')}>
                       <Offer className="tome" title={`Tome of ${name}`} rule={tomeRule(item.patternKey)}
                         label={item.purchased ? `Studied ${name}` : `Study Tome of ${name}, $${item.cost}`}
                         style={dealt(above + below - shrineOffers.length + i)}
-                        price={item.purchased ? 'Studied' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
+                        name={name} price={item.purchased ? 'Studied' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
                         onBuy={(event) => study(event, item.id, item.cost)}>
                         <img className="tome-cover" src={tomeCoverOf(item.patternKey)} alt="" decoding="sync" draggable={false} />
-                        <span className="offer-title"><RichEffectText text={name} /></span>
                       </Offer>
                     </Spot>
                   );
@@ -738,7 +749,7 @@ export function ShopPanel({
         />
       </div>
 
-      <button type="button" className="arcade-btn is-next shop-next" disabled={crateOpen} onClick={onNextEncounter}>
+      <button type="button" className="shop-next" disabled={crateOpen} onClick={onNextEncounter}>
         {boss ? `Face the ${boss.name.replace(/^The /, '')}` : 'Next Fight'}
       </button>
     </section>
