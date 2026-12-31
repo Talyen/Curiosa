@@ -471,3 +471,11 @@ test('the owl wants the highest card, and looks to the next when that one is thr
   const next = discardCards(aimed, [marked]).run;
   assert.equal(next.marked, best(next));
 });
+
+test('the heron never takes a Fossil for the highest card, whatever rank it had', () => {
+  const run = plain(meet('blight-heron'));
+  const [stone, ...rest] = run.hand;
+  const hand = [{ ...stone, rank: 14, treatment: 'fossil' }, ...rest.map((c, i) => ({ ...c, rank: 2 + i }))];
+  const next = play({ ...run, hand, drawPile: run.drawPile.map((c) => ({ ...c, rank: 2 })) }, hand[1].id).run;
+  assert.equal(next.marked, hand.at(-1).id);
+});

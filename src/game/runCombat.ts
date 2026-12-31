@@ -201,7 +201,11 @@ function easeAilment(run: RunState): RunState {
   const dyed = run.hand.filter((c) => hasElement(c) && c.element === dye).map((c) => c.id);
   return ail(run, kind, ailingIds(run, kind).filter((id) => dyed.includes(id)));
 }
-const byRank = (cards: ArcanaCard[]) => [...cards].sort((a, b) => b.rank - a.rank);
+/** Highest first. A Fossil shows no rank, so the one it had says nothing. */
+const byRank = (cards: ArcanaCard[]) => {
+  const shown = (c: ArcanaCard) => (c.treatment === 'fossil' ? 0 : c.rank);
+  return [...cards].sort((a, b) => shown(b) - shown(a));
+};
 /** Cards that can still be caged, highest first, while enough would be left to play with. */
 function cageable(run: RunState) {
   const caged = ailingIds(run, 'caged');
@@ -653,7 +657,7 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
 /** What playing these cards now would score. */
 export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown | null {
   const fight = fightRulesOf(run);
-  const score = evaluatePokerScore({
+  return evaluatePokerScore({
     selectedCards: cards,
     heldCards: run.hand.filter((c) => !cards.includes(c)),
     relics: run.relics,
@@ -683,7 +687,6 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     hushed: run.hushed,
     heated: run.threat === 'heat' ? run.marked : undefined,
   });
-  return score;
 }
 
 export interface Play extends Move {
@@ -931,6 +934,18 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     // The cards pay before the enemy can steal. Record what the player held then.
     events.push(holdings({ ...next, gold: run.gold + score.goldEarned }));
   }
+  /** What the ledger keeps of a run that this hand ended. */
+  const ending = {
+    finalHand: score.patternKey,
+    deck: run.deck,
+    omen: run.omen,
+    act: enemy.act + 1,
+    bestDamage,
+    traits: run.traits,
+    seed: run.seed,
+    ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
+    ...(run.challenge ? { challenge: run.challenge } : {}),
+  };
   if (isLethal) {
     events.push({
       type: 'fight-won',
@@ -949,35 +964,9 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       heldFaces: next.hand.filter(isFaceCard).length,
       heldAces: next.hand.filter((c) => c.rank === 14 && c.treatment !== 'fossil').length,
     });
-    if (isFinal) {
-      events.push({
-        type: 'run-won',
-        finalHand: score.patternKey,
-        deck: run.deck,
-        omen: run.omen,
-        curios: run.relics.map((r) => r.id),
-        act: enemy.act + 1,
-        bestDamage,
-        traits: run.traits,
-        seed: run.seed,
-        ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
-        ...(run.challenge ? { challenge: run.challenge } : {}),
-      });
-    }
+    if (isFinal) events.push({ type: 'run-won', ...ending, curios: run.relics.map((r) => r.id) });
   } else if (turnsLeft <= 0) {
-    events.push({
-      type: 'run-lost',
-      finalHand: score.patternKey,
-      deck: run.deck,
-      omen: run.omen,
-      act: enemy.act + 1,
-      bestDamage,
-      endless: run.endless,
-      traits: run.traits,
-      seed: run.seed,
-      ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
-      ...(run.challenge ? { challenge: run.challenge } : {}),
-    });
+    events.push({ type: 'run-lost', ...ending, endless: run.endless });
   }
   return { run: next, events, cards, score, dealt, hpAfter, healed: healed + mended, broke, acted, foiled, isLethal };
 }
