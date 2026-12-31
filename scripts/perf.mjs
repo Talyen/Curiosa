@@ -335,6 +335,25 @@ const SCENES = {
     await press('.bench-room');
     await idle(1100);
   },
+  /** A crate breaks open, something is sold to make room and a Curio is taken. Then that is undone and nothing is. */
+  async crate({ press, idle }) {
+    await press('.menu-item', 'Continue');
+    await idle(1100);
+    await press('.shop-offer.crate');
+    await idle(1700);
+    await press('.shop-carried button.sell-tag');
+    await idle(700);
+    await press('.crate-room .shop-offer');
+    await idle(1000);
+    await press('[data-undo]');
+    await idle(900);
+    await press('.crate-leave');
+    await idle(900);
+    await press('.run-progress-pill');
+    await idle(1500);
+    await press('.dealt-back');
+    await idle(700);
+  },
   async trophy({ press, idle }) {
     await press('.menu-item', 'Continue');
     await idle(1100);
@@ -411,11 +430,11 @@ const SCENES = {
   },
 };
 // The phase scene meets the Seraph, whose painting moves in layers.
-const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
+const SAVES = { ice: { fight: 3, foe: 'icicle-lurker', satchel: [] }, boss: {}, furnace: { won: true, event: 'crucible', trophy: null }, bench: { won: true, event: 'crucible', trophy: null, satchel: ['ember-salts', 'brimstone'] }, crate: { won: true, event: null, trophy: null, crate: { kind: 'curio', cost: 0, items: null } }, trophy: { fight: 4, won: true, event: null, trophy: ['molten-glass', 'silver-pin', 'warding-thread'] }, phase: { breaking: true, boss: 'seraph' }, pause: {}, hurry: {}, reagents: {}, shop: { fight: 5, hp: 1, satchel: ['ember-salts'] }, victory: { fight: 8, hp: 1 }, defeat: { turnsLeft: 1, found: 6 } };
 /** An older build has other screens here, and a comparison has to do the same in both. */
-const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench'];
+const CHANGED = ['setup', 'collection', 'pause', 'boss', 'furnace', 'trophy', 'menus', 'bench', 'crate'];
 /** Roughly how many seconds each takes to play by the hand-turned clock. Only the sharing out depends on these, so a stale figure never skips anything. */
-const SECONDS = { bench: 8, furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
+const SECONDS = { bench: 8, crate: 8, furnace: 4.5, trophy: 4.5, pause: 9, hurry: 8, shop: 7, boss: 6, defeat: 5.5, ice: 4, collection: 5, setup: 4.5, phase: 4, reagents: 4, victory: 4, menus: 3.5, first: 3 };
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 if (!(part >= 1 && part <= parts)) {
   console.error('Invalid --part');

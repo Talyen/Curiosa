@@ -28,12 +28,12 @@ New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up l
 
 ## The other rooms
 
-- **Rooms.** `scripts/rooms.py` makes a dim, soft room from every meeting, enemy and reagent painting. Using a reagent between fights stands in its room (`ReagentBench.tsx`). Run it after adding or repainting one. Rooms are small and lossless, because compression shows as blocks once they fill a screen. The limits at the top of the script keep words readable on any part of one.
+- **Rooms.** `scripts/rooms.py` makes a dim, soft room from every meeting, enemy, reagent and shopkeeper painting. Using a reagent between fights stands in its room (`ReagentBench.tsx`), and an open crate in the shopkeeper's (`CrateRoom.tsx`). Run it after adding or repainting one. Rooms are small and lossless, because compression shows as blocks once they fill a screen. The limits at the top of the script keep words readable on any part of one.
 - **Meetings (`EventPanel.tsx`).** The person stands in their own room and each choice is a large name with its full terms beneath. The words start level with the picture, so nothing above an answer moves when it comes. The Furnace takes its cards into the fire and flares.
 - **Trophies (`TrophyPanel.tsx`).** The beaten enemy keeps the room. Offers are the reagents' own pictures, and the one taken stays lit.
 - **Enemy details (`EnemyInspectDialog.tsx`).** A look in the middle of a fight, so it only fades up and a press anywhere puts it away. What the enemy does next comes before its lasting rules. On a phone the words take what they need and the whole picture fits in the rest.
 - **Daily Deal (`DailySetup.tsx`).** New Run's screen with the choices already made.
-- **This Run.** The act's boss leads. Cards left and hand levels have screens of their own, so it only counts the cards.
+- **This Run.** The act's boss leads. The cards and hand levels have screens of their own, so neither is here. The boss is set down first, then the road is dealt an opponent at a time, with the present one last.
 
 ## Ways out
 

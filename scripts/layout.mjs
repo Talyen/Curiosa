@@ -592,15 +592,23 @@ const SCENES = {
     await show('.shop-offer.crate');
     await look('usual shop');
     await buy('.shop-offer.crate');
-    await show('.curio-row[data-crate] .shop-offer', 3);
+    await show('.crate-room .shop-offer', 3);
     await look('shop, a crate opened', '.shop-next:disabled');
     // A Weightless one always fits, so it would not be refused, and selling the first of these frees no room.
-    await buy('.curio-row .shop-offer:not(:has(.is-weightless))');
+    await buy('.crate-room .shop-offer:not(:has(.is-weightless))');
     await press('[data-full=shelf] .carried-spot:nth-child(2) button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
-    await buy('.curio-row .shop-offer');
+    // Its rule is already read, so a tap takes it.
+    await press('.crate-room .shop-offer');
     await show('.shop-carried [data-curio]', curios.length);
-    await look('shop, a Curio taken from the crate', '.curio-row:not([data-crate]) .shop-offer');
+    await look('shop, a Curio taken from the crate', '.shop-felt:not([data-unpacking]) .curio-row .shop-offer');
+  } },
+  // The three longest rules there are, each with a finish's own line under it.
+  crate_long: { profile: veteran, run: () => ({ ...usual(), crate: { kind: 'curio', cost: 0, items: longest.slice(0, 3).map((r, i) => withFinish(r, ['lustrous', 'weightless', 'radiant'][i])) } }), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('shop, a crate of long rules', '.crate-leave');
+    await press('.crate-leave');
+    await look('shop, a crate left', '.shop-felt:not([data-unpacking]) .shop-next:enabled');
   } },
   // One with cards and one with two choices are the tallest there are.
   furnace: { profile: veteran, run: meeting('crucible'), async play({ look, press }) {

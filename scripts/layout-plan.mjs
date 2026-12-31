@@ -10,7 +10,8 @@ const cutouts = ['375x812', '812x375', '744x1133'];
 // Only narrow iteration for components with known consumers. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
 const routes = [
-  ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop bench first_shop crate'],
+  ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop bench first_shop crate crate_long'],
+  ['CrateRoom.tsx crate-room.css', 'crate crate_long'],
   ['ReagentBench.tsx reagent-bench.css', 'shop bench'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
@@ -34,10 +35,10 @@ consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'end_mixed', 'los
 consumers.set('src/findPieces.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/collectionSets.ts', ['collection', 'dealt', 'first']);
 consumers.set('src/styles/deck.css', ['fight', 'deck']);
-consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate']);
+consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate', 'crate_long']);
 
 /** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
-const elsewhere = new Set(('title dealt setup setup_first daily daily_long collection ledger deck bench first_shop crate trophy furnace tailor ' +
+const elsewhere = new Set(('title dealt setup setup_first daily daily_long collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
   'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
