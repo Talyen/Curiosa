@@ -2,6 +2,7 @@ import { RELIC_POOL } from './data.ts';
 import { curioTitle, finishWord } from './finishes.ts';
 import { levelOf, playsByLevel, raisedNames } from './pokerEngine.ts';
 import type { RunState } from './run.ts';
+import { hasElement } from './treatments.ts';
 import type { CardSpec, EventId, HandKind } from './types.ts';
 
 export interface EventChoice {
@@ -47,6 +48,8 @@ const givenTitle = (run: RunState) => {
   const given = givenCurio(run);
   return given ? curioTitle(given) : 'a Curio';
 };
+/** The five cards laid out for someone met on the way. */
+export const laidOut = (run: RunState) => (run.shopSample ?? []).slice(0, 5);
 /** The Alchemist can't gild stone, or a card already Gilded. */
 export const canGild = (c: CardSpec) => c.treatment !== 'fossil' && c.treatment !== 'gilded';
 /** The first unfinished Curio the Collector can polish. */
@@ -63,7 +66,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'philosophers-salt', name: 'The Salt Merchant', boss: true, cards: true,
     choices: (run) => [
       { label: 'Salt the Cards', rule: 'All five become one random element. Lose 1 discard in every fight.' },
-      { label: 'Take a Pinch', rule: `Pay {g:$${SALT_PINCH_COST}}. Two of these cards become one random element.`, closed: run.gold < SALT_PINCH_COST },
+      { label: 'Take a Pinch', rule: `Pay {g:$${SALT_PINCH_COST}}. Two of these cards become one random element.`, closed: run.gold < SALT_PINCH_COST || laidOut(run).filter(hasElement).length < 2 },
     ],
   },
   'aether-vellum': {
@@ -84,7 +87,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'transmutation', name: 'The Alchemist', boss: true, cards: true,
     choices: (run) => [
       { label: 'Light the Flask', rule: `All five take the rank of one of them. Lose all your gold${run.gold > 0 ? `, {g:$${run.gold}}` : ''}.` },
-      { label: 'Gild the Rim', rule: `Pay {g:$${ALCHEMIST_GILD_COST}}. Two of these cards become Gilded.`, closed: run.gold < ALCHEMIST_GILD_COST || (run.shopSample ?? []).slice(0, 5).filter(canGild).length < 2 },
+      { label: 'Gild the Rim', rule: `Pay {g:$${ALCHEMIST_GILD_COST}}. Two of these cards become Gilded.`, closed: run.gold < ALCHEMIST_GILD_COST || laidOut(run).filter(canGild).length < 2 },
     ],
   },
   'dice-table': {

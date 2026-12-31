@@ -4,7 +4,7 @@ import { CHARTERS, pickActCharter } from './charters.ts';
 import { companions, ELEMENT_LIST, ELEMENTS, pickRandomShopRelics, pickStarters } from './data.ts';
 import { DECK_BY_ID, nextUid, shuffle } from './decks.ts';
 import { createEndlessAct } from './enemies.ts';
-import { ALCHEMIST_GILD_COST, canGild, CINDER_GOLD, collectorCurios, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
+import { ALCHEMIST_GILD_COST, canGild, CINDER_GOLD, collectorCurios, CRUCIBLE_GOLD, DUEL_HEALTH, EVENTS, favoredHand, favoredHandWith, givenCurio, laidOut, LESSON_COST, NOTES_GOLD, pickEvent, POLISH_COST, SALT_PINCH_COST, SMALL_WAGER, SPAR_COST, TAILOR_SLEEVE_COST, unpolishedCurio } from './events.ts';
 import { CRATE_FINISH, curioName, curioTitle, finishWord, pickFinish, SHELF_FINISH, slotsUsed, withFinish } from './finishes.ts';
 import { playsByLevel, POKER_HAND_ORDER } from './pokerEngine.ts';
 import {
@@ -12,6 +12,7 @@ import {
   STARTING_REAGENTS, stockApothecary, stockSpecimen, stockTrophy, trophyOf,
 } from './reagents.ts';
 import { actName, ROMAN, runRules } from './rules.ts';
+import { hasElement } from './treatments.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
   catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom,
@@ -331,7 +332,7 @@ export function sellReagent(run: RunState, slot: number): Move {
 
 /** Whether a Curio that multiplies acts before one that adds, so another order could hit harder. */
 export function orderMatters(relics: Relic[]): boolean {
-  const first = relics.findIndex((r) => r.description.includes('{x:×') || r.description.includes('{r:×'));
+  const first = relics.findIndex((r) => r.description.includes('{r:×'));
   return first >= 0 && relics.slice(first + 1).some((r) => r.description.includes('{r:+'));
 }
 
@@ -374,7 +375,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
   let outcome = 'Nothing changed.';
   let { relics, encounters } = run;
   const fullSample = run.shopSample ?? [];
-  const sample = fullSample.slice(0, 5);
+  const sample = laidOut(run);
   let template = [...run.template];
   let nextSample = [...fullSample];
   let gold = run.gold;
@@ -386,7 +387,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
 
   if (id === 'philosophers-salt') {
     const el = oneOf(ELEMENT_LIST, random);
-    const eligible = sample.filter((c) => c.treatment !== 'fossil' && c.treatment !== 'chimera');
+    const eligible = sample.filter(hasElement);
     const picked = choice === 1 ? shuffle(eligible, random).slice(0, 2) : eligible;
     const targetUids = new Set(picked.map((c) => c.uid));
     template = template.map((c) => (targetUids.has(c.uid) ? { ...c, element: el, infused: true } : c));

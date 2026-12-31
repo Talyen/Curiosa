@@ -182,6 +182,8 @@ test('everyone met asks for something, says what came of it, and can be passed',
   assert.ok(duel.encounters[duel.encounterIndex + 1].maxHp > shop.encounters[shop.encounterIndex + 1].maxHp);
   assert.equal(duel.pokerLevels.pair, 5);
   assert.equal(answerEvent({ ...shop, event: 'library', gold: 4 }, 0, unlocked).outcome, '', 'a lesson has to be paid for');
+  const stones = { ...shop, event: 'philosophers-salt', gold: 9, shopSample: shop.shopSample.map((c, i) => (i ? { ...c, treatment: 'fossil' } : c)) };
+  assert.ok(EVENTS['philosophers-salt'].choices(stones)[1].closed, 'nobody pays to salt cards that take no dye');
 });
 
 test('nobody is met who has nothing to offer', () => {
