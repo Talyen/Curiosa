@@ -654,9 +654,10 @@ export function App() {
     const reagentId = run.satchel[slot];
     if (!reagentId) return;
     const reagent = REAGENTS[reagentId];
-    // Kept in the order they were chosen, since an Alembic overwrites the first.
+    const fog = ailingIds(run, 'fogged');
+    // Kept in the order they were chosen, since an Alembic overwrites the first. One in the fog is let go, whatever it is.
     const usable = selectedIds.filter((id) =>
-      selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
+      !fog.includes(id) && selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
     );
     setSelectedIds(usable.length <= reagent.targets ? usable : []);
     setApplying(slot);
@@ -705,7 +706,9 @@ export function App() {
     return run.encounters.map((enc, idx) => ({ enc, idx })).filter(({ enc }) => enc.act === enemy.act);
   }, [run, enemy]);
 
-  const deckCount = (phase === 'shop' ? run?.template : run?.drawPile)?.length ?? 0;
+  // A card in the fog could still be anywhere, so it is listed with those to come.
+  const drawPile = phase === 'shop' || !run ? undefined : [...run.drawPile, ...run.hand.filter((c) => ailingIds(run, 'fogged').includes(c.id))];
+  const deckCount = (drawPile ?? run?.template)?.length ?? 0;
   const lodestoneElement = useMemo(() => {
     if (run?.deck !== 'lodestone') return undefined;
     if (run.seed) return seedAttunement(run.seed);
@@ -1084,8 +1087,8 @@ export function App() {
         open={sheet?.kind === 'deck'}
         onClose={() => closeSheet('deck')}
         deck={run?.template ?? []}
-        // A card in the fog could still be anywhere, so it is listed with those to come.
-        drawPile={phase === 'shop' || !run ? undefined : [...run.drawPile, ...run.hand.filter((c) => ailingIds(run, 'fogged').includes(c.id))]}
+        drawPile={drawPile}
+        size={deckSize}
         drawn={run ? [...run.hand, ...(run.discardPile ?? []), ...(run.swallowed ?? [])] : undefined}
         deckId={run?.deck}
         effects={run ? treatmentEffects(run.relics, run.hushed) : undefined}

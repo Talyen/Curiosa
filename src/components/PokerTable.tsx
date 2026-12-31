@@ -127,7 +127,6 @@ interface PokerTableProps {
   onHurry: () => void;
   /** What stirs to show it can be moved. */
   nudge: 'hand' | 'curios' | 'cards' | null;
-  /** The opponent's traits, said in full until the player first acts against it. */
   /** Out of sight, to prepare the effects. It leaves the keyboard alone. */
   rehearsing?: boolean;
 }
@@ -255,6 +254,9 @@ export function PokerTable({
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
   const limit = reagent?.targets ?? 5;
+  /** Whether a card moved here would stay. Ice keeps its cards at the ends of the hand, and the fog keeps its own together. */
+  const staysAt = (id: string, over: string) =>
+    ailmentOf(id) !== 'frozen' && ailmentOf(over) !== 'frozen' && (ailmentOf(id) === 'fogged') === (ailmentOf(over) === 'fogged');
   /** Everything that moves when this card does: itself, or the whole web it is caught in. */
   const groupOf = (id: string) => (!reagent && ailmentOf(id) === 'webbed' ? ailing!.ids : [id]);
   /** One more card can join those already picked. */
@@ -694,7 +696,7 @@ export function PokerTable({
                 event.preventDefault();
                 const idx = hand.findIndex((c) => c.id === cardId);
                 const to = idx + step;
-                if (idx < 0 || to < 0 || to >= hand.length) return;
+                if (idx < 0 || !hand[to] || !staysAt(cardId, hand[to].id)) return;
                 sfx.slip();
                 haptic.tap();
                 onMoveCard(cardId, to);
@@ -736,7 +738,7 @@ export function PokerTable({
                     }
                   }
                   const overId = nearestIdx >= 0 ? hand[nearestIdx]?.id : undefined;
-                  if (overId && overId !== drag.start) {
+                  if (overId && overId !== drag.start && staysAt(drag.start, overId)) {
                     if (!drag.visited.size) {
                       dismissAllTooltips();
                       event.currentTarget.setPointerCapture(event.pointerId);

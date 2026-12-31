@@ -259,7 +259,7 @@ export function HowToPlay({
           setSelectedIds((was) => (was.includes(id) ? was.filter((x) => x !== id) : was.length < 5 ? [...was, id] : was));
         }}
         onMoveCard={(id, to) => { if (!combat.isBusy) setRun(moveCard(run, id, to).run); }}
-        onMoveCurio={nothing} onPlayHand={combat.playHand} onDiscard={combat.discard}
+        onMoveCurio={nothing} onPlayHand={(origins) => { stopRaising(); combat.playHand(origins); }} onDiscard={() => { stopRaising(); combat.discard(); }}
         onSort={() => { if (!combat.isBusy) { sfx.sort(); setRun({ ...run, hand: [...run.hand].sort((a, b) => b.rank - a.rank) }); } }}
         deckId={deckId} deckElement={deckElement} satchel={run.satchel} applying={null} cardFx={null} onPickReagent={nothing} onCancelReagent={nothing} onApplyReagent={nothing}
         onHurry={combat.hurry} nudge={null}

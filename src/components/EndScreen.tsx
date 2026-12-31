@@ -264,6 +264,9 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNe
     timers.current = [];
   };
   useEffect(() => hush, []);
+  /** Kept apart from the show's timers, which a press on the table calls off. */
+  const copyTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const hearLanding = ({ target, animationName }: AnimationEvent<HTMLElement>) => {
     const el = target as HTMLElement;
     if (silent.current || heard.current.has(el) || prefersReducedMotion()) return;
@@ -326,7 +329,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNe
     sfx.uiClick();
     if (!await copyText(formatRunSummary(run))) return;
     setCopied(true);
-    later(() => setCopied(false), 1800);
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(false), 1800);
   };
 
   const cards = hand && (

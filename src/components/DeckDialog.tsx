@@ -20,6 +20,8 @@ interface DeckDialogProps {
   deck: CardSpec[];
   /** Cards still to draw in this fight. Left out between fights. */
   drawPile?: DeckCard[];
+  /** How many cards this fight began with. An Elusive opponent leaves some of the deck out. */
+  size?: number;
   /** Cards drawn in this fight, which on the Nacre Deck have this fight's elements. */
   drawn?: DeckCard[];
   deckId?: DeckId;
@@ -35,7 +37,7 @@ interface Row {
 type DeckRowsProps = Pick<DeckDialogProps, 'deck' | 'drawPile' | 'drawn' | 'deckId' | 'effects'>;
 
 /** A row to each suit. Cards already drawn this fight are dimmed. */
-export function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
+function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsProps) {
   const rows = useMemo<Row[]>(() => {
     const waiting = new Set(drawPile?.map((c) => c.uid));
     const inPlay = new Map(drawn?.map((c) => [c.uid, c]));
@@ -99,7 +101,7 @@ export function DeckRows({ deck, drawPile, drawn, deckId, effects }: DeckRowsPro
 }
 
 /** The whole deck at once. */
-export function DeckDialog({ open, onClose, deck, drawPile, ...rest }: DeckDialogProps) {
+export function DeckDialog({ open, onClose, deck, drawPile, size = deck.length, ...rest }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
 
@@ -109,7 +111,7 @@ export function DeckDialog({ open, onClose, deck, drawPile, ...rest }: DeckDialo
         <DialogHeader id="deck-dialog-title" closeLabel="Close deck">
           Deck
             <span className="deck-title-count">
-              {drawPile ? `${drawPile.length} of ${deck.length} left` : `${deck.length} cards`}
+              {drawPile ? `${drawPile.length} of ${size} left` : `${deck.length} cards`}
             </span>
         </DialogHeader>
 

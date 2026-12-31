@@ -33,7 +33,7 @@ import './shop.css';
 const tomeCovers = import.meta.glob<string>('../assets/tomes/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
-export const tomeCoverOf = (kind: HandKind) => tomeCovers[`../assets/tomes/${kind}.webp`];
+const tomeCoverOf = (kind: HandKind) => tomeCovers[`../assets/tomes/${kind}.webp`];
 
 /** A long word may break at its joint, so it stays on a small paper. */
 const breakable = (name: string) => name.replace(/\bTrans(?=[a-z]{6})/g, 'Trans\u00AD');
@@ -145,7 +145,7 @@ export function Offer({ title, rule, label, className, style, price, sold, short
   );
 }
 
-export const crateName = (crate: Crate | null) =>
+const crateName = (crate: Crate | null) =>
   crate?.kind === 'apothecary' ? 'Apothecary Crate' : crate?.kind === 'tome' ? 'Tome Crate' : 'Sealed Crate';
 
 /** A place among the goods: what lies there, and the name of its shelf over the first of a kind. It is held once what lay there is gone. */
@@ -162,12 +162,12 @@ function Spot({ shelf, children, ...late }: { shelf?: string; children?: ReactNo
 export type Full = 'shelf' | 'satchel';
 
 /** Seen as a shake and lit prices, so only a screen reader needs it in words. */
-export function FullStatus({ full }: { full: Full | null }) {
+function FullStatus({ full }: { full: Full | null }) {
   return <p className="sr-only" role="status">{full && `Your ${full} is full.`}</p>;
 }
 
 /** Hangs under something carried. A press sells it. */
-export function SellTag({ name, price, bound, onSell }: { name: string; price: number; bound?: boolean; onSell: (event: Press) => void }) {
+function SellTag({ name, price, bound, onSell }: { name: string; price: number; bound?: boolean; onSell: (event: Press) => void }) {
   return bound ? <span className="sell-tag is-bound">Bound</span> : (
     <button type="button" className="sell-tag" aria-label={`Sell ${name}, $${price}`} onClick={onSell}>
       <span className="sell-word">Sell </span><span className="sell-gain">+</span>${price}
@@ -455,12 +455,15 @@ export function ShopPanel({
   const study = (event: Press, id: string, cost: number) =>
     buyFor(event, cost, '.tome-cover', '[data-hands-book]', () => sfx.bookShut(), () => onBuyShrine(id));
 
+  /** What was just sold is out of sight at once. With two jars alike, its place may be the one that stays. */
+  const sold = useRef<HTMLElement | null>(null);
   const sell = (event: Press, goods: string, take: () => void) => {
     if (again(event)) return;
     const thing = event.currentTarget.parentElement?.querySelector<HTMLElement>(goods);
     if (thing) {
       sendTo(thing, purse.current, speedScale);
       thing.style.visibility = 'hidden';
+      sold.current = thing;
     }
     drag.accept();
     setRefusal(null);
@@ -470,16 +473,18 @@ export function ShopPanel({
   };
 
   /** Whose Curios and jars lay here before a deal was taken back. What returns comes out of the purse, as it went in. */
-  const undoing = useRef<{ curios: string[]; jars: number } | null>(null);
+  const undoing = useRef<{ curios: string[]; jars: ReagentId[] } | null>(null);
   const undo = () => {
     if (!canUndo) return;
     shut();
     setRefusal(null);
-    undoing.current = { curios: relics.map((r) => r.id), jars: satchel.length };
+    undoing.current = { curios: relics.map((r) => r.id), jars: satchel };
     swept.current = sweepLater(shop.current?.querySelectorAll('[data-curio]') ?? [], shop.current, speedScale);
     onUndo?.();
   };
   useLayoutEffect(() => {
+    if (sold.current) sold.current.style.visibility = '';
+    sold.current = null;
     const earlier = undoing.current;
     undoing.current = null;
     if (!earlier || !purse.current) return;
@@ -488,8 +493,9 @@ export function ShopPanel({
       const seat = !earlier.curios.includes(id) && shop.current?.querySelector(`[data-curio="${id}"]`);
       if (seat) arriveFrom(seat, from, speedScale);
     }
-    const jars = shop.current?.querySelectorAll('.satchel-slot:not(.is-free)');
-    if (satchel.length > earlier.jars && jars?.length) arriveFrom(jars[jars.length - 1]!, from, speedScale);
+    const jar = satchel.length > earlier.jars.length
+      && shop.current?.querySelectorAll('.satchel-slot:not(.is-free)')[satchel.findIndex((id, i) => id !== earlier.jars[i])];
+    if (jar) arriveFrom(jar, from, speedScale);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relics, satchel, gold]);
   useEffect(() => {

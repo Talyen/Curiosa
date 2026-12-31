@@ -194,7 +194,13 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
         else { sfx.uiClick(); onBack(); }
       }
       // Enter does the screen's one thing from wherever the last choice left the focus.
-      if (e.key === 'Enter' && !(e.target as Element).closest?.('.nr-home, .nr-do, .nr-omen')) { e.preventDefault(); if (screen === 'deck') begin(); else show('deck'); }
+      if (e.key === 'Enter' && !(e.target as Element).closest?.('.nr-home, .nr-do, .nr-omen')) {
+        e.preventDefault();
+        // Still held from the title, it would deal before the screen had been seen.
+        if (e.repeat) return;
+        if (screen === 'deck') begin();
+        else show('deck');
+      }
     };
     // Ahead of the game's own keys, which would move the focus instead.
     window.addEventListener('keydown', onKey, true);
