@@ -164,6 +164,27 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   assert.equal(bloodNormal.acted, null, 'Blood Moon only changes bosses');
 });
 
+test('the boss of act II turns over straight into its own move, and no broken phase puts that off', () => {
+  const second = (id, more) => {
+    const met = meet(id);
+    return { ...met, encounters: met.encounters.map((e, i) => (i === 2 ? { ...e, act: 1, maxHp: 900000, stages: 3 } : e)), enemyHp: 600001, ...more };
+  };
+  const spare = (r) => r.hand.find((c) => c.id !== r.marked).id;
+  const run = second('iron-bear', { threat: 'brace', marked: undefined });
+  const turned = playCards(run, [run.hand[0].id]);
+  assert.deepEqual([turned.broke, turned.acted, turned.run.threat, turned.run.overdue], [true, null, 'maul', true]);
+  const near = { ...turned.run, enemyHp: 300001 };
+  const again = playCards(near, [spare(near)]);
+  assert.deepEqual([again.broke, again.acted, again.run.threat], [true, 'maul', 'maul'], 'it lands through the next break, which sets off another');
+  const calm = { ...turned.run, enemyHp: 600000 };
+  assert.notEqual(playCards(calm, [spare(calm)]).run.threat, 'maul', 'after that it goes back to its turns');
+  const heated = second('forge-golem', { threat: 'brace', marked: undefined, relics: [RELIC_POOL.find((r) => r.id === 'beggars-bowl')] });
+  const hot = playCards(heated, one(heated)).run;
+  assert.deepEqual([hot.threat, hot.overdue], ['heat', undefined], 'a move the hand sets off already says it lands');
+  const bare = second('forge-golem', { threat: 'brace', marked: undefined, relics: [] });
+  assert.ok(!['heat', null].includes(playCards(bare, one(bare)).run.threat), 'with nothing to do it to, it does something else');
+});
+
 test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {
   const met = meet('blight-treant');
   assert.equal(met.threat, 'root');

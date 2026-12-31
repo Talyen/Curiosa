@@ -11,7 +11,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
+import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, FOGGED, FURY_ACT, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, STOKE_SHARE, TOLL, WEB_MAX, MEND_SHARE, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
 import type {
@@ -571,8 +571,9 @@ function rollFog(run: RunState, drawn: ArcanaCard[], random: () => number): RunS
  * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
  * A boss whose move was put off means to do the same again, if there is still something to do it to. A heal is not
  * put off, since the next break would leave it nothing to mend, so something else takes its place.
+ * The boss of act II turns over in a fury instead: its own move comes next, and no broken phase will put that off.
  */
-function announce(run: RunState, fallback: () => number, putOff = false): RunState {
+function announce(run: RunState, fallback: () => number, putOff = false, broke = false): RunState {
   const enemy = enemyOf(run);
   const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined, sight: undefined, called: undefined, accused: undefined, wanted: undefined, fed: undefined };
   const trick = trickOf(run);
@@ -632,15 +633,18 @@ function announce(run: RunState, fallback: () => number, putOff = false): RunSta
   };
   const can = (id: ThreatId) => prey[id]?.length !== 0 && !(putOff && (id === 'mend' || THREATS[id].answers)) &&
     (id !== 'steal' || run.gold > 0) && (id !== 'sap' || run.discardsLeft > 0) && (id !== 'hush' || (run.relics.length > 1 && !run.hushed));
-  if (putOff) quiet.overdue = true;
-  const again = putOff && run.threat && can(run.threat) ? run.threat : null;
+  const fury = broke && enemy.isBoss && enemy.act === FURY_ACT
+    ? THREAT_LIST.find((t) => t.by === enemy.id && !t.ability && prey[t.id]?.length !== 0) : undefined;
+  // A move the hand itself sets off lands whatever breaks, and says so in its rule.
+  if (fury ? !fury.answers : putOff) quiet.overdue = true;
+  const again = !fury && putOff && run.threat && can(run.threat) ? run.threat : fury && fury.id === run.threat ? fury.id : null;
   // It keeps its eye on the same thing while that is still there.
   if (again && run.marked && (again === 'heat' ? live : again === 'purify' ? run.hand.filter((c) => c.treatment) : fresh).some((x) => x.id === run.marked)) {
     return { ...quiet, threat: again, marked: run.marked };
   }
   const own = THREAT_LIST.find((t) => t.by === enemy.id && t.id !== run.threat && can(t.id));
   const able = own ? [own] : THREAT_LIST.filter((t) => !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat && can(t.id));
-  const threat = again ?? oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
+  const threat = fury?.id ?? again ?? oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
   if (threat === 'heat') return { ...quiet, threat, marked: oneOf(live, sideRandom(run, 'HEAT', fallback)).id };
   // The Titan wants the best card, and the Treant the one hardest to be rid of.
   if (threat === 'root') return { ...quiet, threat, marked: at(loose.sort((a, b) => a.rank - b.rank), 0).id };
@@ -1100,7 +1104,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     mended = after.enemyHp - next.enemyHp;
     // A shatter can leave only the cards the threat just discarded.
     const playable = after.hand.length ? after : refill(after, random, 1);
-    next = announce(playable, random, stopped && Boolean(enemy.isBoss && run.threat));
+    next = announce(playable, random, stopped && Boolean(enemy.isBoss && run.threat), broke);
   } else {
     next = { ...next, threat: null, marked: undefined, overdue: undefined };
     if (next.phase === 'defeat') next = returnLoan(next);

@@ -153,8 +153,10 @@ export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
   THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `, capping at ${HEATED_CAP * 100}% HP instead of ${armorCapOf(enemy) * 100}%` : '')
   + (!brief && THREATS[id].answers && stagesOf(enemy) > 1 ? (id === 'thirst' ? ', or on a phase break discards them' : ', phase break or not') : '');
 
-/** Said with the rule once a broken phase has put the move off. */
-export const OVERDUE = 'Already delayed\nBreaking a phase will not stop it';
+/** Said with the rule of a move that no broken phase will put off: one already delayed, or one a boss turned over to make. */
+export const OVERDUE = 'Breaking a phase will not stop it';
+/** The act whose boss comes back from each broken phase with its own move, which nothing puts off. */
+export const FURY_ACT = 1;
 
 export const THREAT_LIST = Object.values(THREATS);
 /** The one thing a normal enemy does, if its family has been given abilities. */
