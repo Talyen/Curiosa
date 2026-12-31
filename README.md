@@ -101,9 +101,9 @@ Build first. The layout check plays the production game in headless Chrome. It c
 | When | Command | Coverage |
 | --- | --- | --- |
 | Iterating | `npm run layout` | Affected scenes at 320×540, 360×780, 667×375 and 1280×600 |
-| After changing the table's shared styles | `npm run layout -- --table` | Every scene with the table, at all 21 sizes |
+| Chasing a fault in the table's shared styles | `npm run layout -- --table` | Every scene with the table, at all 21 sizes. Slow, so CI normally does this |
 | Looking closer | `npm run layout -- --only=shop --size=390x844,844x390` | The scenes and sizes named |
-| On every push, in CI | none | Every scene at all 21 sizes, and larger text at four |
+| Before a layout change reaches `main`, and on every push to it, in CI | `gh workflow run ci.yml --ref <branch>` | Every scene at all 21 sizes, and larger text at four |
 
 The full check runs only in CI, which holds the deploy if it fails. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
 
