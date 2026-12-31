@@ -20,8 +20,10 @@ const routes = [
   ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx collection.css', 'collection ledger first'],
   ['CollectionLedger.tsx', 'collection ledger'],
   ['CabinetPiece.tsx cabinetPieces.tsx CabinetCloseup.tsx cabinet-closeup.css CurioRooms.tsx cabinet-room.css', 'collection end end_many end_mixed lost lost_many lost_bare'],
-  ['dealt.css', 'title fight setup setup_first'],
-  ['DealtMenu.tsx DealtMoments.tsx HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight'],
+  ['dealt.css', 'title fight setup setup_first desktop'],
+  ['DealtMenu.tsx DealtMoments.tsx HowToPlay.tsx how-to-play.css Options.tsx RunScreen.tsx run-screen.css', 'title fight desktop'],
+  ['Bindings.tsx', 'title desktop'],
+  ['Crash.tsx crash.css', 'crash'],
   ['RunSetup.tsx', 'setup setup_first'],
   ['run-setup.css DeckBack.tsx', 'setup setup_first'],
   ['DeckDialog.tsx', 'fight deck'],
@@ -38,7 +40,7 @@ consumers.set('src/styles/deck.css', ['fight', 'deck']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate', 'crate_long']);
 
 /** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
-export const elsewhere = new Set(('title setup setup_first collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
+export const elsewhere = new Set(('title desktop crash setup setup_first collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
   'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {

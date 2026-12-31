@@ -7,6 +7,7 @@
  * without spoiling outcomes before commitment.
  */
 
+import { isAway, onAwayChange } from './away';
 import { cardContacts } from './cardAudio';
 import type { ReagentEffect } from './game/reagents';
 import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId } from './game/types';
@@ -82,7 +83,7 @@ function syncGains() {
   ambienceGain.gain.setTargetAtTime(targetAmbience, now, 0.25);
 
   if (!touched) return;
-  if (targetMaster > 0 && ctx.state !== 'running' && !document.hidden) {
+  if (targetMaster > 0 && ctx.state !== 'running' && !isAway()) {
     ctx.resume().catch(() => {});
   }
 
@@ -130,9 +131,8 @@ function createGraph(): AudioContext | null {
       ambienceGain.connect(compressor);
       compressor.connect(masterGain);
       masterGain.connect(ctx.destination);
-      // Go quiet while the game is out of sight.
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) ctx?.suspend().catch(() => {});
+      onAwayChange(() => {
+        if (isAway()) ctx?.suspend().catch(() => {});
         else if (touched && !muted && masterLevel > 0) ctx?.resume().catch(() => {});
       });
     } catch {
@@ -145,8 +145,8 @@ function createGraph(): AudioContext | null {
 let musicConnected = false;
 
 function ensureGraph(): AudioContext | null {
-  // A count goes on by the clock in a hidden window. A sound for it would start the engine again.
-  if (typeof document !== 'undefined' && document.hidden) return null;
+  // A count goes on by the clock while the player is away. A sound for it would start the engine again.
+  if (isAway()) return null;
   const ctx = createGraph();
   if (!ctx) return null;
   touched = true;

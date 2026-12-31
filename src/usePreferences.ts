@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { setAudioSettings, sfx } from './audio';
+import { setMuteInBackground } from './away';
+import { setBindings } from './bindings';
 import { setVibration } from './haptics';
 import { setReducedMotionOverride } from './motion';
 import { DEFAULT_PREFERENCES, loadPreferences, type Preferences, savePreferences } from './preferences';
@@ -10,6 +12,8 @@ export function usePreferences() {
 
   useEffect(() => {
     setAudioSettings(preferences.audio);
+    setMuteInBackground(preferences.muteInBackground);
+    setBindings(preferences.keys, preferences.buttons);
     setReducedMotionOverride(preferences.reducedMotion);
     setVibration(preferences.vibration);
     savePreferences(preferences);

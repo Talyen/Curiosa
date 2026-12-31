@@ -10,6 +10,8 @@
  * as it was recorded: nothing muffles it, and it comes round from its very end to its very beginning.
  */
 
+import { isAway, onAwayChange } from './away';
+
 const trackUrls = import.meta.glob<string>('./assets/music/*.mp3', { eager: true, query: '?url', import: 'default' });
 
 const songUrls = import.meta.glob<string>('./assets/music/bosses/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -82,7 +84,7 @@ export function connectMusic(engine: AudioContext, output: AudioNode, playing: (
   level = ctx.createGain();
   level.gain.value = 0;
   filter.connect(mood).connect(level).connect(output);
-  document.addEventListener('visibilitychange', settle);
+  onAwayChange(settle);
   settle();
 }
 
@@ -116,7 +118,7 @@ export function songTime(boss: string): number | null {
 function settle() {
   if (!ctx || !level || !mood || !filter) return;
   const now = ctx.currentTime;
-  const quiet = volume <= 0 || document.hidden;
+  const quiet = volume <= 0 || isAway();
   level.gain.cancelScheduledValues(now);
   level.gain.setTargetAtTime(quiet ? 0 : volume * LOUDNESS, now, 0.1);
   if (quiet || !scene) {

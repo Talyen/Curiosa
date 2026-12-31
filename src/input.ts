@@ -1,6 +1,7 @@
 import { sfx } from './audio';
+import { actionOn, type ButtonAction, buttonFor, type KeyAction, keyFor, usableButton } from './bindings';
 import { topDialog } from './dialogs';
-import { haptic } from './haptics';
+import { haptic, setRumble } from './haptics';
 
 /**
  * Arrow keys and controllers move focus around the table the way it is laid out, then act through
@@ -80,44 +81,77 @@ function closeTop(): boolean {
   return true;
 }
 
-/** The standard controller layout: A, B, X, Y, bumpers, View and Menu. */
-const BUTTONS: Record<number, () => void> = {
-  0: () => {
+/** What each controller button does, wherever the player has put it. */
+const ACTIONS: Record<ButtonAction, () => void> = {
+  select: () => {
     const el = document.activeElement as HTMLElement | null;
     const all = targets();
     if (el && all.includes(el)) el.click();
     else if (!topDialog() && document.querySelector('main')?.querySelector('.felt-arena.is-casting')) press('Enter');
     else focusFirst(all);
   },
-  1: () => {
+  back: () => {
     if (!closeTop()) press('Escape');
   },
-  2: () => {
-    if (!topDialog()) press('Enter');
+  play: () => onTable('play'),
+  discard: () => onTable('discard'),
+  sort: () => onTable('sort'),
+  undo: () => onTable('undo'),
+  // Held, it carries what the D-pad would otherwise leave. See steer.
+  move: () => {},
+  guide: () => {
+    if (!closeTop()) press(keyFor('guide'));
   },
-  3: () => {
-    if (!topDialog()) press('d');
+  deck: () => {
+    if (!closeTop()) press(keyFor('deck'));
   },
-  4: () => {
-    if (!topDialog()) press('s');
-  },
-  5: () => {
-    if (!topDialog()) press('s');
-  },
-  8: () => {
-    if (!closeTop()) press('v');
-  },
-  9: () => {
+  pause: () => {
     if (!closeTop()) document.querySelector<HTMLElement>('[data-pause]')?.click();
   },
-  12: () => steer('up'),
-  13: () => steer('down'),
-  14: () => steer('left'),
-  15: () => steer('right'),
 };
+
+function onTable(action: KeyAction) {
+  if (!topDialog()) press(keyFor(action));
+}
+
+const STEER: Record<number, Direction> = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const BUMPERS: Record<number, number> = { 4: -1, 5: 1 };
+
+/** The bumpers turn a screen's pages, as on any controller. */
+function turnPage(by: number): boolean {
+  const tabs = [...(topDialog()?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])];
+  const at = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+  if (at < 0) return false;
+  const next = tabs[(at + by + tabs.length) % tabs.length];
+  next?.click();
+  return focus(next);
+}
+
+function act(button: number) {
+  const direction = STEER[button];
+  if (direction) return steer(direction);
+  const action = actionOn(button);
+  const by = BUMPERS[button];
+  // Unless the player keeps one of the two that every screen needs there.
+  if (by && action !== 'select' && action !== 'back' && turnPage(by)) return;
+  if (action) ACTIONS[action]();
+}
+
+/** Hears the next button instead of the game, or null if the player steers away. */
+let listening: ((button: number | null) => void) | null = null;
+export function listenForButton(hear: (button: number | null) => void) {
+  listening = hear;
+  return () => { if (listening === hear) listening = null; };
+}
+
+const arrowFor = (direction: Direction) => `Arrow${direction[0]!.toUpperCase()}${direction.slice(1)}`;
 
 function steer(direction: Direction) {
   const el = document.activeElement;
+  if (el && down.has(buttonFor('move')) && !topDialog()) {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: arrowFor(direction), shiftKey: true, bubbles: true, cancelable: true }));
+    return;
+  }
   if (el instanceof HTMLInputElement && el.type === 'range' && (direction === 'left' || direction === 'right')) {
     if (direction === 'right') el.stepUp();
     else el.stepDown();
@@ -142,8 +176,18 @@ function controllers() {
   }
 }
 
-export function hasConnectedController() {
-  return controllers().some(Boolean);
+export const connectedController = () => controllers().find((pad) => pad?.connected) ?? null;
+/** The controller was the last thing touched, so it is what should be felt, and missed if it goes. */
+let inHand = false;
+
+function rumble(ms: number) {
+  if (!inHand) return false;
+  const strength = Math.min(1, 0.15 + ms / 120);
+  // Shorter than this, a motor never gets going.
+  void connectedController()?.vibrationActuator?.playEffect('dual-rumble', {
+    duration: Math.max(30, ms), weakMagnitude: strength, strongMagnitude: ms > 25 ? strength : 0,
+  }).catch(() => {});
+  return true;
 }
 
 function poll(now: number) {
@@ -153,7 +197,7 @@ function poll(now: number) {
     if (!pad) continue;
     connected = true;
     for (let i = 0; i < pad.buttons.length; i++) {
-      if (pad.buttons[i]?.pressed && BUTTONS[i]) down.add(i);
+      if (pad.buttons[i]?.pressed && i < 16) down.add(i);
     }
     const [x = 0, y = 0] = pad.axes;
     if (Math.max(Math.abs(x), Math.abs(y)) > 0.55) {
@@ -170,10 +214,15 @@ function poll(now: number) {
     const next = held.get(i);
     if (next === undefined) {
       held.set(i, now + REPEAT_AFTER);
-      BUTTONS[i]?.();
+      inHand = true;
+      if (listening) {
+        const hear = listening;
+        listening = null;
+        hear(usableButton(i));
+      } else act(i);
     } else if (i >= 12 && now >= next) {
       held.set(i, now + REPEAT_EVERY);
-      BUTTONS[i]?.();
+      act(i);
     }
   }
   polling = requestAnimationFrame(poll);
@@ -198,5 +247,14 @@ export function listenForInput() {
     sfx.uiClick();
     start();
   });
-  if (hasConnectedController()) start();
+  // A flat battery in the middle of a fight stops the game where a mouse would.
+  window.addEventListener('gamepaddisconnected', () => {
+    if (inHand && !connectedController() && !topDialog()) document.querySelector<HTMLElement>('[data-pause]')?.click();
+    inHand = false;
+  });
+  const elsewhere = (event: Event) => { if (event.isTrusted) inHand = false; };
+  window.addEventListener('pointerdown', elsewhere, true);
+  window.addEventListener('keydown', elsewhere, true);
+  setRumble({ can: () => Boolean(connectedController()?.vibrationActuator), play: rumble });
+  if (connectedController()) start();
 }

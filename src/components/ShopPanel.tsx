@@ -2,6 +2,7 @@ import { Undo2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
+import { isKey } from '../bindings';
 import { topDialog } from '../dialogs';
 import { arriveFrom, FLIGHT_MS, sendTo, shake, sweepLater, swell } from '../flight';
 import { haptic } from '../haptics';
@@ -536,7 +537,9 @@ export function ShopPanel({
   undoRef.current = undo;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'z' || e.shiftKey || e.altKey || e.repeat || e.defaultPrevented || topDialog()) return;
+      if (e.shiftKey || e.altKey || e.repeat || e.defaultPrevented || topDialog()) return;
+      // The computer's own way to undo works whatever the game's key is.
+      if (e.ctrlKey || e.metaKey ? e.key.toLowerCase() !== 'z' : !isKey(e, 'undo')) return;
       e.preventDefault();
       undoRef.current();
     };

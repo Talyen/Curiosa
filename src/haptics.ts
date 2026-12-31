@@ -2,8 +2,16 @@ import { inApp, touchEngine } from './device';
 
 let enabled = true;
 
-/** Vibration needs hardware that can do it, which leaves out desktops, iPads, and iPhones in a browser. */
-export const canVibrate = () => (inApp ? /iPhone/.test(navigator.userAgent) : canBuzz());
+/** A controller's motors, if one is connected. `play` says whether it is the thing in the player's hands. */
+let rumble = { can: () => false, play: (_ms: number) => false };
+export function setRumble(next: typeof rumble) {
+  rumble = next;
+}
+
+/** Vibration needs hardware that can do it, which leaves out desktops, iPads, and iPhones in a browser, unless a controller has it. */
+export const canVibrate = () => rumble.can() || (inApp ? isPhone() : canBuzz());
+
+const isPhone = () => /iPhone/.test(navigator.userAgent);
 
 const canBuzz = () =>
   typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && navigator.maxTouchPoints > 0;
@@ -13,7 +21,11 @@ export function setVibration(on: boolean) {
 }
 
 function buzz(pattern: number | number[]) {
-  if (enabled && canBuzz()) navigator.vibrate(pattern);
+  if (!enabled) return;
+  const [first = 0, ...rest] = [pattern].flat();
+  // Motors can't follow a pattern this quick, so they give its strongest beat.
+  if (rumble.play(Math.max(first, ...rest.filter((_, i) => i % 2)))) return;
+  if (canBuzz()) navigator.vibrate(pattern);
 }
 
 type Touch = 'Light' | 'Medium' | 'Heavy' | 'Success' | 'Warning' | 'Error';
@@ -21,7 +33,7 @@ type Touch = 'Light' | 'Medium' | 'Heavy' | 'Success' | 'Warning' | 'Error';
 /** An iPhone has touches of its own, and no say over their length. False where there are none. */
 function touch(kind: Touch) {
   if (!inApp) return false;
-  if (!enabled || !touchEngine || !canVibrate()) return true;
+  if (!enabled || !touchEngine || !isPhone()) return !enabled || !rumble.can();
   const { Haptics, ImpactStyle, NotificationType } = touchEngine;
   const felt = kind === 'Light' || kind === 'Medium' || kind === 'Heavy'
     ? Haptics.impact({ style: ImpactStyle[kind] })

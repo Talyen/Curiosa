@@ -1,4 +1,5 @@
 import { sfx } from '../audio';
+import { isKey, keyFor, usableKey } from '../bindings';
 import { topDialog } from '../dialogs';
 import { dealIn, finishDeal } from '../deal';
 import { swell } from '../flight';
@@ -393,7 +394,7 @@ export function PokerTable({
     // A click leaves focus on what it pressed. Enter only presses that again for someone moving by keyboard.
     const pressesFocused = (selector: string) =>
       document.documentElement.dataset.keyboard !== undefined && Boolean((event.target as HTMLElement | null)?.closest(selector));
-    if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ') && !topDialog()) {
+    if (casting && !event.repeat && (event.key === 'Enter' || event.key === ' ' || usableKey(event.key) === keyFor('play')) && !topDialog()) {
       if (pressesFocused('button:not(:disabled), a[href]')) return;
       event.preventDefault();
       onHurry();
@@ -420,17 +421,15 @@ export function PokerTable({
       }
       return;
     }
-    if (event.key === 's' || event.key === 'S') {
+    if (isKey(event, 'sort')) {
       onSort();
       return;
     }
-    if (event.key === 'd' || event.key === 'D') {
+    if (isKey(event, 'discard')) {
       if (!reagent && picked.length > 0 && discardsLeft > 0) onDiscard();
       return;
     }
-    if (event.key === 'Enter' && !pressesFocused('button, a')) {
-      if (selectedIds.length === 0) return;
-      event.preventDefault();
+    if (selectedIds.length > 0 && isKey(event, 'play')) {
       if (reagent) {
         if (reagentReady) onApplyReagent();
       } else if (turnsLeft > 0 && !outOfReach) {

@@ -2,6 +2,7 @@ import { lazy, startTransition, Suspense, useCallback, useEffect, useEffectEvent
 import { flushSync } from 'react-dom';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Menu, Skull } from 'lucide-react';
 import { sfx, warmAudio } from './audio';
+import { isKey, keyName } from './bindings';
 import { Reach } from './components/CardEffect';
 import { DeckDialog } from './components/DeckDialog';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
@@ -533,7 +534,7 @@ export function App() {
   const enemyHp = combat.shownHp ?? run?.enemyHp ?? 0;
   const standing = (relic: Relic) => (run ? curioStanding(run, relic) : null);
 
-  // Hold R for 700ms during an active run to quick-restart the same setup/deck.
+  // Hold its key (R) for 700ms during an active run to quick-restart the same setup/deck.
   const quickRestartRef = useRef<() => void>(() => {});
   quickRestartRef.current = () => {
     if (!run || !inRun || leavingRef.current) return;
@@ -545,6 +546,7 @@ export function App() {
       return;
     }
     let timer = 0;
+    let code = '';
     const cancel = () => {
       if (timer) {
         window.clearTimeout(timer);
@@ -554,10 +556,10 @@ export function App() {
     };
     const onDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || topDialog()) return;
-      if (event.key !== 'r' && event.key !== 'R') return;
       const target = event.target as HTMLElement | null;
       if (target && target.matches('input, textarea, select')) return;
-      if (timer) return;
+      if (timer || !isKey(event, 'restart')) return;
+      code = event.code;
       setHoldingRestart(true);
       timer = window.setTimeout(() => {
         timer = 0;
@@ -567,7 +569,7 @@ export function App() {
       }, 700);
     };
     const onUp = (event: KeyboardEvent) => {
-      if (event.key === 'r' || event.key === 'R') cancel();
+      if (event.code === code) cancel();
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
@@ -580,24 +582,24 @@ export function App() {
     };
   }, [inRun]);
 
-  // Global keyboard shortcuts (H = Hands, V = Deck, M = Mute, Esc = Pause in Shop).
+  // Global keyboard shortcuts for the guide, the deck and sound. Escape pauses in the shop.
   const onGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
     const target = event.target as HTMLElement | null;
     if (target && target.matches('input, textarea, select')) return;
 
-    if (event.key === 'm' || event.key === 'M') {
+    if (isKey(event, 'mute')) {
       toggleMute();
       return;
     }
     if (topDialog()) return;
 
-    if (event.key === 'h' || event.key === 'H') {
+    if (isKey(event, 'guide')) {
       sfx.uiClick();
       openSheet({ kind: 'guide' });
       return;
     }
-    if ((event.key === 'v' || event.key === 'V') && inRun) {
+    if (inRun && isKey(event, 'deck')) {
       sfx.uiClick();
       openDeck();
       return;
@@ -831,7 +833,7 @@ export function App() {
         {holdingRestart && (
           <div className="hold-restart-pill" role="status" aria-live="polite">
             <span className="hold-restart-bar" aria-hidden="true" />
-            <span>Holding R to restart</span>
+            <span>Holding {keyName(preferences.keys.restart)} to restart</span>
           </div>
         )}
         {inRun && run && (

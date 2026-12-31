@@ -1,12 +1,13 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { Bindings } from './Bindings';
 import { version } from '../../package.json';
 import { sfx } from '../audio';
 import { copyText } from '../clipboard';
-import { inApp, shareFile, synced } from '../device';
+import { desktopWindow, inApp, shareFile, synced } from '../device';
 import { exportProfileCode, hasFinishedRun, importProfileCode, type Profile } from '../game/progress';
 import { dateKeyOf } from '../game/rng';
 import { canVibrate, haptic, setVibration } from '../haptics';
-import { hasConnectedController } from '../input';
+import { connectedController } from '../input';
 import { hasMusic } from '../music';
 import type { AnimSpeed, Preferences } from '../preferences';
 import { playLogText } from '../storage';
@@ -70,32 +71,6 @@ export interface OptionsProps {
   onResetProfile: () => void;
 }
 
-const CONTROLLER: { keys: string; label: string }[] = [
-  { keys: 'A', label: 'Select' },
-  { keys: 'B', label: 'Back, or clear the selection' },
-  { keys: 'X', label: 'Play the hand, or speed up scoring' },
-  { keys: 'Y', label: 'Discard selected cards' },
-  { keys: 'LB / RB', label: 'Sort by rank or element' },
-  { keys: 'View', label: 'Open the deck' },
-  { keys: 'Menu', label: 'Pause' },
-];
-
-const SHORTCUTS: { keys: string; label: string }[] = [
-  { keys: 'Arrows', label: 'Move around the table' },
-  { keys: '1-9', label: 'Select or deselect cards in hand' },
-  { keys: 'Shift + Arrows', label: 'Reorder a card or Curio' },
-  { keys: 'Enter', label: 'Play the hand, or speed up scoring' },
-  { keys: 'D', label: 'Discard selected cards' },
-  { keys: 'S', label: 'Sort by rank or element' },
-  { keys: 'Z', label: 'Undo a deal in the shop' },
-  { keys: 'V', label: 'Look through the deck' },
-  { keys: 'H', label: 'How to play' },
-  { keys: 'M', label: 'Mute or unmute' },
-  { keys: 'Hold R', label: 'Restart the current run' },
-  { keys: 'Esc', label: 'Clear the selection, go back or pause' },
-  { keys: 'Right click', label: 'Clear the selection' },
-];
-
 /** The mantis's strings run out under the settings, a few to a page. */
 export function Options({
   pace, atTitle, preferences, onPreferencesChange, onRestoreDefaults, profile, onImportProfile, onResetProfile,
@@ -106,9 +81,9 @@ export function Options({
   const [page, setPage] = useState<Page>('gameplay');
   /** The strings run out slowly the first time, and turning a page only plucks new ones. */
   const [turned, setTurned] = useState(false);
-  const hasController = hasConnectedController();
+  const [pad, setPad] = useState(connectedController);
   // Shortcuts are only worth listing to someone with keys or a controller to press.
-  const hasKeys = hasController || window.matchMedia('(any-hover: hover)').matches;
+  const hasMouse = window.matchMedia('(any-hover: hover)').matches;
   /** What takes the list's place while it is answered. */
   const [panel, setPanel] = useState<'restore' | 'reset' | null>(null);
   const [copiedBackup, setCopiedBackup] = useState(false);
@@ -121,9 +96,17 @@ export function Options({
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
+    void desktopWindow?.isFullscreen().then(setIsFullscreen, () => {});
+    const deaf = desktopWindow?.onFullscreen(setIsFullscreen);
+    const onPad = () => setPad(connectedController());
+    window.addEventListener('gamepadconnected', onPad);
+    window.addEventListener('gamepaddisconnected', onPad);
     const timers = noticeTimersRef.current;
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange);
+      deaf?.();
+      window.removeEventListener('gamepadconnected', onPad);
+      window.removeEventListener('gamepaddisconnected', onPad);
       window.clearTimeout(previewTimerRef.current);
       Object.values(timers).forEach((t) => window.clearTimeout(t));
     };
@@ -194,7 +177,8 @@ export function Options({
   };
 
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
+    if (desktopWindow) desktopWindow.setFullscreen(!isFullscreen);
+    else if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -220,7 +204,7 @@ export function Options({
   return (
     <div className="dealt-settings" data-page={page} data-turned={turned || undefined}>
       <h1>Options</h1>
-      <DialogTabs className="dealt-tabs" prefix="opt" label="Options" tabs={PAGES.filter(({ id }) => id !== 'controls' || hasKeys)} active={page}
+      <DialogTabs className="dealt-tabs" prefix="opt" label="Options" tabs={PAGES.filter(({ id }) => id !== 'controls' || hasMouse || pad)} active={page}
         onSelect={(next) => { setTurned(true); setPanel(null); setBackupStatus('idle'); setPage(next); }} />
       <div key={`${page}-${panel}`} role="tabpanel" aria-labelledby={`opt-tab-${page}`}>
         {page === 'gameplay' && (
@@ -229,7 +213,6 @@ export function Options({
             <Choice label="Game Speed" value={preferences.speed} choices={[['normal', '1×'], ['fast', '2×'], ['fastest', '3×'], ['turbo', '4×']] as const}
               onChange={(speed: AnimSpeed) => onPreferencesChange({ speed })} />
             <Switch label="Keyword Reminders" on={preferences.keywordReminders} onChange={(keywordReminders) => onPreferencesChange({ keywordReminders })} />
-            <Switch label="Hit Shake" on={preferences.shake} onChange={(shake) => onPreferencesChange({ shake })} />
             {canVibrate() && (
               <Switch label="Vibration" on={preferences.vibration} onChange={(vibration) => { setVibration(vibration); onPreferencesChange({ vibration }); haptic.press(); }} />
             )}
@@ -247,6 +230,7 @@ export function Options({
             <Switch label="High Contrast" on={preferences.highContrast} onChange={(highContrast) => onPreferencesChange({ highContrast })} />
             <Choice label="Reduced Motion" value={preferences.reducedMotion ? 'on' : 'system'} choices={[['system', 'System'], ['on', 'On']] as const}
               onChange={(v) => onPreferencesChange({ reducedMotion: v === 'on' })} />
+            <Switch label="Hit Shake" on={preferences.shake} onChange={(shake) => onPreferencesChange({ shake })} />
             {document.fullscreenEnabled && <Switch label="Fullscreen" on={isFullscreen} onChange={toggleFullscreen} />}
           </Strings>
         )}
@@ -265,15 +249,15 @@ export function Options({
                 <span className="option-slider-val">{audio[key]}%</span>
               </label>
             ))}
+            {/* A phone never shows the game behind anything. */}
+            {hasMouse && (
+              <Switch label="Mute in Background" on={preferences.muteInBackground} onChange={(muteInBackground) => onPreferencesChange({ muteInBackground })} />
+            )}
             <Switch label="Boss Lyrics" on={preferences.bossLyrics} onChange={(bossLyrics) => onPreferencesChange({ bossLyrics })} />
           </Strings>
         )}
         {page === 'controls' && (
-          <dl className="shortcuts-list">
-            {(hasController ? CONTROLLER : SHORTCUTS).map((s) => (
-              <div key={s.keys} className="shortcut-row"><dt><kbd className="shortcut-kbd">{s.keys}</kbd></dt><dd>{s.label}</dd></div>
-            ))}
-          </dl>
+          <Bindings pad={pad} hasKeys={hasMouse} keys={preferences.keys} buttons={preferences.buttons} onChange={onPreferencesChange} />
         )}
         {page === 'data' && !panel && (
           <>

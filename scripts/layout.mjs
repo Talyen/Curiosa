@@ -192,6 +192,30 @@ const SCENES = {
     await close();
     await look('sandbox menu', '.title-screen .menu-item.is-lead', 'New Run');
   } },
+  // The desktop window, which can be quit, with a controller connected.
+  desktop: { profile: veteran, run: () => fight(7), before: `
+    window.curiosaDesktop = { read: async () => null, write() {}, quit() {}, isFullscreen: async () => false, setFullscreen() {}, onFullscreen: () => () => {} };
+    const pad = { id: 'Xbox 360 Controller', index: 0, connected: true, mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [pad];
+  `, async play({ look, press, run }) {
+    await look('title with Quit', '.menu-item', 'Quit');
+    await press('.menu-item', 'Options');
+    await press('#opt-tab-controls');
+    await look('controller', '.shortcut-kbd', 'Menu');
+    // A phone with a controller has no keys to change.
+    if (await run(`matchMedia('(any-hover: hover)').matches`)) {
+      await press('.bindings .opt-seg-btn', 'Keyboard');
+      await look('keyboard', '.shortcut-kbd', 'Right click');
+    }
+    await press('button.shortcut-kbd');
+    await look('waiting for a new one', 'button.shortcut-kbd[aria-pressed=true]');
+  } },
+  // A fault while the table is being drawn.
+  crash: { profile: veteran, run: () => fight(7), async play({ look, press, run }) {
+    await run(`Number.prototype.toLocaleString = () => { throw new Error('a fault to recover from'); }; true`);
+    await press('.menu-item', 'Continue');
+    await look('the game stopped', '.crash .menu-item', 'Reload');
+  } },
   setup: { profile: veteran, run: () => fight(7), async play({ look, press }) {
     await press('.menu-item', 'New Run');
     await look('new run, ending another', '.nr-do[aria-describedby=setup-replace]');
@@ -1019,7 +1043,7 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
     fs.writeFileSync(path.join(dir, `${where.replaceAll(' ', '-')}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(data, 'base64'));
   };
   const hands = {
-    buy, press, show, type, escape,
+    buy, press, show, type, escape, run,
     /** As a player would: with its own button where there is one. */
     close: async () => {
       if (!await press.maybe('dialog[open] :is(form[method=dialog] button, .way-out)')) await escape();
@@ -1043,7 +1067,7 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
   };
   const began = performance.now();
   try {
-    const { profile, run: start, random, play } = SCENES[scene];
+    const { profile, run: start, random, before, play } = SCENES[scene];
     const state = {
       'curiosa.preferences': JSON.stringify({
         ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
@@ -1052,7 +1076,8 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
       'curiosa.profile': JSON.stringify(profile),
       ...(start && { 'curiosa.run': serializeRun(start()), 'curiosa.log': JSON.stringify([{ seed: 'LAYOUT', title: 'A run', lines: ['A move'] }]) }),
     };
-    if (random) clock = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `Math.random = () => ${random}` })).identifier;
+    const first = [random && `Math.random = () => ${random}`, before && `{ ${before} }`].filter(Boolean).join(';');
+    if (first) clock = (await send('Page.addScriptToEvaluateOnNewDocument', { source: first })).identifier;
     await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
     await open();
     if (large) await show('html[data-large-text][data-high-contrast]');

@@ -1,4 +1,5 @@
 import type { AudioSettings } from './audio';
+import { type Buttons, DEFAULT_BUTTONS, DEFAULT_KEYS, type Keys, readBindings, usableButton, usableKey } from './bindings';
 import { keep } from './device';
 
 const KEY = 'curiosa.preferences';
@@ -14,6 +15,10 @@ export interface Preferences {
   highContrast: boolean;
   keywordReminders: boolean;
   audio: AudioSettings;
+  /** Silent behind another window, and not only out of sight. */
+  muteInBackground: boolean;
+  keys: Keys;
+  buttons: Buttons;
   /** The words of a boss's song, on its portrait. */
   bossLyrics: boolean;
   /** The player has put a Curio in a new place, so the Curios needn't sway to show they can. */
@@ -33,6 +38,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   highContrast: false,
   keywordReminders: true,
   audio: { muted: false, master: 75, sfx: 100, ambience: 75, music: 70 },
+  muteInBackground: false,
+  keys: DEFAULT_KEYS,
+  buttons: DEFAULT_BUTTONS,
   bossLyrics: true,
   movedCurio: false,
   movedCard: false,
@@ -69,6 +77,9 @@ export function loadPreferences(): Preferences {
       highContrast: Boolean(saved?.highContrast),
       keywordReminders: saved?.keywordReminders !== false,
       audio,
+      muteInBackground: Boolean(saved?.muteInBackground),
+      keys: readBindings(DEFAULT_KEYS, saved?.keys, usableKey),
+      buttons: readBindings(DEFAULT_BUTTONS, saved?.buttons, usableButton),
       bossLyrics: saved?.bossLyrics !== false,
       movedCurio: Boolean(saved?.movedCurio),
       movedCard: Boolean(saved?.movedCard),

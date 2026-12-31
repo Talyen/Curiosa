@@ -59,7 +59,7 @@ To work on it by hand, run `npm run build`, then `npx cap sync ios`, then `npx c
 
 ## Controls
 
-Everything works by mouse or touch. Options lists the keyboard shortcuts, and the controller layout once a controller is connected. Arrow keys and controllers move focus between whatever is on the table, so new buttons need no extra wiring (`src/input.ts`). Tapping the table, or pressing Enter, hurries a hand that is scoring.
+Everything works by mouse or touch. Options lists the keys, and the controller buttons once a controller is connected, and both can be changed there (`src/bindings.ts`). Ask `isKey` whether a key does something instead of comparing letters. Arrow keys and controllers move focus between whatever is on the table, so new buttons need no extra wiring (`src/input.ts`). Tapping the table, or pressing Enter, hurries a hand that is scoring.
 
 ## Check it
 
