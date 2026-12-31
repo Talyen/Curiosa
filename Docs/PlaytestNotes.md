@@ -17,6 +17,17 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
 
+## December 30, 2026: a trait on every enemy and stages at Omen II, one fresh AI player
+
+A prepared Omen II run on the Vellum Deck (seed TABLE0) at 1440 × 900 on a production build, played from screenshots through Act I. It read How to Play and each opponent's details before its first play, so its forecasts say little about the table alone. Phone size was checked only from pictures.
+
+- **An ability, a trait and a notch together were readable from the first fight.** It forecast that its first hand would stop at the notch, that this would cancel the brand, and that the next would kill. It won all three fights in two plays each.
+- **The notch gave the opening hand a second question.** It chose one hand to reach it and saved another to finish. Whether that is tense or only longer is for the owner.
+- **What the notch and Relentless do** it found only in the opponent's details, as intended.
+- **A Curio's rule ran into the line after it** (“element you score Heated: gives”). **Changed:** each now has a line of its own.
+- **“Drags Curio” stayed up after the chain broke**, with nothing hooked, and it couldn't tell whether a threat was coming. One was: the Hunter throws again after the next play. Not changed.
+- **One click bought Vessel of Ashes when it expected to read it.** A mouse still buys on a click and reads on hover, and Undo fixed it.
+
 ## December 29, 2026: taking back a shop deal on a phone, one fresh AI player
 
 A prepared act I shop at 390 × 844 on a production build, played from screenshots. It was asked to read, buy, sell, go back on the sale, and sell what it had bought.
