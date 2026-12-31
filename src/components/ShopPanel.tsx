@@ -278,7 +278,7 @@ export function ShopPanel({
   const specimenCard = specimen && { ...specimen.card, uid: '' };
   const specimenName = specimenCard ? cardName(specimenCard) : '';
   const specimenRule = specimenCard ? cardChanges(specimenCard, undefined, treatmentEffects(relics)).map((c) => c.rule).join(' ') : '';
-  const effectOf = (item: Relic) => [curioRule(item), standing(item)].filter(Boolean).join(' ');
+  const effectOf = (item: Relic) => [curioRule(item), standing(item)].filter(Boolean).join('\n');
   const teaches = (kind: HandKind) => {
     const level = pokerLevels[kind] ?? 1;
     const [from, to] = [handAtLevel(kind, level, multScale), handAtLevel(kind, level + 1, multScale)];
@@ -601,7 +601,7 @@ export function ShopPanel({
                   <Spot key={`${restocked}-${item.id}`} shelf={shelf}>
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
                       title={curioTitle(item)}
-                      rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join(' ')}
+                      rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
                       label={`${unpacked ? 'Take' : 'Buy'} ${curioName(item)}${unpacked ? '' : `, $${item.cost}`}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
                       price={unpacked ? undefined : `$${item.cost}`} short={!unpacked && gold < item.cost}
