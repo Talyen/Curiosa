@@ -21,7 +21,7 @@ function worker(html = page) {
   ]);
   const network = new Map([
     [asset('game.js'), '"/Curiosa/assets/ace.webp" "assets/dialog.js" "assets/dialog.css"'],
-    [asset('dialog.js'), '"assets/dialog.webp" "assets/detail.js"'],
+    [asset('dialog.js'), '"assets/dialog.webp" import(`./detail.js`) register("./sw.js")'],
     [asset('dialog.css'), 'url(/Curiosa/assets/font.woff2)'],
   ]);
   const fetched = [];

@@ -26,7 +26,8 @@ async function cacheBundles(cache, html) {
       const response = hits[i] ?? await cache.match(url);
       if (!response) throw new Error('Missing Curiosa bundle');
       const source = await response.text();
-      for (const [, file] of source.matchAll(/assets\/([\w.-]+)/g)) {
+      // A lazy bundle with nothing to preload is named only beside its importer, as import(`./name.js`).
+      for (const [, file] of source.matchAll(/(?:assets\/|import\(["'`]\.\/)([\w.-]+)/g)) {
         files.add(file);
         if (/\.(js|css)$/.test(file)) pending.push(new URL(`./assets/${file}`, self.location.href).href);
       }
