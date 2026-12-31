@@ -47,6 +47,15 @@ test('the app brings saves back after iOS clears the page', async (t) => {
   assert.deepEqual({ ...storage }, { 'curiosa.profile': 'P', 'curiosa.run': 'R' });
 });
 
+test('saves left behind by a restore that was cut short still come back', async (t) => {
+  const copy = new Map([['curiosa.preferences', 'old'], ['curiosa.profile', 'P'], ['curiosa.run', 'R']]);
+  const { storage, close } = await openApp({ 'curiosa.preferences': 'new' }, copy);
+  t.after(close);
+  const whole = { 'curiosa.preferences': 'new', 'curiosa.profile': 'P', 'curiosa.run': 'R' };
+  assert.deepEqual({ ...storage }, whole);
+  assert.deepEqual(Object.fromEntries(copy), whole);
+});
+
 test('an ended run never comes back from an old copy', async (t) => {
   const copy = new Map([['curiosa.profile', 'old'], ['curiosa.run', 'ended']]);
   const { storage, close } = await openApp({ 'curiosa.profile': 'new' }, copy);

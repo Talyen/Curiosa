@@ -28,24 +28,20 @@ export function forget(key: string) {
   if (safe && copied(key)) safe.remove({ key }).catch(() => {});
 }
 
-/** iOS may clear what a page has stored when the phone runs short of room. It clears everything at once, so one save
- * still in place means the rest are as the player left them. */
+/** iOS may clear what a page has stored when the phone runs short of room. It clears everything at once, so a profile
+ * still in place means the rest are as the player left them. The profile is never forgotten, only cleared. */
 async function bringBackSaves(store: Preferences) {
   const mine = Object.keys(localStorage).filter(copied);
-  const { keys } = await store.keys();
-  if (mine.length) {
+  const lost = (await store.keys()).keys.filter((key) => copied(key) && !mine.includes(key));
+  const cleared = !mine.length || lost.includes('curiosa.profile');
+  // All are read before any is put back, or closing the app halfway would leave a page that looks whole.
+  const saves = cleared ? await Promise.all(lost.map(async (key) => ({ key, value: (await store.get({ key })).value }))) : [];
+  for (const { key, value } of saves) if (value !== null) localStorage.setItem(key, value);
+  await Promise.all([
+    ...mine.map((key) => store.set({ key, value: localStorage.getItem(key)! })),
     // The app can be closed before its copy hears of a change, so an ended run could be left in it.
-    const ended = keys.filter((key) => copied(key) && !mine.includes(key));
-    await Promise.all([
-      ...mine.map((key) => store.set({ key, value: localStorage.getItem(key)! })),
-      ...ended.map((key) => store.remove({ key })),
-    ]);
-    return;
-  }
-  for (const key of keys.filter(copied)) {
-    const { value } = await store.get({ key });
-    if (value !== null) localStorage.setItem(key, value);
-  }
+    ...(cleared ? [] : lost.map((key) => store.remove({ key }))),
+  ]);
 }
 
 /** Offers a file to whatever the player wants to do with it: Files, a message, another device. */
