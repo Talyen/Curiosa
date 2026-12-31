@@ -66,6 +66,11 @@ if ('motion' in args && !process.env.CI && !args.only && !args.part) {
   console.error('CI plays every scene on each push. Here, name the ones you changed with --only.');
   process.exit(1);
 }
+if ('motion' in args && args.only?.split(',').includes('idle')) {
+  // It waits for the browser's own next frames, which never come while the clock is turned by hand.
+  console.error('The motion check can\'t play "idle". Use `npm run perf -- --cold --only=idle --settle=0 --verbose`.');
+  process.exit(1);
+}
 await enterGate();
 const ROUNDS = Number(args.rounds ?? 1);
 const [WIDTH, HEIGHT] = (args.size ?? '1440x860').split('x').map(Number);
