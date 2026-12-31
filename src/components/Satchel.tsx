@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { REAGENTS, type ReagentId } from '../game/reagents';
+import { usePile } from '../usePile';
 import { ReagentArt } from './ReagentArt';
 import { Tooltip, type TooltipPlacement } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -11,6 +12,8 @@ interface SatchelProps {
   disabled?: boolean;
   /** How many can be carried. The shop marks the free places. */
   seats?: number;
+  /** In the shop, the pile lies open while something in it has to go. */
+  spread?: boolean;
   preferredPlacement?: TooltipPlacement;
   onPick: (slot: number, button: HTMLButtonElement) => void;
   /** What hangs under each one: in the shop, its sale. */
@@ -23,14 +26,16 @@ export function Satchel({
   active = null,
   disabled = false,
   seats = 0,
+  spread = false,
   preferredPlacement = 'top',
   onPick,
   foot,
 }: SatchelProps) {
   const free = Math.max(0, seats - reagents.length);
+  const pile = usePile(reagents.length, spread || active !== null);
   if (!reagents.length && !free) return null;
   return (
-    <div className="satchel" role="group" aria-label="Satchel">
+    <div ref={foot ? pile.ref : undefined} className="satchel" role="group" aria-label="Satchel" data-spread={(foot && pile.open) || undefined}>
       {reagents.map((id, slot) => {
         const reagent = REAGENTS[id];
         // Known by what it is, not where it stands, so the rest can close up when one goes.
@@ -40,7 +45,8 @@ export function Satchel({
             key={key}
             triggerMode="long-press"
             preferred={preferredPlacement}
-            disabled={disabled || active === slot}
+            disabled={disabled || active === slot || Boolean(foot && !pile.settled)}
+            summoned={Boolean(foot) && pile.asks(`reagent-${slot}-${id}`)}
             content={<TooltipText title={reagent.name} rule={reagent.rule} />}
           >
             <button
@@ -56,7 +62,7 @@ export function Satchel({
             </button>
           </Tooltip>
         );
-        return foot ? <div key={key} className="carried-spot">{jar}{foot(id, slot)}</div> : jar;
+        return foot ? <div key={key} className="carried-spot" style={{ '--i': slot } as CSSProperties}>{jar}{foot(id, slot)}</div> : jar;
       })}
       {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="satchel-slot is-free" aria-hidden="true" />)}
     </div>

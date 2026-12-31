@@ -310,17 +310,22 @@ const SCENES = {
     await idle(900);
   },
   /** A reagent is put back, another changes two cards, and the last is hurried home. */
-  async bench({ press, idle }) {
+  async bench({ move, press, idle }) {
     await press('.menu-item', 'Continue');
     await idle(1100);
     await press('.event-choice');
     await idle(700);
     await press('.event-leave');
     await idle(1100);
+    // The pile spreads as the pointer comes to it.
+    await move('.shop-carried .satchel-slot');
+    await idle(300);
     await press('.satchel-slot');
     await idle(900);
     await press('.shop-put-back');
     await idle(700);
+    await move('.shop-carried .satchel-slot');
+    await idle(300);
     await press('.satchel-slot');
     await idle(800);
     for (let n = 0; n < 2; n++) {
@@ -330,6 +335,8 @@ const SCENES = {
     await idle(300);
     await press('.bench-do.is-next');
     await idle(2300);
+    await move('.shop-carried .satchel-slot');
+    await idle(300);
     await press('.satchel-slot');
     await idle(700);
     await press('.bench-card:enabled');

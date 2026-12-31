@@ -283,14 +283,17 @@ const SCENES = {
   // The longest name and rule a reagent has, with a boss next, and then what it did.
   bench: { profile: veteran, run: () => ({ ...shop(), satchel: [REAGENT_LIST.toSorted((a, b) => b.name.length - a.name.length)[0].id, REAGENT_LIST.toSorted((a, b) => b.rule.length - a.rule.length)[0].id, 'ember-salts', 'brimstone'] }), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
+    await press.spread('.shop-carried > .satchel');
     await press('.satchel-slot');
     await look('reagent with the longest name', '.bench-card');
     await press('.shop-put-back');
     await show('.shop-detail', 0);
+    await press.spread('.shop-carried > .satchel');
     await press('.satchel > :nth-child(2) .satchel-slot');
     await look('reagent with the longest rule', '.bench-card');
     await press('.shop-put-back');
     await show('.shop-detail', 0);
+    await press.spread('.shop-carried > .satchel');
     await press('.satchel > :nth-child(3) .satchel-slot');
     await press('.bench-card:enabled[aria-pressed=false]');
     await press('.bench-card:enabled[aria-pressed=false]');
@@ -617,12 +620,15 @@ const SCENES = {
     await press('[data-undo]');
     await show('.shop-carried [data-curio]', curios.length);
     await look('shop, the sale undone');
+    await press.spread('.shop-carried > .curio-shelf');
+    await look('shop, the pile spread');
     if (await buy.carry('.shop-carried .carried-spot:nth-child(2) [data-curio]', '.shop-display')) {
       await show('.shop-carried [data-curio]', curios.length - 1);
       await press('[data-undo]');
       await show('.shop-carried [data-curio]', curios.length);
     }
     // Picked, it shows what it would sell for, and a press on that sells it.
+    await press.spread('.shop-carried > .curio-shelf');
     if (await buy.reads('.shop-carried .carried-spot:nth-child(2) [data-curio]')) {
       await look('shop, a carried Curio picked', '.curiosa-tooltip');
       await press('.carried-spot:nth-child(2) button.sell-tag');
@@ -633,6 +639,7 @@ const SCENES = {
     await buy('.curio-row .shop-offer');
     await press('[data-full] .curio-shelf button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);
+    await press.spread('.shop-carried > .satchel');
     await press('.shop-carried .satchel-slot');
     await look('shop, a reagent in use', '.shop-detail');
     await press('.shop-put-back');
@@ -1009,6 +1016,20 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
   buy.reads = async (selector) => {
     if (touch) await press(selector);
     return touch;
+  };
+  /** What the player carries in the shop lies in a closed pile. The pointer coming to it, or a finger's first tap, spreads it. */
+  press.spread = async (pile) => {
+    for (let tries = 0; ; tries++) {
+      // One still gathering moves out from under the pointer, so it is followed.
+      const at = await find(`${pile} > .carried-spot:nth-last-child(1 of .carried-spot) > button:first-child`, { press: true });
+      if (touch) await click(at);
+      else await mouse('mouseMoved', at);
+      if (tries === 3) {
+        await show(`${pile}[data-spread]`);
+        return;
+      }
+      if (await find(`${pile}[data-spread]`, { timeout: 400 }).catch(() => null)) return;
+    }
   };
   // Use the same mouse/touch path as other controls and verify the selected tab.
   press.each = async function* (selector) {

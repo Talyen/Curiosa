@@ -69,14 +69,52 @@
 .shop-next { min-height: var(--touch-target); padding: 0; border: 0; background: none; font-family: var(--font-display); color: var(--ivory); text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); transition: transform var(--spring), color var(--tint), opacity var(--tint) }
 .shop-next:disabled { color: var(--text-muted) }
 .shop-next:active:enabled { transform: scale(0.96) }
-/* The shopkeeper's bell stands at the end of the counter, and a tap on it asks for other goods. */
-.goods-spot.is-bell { margin-inline-start: auto }
-.shop-reroll { position: relative; padding: 0; border: 0; background: none; transition: transform var(--lift), opacity var(--tint) }
-.shop-bell { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0.5rem 0.6rem rgb(0 0 0 / 0.55)); transform-origin: 50% 96%; pointer-events: none; user-select: none }
-.shop-reroll:disabled .shop-bell { opacity: 0.45 }
-.shop-reroll:disabled .offer-title { color: var(--text-muted) }
-.shop-reroll:active:enabled { transform: translateY(3px) }
-@media (hover: hover) { .shop-reroll:hover:enabled { transform: translateY(-3px) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
+/* Reroll is a paper tag like the prices, hung at the end of the goods. It swings from its eyelet when touched. */
+.shop-reroll {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: transform var(--lift);
+}
+.reroll-swing, .reroll-tag { display: block; transform-origin: 9% 50% }
+/* Role: action */
+.reroll-tag {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  isolation: isolate;
+  padding: 0.42em 0.5em 0.48em 1.15em;
+  rotate: -3deg;
+  color: var(--shop-ink);
+  font: var(--weight-semibold) clamp(var(--text-sm), 21cqi, 1.9rem)/1.06 var(--font-display);
+  letter-spacing: -0.01em;
+  text-align: center;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.55));
+}
+.reroll-tag::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle at 0.6em 50%, var(--shop-ink) 0.12em, #b88a43 0.14em 0.22em, transparent 0.25em), linear-gradient(170deg, var(--card-paper-face), var(--shop-paper) 70%, #e2cd9c);
+  clip-path: polygon(0.7em 0, 100% 0, 100% 100%, 0.7em 100%, 0 74%, 0 26%);
+}
+/* Role: number */
+.reroll-cost { display: block; color: var(--shop-wine); font: var(--weight-bold) 1em/1.06 var(--font-num); font-variant-numeric: lining-nums tabular-nums }
+.shop-reroll:disabled .reroll-tag::before { filter: brightness(0.62) saturate(0.6) }
+/* Pulled down on its thread, and let go. */
+.shop-reroll:active:enabled { transform: translateY(5px) rotate(4deg); transition-duration: var(--press-time) }
+@keyframes tagSwing {
+  0%, 100% { transform: none }
+  18% { transform: rotate(8deg) }
+  40% { transform: rotate(-5deg) }
+  62% { transform: rotate(3deg) }
+  82% { transform: rotate(-1.2deg) }
+}
+@media (hover: hover) { .shop-reroll:hover:enabled { transform: translateY(-4px) scale(1.05) } .shop-reroll:hover:active:enabled { transform: translateY(5px) rotate(4deg) } .shop-reroll:hover:enabled .reroll-swing { animation: tagSwing 780ms var(--ease-glide) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
 
 /* The goods. Each is as large as the room allows for as many as there are. */
 .shop-display {
@@ -110,9 +148,9 @@
 /* A first shop says what each Curio does under its price. Role: text */
 .curio-rule { margin-top: 0.3rem; font-size: var(--text-md); line-height: 1.38; text-wrap: pretty; color: var(--text-light) }
 
-.shop-offer, .goods-gap, .shop-reroll { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--card-radius) }
+.shop-offer, .goods-gap { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--card-radius) }
 /* A jar is as wide as it is tall, as it is in the satchel. */
-.shop-offer.reagent-offer, .shop-reroll { aspect-ratio: 1 }
+.shop-offer.reagent-offer { aspect-ratio: 1 }
 .shop-offer {
   isolation: isolate;
   position: relative;
@@ -160,15 +198,13 @@
   clip-path: polygon(0.6rem 0, 100% 0, 100% 100%, 0.6rem 100%, 0 50%);
 }
 /* Dull when the purse can't reach it. */
-:is(.shop-offer[data-short], .shop-reroll:disabled) .offer-price::before { filter: brightness(0.62) saturate(0.6) }
+.shop-offer[data-short] .offer-price::before { filter: brightness(0.62) saturate(0.6) }
 .shop-offer:disabled .offer-price { visibility: hidden }
 
-/* The shopkeeper's bell says what it does, and a first shop names each Curio. */
+/* A first shop names each Curio. */
 .offer-words { position: absolute; inset: calc(100% + 0.5rem) 0 auto; display: grid; gap: 0.15rem; justify-items: start; text-align: left; pointer-events: none; text-shadow: 0 1px 6px rgb(0 0 0 / 0.7) }
 /* Role: name */
 .offer-title { color: var(--ivory); font: var(--weight-semibold) clamp(var(--text-sm), 10.4cqi, 1.6rem)/1.08 var(--font-display); letter-spacing: -0.01em; text-wrap: balance }
-.is-bell .offer-words { inset-block-start: calc(100% + 0.25rem); justify-items: center }
-.is-bell .offer-title { font-size: var(--text-md) }
 
 /* Everything the shelf had is gone. */
 .shelf-empty {
@@ -215,14 +251,30 @@
 .goods-spot[data-late] { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), visibility 320ms }
 .goods-group[data-late='waiting'] { opacity: 0; visibility: hidden; transform: translateY(14px) }
 
-/* What is yours lies in your own open cases, apart from the shop's goods. */
-.shop-carried { grid-area: carried; position: relative; display: flex; align-items: center; gap: 0.7rem; min-height: var(--touch-target) }
+/* What is yours lies in two loose piles. Each has the room it spreads into, so nothing beside it moves. */
+.shop-carried { grid-area: carried; position: relative; display: flex; align-items: center; gap: 1.6rem; min-height: var(--touch-target) }
 .shop-carried > :is(.curio-shelf, .satchel) {
-  --rim: 1.15rem;
-  border: var(--rim) solid transparent;
-  border-image: url('../assets/shop/case.webp') 78 fill / var(--rim) stretch;
-  filter: drop-shadow(0 0.7rem 0.9rem rgb(0 0 0 / 0.6));
+  --shut: 1;
+  --anchor: 0;
+  --lap: 0.74;
+  --apart: var(--curio-gap);
+  pointer-events: none;
 }
+.shop-carried > .satchel { --lap: 0.6; --apart: 0.4rem; order: -1; gap: var(--apart) }
+.shop-carried > :is(.curio-shelf, .satchel) > .carried-spot { pointer-events: auto }
+/* The whole of an open pile keeps it open, the gaps too. */
+.shop-carried > [data-spread] { --shut: 0; pointer-events: auto }
+.shop-felt[data-carry='goods'] .shop-carried > * { --shut: 0 }
+.shop-carried .carried-spot {
+  --tilt: -4;
+  transform: translateX(calc(var(--shut) * (var(--anchor) - var(--i) * var(--lap)) * (100% + var(--apart)))) rotate(calc(var(--tilt) * (0.25 + 0.75 * var(--shut)) * 1deg));
+  transition: transform var(--lift);
+}
+.shop-carried .carried-spot:nth-child(2n) { --tilt: 3 }
+.shop-carried .carried-spot:nth-child(3n) { --tilt: -2 }
+.shop-carried .carried-spot:nth-child(4n) { --tilt: 5 }
+/* How many more would fit shows as the pile opens, or while there is nothing to pile. */
+.shop-carried :has(> .carried-spot) > .is-free { opacity: calc(1 - var(--shut)); transition: opacity var(--tint) }
 
 /* What it would sell for shows only while it is picked, along the foot of its picture, and a press on that sells it. */
 .carried-spot { flex: 0 1 auto; min-width: 0; display: grid; justify-items: center; align-content: start }
@@ -251,8 +303,8 @@
 }
 .sell-word { font-family: var(--font-body); font-weight: var(--weight-medium) }
 .sell-tag.is-bound { background: var(--hud-inset); color: var(--text-light); font: italic var(--weight-medium) var(--text-xs)/1.4 var(--font-display) }
-.carried-spot:is(:focus-within, :has([aria-describedby], .is-active)) .sell-tag, [data-full='shelf'] .curio-shelf .sell-tag, [data-full='satchel'] .satchel .sell-tag { opacity: 1; pointer-events: auto }
-@media (hover: hover) { .carried-spot:hover .sell-tag { opacity: 1; pointer-events: auto } }
+[data-spread] .carried-spot:is(:focus-within, :has([aria-describedby], .is-active)) .sell-tag, [data-full='shelf'] .curio-shelf .sell-tag, [data-full='satchel'] .satchel .sell-tag { opacity: 1; pointer-events: auto }
+@media (hover: hover) { [data-spread] .carried-spot:hover .sell-tag { opacity: 1; pointer-events: auto } }
 /* It reaches a little below, for a thumb. */
 .sell-tag::after { content: ''; position: absolute; inset: 0 0 -0.6rem }
 @media (max-width: 650px), (max-height: 820px) { .sell-tag { font-size: var(--text-xs) } .sell-word { display: none } }
@@ -276,6 +328,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-felt .shop-display[data-spelled] .shop-offer[aria-describedby]:enabled { transform: none }
   .curio-seat.is-free, .satchel-slot.is-free { transition: background-color var(--tint), outline-color var(--tint) }
   .curio-seat.is-free, .shop-felt .satchel-slot.is-free { outline: 2px solid transparent; outline-offset: -2px }
+  .shop-felt:has(.shop-offer[aria-describedby]) .curio-shelf, .shop-felt:has(.shop-offer[data-to='satchel'][aria-describedby]) .satchel { --shut: 0 }
   /* A Tome, a card or a crate takes no place, so the whole shelf lights. */
   .shop-felt .curio-shelf { border-radius: var(--radius-sm); outline: 2px solid transparent; outline-offset: 3px; transition: outline-color var(--tint) }
   .shop-felt:has(.shop-offer:not([data-to])[aria-describedby]) .curio-shelf { outline-color: var(--gold-pale) }
@@ -336,25 +389,25 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-carried { display: contents }
   .shop-carried > .curio-shelf { grid-area: shelf }
   .shop-carried > .satchel { grid-area: jars; align-self: center }
-  .shop-carried > .curio-shelf { justify-self: center; max-width: 100% }
+  /* It gathers over the middle of the room it spreads into. */
+  .shop-carried > .curio-shelf { --anchor: calc((var(--places) - 1) / 2 - (var(--n) - 1) / 2 * (1 - var(--lap))); justify-self: center; max-width: 100% }
   .shop-header { top: 3.2rem }
   .shop-bounty { padding: 0.3rem 0.6rem; border-radius: var(--radius-sm); background: var(--hud-bg); pointer-events: none }
 
   .shop-keeper-art { top: 0; right: auto; left: calc(50vw - var(--shop) * 0.72); translate: none; mask-image: linear-gradient(#000 52%, transparent 98%); mask-composite: add }
   .shop-next { font-size: min(7.4vw, 5dvh, 3rem) }
 
-  /* The bell stands by the shopkeeper, and the smaller goods have the row to themselves. */
+  /* Reroll hangs by the shopkeeper, and the smaller goods have the row to themselves. */
   .shop-display { --small-words: 0px; --share: 0.42; --row-gap: clamp(1.1rem, 3.4dvh, 2.6rem) }
   .goods { --cols: max(1, var(--small) - 1) }
   .goods-shelf { justify-content: center }
-  .goods-spot.is-bell { position: absolute; right: 0; bottom: calc(100% + 0.5rem); --ware: clamp(2.75rem, 8dvh, 5.5rem); --words: 1.5rem }
+  .goods-spot.is-reroll { position: absolute; right: 0; bottom: calc(100% + 0.9rem); --ware: clamp(5rem, 12dvh, 7.5rem); --words: 0px }
   [data-spelled] .goods { --below: 0px }
 }
 @media (max-aspect-ratio: 1/1) and (min-height: 900px) { .shop-felt { grid-template-rows: clamp(2.75rem, 17dvh, 13rem) minmax(0, 1fr) auto auto } }
 
 /* An upright phone. */
 @media (max-width: 650px) and (max-aspect-ratio: 1/1) {
-  .shop-carried > :is(.curio-shelf, .satchel) { --rim: 0.75rem }
   /* A full satchel leaves the way on a narrow column. */
   .shop-felt:has(.satchel > :nth-child(3)) .shop-next { font-size: min(5.4vw, 5dvh) }
   .shop-felt .satchel:has(> :nth-child(4)) { --jar: 11.5vw }
@@ -373,14 +426,12 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-display { --small-words: 1.2rem; --goods-gap: 0.7rem; --row-gap: 0.8rem; --share: 0.42 }
   .shop-header { top: 2rem }
   .shop-bounty { font-size: var(--text-xs); white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-bg) }
-  .is-bell .offer-words { inset-block-start: 100% }
-  .is-bell .offer-title { font-size: var(--text-xs) }
-  .shop-carried > :is(.curio-shelf, .satchel) { --rim: 0.6rem }
+  .shop-carried { gap: 1rem }
   .shop-next { font-size: min(1.7rem, 3.2vw) }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop-offer, .shop-back, .shop-keeper-art { animation: none }
+  .shop-offer, .shop-back, .shop-keeper-art, .reroll-swing { animation: none !important }
 }
 }
 /* A meeting or a trophy stands in its own painted room, with space over the picture. */

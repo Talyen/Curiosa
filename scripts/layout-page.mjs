@@ -143,6 +143,9 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
   /** Rounding aside, and measured from the middle, since a control's reach may be wider than what is drawn. */
   const hidden = (r) => (r.top + r.bottom) / 2 < above + 4 || (r.left + r.right) / 2 < aside + 4 || (r.left + r.right) / 2 > W - aside - 4;
 
+  /** What the player carries in the shop lies in a closed pile, one thing over the next, until the pointer comes to it. */
+  const piled = (el, hit) => { const pile = el.closest('.shop-carried > :not([data-spread])'); return pile?.contains(hit) ?? false; };
+
   for (const el of top.querySelectorAll('button, summary, input, a, [role=button]')) {
     if (inScroller(el)) continue;
     const r = el.getBoundingClientRect();
@@ -154,7 +157,7 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
     if (hidden(r)) problems.push(`${name(el)} is under the camera or clock at ${[r.left, r.top].map(Math.round).join(' ')}`);
     if (el.disabled || styleOf(el).pointerEvents === 'none') continue;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (hit && !el.contains(hit) && !hit.contains(el) && !el.closest('label')?.contains(hit) && !hit.closest('.card-fan') && (!risen(hit) || risen(el))) problems.push(`${name(el)} is covered by ${name(hit)}`);
+    if (hit && !el.contains(hit) && !hit.contains(el) && !el.closest('label')?.contains(hit) && !hit.closest('.card-fan') && !piled(el, hit) && (!risen(hit) || risen(el))) problems.push(`${name(el)} is covered by ${name(hit)}`);
   }
   const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   const range = document.createRange();

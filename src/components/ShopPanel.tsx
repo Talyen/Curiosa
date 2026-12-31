@@ -4,7 +4,7 @@ import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayo
 import { sfx } from '../audio';
 import { isKey } from '../bindings';
 import { topDialog } from '../dialogs';
-import { arriveFrom, FLIGHT_MS, rung, sendTo, shake, sweepLater, swell } from '../flight';
+import { arriveFrom, FLIGHT_MS, sendTo, tugged, shake, sweepLater, swell } from '../flight';
 import { haptic } from '../haptics';
 import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
@@ -29,7 +29,6 @@ import { Tooltip } from './Tooltip';
 import { CrateArt } from './ShopArt';
 import { CrateRoom, type CrateThing } from './CrateRoom';
 import shopkeeperArt from '../assets/shop/shopkeeper.webp';
-import bellArt from '../assets/shop/bell.webp';
 import { crateRoom } from '../rooms';
 import { Meanings, TooltipText } from './TooltipText';
 import './shop.css';
@@ -335,7 +334,7 @@ export function ShopPanel({
   const [lay] = useState({ crate: Boolean(crate) });
   const above = shopRelics.length + (lay.crate ? 1 : 0);
   const below = apothecary.length + (specimen ? 1 : 0) + shrineOffers.length;
-  // The Curios stand in front of the smaller goods, which end with the bell.
+  // The Curios stand in front of the smaller goods, which end with Reroll.
   const counter = below + (lay.crate ? 1 : 0) + 1;
 
   // Old goods are swept off before new ones are dealt.
@@ -695,19 +694,17 @@ export function ShopPanel({
                 })}
               </div>
             )}
-            {/* The bell on the counter asks the shopkeeper for other goods. */}
-            <div className="goods-spot is-bell">
+            {/* Its own tag at the end of the goods asks the shopkeeper for others. */}
+            <div className="goods-spot is-reroll">
               <button type="button" className="shop-reroll" aria-label={`Reroll, $${rerollCost}`}
                 disabled={gold < rerollCost} onClick={(event) => {
                   shut();
-                  sfx.shopBell();
-                  rung(event.currentTarget.querySelector('.shop-bell'));
+                  sfx.tag();
+                  tugged(event.currentTarget.querySelector('.reroll-tag'));
                   sweepGoods('.shop-offer:enabled:not(.crate)');
                   onRerollShop();
                 }}>
-                <img className="shop-bell" src={bellArt} alt="" decoding="sync" draggable={false} />
-                <span className="offer-price">${rerollCost}</span>
-                <span className="offer-words"><span className="offer-title">Reroll</span></span>
+                <span className="reroll-swing"><span className="reroll-tag">Reroll<span className="reroll-cost">${rerollCost}</span></span></span>
               </button>
             </div>
           </div>
@@ -739,6 +736,7 @@ export function ShopPanel({
           boundIds={boundCurios}
           standing={standing}
           seats={maxCurios}
+          spread={refusal === 'shelf'}
           trade={drag}
           onMove={onMoveCurio}
           foot={(r) => <SellTag name={curioName(r)} price={sellPrice(r)} bound={boundCurios.includes(r.id)}
@@ -749,6 +747,7 @@ export function ShopPanel({
           active={open}
           preferredPlacement="top"
           seats={apothecary.length ? maxSatchel : 0}
+          spread={refusal === 'satchel'}
           onPick={(slot, button) => show(slot, button)}
           foot={(id, slot) => <SellTag name={REAGENTS[id].name} price={jarPrice(slot)}
             onSell={(event) => sell(event, '.satchel-slot > *', () => onSellReagent(slot))} />}

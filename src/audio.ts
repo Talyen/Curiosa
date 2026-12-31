@@ -819,10 +819,9 @@ export const sfx = {
     if (!playSample('goods', { gain: lifted ? 0.16 : 0.24, rate })) synthNoise(0.05, lifted ? 1300 : 800, 0.06, 1.6);
   },
 
-  /** The bell on the shopkeeper's counter: the tap on its button, then a long ring. */
-  shopBell() {
-    playSample('peg', { gain: 0.2, rate: 1.5 });
-    if (!playSample('bell', { gain: 0.3, rate: 1.26 })) synthTone(1096, 0.5, 'sine', 0.1);
+  /** A paper tag flicked on its thread. */
+  tag() {
+    if (!playSample('flick', { gain: 0.3, rate: 0.9 + Math.random() * 0.06 })) synthNoise(0.05, 1700, 0.06, 1.5);
   },
 
   /** A jar set down in the satchel. */

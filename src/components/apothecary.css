@@ -47,11 +47,11 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 .satchel-slot:disabled:not(.is-active) { opacity: 0.6 }
 
 /* In the shop they lie beside the Curios, nearly as tall. */
-.shop-carried .satchel { --jar: 4.5rem }
-@media (max-height: 820px) { .shop-carried .satchel { --jar: 4rem } }
+.shop-carried .satchel { --jar: 5.75rem }
+@media (max-height: 820px) { .shop-carried .satchel { --jar: 4.75rem } }
 @media (max-aspect-ratio: 1/1) { .shop-carried .satchel { --jar: 4.25rem; gap: 0.35rem } }
 @media (max-width: 650px) { .shop-carried .satchel { --jar: min(3.25rem, 14vw) } }
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .shop-carried .satchel { --jar: 3rem; gap: 0.3rem } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .shop-carried .satchel { --jar: 3.4rem; gap: 0.3rem } }
 
 /* While a reagent is in hand, its instruction takes the hand name's place. */
 /* Role: text */

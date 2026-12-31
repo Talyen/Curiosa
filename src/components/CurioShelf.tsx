@@ -10,6 +10,7 @@ import { CurioEffect } from './CardEffect';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
+import { usePile } from '../usePile';
 import type { ShopDrag } from '../useShopDrag';
 import './curio-shelf.css';
 
@@ -50,6 +51,8 @@ export interface CurioShelfProps {
   standing?: (relic: Relic) => string | null;
   /** How many can be carried. The shop marks the free places; a fight has no use for them. */
   seats?: number;
+  /** In the shop, the pile lies open while something in it has to go. */
+  spread?: boolean;
   /** In the shop, one can also be carried across the table and sold. */
   trade?: ShopDrag;
   onMove: (id: string, to: number) => void;
@@ -74,7 +77,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, hooked, lentId, padlocks, boundIds = [], locked = false, foot, standing, seats: places = 0, trade, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, hooked, lentId, padlocks, boundIds = [], locked = false, foot, standing, seats: places = 0, spread = false, trade, onMove }: CurioShelfProps) {
   const shelf = useRef<HTMLDivElement>(null);
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
@@ -291,6 +294,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     unlockTimers.current.push(t);
   };
 
+  // In the shop they lie in a pile, which spreads to be read, sold or put in order.
+  const pile = usePile(relics.length, spread || draggingId !== null);
   const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !foot;
   /** How many lie before the opponent. The rest follow on its other side. */
   const half = Math.ceil(relics.length / 2);
@@ -298,12 +303,16 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
   if (!relics.length && !free) return null;
   return (
     <div
-      ref={shelf}
+      ref={(el) => {
+        shelf.current = el;
+        pile.ref(foot ? el : null);
+      }}
       className="curio-shelf"
       role="group"
       aria-label="Your Curios, in the order they trigger"
       data-many={relics.length + free > 3 || undefined}
-      style={{ '--half': half } as CSSProperties}
+      data-spread={(foot && pile.open) || undefined}
+      style={{ '--half': half, '--n': relics.length, '--places': relics.length + free } as CSSProperties}
       onPointerDown={onPointerDown}
     >
       {shown.map((relic, i) => {
@@ -317,7 +326,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
             triggerMode="inspect"
             preferred={foot ? 'top' : flanking ? 'bottom' : 'left'}
             beside={foot || flanking ? undefined : '.curio-shelf'}
-            disabled={locked || draggingId !== null}
+            disabled={locked || draggingId !== null || Boolean(foot && !pile.settled)}
+            summoned={Boolean(foot) && pile.asks(`curio-${relic.id}`)}
             content={
               <TooltipText
                 title={curioTitle(relic)}
@@ -367,7 +377,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
             </button>
           </Tooltip>
         );
-        return foot ? <div key={relic.id} className="carried-spot">{seat}{foot(relic)}</div> : seat;
+        return foot ? <div key={relic.id} className="carried-spot" style={{ '--i': i } as CSSProperties}>{seat}{foot(relic)}</div> : seat;
       })}
       {Array.from({ length: free }, (_, i) => <span key={`free-${i}`} className="curio-seat is-free" aria-hidden="true" />)}
     </div>

@@ -127,18 +127,18 @@ export function shake(el: Element | null | undefined) {
   released(el.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 260, easing: 'ease-out' }));
 }
 
-/** A bell struck on its button: it gives, then rocks until it is still. */
-export function rung(el: Element | null | undefined) {
+/** A paper tag tugged and let go: it flicks over on its thread, then swings until it is still. */
+export function tugged(el: Element | null | undefined) {
   if (!el || prefersReducedMotion()) return;
   released(el.animate([
     { transform: 'none' },
-    { transform: 'scale(1.05, 0.88)', offset: 0.1 },
-    { transform: 'rotate(-7deg) scale(0.99, 1.04)', offset: 0.28 },
-    { transform: 'rotate(5deg)', offset: 0.48 },
-    { transform: 'rotate(-3deg)', offset: 0.66 },
-    { transform: 'rotate(1.5deg)', offset: 0.83 },
+    { transform: 'rotate(-16deg) scale(1.06, 0.8)', offset: 0.14 },
+    { transform: 'rotate(12deg) scale(1.03, 1.02)', offset: 0.34 },
+    { transform: 'rotate(-7deg)', offset: 0.54 },
+    { transform: 'rotate(4deg)', offset: 0.72 },
+    { transform: 'rotate(-1.5deg)', offset: 0.87 },
     { transform: 'none' },
-  ], { duration: 620, easing: 'ease-in-out' }));
+  ], { duration: 720, easing: 'ease-in-out' }));
 }
 
 /** Where coins were earned: from the opponent, by plays left on their button, or by gold already held. */
