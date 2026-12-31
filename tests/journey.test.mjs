@@ -126,7 +126,7 @@ test('leaving a shop leads straight to the fight in the lineup', () => {
   assert.equal(met.encounterIndex, 1);
 });
 
-test('All In has its extra trait even before traits are met elsewhere', () => {
+test('All In has traits even before traits are met elsewhere', () => {
   assert.equal(enemyOf(begin({ challenge: 'all-in' })).traits.length, 1);
 });
 
@@ -254,11 +254,12 @@ test('Daily meetings use the shared pool while unversioned saves keep personal s
   assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
 });
 
-test('All In gives every opponent a trait and pays nothing for it', () => {
+test('All In gives every normal enemy two stages and pays nothing for it', () => {
   const plain = begin({ traits: true, seed: 'STAKES' });
   const raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
   for (const [i, foe] of raised.encounters.entries()) {
-    assert.equal(foe.traits.length, 1);
+    assert.deepEqual(foe.traits, plain.encounters[i].traits);
+    if (!foe.isBoss) assert.equal(foe.stages, 2);
     assert.equal(foe.maxHp, plain.encounters[i].maxHp);
     assert.equal(foe.rewardGold, plain.encounters[i].rewardGold);
   }

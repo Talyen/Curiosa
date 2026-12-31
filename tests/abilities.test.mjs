@@ -148,11 +148,11 @@ test('breaking a stage frees everything', () => {
   }
 });
 
-test('a run never opens against an enemy that needs a Curio, and abilities replace a trait', () => {
+test('a run never opens against an enemy that needs a Curio, and an ability comes with a trait', () => {
   for (let i = 0; i < 120; i++) {
     const run = startRun({ deck: 'vellum', omen: 0, traits: true, seed: `OPEN${i}` });
     assert.ok(!abilityOf(run.encounters[0].id)?.onCurios);
-    for (const e of run.encounters) if (!e.isBoss && abilityOf(e.id)) assert.equal(e.traits.length, 0);
+    for (const e of run.encounters) assert.equal(e.traits.length, 1);
   }
 });
 

@@ -2,7 +2,6 @@ import { seeded } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
-import { abilityOf } from '../src/game/threats.ts';
 import { createRng } from '../src/game/rng.ts';
 import { createEncounters, createEndlessAct, BOSS_FAMILIES, BOSSES, ROSTER } from '../src/game/enemies.ts';
 import { ENEMY_FACES } from '../src/enemyFaces.ts';
@@ -69,19 +68,18 @@ test('an Endless act led by a boss with a family draws from it too', () => {
   assert.ok(family.includes(act[0].id) && family.includes(act[1].id) && act[0].id !== act[1].id);
 });
 
-test('Doubled Shadow gives every opponent a trait, never two, without inflating HP', () => {
+test('everyone has a trait from Omen 0, and Doubled Shadow gives normal enemies two stages without inflating HP', () => {
   const deal = omen => createEncounters(createRng(17).next, { traits: true, omen });
   const plain = deal(0);
-  const harder = deal(4);
-  // An ability stands in for a normal enemy's trait until then.
-  const able = e => !e.isBoss && Boolean(abilityOf(e.id));
-  assert.deepEqual(plain.map(e => e.traits.length), [0, 1, 1, 0, 1, 1, 1, 1, 1].map((n, i) => (able(plain[i]) ? 0 : n)));
-  assert.deepEqual(harder.map(e => e.traits.length), harder.map(() => 1));
-  for (const [i, e] of harder.entries()) assert.equal(e.maxHp, plain[i].maxHp);
+  const harder = deal(2);
+  assert.deepEqual(plain.map(e => e.traits.length), plain.map(() => 1));
+  assert.equal(plain[0].stages ?? 1, 1);
+  assert.deepEqual(deal(1), plain);
+  for (const [i, e] of harder.entries()) assert.deepEqual(e, e.isBoss ? plain[i] : { ...plain[i], stages: 2 });
 });
 
 test('nobody ever has more than one trait and one ability', () => {
-  const kinds = [{}, { omen: 6 }, { everyoneTraited: true }, { forceShifting: true }];
+  const kinds = [{}, { omen: 6 }, { everyoneStaged: true }, { forceShifting: true }];
   for (const [i, kind] of kinds.entries()) {
     for (let act = 3; act < 7; act++) {
       const foes = [...createEncounters(seeded(act + i * 10), { traits: true, ...kind }), ...createEndlessAct(act, new Set(), seeded(act), { traits: true, ...kind })];

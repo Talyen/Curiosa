@@ -1,5 +1,4 @@
 import test from 'node:test';
-import { abilityOf } from '../src/game/threats.ts';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
 import { threatRule } from '../src/game/threats.ts';
@@ -16,9 +15,9 @@ test('Shifting Table swaps affinities after a play', () => {
   assert.equal(enemyOf(afterShift).resistance, eBefore.weakness);
 });
 
-test('All In gives the first opponent a trait and lends the Mark', () => {
+test('All In gives the first opponent two stages and lends the Mark', () => {
   const allIn = begin({ challenge: 'all-in' });
-  assert.equal(enemyOf(allIn).traits.length, 1);
+  assert.equal(enemyOf(allIn).stages, 2);
   assert.ok(allIn.relics.some((r) => r.id === 'wager-coin'));
 });
 
@@ -27,8 +26,8 @@ test('a challenge replaces the selected deck and Omen even when started from an 
   assert.equal(run.deck, 'vellum');
   assert.equal(run.omen, 0);
   assert.equal(rulesOf(run).priceBump, 0);
-  // An ability stands in for a first trait.
-  assert.equal(run.encounters[1].traits.length + Number(Boolean(abilityOf(run.encounters[1].id))), 1);
+  assert.equal(run.encounters[1].traits.length, 1);
+  assert.equal(run.encounters[1].stages ?? 1, 1, 'nor does it keep the Omen\'s stages');
 });
 
 test('arriving in Act III opens challenges before a fight ends', () => {

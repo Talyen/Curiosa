@@ -29,7 +29,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: "Every opponent has a trait. Start with Gambler's Mark.",
+    rule: "Normal enemies must be Staggered before they fall. Start with Gambler's Mark.",
     opens: 'wager-coin',
   },
   {

@@ -19,7 +19,7 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
-- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II). Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after). Until traits are unlocked, bosses stop at 2 phases and only normal enemies with [an ability](Enemies.md#abilities) have stages, 2 of them from Act II, in either place. Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
+- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II), and so does a normal enemy with [an ability](Enemies.md#abilities) in either place. From Omen II, and in All In, every normal enemy has 2 stages from the first fight. Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after). Until traits are unlocked, bosses stop at 2 phases and only normal enemies with an ability have stages. Breaking a stage or phase caps overflow damage, swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
 - **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard, brace for -25% damage; bosses can also heal 10% or silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its seal fills red and fires after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward, and only once traits are unlocked. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
@@ -29,12 +29,12 @@ Health alone makes fights feel identical. Three layers force the player to adapt
 - **Second thoughts:** Anything bought in a shop sells back for what it cost until a reroll or the next fight, then for half. Deals can also be undone, last first, until something new is revealed. Undo is kept only while the shop stays open, so a refresh ends it. The full price survives a refresh.
 - **Sealed crates:** Awarded by Act I/II bosses (in their shop) once Charters are open. Crates are never sold; opening one offers 3 Curios, reagents, or Tomes, and the player keeps one. Its Curios are drawn as if for the next act and more often carry a finish.
 - **Trophies:** Once the Apothecary is open, winning an act's second fight offers 3 free deck changes before the shop (wider-target reagent effects applied to up to 7 laid-out cards). Trophies do not count as reagents used.
-- **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes (a trait on every opponent, whatever its place) survive only as the rule of the All In challenge.
+- **Next fight:** Leaving a shop leads straight to the next opponent in the lineup. The owner removed the choice between two opponents, and skipping a fight, in December 2026. Raised stakes went with it.
 - **Meetings (`events.ts`):** Bargain encounters appear after Act I/II bosses (run-bending deals like the Furnace or Pale Tailor) and after 40% of other fights once the Apothecary opens, skipping trophy screens. Every bargain has a real cost, states its full terms (unless randomness is the point), can be declined, and never repeats while unseen events remain. The text is only what a choice costs and does, and then what changed, with no story. A choice the player can't take isn't shown, and nobody appears with nothing to offer.
 
 ## Enemy traits
 
-Once unlocked, every act's second enemy and boss get a trait (`src/game/traits.ts`), and so does Act III's first enemy. A normal enemy with an ability has that instead, until Omen 2 gives everyone both. Nobody ever has two traits. A boss's trait is always its signature.
+Once unlocked, every opponent has one trait (`src/game/traits.ts`), from the first fight and at every Omen, beside its ability if it has one. First runs have none. Nobody ever has two traits, so an Omen or a challenge can't add difficulty by handing them out. A boss's trait is always its signature.
 
 Design rules for traits:
 
@@ -72,7 +72,7 @@ New Run deals immediately until there is a second deck or an Omen to choose. Aft
 | --- | --- | --- |
 | **Shifting Table** | Nacre Deck | Played on it. Every opponent swaps its weakness and resistance after each play |
 | **Minimalist** | Carving Knife | 28 cards and 2 plays, which shows what a thin deck does |
-| **All In** | Gambler's Mark | A trait on every opponent, with the Mark |
+| **All In** | Gambler's Mark | Every normal enemy has 2 stages, with the Mark |
 | **Alchemist's Gambit** | Alchemist's Mortar | The Mortar, and room for no other Curio |
 
 Six others were cut on December 30, 2026. What they lent was already open, belonged to an Omen, or was part of a build in `BUILDS`, and a build should never wait on a whole run being won. Add a challenge only with something of its own to open.
@@ -82,7 +82,7 @@ Six others were cut on December 30, 2026. What they lent was already open, belon
 Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. All active Omens apply from the start of the run.
 
 1. **Guttering Candle:** Bosses allow 1 fewer discard.
-2. **Doubled Shadow:** Every opponent has a trait.
+2. **Doubled Shadow:** Normal enemies have 2 stages, so none falls to a single hand.
 3. **Tarnished Coin:** Curios cost $1 more.
 4. **Blood Moon:** Breaking a boss phase no longer delays its move.
 5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x (floor 0.25x).
@@ -172,20 +172,20 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 
 **Answering moves and the resistance floor, December 29, 2026 (Vellum, paired).** Freeze, Thirst and Heat now land through a phase break, and resistance keeps counting to 0.25x (it stopped at 0.5x). Measured apart and together, neither costs a run. Plain wins at Omen 0 went from 49% to 47% and at Omen V from 18% to 17% (1,000 seeds). Careful wins stayed at 86% (300 seeds). The share of moves that acted rose only from 27% to 28% for the careful bot, since most moves are the common ones, which a break still puts off once. If boss moves still feel easy to ignore, look at those next. The bot doesn't play around moves, so it can't say whether anyone changes a hand for these.
 
-**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes build starts on the first shelves, the new Twin Fangs, abilities for four families and one trait at most.
+**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes build starts on the first shelves, the new Twin Fangs, abilities for four families, one trait for everyone, and stages from Omen II.
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 45% | 36% | 36% | 33% | 31% | 23% | 27% |
-| Runs ended by the first boss | 13% | 23% | 19% | 24% | 23% | 26% | 27% |
+| Wins | 44% | 36% | 30% | 28% | 27% | 19% | 22% |
+| Runs ended by the first boss | 11% | 19% | 20% | 26% | 26% | 32% | 31% |
 
-| Deck at Omen 0 | Iron | Lodestone | Nacre | Marginalia | Vellum | Porcelain | Reliquary |
+| Deck at Omen 0 | Marginalia | Porcelain | Iron | Vellum | Nacre | Lodestone | Reliquary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 50% | 48% | 47% | 46% | 45% | 45% | 44% |
+| Wins | 48% | 47% | 44% | 44% | 43% | 41% | 38% |
 
 - A first run wins 63%.
-- **Omens II, III, IV and VI barely move the bot.** Only the first and Bitter Tide (V) cost it a clear step. Doubled Shadow (II) used to, before it stopped giving second traits. The bot doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person.
-- No deck clearly leads or trails. Reliquary, 12 points behind Vellum on December 29, has caught up.
+- **Omens III, IV and VI barely move the bot.** Guttering Candle (I), Doubled Shadow (II) and Bitter Tide (V) each cost it a step. The bot doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person.
+- No deck clearly leads. Reliquary is lowest, 6 points behind Vellum, which is about as far as chance alone could put it.
 
 **Curios without rarity, December 29, 2026** (same seeds and bot before and after). Careful Vellum wins at Omen 0 went from 84% to 82% (800 seeds). In Act III the same cards as with no build fell from 42% to 39%, and High Card, Pair and Two Pair from 60% to 56% of plays. Twin Fangs fell from 36% to 23% of careful wins, and Lead Weight now leads at 30%. On the ordered bot (1,000 seeds) Vellum went from 49% to 52%, Reliquary from 40% to 44%, and no deck passed Vellum by more than 1 point. Fully equal offers measured about the same (83% against 84% careful, 1,200 seeds), so the early odds on dear Curios are a precaution, not a proven need.
 
@@ -204,6 +204,14 @@ The bot is for **relative comparisons**, not absolute player difficulty. It does
 **Blight Treant family abilities, December 30, 2026** (the same 400 seeds and bot). The averages went from 50.0% to 47.7% at Omen 0 and from 20.4% to 19.7% at Omen V. No unlocked deck pulled ahead of the Vellum Deck. The bot doesn't plan around the heron or the mushrooms, and can't guess at cards in the fog. First runs, which meet these enemies too, went from 74% to 69%.
 
 **One trait at most, December 30, 2026** (400 paired seeds, plain bot). Second traits are gone, and Omen 2 gives everyone one instead. Nothing changed at Omen 0 or in first runs. Omen V went from 18.4% to 23.4% on average, because bosses there no longer have two. If later Omens should bite as hard as before, change an Omen, and don't bring second traits back.
+
+**A trait for everyone, and stages at Omen II, December 30, 2026** (400 paired seeds, ordered bot, Vellum). Once second traits were gone, Omen II only gave a trait to the few enemies without one, and cost the bot nothing (36% at both I and II). Now every enemy has a trait in ordinary runs, and Omen II gives every normal enemy 2 stages.
+
+- The extra traits cost almost nothing at Omen 0: 45% before, 44% after. The seven decks averaged 46% and 44%. First runs didn't change.
+- Omen II went from 36% to 30%. In Act I, normal fights won in one hand went from about a third to none, and first fights won on the last play from 10% to 22%.
+- All In takes the same stages in place of its trait, since every run has that now. It wins **58%** with everything unlocked and 58% with nothing, level with the other challenges.
+- A boss that repeated its own move every turn was tried for Omen II instead. The bot won 38%, so it added nothing.
+- The bot can't say whether two-hand opening fights feel tense or slow. That is for the owner.
 
 **Blood Countess family abilities, December 30, 2026** (the same seeds and bot). The averages went from 45.6% to 47.0% at Omen 0 and from 23.4% to 23.0% at Omen V, both within chance, and first runs from 63% to 62%. The bot doesn't count the Knight's second life or keep a couple together.
 

@@ -121,12 +121,12 @@ function actHealthMultiplier(act: number, place: Place = 'boss'): number {
 }
 
 export interface EncounterOptions {
-  /** An act's second fight and its boss have traits once the player has unlocked them. */
+  /** Every opponent has a trait once the player has unlocked them. */
   traits?: boolean;
   /** Difficulty level, 0 to 6. */
   omen?: number;
-  /** All In: every opponent has a trait, whatever its place. */
-  everyoneTraited?: boolean;
+  /** All In: every normal enemy has two stages, as from Omen II. */
+  everyoneStaged?: boolean;
   /** Shifting Table challenge: every opponent's trait is Shifting. */
   forceShifting?: boolean;
   /** The most one hit takes from an Armored opponent, if not the usual share. */
@@ -142,16 +142,11 @@ function draw<T>(pool: T[], count: number, random: () => number): T[] {
   return picked;
 }
 
-/**
- * An opponent has one trait at most, beside its one ability, so there is never a list to read. A normal enemy's
- * ability stands in for its trait, until a harder run gives everyone both.
- */
-function dealTrait(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): TraitId[] {
+/** Once traits are unlocked every opponent has one, and never more, beside its one ability, so there is never a list to read. */
+function dealTrait(opponent: Opponent, place: Place, random: () => number, options: EncounterOptions): TraitId[] {
   if (!options.traits) return [];
   if (options.forceShifting) return ['shifting'];
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
-  const everyone = act >= ACTS || (options.omen ?? 0) >= 2 || options.everyoneTraited;
-  if (!everyone && tier === 'normal' && (abilityOf(opponent.id) || (place === 'first' && act < 2))) return [];
   const signature = tier === 'boss' ? opponent.signatureTrait : undefined;
   const pool = TRAIT_LIST.filter((t) => t.tiers.includes(tier)).map((t) => t.id);
   return [signature && pool.includes(signature) ? signature : oneOf(pool, random)];
@@ -176,9 +171,10 @@ function stageCount(place: Place, act: number, traits: TraitId[], traitsOpen = f
 function stage(opponent: Opponent, place: Place, act: number, random: () => number, options: EncounterOptions): Enemy {
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
   const trick = tier === 'normal' && abilityOf(opponent.id);
-  const traits = dealTrait(opponent, place, act, random, options);
-  // A trick needs more than one hand to be worth watching, so from act II even the first of an act has two stages.
-  const stages = trick && act >= 1 && !traits.includes('armored') ? 2 : stageCount(place, act, traits, options.traits);
+  const traits = dealTrait(opponent, place, random, options);
+  // From Omen II no normal enemy falls to one hand. A trick needs more than one to be worth watching, so from act II it always has two stages.
+  const staged = tier === 'normal' && ((options.omen ?? 0) >= 2 || options.everyoneStaged);
+  const stages = staged || (trick && act >= 1) ? 2 : stageCount(place, act, traits, options.traits);
   return {
     id: opponent.id,
     name: opponent.name,

@@ -473,7 +473,7 @@ const MECHANIC_CONDITIONS: MechanicCondition[] = [
     about: 'Tomes are now stocked in the shop.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
-  { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Tougher enemies now carry traits.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
+  { id: 'traits', name: 'Enemy traits', condition: 'Finish another run after your first win.', about: 'Every enemy now has a trait.', test: (e, before) => endsRun(e) && before.stats.wins > 0 },
   { id: 'omens', name: 'Omens', condition: 'Win a run with enemy traits.', about: 'Omens are now open in New Run.', test: (e, before) => e.type === 'run-won' && e.traits !== false && before.mechanics.includes('traits') },
 ];
 

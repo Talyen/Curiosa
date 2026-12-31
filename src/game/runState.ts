@@ -265,7 +265,7 @@ export function sortHand<T extends CardSpec>(cards: T[], by: 'rank' | 'element')
 export const lineupOf = ({ traits, omen, challenge }: Pick<RunState, 'traits' | 'omen' | 'challenge'>) => ({
   traits,
   omen,
-  everyoneTraited: challenge === 'all-in',
+  everyoneStaged: challenge === 'all-in',
   forceShifting: challenge === 'shifting-table',
   // Two plays are the fewest there can be, so Armored gives way to them.
   ...(challenge === 'minimalist' ? { armorCap: TWO_PLAY_ARMOR_CAP } : {}),
