@@ -13,8 +13,9 @@ import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
 import { DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire, HearthFire } from './Ailments';
 import { ElementScar } from './ElementScar';
+import { reachOf } from '../climb';
 import { throwSparks } from '../sparks';
-import { shatter } from '../shatter';
+import { crackAhead, shatter } from '../shatter';
 import { Settle } from './Settle';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -22,6 +23,9 @@ import { RichEffectText, stripEffectMarkup } from './RichEffectText';
 
 /** How long a hand's total takes to reach the opponent, at normal speed. */
 export const STRIKE_FLIGHT_MS = 180;
+/** The share of its health that makes a hit heavy, and how long a heavy one hangs. */
+const HEAVY = 0.4;
+const HELD_MS = 60;
 
 /** How far a hit went past the health in front of it: nothing at an even kill, and all of it at eight times over. */
 export const overkill = (damage: number, enemy: Enemy) =>
@@ -401,7 +405,7 @@ export function EnemyStage({
   // It bristles as the count climbs. This follows the numbers on the felt and never its own health, so it says nothing about the outcome.
   const braceRef = useRef<HTMLSpanElement>(null);
   const shudder = useRef<Animation>(undefined);
-  const tension = count > 0 ? Math.max(0, Math.min(1, (Math.log10(count) - 1.5) / 2.5)) : 0;
+  const tension = count > 0 ? reachOf(count) : 0;
   useEffect(() => {
     // One at a time: a fast count would cut the last one short, and the picture would jump.
     if (tension < 0.12 || impactDamage !== null || shudder.current || prefersReducedMotion()) return;
@@ -430,21 +434,28 @@ export function EnemyStage({
   const scarRef = useRef<HTMLSpanElement>(null);
   const sparksRef = useRef<HTMLSpanElement>(null);
   const shardsRef = useRef<HTMLSpanElement>(null);
+  const cracksRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { cracksRef.current?.replaceChildren(); }, [enemy.id, introKey]);
   const over = impactDamage === null ? 0 : overkill(impactDamage, enemy);
   useEffect(() => {
-    if (impactDamage === null || prefersReducedMotion()) return;
+    if (impactDamage === null) return;
+    // What went past the end of a stage shows on the picture. A boss turns over instead.
+    if (cracksRef.current && impactTag === 'Broken' && !enemy.isBoss && !vanquished) crackAhead(cracksRef.current, { art: enemy.art, over, pace: hitScale });
+    if (prefersReducedMotion()) return;
+    // A heavy hit hangs where it struck before anything gives. One that finishes has a longer hold of its own.
+    const held = !vanquished && hitWeight >= HEAVY ? HELD_MS : 0;
     released(flashRef.current?.animate(
       vanquished
         ? [{ opacity: 0.75 }, { opacity: 0.6, offset: 0.25 }, { opacity: 0 }]
-        : [{ opacity: 0.35 + hitWeight * 0.35 }, { opacity: 0 }],
-      { duration: (vanquished ? 380 : 240) * hitScale, easing: 'ease-out' }
+        : [{ opacity: 0.35 + hitWeight * 0.35 }, { opacity: 0.35 + hitWeight * 0.35, offset: held / (240 + held) }, { opacity: 0 }],
+      { duration: (vanquished ? 380 : 240 + held) * hitScale, easing: 'ease-out' }
     ));
     // They outlast the recoil, so they are left to finish by themselves.
     if (vanquished && shardsRef.current) {
       const picture = braceRef.current?.firstElementChild ?? null;
       shatter(shardsRef.current, { art: enemy.art, picture, boss: enemy.isBoss, over, pace: hitScale });
     }
-    if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale });
+    if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale, held });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
     released(scarRef.current?.animate(
@@ -474,7 +485,7 @@ export function EnemyStage({
     }
     if (!stageRef.current) return;
     // Only a heavy hit or the last one is felt through the whole table.
-    const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) + 7 * over : hitWeight >= 0.4 ? 1 + hitWeight * 3 + 4 * over : 0) : 0;
+    const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) + 7 * over : hitWeight >= HEAVY ? 1 + hitWeight * 3 + 4 * over : 0) : 0;
     if (jolt) {
       released(stageRef.current.closest('.felt-arena')?.animate(
         [
@@ -483,7 +494,7 @@ export function EnemyStage({
           { translate: `0 ${-jolt * 0.5}px`, offset: 0.5 },
           { translate: '0 0' },
         ],
-        { duration: 280 * hitScale, easing: 'ease-out' }
+        { duration: 280 * hitScale, delay: held * hitScale, easing: 'ease-out' }
       ));
     }
     if (vanquished) {
@@ -501,15 +512,19 @@ export function EnemyStage({
       return () => blow.cancel();
     }
     const k = 0.5 + hitWeight * 1.5 + over * 0.8;
+    const struck = `translate(${-4 * k}px, ${-9 * k}px) scale(${1 - 0.02 * k})`;
+    const at = (ms: number) => (ms + held) / (340 + held);
     const recoil = released(stageRef.current.animate(
       [
         { transform: 'translate(0, 0) scale(1)' },
-        { transform: `translate(${-4 * k}px, ${-9 * k}px) scale(${1 - 0.02 * k})`, offset: 0.18 },
-        { transform: `translate(${5 * k}px, ${3 * k}px) scale(${1 + 0.01 * k})`, offset: 0.45 },
-        { transform: `translate(${-2 * k}px, 0) scale(1)`, offset: 0.7 },
+        // It is thrown back faster when it is about to hang there.
+        ...(held ? [{ transform: struck, offset: 25 / (340 + held) }] : []),
+        { transform: struck, offset: at(61) },
+        { transform: `translate(${5 * k}px, ${3 * k}px) scale(${1 + 0.01 * k})`, offset: at(153) },
+        { transform: `translate(${-2 * k}px, 0) scale(1)`, offset: at(238) },
         { transform: 'translate(0, 0) scale(1)' },
       ],
-      { duration: 340 * hitScale, easing: 'ease-out' }
+      { duration: (340 + held) * hitScale, easing: 'ease-out' }
     ));
     return () => recoil.cancel();
     // Runs once for each hit, as it lands.
@@ -588,6 +603,7 @@ export function EnemyStage({
       aria-label={`Enemy: ${enemy.name}`}
     >
       <span ref={ringRef} className="monster-ring" aria-hidden="true" />
+      <span ref={cracksRef} className="foe-shards foe-cracks" aria-hidden="true" />
       <span ref={shardsRef} className="foe-shards" aria-hidden="true" />
       <span ref={sparksRef} className="hit-sparks" data-element={impactElement ?? undefined} aria-hidden="true" />
       {/* The hit, as it lands */}

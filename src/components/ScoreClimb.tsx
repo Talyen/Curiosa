@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
-import { climbOf, climbValue } from '../climb';
+import { climbOf, climbValue, reachOf } from '../climb';
 import { ARRIVE, GLIDE, prefersReducedMotion } from '../motion';
 
 const DIVE = 'cubic-bezier(0.6, 0, 0.9, 0.5)';
@@ -22,8 +22,10 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const moving = useRef<Animation[]>([]);
-  /** A bigger hit stands taller: once at tens, up to half again as tall at ten thousands. */
-  const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, total)) - 1.5) / 2.5));
+  const burst = useRef<HTMLSpanElement>(null);
+  /** A bigger hit stands taller, and goes on growing past ten thousand. */
+  const reach = reachOf(total);
+  const { surge } = climbOf(elementalMult, total);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -31,7 +33,7 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
     const source = math?.querySelector('.is-power > .eq-value');
     const striker = math?.querySelector('.is-mult > .eq-value');
     if (!el || !math || !source || !striker || prefersReducedMotion()) return;
-    const climb = climbOf(elementalMult);
+    const climb = climbOf(elementalMult, total);
     const { hits, end } = climb;
     const affinity = hits.length > 1 ? math.querySelector('.eq-element') : null;
     const layers = [...el.children] as HTMLElement[];
@@ -72,8 +74,22 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
             { transform: 'translate(0, 0) scale(1.1)', offset: at(first.at + 375), easing: GLIDE },
             { transform: 'translate(0, 0) scale(1)', offset: at(first.at + 460) },
           ]),
+      ...(surge
+        ? [
+            { transform: 'translate(0, 0) scale(1)', offset: at(surge), easing: ARRIVE },
+            { transform: 'translate(0, 0) scale(1.24)', offset: at(surge + 90), easing: GLIDE },
+            { transform: 'translate(0, 0) scale(1)', offset: at(surge + 300) },
+          ]
+        : []),
       { transform: 'translate(0, 0) scale(1)' },
     ]);
+    if (surge && burst.current) {
+      run(burst.current, [
+        { transform: 'scale(0.3) rotate(-8deg)', opacity: 0, easing: ARRIVE },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.3, easing: 'linear' },
+        { transform: 'scale(1.2) rotate(8deg)', opacity: 0 },
+      ], end - surge, surge);
+    }
 
     // Blue turns rose where Mult lands, then gold. Each color goes once the next has covered it, so none shows at the edges.
     const rose = [at(first.at), at(first.at + 110)] as const;
@@ -137,10 +153,13 @@ export function ScoreClimb({ power, mult, elementalMult, total, pace }: {
 
   const text = total.toLocaleString();
   return (
+    <>
+    {surge && <span ref={burst} className="eq-surge" aria-hidden="true" />}
     <span ref={ref} className="eq-total" data-score-total style={{ '--reach': reach.toFixed(2), '--digits': text.length } as CSSProperties}>
       <span className="is-power" aria-hidden="true">{text}</span>
       <span className="is-mult" aria-hidden="true">{text}</span>
       <span className="is-gold">{text}</span>
     </span>
+    </>
   );
 }

@@ -30,6 +30,10 @@ function touch(kind: Touch) {
   return true;
 }
 
+/** Steps of a count closer together than this blur into one buzz. */
+const TICK_GAP_MS = 80;
+let lastTick = -Infinity;
+
 /** What the hand feels. Each is as short as it can be and still be felt, since most repeat all run. */
 export const haptic = {
   /** Something light was picked up, put down or switched. */
@@ -38,6 +42,13 @@ export const haptic = {
   press: () => touch('Medium') || buzz(16),
   /** That can't be done. */
   refuse: () => touch('Warning') || buzz([10, 45, 10]),
+  /** One step of the count. A multiplier is felt more, and is never dropped. */
+  tick: (multiplies: boolean) => {
+    const now = performance.now();
+    if (!multiplies && now - lastTick < TICK_GAP_MS) return false;
+    lastTick = now;
+    return multiplies ? touch('Medium') || buzz(14) : touch('Light') || buzz(6);
+  },
   /** A hit lands. Weight is the share of the opponent's full health. */
   hit: (weight: number, lethal: boolean) =>
     touch(lethal || weight >= 0.4 ? 'Heavy' : weight >= 0.12 ? 'Medium' : 'Light') ||

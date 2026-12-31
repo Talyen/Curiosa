@@ -90,6 +90,28 @@ function drawCracks(cracks: Edge[], width: number, height: number, size: number)
   return { svg, groups };
 }
 
+/**
+ * How far past the end of a stage a blow went, up to 1. The picture cracks where it will break in the end, from the point
+ * struck outward, and keeps the cracks once their light has gone. They are only seen: the next stage has all its health.
+ */
+export function crackAhead(host: HTMLElement, { art, over, pace }: { art: string; over: number; pace: number }): void {
+  const [width, height] = [host.offsetWidth, host.offsetHeight];
+  if (!width || over <= 0) return;
+  const { cracks } = pieces(width, height, [5, 9, 11], scatter(art.length + 17));
+  const { svg, groups } = drawCracks(cracks, width, height, width / 1100);
+  // The last ones reach the frame, and are left for the blow that ends it.
+  const shown = groups.slice(0, Math.min(4, 1 + Math.floor(over * 3.5)));
+  svg.replaceChildren(...shown);
+  host.replaceChildren(svg);
+  if (prefersReducedMotion()) return;
+  shown.forEach((group, i) => {
+    released(group.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 40 * pace, delay: (60 + 45 * i) * pace, fill: 'backwards' }));
+    for (const lit of group.querySelectorAll('.crack-hot, .crack-glow')) {
+      released(lit.animate([{ opacity: 0.95, easing: 'ease-in' }, { opacity: 0 }], { duration: 900 * pace, delay: (60 + 45 * i) * pace, fill: 'backwards' }));
+    }
+  });
+}
+
 /** One piece as a solid thing: its broken side, its share of the painting, and an edge that takes the light. */
 function paintPiece(canvas: HTMLCanvasElement, art: HTMLImageElement, shape: Point[], paint: DOMRectReadOnly, center: Point, look: { left: number; top: number; scale: number; thick: number; tilt: number; hot: string; side: string }) {
   const ctx = canvas.getContext('2d');

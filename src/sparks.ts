@@ -22,9 +22,10 @@ export function scatter(seed: number) {
 
 /**
  * What a hit throws off the opponent. Streaks leave white-hot, slow in the air and arc down as they cool, and pieces of
- * the element that struck hang behind them: embers, ice, leaves or stars. `weight` is the share of health it took.
+ * the element that struck hang behind them: embers, ice, leaves or stars. `weight` is the share of health it took,
+ * and `held` is how long a heavy blow hangs before anything but the rays moves.
  */
-export function throwSparks(host: HTMLElement, { weight, element, final, pace }: { weight: number; element: ElementType | null; final: boolean; pace: number }): void {
+export function throwSparks(host: HTMLElement, { weight, element, final, pace, held = 0 }: { weight: number; element: ElementType | null; final: boolean; pace: number; held?: number }): void {
   const power = final ? Math.max(0.6, weight) : weight;
   if (power < FELT || prefersReducedMotion()) return;
   const { width, height } = host.getBoundingClientRect();
@@ -75,7 +76,7 @@ export function throwSparks(host: HTMLElement, { weight, element, final, pace }:
         opacity: Math.min(1, left * 2.2),
       };
     });
-    fling('hit-streak', frames, life * 1000, between(0, 25));
+    fling('hit-streak', frames, life * 1000, held + between(0, 25));
   }
 
   const { fall, sway, turn, life: hangs } = DEBRIS[element ?? 'none'];
@@ -100,6 +101,6 @@ export function throwSparks(host: HTMLElement, { weight, element, final, pace }:
         opacity: Math.min(1, left * 1.8),
       };
     });
-    fling('hit-piece', frames, life * 1000, between(0, 60));
+    fling('hit-piece', frames, life * 1000, held + between(0, 60));
   }
 }

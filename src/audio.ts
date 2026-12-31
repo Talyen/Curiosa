@@ -539,6 +539,12 @@ export const sfx = {
     });
   },
 
+  /** An enormous total bursts before it leaves. */
+  surge() {
+    playSample('boom', { gain: 0.18, rate: 0.82, maxDuration: 0.7 });
+    playSample('gleam', { gain: 0.22, rate: 0.9, maxDuration: 0.6, count: true });
+  },
+
   strike() {
     playSample('sweep', { gain: 0.24, rate: 1.65, maxDuration: 0.18, count: true });
   },

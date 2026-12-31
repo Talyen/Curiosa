@@ -1,6 +1,6 @@
 import { type MutableRefObject, startTransition, useMemo, useRef, useState } from 'react';
 import { sfx } from './audio';
-import { climbOf, FOLD_LEAD_MS, STILL_MS } from './climb';
+import { climbOf, FOLD_LEAD_MS, isFelt, noteOf, reachOf, STILL_MS } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
 import { type CardFx, DEALT_MS, DEED_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
@@ -26,6 +26,7 @@ import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { breaksAt } from './shatter';
+import { LEAD_MS, sendToCount } from './streak';
 import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
@@ -116,7 +117,7 @@ export function useCombatPresentation({
   /** Dollars the cards on the table have just earned, before the run catches up. */
   const [earned, setEarned] = useState(0);
 
-  const { after, clearTimers: rawClearTimers, hurry, hurried, setHurried } = useTimeline(speedScale);
+  const { after, clearTimers: rawClearTimers, hurry, hurried, setHurried, pace } = useTimeline(speedScale);
   const runGenRef = useRef(0);
   const clearTimers = () => {
     runGenRef.current += 1;
@@ -234,7 +235,13 @@ export function useCombatPresentation({
 
     let previous: string | null = null;
     let stepIndex = 0;
-    for (const step of [...score.cardSteps, ...score.heldSteps]) {
+    const cardSteps = [...score.cardSteps, ...score.heldSteps];
+    const triggers = score.relicTriggers.filter((t) => run.relics.some((r) => r.id === t.relicId));
+    const steps = [...cardSteps.map((s) => s.xMult > 1), ...triggers.map((t) => (t.xMult ?? 1) > 1)];
+    const climax = steps.lastIndexOf(true);
+    const note = (i: number) => noteOf(i, steps.length, climax);
+    const feel = (i: number) => { if (isFelt(i, steps.length, steps[i]!)) haptic.tick(steps[i]!); };
+    for (const step of cardSteps) {
       const echo = step.id === previous;
       if (echo) {
         after(delay, () => changeCasting(() => ({ active: null })));
@@ -246,7 +253,8 @@ export function useCombatPresentation({
       const shown = { power, mult, times: step.xMult };
       const idx = stepIndex++;
       after(delay, () => {
-        sfx.cardScore(idx, step, echo);
+        sfx.cardScore(note(idx), step, echo);
+        feel(idx);
         changeCasting((prev) => ({
           phase: 'scoring',
           active: step,
@@ -262,25 +270,31 @@ export function useCombatPresentation({
     }
 
     let flareIndex = 0;
-    for (const trigger of score.relicTriggers) {
+    const lead = prefersReducedMotion() ? 0 : LEAD_MS;
+    for (const trigger of triggers) {
       power += trigger.addPower ?? 0;
       mult = Math.round((mult + (trigger.addMult ?? 0)) * (trigger.xMult ?? 1) * 100) / 100;
-      const relic = run.relics.find((r) => r.id === trigger.relicId);
-      if (!relic) continue;
       const shown = { power, mult, times: trigger.xMult };
       const idx = flareIndex++;
       const comboStep = stepIndex + idx;
       const isXMult = Boolean(trigger.xMult);
       after(delay, () => {
-        sfx.curioFlare(comboStep, trigger.kind, trigger.xMult);
         changeCasting(() => ({ active: null }));
-        setRelicFlare({ relicId: relic.id, badge: trigger.badge, kind: trigger.kind, key: pulseKey });
+        setRelicFlare({ relicId: trigger.relicId, badge: trigger.badge, kind: trigger.kind, times: trigger.xMult, key: pulseKey });
+        sendToCount(trigger.relicId, trigger.kind, pace());
+      });
+      // The number, its sound and its touch all come as what the Curio sent arrives.
+      after(delay + lead, () => {
+        sfx.curioFlare(note(comboStep), trigger.kind, trigger.xMult);
+        feel(comboStep);
         showScore(shown);
       });
       // A multiplier is the leap in the count, so it gets longer to read; additive chains tighten.
       const beat = isXMult ? 510 : Math.max(265, 370 - Math.max(0, idx - 2) * 26);
       delay += idx === 0 ? Math.max(beat, 180 / speedScale) : beat;
     }
+
+    if (triggers.length) delay += lead;
 
     const currentEnemy = enemyOf(run);
     if (score.elementalMult !== 1) {
@@ -293,7 +307,7 @@ export function useCombatPresentation({
     }
 
     delay += linger;
-    const reach = Math.max(0, Math.min(1, (Math.log10(Math.max(1, score.finalDamage)) - 1.5) / 2.5));
+    const reach = reachOf(score.finalDamage);
     // What the count comes to is said once it has closed, and not before. Power climbs to it, a hit at a time.
     after(delay, () => {
       setRelicFlare(null);
@@ -304,9 +318,10 @@ export function useCombatPresentation({
       after(delay, () => sfx.scoreHit(0, 250, reach));
       delay += STILL_MS;
     } else {
-      const { hits, end } = climbOf(score.elementalMult);
+      const { hits, surge, end } = climbOf(score.elementalMult, score.finalDamage);
       const falls = score.finalDamage < score.totalPower * score.totalMult;
       hits.forEach(({ at, count }, i) => after(delay + at, () => sfx.scoreHit(i, count * speedScale, reach, i > 0 && falls)));
+      if (surge) after(delay + surge, () => sfx.surge());
       delay += end;
     }
     after(delay - FOLD_LEAD_MS, () => changeCasting(() => ({ folding: true })));

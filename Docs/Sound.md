@@ -6,7 +6,7 @@ The table is close enough to hear a fingertip. The further a sound carries, the 
 
 The old pickup had about 100 ms of lead-in. Its loudest contact came at 159 ms, after the drag cue had already stopped. Selection now starts inside the recording. A different pair of recordings handles the committed hand, so a stack folding down sounds different from five cards being picked up.
 
-A card, a Curio and an unlock used to repeat the same multi-note chime. A single glass tap now carries the count. Each step releases the previous ring, and the pitch stops climbing after nine steps. This matters most with Echo, Turbo and a hurried count. The step comes from the scoring engine so a suppressed treatment stays silent.
+A card, a Curio and an unlock used to repeat the same multi-note chime. A single glass tap now carries the count. Each step releases the previous ring, and the pitch climbs over the same nine notes however long the count is (`noteOf` in `climb.ts`). A long count shares them out, and only the last multiplier rings the top one. This matters most with Echo, Turbo and a hurried count. The step comes from the scoring engine so a suppressed treatment stays silent.
 
 | Moment | What to listen for |
 | --- | --- |
@@ -15,7 +15,7 @@ A card, a Curio and an unlock used to repeat the same multi-note chime. A single
 | Hand and shelf | Selecting lifts in pitch and clearing drops. Reordering cards brushes their edges. Moving a Curio picks it up, ticks past its neighbors and sets it down. An ineligible pick knocks low. |
 | Deal, sort, play and discard | A fan opens, a shorter fan sorts, a snap commits and the stacks ripple back. Discard sweeps away, then the replacement flicks in. Copper pays on discard. A Censer sounds when it catches an element. |
 | Scoring | Echo clicks on the repeated step. Fossil adds wood, Etched steel, Runed fire, Gilded coins, Chimera shimmer and a held Talisman a lower resonance. Crystal cracks briefly, then breaks longer. Curio Power adds a peg knock, Mult a second glass tone and multiplication a deeper impact and shimmer. |
-| Affinity and strike | Fire flares, Frost splinters, Nature rustles and Arcane shimmers. Resistance lowers the sound. The total closes with a knock. The flight is the same for every outcome. Armor, stage break and lethal weight wait for contact. |
+| Affinity and strike | Fire flares, Frost splinters, Nature rustles and Arcane shimmers. Resistance lowers the sound. The total closes with a knock, and one of 100,000 or more bursts once before it leaves. The flight is the same for every outcome. Armor, stage break and lethal weight wait for contact. |
 | Opponent | A heavy book lands on arrival. A boss adds low room resonance. Snatch pulls a card, Steal takes coins, Sap drags paper, Brace locks, Hush draws air away and Mend bubbles up. The fall lands separately when animated. |
 | Reagents | Vials clink. Burn catches fire, Whet scrapes, Pin clicks, Copy doubles, Distil pours and drops. Infuse pops the cork and sounds the element. Treatments finish in their own material. Shop samples and the satchel share these cues. |
 | Meeting and shop | A meeting turns a page. The choice acts on its materials. Dice tumble, the furnace burns and the flask pours. Gold sounds only when the purse changes. The bounty pours, coins from plays and interest each land a little higher than the last, goods ripple into place, a crate unlatches and purchased items sound at their destinations. |

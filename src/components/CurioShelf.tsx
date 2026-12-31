@@ -17,6 +17,8 @@ export interface RelicFlare {
   relicId: string;
   badge: string;
   kind: 'power' | 'mult' | 'xmult';
+  /** How much it multiplies by, while a hand is counted. */
+  times?: number;
   key: number;
 }
 
@@ -308,8 +310,9 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               type="button"
               data-curio={relic.id}
               data-keep={`curio-${relic.id}`}
-              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? 'is-acting' : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${chain === 0 ? 'is-taken' : padlocked ? 'is-locked' : relic.id === hushedId ? 'is-hushed' : ''} ${chain ? 'is-hooked' : ''} ${smothered || snuffed ? 'is-smothered' : ''} ${!locked && relic.id === hushTargetId ? 'is-hush-target' : ''} ${!locked && relic.id === heatedId ? 'is-heated' : ''} ${i === half ? 'is-across' : ''}`}
+              className={`curio-seat ${draggingId === relic.id ? 'is-dragging' : ''} ${acting ? `is-acting ${acting.times ? 'is-multiplying' : ''}` : ''} ${!locked && ready.includes(relic.id) ? 'is-ready' : ''} ${isBound ? 'is-bound' : ''} ${chain === 0 ? 'is-taken' : padlocked ? 'is-locked' : relic.id === hushedId ? 'is-hushed' : ''} ${chain ? 'is-hooked' : ''} ${smothered || snuffed ? 'is-smothered' : ''} ${!locked && relic.id === hushTargetId ? 'is-hush-target' : ''} ${!locked && relic.id === heatedId ? 'is-heated' : ''} ${i === half ? 'is-across' : ''}`}
               aria-label={`${curioName(relic)}${isBound ? ', Bound' : ''}${chain === 0 ? ', taken' : chain ? ', hooked' : padlocked ? `, padlocked, opens for $${padlocks!.price}` : relic.id === hushedId ? ', silenced' : ''}${relic.id === hushTargetId ? ', targeted for silence' : ''}${relic.id === heatedId ? ', heated' : ''}`}
+              style={acting?.times ? { '--heft': Math.min(1, Math.log2(acting.times) / 2).toFixed(2) } as CSSProperties : undefined}
               data-plays={chain ?? undefined}
               aria-keyshortcuts={relics.length > 1 ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown' : undefined}
               // A key press has no lock to aim at, so on a locked Curio it pays.

@@ -234,6 +234,12 @@
 .crack-glow { stroke: var(--struck, var(--gold)); opacity: 0.55; filter: blur(5px) }
 .crack-gap { stroke: rgb(0 0 0 / 0.72); translate: 0.6px 1.2px }
 .crack-hot { stroke: var(--hot) }
+/* What a blow past the end of a stage leaves on the picture, until it breaks there. */
+.foe-cracks { z-index: 24 }
+.foe-cracks :is(.crack-glow, .crack-hot) { opacity: 0 }
+/* Hairlines, so the painting still reads for the rest of the fight. */
+.foe-cracks .crack-gap { stroke: rgb(0 0 0 / 0.5); translate: none; filter: drop-shadow(0.7px 0.9px 0 rgb(var(--white-rgb) / 0.4)) }
+.is-vanquished .foe-cracks { animation: enemyBroken 1ms calc(355ms * var(--game-speed, 1)) forwards }
 .shatter-light { position: absolute; inset: -35%; opacity: 0; background: radial-gradient(closest-side, rgb(var(--white-rgb) / 0.95), color-mix(in srgb, var(--hot) 60%, transparent) 16%, color-mix(in srgb, var(--struck, var(--gold)) 26%, transparent) 42%, transparent) }
 .shatter-piece { position: absolute; opacity: 0 }
 .shatter-piece > canvas { display: block; width: 100%; height: 100% }

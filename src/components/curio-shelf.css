@@ -70,6 +70,15 @@
   30% { transform: scale(1.14) rotate(-3deg) }
   100% { transform: none }
 }
+/* A multiplier draws back first, then slams as the count takes it. A larger one swings further. */
+/* motion-audit: allow. It turns back at each end of the swing. */
+.curio-seat.is-acting.is-multiplying .curio-seat-face { animation: curioSlam calc(480ms * var(--game-speed, 1)) linear }
+@keyframes curioSlam {
+  0% { transform: none; animation-timing-function: var(--ease-out) }
+  21% { transform: scale(calc(0.94 - 0.04 * var(--heft, 0))) rotate(2.5deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5) }
+  33% { transform: scale(calc(1.18 + 0.14 * var(--heft, 0))) rotate(calc(-3deg - 4deg * var(--heft, 0))); animation-timing-function: var(--ease-out) }
+  100% { transform: none }
+}
 .curio-seat-badge {
   position: absolute;
   left: 50%;
@@ -169,7 +178,7 @@
   .battle-center > .curio-shelf, .battle-center > .curio-shelf[data-many] { --curio-w: 2.6rem }
 }
 @media (prefers-reduced-motion: reduce) {
-  .curio-seat.is-acting .curio-seat-face, .curio-seat-badge { animation: none }
+  .curio-seat.is-acting .curio-seat-face, .curio-seat.is-acting.is-multiplying .curio-seat-face, .curio-seat-badge { animation: none }
 }
 
 /* A finish is what the picture itself is made of: no edge, and nothing outside the art. It keeps the page's time (--finish-at).
