@@ -622,6 +622,14 @@ const SCENES = {
       await press('[data-undo]');
       await show('.shop-carried [data-curio]', curios.length);
     }
+    // Picked, it shows what it would sell for, and a press on that sells it.
+    if (await buy.reads('.shop-carried .carried-spot:nth-child(2) [data-curio]')) {
+      await look('shop, a carried Curio picked', '.curiosa-tooltip');
+      await press('.carried-spot:nth-child(2) button.sell-tag');
+      await show('.shop-carried [data-curio]', curios.length - 1);
+      await press('[data-undo]');
+      await show('.shop-carried [data-curio]', curios.length);
+    }
     await buy('.curio-row .shop-offer');
     await press('[data-full] .curio-shelf button.sell-tag');
     await show('.shop-carried [data-curio]', curios.length - 1);

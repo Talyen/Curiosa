@@ -42,17 +42,7 @@
 .shop-bounty > [data-paid] { opacity: 1; animation: sourceNamed calc(300ms * var(--game-speed, 1)) var(--ease-out) }
 @keyframes sourceNamed { from { opacity: 0; translate: 0 0.5rem } }
 
-/* The room ends where your own table begins, so the goods stand in the shop and what is yours lies on your cloth. */
-.shop-room { position: absolute; z-index: -2; grid-area: 1 / 1 / 2 / -1; inset: -12rem -50vw calc(var(--shop-gap) * -0.5); clip-path: inset(0); pointer-events: none }
-.shop-room::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 2.4rem;
-  border-bottom: 3px solid color-mix(in srgb, var(--felt-edge), var(--gold-pale) 22%);
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
-}
-.shop-back { position: fixed; inset: 0; width: 100vw; height: 100dvh; object-fit: cover; pointer-events: none; animation: screenAppear var(--arrive) backwards }
+.shop-back { position: fixed; z-index: -2; inset: 0; width: 100vw; height: 100dvh; object-fit: cover; pointer-events: none; animation: screenAppear var(--arrive) backwards }
 /* The shopkeeper leans in from the right. */
 .shop-keeper {
   grid-area: keeper;
@@ -62,6 +52,7 @@
 }
 .shop-keeper-art {
   position: fixed;
+  z-index: -2;
   top: 50%;
   right: calc(var(--shop) * -0.4);
   translate: 0 -50%;
@@ -83,7 +74,7 @@
 .shop-reroll { position: relative; padding: 0; border: 0; background: none; transition: transform var(--lift), opacity var(--tint) }
 .shop-bell { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0.5rem 0.6rem rgb(0 0 0 / 0.55)); transform-origin: 50% 96%; pointer-events: none; user-select: none }
 .shop-reroll:disabled .shop-bell { opacity: 0.45 }
-.shop-reroll:disabled :is(.offer-title, .offer-price) { color: var(--text-muted) }
+.shop-reroll:disabled .offer-title { color: var(--text-muted) }
 .shop-reroll:active:enabled { transform: translateY(3px) }
 @media (hover: hover) { .shop-reroll:hover:enabled { transform: translateY(-3px) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
 
@@ -91,8 +82,8 @@
 .shop-display {
   --goods-gap: clamp(0.6rem, 1.7cqi, 1.6rem);
   --row-gap: clamp(0.5rem, 2.4dvh, 1.8rem);
-  --words: 5.2rem;
-  --small-words: 3.9rem;
+  --words: 0px;
+  --small-words: 1.6rem;
   --lines: 1;
   --share: 0.3;
   grid-area: goods;
@@ -102,7 +93,7 @@
   align-content: center;
   transition: opacity var(--tint) 80ms, visibility 280ms;
 }
-.shop-display[data-spelled] { --words: 13rem; --goods-gap: 2.4rem }
+.shop-display[data-spelled] { --words: 11.5rem; --goods-gap: 2.4rem }
 .goods {
   --cols: round(up, var(--small) / var(--lines), 1);
   --counter: min((100cqi - (var(--cols) - 1) * var(--goods-gap)) / var(--cols) - 0.1px, (var(--share) * 100cqb / var(--lines) - var(--small-words)) * 0.75, 8.5rem);
@@ -145,19 +136,39 @@
   from { opacity: 0; translate: 0 15px; rotate: -3deg; scale: 0.94 }
 }
 
-/* What it is called and what it costs stand on the room beneath it. */
+/* A paper tag hangs from the corner with what it costs. Role: number */
+.offer-price {
+  position: absolute;
+  z-index: 2;
+  top: -0.55rem;
+  right: -0.4rem;
+  padding: 0.16rem 0.5rem 0.16rem 1.05rem;
+  rotate: 4deg;
+  font-size: clamp(var(--text-sm), 12cqi, var(--text-xl));
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--shop-ink);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+.offer-price::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle at 0.62rem 50%, var(--shop-ink) 0.13rem, transparent 0.17rem), linear-gradient(170deg, var(--card-paper-face), var(--shop-paper));
+  clip-path: polygon(0.6rem 0, 100% 0, 100% 100%, 0.6rem 100%, 0 50%);
+}
+/* Dull when the purse can't reach it. */
+:is(.shop-offer[data-short], .shop-reroll:disabled) .offer-price::before { filter: brightness(0.62) saturate(0.6) }
+.shop-offer:disabled .offer-price { visibility: hidden }
+
+/* The shopkeeper's bell says what it does, and a first shop names each Curio. */
 .offer-words { position: absolute; inset: calc(100% + 0.5rem) 0 auto; display: grid; gap: 0.15rem; justify-items: start; text-align: left; pointer-events: none; text-shadow: 0 1px 6px rgb(0 0 0 / 0.7) }
 /* Role: name */
 .offer-title { color: var(--ivory); font: var(--weight-semibold) clamp(var(--text-sm), 10.4cqi, 1.6rem)/1.08 var(--font-display); letter-spacing: -0.01em; text-wrap: balance }
-.is-counter .offer-title { font-size: clamp(var(--text-xs), 13cqi, var(--text-md)) }
-/* Role: number. Muted when the purse can't reach it. */
-.offer-price { font-size: clamp(var(--text-base), 11cqi, 1.5rem); line-height: 1.15; white-space: nowrap; color: var(--gold-pale) }
-.is-counter .offer-price { font-size: var(--text-md) }
-.shop-offer[data-short] .offer-price { color: var(--text-muted) }
-.shop-offer:disabled .offer-price { font: italic var(--weight-medium) var(--text-sm)/1.4 var(--font-display) }
-
-/* On the narrowest the picture stands alone, and holding it says the rest. */
-@media (min-aspect-ratio: 1/1) { @container ware (max-width: 3.9rem) { .is-counter .offer-title { display: none } } }
+.is-bell .offer-words { inset-block-start: calc(100% + 0.25rem); justify-items: center }
+.is-bell .offer-title { font-size: var(--text-md) }
 
 /* Everything the shelf had is gone. */
 .shelf-empty {
@@ -204,26 +215,47 @@
 .goods-spot[data-late] { transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), visibility 320ms }
 .goods-group[data-late='waiting'] { opacity: 0; visibility: hidden; transform: translateY(14px) }
 
-.shop-carried { grid-area: carried; position: relative; display: flex; align-items: start; gap: 1.1rem; min-height: var(--touch-target) }
+/* What is yours lies in your own open cases, apart from the shop's goods. */
+.shop-carried { grid-area: carried; position: relative; display: flex; align-items: center; gap: 0.7rem; min-height: var(--touch-target) }
+.shop-carried > :is(.curio-shelf, .satchel) {
+  --rim: 1.15rem;
+  border: var(--rim) solid transparent;
+  border-image: url('../assets/shop/case.webp') 78 fill / var(--rim) stretch;
+  filter: drop-shadow(0 0.7rem 0.9rem rgb(0 0 0 / 0.6));
+}
 
-/* What is carried hangs its own price under it, as the goods do, and a press on that sells it. */
+/* What it would sell for shows only while it is picked, along the foot of its picture, and a press on that sells it. */
 .carried-spot { flex: 0 1 auto; min-width: 0; display: grid; justify-items: center; align-content: start }
+.carried-spot > * { grid-area: 1 / 1 }
 /* Role: action */
 .sell-tag {
-  min-width: 100%;
-  padding: 0.35rem 0.1rem 0.3rem;
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  justify-self: stretch;
+  display: grid;
+  align-content: center;
+  height: 32%;
+  padding: 0;
   border: none;
-  background: none;
-  color: var(--gold-pale);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--gold-pale);
+  color: rgb(var(--felt-deep-rgb));
   font-size: var(--text-sm);
-  line-height: 1.2;
+  line-height: 1;
   text-align: center;
   white-space: nowrap;
-  transition: scale var(--spring), opacity var(--tint), visibility 280ms, color var(--tint);
+  opacity: 0;
+  pointer-events: none;
+  transition: scale var(--spring), opacity var(--tint);
 }
-.sell-word { transition: color var(--tint); font-family: var(--font-body); font-weight: var(--weight-medium); color: var(--text-light) }
-.sell-tag.is-bound { font: italic var(--weight-medium) var(--text-xs)/1.4 var(--font-display); color: var(--text-muted) }
-@media (hover: hover) { button.sell-tag:hover, button.sell-tag:hover .sell-word { color: var(--ivory) } }
+.sell-word { font-family: var(--font-body); font-weight: var(--weight-medium) }
+.sell-tag.is-bound { background: var(--hud-inset); color: var(--text-light); font: italic var(--weight-medium) var(--text-xs)/1.4 var(--font-display) }
+.carried-spot:is(:focus-within, :has([aria-describedby], .is-active)) .sell-tag, [data-full='shelf'] .curio-shelf .sell-tag, [data-full='satchel'] .satchel .sell-tag { opacity: 1; pointer-events: auto }
+@media (hover: hover) { .carried-spot:hover .sell-tag { opacity: 1; pointer-events: auto } }
+/* It reaches a little below, for a thumb. */
+.sell-tag::after { content: ''; position: absolute; inset: 0 0 -0.6rem }
+@media (max-width: 650px), (max-height: 820px) { .sell-tag { font-size: var(--text-xs) } .sell-word { display: none } }
 button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 /* Carried across the table, a thing shows what it brings only where letting go sells it. Goods light their price over your side. */
 .shop-felt :is(.shop-offer, .satchel-slot) { touch-action: none }
@@ -232,20 +264,11 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 .shop-offer.is-held { cursor: grabbing; transition: none }
 .shop-offer.is-held:enabled { transform: scale(1.03) }
 .carried-spot:is(.is-held, :has(.is-dragging)) { position: relative; z-index: 5; cursor: grabbing }
-.carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { visibility: hidden; opacity: 0 }
-.shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { visibility: visible; opacity: 1 }
-.shop-felt[data-deal] :is(.carried-spot.is-held, .carried-spot:has(.is-dragging)) .sell-tag,
-.shop-felt[data-deal] .shop-offer.is-held .offer-price {
-  border-radius: var(--radius-sm);
-  background: var(--gold-pale);
-  text-shadow: none;
-  color: rgb(var(--felt-deep-rgb));
-}
-.shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-word { color: inherit }
-/* Over your side its foot may be past the window's edge or under a finger, so the price lies along the head. */
-.shop-felt[data-deal] .shop-offer.is-held .offer-words { position: static }
-.shop-felt[data-deal] .shop-offer.is-held .curio-rule { display: none }
-.shop-felt[data-deal] .shop-offer.is-held .offer-price { position: absolute; inset: auto 0 100%; padding-block: 0.15rem; text-align: center }
+.carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { opacity: 0 }
+.shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { opacity: 1 }
+/* Over your side its tag turns gold: let go and it is bought. */
+.shop-felt[data-deal] .shop-offer.is-held .offer-price::before { background: var(--gold-pale) }
+.shop-felt[data-deal] .shop-offer.is-held .offer-words { display: none }
 /* Read under a finger, it leans toward your side of the table, and the place it would take there lights. */
 @media (hover: none) {
   .shop-felt .shop-offer[aria-describedby]:enabled { transform: translateY(6px) scale(1.03) }
@@ -262,53 +285,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
     outline-color: var(--gold-pale);
   }
 }
-/* Where there is no room beneath, only what it brings lies along the foot of the picture, clear of its middle. */
-@media (max-width: 650px), (max-height: 820px) {
-  .carried-spot > * { grid-area: 1 / 1 }
-  .sell-tag {
-    display: flex;
-    align-items: end;
-    justify-content: center;
-    align-self: end;
-    justify-self: stretch;
-    z-index: 1;
-    position: relative;
-    max-height: 44%;
-    padding: 0.35rem 0 0.1rem;
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-    background: linear-gradient(transparent, rgb(var(--felt-deep-rgb) / 0.92) 45%);
-    font-size: var(--text-xs);
-    line-height: 1.05;
-    text-shadow: 0 1px 3px var(--hud-inset);
-  }
-  .satchel .sell-tag { border-radius: 0 0 var(--touch-target) var(--touch-target) }
-  /* Held over the shop, its price stands clear of the picture and the finger on it. */
-  .shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { z-index: 6; align-self: start; translate: 0 -100%; padding-block: 0.15rem; font-size: var(--text-sm); line-height: 1.2 }
-  /* It reaches a little below, for a thumb. */
-  .sell-tag::after { content: ''; position: absolute; inset: 0 0 -0.5rem }
-  .sell-word { display: none }
-}
-
-/* No room for more: the way to make some lights up. */
-[data-full='shelf'] .curio-shelf button.sell-tag, [data-full='satchel'] .satchel button.sell-tag {
-  border-radius: var(--radius-sm);
-  background: var(--gold-pale);
-  text-shadow: none;
-}
-[data-full='shelf'] .curio-shelf button.sell-tag, [data-full='shelf'] .curio-shelf .sell-word,
-[data-full='satchel'] .satchel button.sell-tag, [data-full='satchel'] .satchel .sell-word { color: rgb(var(--felt-deep-rgb)) }
-
-/* Under a finger the price lies where the picture would be pressed to read it, so it sells by a press only while it is lit. */
-@media (pointer: coarse) and (max-width: 650px), (pointer: coarse) and (max-height: 820px) {
-  .shop-carried:not([data-full]) button.sell-tag { pointer-events: none }
-}
-
-@media (min-width: 651px) and (min-height: 821px) { .sell-gain { display: none } }
-/* On a full tablet shelf the larger label and price need separate lines. */
-@media (min-width: 651px) and (max-width: 1020px) and (min-height: 821px) {
-  :root[data-large-text] .sell-word { display: block }
-}
-
 /* The boss of the next fight waits just above the way to it, where there is room. Elsewhere the button names it. */
 .shop-boss { display: none }
 @media (min-width: 1101px) and (min-height: 701px) {
@@ -343,14 +319,14 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 .shop-boss-affinity { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--text-sm); line-height: 1.3 }
 
 /* The way forward sits beside carried gear. Role: moment */
-.shop-next { grid-area: next; align-self: end; justify-self: start; rotate: -1.2deg; transform-origin: 0 50%; margin: 0 0 0.6rem; font-size: min(2.9rem, 3.1vw, 7dvh); font-weight: var(--weight-moment); line-height: 1; letter-spacing: -0.03em; text-align: left; text-wrap: balance }
+.shop-next { grid-area: next; place-self: center; rotate: -1.2deg; margin: 0; text-align: center; font-size: min(2.9rem, 3.1vw, 7dvh); font-weight: var(--weight-moment); line-height: 1; letter-spacing: -0.03em; text-wrap: balance }
 
 /* A window taller than it is wide: the shopkeeper across the top, then the goods, then what is carried. */
 @media (max-aspect-ratio: 1/1) {
   .shop-felt {
     --shop: max(34dvh, 82vw);
     grid-template:
-      'keeper keeper' clamp(2.75rem, 11dvh, 13rem)
+      'keeper keeper' clamp(4.6rem, 15dvh, 13rem)
       'goods goods' minmax(0, 1fr)
       'shelf shelf' auto
       'jars next' auto / auto minmax(0, 1fr);
@@ -359,71 +335,48 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   }
   .shop-carried { display: contents }
   .shop-carried > .curio-shelf { grid-area: shelf }
-  .shop-carried > .satchel { grid-area: jars; align-self: end }
+  .shop-carried > .satchel { grid-area: jars; align-self: center }
+  .shop-carried > .curio-shelf { justify-self: center; max-width: 100% }
   .shop-header { top: 3.2rem }
   .shop-bounty { padding: 0.3rem 0.6rem; border-radius: var(--radius-sm); background: var(--hud-bg); pointer-events: none }
 
   .shop-keeper-art { top: 0; right: auto; left: calc(50vw - var(--shop) * 0.72); translate: none; mask-image: linear-gradient(#000 52%, transparent 98%); mask-composite: add }
-  .shop-room { grid-row: 1 / 3 }
-  .shop-next { justify-self: end; align-self: center; margin: 0; transform-origin: 100% 50%; font-size: min(7.4vw, 5dvh, 3rem); text-align: right }
+  .shop-next { font-size: min(7.4vw, 5dvh, 3rem) }
 
-  /* The smaller goods lie three to a row, each beside its words. */
-  .shop-display { --lines: round(up, var(--small) / 3, 1); --small-words: 0px }
-  .goods { --counter: max(2.6rem, min(12.8vw, 6rem, (var(--counter-room, 50cqb) / var(--lines) - 0.5rem) * 0.75)) }
-  .goods-shelf.is-counter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center }
-  .is-counter .goods-spot { width: 100%; padding: 0 }
-  .is-counter :is(.shop-offer, .goods-gap, .shop-reroll) { width: var(--counter) }
-  .goods-shelf.is-counter .offer-words { inset: 0 auto 0 calc(100% + 0.45rem); width: calc(100cqi - var(--counter) - 0.45rem); align-content: center }
-  .is-counter .offer-title { font-size: clamp(0.7rem, 9.4cqi, var(--text-md)) }
-  /* A card says what it is. */
-  .is-specimen .offer-title { display: none }
-  /* A first shop gives its height to the rules, so the bell stands by the shopkeeper. */
+  /* The bell stands by the shopkeeper, and the smaller goods have the row to themselves. */
+  .shop-display { --small-words: 0px; --share: 0.42; --row-gap: clamp(1.1rem, 3.4dvh, 2.6rem) }
+  .goods { --cols: max(1, var(--small) - 1) }
+  .goods-shelf { justify-content: center }
+  .goods-spot.is-bell { position: absolute; right: 0; bottom: calc(100% + 0.5rem); --ware: clamp(2.75rem, 8dvh, 5.5rem); --words: 1.5rem }
   [data-spelled] .goods { --below: 0px }
-  [data-spelled] .goods-shelf.is-counter { position: absolute; inset: auto 0 calc(100% + 0.6rem) auto; display: block; width: 7.5rem }
 }
-@media (max-aspect-ratio: 1/1) and (min-width: 651px) { .shop-display { --counter-room: 38cqb } }
-@media (max-aspect-ratio: 1/1) and (min-height: 900px) { .shop-felt { grid-template-rows: clamp(2.75rem, 16dvh, 13rem) minmax(0, 1fr) auto auto } }
+@media (max-aspect-ratio: 1/1) and (min-height: 900px) { .shop-felt { grid-template-rows: clamp(2.75rem, 17dvh, 13rem) minmax(0, 1fr) auto auto } }
 
 /* An upright phone. */
 @media (max-width: 650px) and (max-aspect-ratio: 1/1) {
-  .shop-display { --goods-gap: 0.5rem; --row-gap: 0.5rem; --words: 4.3rem }
-  .shop-display[data-spelled] { --words: 11.5rem; --goods-gap: 0.6rem }
+  .shop-carried > :is(.curio-shelf, .satchel) { --rim: 0.75rem }
+  /* A full satchel leaves the way on a narrow column. */
+  .shop-felt:has(.satchel > :nth-child(3)) .shop-next { font-size: min(5.4vw, 5dvh) }
+  .shop-felt .satchel:has(> :nth-child(4)) { --jar: 11.5vw }
+  .shop-display { --goods-gap: 0.7rem }
+  .shop-display[data-spelled] { --words: 10.5rem; --goods-gap: 0.6rem }
   /* Each Curio has a column of the row, and its words the whole of it, however small the height leaves the picture. */
-  .curio-row > .goods-spot { width: calc((100% - (var(--across) - 1) * var(--goods-gap)) / var(--across)) }
-  .curio-row > .goods-spot > :is(.shop-offer, .goods-gap) { width: min(100%, (100cqb - var(--below) - var(--words)) * 0.75) }
-  .offer-words { inset: calc(100% + 0.35rem) -0.4rem auto 0; gap: 0.05rem }
+  [data-spelled] .curio-row > .goods-spot { width: calc((100% - (var(--across) - 1) * var(--goods-gap)) / var(--across)) }
+  [data-spelled] .curio-row > .goods-spot > :is(.shop-offer, .goods-gap) { width: min(100%, (100cqb - var(--below) - var(--words)) * 0.75) }
   [data-spelled] .curio-row .offer-words { right: auto; width: 100cqi }
   .offer-title { font-size: var(--text-xs) }
-  .offer-price, .is-counter .offer-price { font-size: var(--text-base) }
   .curio-rule { font-size: var(--text-sm); line-height: 1.3 }
 }
-@media (max-width: 650px) and (max-aspect-ratio: 1/1) and (max-height: 700px) {
-  .shop-display { --words: 1.6rem; --row-gap: 0.6rem }
-  .curio-row .offer-words { right: 0 }
-}
-/* Too narrow for a name beside a picture, so the smaller goods are named by a touch, and Curios too where the window is short. */
-@media (max-width: 350px) { .is-counter .offer-title { display: none } }
-@media (max-width: 350px) and (max-height: 700px) { .shop-display .curio-row .offer-title { display: none } }
-
 /* A phone on its side, or a very short window. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .shop-felt { --shop-gap: 0.35rem; grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 14rem); column-gap: 0.8rem; padding: 2.9rem 0 0 }
-  .shop-display { --words: 1.5rem; --small-words: 1.7rem; --goods-gap: 0.6rem; --row-gap: 0.3rem; --share: 0.4 }
-  .shop-display[data-spelled] { --words: 1.5rem }
+  .shop-display { --small-words: 1.2rem; --goods-gap: 0.7rem; --row-gap: 0.8rem; --share: 0.42 }
   .shop-header { top: 2rem }
   .shop-bounty { font-size: var(--text-xs); white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-bg) }
-  .offer-words { inset-block-start: calc(100% + 0.15rem) }
-  .offer-price, .is-counter .offer-price { font-size: var(--text-base) }
-  .is-counter .offer-title { display: none }
-}
-/* Where the height is short a Curio's name goes back onto its picture. */
-@media (max-height: 560px) and (min-aspect-ratio: 1/1), (max-width: 650px) and (max-aspect-ratio: 1/1) and (max-height: 700px) {
-  .shop-display:not([data-spelled]) .curio-row .offer-title { position: absolute; inset: auto 0 calc(100% + 0.15rem); padding: 1rem 0.25rem 0.25rem; border-radius: 0 0 var(--card-radius) var(--card-radius); background: linear-gradient(transparent, rgb(0 0 0 / 0.75) 60%); font-size: min(var(--text-xs), 15cqi); text-align: center }
-}
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  /* What is sold has faded already, and the words would run together. */
-  .shop-offer:disabled .offer-price { display: none }
-  .shop-next { margin: 0 0 0.2rem; font-size: min(1.7rem, 3.2vw) }
+  .is-bell .offer-words { inset-block-start: 100% }
+  .is-bell .offer-title { font-size: var(--text-xs) }
+  .shop-carried > :is(.curio-shelf, .satchel) { --rim: 0.6rem }
+  .shop-next { font-size: min(1.7rem, 3.2vw) }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -120,7 +120,7 @@ export function Offer({ title, rule, label, className, style, name, note, price,
   label: string;
   className: string;
   style?: CSSProperties;
-  /** Said beneath the picture, over the price. */
+  /** Said beneath the picture in a first shop. Later, resting on it says so. */
   name?: string;
   /** What it does, where there is room to say so. */
   note?: string;
@@ -141,10 +141,10 @@ export function Offer({ title, rule, label, className, style, name, note, price,
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
         disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
         {children}
-        {(name || price) && (
+        {price && <span className="offer-price">{price}</span>}
+        {name && (
           <span className="offer-words" data-tooltip-foot="">
-            {name && <span className="offer-title"><RichEffectText text={name} /></span>}
-            {price && <span className="offer-price">{price}</span>}
+            <span className="offer-title"><RichEffectText text={name} /></span>
             {note && <span className="curio-rule"><RichEffectText text={note} /></span>}
           </span>
         )}
@@ -173,11 +173,11 @@ function FullStatus({ full }: { full: Full | null }) {
   return <p className="sr-only" role="status">{full && `Your ${full} is full.`}</p>;
 }
 
-/** Hangs under something carried. A press sells it. */
+/** Lies along the foot of something carried while it is picked. A press sells it. */
 function SellTag({ name, price, bound, onSell }: { name: string; price: number; bound?: boolean; onSell: (event: Press) => void }) {
   return bound ? <span className="sell-tag is-bound">Bound</span> : (
     <button type="button" className="sell-tag" aria-label={`Sell ${name}, $${price}`} onClick={onSell}>
-      <span className="sell-word">Sell </span><span className="sell-gain">+</span>${price}
+      <span><span className="sell-word">Sell </span>${price}</span>
     </button>
   );
 }
@@ -572,7 +572,7 @@ export function ShopPanel({
                   <Offer className="crate" title={crateLabel} rule={[crateRule, crateNote].filter(Boolean).join(' ')}
                     label={`Open ${crateLabel}, ${crate.cost ? `$${crate.cost}` : 'free'}`}
                     style={dealt(shopRelics.length)}
-                    name={crateLabel} price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
+                    price={crate.cost ? `$${crate.cost}` : 'Free'} short={gold < crate.cost}
                     onBuy={(event) => {
                       if (!pays(event, crate.cost)) return;
                       crateFrom.current = event.currentTarget.getBoundingClientRect();
@@ -614,11 +614,8 @@ export function ShopPanel({
         )}
       </header>
 
-      {/* The shop ends where your own table begins, so what lies on your cloth is yours. */}
-      <div className="shop-room" aria-hidden="true">
-        <img className="shop-back" src={crateRoom} alt="" decoding="sync" draggable={false} />
-        <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
-      </div>
+      <img className="shop-back" src={crateRoom} alt="" decoding="sync" draggable={false} />
+      <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
       <div className="shop-keeper">
         {boss && <ShopBoss boss={boss} onInspect={onInspectBoss} />}
       </div>
@@ -638,7 +635,7 @@ export function ShopPanel({
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
                       label={`Buy ${curioName(item)}, $${item.cost}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
-                      name={curioTitle(item)} note={spelled ? curioRule(item) : undefined} price={`$${item.cost}`} short={gold < item.cost}
+                      name={spelled ? curioTitle(item) : undefined} note={spelled ? curioRule(item) : undefined} price={`$${item.cost}`} short={gold < item.cost}
                       onBuy={(event) => buyRelic(event, item)}>
                       <CurioArt relic={item} />
                       {isBound && <span className="offer-bound">Bound</span>}
@@ -660,7 +657,7 @@ export function ShopPanel({
                       <Offer className="reagent-offer" to="satchel" title={name} rule={rule}
                         label={item.purchased ? `${name}, bought` : `Buy ${name}, $${item.cost}`}
                         style={dealt(above + i)}
-                        name={name} price={item.purchased ? 'Bought' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
+                        price={item.purchased ? 'Bought' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
                         onBuy={(event) => buyJar(event, item.id, item.cost)}>
                         <ReagentArt id={item.reagent} />
                       </Offer>
@@ -672,7 +669,7 @@ export function ShopPanel({
                     <Offer className="is-specimen" title={specimenName} rule={`Joins your deck. ${specimenRule}`}
                       label={specimen.purchased ? `${specimenName}, taken` : specimen.cost ? `Buy ${specimenName}, $${specimen.cost}` : `Take ${specimenName}`}
                       style={dealt(above + apothecary.length)}
-                      name={specimenName} price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
+                      price={specimen.purchased ? specimen.cost ? 'Bought' : 'Taken' : specimen.cost ? `$${specimen.cost}` : 'Free'} sold={specimen.purchased} short={!specimen.purchased && gold < specimen.cost}
                       onBuy={(event) => buyFor(event, specimen.cost, '.specimen-card', '[data-deck]', () => sfx.cardSelect(false), onBuySpecimen)}>
                       <span className="p-card specimen-card" style={elementVars(specimen.card)} aria-hidden="true"><CardFace card={specimenCard!} preview /></span>
                     </Offer>
@@ -689,7 +686,7 @@ export function ShopPanel({
                       <Offer className="tome" title={`Tome of ${name}`} rule={tomeRule(item.patternKey)}
                         label={item.purchased ? `Studied ${name}` : `Study Tome of ${name}, $${item.cost}`}
                         style={dealt(above + below - shrineOffers.length + i)}
-                        name={name} price={item.purchased ? 'Studied' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
+                        price={item.purchased ? 'Studied' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}
                         onBuy={(event) => study(event, item.id, item.cost)}>
                         <img className="tome-cover" src={tomeCoverOf(item.patternKey)} alt="" decoding="sync" draggable={false} />
                       </Offer>
@@ -709,10 +706,8 @@ export function ShopPanel({
                   onRerollShop();
                 }}>
                 <img className="shop-bell" src={bellArt} alt="" decoding="sync" draggable={false} />
-                <span className="offer-words">
-                  <span className="offer-title">Reroll</span>
-                  <span className="offer-price">${rerollCost}</span>
-                </span>
+                <span className="offer-price">${rerollCost}</span>
+                <span className="offer-words"><span className="offer-title">Reroll</span></span>
               </button>
             </div>
           </div>

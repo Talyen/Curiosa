@@ -328,6 +328,8 @@ export function Tooltip({
       const target = e.target as Node | null;
       if (!target) return;
       if (triggerRef.current?.contains(target)) return;
+      // The sale it brings up stands beside it, and has to stay for the press on it.
+      if ((target as Element).closest?.('.sell-tag') && triggerRef.current?.parentElement?.contains(target)) return;
       closeNow();
     };
 
