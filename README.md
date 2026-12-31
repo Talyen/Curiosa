@@ -44,7 +44,7 @@ Before the first signed build:
 
 1. Sign in to Xcode with the Apple account, under Settings, Accounts. Xcode then makes the App Store certificate and profile itself. The team is read from a certificate already in the keychain. Set `APPLE_TEAM_ID` to use another. The app also asks for iCloud, which Xcode adds to the app's ID by itself.
 2. Make the app at [App Store Connect](https://appstoreconnect.apple.com) with the ID `io.github.talyen.curiosa`, which can't change after the first upload.
-3. Give it the [privacy policy](https://talyen.github.io/Curiosa/privacy.html) and [support](https://talyen.github.io/Curiosa/support.html) addresses. Both pages are in `public/` and are linked from Options, as Apple asks. Change the policy, and its date, in the same push as anything that changes what the game stores or sends.
+3. Give it the [privacy policy](https://talyen.github.io/Curiosa/privacy.html) and [support](https://talyen.github.io/Curiosa/support.html) addresses. Both pages are in `public/` and are linked from Options, as Apple asks. Change the policy, and its date, in the same push as anything that changes what the game stores or sends. Licenses, beside them, is made by the build from the libraries and fonts it bundled (`scripts/licenses.mjs`).
 4. Answer its questions. The game collects nothing, tracks nobody and uses no encryption of its own (`ios/App/App/PrivacyInfo.xcprivacy` and `Info.plist` say so in the app). It has poker hands but no betting.
 
 A simulator can't show everything. Before submitting, play one run from TestFlight on a real iPhone and check:

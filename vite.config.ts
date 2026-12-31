@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { licenses } from './scripts/licenses.mjs';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), licenses()],
   // Keep the React runtime reusable across game updates. Vite preloads it with the entry.
   build: {
     rolldownOptions: {

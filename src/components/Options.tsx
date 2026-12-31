@@ -301,6 +301,7 @@ export function Options({
             <p className="option-links">
               <a href={`${SITE}support.html`} target="_blank" rel="noreferrer">Support</a>
               <a href={`${SITE}privacy.html`} target="_blank" rel="noreferrer">Privacy</a>
+              <a href={`${SITE}licenses.html`} target="_blank" rel="noreferrer">Licenses</a>
             </p>
           </>
         )}
