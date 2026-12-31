@@ -17,6 +17,17 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
 
+## December 30, 2026: the Iron Bear family's abilities, one fresh AI player
+
+It saw only still pictures of each enemy before, during and after one move, with the ability names removed. It didn't play. It worked out all six abilities, though it was less sure of these details:
+
+- **The Briar Hound's bite** looked like a black smudge, because the next card covered it. It is now on the lower left, which stays in view. Whether the bite weakens the card was still unclear to it. It doesn't.
+- **The Gorge Angler's net** hid most of the art and could mean “can't be played”. The net now has fewer, thinner ropes. The second doubt remains, though lifting a netted card answers it.
+- **The Toll-Keeper's padlocks** hid the Curio being bought back. They are smaller, and the Curio beneath is brighter.
+- **The Ridge Scout's rule**, the rank held most, took a second marking to notice.
+
+The new drawings have not had a second reading.
+
 ## December 30, 2026: a trait on every enemy and stages at Omen II, one fresh AI player
 
 A prepared Omen II run on the Vellum Deck (seed TABLE0) at 1440 × 900 on a production build, played from screenshots through Act I. It read How to Play and each opponent's details before its first play, so its forecasts say little about the table alone. Phone size was checked only from pictures.

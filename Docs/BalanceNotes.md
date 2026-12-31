@@ -62,3 +62,5 @@ Each entry was measured on the rules of its day, so compare the two numbers insi
 | Careful wins | 82% | 79% | 76% | 74% |
 
 With +12, plain wins went from 49% to 44% with everything unlocked and from 63% to 60% on a first run. A plain run that opens with it wins 63%, down from 74%, still above an ordinary run. High Card, Pair and Two Pair fell from 61% to 59% of plays. Frostbite Prism now leads careful wins at 28%. Decks stayed level at 400 runs each: Vellum 44%, Lodestone 43%, Nacre 45%, Reliquary 45%. A fresh AI player predicted it correctly both times, and doubted only whether a Full House counts, so the rule now says “Hands with 2 Pairs”.
+
+**Iron Bear family abilities, December 30, 2026** (400 paired seeds, plain bot). The averages went from 42.6% to 43.6% at Omen 0 and from 19.7% to 20.0% at Omen V, and first runs from 61% to 60%, all within chance. No unlocked deck passed Vellum by more than chance. The bot pays every padlock it can afford, but doesn't play around the saw, the bolt or the net, and doesn't save a Frost card for the hearth. Five families now have abilities.
