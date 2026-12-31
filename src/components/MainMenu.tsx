@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { quitGame } from '../device';
 import { hasRunChoices, type Profile } from '../game/progress';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
@@ -71,6 +72,7 @@ export function MainMenu({
           </MenuItem>
           <MenuItem onSelect={onOpenHowToPlay}>How to Play</MenuItem>
           <MenuItem onSelect={onOpenOptions}>Options</MenuItem>
+          {quitGame && <MenuItem onSelect={quitGame}>Quit</MenuItem>}
         </nav>
       </div>
     </section>

@@ -7,10 +7,18 @@ import type { Cloud, CloudStore } from './cloud.ts';
 type Haptics = typeof import('@capacitor/haptics');
 type Preferences = typeof import('@capacitor/preferences')['Preferences'];
 
+interface DesktopWindow {
+  quit: () => void;
+  isFullscreen: () => Promise<boolean>;
+  setFullscreen: (on: boolean) => void;
+  /** Returns how to stop hearing. */
+  onFullscreen: (hear: (on: boolean) => void) => () => void;
+}
+
 const { Capacitor: bridge, curiosaDesktop: desktop } = globalThis as {
   Capacitor?: { isNativePlatform?: () => boolean };
   /** Put there by desktop/preload.cjs. */
-  curiosaDesktop?: CloudStore;
+  curiosaDesktop?: CloudStore & DesktopWindow;
 };
 
 /** Playing as an app from the App Store, not in a browser or the desktop window. */
@@ -22,6 +30,15 @@ let cloud: Cloud | null = null;
 
 /** Saves are kept with the platform as well, so erasing them reaches the player's other devices. */
 export const synced = inApp || Boolean(desktop);
+
+/** The desktop window goes fullscreen itself. A page's own way out of it is Escape, which the game needs. */
+export const desktopWindow: DesktopWindow | undefined = desktop;
+
+/** Only a window of our own can be closed from inside. */
+export const quitGame = desktop && (() => {
+  cloud?.flush();
+  desktop.quit();
+});
 
 let hearNews = () => {};
 /** Hears when another device has changed the saves while the game is open. */

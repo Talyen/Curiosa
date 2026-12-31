@@ -1,7 +1,7 @@
 // Desktop window for Curiosa on macOS and Windows.
 // `npm run dev:desktop` plays the source with live reload. `npm run desktop` plays the production build.
 // `--check` opens the game out of sight with an empty save, and exits once it has drawn. Releases run it.
-import { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, net, protocol, screen, shell } from 'electron';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -91,12 +91,61 @@ function keepSaves(url) {
   });
 }
 
+const placeFile = () => path.join(app.getPath('userData'), 'window.json');
+
+/** Where the window was last left, moved back into view if its screen has gone. Null the first time. */
+function lastPlace() {
+  try {
+    const { x, y, width, height, maximized, fullscreen } = JSON.parse(readFileSync(placeFile(), 'utf8'));
+    if (![x, y, width, height].every(Number.isInteger)) return null;
+    const room = screen.getDisplayMatching({ x, y, width, height }).workArea;
+    const within = (at, size, from, length) => Math.max(from, Math.min(at, from + length - size));
+    const [w, h] = [Math.min(width, room.width), Math.min(height, room.height)];
+    return {
+      bounds: { x: within(x, w, room.x, room.width), y: within(y, h, room.y, room.height), width: w, height: h },
+      maximized: maximized === true,
+      fullscreen: fullscreen === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function keepPlace() {
+  try {
+    writeFileSync(placeFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized(), fullscreen: win.isFullScreen() }));
+  } catch (error) {
+    console.error('The window’s place could not be written.', error);
+  }
+}
+
+/** What the game may do with its own window. */
+function answerWindow(url) {
+  const ours = (event) => event.senderFrame?.url.startsWith(url);
+  ipcMain.on('window:quit', (event) => { if (ours(event)) app.quit(); });
+  ipcMain.handle('window:is-fullscreen', (event) => ours(event) && win.isFullScreen());
+  ipcMain.on('window:set-fullscreen', (event, on) => { if (ours(event)) win.setFullScreen(on === true); });
+  for (const on of [true, false]) {
+    win.on(on ? 'enter-full-screen' : 'leave-full-screen', () => win.webContents.send('window:fullscreen', on));
+  }
+  // The page itself can die, out of memory or with the graphics driver. The run is kept, so open it again, but not over and over.
+  let died = -Infinity;
+  win.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (reason === 'clean-exit') return;
+    console.error(`The game stopped: ${reason}.`);
+    if (check || Date.now() - died < 30_000) return app.exit(1);
+    died = Date.now();
+    win.webContents.reload();
+  });
+}
+
 function openWindow(url) {
   keepSaves(url);
+  const last = lastPlace();
   win = new BrowserWindow({
     title: NAME,
     icon,
-    show: !check,
+    show: false,
     width: 1280,
     height: 720,
     minWidth: 1280,
@@ -112,6 +161,14 @@ function openWindow(url) {
       nodeIntegration: false,
     }
   });
+  answerWindow(url);
+  if (last) win.setBounds(last.bounds);
+  if (!check) {
+    win.show();
+    if (last?.maximized) win.maximize();
+    if (last?.fullscreen) win.setFullScreen(true);
+    win.on('close', keepPlace);
+  }
   // Web links open in the browser. The window only ever shows the game.
   win.webContents.setWindowOpenHandler((link) => {
     if (link.url.startsWith('https://')) void shell.openExternal(link.url);
