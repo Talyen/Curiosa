@@ -105,7 +105,7 @@
   background: none;
   display: block;
   overflow: visible;
-  transition: transform var(--lift);
+  transition: transform var(--lift), rotate 420ms var(--ease-out), translate 420ms var(--ease-out);
 }
 .monster-card:has(.is-flipping) {
   perspective: 1100px;
@@ -336,6 +336,16 @@
   transition: transform calc(180ms * var(--game-speed, 1)) var(--ease-out);
   border-radius: 0;
   will-change: transform;
+}
+
+/* A hit has left it almost nothing: the picture slips on its nail, and what is left of its health beats. */
+.is-reeling .monster-card { rotate: -2.6deg; translate: 0 7px; transition: transform var(--lift), rotate 620ms cubic-bezier(0.3, 2.1, 0.5, 0.8), translate 420ms cubic-bezier(0.5, 0, 0.6, 1.4) }
+.monster-embedded-hp .hud-hp-fill::after { content: ''; position: absolute; inset: 0; background: var(--gold-pale); opacity: 0 }
+.is-reeling .hud-hp-fill::after { animation: lastOfIt 900ms ease-in-out infinite }
+@keyframes lastOfIt { 0%, 70%, 100% { opacity: 0.1 } 14% { opacity: 1 } 28% { opacity: 0.3 } 42% { opacity: 0.85 } }
+@media (prefers-reduced-motion: reduce) {
+  .monster-card, .is-reeling .monster-card { transition: none }
+  .is-reeling .hud-hp-fill::after { animation: none; opacity: 0.7 }
 }
 
 /* =========================================================

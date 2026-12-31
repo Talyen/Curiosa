@@ -5,7 +5,7 @@ import { BOSSES } from '../src/game/enemies.ts';
 import { ELEMENT_LIST, RELIC_POOL } from '../src/game/data.ts';
 import { discardCards, enemyOf, fightRulesOf, openShop, playCards, scoreCards, startFight, startRun } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
-import { abilityOf, fitStages, healthAfter, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
+import { abilityOf, fitStages, healthAfter, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
 const begin = (extra = {}) => startRun({ deck: 'vellum', omen: 0, seed: 'THREATEN', ...extra });
 /** The act I boss, plain, so only what a test asks for happens. */
@@ -183,6 +183,13 @@ test('the boss of act II turns over straight into its own move, and no broken ph
   assert.deepEqual([hot.threat, hot.overdue], ['heat', undefined], 'a move the hand sets off already says it lands');
   const bare = second('forge-golem', { threat: 'brace', marked: undefined, relics: [] });
   assert.ok(!['heat', null].includes(playCards(bare, one(bare)).run.threat), 'with nothing to do it to, it does something else');
+});
+
+test('an opponent reels under a tenth of its health, and a boss under a tenth of its last bar', () => {
+  const plain = { maxHp: 1000, stages: 2 };
+  assert.deepEqual([0, 1, 99, 100].map((hp) => isReeling(plain, hp)), [false, true, true, false]);
+  const boss = { maxHp: 900, stages: 3, isBoss: true };
+  assert.deepEqual([29, 30, 310].map((hp) => isReeling(boss, hp)), [true, false, false]);
 });
 
 test('the Blight Treant roots the lowest card until it scores, and feeds on it', () => {

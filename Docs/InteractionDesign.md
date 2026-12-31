@@ -57,6 +57,7 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
 - **Opponents, traits, and threats:**
   - The opponent stays solid (never dimmed/disabled) while a hand scores.
   - It bristles at each step of the count, more as the count climbs. This follows the numbers on the felt and never its health, so it can't give away a kill.
+  - Left with under a tenth of its health (of a boss's last bar), it sags in its frame and the sliver that remains pulses until the next hand is played. It shows only once the hit has landed, and never while a hand is counted (`isReeling`).
   - As plays run down, the opponent edges closer and the table darkens.
   - The table never writes out what an opponent does. Its ability is a seal and a name, and a boss's trait a mark and a name beside the Weakness and resistance. A tap or hover opens the full rule. So an ability has to be understood from what it does to the table.
   - Threats sit in a wax-sealed crest on the portrait's top edge (never covering the art) and mark affected cards or Curios in place. A marked card wears a small copy of that seal in its lower left corner. What an enemy may draw on a card is set out in [Enemies](Enemies.md#abilities). Stopped threats cross out on hit; delayed boss threats keep their mark with a red-filled seal.

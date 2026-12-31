@@ -5,7 +5,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
-import { abilityOf, bloodMoon, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
@@ -624,6 +624,11 @@ export function EnemyStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bossPhased, actualPhase, vanquished]);
 
+  // Nearly beaten, it sags in its frame until the next hand is played. Only a hit that has landed can show it.
+  const [seenHit, setSeenHit] = useState(damageFlashKey);
+  if (!casting && seenHit !== damageFlashKey) setSeenHit(damageFlashKey);
+  const reeling = !vanquished && (!casting || seenHit !== damageFlashKey) && isReeling(enemy, currentHp);
+
   const hpPct = unhurt ? 100 : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
@@ -639,7 +644,7 @@ export function EnemyStage({
   return (
     <section
       ref={stageRef}
-      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''}`}
+      className={`enemy-card-stage ${enemy.isBoss ? 'is-boss' : ''} ${vanquished ? 'is-vanquished' : ''} ${braced && !casting ? 'is-braced' : ''} ${reeling ? 'is-reeling' : ''}`}
       data-boss-phase={bossPhased ? displayPhase : undefined}
       data-struck={impactElement ?? undefined}
       data-keep={lastStand && !vanquished ? 'last-foe' : undefined}

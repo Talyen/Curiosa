@@ -207,6 +207,12 @@ export const phaseBounds = (enemy: Enemy, phase: number) => {
   return { floor, top, max: Math.max(1, top - floor) };
 };
 
+/** Beaten but for a last tenth: of all it had, or of the last health bar a boss has. */
+export const isReeling = (enemy: Enemy, hp: number) => {
+  const last = enemy.isBoss ? phaseBounds(enemy, stageMarks(enemy).length).max : enemy.maxHp;
+  return hp > 0 && hp < last / 10;
+};
+
 /** An opponent's stages. A last play must always have a last stage to land on, whatever the deck allows. */
 export const fitStages = (enemy: Enemy, plays: number): Enemy =>
   stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
