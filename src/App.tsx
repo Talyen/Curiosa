@@ -143,6 +143,8 @@ export function App() {
   const { sheet, setSheet, openSheet, openDeck, closeSheet, closeMenu, closeRunSheets, cancelPendingSheet } = useSheets(run);
   const mainRun = resumable(run);
   const [screen, setScreen] = useState<Screen>('title');
+  /** Walking out to the title brings New Run's card with you, from the pause menu's pile or from choosing a deck. */
+  const [walkedOut, setWalkedOut] = useState(false);
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
@@ -423,6 +425,7 @@ export function App() {
       setBounty(null);
       clearBetweenFights();
       setNewShelf(null);
+      setWalkedOut(true);
       setScreen('title');
     }, titleAssets(resumable(left)));
   };
@@ -900,6 +903,9 @@ export function App() {
             profile={profile}
             mainRun={mainRun}
             lastChoice={lastChoice}
+            from={walkedOut ? 'new' : undefined}
+            pace={speedScale}
+            silent={preferences.audio.muted}
             onResume={handleResume}
             onOpenNewRun={openNewRun}
             onOpenCollection={() => openSheet({ kind: 'collection' }, true)}
@@ -914,7 +920,7 @@ export function App() {
             initialDeck={lastChoice.deck}
             initialOmen={Math.min(lastChoice.omen, profile.omen)}
             replaces={mainRun}
-            onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
+            onBack={() => leave(() => { setWalkedOut(true); setScreen('title'); }, titleAssets(mainRun))}
             pace={speedScale}
             onBegin={(deck, omen, seed) => handleBegin({ deck, omen, seed })}
           />
