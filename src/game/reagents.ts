@@ -311,8 +311,8 @@ export function reviseFight(
     } else {
       const at = Math.floor(random() * (deck.length + 1));
       const original = [...hand, ...deck, ...discard].find((c) => c.uid === change.from);
-      const { element, rank } = original ?? change.card;
-      const copy = drawnCopy({ ...change.card, element, rank }, random);
+      const { element, rank, pale } = original ?? change.card;
+      const copy = drawnCopy({ ...change.card, element, rank, ...(pale && { pale }) }, random);
       deck = [...deck.slice(0, at), copy, ...deck.slice(at)];
     }
   }

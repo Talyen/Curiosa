@@ -367,8 +367,22 @@ test('a gnawed card has no element for the fight, and a reagent can dye it again
   assert.equal(scoreCards(set, [set.hand[0]]).hitWeakness, false);
   const salted = applyFromSatchel({ ...gray, satchel: ['ember-salts'] }, 0, [five[0].id]).run;
   assert.ok(!byId(salted, five[0].id).pale && byId(salted, five[0].id).element === 'fire');
+  const split = applyFromSatchel({ ...gray, satchel: ['quicksilver'] }, 0, [five[0].id]).run;
+  const copy = split.drawPile.find((c) => c.uid === split.template.at(-1).uid);
+  assert.ok(copy.pale && !split.template.at(-1).pale, 'a copy is as gray as its original, for this fight');
   const next = play({ ...run, marked: run.hand[3].id, threat: 'gnaw' }, run.hand[0].id).run;
   assert.ok(byId(next, run.hand[3].id).pale && !next.template.some((c) => c.pale));
+});
+
+test('an enemy quiet before the last play speaks up when Winding Key wins one back', () => {
+  const key = RELIC_POOL.find((r) => r.id === 'clockwork-key');
+  const last = { ...plain(meet('molten-crawler', { relics: [key] })), turnsLeft: 1, threat: null, fightDiscards: 1 };
+  const second = discardCards(last, [free(last)]).run;
+  assert.deepEqual([second.turnsLeft, second.threat], [1, null], 'still the last play');
+  const won = discardCards(second, [free(second)]).run;
+  assert.deepEqual([won.turnsLeft, won.threat], [2, 'ignite']);
+  const [burning] = won.ailing.ids;
+  assert.ok(!play(won, free(won)).run.hand.some((c) => c.id === burning), 'and does what it says');
 });
 
 test('fog hides at most three cards, and lifts from those Held through a play', () => {

@@ -1029,7 +1029,9 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     ? reviseCards(baseNext, run.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
     : baseNext;
   const drawn = refill(trimmed, random, Math.max(fightRulesOf(trimmed).handSize, fan ? run.hand.length + 1 : 0));
-  const next = save(startle(drawn, drawn.hand.filter((c) => !run.hand.some((h) => h.id === c.id)), random));
+  const startled = startle(drawn, drawn.hand.filter((c) => !run.hand.some((h) => h.id === c.id)), random);
+  // An opponent is quiet before a last play. A Play won back means another follows, so it makes up its mind after all.
+  const next = save(run.turnsLeft < 2 && startled.turnsLeft >= 2 ? announce(startled, random) : startled);
   const events: ProgressEvent[] = [{
     type: 'discard', count: cards.length, discardedThisFight: next.discarded, oneElement: Boolean(next.lingering),
   }];
