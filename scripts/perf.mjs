@@ -399,7 +399,7 @@ const STOPPED = 3;
 
 // The clock is turned by hand, so sharing the machine can't change what is found. A comparison also times the work,
 // which it could, so that keeps to one.
-const lanes = motion && !args.only && !args.part && !args.against && !args.home ? Math.min(names.length, Number(args.lanes ?? (process.env.CI ? 3 : 1))) : 1;
+const lanes = motion && !args.only && !('lane' in args) && !args.against && !args.home ? Math.min(names.length, Number(args.lanes ?? (process.env.CI ? 3 : 1))) : 1;
 if (!Number.isInteger(lanes) || lanes < 1) {
   console.error('Invalid --lanes');
   process.exit(1);
@@ -410,7 +410,7 @@ if (lanes > 1) {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { for (const child of running) child.kill(signal); });
   const play = (lane) => new Promise((done) => {
     const child = spawn(process.execPath, [
-      fileURLToPath(import.meta.url), ...process.argv.slice(2), `--part=${lane + 1}/${lanes}`, '--lane',
+      fileURLToPath(import.meta.url), ...process.argv.slice(2), `--part=${(part - 1) * lanes + lane + 1}/${parts * lanes}`, '--lane',
     ], { stdio: 'inherit' });
     running.add(child);
     child.once('exit', (code) => { running.delete(child); done(code ?? 1); });
@@ -769,6 +769,9 @@ try {
   const { send, on } = await connect();
   await send('Page.enable');
   await send('Runtime.enable');
+  // The layout check plays with motion reduced and the sound off, so a mistake in either shows only here.
+  const errors = [];
+  on('Runtime.exceptionThrown', ({ exceptionDetails: { exception, text } }) => errors.push((exception?.description ?? text).split('\n').slice(0, 2).join(' ')));
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   // A headless window's own frame would take some of the height.
   if (phone) {
@@ -1025,6 +1028,7 @@ try {
         await SCENES[name](hands);
         const { frames, teleports, flipFlashes, conflicts, nonComposited } = await run('window.__perf');
         console.log(`${name.padEnd(10)} ${String(frames.length).padStart(7)} ${[teleports, flipFlashes, conflicts, nonComposited].map((found) => String(found.length).padStart(6)).join(' ')}`);
+        for (const error of new Set(errors.splice(0))) gateFailures.push(`${name}: ${error}`);
         for (const t of teleports) gateFailures.push(`${name}: ${t.el} jumped ${t.dist}px in one frame, at ${t.at}ms`);
         for (const f of flipFlashes) gateFailures.push(`${name}: ${f.el} flipped and back within ${f.ms}ms, at ${f.at}ms`);
         for (const c of conflicts) gateFailures.push(`${name}: ${c.a} and ${c.b} both animate ${c.prop} on ${c.el}, at ${c.at}ms`);

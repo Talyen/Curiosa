@@ -145,6 +145,9 @@ const OBSERVER_SCRIPT = `
   window.__foucViolations = [];
   window.__foucStage = 'boot';
   let firstMounted = false;
+  const broke = (detail) => window.__foucViolations.push({ stage: window.__foucStage, kind: 'page-error', detail: String(detail), src: '' });
+  addEventListener('error', (e) => broke(e.message));
+  addEventListener('unhandledrejection', (e) => broke(e.reason));
 
   const inspectImg = (img) => {
     if (!img.getAttribute('src')) return;
