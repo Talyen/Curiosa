@@ -733,12 +733,12 @@ export function App() {
     arrivalNotes.push(
       enemy.isBoss
         ? {
-            name: 'Phases',
-            rule: 'Breaks delay most moves, +1 Discard',
+            name: 'Stagger',
+            rule: 'Emptying a bar delays most moves, +1 Discard',
           }
         : {
-            name: 'Stages',
-            rule: 'No hand reaches past a notch. Breaking one stops its next move and gains 1 Discard.',
+            name: 'Stagger',
+            rule: 'No hand reaches past a notch. Reaching one stops its next move and gains 1 Discard.',
           }
     );
   }

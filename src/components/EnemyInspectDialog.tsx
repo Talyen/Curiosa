@@ -62,7 +62,7 @@ export function EnemyInspectDialog({
           <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
           <span className="plate-tier">{actName(enemy.act)}{enemy.tier === 'normal' ? '' : `, ${TIER_NAMES[enemy.tier]}`}</span>
           <p className="plate-health">
-            {bossPhased && <span className="plate-phase">Phase {phaseIdx + 1} of {totalPhases}</span>}
+            {bossPhased && <span className="plate-phase">Health bar {phaseIdx + 1} of {totalPhases}</span>}
             <strong>{health.toLocaleString()}</strong> of {barMax.toLocaleString()} health
           </p>
           <div className="plate-hp" aria-hidden="true">
@@ -80,7 +80,7 @@ export function EnemyInspectDialog({
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
-            {totalPhases > 1 && <li className="is-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong>{stagesRule(enemy)}</li>}
+            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy)}</li>}
           </ul>
         </div>
       </div>

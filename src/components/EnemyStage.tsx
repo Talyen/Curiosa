@@ -573,9 +573,7 @@ export function EnemyStage({
           <span>{damage}</span>
           {impactTag && (
             <span className="enemy-impact-tag">
-              {impactTag === 'Broken'
-                ? `${enemy.isBoss ? 'Phase' : 'Stage'} broken. +1 Discard`
-                : impactTag}
+              {impactTag === 'Broken' ? 'Staggered. +1 Discard' : impactTag}
             </span>
           )}
         </div>
@@ -649,7 +647,7 @@ export function EnemyStage({
         content={
           <TooltipText title={enemy.name}>
             <div className="curiosa-tooltip-health">
-              {bossPhased && <span className="curiosa-tooltip-phase">Phase {displayPhase + 1} of {totalPhases}</span>}
+              {bossPhased && <span className="curiosa-tooltip-phase">Health bar {displayPhase + 1} of {totalPhases}</span>}
               <span>{Math.ceil(phaseHp).toLocaleString()} of {bounds.max.toLocaleString()} health</span>
             </div>
             <div className="curiosa-tooltip-chips">
@@ -673,7 +671,7 @@ export function EnemyStage({
                     <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
                   </li>
                 ))}
-                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>{enemy.isBoss ? 'Phases' : 'Stages'}</strong><span>{stagesRule(enemy)}</span></li>}
+                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy)}</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
               </ul>
             )}
@@ -685,7 +683,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Phase ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}${braced ? '. This play deals 25% less' : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Health bar ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}${braced ? '. This play deals 25% less' : ''}`}
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">
@@ -730,7 +728,7 @@ export function EnemyStage({
         <div className="enemy-intro-name">
           <span>{enemy.name}</span>
           {bossPhased && (
-            <span className="boss-phase-pips" aria-label={`Phase ${displayPhase + 1} of ${totalPhases}`}>
+            <span className="boss-phase-pips" aria-label={`Health bar ${displayPhase + 1} of ${totalPhases}`}>
               {Array.from({ length: totalPhases }, (_, i) => (
                 <span
                   key={i}

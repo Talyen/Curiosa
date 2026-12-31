@@ -14,7 +14,7 @@ export const OMENS: OmenDef[] = [
   { level: 1, name: 'Guttering Candle', rule: 'Boss fights allow 1 fewer {k:Discard}' },
   { level: 2, name: 'Doubled Shadow', rule: "Each act's last two fights gain a second {k:Trait}" },
   { level: 3, name: 'Tarnished Coin', rule: 'Curios cost {g:$1} more' },
-  { level: 4, name: 'Blood Moon', rule: 'Breaking a Boss phase no longer delays its move' },
+  { level: 4, name: 'Blood Moon', rule: 'Staggering a Boss no longer delays its move' },
   { level: 5, name: 'Bitter Tide', rule: '{k:Resisted} cards subtract 0.5× instead of 0.25×' },
   { level: 6, name: 'Iron Binding', rule: 'Some shop Curios are {k:Bound} and cannot be sold' },
 ];

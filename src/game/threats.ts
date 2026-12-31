@@ -39,7 +39,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   steal: { id: 'steal', short: 'Steals $2', done: 'Stole $2', tell: 'steals $2', rule: 'Steals $2 after your next Play' },
   sap: { id: 'sap', short: 'Takes discard', done: 'Took a discard', tell: 'takes a discard', rule: 'Removes 1 Discard after your next Play' },
   brace: { id: 'brace', short: 'Braces', done: 'Braced', tell: 'braces against the hand after', rule: 'Your Play after next deals 25% less damage' },
-  mend: { id: 'mend', short: 'Heals 10%', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% HP after your next Play within this phase', boss: true },
+  mend: { id: 'mend', short: 'Heals 10%', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% HP after your next Play unless staggered', boss: true },
   hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'Silences your leftmost Curio on the Play after next', boss: true },
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns the marked card into a Fossil if still Held', boss: true, by: 'stone-titan' },
   root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if Held, leaving only by scoring and healing 5% each Play', boss: true, by: 'blight-treant' },
@@ -72,7 +72,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
 /** What has been done to a card, for whoever picks it up. */
 export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   burning: { name: 'Burning', rule: 'Turns to ash for this fight if Held through a Play' },
-  caged: { name: 'Caged', rule: 'Locked in your hand until you score Fire or break a stage' },
+  caged: { name: 'Caged', rule: 'Locked in your hand until you score Fire or stagger it' },
   webbed: { name: 'Webbed', rule: 'Leaves your hand only with every card in the web' },
   branded: { name: 'Branded', rule: 'Fire until the fight ends' },
   frozen: { name: 'Frozen', rule: 'Stuck in your hand for a Play, or until you score Fire' },
@@ -116,7 +116,7 @@ export const MEND_SHARE = 0.1;
 export const THIRST_SHARE = 0.05;
 /** What each rooted card gives back after a play. */
 export const ROOT_SHARE = 0.05;
-export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring\nHeals 5% each Play until a phase breaks' };
+export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring\nHeals 5% each Play until you stagger it' };
 /** What a braced opponent takes of a hand. */
 export const BRACED = 0.75;
 
@@ -149,8 +149,8 @@ export const phaseBounds = (enemy: Enemy, phase: number) => {
 export const fitStages = (enemy: Enemy, plays: number): Enemy =>
   stagesOf(enemy) >= plays ? { ...enemy, stages: Math.max(1, plays - 1) } : enemy;
 
-/** What an opponent's phases or stages mean, in one line. */
+/** What staggering an opponent does, in one line. */
 export const stagesRule = (enemy: Enemy) =>
   enemy.isBoss
-    ? `Has ${stagesOf(enemy)} phases. Emptying its health bar flips it into the next phase, changing its resistance and delaying most moves once. You also gain a discard.`
-    : `Its health breaks in ${stagesOf(enemy)} stages, and no hand reaches past one. Breaking one stops what it was about to do and changes what it resists. You also gain a discard.`;
+    ? `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, delaying most moves once and changing its resistance. You also gain a discard.`
+    : `No hand reaches past a notch in its health. Reaching one staggers it, stopping what it was about to do and changing what it resists. You also gain a discard.`;
