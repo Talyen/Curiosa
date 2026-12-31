@@ -143,7 +143,8 @@
   .eq-hand { width: 100%; text-align: center; font-size: var(--text-md) }
   .eq-math { gap: 0.35rem }
   .eq-num { font-size: min(2.25rem, 9vw) }
-  .eq-element { font-size: min(var(--text-xl), 5.5vw) }
+  /* It comes once the two numbers have drawn in to make room for it. */
+  .eq-element { font-size: min(var(--text-xl), 5.5vw); animation-duration: calc(220ms * var(--game-speed, 1)); animation-delay: calc(110ms * var(--game-speed, 1)); animation-fill-mode: backwards }
   .eq-sigil svg { width: 1em; height: 1em }
 }
 /* Leave the labels in the reading order on compact tables. */
