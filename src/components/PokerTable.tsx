@@ -85,7 +85,7 @@ interface PokerTableProps {
   overdue?: boolean;
   /** The chosen cards would undo what it has done. */
   answered?: boolean;
-  /** The next Discard sets off the opponent's move, so the button wears its seal. */
+  /** The next Discard sets off the opponent's move, so its hand is on the button. */
   discardWakes?: boolean;
   /** The enemy's next move, which the marked card is stamped with. */
   threat?: ThreatId;
