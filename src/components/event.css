@@ -89,7 +89,7 @@
 }
 /* With no cards to show, the person has the room. */
 @media (max-aspect-ratio: 3/4) and (min-height: 700px) {
-  .event-felt:not(:has(.event-cards, .trophy-offers)) { --tall: min(43dvh - var(--safe-top) - var(--safe-bottom), 96vw) }
+  .event-felt:not(:has(.event-cards)) { --tall: min(43dvh - var(--safe-top) - var(--safe-bottom), 96vw) }
 }
 @media (max-width: 650px) and (max-height: 700px) {
   .event-felt { --tall: calc(25dvh - var(--safe-top)); padding-top: 2.9rem }
