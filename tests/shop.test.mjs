@@ -115,8 +115,8 @@ test('a reroll with few Curios unlocked never leaves a gap or a repeat', () => {
 test('Bottomless Purse shop standing reflects gold remaining after purchase, and Endless fight wins update bestAct', () => {
   const purse = curio('gilded-coinpurse');
   const shop = { ...begin(), phase: 'shop', relics: [], gold: purse.cost };
-  assert.equal(curioStanding(shop, purse), 'Extra interest: {g:$0}.');
-  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Extra interest: {g:$1}.');
+  assert.equal(curioStanding(shop, purse), 'Extra interest: {g:$0}');
+  assert.equal(curioStanding({ ...shop, gold: purse.cost + 5 }, purse), 'Extra interest: {g:$1}');
 
   const act4 = { ...begin(), endless: true };
   act4.encounters[act4.encounterIndex] = { ...act4.encounters[act4.encounterIndex], act: 3 };
@@ -134,7 +134,7 @@ test('interest, Minting Die, and Golden Egg reward economic play', () => {
   assert.equal(bounty.interest, 3);
   assert.equal(shop.gold, 15 + bounty.reward + bounty.unusedPlays + 3);
   assert.equal(sellValue(egg, shop), 5, 'Golden Egg grows by +$3 after a win');
-  assert.equal(curioStanding(shop, egg), 'Now sells for $5.');
+  assert.equal(curioStanding(shop, egg), 'Now sells for $5');
   const sold = sellCurio(shop, egg.id);
   assert.equal(sold.run.gold, shop.gold + 5);
   assert.ok(sold.events.some((e) => e.type === 'curio-sold'));

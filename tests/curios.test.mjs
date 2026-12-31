@@ -86,7 +86,7 @@ test('a Curio that keeps count states what it then scores', () => {
   const template = dealt.template.map((c, i) => (i < 6 ? { ...c, treatment: 'gilded' } : c));
   const base = { ...dealt, template, encounterIndex: 6, gold: 12, discarded: 7 };
   const run = { ...base, discardedFaces: 2, relics: [curio('mourning-locket')] };
-  assert.equal(curioStanding(run, run.relics[0]), 'Now {r:+8 Mult}.');
+  assert.equal(curioStanding(run, run.relics[0]), 'Now {r:+8 Mult}');
   assert.equal(scoreCards(run, run.hand.slice(0, 1)).relicTriggers[0].addMult, 8);
   assert.equal(curioStanding(base, curio('twin-fang-dagger')), null);
   const satchel = startFight({ ...base, relics: [curio('alchemist-flask')] }, 0, seeded());
@@ -94,7 +94,7 @@ test('a Curio that keeps count states what it then scores', () => {
   assert.equal(discardCards(satchel, first(satchel, 3)).run.hand.length, 10);
   // Silenced, it holds nothing extra. What is already in hand stays.
   const silenced = { ...satchel, hushed: 'alchemist-flask' };
-  assert.equal(curioStanding(silenced, silenced.relics[0]), 'Hand size: 8.');
+  assert.equal(curioStanding(silenced, silenced.relics[0]), 'Hand size: 8');
   assert.equal(discardCards(silenced, first(silenced, 1)).run.hand.length, 10);
   assert.equal(discardCards(silenced, first(silenced, 5)).run.hand.length, 8);
 });
@@ -105,8 +105,8 @@ test('growing Curios start small and build with the run', () => {
   const later = { ...base, runStats: { ...base.runStats, hands: { flush: 9, straight_flush: 1, straight: 4 } } };
   assert.equal(scoreCards(base, flush).relicTriggers[0].xMult, 1.75);
   assert.equal(scoreCards(later, flush).relicTriggers[0].xMult, 3.75);
-  assert.equal(curioStanding(later, curio('elemental-chalice')), 'Now {r:×3.75 Mult}.');
-  assert.equal(curioStanding(later, curio('runic-compass')), 'Now {r:×5 Mult}.');
+  assert.equal(curioStanding(later, curio('elemental-chalice')), 'Now {r:×3.75 Mult}');
+  assert.equal(curioStanding(later, curio('runic-compass')), 'Now {r:×5 Mult}');
   const spent = { ...base, discardsLeft: 0, relics: [curio('empty-quiver')] };
   assert.equal(scoreCards(spent, flush).relicTriggers[0].xMult, 2);
   assert.equal(scoreCards({ ...spent, discardsLeft: 1 }, flush).relicTriggers.length, 0);
@@ -238,7 +238,7 @@ test('Enchanted Mirror copies the Curio immediately to its right', () => {
   const singleScore = scoreCards(singleRun, pairHand);
   assert.equal(mirrorScore.totalMult - singleScore.totalMult, 12);
   assert.equal(mirrorScore.relicTriggers.length, 2);
-  assert.equal(curioStanding(mirrorRun, curio('mirror-frame')), 'Copying Twin Fangs.');
+  assert.equal(curioStanding(mirrorRun, curio('mirror-frame')), 'Copying Twin Fangs');
 });
 
 test('Crimson Arch bridges one rank, Portal wraps and the Quill levels the winning hand', () => {
@@ -316,14 +316,14 @@ test('Essence Extractor permanently absorbs a scoring treatment', () => {
   const afterSiphon = playCards(siphonRun, [gildedCard.id], seeded(20)).run;
   assert.equal(afterSiphon.runStats.treatmentsAbsorbed, 1);
   assert.equal(afterSiphon.template.find((c) => c.uid === gildedCard.uid).treatment, undefined);
-  assert.equal(curioStanding(afterSiphon, curio('siphon-vial')), 'Now {r:×1.35 Mult}.');
+  assert.equal(curioStanding(afterSiphon, curio('siphon-vial')), 'Now {r:×1.35 Mult}');
 });
 
 test('Tally Stick counts a hand kept to, and another hand resets it', () => {
   const base = begin();
   const tallyRun = { ...base, relics: [curio('tally-stick')], runStats: { ...base.runStats, lastHand: 'high_card', streak: 2 } };
   assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
-  assert.equal(curioStanding(tallyRun, curio('tally-stick')), 'Now {r:+6 Mult} on High Card.');
+  assert.equal(curioStanding(tallyRun, curio('tally-stick')), 'Now {r:+6 Mult} on High Card');
   const other = { ...tallyRun, runStats: { ...tallyRun.runStats, lastHand: 'flush' } };
   assert.equal(scoreCards(other, [other.hand[0]]).relicTriggers.length, 0);
 });
@@ -359,7 +359,7 @@ test('Enchanted Mirror copies retriggers, respecting shatter, silence and finish
   const score = (target, hushed, played = hand[0]) =>
     scoreCards({ ...begin(), hand: [played, hand[1]], relics: [mirror, target], hushed }, [played]);
   const standing = target => curioStanding({ ...begin(), relics: [mirror, target] }, mirror);
-  assert.equal(standing(bell), 'Copying Royal Summons.');
+  assert.equal(standing(bell), 'Copying Royal Summons');
   assert.doesNotMatch(standing(curio('wax-seal')), /Copying/);
   assert.equal(score(bell).cardSteps.length, 3);
   assert.deepEqual(score(bell).scoringCurios, [mirror.id, bell.id], 'a finish does not count the same Curio twice');
@@ -436,7 +436,7 @@ test('the four elements reward different choices without changing the printed su
   assert.equal(scoreCards(run, hand.slice(0, 3)).relicTriggers.length, 1, 'playing the spare Frost gives up its bonus');
   const grown = startFight(playCards(run, ['c3', 'c4']).run, 1, seeded());
   assert.equal(grown.runStats.natureScored, 1);
-  assert.equal(curioStanding(grown, curio('thornwood-idol')), 'Now {b:+1 Power}.');
+  assert.equal(curioStanding(grown, curio('thornwood-idol')), 'Now {b:+1 Power}');
   const mixed = cards([[3, 'nature'], [5, 'arcane'], [7, 'nature'], [9, 'arcane'], [10, 'nature']]);
   const pattern = id => scoreCards({ ...run, relics: [curio(id)] }, mixed).patternKey;
   assert.equal(pattern('twin-prism'), 'high_card');

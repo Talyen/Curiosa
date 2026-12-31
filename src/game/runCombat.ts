@@ -842,16 +842,16 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
   if (relic.id === 'gilded-coinpurse') {
     const buying = !run.relics.some((r) => r.id === relic.id) && !run.crate?.items;
     const gold = Math.max(0, run.gold - (buying ? relic.cost : 0));
-    return `Extra interest: {g:$${Math.floor(gold / 5)}}.`;
+    return `Extra interest: {g:$${Math.floor(gold / 5)}}`;
   }
   if (relic.id === 'gilded-egg') {
-    return `Now sells for $${sellValue(relic, run)}.`;
+    return `Now sells for $${sellValue(relic, run)}`;
   }
   if (relic.id === 'mirror-frame') {
     const idx = run.relics.findIndex((r) => r.id === 'mirror-frame');
     if (idx < 0) return null;
     const right = scoringTarget(run.relics, idx, silenced(run));
-    return right ? `Copying ${right.name}.` : 'Place to the left of a scoring Curio.';
+    return right ? `Copying ${right.name}` : 'Place to the left of a scoring Curio';
   }
   if (relic.evaluate && (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id)))) {
     const patternKey = relic.id === 'tally-stick' ? run.runStats.lastHand
@@ -870,17 +870,17 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
       finalPlayWins: run.runStats.finalPlayWins ?? 0,
       treatmentsAbsorbed: run.runStats.treatmentsAbsorbed ?? 0,
     } as ScoringContext);
-    if (!result.triggered) return 'Adds nothing now.';
-    if (result.xMult) return `Now {r:×${result.xMult} Mult}${on}.`;
-    return result.addPower ? `Now {b:+${result.addPower} Power}.` : `Now {r:+${result.addMult} Mult}${on}.`;
+    if (!result.triggered) return 'Adds nothing now';
+    if (result.xMult) return `Now {r:×${result.xMult} Mult}${on}`;
+    return result.addPower ? `Now {b:+${result.addPower} Power}` : `Now {r:+${result.addMult} Mult}${on}`;
   }
   if (!fighting) return null;
-  if (relic.id === 'harlequin-mask' && run.lastFightHand) return `Last hand: ${POKER_HAND_DEFS[run.lastFightHand].name}.`;
-  if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play.`;
-  if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}.`;
-  if (relic.id === 'sundial' && handsPlayed(run).length) return 'Used this fight.';
-  if (relic.id === 'glaziers-kiln' && run.fightDiscards) return 'Used this fight.';
-  if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}.`;
+  if (relic.id === 'harlequin-mask' && run.lastFightHand) return `Last hand: ${POKER_HAND_DEFS[run.lastFightHand].name}`;
+  if (relic.id === 'clockwork-key') return `${3 - (run.fightDiscards ?? 0) % 3} more to restore a Play`;
+  if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}`;
+  if (relic.id === 'sundial' && handsPlayed(run).length) return 'Used this fight';
+  if (relic.id === 'glaziers-kiln' && run.fightDiscards) return 'Used this fight';
+  if (relic.id === 'lingering-censer' && run.lingering) return `Holding ${ELEMENTS[run.lingering].name}`;
   return null;
 }
 

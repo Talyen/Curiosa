@@ -474,7 +474,7 @@ const MECHANIC_CONDITIONS: MechanicCondition[] = [
     id: 'tomes',
     name: 'Tomes',
     condition: 'Defeat a boss.',
-    about: 'Tomes are now stocked in the shop.',
+    about: 'Now stocked in the shop.',
     test: (e) => e.type === 'fight-won' && e.tier === 'boss',
   },
   { id: 'omens', name: 'Omens', condition: 'Win a run.', about: 'Omens are now open in New Run.', test: (e) => e.type === 'run-won' },

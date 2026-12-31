@@ -9,13 +9,7 @@
   font-weight: var(--weight-semibold);
 }
 
-.tt-red.is-xmult {
-  padding: 0 0.28em;
-  border-radius: 4px;
-  background: rgb(var(--red-mult-rgb) / 0.14);
-  box-shadow: inset 0 0 0 1px rgb(var(--red-mult-rgb) / 0.4);
-  font-weight: var(--weight-bold);
-}
+.tt-red.is-xmult { font-weight: var(--weight-bold) }
 
 .tt-gold {
   color: var(--gold);
