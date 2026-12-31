@@ -12,7 +12,6 @@ import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
 import { type LiveScoreDisplay, PokerTable } from './components/PokerTable';
 import { RunSetup } from './components/RunSetup';
-import { DailySetup } from './components/DailySetup';
 import { ShopPanel } from './components/ShopPanel';
 import { Tooltip } from './components/Tooltip';
 import { whileOpen } from './components/whileOpen';
@@ -31,7 +30,7 @@ import {
   type Profile,
 } from './game/progress';
 import { canApply, REAGENTS } from './game/reagents';
-import { type DailyDeal, seedAttunement } from './game/rng';
+import { seedAttunement } from './game/rng';
 import { actName, ROMAN } from './game/rules';
 import {
   applyShopReagent,
@@ -85,12 +84,12 @@ import { haptic } from './haptics';
 import { keepingPlace, prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
-import { dailyAssets, ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
+import { ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearLog, clearRun, isSessionOnly, loadProfile, logMove, logRun, saveProfile, saveRun } from './storage';
 import { useBetweenFights } from './useBetweenFights';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
 import { usePreferences } from './usePreferences';
-import { kindOf, useRunSlot } from './useRunSlot';
+import { useRunSlot } from './useRunSlot';
 import { menuPage, useSheets } from './useSheets';
 import { HURRY } from './useTimeline';
 
@@ -104,7 +103,7 @@ const DeckSheet = whileOpen(DeckDialog);
 const EnemyInspectSheet = whileOpen(EnemyInspectDialog);
 const MenuSheet = whileOpen(DealtMenu);
 
-type Screen = 'title' | 'setup' | 'daily' | 'run';
+type Screen = 'title' | 'setup' | 'run';
 
 /** What `leavingRef` holds once the last screen has cleared and the next is being made. */
 const BUILDING = -2;
@@ -132,15 +131,10 @@ export function App() {
   profileRef.current = profile;
   const regular = useRunSlot(false);
   const sandbox = useRunSlot(true);
-  const { run, runs, setRun, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
+  const { run, setRun, lastChoice, setLastChoice } = preferences.unlockAll ? sandbox : regular;
   const { sheet, setSheet, openSheet, openDeck, closeSheet, closeMenu, closeRunSheets, cancelPendingSheet } = useSheets(run);
-  const mainRun = resumable(runs.main);
-  const dailyRun = resumable(runs.daily);
-  /** A won deal has nothing left to lose. */
-  const unfinishedDeal = dailyRun?.phase === 'victory' ? null : dailyRun;
+  const mainRun = resumable(run);
   const [screen, setScreen] = useState<Screen>('title');
-  /** The Daily Deal being looked at. */
-  const [deal, setDeal] = useState<DailyDeal | null>(null);
 
   // Choices that haven't changed the run yet.
   const [sortMode, setSortMode] = useState<'rank' | 'element'>('rank');
@@ -346,13 +340,13 @@ export function App() {
   useEffect(() => onSavesChanged(() => takeNews()), []);
 
   /** A replay passes the `traits` its run was dealt with, since unlocking them since would change the deal. */
-  const handleBegin = ({ deck, omen, seed, dailyDate, traits, challenge, reliquaryPool }:
-    Pick<RunState, 'deck' | 'omen' | 'seed' | 'dailyDate' | 'traits' | 'challenge' | 'reliquaryPool'>) => {
+  const handleBegin = ({ deck, omen, seed, traits, challenge, reliquaryPool }:
+    Pick<RunState, 'deck' | 'omen' | 'seed' | 'traits' | 'challenge' | 'reliquaryPool'>) => {
     if (leavingRef.current) return;
     const { mechanics } = profileRef.current;
-    if (!dailyDate && !challenge) setLastChoice({ deck, omen });
+    if (!challenge) setLastChoice({ deck, omen });
     const dealt = commit(enterFight(startRun({
-      deck, omen, seed, dailyDate, challenge, reliquaryPool,
+      deck, omen, seed, challenge, reliquaryPool,
       traits: traits ?? mechanics.includes('traits'),
     })));
     combat.clearTimers();
@@ -379,7 +373,7 @@ export function App() {
     keepProfile(parseProfile(null), true);
     setSheet(null);
     settleTable();
-    for (const unlockAll of [false, true]) for (const daily of [false, true]) clearRun(unlockAll, daily);
+    for (const unlockAll of [false, true]) clearRun(unlockAll);
     clearLog();
     regular.reset();
     sandbox.reset();
@@ -405,7 +399,7 @@ export function App() {
       clearBetweenFights();
       setNewShelf(null);
       setScreen('title');
-    }, titleAssets(left && kindOf(left) === 'main' ? resumable(left) : mainRun));
+    }, titleAssets(resumable(left)));
   };
 
   /** Returns to a run left earlier. */
@@ -436,10 +430,10 @@ export function App() {
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
-      if (run) clearRun(preferences.unlockAll, kindOf(run) === 'daily');
+      if (run) clearRun(preferences.unlockAll);
       setRun(null);
       setScreen('title');
-    }, titleAssets(run?.dailyDate ? mainRun : null));
+    }, titleAssets(null));
   };
 
   /** Choose a deck and an Omen, or deal at once when there is nothing to choose yet. */
@@ -448,17 +442,11 @@ export function App() {
     else handleBegin({ deck: 'vellum', omen: 0 });
   };
 
-  const openDaily = (today: DailyDeal) => leave(() => {
-    setDeal(today);
-    setScreen('daily');
-  }, dailyAssets(today));
-
   const startAfterEnd = () => {
-    // After a Daily Deal, the player's own run may still be waiting. The setup says what starting over would end.
-    if (!hasRunChoices(profileRef.current) && !(run?.dailyDate && mainRun)) return openNewRun();
+    if (!hasRunChoices(profileRef.current)) return openNewRun();
     leave(() => {
       settleTable();
-      if (run) clearRun(preferences.unlockAll, kindOf(run) === 'daily');
+      if (run) clearRun(preferences.unlockAll);
       setRun(null);
       setScreen('setup');
     }, setupAssets(lastChoice.deck, lastChoice.omen));
@@ -877,11 +865,9 @@ export function App() {
           <MainMenu
             profile={profile}
             mainRun={mainRun}
-            dailyRun={dailyRun}
             lastChoice={lastChoice}
             onResume={handleResume}
             onOpenNewRun={openNewRun}
-            onOpenDaily={openDaily}
             onOpenCollection={() => openSheet({ kind: 'collection' }, true)}
             onOpenHowToPlay={() => openSheet({ kind: 'guide' })}
             onOpenOptions={() => openSheet({ kind: 'options' })}
@@ -897,16 +883,6 @@ export function App() {
             onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
             pace={speedScale}
             onBegin={(deck, omen, seed) => handleBegin({ deck, omen, seed })}
-          />
-        )}
-
-        {screen === 'daily' && deal && (
-          <DailySetup
-            deal={deal}
-            replaces={unfinishedDeal}
-            pace={speedScale}
-            onBack={() => leave(() => setScreen('title'), titleAssets(mainRun))}
-            onBegin={({ deck, omen, seed, dateKey }) => handleBegin({ deck, omen, seed, dailyDate: dateKey })}
           />
         )}
 
@@ -1098,7 +1074,6 @@ export function App() {
             enemy={enemy}
             enemyHp={enemyHp}
             onMenu={handleAbandonRun}
-            onReplay={handleReplaySeed}
             onNewRun={startAfterEnd}
             pace={speedScale}
             shake={preferences.shake}
@@ -1112,7 +1087,7 @@ export function App() {
           page={menuPage(sheet) ?? 'menu'}
           run={run}
           pace={speedScale}
-          sessionOnly={isSessionOnly(preferences.unlockAll, Boolean(run?.dailyDate))}
+          sessionOnly={isSessionOnly(preferences.unlockAll)}
           atTitle={screen === 'title' && !leaving}
           guide={inRun && run && rules ? {
             pokerLevels: run.pokerLevels,
@@ -1168,9 +1143,7 @@ export function App() {
           open={sheet?.kind === 'collection'}
           onClose={() => closeSheet('collection')}
           profile={profile}
-          dailyUnderWay={Boolean(unfinishedDeal)}
           replaces={mainRun}
-          onReplayRun={handleBegin}
           onChallenge={(challenge) => handleBegin({ deck: CHALLENGE_BY_ID[challenge].deck, omen: 0, challenge })}
         />
       </Suspense>

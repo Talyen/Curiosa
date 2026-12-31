@@ -28,7 +28,7 @@ test('the play log says what was chosen, and what it was chosen over', () => {
 
 test('moves join their own run, rearranging says nothing, and a loss is recorded', () => {
   const run = begin();
-  let log = addRun(addRun([], run), { ...run, dailyDate: '2026-12-21' });
+  let log = addRun(addRun([], run), { ...run, seed: 'ANOTHER' });
   assert.equal(appendLines(log, run, describeMove(run, moveCard(run, run.hand[0].id, 3))), log);
   const last = { ...run, turnsLeft: 1, enemyHp: 9999 };
   log = appendLines(log, last, describeMove(last, playCards(last, first(last))));

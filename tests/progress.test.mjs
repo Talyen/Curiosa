@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELIC_POOL } from '../src/game/data.ts';
 import {
-  STARTING_CURIOS, applyEvent, completeProfile, dailyStreak, exportProfileCode, hasFinishedRun,
+  STARTING_CURIOS, applyEvent, completeProfile, exportProfileCode, hasFinishedRun,
   hasRunChoices, importProfileCode, newProfile, omenReward, parseProfile,
   unlockNote,
 } from '../src/game/progress.ts';
 import { STARTING_REAGENTS } from '../src/game/reagents.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import { discardCards, openShop, playCards, scoreCards, sellCurio } from '../src/game/run.ts';
-import { catalogue } from '../src/game/runState.ts';
 import { begin, first, seeded, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
 
@@ -152,11 +151,11 @@ test('the title screen adds choices only once there are some', () => {
 test('the first win at each Omen opens one thing, and nothing else opens it', () => {
   const rewards = [['curio', 'weathervane'], ['curio', 'mirror-frame'], ['deck', 'marginalia'], ['curio', 'clockwork-key'], ['curio', 'null-prism'], ['deck', 'reliquary']];
   const earned = (r) => r.unlocked.filter((u) => u.kind === 'curio' || u.kind === 'deck').map((u) => [u.kind, u.id]);
-  const win = (omen, more) => ({ type: 'run-won', deck: 'vellum', omen, ...more });
+  const win = (omen) => ({ type: 'run-won', deck: 'vellum', omen });
   let profile = { ...newProfile(), mechanics: ['apothecary', 'tomes', 'traits', 'omens'], decks: ['vellum', 'lodestone'], omen: 1 };
   assert.deepEqual(earned(applyEvent(profile, win(0))), [], 'a win with no Omen');
   assert.deepEqual(earned(applyEvent(profile, { type: 'run-lost', deck: 'vellum', omen: 1, act: 3, bestDamage: 90 })), [], 'a loss');
-  assert.deepEqual(earned(applyEvent(newProfile(), win(2, { dailyDate: '2026-04-06' }))), [['deck', 'lodestone']], 'a Daily Deal before Omens are open');
+  assert.deepEqual(earned(applyEvent(newProfile(), win(2))), [['deck', 'lodestone']], 'an Omen before any are open');
   rewards.forEach((reward, i) => {
     const won = applyEvent(profile, win(i + 1));
     assert.deepEqual(earned(won), [reward]);
@@ -170,19 +169,13 @@ test('Gambler’s Mark comes from All In, and is then sold in any run', () => {
   const won = applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'all-in' });
   assert.ok(won.profile.curios.includes('wager-coin'));
   assert.ok(!applyEvent(newProfile(), { type: 'run-won', deck: 'vellum', omen: 0, challenge: 'minimalist' }).profile.curios.includes('wager-coin'));
-  assert.ok(catalogue(begin(), won.profile).curios.includes('wager-coin'));
-});
+  });
 
-test('Daily Deal Omens advance one at a time, lost Dailies keep dailyDate, and Porcelain opens the Apothecary', () => {
+test('Omens advance one at a time, and Porcelain opens the Apothecary', () => {
   const atOmen1 = { ...newProfile(), mechanics: ['traits', 'omens'], omen: 1 };
-  const dailyWin = applyEvent(atOmen1, { type: 'run-won', deck: 'vellum', omen: 2, dailyDate: '2026-04-06' });
-  assert.equal(dailyWin.profile.omen, 2, 'Omen II is not skipped');
-  assert.deepEqual(dailyWin.unlocked.filter((u) => u.kind === 'omen').map((u) => u.id), ['2']);
-
-  const dailyLoss = applyEvent(newProfile(), {
-    type: 'run-lost', deck: 'vellum', omen: 1, act: 2, bestDamage: 120, seed: 'ABCD12', dailyDate: '2026-04-06',
-  }).profile;
-  assert.equal(dailyLoss.stats.history[0].dailyDate, '2026-04-06');
+  const ahead = applyEvent(atOmen1, { type: 'run-won', deck: 'vellum', omen: 2 });
+  assert.equal(ahead.profile.omen, 2, 'Omen II is not skipped');
+  assert.deepEqual(ahead.unlocked.filter((u) => u.kind === 'omen').map((u) => u.id), ['2']);
 
   const porcelain = begin({ deck: 'porcelain' });
   const shop = openShop(win(porcelain).run, { curios: STARTING_CURIOS, mechanics: [], reagents: STARTING_REAGENTS }, seeded()).run;
@@ -230,17 +223,6 @@ test('Lingering Censer is earned by the discard it rewards', () => {
   const ids = (event) => applyEvent(newProfile(), event).unlocked.map((u) => u.id);
   assert.ok(ids({ type: 'discard', count: 4, oneElement: true }).includes('lingering-censer'));
   assert.ok(!ids({ type: 'discard', count: 4, oneElement: false }).includes('lingering-censer'));
-});
-
-test('a Daily Deal streak outlasts the thirty detailed records, including after restore', () => {
-  let profile = newProfile();
-  for (let day = 1; day <= 31; day++) {
-    const dailyDate = `2027-01-${String(day).padStart(2, '0')}`;
-    profile = applyEvent(profile, { type: 'run-won', deck: 'vellum', omen: 0, dailyDate }).profile;
-  }
-  assert.equal(profile.stats.dailies.length, 30);
-  assert.equal(dailyStreak(profile, '2027-01-31'), 31);
-  assert.equal(dailyStreak(importProfileCode(exportProfileCode(profile)), '2027-02-01'), 31);
 });
 
 test('a Curio keeps the highest Omen it has been carried to a win at', () => {

@@ -3,7 +3,7 @@
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
   .dialog-tab,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill
+  .cabinet-curio, .run-progress-pill
 ) {
   transition: scale var(--spring), color var(--tint), background-color var(--tint),
     border-color var(--tint);
@@ -11,7 +11,7 @@
 :is(
   .table-util-btn, .icon-close-btn, .opt-seg-btn, .option-action,
   .dialog-tab,
-  .cabinet-history-replay, .cabinet-curio, .run-progress-pill,
+  .cabinet-curio, .run-progress-pill,
   .end-build-curio
 ):active:not(:disabled) { scale: 0.94; transition-duration: var(--press-time) }
 :is(.table-util-btn, .icon-close-btn):active:not(:disabled) { scale: 0.88 }

@@ -4,12 +4,12 @@ import { existsSync } from 'node:fs';
 import { EVENTS, EVENT_LIST, favoredHand, pickEvent } from '../src/game/events.ts';
 import { withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
-import { applyEvent, completeProfile, dailyOn, dailyRecord, dailyStreak, newProfile, parseProfile } from '../src/game/progress.ts';
-import { dailyDeal, seedAttunement } from '../src/game/rng.ts';
+import { applyEvent, newProfile, parseProfile } from '../src/game/progress.ts';
+import { seedAttunement } from '../src/game/rng.ts';
 import { actName } from '../src/game/rules.ts';
 import {
   answerEvent, discardCards,
-  enemyOf, enterFight, formatRunSummary, openCrate, openShop, passEvent, playCards, rerollShop, rulesOf,
+  enemyOf, enterFight, formatRunSummary, openShop, passEvent, playCards, rulesOf,
   startFight, startRun, takeTrophy, leaveTrophy,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
@@ -58,36 +58,19 @@ test('a run saved past Act III plays on and updates the ledger', () => {
   assert.equal(profile.stats.history[0].act, 4);
 });
 
-test('dailyDeal is deterministic for a date and records daily clears', () => {
-  const day = new Date(2026, 11, 21);
-  const a = dailyDeal(day);
-  const b = dailyDeal(new Date(2026, 11, 21));
-  assert.deepEqual(a, b);
-  assert.equal(a.dateKey, '2026-12-21');
-  assert.equal(a.seed, 'DAILY-20261221');
-
-  let run = startRun({
-    deck: a.deck,
-    omen: a.omen,
-    seed: a.seed,
-    dailyDate: a.dateKey,
-   
-    traits: true,
-  });
-  run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1, ailing: undefined };
-  const won = playCards(run, first(run, 1));
+test('defeating an opponent records it in the Bestiary', () => {
+  const run = startRun({ deck: 'vellum', omen: 0, seed: 'BEASTS', traits: true });
+  const won = playCards({ ...run, enemyHp: 1, ailing: undefined }, first(run, 1));
   const profile = won.events.reduce((p, e) => applyEvent(p, e).profile, newProfile());
-  assert.deepEqual(profile.stats.dailyClears, ['2026-12-21']);
-  assert.ok(profile.enemies.includes(enemyOf(run).id), 'defeating an opponent records it in the Bestiary');
-  assert.equal(profile.stats.history[0].dailyDate, '2026-12-21');
+  assert.ok(profile.enemies.includes(enemyOf(run).id));
 });
 
 test('formatRunSummary formats a spoiler-free shareable summary', () => {
-  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234', dailyDate: '2026-12-21', traits: true });
+  let run = startRun({ deck: 'vellum', omen: 2, seed: 'TEST-1234', traits: true });
   run = { ...run, encounterIndex: run.encounters.length - 1, enemyHp: 1, relics: [RELIC_POOL[0]] };
   const won = playCards(run, first(run, 1));
   const summary = formatRunSummary(won.run);
-  assert.match(summary, /Daily Deal 2026-12-21/);
+  assert.match(summary, /^Curiosa\n/);
   assert.match(summary, /Vellum Deck \(Omen II\): Victory \(Act III\)/);
   assert.match(summary, /1 Curio \(Pyre Heart\)/);
   assert.match(summary, /Seed TEST-1234/);
@@ -137,29 +120,6 @@ test("Gambler's Mark grows only when a fight is won on the Final Play", () => {
   assert.equal(playCards(last, first(last, 1)).run.runStats.finalPlayWins, 1);
   const lost = { ...last, enemyHp: 1e6 };
   assert.equal(playCards(lost, first(lost, 1)).run.runStats.finalPlayWins, 0);
-});
-
-test('the Daily Deal keeps the best of each day, and counts days cleared in a row', () => {
-  let profile = newProfile();
-  const end = (type, dailyDate, more = {}) => {
-    ({ profile } = applyEvent(profile, { type, deck: 'vellum', omen: 0, act: 1, bestDamage: 10, dailyDate, ...more }));
-  };
-  end('run-lost', '2026-12-30', { act: 2, bestDamage: 400 });
-  end('run-lost', '2026-12-30', { bestDamage: 900 });
-  assert.deepEqual(dailyOn(profile, '2026-12-30'), { date: '2026-12-30', tries: 2, won: false, act: 2, bestDamage: 900 });
-  assert.equal(dailyStreak(profile, '2026-12-30'), 0);
-  assert.equal(dailyRecord(profile, '2026-12-30'), 'Best of 2 tries, Act II');
-  end('run-won', '2026-12-30', { act: 3 });
-  end('run-won', '2026-12-31', { act: 3 });
-  assert.equal(dailyStreak(profile, '2027-01-01'), 2, 'today is still open');
-  end('run-won', '2027-01-01', { act: 3 });
-  end('run-lost', '2027-01-01', { act: 5, endless: true });
-  assert.equal(dailyStreak(profile, '2027-01-01'), 3);
-  assert.equal(dailyOn(profile, '2027-01-01').tries, 1);
-  assert.equal(dailyRecord(profile, '2027-01-01'), 'Cleared 3 days running');
-  assert.equal(dailyRecord(profile, '2027-01-02'), undefined, 'nothing to say until it has been tried');
-  assert.equal(dailyStreak(profile, '2027-01-03'), 0);
-  assert.deepEqual(parseProfile(JSON.parse(JSON.stringify(profile))).stats.dailies, profile.stats.dailies);
 });
 
 test('everyone met asks for something, says what came of it, and can be passed', () => {
@@ -224,36 +184,6 @@ test('formatRunSummary names the active Curator Challenge', () => {
   assert.match(formatRunSummary(challengeRun), /^Curiosa\nMinimalist:/);
 });
 
-test('Daily catalogue is identical across profiles, including opening gifts, crates and restocks', () => {
-  const starter = newProfile();
-  const veteran = completeProfile();
-  for (const deck of ['lodestone', 'reliquary', 'porcelain']) {
-    const play = profile => {
-      const run = begin({ deck, seed: 'DAILY-20261226', dailyDate: '2026-12-26', traits: profile.mechanics.includes('traits') });
-      const shop = openShop({ ...run, encounterIndex: 2, enemyHp: 0, gold: 40 }, profile).run;
-      assert.ok(shop.crate, 'a boss leaves one');
-      return [run, shop, openCrate(shop, profile).run, rerollShop(shop, profile).run];
-    };
-    assert.deepEqual(play(starter), play(veteran));
-  }
-});
-
-test('Daily meetings use the shared pool while unversioned saves keep personal shops', () => {
-  const starter = newProfile();
-  const veteran = completeProfile();
-  const daily = begin({ seed: 'REPLAY', dailyDate: '2026-12-26', traits: true });
-  const { dailyPool, ...legacy } = daily;
-  assert.equal(dailyPool, 1);
-  const ordinary = openShop({ ...legacy, enemyHp: 0 }, starter).run;
-  assert.equal(ordinary.apothecary.length, 0);
-  assert.ok(ordinary.shopRelics.every(item => !item || starter.curios.includes(item.id)));
-  const shop = openShop({ ...daily, enemyHp: 0 }, starter).run;
-  const meeting = { ...shop, event: 'collector', relics: [curio('velvet-cord')] };
-  const traded = answerEvent(meeting, 0, starter);
-  assert.notEqual(traded.run.relics[0].id, 'velvet-cord');
-  assert.deepEqual(traded, answerEvent(meeting, 0, veteran));
-});
-
 test('All In gives every normal enemy two stages and pays nothing for it', () => {
   const plain = begin({ traits: true, seed: 'STAKES' });
   const raised = begin({ traits: true, seed: 'STAKES', challenge: 'all-in' });
@@ -304,25 +234,22 @@ test('Boss bargains trade hand size or cards for shelf space or gold', () => {
   assert.equal(afterCrucible.template.length, crucibleShop.template.length - 3);
 });
 
-test('Endless credits its banked victory even after the other save slot finishes the same seed', () => {
-  const base = { deck: 'vellum', omen: 0, seed: 'DAILY-20261221', traits: true };
-  const daily = { ...base, dailyDate: '2026-12-21' };
+test('Endless credits its banked victory even after another run finishes the same seed', () => {
+  const base = { deck: 'vellum', omen: 0, seed: 'SAME-SEED', traits: true };
   const challenge = { ...base, challenge: 'minimalist' };
   let profile = applyEvent(newProfile(), { ...challenge, type: 'run-won', finalHand: 'pair' }).profile;
-  profile = applyEvent(profile, { ...daily, type: 'run-won', finalHand: 'flush' }).profile;
+  profile = applyEvent(profile, { ...base, type: 'run-won', finalHand: 'flush' }).profile;
   profile = parseProfile(JSON.parse(JSON.stringify(profile)));
   const finish = (attempt, act, bestDamage) => {
     profile = applyEvent(profile, { ...attempt, type: 'run-lost', endless: true, act, bestDamage }).profile;
   };
-  profile = applyEvent(profile, { ...daily, type: 'act-reached', endless: true, act: 4, bestDamage: 400 }).profile;
-  assert.equal(dailyOn(profile, daily.dailyDate).act, 4);
+  profile = applyEvent(profile, { ...base, type: 'act-reached', endless: true, act: 4, bestDamage: 400 }).profile;
   finish(challenge, 5, 900);
-  finish(daily, 4, 500);
+  finish(base, 4, 500);
   assert.deepEqual(profile.stats.history.map(r => [r.finalHand, r.act, r.bestDamage]), [['flush', 4, 500], ['pair', 5, 900]]);
   assert.deepEqual(profile.stats.challengeClears, ['minimalist']);
   assert.equal(profile.stats.wins, 2);
   assert.equal(profile.stats.streak, 2);
-  assert.equal(dailyOn(profile, daily.dailyDate).tries, 1);
 });
 
 test('the Alchemist gilds only cards that are not Gilded yet', () => {

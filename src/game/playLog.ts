@@ -19,7 +19,6 @@ import type { CardSpec, Relic } from './types.ts';
 export interface LoggedRun {
   seed: string;
   sandbox?: boolean;
-  dailyDate?: string | null;
   title: string;
   lines: string[];
 }
@@ -134,7 +133,6 @@ export function describeMove(before: RunState, move: Move): string[] {
 const openLog = (run: RunState, sandbox: boolean): LoggedRun => ({
   sandbox,
   seed: run.seed ?? '',
-  dailyDate: run.dailyDate ?? null,
   title: `${sandbox ? 'Sandbox: ' : ''}${run.challenge ? `${CHALLENGE_BY_ID[run.challenge].name}, ` : ''}${DECK_BY_ID[run.deck].name}, Omen ${run.omen}, seed ${run.seed ?? 'none'}`,
   lines: [meets(run)],
 });
@@ -146,8 +144,7 @@ export const addRun = (log: LoggedRun[], run: RunState, sandbox = false): Logged
 export function appendLines(log: LoggedRun[], before: RunState, lines: string[], sandbox = false): LoggedRun[] {
   // Legacy entries predate the slot marker. New entries always identify their slot.
   const at = log.findIndex(r => r.seed === (before.seed ?? '') &&
-    (r.sandbox === undefined || r.sandbox === sandbox) &&
-    (r.dailyDate === undefined || r.dailyDate === (before.dailyDate ?? null)));
+    (r.sandbox === undefined || r.sandbox === sandbox));
   if (!lines.length || at < 0) return log;
   return log.map((entry, i) => {
     if (i !== at) return entry;

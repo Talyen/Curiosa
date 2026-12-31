@@ -5,8 +5,7 @@ import { DECK_BY_ID, DECKS } from './decks.ts';
 import { ROSTER } from './enemies.ts';
 import { POKER_HAND_DEFS } from './pokerEngine.ts';
 import { REAGENT_LIST, REAGENTS, type ReagentId, STARTING_REAGENTS } from './reagents.ts';
-import { dateKeyOf } from './rng.ts';
-import { actName, MAX_OMEN, OMENS, ROMAN } from './rules.ts';
+import { MAX_OMEN, OMENS, ROMAN } from './rules.ts';
 import type { ChallengeId, DeckId, EnemyTier, HandKind, TraitId } from './types.ts';
 
 /**
@@ -30,18 +29,8 @@ export interface RunRecord {
   /** Whether opponents had traits, so a replay deals the same fights. */
   traits?: boolean;
   seed?: string;
-  dailyDate?: string;
   /** The Curator Challenge it was, whose rules a replay needs. */
   challenge?: ChallengeId;
-}
-
-/** How a day's Daily Deal went on this device, over every try at it. */
-export interface DailyRecord {
-  date: string;
-  tries: number;
-  won: boolean;
-  act: number;
-  bestDamage: number;
 }
 
 export interface Profile {
@@ -68,10 +57,6 @@ export interface Profile {
     streak?: number;
     bestStreak?: number;
     history?: RunRecord[];
-    /** Local dates (YYYY-MM-DD) on which the Daily Deal was won. */
-    dailyClears?: string[];
-    /** The last days the Daily Deal was played, newest first. */
-    dailies?: DailyRecord[];
     /** Curator Challenges won at least once. */
     challengeClears?: ChallengeId[];
   };
@@ -171,8 +156,8 @@ export type ProgressEvent =
       /** Highest hand level reached this run. */
       maxHandLevel?: number;
     }
-  | { type: 'run-won'; finalHand?: HandKind; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId }
-  | { type: 'run-lost'; finalHand?: HandKind; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; dailyDate?: string; challenge?: ChallengeId };
+  | { type: 'run-won'; finalHand?: HandKind; deck: DeckId; omen: number; /** Curios carried at the win. */ curios?: string[]; act?: number; bestDamage?: number; traits?: boolean; seed?: string; challenge?: ChallengeId }
+  | { type: 'run-lost'; finalHand?: HandKind; deck: DeckId; omen: number; act: number; bestDamage: number; endless?: boolean; traits?: boolean; seed?: string; challenge?: ChallengeId };
 
 export interface Unlock {
   kind: 'curio' | 'reagent' | 'deck' | 'omen' | 'mechanic' | 'table';
@@ -188,7 +173,7 @@ interface Condition {
   test: (e: ProgressEvent, before: Profile) => boolean;
 }
 
-/** Each Omen opens one thing that answers the rule just beaten. A Daily Deal at an Omen still locked opens nothing for it. */
+/** Each Omen opens one thing that answers the rule just beaten. */
 const firstWinAt = (level: number): Omit<Condition, 'id'> => ({
   condition: `Win a run at Omen ${ROMAN[level]}.`,
   test: (e, before) => e.type === 'run-won' && e.omen >= level && before.omen >= level,
@@ -468,7 +453,7 @@ const MECHANIC_CONDITIONS: MechanicCondition[] = [
 
 /** A run has been played to its end, won or lost. The furthest act says nothing, since it is noted after every fight. */
 export function hasFinishedRun({ stats, mechanics }: Profile) {
-  return stats.wins > 0 || mechanics.includes('omens') || Boolean(stats.history?.length || stats.dailyClears?.length);
+  return stats.wins > 0 || mechanics.includes('omens') || Boolean(stats.history?.length);
 }
 
 /** Challenges open once the player has won a run or reached Act III. */
@@ -547,46 +532,6 @@ export function completeProfile(): Profile {
 }
 
 export const HISTORY_KEPT = 10;
-export const DAILIES_KEPT = 30;
-
-export const dailyOn = (profile: Profile, date: string) => profile.stats.dailies?.find((d) => d.date === date);
-
-/** Days in a row the Daily Deal has been cleared, up to today. Today still counts as open until it is over. */
-export function dailyStreak(profile: Profile, today: string): number {
-  const cleared = new Set(profile.stats.dailyClears);
-  const [y = NaN, m = NaN, d = NaN] = today.split('-').map(Number);
-  const key = (back: number) => dateKeyOf(new Date(y, m - 1, d - back, 12));
-  let back = cleared.has(today) ? 0 : 1;
-  const from = back;
-  while (cleared.has(key(back))) back++;
-  return back - from;
-}
-
-/** How the day's deal stands, in the words the menu and its own screen share. Undefined until it has been tried. */
-export function dailyRecord(profile: Profile, date: string): string | undefined {
-  if (profile.stats.dailyClears?.includes(date)) {
-    const streak = dailyStreak(profile, date);
-    return streak > 1 ? `Cleared ${streak} days running` : 'Cleared today';
-  }
-  const tried = dailyOn(profile, date);
-  if (!tried) return undefined;
-  return `${tried.tries > 1 ? `Best of ${tried.tries} tries` : 'Your best today'}, ${actName(tried.act - 1)}`;
-}
-
-/** A finished try at the Daily Deal, kept beside the day's best. Playing on after a win is the same try. */
-function recordDaily(kept: DailyRecord[] = [], event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' | 'act-reached' }>): DailyRecord[] {
-  const date = event.dailyDate!;
-  const before = kept.find((d) => d.date === date);
-  const goesOn = event.type !== 'run-won' && event.endless && before;
-  const now: DailyRecord = {
-    date,
-    tries: (before?.tries ?? 0) + (goesOn ? 0 : 1),
-    won: Boolean(before?.won) || event.type === 'run-won',
-    act: Math.max(before?.act ?? 0, event.act ?? 3),
-    bestDamage: Math.max(before?.bestDamage ?? 0, event.bestDamage ?? 0),
-  };
-  return [now, ...kept.filter((d) => d !== before)].slice(0, DAILIES_KEPT);
-}
 
 /** A finished run as the ledger keeps it. */
 function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' }>): RunRecord {
@@ -599,7 +544,6 @@ function runRecord(event: Extract<ProgressEvent, { type: 'run-won' | 'run-lost' 
     ...(event.finalHand ? { finalHand: event.finalHand } : {}),
     ...(event.traits === undefined ? {} : { traits: event.traits }),
     ...(event.seed ? { seed: event.seed } : {}),
-    ...(event.dailyDate ? { dailyDate: event.dailyDate } : {}),
     ...(event.challenge ? { challenge: event.challenge } : {}),
   };
 }
@@ -618,7 +562,6 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       deckWins: { ...profile.stats.deckWins },
       ...(profile.stats.deckBestOmen ? { deckBestOmen: { ...profile.stats.deckBestOmen } } : {}),
       history: [...(profile.stats.history ?? [])],
-      ...(profile.stats.dailyClears ? { dailyClears: [...profile.stats.dailyClears] } : {}),
       ...(profile.stats.challengeClears ? { challengeClears: [...profile.stats.challengeClears] } : {}),
     },
   };
@@ -664,9 +607,6 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       next.stats.bestHand = { damage: event.damage, kind: event.kind, deck: event.deck };
     }
   }
-  if ((event.type === 'run-won' || event.type === 'run-lost' || (event.type === 'act-reached' && event.endless)) && event.dailyDate) {
-    next.stats.dailies = recordDaily(next.stats.dailies, event);
-  }
   if (event.type === 'run-won') {
     next.stats.wins += 1;
     next.stats.deckWins[event.deck] = (next.stats.deckWins[event.deck] ?? 0) + 1;
@@ -683,12 +623,6 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     next.stats.streak = (next.stats.streak ?? 0) + 1;
     next.stats.bestStreak = Math.max(next.stats.bestStreak ?? 0, next.stats.streak);
     next.stats.bestAct = Math.max(next.stats.bestAct ?? 0, event.act ?? 3);
-    if (event.dailyDate) {
-      const clears = next.stats.dailyClears ?? [];
-      if (!clears.includes(event.dailyDate)) {
-        next.stats.dailyClears = [event.dailyDate, ...clears];
-      }
-    }
     if (event.challenge) {
       const clears = next.stats.challengeClears ?? [];
       if (!clears.includes(event.challenge)) {
@@ -697,7 +631,6 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
     }
     next.stats.history = [runRecord(event), ...(next.stats.history ?? [])].slice(0, HISTORY_KEPT);
     if (next.mechanics.includes('omens') && event.omen >= next.omen && next.omen < MAX_OMEN) {
-      // Omens open one at a time, even when a Daily Deal rolls a higher Omen.
       next.omen = Math.min(MAX_OMEN, next.omen + 1);
       const omen = at(OMENS, next.omen - 1);
       unlocked.push({ kind: 'omen', id: String(omen.level), name: `Omen ${ROMAN[omen.level]}: ${omen.name}` });
@@ -713,7 +646,7 @@ export function applyEvent(profile: Profile, event: ProgressEvent): { profile: P
       // The other save slot may have finished since this win, even on the same seed.
       const history = next.stats.history ?? [];
       const index = history.findIndex(r => r.won && r.seed === event.seed && r.deck === event.deck &&
-        r.omen === event.omen && r.dailyDate === event.dailyDate && r.challenge === event.challenge);
+        r.omen === event.omen && r.challenge === event.challenge);
       const won = history[index];
       if (won) {
         history[index] = { ...won, act: Math.max(won.act, event.act), bestDamage: Math.max(won.bestDamage, event.bestDamage) };
@@ -813,18 +746,8 @@ export function parseProfile(raw: unknown): Profile {
                 ...(typeof r.finalHand === 'string' && Object.hasOwn(POKER_HAND_DEFS, r.finalHand) ? { finalHand: r.finalHand } : {}),
                 ...(typeof r.traits === 'boolean' ? { traits: r.traits } : {}),
                 ...(typeof r.seed === 'string' ? { seed: r.seed } : {}),
-                ...(typeof r.dailyDate === 'string' ? { dailyDate: r.dailyDate } : {}),
                 ...(typeof r.challenge === 'string' && Object.hasOwn(CHALLENGE_BY_ID, r.challenge) ? { challenge: r.challenge } : {}),
               })),
-          }
-        : {}),
-      ...(Array.isArray(p.stats?.dailyClears) ? { dailyClears: Array.from(new Set(strings(p.stats.dailyClears))) } : {}),
-      ...(Array.isArray(p.stats?.dailies)
-        ? {
-            dailies: p.stats.dailies
-              .filter((d) => d && typeof d.date === 'string' && [d.tries, d.act, d.bestDamage].every(Number.isFinite))
-              .slice(0, DAILIES_KEPT)
-              .map((d) => ({ date: d.date, tries: d.tries, won: Boolean(d.won), act: d.act, bestDamage: d.bestDamage })),
           }
         : {}),
       ...(Array.isArray(p.stats?.challengeClears)

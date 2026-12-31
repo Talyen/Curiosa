@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe, beforeEach } from 'node:test';
-import { clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, playLogText, saveProfile, saveRun } from '../src/storage.ts';
+import { clearRun, isSessionOnly, loadProfile, loadRun, logMove, logRun, playLogText, saveProfile, saveRun, serializeRun } from '../src/storage.ts';
 import { newProfile } from '../src/game/progress.ts';
 import { discardCards, moveCard, openShop, playCards, scoreCards, startFight } from '../src/game/run.ts';
 import { begin, first, unlocked, win } from './run-fixtures.mjs';
@@ -115,67 +115,20 @@ describe('local storage', () => {
     assert.deepEqual(loadRun(false).hand, regular.hand);
   });
 
-  test('a Daily Deal and the player\'s own run never end each other', () => {
-    const own = begin({ seed: 'OWN' });
-    const daily = begin({ seed: 'DAILY', dailyDate: '2026-12-27' });
-    for (const sandbox of [false, true]) {
-      saveRun(own, sandbox);
-      saveRun(daily, sandbox);
-      assert.equal(loadRun(sandbox).seed, 'OWN');
-      assert.equal(loadRun(sandbox, true).seed, 'DAILY');
-      saveRun({ ...daily, phase: 'defeat' }, sandbox);
-      assert.equal(loadRun(sandbox, true), null);
-      assert.equal(loadRun(sandbox).seed, 'OWN');
-      saveRun(daily, sandbox);
-      clearRun(sandbox);
-      assert.equal(loadRun(sandbox), null);
-      assert.equal(loadRun(sandbox, true).seed, 'DAILY');
-    }
-  });
-
-  test('a Daily Deal from the shared save moves to its own, and never over another', () => {
-    const daily = begin({ seed: 'OLD', dailyDate: '2026-12-26' });
-    saveRun(daily, false);
-    const raw = localStorage.getItem('curiosa.daily');
-    localStorage.removeItem('curiosa.daily');
-    localStorage.setItem('curiosa.run', raw);
-    assert.equal(loadRun(false), null);
-    assert.equal(loadRun(false, true).seed, 'OLD');
-    assert.equal(localStorage.getItem('curiosa.run'), null);
-
-    saveRun(begin({ seed: 'NEW', dailyDate: '2026-12-27' }), false);
-    localStorage.setItem('curiosa.run', raw);
-    assert.equal(loadRun(false), null);
-    assert.equal(loadRun(false, true).seed, 'NEW');
-    clearRun(false, true);
-    assert.equal(loadRun(false, true), null, 'ending the current Daily must not revive the older one');
-  });
-
-  test('a Daily Deal that cannot be moved stays where it was', () => {
-    saveRun(begin({ seed: 'FULL', dailyDate: '2026-12-26' }), false);
-    const raw = localStorage.getItem('curiosa.daily');
-    localStorage.removeItem('curiosa.daily');
-    localStorage.setItem('curiosa.run', raw);
-    const set = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = (key, value) => {
-      if (key === 'curiosa.daily') throw new Error('quota exceeded');
-      set(key, value);
-    };
-    assert.equal(loadRun(false, true)?.seed, 'FULL');
+  test('a Daily Deal left unfinished goes on as the player\'s run once there is room for it', () => {
+    const daily = serializeRun({ ...begin({ seed: 'DAILY' }), dailyDate: '2026-12-27', dailyPool: 1 });
+    localStorage.setItem('curiosa.daily', daily);
     saveRun(begin({ seed: 'OWN' }), false);
-    assert.equal(isSessionOnly(false), true);
+    assert.equal(loadRun(false).seed, 'OWN');
+    assert.equal(localStorage.getItem('curiosa.daily'), daily, 'it waits');
     clearRun(false);
-    assert.equal(isSessionOnly(false), false);
-    assert.equal(localStorage.getItem('curiosa.run'), raw);
-    clearRun(false, true);
-    assert.equal(loadRun(false, true), null);
-  });
-
-  test('a damaged regular save cannot hide a healthy Daily Deal', () => {
-    saveRun(begin({ seed: 'DAILY', dailyDate: '2026-12-27' }), false);
-    localStorage.setItem('curiosa.run', '{"dailyDate":');
-    assert.equal(loadRun(false), null);
-    assert.equal(loadRun(false, true)?.seed, 'DAILY');
+    const taken = loadRun(false);
+    assert.equal(taken.seed, 'DAILY');
+    assert.ok(!('dailyDate' in taken) && !('dailyPool' in taken));
+    assert.equal(localStorage.getItem('curiosa.daily'), null);
+    clearRun(false);
+    localStorage.setItem('curiosa.daily', serializeRun({ ...begin({ seed: 'WON' }), phase: 'victory' }));
+    assert.equal(loadRun(false), null, 'a won deal has nothing left to play');
   });
 
   test('a win waits for its ending to be left, defeat clears only the run', () => {

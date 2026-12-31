@@ -34,14 +34,13 @@ export function startRun(
     /** Lodestone's element. It comes from the seed unless given. */
     attunement?: ElementType;
     seed?: string;
-    dailyDate?: string;
     challenge?: ChallengeId;
   },
   explicitRandom?: () => number
 ): RunState {
-  const { attunement, dailyDate, challenge } = options;
+  const { attunement, challenge } = options;
   const omen = challenge ? 0 : options.omen;
-  const traits = dailyDate || challenge ? true : options.traits;
+  const traits = challenge ? true : options.traits;
   const deck: DeckId = challenge ? CHALLENGE_BY_ID[challenge].deck : options.deck;
   const cleanSeed = options.seed ? normalizeSeed(options.seed) : '';
   const useSeeded = Boolean(cleanSeed) || !explicitRandom;
@@ -53,7 +52,7 @@ export function startRun(
   if (challenge === 'minimalist') template = template.filter((c) => c.rank >= 8);
 
   // A replay draws from the gifts its run was dealt with, in case they have changed since.
-  const giftIds = (!dailyDate && options.reliquaryPool) || RELIQUARY_GIFTS;
+  const giftIds = options.reliquaryPool ?? RELIQUARY_GIFTS;
   const gifts = RELIC_POOL.filter((r) => giftIds.includes(r.id));
   const startRelics = challenge ? challengeCurios(challenge)
     : deck === 'reliquary' ? shuffle(gifts, random).slice(0, 1)
@@ -66,7 +65,6 @@ export function startRun(
     omen,
     ...(seed ? { seed } : {}),
     ...(rng ? { rngState: rng.state } : {}),
-    ...(dailyDate ? { dailyDate, dailyPool: 1 as const } : {}),
     ...(challenge ? { challenge } : {}),
     charters: [],
     traits,
@@ -75,7 +73,7 @@ export function startRun(
     encounterIndex: 0,
     gold: rules.startingGold,
     relics: startRelics,
-    ...(deck === 'reliquary' && !dailyDate ? { reliquaryPool: gifts.map(r => r.id) } : {}),
+    ...(deck === 'reliquary' ? { reliquaryPool: gifts.map(r => r.id) } : {}),
     satchel: [],
     pokerLevels: {},
     runStats: { tomes: 0, straights: 0, bestDamage: 0 },
@@ -178,10 +176,10 @@ export function enterFight(run: RunState): Move {
   if (run.encounterIndex === 0) return { run, events: [{ type: 'run-started', deck: run.deck }, holdings(run)] };
   const enemy = enemyOf(run);
   if (enemy.act === run.encounters[run.encounterIndex - 1]?.act) return { run, events: [] };
-  const { deck, omen, seed, dailyDate, challenge, endless } = run;
+  const { deck, omen, seed, challenge, endless } = run;
   return { run, events: [{
     type: 'act-reached', act: enemy.act + 1, bestDamage: run.runStats.bestDamage ?? 0,
-    deck, omen, seed, dailyDate, challenge, endless,
+    deck, omen, seed, challenge, endless,
   }] };
 }
 
@@ -1141,7 +1139,6 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     bestDamage,
     traits: run.traits,
     seed: run.seed,
-    ...(run.dailyDate ? { dailyDate: run.dailyDate } : {}),
     ...(run.challenge ? { challenge: run.challenge } : {}),
   };
   if (isLethal) {

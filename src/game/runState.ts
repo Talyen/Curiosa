@@ -2,7 +2,7 @@ import { at, names } from './list.ts';
 import { ELEMENT_LIST, RELIC_POOL } from './data.ts';
 import { levelHand, levelOf } from './pokerEngine.ts';
 import type { Profile, ProgressEvent, Unlock } from './progress.ts';
-import { type ApothecaryOffer, type DeckChange, type ReagentId, REAGENT_LIST, type Specimen } from './reagents.ts';
+import { type ApothecaryOffer, type DeckChange, type ReagentId, type Specimen } from './reagents.ts';
 import { createRng, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
 import { TWO_PLAY_ARMOR_CAP } from './traits.ts';
@@ -78,10 +78,6 @@ export interface RunState {
   traits?: boolean;
   /** Set only in runs saved while a win could be played on past Act III. They go on until they are lost. */
   endless?: boolean;
-  /** Local YYYY-MM-DD date if this run is a Daily Deal. */
-  dailyDate?: string;
-  /** Old Daily saves without a version keep their original eligibility. */
-  dailyPool?: 1;
   /** Active Curator Challenge, if any. */
   challenge?: ChallengeId;
   /** Permanent Act Charters bought during this run. */
@@ -269,17 +265,6 @@ export const fightRulesOf = (run: RunState) =>
     handSizeMod: run.handSizeMod ?? 0,
     discardPenalty: run.discardPenalty ?? 0,
   });
-/** Same catalogue for every player of a daily, independent of awards earned mid-run. */
-const DAILY_POOL: ShopUnlocks = {
-  curios: RELIC_POOL.map(r => r.id),
-  reagents: REAGENT_LIST.map(r => r.id),
-  mechanics: ['apothecary', 'tomes', 'traits', 'omens'],
-};
-
-export function catalogue(run: RunState, personal: ShopUnlocks): ShopUnlocks {
-  return run.dailyPool === 1 ? DAILY_POOL : personal;
-}
-
 /** What the player has unlocked decides what the shop can stock. */
 export type ShopUnlocks = Pick<Profile, 'curios' | 'mechanics' | 'reagents'>;
 

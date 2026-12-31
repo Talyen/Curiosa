@@ -11,7 +11,6 @@ import { ELEMENT_LIST } from './game/data';
 import type { Unlock } from './game/progress';
 import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
-import type { DailyDeal } from './game/rng';
 import { OMENS } from './game/rules';
 import { DECKS } from './game/decks';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
@@ -241,10 +240,6 @@ export function titleAssets(run: RunState | null, table?: string): string[] {
     if (back) urls.push(back);
   }
   return urls;
-}
-
-export function dailyAssets({ deck, omen }: DailyDeal): string[] {
-  return [...setupDeckAssets(deck), ...OMENS.slice(0, omen).map((o) => omenArtOf(o.level)).filter((u): u is string => Boolean(u))];
 }
 
 /** What New Run needs to open on a deck, and on the Omen it was last played with. */

@@ -87,7 +87,7 @@ test('two collections join, and neither loses anything', async () => {
   assert.deepEqual(joined.stats.deckWins, { vellum: 2, ember: 1 });
 });
 
-test('a win carried on past Act III stays one run, and two wins of one Daily Deal stay two', () => {
+test('a win carried on past Act III stays one run, and two wins on one seed stay two', () => {
   const win = { won: true, seed: 'A', deck: 'vellum', omen: 0, act: 3, bestDamage: 500 };
   const history = (...runs) => profile({}, { history: runs });
   const joined = (newer, older) => joinProfiles(history(newer), history(older)).stats.history;
@@ -186,13 +186,12 @@ test('a save file that cannot be read gives way to the device’s own', async ()
 });
 
 test('a joined profile keeps whole hands, honest streaks and each day once', () => {
-  const day = (date, tries, won) => ({ date, tries, won, act: tries, bestDamage: 5 });
   const run = (seed) => ({ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 1, seed });
   const newer = profile({ curios: ['later-version'] }, {
-    streak: 0, bestStreak: 4, bestHand: { damage: 10, kind: 'pair', deck: 'vellum' }, history: [run('c'), run('a')], dailies: [day('2026-12-30', 1, true)],
+    streak: 0, bestStreak: 4, bestHand: { damage: 10, kind: 'pair', deck: 'vellum' }, history: [run('c'), run('a')],
   });
   const older = profile({}, {
-    streak: 4, bestStreak: 6, bestHand: { damage: 90, kind: 'flush', deck: 'ember' }, history: [run('b'), run('a')], dailies: [day('2026-12-30', 3, false), day('2026-12-31', 1, false)],
+    streak: 4, bestStreak: 6, bestHand: { damage: 90, kind: 'flush', deck: 'ember' }, history: [run('b'), run('a')],
   });
   const { curios, stats } = joinProfiles(newer, older);
   assert.ok(curios.includes('later-version'));
@@ -200,10 +199,9 @@ test('a joined profile keeps whole hands, honest streaks and each day once', () 
   assert.equal(stats.bestStreak, 6);
   assert.deepEqual(stats.bestHand, { damage: 90, kind: 'flush', deck: 'ember' });
   assert.deepEqual(stats.history.map((r) => r.seed), ['c', 'a', 'b']);
-  assert.deepEqual(stats.dailies, [day('2026-12-31', 1, false), { ...day('2026-12-30', 3, true) }]);
 });
 
 test('joining a real profile with itself changes nothing', () => {
-  const played = applyEvent(newProfile(), { type: 'run-lost', deck: 'vellum', omen: 0, act: 2, bestDamage: 40, seed: 'x', dailyDate: '2026-12-30' }).profile;
+  const played = applyEvent(newProfile(), { type: 'run-lost', deck: 'vellum', omen: 0, act: 2, bestDamage: 40, seed: 'x' }).profile;
   assert.deepEqual(parseProfile(joinProfiles(played, played)), parseProfile(played));
 });

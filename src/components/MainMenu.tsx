@@ -1,27 +1,19 @@
 import type { CSSProperties } from 'react';
-import { DECK_BY_ID } from '../game/decks';
-import { dailyRecord, hasFinishedRun, hasRunChoices, type Profile } from '../game/progress';
-import type { DailyDeal } from '../game/rng';
-import { ROMAN } from '../game/rules';
+import { hasRunChoices, type Profile } from '../game/progress';
 import type { RunState } from '../game/run';
 import type { CardSpec, DeckId } from '../game/types';
-import { collectionAssets, dailyAssets, ensureImages, runAssets, setupAssets } from '../preload';
+import { collectionAssets, ensureImages, runAssets, setupAssets } from '../preload';
 import { CardFace } from './CardFace';
 import { MenuItem } from './MenuList';
 import { elementVars } from './PlayingCard';
-import { runPlace } from './runPlace';
-import { useToday } from './useToday';
 import './menu.css';
 
 interface MainMenuProps {
   profile: Profile;
-  /** The player's own run, and a Daily Deal beside it. */
   mainRun: RunState | null;
-  dailyRun: RunState | null;
   lastChoice: { deck: DeckId; omen: number };
   onResume: (run: RunState) => void;
   onOpenNewRun: () => void;
-  onOpenDaily: (deal: DailyDeal) => void;
   onOpenCollection: () => void;
   onOpenHowToPlay: () => void;
   onOpenOptions: () => void;
@@ -35,23 +27,13 @@ const TITLE_HAND: CardSpec[] = ([
 export function MainMenu({
   profile,
   mainRun,
-  dailyRun,
   lastChoice,
   onResume,
   onOpenNewRun,
-  onOpenDaily,
   onOpenCollection,
   onOpenHowToPlay,
   onOpenOptions,
 }: MainMenuProps) {
-  const today = useToday();
-  const record = dailyRecord(profile, today.dateKey);
-  const dailySetup = `${DECK_BY_ID[today.deck].name}${today.omen > 0 ? `, Omen ${ROMAN[today.omen]}` : ''}`;
-
-  const todays = dailyRun?.dailyDate === today.dateKey ? dailyRun : null;
-  // A deal can be played out after its day. Once won it has nothing left to finish.
-  const earlier = dailyRun && !todays && dailyRun.phase !== 'victory' ? dailyRun : null;
-
   return (
     <section className="title-screen" aria-labelledby="main-menu-title">
       <div className="title-hand" aria-hidden="true">
@@ -81,32 +63,6 @@ export function MainMenu({
           >
             New Run
           </MenuItem>
-          {earlier && (
-            <MenuItem
-              onIntent={() => { void ensureImages(runAssets(earlier)); }}
-              onSelect={() => onResume(earlier)}
-              note={runPlace(earlier)}
-            >
-              Unfinished Deal
-            </MenuItem>
-          )}
-          {todays ? (
-            <MenuItem
-              onIntent={() => { void ensureImages(runAssets(todays)); }}
-              onSelect={() => onResume(todays)}
-              note={todays.phase === 'victory' ? record : runPlace(todays)}
-            >
-              Daily Deal
-            </MenuItem>
-          ) : hasFinishedRun(profile) && (
-            <MenuItem
-              onIntent={() => { void ensureImages(dailyAssets(today)); }}
-              onSelect={() => onOpenDaily(today)}
-              note={record && !earlier ? `${dailySetup}. ${record}` : dailySetup}
-            >
-              Daily Deal
-            </MenuItem>
-          )}
           <MenuItem
             onIntent={() => { void ensureImages(collectionAssets()); }}
             onSelect={onOpenCollection}

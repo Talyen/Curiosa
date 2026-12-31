@@ -32,7 +32,6 @@ New Run (`RunSetup.tsx`) borrows the look: the chosen deck’s back is held up l
 - **Meetings (`EventPanel.tsx`).** The person stands in their own room and each choice is a large name with its full terms beneath. The words start level with the picture, so nothing above an answer moves when it comes. The Furnace takes its cards into the fire and flares.
 - **Trophies (`TrophyPanel.tsx`).** The beaten enemy keeps the room. Offers are the reagents' own pictures, and the one taken stays lit.
 - **Enemy details (`EnemyInspectDialog.tsx`).** A look in the middle of a fight, so it only fades up and a press anywhere puts it away. What the enemy does next comes before its lasting rules. On a phone the words take what they need and the whole picture fits in the rest.
-- **Daily Deal (`DailySetup.tsx`).** New Run's screen with the choices already made.
 - **This Run.** The act's boss leads. The cards and hand levels have screens of their own, so neither is here. The boss is set down first, then the road is dealt an opponent at a time, with the present one last.
 
 ## Ways out

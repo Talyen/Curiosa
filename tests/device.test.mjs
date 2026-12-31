@@ -69,9 +69,9 @@ test('the app copies each save as it is made, but not the log', async (t) => {
   const { device, storage, close } = await openApp({}, copy);
   t.after(close);
   device.keep('curiosa.run', 'R');
-  device.keep('curiosa.daily', 'D');
+  device.keep('curiosa.sandbox.run', 'D');
   device.keep('curiosa.log', 'L');
-  device.forget('curiosa.daily');
+  device.forget('curiosa.sandbox.run');
   assert.deepEqual([...copy], [['curiosa.run', 'R']]);
   assert.deepEqual({ ...storage }, { 'curiosa.run': 'R', 'curiosa.log': 'L' });
 });

@@ -2,7 +2,7 @@
  * Keeps the player's saves with the platform they play on: iCloud in the iPhone app, and a file Steam Cloud carries on
  * the desktop. The device's own copy is always written first and is all there is without a platform. See Docs/Saves.md.
  */
-import { DAILIES_KEPT, HISTORY_KEPT } from './game/progress.ts';
+import { HISTORY_KEPT } from './game/progress.ts';
 
 /** Somewhere a platform keeps one text for us. */
 export interface CloudStore {
@@ -14,7 +14,7 @@ export interface CloudStore {
 
 const PROFILE = 'curiosa.profile';
 /** Settings and the log stay behind: volume and text size suit the device, and a log is only for study. */
-const SYNCED = [PROFILE, 'curiosa.run', 'curiosa.daily', 'curiosa.sandbox.run', 'curiosa.sandbox.daily'];
+const SYNCED = [PROFILE, 'curiosa.run', 'curiosa.sandbox.run'];
 /** What this device last agreed with the cloud. */
 const MARK = 'curiosa.sync';
 const WAIT_MS = 3000;
@@ -46,10 +46,10 @@ interface Mark {
 const isFields = (v: unknown): v is Fields => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const fieldsIn = (v: unknown) => (Array.isArray(v) ? v.filter(isFields) : []);
 
-/** Whether `later` is this same win, carried on past Act III since. Two wins of one Daily Deal are still two runs. */
+/** Whether `later` is this same win, carried on past Act III since. Two wins on one seed are still two runs. */
 const wentOn = (win: Fields, later: Fields) =>
   Boolean(win.won && later.won) && Number(later.act) > 3 &&
-  ['seed', 'deck', 'omen', 'dailyDate', 'challenge'].every((key) => win[key] === later[key]) &&
+  ['seed', 'deck', 'omen', 'challenge'].every((key) => win[key] === later[key]) &&
   Number(later.act) >= Number(win.act) && Number(later.bestDamage) >= Number(win.bestDamage);
 
 /** Neither side loses anything: lists join, and of two numbers the higher stays. Where only one can be right, the newer is. */
@@ -81,11 +81,6 @@ export function joinProfiles(newer: unknown, older: unknown): unknown {
     const earlier = fieldsIn(b.history).filter((run) => !recent.some((later) => wentOn(run, later)));
     const runs = new Map([...recent, ...earlier].map((run) => [JSON.stringify(run), run]));
     stats.history = [...runs.values()].slice(0, HISTORY_KEPT);
-  }
-  if (a.dailies || b.dailies) {
-    const days = new Map<string, unknown>();
-    for (const day of [...fieldsIn(a.dailies), ...fieldsIn(b.dailies)]) days.set(String(day.date), join(days.get(String(day.date)), day));
-    stats.dailies = [...days].sort(([x], [y]) => (x < y ? 1 : -1)).slice(0, DAILIES_KEPT).map(([, day]) => day);
   }
   return { ...joined, stats };
 }

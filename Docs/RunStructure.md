@@ -115,11 +115,10 @@ Secondary systems unlock one per run so early runs stay clean and readable. Neve
 
 1. **First runs:** Plays, discards, elemental affinities, Curios, and enemies' own abilities.
 2. **An act's second fight won:** Apothecary (reagents and trophies).
-3. **First finished run (win or loss):** Daily Deal.
-4. **First boss defeated:** Tomes in the shop.
-5. **First win:** Lodestone Deck.
-6. **Next finished run:** Enemy traits. Abilities don't wait for these.
-7. **First win with traits:** Omens.
+3. **First boss defeated:** Tomes in the shop.
+4. **First win:** Lodestone Deck.
+5. **Next finished run:** Enemy traits. Abilities don't wait for these.
+6. **First win with traits:** Omens.
 
 A newly opened shop shelf introduces itself once in that shop and again on the run summary.
 
@@ -140,12 +139,12 @@ Design rules for unlock conditions:
 - **Announce at run end:** Never interrupt combat for an unlock. The end of the run deals out everything it found. In the Collection it is then simply one of the things found: there is no mark for new.
 - **Record mastery without power:** The Collection says the highest Omen each Curio has won against. Locked items keep their places in gray and say what earns them when picked up.
 
-### The end of a run, seeds and the Daily Deal
+### The end of a run, seeds and saves
 
 - **A win ends the run.** Beating Act III is the end, and New Run is the next thing to do. Players could once go on to Act IV and beyond. That was removed on December 30, 2026: of 150 bot runs that always played on, about half beat Act III and 3% got through Act VI, so nearly every win became a loss. Omens carry difficulty for players who want more. Runs saved while playing on can still be finished, which is why `endless` and `createEndlessAct` remain.
 - **Seeds:** Every run has a seed that determines deals, shops, and Lodestone's element (threats, meetings and crates draw from independent streams so choices don't scramble deals). Pause Restart and holding `R` both replay the exact seed, deck, Omen, challenge, and trait flag.
-- **Daily Deal:** Deterministic from the local date (seed, deck, and Omen 0 to II). Always uses enemy traits and the full versioned v1 item catalogue regardless of the player's personal unlocks, while still awarding personal unlocks. Fixed once opened so midnight cannot shift it mid-setup.
-- **Separate save slots:** The player's own run (`Continue`), the Daily Deal (`Daily Deal` / `Unfinished Deal`), and Sandbox each keep separate storage keys. Every committed play or reagent saves immediately so refreshing cannot undo an outcome.
+- **No Daily Deal:** A fixed deal for each date was cut on December 30, 2026. With no one to compare it with, it was New Run with the choices taken away, and it needed its own save, catalogue and records. One left unfinished becomes the player's run once they have no other.
+- **Separate save slots:** The player's own run (`Continue`) and Sandbox keep separate storage keys. Every committed play or reagent saves immediately so refreshing cannot undo an outcome.
 
 In development, open `http://localhost:5173/?unlock-all` to test with everything unlocked without touching your saved profile or run.
 

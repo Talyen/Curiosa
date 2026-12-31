@@ -12,38 +12,15 @@ import type { Crate, Move, RunState } from './game/run.ts';
 import type { ArcanaCard, CardSpec, Enemy, EventId, FinishId, Relic } from './game/types.ts';
 
 const PROFILE_KEY = 'curiosa.profile';
-/** A Daily Deal is kept apart from the player's own run, so neither can end the other. */
-const runKey = (sandbox: boolean, daily = false) => `curiosa.${sandbox ? 'sandbox.' : ''}${daily ? 'daily' : 'run'}`;
+const runKey = (sandbox: boolean) => `curiosa.${sandbox ? 'sandbox.' : ''}run`;
 
-/** Older Daily Deals shared the regular slot. Never let a broken regular
- * save prevent the dedicated Daily slot from loading or clearing. */
-function legacyDaily(sandbox: boolean) {
-  const raw = localStorage.getItem(runKey(sandbox));
-  if (!raw?.includes('"dailyDate"')) return null;
-  try {
-    return JSON.parse(raw)?.dailyDate ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-function moveDaily(sandbox: boolean, raw: string) {
-  keep(runKey(sandbox, true), raw);
-  forget(runKey(sandbox));
-}
-
-function readDaily(sandbox: boolean) {
-  const current = localStorage.getItem(runKey(sandbox, true));
-  if (current !== null) return current;
-  const legacy = legacyDaily(sandbox);
-  if (legacy) {
-    try {
-      moveDaily(sandbox, legacy);
-    } catch {
-      // A full browser can still resume the original in place.
-    }
-  }
-  return legacy;
+/** Daily Deals once had a place of their own. One left unfinished goes on as the player's run, as soon as they have no other. */
+function takeInDaily(sandbox: boolean) {
+  const daily = `curiosa.${sandbox ? 'sandbox.' : ''}daily`;
+  const raw = localStorage.getItem(daily);
+  if (raw === null || localStorage.getItem(runKey(sandbox)) !== null) return;
+  if (!raw.includes('"phase":"victory"')) keep(runKey(sandbox), raw);
+  forget(daily);
 }
 
 /** In development, `?unlock-all` opens the whole collection for this visit without saving it. */
@@ -117,6 +94,9 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'loan' | 'sh
   rivalChosen?: unknown;
   choosingFight?: unknown;
   skipReward?: unknown;
+  /** Left from the Daily Deal. */
+  dailyDate?: unknown;
+  dailyPool?: unknown;
   relics: PricedId[];
   loan?: { took: PricedId; lent: string };
   shopRelics: (PricedId | null)[];
@@ -172,15 +152,14 @@ function validTomes(run: SavedRun) {
     (!tomes || (Array.isArray(tomes) && tomes.every(known)));
 }
 
-export function loadRun(sandbox: boolean, daily = false): RunState | null {
+export function loadRun(sandbox: boolean): RunState | null {
   if (unlockAll) return null;
   try {
-    const raw = daily ? readDaily(sandbox) : localStorage.getItem(runKey(sandbox));
-    const run = JSON.parse(raw ?? 'null') as SavedRun | null;
+    takeInDaily(sandbox);
+    const run = JSON.parse(localStorage.getItem(runKey(sandbox)) ?? 'null') as SavedRun | null;
     if (
       !run ||
       typeof run !== 'object' ||
-      Boolean(run.dailyDate) !== daily ||
       run.version !== 1 ||
       (run.phase !== 'playing' && run.phase !== 'shop' && run.phase !== 'victory') ||
       !Object.hasOwn(DECK_BY_ID, run.deck) ||
@@ -203,7 +182,8 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
     const encounters = run.encounters.map((e) => ({ ...placed(e), art: enemyArt(e.id) }));
     if (encounters.some((e) => !e.art)) return null;
     const {
-      version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward, ...state
+      version: _version, shopPreparation, rival: _rival, rivalChosen: _rivalChosen, choosingFight: _choosingFight, skipReward: _skipReward,
+      dailyDate: _dailyDate, dailyPool: _dailyPool, ...state
     } = run;
     const event = run.event ?? shopPreparation;
     const trophy = run.trophy?.filter((id) => Object.hasOwn(REAGENTS, id));
@@ -240,7 +220,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
 
 /** Runs the browser wouldn't store, which last only until the game is closed. */
 const sessionOnly = new Set<string>();
-export const isSessionOnly = (sandbox: boolean, daily = false) => unlockAll || sessionOnly.has(runKey(sandbox, daily));
+export const isSessionOnly = (sandbox: boolean) => unlockAll || sessionOnly.has(runKey(sandbox));
 
 export function serializeRun(run: RunState): string {
   const saved: SavedRun = {
@@ -260,15 +240,9 @@ export function serializeRun(run: RunState): string {
 /** Stores a run in progress, or forgets it once it has ended (a win stays until its ending is left, so closing the game doesn't lose it). */
 export function saveRun(run: RunState, sandbox: boolean) {
   if (unlockAll) return;
-  const daily = Boolean(run.dailyDate);
-  if (run.phase === 'defeat') return clearRun(sandbox, daily);
-  const key = runKey(sandbox, daily);
+  if (run.phase === 'defeat') return clearRun(sandbox);
+  const key = runKey(sandbox);
   try {
-    // Don't overwrite a Daily that couldn't move when storage was full.
-    if (!daily) {
-      const legacy = legacyDaily(sandbox);
-      if (legacy && localStorage.getItem(runKey(sandbox, true)) === null) moveDaily(sandbox, legacy);
-    }
     keep(key, serializeRun(run));
     sessionOnly.delete(key);
   } catch {
@@ -276,15 +250,11 @@ export function saveRun(run: RunState, sandbox: boolean) {
   }
 }
 
-export function clearRun(sandbox: boolean, daily = false) {
+export function clearRun(sandbox: boolean) {
   if (unlockAll) return;
   try {
-    const key = runKey(sandbox, daily);
+    const key = runKey(sandbox);
     sessionOnly.delete(key);
-    if (legacyDaily(sandbox)) {
-      if (!daily) return;
-      forget(runKey(sandbox));
-    }
     forget(key);
   } catch {
     // Nothing to clear.

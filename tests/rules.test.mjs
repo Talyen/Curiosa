@@ -171,7 +171,7 @@ test('unlocks add options only, and Omens open one at a time', () => {
   r = applyEvent(r.profile, lost);
   assert.deepEqual(r.unlocked.map(u => u.id), ['traits'], 'a loss moves things on too');
   assert.deepEqual(applyEvent(r.profile, lost).unlocked, []);
-  assert.equal(applyEvent(r.profile, { type: 'run-won', deck: 'iron', omen: 3 }).profile.omen, 1, 'a Daily Deal can’t skip Omens');
+  assert.equal(applyEvent(r.profile, { type: 'run-won', deck: 'iron', omen: 3 }).profile.omen, 1, 'a win can’t skip Omens');
   r = applyEvent(r.profile, { type: 'run-won', deck: 'vellum', omen: 0 });
   assert.deepEqual(r.unlocked.map(u => u.id), ['omens', '1']);
   assert.equal(r.profile.omen, 1);

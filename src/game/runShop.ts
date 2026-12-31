@@ -15,7 +15,7 @@ import { actName, ROMAN, runRules } from './rules.ts';
 import { hasElement } from './treatments.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
-  catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, returnLoan, rulesOf, sellValue, sideRandom, silenced,
+ enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, returnLoan, rulesOf, sellValue, sideRandom, silenced,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
 } from './runState.ts';
 
@@ -90,7 +90,6 @@ function pickCrate(unlocked: ShopUnlocks, random: () => number): Crate {
 
 /** Breaks the seal, and lays out three Curios, Reagents, or Tomes to take one from. */
 export function openCrate(run: RunState, unlocked: ShopUnlocks, fallback: () => number = Math.random): Move {
-  unlocked = catalogue(run, unlocked);
   const { crate } = run;
   if (run.phase !== 'shop' || !crate || isCrateOpen(crate) || run.gold < crate.cost) return refused(run);
   const random = sideRandom(run, 'CRATE', fallback);
@@ -177,7 +176,6 @@ export function openShop(
   unlocked: ShopUnlocks,
   explicitRandom?: () => number
 ): Move & { bounty: Bounty } {
-  unlocked = catalogue(run, unlocked);
   run = returnLoan(run);
   const { random, save } = resolveRng(run, explicitRandom);
   const prepared = run.endless && run.encounterIndex >= run.encounters.length - 1
@@ -374,7 +372,6 @@ const countOf = (cards: unknown[]) => (cards.length === 1 ? '1 card is' : `${car
 
 /** Takes one of the choices someone offers. `outcome` says what came of it. */
 export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks, explicitRandom?: () => number): Move & { outcome: string } {
-  unlocked = catalogue(run, unlocked);
   const { random, save } = resolveRng(run, explicitRandom);
   const id = run.event;
   const chosen = id && EVENTS[id].choices(run)[choice];
@@ -656,7 +653,6 @@ export function applyShopReagent(run: RunState, slot: number, uids: string[], ex
 
 /** Restocks every shelf except the Act Charter. Costs $1 more each time (or $0 with House Favor). */
 export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?: () => number): Move {
-  unlocked = catalogue(run, unlocked);
   const { random, save } = resolveRng(run, explicitRandom);
   const isFree = Boolean(run.freeRerollAvailable);
   const cost = isFree ? 0 : run.rerollCost;
@@ -684,10 +680,10 @@ export function rerollShop(run: RunState, unlocked: ShopUnlocks, explicitRandom?
   };
 }
 
-/** Spoiler-free plain-text summary for sharing a finished run or Daily Deal. */
+/** Spoiler-free plain-text summary for sharing a finished run. */
 export function formatRunSummary(run: RunState): string {
   const enemy = enemyOf(run);
-  const header = run.dailyDate ? `Curiosa - Daily Deal ${run.dailyDate}` : 'Curiosa';
+  const header = 'Curiosa';
   const deckName = run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name;
   const omenPart = run.omen > 0 ? ` (Omen ${ROMAN[run.omen]})` : '';
   const actLabel = enemy ? actName(enemy.act) : 'Act I';

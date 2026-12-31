@@ -84,8 +84,6 @@ const veteran = { ...everything, stats: { ...everything.stats, runs: 31, wins: 1
 const seeker = { ...newProfile(), omen: 2, mechanics: ['apothecary', 'tomes', 'traits', 'omens'], stats: { ...newProfile().stats, runs: 9, wins: 2, curioBestOmen: { 'ember-signet': 0, 'glacial-prism': 2, 'sovereign-crown': 6 } } };
 /** The same, with a deck and a reagent beyond the first ones. */
 const collector = { ...seeker, decks: ['vellum', 'iron'], enemies: everything.enemies.slice(0, 14), reagents: [...seeker.reagents, 'iron-pin'] };
-/** Has only just met the Daily Deal, on a day with the most to say: Lodestone, two Omens and tries already made. */
-const newcomer = { ...newProfile(), stats: { ...newProfile().stats, runs: 3, history: [{ deck: 'vellum', omen: 0, won: false, act: 1, bestDamage: 90 }], dailies: [{ date: '2027-03-13', tries: 12, won: false, act: 2, bestDamage: 900 }] } };
 /** The longest descriptions, since those are what run out of room. */
 const longest = RELIC_POOL.toSorted((a, b) => b.description.length - a.description.length);
 const curios = longest.slice(0, 6)
@@ -232,16 +230,6 @@ const SCENES = {
     await press('.nr-do');
     await press('.nr-do');
     await look('first fight of a chosen deck', '.card-fan .p-card');
-  } },
-  daily: { profile: newcomer, run: () => fight(7), daily: () => fight(4, { dailyDate: '2026-01-01' }), date: '2027-03-13T12:00:00', async play({ look, press }) {
-    await press('.menu-item', 'Daily Deal');
-    await look('daily deal, two omens, ending an unfinished one', '.is-daily:has(.daily-rules li:nth-child(2)) .setup-go[aria-describedby=daily-replace]');
-    await press('.setup-back');
-    await look('title after the daily deal', '.title-screen');
-  } },
-  daily_long: { profile: newcomer, date: '2027-04-14T12:00:00', async play({ look, press }) {
-    await press('.menu-item', 'Daily Deal');
-    await look('daily deal, longest deck rule', '.is-daily .nr-face.is-porcelain');
   } },
   // A deck much changed by its run: copies of a card, more than one 2, some gone and a row for Chimeras and Fossils.
   deck: { profile: veteran, run: () => {
@@ -1014,7 +1002,7 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
   };
   const began = performance.now();
   try {
-    const { profile, run: start, daily, date, random, play } = SCENES[scene];
+    const { profile, run: start, random, play } = SCENES[scene];
     const state = {
       'curiosa.preferences': JSON.stringify({
         ...(scene !== 'title' && !args.shots && { speed: 'turbo' }),
@@ -1022,10 +1010,7 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
       }),
       'curiosa.profile': JSON.stringify(profile),
       ...(start && { 'curiosa.run': serializeRun(start()), 'curiosa.log': JSON.stringify([{ seed: 'LAYOUT', title: 'A run', lines: ['A move'] }]) }),
-      ...(daily && { 'curiosa.daily': serializeRun(daily()) }),
     };
-    // A scene that depends on the day sets the clock from the next page on.
-    clock = date && (await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const Now = Date, off = Now.parse('${date}') - Now.now(); Date = class extends Now { constructor(...a) { if (a.length) super(...a); else super(Now.now() + off); } static now() { return Now.now() + off; } }; }` })).identifier;
     if (random) clock = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `Math.random = () => ${random}` })).identifier;
     await run(`sessionStorage.layoutFixture = JSON.stringify(${JSON.stringify(state)}); true`);
     await open();

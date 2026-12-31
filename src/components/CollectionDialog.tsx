@@ -8,7 +8,7 @@ import { FIND_ALL, type Finding, findPieces } from '../findPieces';
 import { ELEMENTS, RELIC_POOL } from '../game/data';
 import { DECKS } from '../game/decks';
 import { BOSS_FAMILIES, BOSSES } from '../game/enemies';
-import { hasChallenges, hasFinishedRun, type Profile, type RunRecord, TABLES } from '../game/progress';
+import { hasChallenges, hasFinishedRun, type Profile, TABLES } from '../game/progress';
 import { REAGENT_LIST } from '../game/reagents';
 import { OMENS, TIER_NAMES } from '../game/rules';
 import { PINS, TREATMENTS } from '../game/treatments';
@@ -114,16 +114,13 @@ interface CollectionDialogProps {
   profile: Profile;
   activeTable: string;
   onTable: (id: string) => void;
-  /** A Daily Deal is under way, which replaying another would end. */
-  dailyUnderWay: boolean;
   /** The run under way, which a challenge would end. */
   replaces: RunState | null;
-  onReplayRun: (entry: RunRecord) => void;
   onChallenge: (id: ChallengeId) => void;
 }
 
 /** Everything found so far, with a place kept for what is still to find. Collections down one side, and one piece in hand on the other. */
-export function CollectionDialog({ open, onClose, profile, activeTable, onTable, dailyUnderWay, replaces, onReplayRun, onChallenge }: CollectionDialogProps) {
+export function CollectionDialog({ open, onClose, profile, activeTable, onTable, replaces, onChallenge }: CollectionDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
   const sets = useMemo(() => collectionsOf(profile), [profile]);
@@ -223,7 +220,7 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
         <WayOut to="home" className="coll-home" onClick={() => dialogRef.current?.close()} />
         <CollectionShelves
           sets={sets} held={held} finding={finding} found={found} activeTable={`tables/${activeTable}`} onFind={setFinding} onTake={take}
-          read={(id) => (id === 'traits' ? <TraitsPage /> : <LedgerPage profile={profile} dailyUnderWay={dailyUnderWay} replay={(entry) => { onClose(); onReplayRun(entry); }} />)}
+          read={(id) => (id === 'traits' ? <TraitsPage /> : <LedgerPage profile={profile} />)}
         />
         <CollectionHeld held={inHand} onStep={step} />
       </div>

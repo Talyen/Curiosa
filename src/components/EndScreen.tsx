@@ -12,7 +12,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import { CHALLENGE_BY_ID } from '../game/challenges';
 import { DECK_BY_ID } from '../game/decks';
-import { dailyOn, dailyStreak, type Profile, type Unlock, unlockNote } from '../game/progress';
+import { type Profile, type Unlock, unlockNote } from '../game/progress';
 import { actName, ROMAN } from '../game/rules';
 import { formatRunSummary, type RunState } from '../game/run';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
@@ -211,7 +211,6 @@ interface EndScreenProps {
   enemy: Enemy;
   enemyHp: number;
   onMenu: () => void;
-  onReplay: () => void;
   onNewRun: () => void;
   /** How long everything takes, as a share of its time at normal speed. */
   pace: number;
@@ -226,7 +225,7 @@ interface EndScreenProps {
  * winning hand beneath. After a loss the opponent fills the table behind it. What the run found is turned over along the foot. Nothing
  * waits for any of it: the way on is there with the word, and a press on the table finishes the rest at once.
  */
-export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNewRun, pace, shake, rehearsing = false }: EndScreenProps) {
+export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onNewRun, pace, shake, rehearsing = false }: EndScreenProps) {
   const [copied, setCopied] = useState(false);
   const [hurried, setHurried] = useState(false);
   const won = run.phase === 'victory';
@@ -240,13 +239,8 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNe
   const times = won ? WON : LOST;
   const gap = Math.min(FIND_GAP, FINDS_ALL / Math.max(1, unlocks.length)) * pace;
 
-  // A Daily Deal is the same all day, so another try is measured against the ones before it.
-  const daily = run.dailyDate ? dailyOn(profile, run.dailyDate) : undefined;
-  const days = won && run.dailyDate ? dailyStreak(profile, run.dailyDate) : 0;
   const best = Math.max(enemy.act, (profile.stats.bestAct ?? 1) - 1);
-  const record = daily && daily.tries > 1
-    ? `Best of ${daily.tries} tries: ${daily.won ? 'cleared' : `${actName(daily.act - 1)}, ${daily.bestDamage.toLocaleString()} in one hand`}`
-    : !won && run.endless && best > enemy.act ? `Your furthest is ${actName(best)}` : null;
+  const record = !won && run.endless && best > enemy.act ? `Your furthest is ${actName(best)}` : null;
   const spare = run.discardsLeft;
 
   const findsAt = times.finds * pace;
@@ -380,7 +374,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNe
         )}
         <p className="end-line">
           {won
-            ? `${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}${days > 1 ? `. ${days} days running` : ''}`
+            ? `${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
             // A loss with discards in hand is worth seeing: they were the way out.
             : `${enemy.name} survived with ${healthLeft} health${spare > 0 ? `, ${spare} ${spare === 1 ? 'discard' : 'discards'} unused` : ''}`}
         </p>
@@ -397,8 +391,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onReplay, onNe
       )}
       <div className="end-way">
         <button type="button" className="end-do is-next" onClick={act(onNewRun)}>New Run</button>
-        {!won && run.dailyDate && run.seed && <button type="button" className="end-do" onClick={act(onReplay)}>Replay this deal</button>}
-        {(won || run.dailyDate) && (
+        {won && (
           <button type="button" className="end-do is-quiet" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
         )}
         <button type="button" className="end-do is-quiet" onClick={act(onMenu)}>Menu</button>
