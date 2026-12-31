@@ -1,0 +1,105 @@
+@layer app {
+/* A carried reagent in use: its painting makes the room, and the cards it can change are laid out like a hand. */
+.shop-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  isolation: isolate;
+  display: grid;
+  grid-template: ". jar words ." auto "cards cards cards cards" auto "do do do do" auto / 1fr auto auto 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: clamp(1.5rem, 3.4vw, 3.4rem);
+  padding: calc(max(0.8rem, var(--safe-top)) + 2.6rem) max(3vw, var(--safe-side)) max(1.2rem, var(--safe-bottom));
+  overflow: hidden;
+  color: var(--text-light);
+  background: var(--felt-edge);
+  animation: screenAppear calc(260 * var(--beat, 1ms)) linear backwards;
+}
+.bench-room { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none }
+.bench-jar { grid-area: jar; width: min(17rem, 31dvh); aspect-ratio: 1; border-radius: var(--radius-lg) }
+.bench-jar > .reagent-art { rotate: -3deg; border-radius: inherit; box-shadow: 0 1.4rem 3rem rgb(0 0 0 / 0.55) }
+.bench-words { grid-area: words; display: grid; gap: min(0.8rem, 1.6dvh); animation: benchSaid calc(420 * var(--beat, 1ms)) var(--ease-out) calc(90 * var(--beat, 1ms)) backwards }
+.bench-words > p { margin: 0 }
+@keyframes benchSaid { from { opacity: 0; transform: translateX(5vw) } }
+/* Role: moment */
+.bench-name { margin: 0; rotate: -1.2deg; transform-origin: 0 50%; font: var(--weight-moment) min(5.4rem, 6.4vw, 11.5dvh)/1 var(--font-display); letter-spacing: -0.04em; color: var(--ivory) }
+/* Role: text */
+.bench-rule { max-width: 34rem; font-size: min(1.45rem, 3.2dvh); line-height: 1.4; text-wrap: balance }
+.bench-foe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; font-size: min(var(--text-base), 2.6dvh) }
+.bench-foe > img { width: 3.4rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm) }
+/* Role: name */
+.bench-foe > strong { font: var(--weight-semibold) 1.1em/1.2 var(--font-display); color: var(--ivory) }
+.bench-foe > span { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap }
+/* Role: label */
+.bench-none { grid-area: cards; justify-self: center; margin: 5dvh 0 0; font: italic var(--weight-medium) var(--text-lg)/1.3 var(--font-display) }
+
+.bench-cards { grid-area: cards; display: flex; justify-content: center; gap: 0.9rem; margin-top: 5.4dvh }
+.bench-card, .bench-do { -webkit-tap-highlight-color: transparent }
+.bench-card { position: relative; flex: none; perspective: 900px; width: min(11.7vw, 27dvh); aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; border-radius: var(--card-radius);
+  rotate: calc(var(--from) * 1.3deg); translate: 0 calc(var(--from) * var(--from) * 0.22rem);
+  transition: transform var(--lift), opacity var(--tint);
+  animation: benchDealt calc(420 * var(--beat, 1ms)) var(--ease-out) calc((var(--i) * 38 + 120) * var(--beat, 1ms)) backwards }
+@keyframes benchDealt { from { opacity: 0; transform: translateY(45dvh) } }
+.bench-card:hover:enabled { transform: translateY(-0.5rem) }
+.bench-card[aria-pressed=true] { transform: translateY(-1.3rem); box-shadow: 0 0 0 3px var(--select) }
+.bench-card:disabled { opacity: 0.35; cursor: default }
+.felt-table .bench-card .p-card.bench-face { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; border-radius: inherit; pointer-events: none }
+
+/* Used: each card turns over into what it has become, and the rest step back. */
+[data-used] .bench-card:disabled { opacity: 0.3; transition-duration: calc(200 * var(--beat, 1ms)) }
+[data-used] .bench-card:is(.is-changed, .is-gone):disabled { opacity: 1; transform: translateY(-1.3rem) }
+.bench-card.is-changed > .bench-face { animation: benchTurn calc(280 * var(--beat, 1ms)) var(--ease-out) calc(210 * var(--beat, 1ms)) backwards }
+.bench-card.is-changed > .bench-face.is-before { animation: benchAway calc(210 * var(--beat, 1ms)) cubic-bezier(0.5, 0, 0.9, 0.6) both }
+.bench-card.is-changed > .bench-face:has(~ .is-copy) { animation: none }
+.bench-face.is-copy { translate: 16% -5%; rotate: 5deg }
+.bench-card.is-changed > .bench-face.is-copy { animation: benchCopy calc(420 * var(--beat, 1ms)) var(--ease-out) both }
+.bench-card.is-gone > .bench-face { animation: benchBurn calc(620 * var(--beat, 1ms)) ease-in both }
+@keyframes benchTurn { from { rotate: y 90deg } }
+@keyframes benchAway { to { rotate: y -90deg } }
+@keyframes benchCopy { from { opacity: 0; translate: 0 0; rotate: 0deg } }
+@keyframes benchBurn { 25% { opacity: 1; scale: 1.05 } to { opacity: 0; scale: 0.82; translate: 0 -14% } }
+
+.bench-actions { grid-area: do; display: flex; align-items: baseline; justify-content: center; gap: 2.6rem; margin-top: 3.2dvh; transition: opacity var(--tint) }
+[data-used] > .bench-actions { opacity: 0 }
+/* Role: action */
+.bench-do { min-height: var(--touch-target); padding: 0; border: 0; background: none; font: var(--weight-semibold) min(1.6rem, 4.4dvh)/1.1 var(--font-display); color: var(--text-light); transition: transform var(--spring), color var(--tint), opacity var(--tint) }
+.bench-do.is-next { font-size: min(2.6rem, 6dvh); letter-spacing: -0.02em; color: var(--gold-bright) }
+.bench-do.is-next:disabled { opacity: 0.45 }
+.bench-do:active:enabled { transform: scale(0.96) }
+@media (hover: hover) { .bench-do:hover:enabled { transform: scale(1.06) } }
+
+@media (max-aspect-ratio: 1/1) {
+  .shop-detail { grid-template: "jar" auto "words" auto "cards" auto "do" auto / minmax(0, 1fr); justify-items: center }
+  .bench-jar { width: min(48vw, 21dvh) }
+  .bench-words { justify-items: center; margin-top: 2.4dvh; text-align: center }
+  .bench-name { transform-origin: 50% 50%; font-size: min(11.5vw, 6.4dvh) }
+  .bench-rule { font-size: min(1.6rem, 2.4dvh, 4.6vw) }
+  .bench-foe { justify-content: center; font-size: min(var(--text-lg), 2dvh, 4vw) }
+  .bench-foe > img { display: none }
+  .bench-foe > strong { flex-basis: 100% }
+  .bench-cards { flex-wrap: wrap; gap: 0.6rem; margin-top: 3.4dvh }
+  .bench-card { width: min(20.6vw, 12dvh); rotate: none; translate: none }
+  .bench-card[aria-pressed=true], [data-used] .bench-card:is(.is-changed, .is-gone):disabled { transform: translateY(-0.4rem) }
+  .bench-actions { margin-top: 2.6dvh }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+  .shop-detail { padding-bottom: max(0.4rem, var(--safe-bottom)) }
+  .bench-jar { width: 16dvh }
+  .bench-words { gap: 0.3rem; margin-top: 1.4dvh }
+  .bench-cards { gap: 0.4rem; margin-top: 2dvh }
+  .bench-card { width: min(20vw, 11.4dvh) }
+  .bench-actions { margin-top: 1dvh }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .bench-jar { width: 25dvh }
+  .bench-cards { margin-top: 4dvh }
+  .bench-card { width: min(11vw, 23dvh); translate: 0 calc(var(--from) * var(--from) * 0.12rem) }
+  .bench-card[aria-pressed=true], [data-used] .bench-card:is(.is-changed, .is-gone):disabled { transform: translateY(-0.6rem) }
+  .bench-actions { margin-top: 2dvh }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-detail, .bench-words, .bench-card, .bench-card > .bench-face { animation: none !important }
+  .bench-face.is-before { display: none }
+}
+}

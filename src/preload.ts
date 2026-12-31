@@ -3,7 +3,7 @@
  * Every screen, phase, and dialog derives its required artwork from the same
  * state model the UI renders from, so transitions wait for decoded bitmaps.
  */
-import { enemyRoomOf, eventRoomOf } from './rooms';
+import { enemyRoomOf, eventRoomOf, reagentRoomOf } from './rooms';
 import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
 import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
@@ -255,7 +255,7 @@ export function runAssets(run: RunState | null): string[] {
 
   push(deckArtOf(run.deck));
   for (const relic of run.relics) push(curioArtOf(relic.id));
-  for (const reagent of run.satchel) push(reagentArtOf(reagent));
+  for (const reagent of run.satchel) { push(reagentArtOf(reagent)); if (run.phase === 'shop') push(reagentRoomOf(reagent)); }
 
   if (run.phase === 'playing') {
     push(enemyOf(run).art);

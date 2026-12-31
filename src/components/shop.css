@@ -85,7 +85,6 @@
   transition: opacity var(--tint) 80ms, visibility 280ms;
 }
 .shop-display[data-spelled] { --rule-room: 8.5rem }
-.shop-felt[data-held] .shop-display { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms var(--ease-glide), visibility 150ms }
 .goods {
   --room: calc(var(--label-room) + var(--price-room) + var(--rule-room));
   --ware: min(
@@ -355,65 +354,6 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 /* The way forward sits beside carried gear. */
 .arcade-btn.shop-next { grid-area: next; align-self: end; min-height: 3.25rem; margin: 0 0 0.4rem; padding-inline: 0.8rem; line-height: 1.1; text-wrap: balance }
 
-/* Using a carried reagent borrows the center of the table. */
-.shop-detail {
-  grid-area: goods;
-  position: relative;
-  z-index: 2;
-  align-self: center;
-  justify-self: center;
-  width: min(100%, 44rem);
-  max-height: 100%;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  font-size: var(--text-base);
-  line-height: 1.45;
-  color: var(--text-light);
-}
-/* What the pick says arrives line by line. */
-.shop-detail > * { animation: detailRise var(--arrive) var(--word-delay, 70ms) backwards }
-.shop-detail > .shop-detail-name { --word-delay: 105ms }
-.shop-detail > .shop-detail-rule { --word-delay: 140ms }
-.shop-detail > :is(.shop-detail-when, .shop-sample-cards) { --word-delay: 180ms }
-.shop-detail > .shop-actions { --word-delay: 215ms }
-.shop-detail p { margin: 0 }
-/* Role: name */
-.shop-detail-name { margin: 0; font: var(--weight-semibold) var(--text-xl)/1.15 var(--font-display); letter-spacing: var(--tracking-display); color: var(--ivory) }
-.shop-detail p.shop-detail-rule { margin-top: 0.5rem }
-/* Role: label */
-.shop-detail p.shop-detail-when { margin-top: 0.45rem; font: italic var(--weight-medium) var(--text-sm)/1.3 var(--font-display); color: var(--text-muted) }
-.shop-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: var(--shop-gap) }
-.shop-actions .arcade-btn { min-height: var(--touch-target); padding-inline: 1.25rem; white-space: nowrap }
-.shop-detail .shop-action-btn:disabled { color: var(--text-muted); border-color: var(--border-hud) }
-
-.shop-sample-cards { display: grid; grid-template-columns: repeat(7, minmax(0, 5.4rem)); gap: 0.65rem; margin-top: var(--shop-gap) }
-.shop-sample-btn {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: var(--radius-sm);
-  transition: transform var(--lift), opacity var(--tint);
-}
-
-.shop-sample-btn:hover:enabled { transform: translateY(-4px) }
-.shop-sample-btn[aria-pressed=true] {
-  transform: translateY(-6px);
-  box-shadow: 0 0 0 2px var(--felt-edge), 0 0 0 4px var(--select);
-}
-.shop-sample-btn:disabled { opacity: 0.35; cursor: default }
-.felt-table .shop-sample-btn .p-card.shop-sample-card {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  transform: none;
-  border-radius: inherit;
-  --card-radius: var(--radius-sm);
-  pointer-events: none;
-}
 
 .goods {
   --of-3: min((100cqi - 2 * var(--goods-gap)) / 3 - 0.1px, ((100cqb + var(--row-gap)) / round(up, var(--all) / 3, 1) - var(--row-gap) - var(--room)) * 0.75);
@@ -474,28 +414,9 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .tome .offer-price { top: calc(100% + 0.4rem) }
   .offer-title { padding: 1.2rem 0 0.35rem }
   .goods-label { font-size: var(--text-xs) }
-  .shop-felt[data-held] .shop-display { opacity: 1; visibility: visible; pointer-events: auto }
   .shop-felt .arcade-btn:is(.shop-reroll, .shop-next) { font-size: var(--text-sm) }
 
-  .shop-detail {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 40;
-    width: 100%;
-    max-height: 76dvh;
-    overflow-y: auto;
-    padding: 1.1rem var(--mobile-gutter) calc(1rem + env(safe-area-inset-bottom));
-    border-radius: 18px 18px 0 0;
-    background: var(--hud-bg);
-    box-shadow: 0 -14px 34px rgb(var(--felt-deep-rgb) / 0.75), inset 0 1px 0 rgb(var(--parchment-rgb) / 0.2);
-    animation: sheetRise 360ms var(--ease-arrive);
-  }
-  .shop-detail-name { font-size: var(--text-lg) }
-  .shop-sample-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem }
-  .shop-actions { position: sticky; bottom: 0; background: var(--hud-bg); padding-top: 0.35rem; z-index: 1 }
-  .shop-actions .arcade-btn { flex: 1; min-height: 3rem; white-space: normal }
 }
-@keyframes sheetRise { from { translate: 0 100% } }
 
 /* A phone on its side, or a very short window: the shelves go unnamed so the goods keep their size. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -512,15 +433,10 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .offer-title { padding: 0.9rem 0 0.25rem }
   .arcade-btn.shop-reroll { min-height: 2.35rem; margin-top: -1.4rem; padding: 0.2rem 0.85rem; font-size: var(--text-sm) }
   .arcade-btn.shop-next { min-height: var(--touch-target); margin: 0 0 0.2rem; font-size: var(--text-sm) }
-  .shop-detail { line-height: 1.3; font-size: var(--text-sm) }
-  .shop-detail-name { font-size: var(--text-lg) }
-  .shop-sample-cards { grid-template-columns: repeat(7, minmax(0, 4.2rem)); gap: 0.45rem; margin-top: 0.45rem }
-  .shop-actions { margin-top: 0.45rem; flex-wrap: nowrap; gap: 0.5rem }
-  .shop-actions .arcade-btn { min-height: 2.35rem; padding: 0.2rem 0.8rem; font-size: var(--text-sm) }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop-offer, .shop-detail, .shop-detail > *, .shop-keeper { animation: none }
+  .shop-offer, .shop-keeper { animation: none }
 }
 
 /* What came out of a crate lies where the shop's own Curios were. */

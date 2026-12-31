@@ -24,6 +24,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
   background: rgb(var(--felt-deep-rgb) / 0.6);
   user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   transition: transform var(--spring), border-color var(--tint), opacity var(--tint);
 }
 .satchel-slot:has(img.reagent-art) { padding: 0 }

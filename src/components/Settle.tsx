@@ -5,7 +5,6 @@ import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 const SLIDE_MS = 320;
 const ARRIVE_MS = 300;
 const LEAVE_MS = 150;
-const SHEET_MS = 240;
 
 interface SettleProps {
   /** Where to look. */
@@ -22,7 +21,7 @@ interface SettleProps {
 
 interface Before {
   height: number;
-  lay: Map<HTMLElement, { at: DOMRect; parent: Element | null; scroll: number; sheet: boolean }>;
+  lay: Map<HTMLElement, { at: DOMRect; parent: Element | null; scroll: number }>;
 }
 
 const slides = new WeakMap<Element, Animation>();
@@ -53,7 +52,7 @@ export class Settle extends Component<SettleProps> {
     for (const node of host.querySelectorAll<HTMLElement>(this.props.things)) {
       const at = place(node);
       if (at.width && !node.closest('.is-ghost')) {
-        lay.set(node, { at, parent: node.parentElement, scroll: node.scrollTop, sheet: node.classList.contains('shop-detail') && getComputedStyle(node).position === 'fixed' });
+        lay.set(node, { at, parent: node.parentElement, scroll: node.scrollTop });
       }
     }
     return { height: host.offsetHeight, lay };
@@ -89,12 +88,12 @@ export class Settle extends Component<SettleProps> {
     const gone = new Set<Element>([...before.lay.keys()].filter((node) => !node.isConnected));
     const left = [...before.lay].filter(([node]) => gone.has(node) && !away(node, gone));
     copiesOf(left.map(([source, { at, parent }]) => ({ source, from: at, host: parent?.isConnected ? parent : host }))).forEach((ghost, i) => {
-      const { scroll, sheet } = left[i]![1];
+      const { scroll } = left[i]![1];
       // Setting this lays the page out again, and few of them scroll.
       if (scroll) ghost.scrollTop = scroll;
       const leave = ghost.animate(
-        sheet ? [{ translate: '0 0' }, { translate: '0 100%' }] : [{ opacity: 1 }, { opacity: 0 }],
-        { duration: sheet ? SHEET_MS : LEAVE_MS, easing: GLIDE, fill: 'forwards' }
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: LEAVE_MS, easing: GLIDE, fill: 'forwards' }
       );
       leave.onfinish = leave.oncancel = () => ghost.remove();
     });

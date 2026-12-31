@@ -177,7 +177,7 @@ let kept = new Map<string, Kept>();
 
 const inSight = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
 
-/** On a phone the shop's sheet lies over the shelf. What is under it stays there, or it would jump out in front. */
+/** A reagent in use lies over the whole shop. What is under it stays there, or it would jump out in front. */
 const isUnder = (el: Element, sheet: Element | null) => {
   if (!sheet || sheet.contains(el)) return false;
   const box = el.getBoundingClientRect();

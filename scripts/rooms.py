@@ -1,4 +1,4 @@
-"""The dim room behind a meeting or an enemy: its own painting, small, out of focus and dark enough to read over.
+"""The dim room behind a meeting, an enemy or a reagent in use: its own painting, small, out of focus and dark enough to read over.
 
     python3 scripts/rooms.py            only the paintings without a room yet
     python3 scripts/rooms.py --all      every one
@@ -11,7 +11,7 @@ ASSETS = Path(__file__).resolve().parent.parent / 'src/assets'
 # How light a room may be, and how strong its strongest color, out of 255, so ivory words can be read on any part of it.
 MEAN, PEAK, STRONGEST = 38, 74, 104
 
-for folder in ('events', 'enemies'):
+for folder in ('events', 'enemies', 'reagents'):
     rooms = ASSETS / folder / 'rooms'
     rooms.mkdir(exist_ok=True)
     for painting in sorted((ASSETS / folder).glob('*.webp')):

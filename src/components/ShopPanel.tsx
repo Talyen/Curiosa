@@ -10,7 +10,7 @@ import { useShopDrag } from '../useShopDrag';
 import { CHARTERS } from '../game/charters';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { handAtLevel, playsByLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
-import { type ApothecaryOffer, canApply, REAGENTS, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
+import { type ApothecaryOffer, REAGENTS, type ReagentDef, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, isCrateOpen, type TomeOffer } from '../game/run';
 import type { CardSpec, CharterId, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
@@ -21,6 +21,7 @@ import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
 import { ReagentArt } from './ReagentArt';
+import { ReagentBench } from './ReagentBench';
 import { Satchel } from './Satchel';
 import { RichEffectText } from './RichEffectText';
 import { ShopBoss } from './ShopBoss';
@@ -265,6 +266,20 @@ export function ShopPanel({
   const opener = useRef<HTMLButtonElement | null>(null);
   const carried = typeof open === 'number' ? satchel[open] : undefined;
   const using = carried && REAGENTS[carried];
+  /** One just used, while what it did is still being shown. The run has already moved on. */
+  const [used, setUsed] = useState<{ using: ReagentDef; cards: CardSpec[]; chosen: string[] } | null>(null);
+  const bench = used?.using ?? using;
+  // Nothing under it can be reached until it is put away. Then the slot it came from is taken up again.
+  const benched = Boolean(bench);
+  useLayoutEffect(() => {
+    if (!benched || !shop.current) return;
+    const under = [...shop.current.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.shop-detail'));
+    under.forEach((el) => { el.inert = true; });
+    return () => {
+      under.forEach((el) => { el.inert = false; });
+      if (document.documentElement.dataset.keyboard && opener.current?.isConnected) opener.current.focus({ preventScroll: true });
+    };
+  }, [benched]);
   const shopCharterDef = shopCharter ? CHARTERS[shopCharter] : null;
   const crateKind = crate?.kind ?? 'curio';
   const crateLabel = crateName(crate);
@@ -359,21 +374,11 @@ export function ShopPanel({
     if (why) refusing.current = window.setTimeout(() => setRefusal(null), 3200);
   };
 
-  const ready = Boolean(using && targets.length >= (using.needs ?? 1));
   const apply = (uids: string[]) => {
     if (typeof open !== 'number' || !using) return;
-    // The cards go back to the deck they were laid out from.
-    const pile = document.querySelector('[data-deck]');
-    shop.current?.querySelectorAll<HTMLElement>('.shop-sample-btn').forEach((card) => {
-      if (!uids.includes(card.dataset.uid!)) return;
-      sendTo(card, pile, speedScale);
-      // It has left the sheet, which fades without it.
-      card.style.visibility = 'hidden';
-    });
-    later(() => swell(pile));
+    setUsed({ using, cards: shopSample, chosen: uids });
     onUseReagent(open, uids, using.effect);
     shut();
-    focusNextControl();
   };
   /** The last card it can take uses it. */
   const chooseCard = (uid: string) => {
@@ -406,7 +411,6 @@ export function ShopPanel({
       // Spent here, so it doesn't pause the run as well.
       e.preventDefault();
       putDown();
-      opener.current?.focus({ preventScroll: true });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -515,7 +519,7 @@ export function ShopPanel({
   }) as CSSProperties;
 
   return (
-    <section ref={shop} className="shop-felt" data-accepts-at={acceptsAt} aria-labelledby="shop-title" data-held={open !== null || undefined}
+    <section ref={shop} className="shop-felt" data-accepts-at={acceptsAt} aria-labelledby="shop-title"
       onAnimationStart={event => {
         if (!bounty || heardDeal.current || event.animationName !== 'shelfDeal') return;
         heardDeal.current = true;
@@ -530,7 +534,7 @@ export function ShopPanel({
         event.preventDefault();
         putDown();
       }}>
-      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".curio-rule, .satchel, .satchel-slot, .sell-tag, .shop-detail, .shop-actions, .shop-next, .shop-reroll" />
+      <Settle host={shop} brought=".satchel-slot:not(.is-free)" things=".curio-rule, .satchel, .satchel-slot, .sell-tag, .shop-detail, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="sr-only" id="shop-title">{crateOpen ? crateLabel : 'Curio Shop'}</h1>
         <Purse gold={gold} bounty={bounty} seat={purseSeat} pace={speedScale} purse={purse} />
@@ -703,36 +707,10 @@ export function ShopPanel({
         </div>
       </div>
 
-      {open !== null && using && (
-        <div className="shop-detail" key={open}>
-          <h2 className="shop-detail-name">{using.name}</h2>
-          <p className="shop-detail-rule" role="status">
-            {using.effect.kind === 'distil' && targets.length === 1
-              ? `${cardName(shopSample.find((c) => c.uid === targets[0])!)} becomes a copy of the second.`
-              : <RichEffectText text={using.rule} />}
-          </p>
-          {shopSample.length ? (
-            <div className="shop-sample-cards" role="group" aria-label={`Choose cards for ${using.name}`}>
-              {shopSample.map((card) => (
-                <button key={card.uid} type="button" className="shop-sample-btn" data-uid={card.uid} disabled={!canApply(using, card, deck)}
-                  aria-pressed={targets.includes(card.uid)} aria-label={cardName(card)} onClick={() => chooseCard(card.uid)}>
-                  <span className="p-card shop-sample-card" style={elementVars(card)} aria-hidden="true">
-                    <CardFace card={card} preview />
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : <p className="shop-detail-when">Only works in a fight.</p>}
-          <div className="shop-actions">
-            {shopSample.length > 0 && using.targets > (using.needs ?? 1) && (
-              <button type="button" className="arcade-btn is-next" disabled={!ready} onClick={() => apply(targets)}>{using.verb}</button>
-            )}
-            <button type="button" className="arcade-btn shop-action-btn shop-put-back" onClick={() => {
-              putDown();
-              opener.current?.focus();
-            }}>Put Back</button>
-          </div>
-        </div>
+      {bench && (
+        <ReagentBench key={bench.id} using={bench} cards={used?.cards ?? shopSample} deck={deck} chosen={used?.chosen ?? targets} boss={boss} from={opener.current} pace={speedScale}
+          became={used && ((uid) => shopSample.find((c) => c.uid === uid))}
+          onChoose={chooseCard} onUse={() => apply(targets)} onPutBack={putDown} onDone={() => { setUsed(null); focusNextControl(); }} />
       )}
 
       <div className="shop-carried" data-full={refusal ?? undefined}>
