@@ -8,7 +8,8 @@
 
 /* Absorbing: health returns after the hit. Ember marks hostile effects. */
 .enemy-impact-float.is-heal {
-  top: 30%;
+  /* On a small portrait two lines would reach up into the move's name. */
+  top: max(30%, 3.5rem);
   font-size: var(--text-xl);
   color: var(--ember-text);
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgb(var(--ember-rgb) / 0.6);
