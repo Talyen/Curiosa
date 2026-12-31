@@ -320,7 +320,13 @@ export function DealtMenu({ open, page, run, pace, sessionOnly, atTitle, guide, 
         { transformOrigin: '50% 50%', transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
       ], { duration: 640 * pace, delay: (HANDOVER + (cards.length - 1 - i) * 34) * pace, fill: 'backwards', easing: 'cubic-bezier(0.45, 0, 0.15, 1)' }));
     });
-    void Promise.allSettled(flights.map((f) => f.finished)).then(() => { shut(); onClose(); });
+    let cancelled = false;
+    void Promise.allSettled(flights.map((f) => f.finished)).then(() => {
+      if (cancelled) return;
+      shut();
+      onClose();
+    });
+    return () => { cancelled = true; };
     // The fan opens once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [woke, atTitle]);

@@ -15,14 +15,11 @@ interface SettleProps {
   brought?: string;
   /** Something that covers all the rest while it is up, so what goes from under it goes unseen. */
   over?: string;
-  /** Let the host itself change height over time. For a sheet whose pages are of different lengths. */
-  grow?: boolean;
   /** Off while something else moves the same things. */
   active?: boolean;
 }
 
 interface Before {
-  height: number;
   lay: Map<HTMLElement, { at: DOMRect; parent: Element | null; scroll: number }>;
 }
 
@@ -57,7 +54,7 @@ export class Settle extends Component<SettleProps> {
         lay.set(node, { at, parent: node.parentElement, scroll: node.scrollTop });
       }
     }
-    return { height: host.offsetHeight, lay };
+    return { lay };
   }
 
   componentDidUpdate(_: SettleProps, __: unknown, before: Before | null) {

@@ -51,7 +51,7 @@ function Grid({ pieces, held, cols, activeTable, leaving, inSteps, onTake, onGon
     (box.current?.children[i + by] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
   // A collection of wide pictures lays them out larger. Looking through all of them, every picture is one size.
-  const shape = pieces.every((p) => p.shape === pieces[0]!.shape) ? pieces[0]!.shape : 3 / 4;
+  const shape = pieces.length > 0 && pieces.every((p) => p.shape === pieces[0]!.shape) ? pieces[0]!.shape : 3 / 4;
   const across = shape > 1 ? Math.max(2, Math.round((cols * 0.8) / shape)) : cols;
   return (
     <div className={`coll-grid ${leaving ? 'is-leaving' : ''}`} inert={leaving} aria-hidden={leaving} onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) onGone?.(); }}>
@@ -222,9 +222,11 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
       <div className="coll-shelves" ref={list} onScroll={(e) => {
         const box = e.currentTarget;
         // Its pictures are passing under the name.
-        box.dataset.stuck = String(box.scrollTop > (box.querySelector<HTMLElement>('.coll-set.is-open')?.offsetTop ?? Infinity) + 4);
+        const stuck = String(box.scrollTop > (box.querySelector<HTMLElement>('.coll-set.is-open')?.offsetTop ?? Infinity) + 4);
+        if (box.dataset.stuck !== stuck) box.dataset.stuck = stuck;
         // At the end of the list a name can be left half out at the top. It fades there.
-        box.dataset.cut = String([...box.querySelectorAll<HTMLElement>('.coll-set:not(.is-open)')].some((el) => el.offsetTop < box.scrollTop - 2 && el.offsetTop + el.offsetHeight > box.scrollTop + 2));
+        const cut = String([...box.querySelectorAll<HTMLElement>('.coll-set:not(.is-open)')].some((el) => el.offsetTop < box.scrollTop - 2 && el.offsetTop + el.offsetHeight > box.scrollTop + 2));
+        if (box.dataset.cut !== cut) box.dataset.cut = cut;
       }}>
         <i className="coll-measure" aria-hidden="true" />
         {finding && found ? (found.length ? <Grid inSteps pieces={found} held={held} cols={cols} activeTable={activeTable} onTake={takeFound} /> : <p className="coll-none">Nothing here</p>) : sets.map((s) => {

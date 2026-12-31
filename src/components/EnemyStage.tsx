@@ -220,10 +220,11 @@ export function EnemyStage({
         ],
         { duration: length * speedScale }
       ));
-      nameAfter(length * lands);
+      const nameAnim = nameAfter(length * lands);
       const landing = window.setTimeout(() => (isBoss ? sfx.bossArrive() : sfx.opponentArrive()), length * lands * speedScale);
       return () => {
         crossing.cancel();
+        nameAnim?.cancel();
         window.clearTimeout(landing);
       };
     }
@@ -242,7 +243,7 @@ export function EnemyStage({
         window.clearTimeout(landing);
       };
     }
-    nameAfter(800);
+    const nameAnim = nameAfter(800);
     const arrival = released(stageRef.current?.animate(
       [
         { transform: 'scale(1.55)', opacity: 0, easing: 'ease-out' },
@@ -255,6 +256,7 @@ export function EnemyStage({
     const landing = window.setTimeout(() => !rehearsing && sfx.bossArrive(), 800 * speedScale);
     return () => {
       arrival?.cancel();
+      nameAnim?.cancel();
       window.clearTimeout(landing);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

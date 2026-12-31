@@ -211,7 +211,8 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
         style={lookOf(held)}
         onPointerMove={(e) => {
           if (e.pointerType !== 'mouse') return;
-          const stage = e.currentTarget.querySelector<HTMLElement>('.coll-stage')!;
+          const stage = e.currentTarget.querySelector<HTMLElement>('.coll-stage');
+          if (!stage) return;
           stage.style.setProperty('--lean-x', (e.clientX / innerWidth - 0.5).toFixed(3));
           stage.style.setProperty('--lean-y', (e.clientY / innerHeight - 0.5).toFixed(3));
         }}

@@ -142,7 +142,11 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
 
   // After the dialog is shown, and before it is first painted.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      passing.current?.cancel();
+      passing.current = null;
+      return;
+    }
     dialogRef.current?.focus();
     const from = prefersReducedMotion() ? null : overPlace();
     artRef.current?.getAnimations().forEach((a) => a.cancel());
@@ -150,6 +154,10 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
       released(artRef.current?.animate([from, { transform: 'none' }], { duration: LIFT_MS, easing: ARRIVE }));
       released(artRef.current?.querySelector('.closeup-card')?.animate([{ transform: 'none' }, {}], { duration: LIFT_MS, easing: ARRIVE }));
     }
+    return () => {
+      passing.current?.cancel();
+      passing.current = null;
+    };
     // Only being picked up sets this going, and not a pass from one to the next.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -170,6 +178,9 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
       { duration: PASS_OUT_MS, easing: GLIDE, fill: 'forwards' }
     );
     passing.current = out;
+    out.oncancel = () => {
+      if (passing.current === out) passing.current = null;
+    };
     out.onfinish = () => {
       swap();
       body.style.translate = '';

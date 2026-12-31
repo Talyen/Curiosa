@@ -55,9 +55,12 @@ export function DragonEye({ layer, awake, chosen, children }: { layer: Layer; aw
       look(-1, 0.25);
       after(1300, glance);
     });
+    let cachedBox: DOMRect | null = null;
+    const clearBox = () => { cachedBox = null; };
     const follow = (e: PointerEvent) => {
-      const box = ball.current?.parentElement?.getBoundingClientRect();
-      if (!box) return;
+      const parent = ball.current?.parentElement;
+      if (!parent) return;
+      const box = (cachedBox ??= parent.getBoundingClientRect());
       followed = performance.now();
       look((e.clientX - box.left - box.width / 2) / (innerWidth * 0.3), (e.clientY - box.top - box.height / 2) / (innerHeight * 0.4));
     };
@@ -73,8 +76,9 @@ export function DragonEye({ layer, awake, chosen, children }: { layer: Layer; aw
     };
     // Heard first, since it measures. After the menu has leaned toward the pointer, that would work out every style twice.
     addEventListener('pointermove', follow, true);
+    addEventListener('resize', clearBox, { passive: true });
     addEventListener('pointerdown', follow);
-    return () => { clearTimeout(timer); clearTimeout(at.step); removeEventListener('pointermove', follow, true); removeEventListener('pointerdown', follow); };
+    return () => { clearTimeout(timer); clearTimeout(at.step); removeEventListener('pointermove', follow, true); removeEventListener('resize', clearBox); removeEventListener('pointerdown', follow); };
   }, [awake, chosen]);
 
   return (

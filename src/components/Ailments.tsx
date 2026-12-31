@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
 import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import type { ArcanaCard, CardRank, ElementType, HandKind, Relic } from '../game/types';
@@ -32,18 +32,19 @@ const FireInk = () => (
 
 /** The one thing allowed to cover a whole card, because hiding it is the point. */
 export function CardFog() {
+  const mistId = `ail-mist-${useId()}`;
   return (
     <svg className="card-fog" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         {/* Each bank is bright along its crest and thins out below, as mist does. */}
-        <linearGradient id="ail-mist" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={mistId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f2f6f4" stopOpacity="0.95" />
           <stop offset="0.3" stopColor="#b9c8c9" stopOpacity="0.6" />
           <stop offset="0.75" stopColor="#6d8590" stopOpacity="0" />
         </linearGradient>
       </defs>
       <rect width="100" height="140" />
-      {FOG_BANKS.map((d) => <path key={d} d={d} fill="url(#ail-mist)" />)}
+      {FOG_BANKS.map((d) => <path key={d} d={d} fill={`url(#${mistId})`} />)}
     </svg>
   );
 }

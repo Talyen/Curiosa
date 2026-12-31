@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 import { bossLayer, bossLayerPlace } from '../bossArt';
 import './boss-painting.css';
 
@@ -294,7 +294,7 @@ const PAINTINGS: Record<string, typeof Seraph> = {
 };
 
 /** A boss in battle: its painting in layers, each moving at its own depth. */
-export function BossPainting({ boss }: { boss: string }) {
+export const BossPainting = memo(function BossPainting({ boss }: { boss: string }) {
   const Painting = PAINTINGS[boss];
   return Painting ? <span className={`boss-painting is-${boss}`}><span className="boss-scene"><Painting boss={boss} /></span></span> : null;
-}
+});

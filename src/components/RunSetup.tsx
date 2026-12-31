@@ -144,7 +144,8 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
     const held = going ? getComputedStyle(going).transform : 'none';
     going?.getAnimations().forEach((trip) => { if (!(trip instanceof CSSAnimation)) trip.cancel(); });
     if (going && home) going.animate([{ transform: held }, { transform: away(home) }], { duration: 340 * pace, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' });
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [top.key]);
 
   const bind = (level: number) => {
     if (going || level === omen || level > reach) return;
@@ -181,31 +182,33 @@ export function RunSetup({ profile, initialDeck, initialOmen, replaces, pace, on
     else bind(Math.max(0, Math.min(reach, omen + by)));
   };
 
+  const keyHandler = useRef((_e: KeyboardEvent) => {});
+  keyHandler.current = (e: KeyboardEvent) => {
+    if (going || topDialog() || e.ctrlKey || e.altKey || e.metaKey) return;
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const down = { ArrowDown: grid.cols, ArrowUp: -grid.cols }[e.key];
+    if (by) { e.preventDefault(); step(by); }
+    if (down && screen === 'deck') { e.preventDefault(); if (row[wanted.current + down]) go(wanted.current + down); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (screen === 'omens') show('deck');
+      else { sfx.uiClick(); onBack(); }
+    }
+    // Enter does the screen's one thing from wherever the last choice left the focus.
+    if (e.key === 'Enter' && !(e.target as Element).closest?.('.nr-home, .nr-do, .nr-omen')) {
+      e.preventDefault();
+      // Still held from the title, it would deal before the screen had been seen.
+      if (e.repeat) return;
+      if (screen === 'deck') begin();
+      else show('deck');
+    }
+  };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (going || topDialog() || e.ctrlKey || e.altKey || e.metaKey) return;
-      const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      const down = { ArrowDown: grid.cols, ArrowUp: -grid.cols }[e.key];
-      if (by) { e.preventDefault(); step(by); }
-      if (down && screen === 'deck') { e.preventDefault(); if (row[wanted.current + down]) go(wanted.current + down); }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        if (screen === 'omens') show('deck');
-        else { sfx.uiClick(); onBack(); }
-      }
-      // Enter does the screen's one thing from wherever the last choice left the focus.
-      if (e.key === 'Enter' && !(e.target as Element).closest?.('.nr-home, .nr-do, .nr-omen')) {
-        e.preventDefault();
-        // Still held from the title, it would deal before the screen had been seen.
-        if (e.repeat) return;
-        if (screen === 'deck') begin();
-        else show('deck');
-      }
-    };
+    const onKey = (e: KeyboardEvent) => keyHandler.current(e);
     // Ahead of the game's own keys, which would move the focus instead.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  });
+  }, []);
 
   // The card leans toward the pointer, and the cloth moves the other way.
   const lean = (e: React.PointerEvent) => {

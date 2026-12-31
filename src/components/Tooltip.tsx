@@ -294,7 +294,11 @@ export function Tooltip({
     const gap = touchPeek ? TOUCH_GAP : DESKTOP_GAP;
     const group = beside ? trigger.closest(beside)?.getBoundingClientRect() : undefined;
     const next = computePosition(tr, tipW, tipH, preferred, gap, group, bottom);
-    setPos(next);
+    setPos((prev) =>
+      prev && prev.left === next.left && prev.top === next.top && prev.placement === next.placement && prev.caretOffset === next.caretOffset
+        ? prev
+        : next
+    );
   }, [preferred, touchPeek, beside]);
 
   // Promote into top layer via native Popover API when available, and track position / dismissal.
@@ -364,6 +368,9 @@ export function Tooltip({
 
   // Heard from the element itself. React works these out from pointerout, which Chrome can leave out once the thing
   // under the pointer has lifted, and then one tooltip stays up while the next never opens.
+  const suppressClickTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(suppressClickTimer.current), []);
+
   useEffect(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
@@ -385,7 +392,15 @@ export function Tooltip({
       trigger.removeEventListener('pointerenter', enter);
       trigger.removeEventListener('pointerleave', leave);
     };
-  });
+  }, [scheduleOpen, closeNow, tipId]);
+
+  const childRef = isValidElement(children) ? (children.props as TriggerElementProps).ref : undefined;
+  const childRefLatest = useRef(childRef);
+  childRefLatest.current = childRef;
+  const setTriggerNode = useCallback((node: HTMLElement | null) => {
+    triggerRef.current = node;
+    assignRef(childRefLatest.current, node);
+  }, []);
 
   if (!isValidElement(children)) {
     return children;
@@ -395,12 +410,11 @@ export function Tooltip({
   const holds = triggerMode === 'long-press' || triggerMode === 'tap';
 
   const mergedProps: TriggerElementProps = {
-    ref: (node: HTMLElement | null) => {
-      triggerRef.current = node;
-      assignRef(childProps.ref, node);
-    },
+    ref: setTriggerNode,
     onPointerDown: (e) => {
       lastPointerType.current = e.pointerType;
+      window.clearTimeout(suppressClickTimer.current);
+      suppressClick.current = false;
       childProps.onPointerDown?.(e);
 
       if (e.pointerType === 'touch' && holds && !disabled) {
@@ -438,7 +452,8 @@ export function Tooltip({
       if (didLongPress.current) {
         didLongPress.current = false;
         closeNow();
-        window.setTimeout(() => {
+        window.clearTimeout(suppressClickTimer.current);
+        suppressClickTimer.current = window.setTimeout(() => {
           suppressClick.current = false;
         }, 60);
       }

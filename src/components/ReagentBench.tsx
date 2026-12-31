@@ -47,9 +47,14 @@ export function ReagentBench({ using, cards, deck, chosen, became, boss, from, p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const finished = useRef(false);
+  const homeTimer = useRef(0);
   const finish = useRef(() => {});
   useEffect(() => {
     finish.current = () => {
+      if (finished.current) return;
+      finished.current = true;
+      window.clearTimeout(homeTimer.current);
       const pile = document.querySelector('[data-deck]');
       bench.current?.querySelectorAll<HTMLElement>('.bench-card.is-changed').forEach((card) => {
         sendTo(card, pile, pace);
@@ -65,8 +70,8 @@ export function ReagentBench({ using, cards, deck, chosen, became, boss, from, p
   // A press anywhere sends them home at once.
   useEffect(() => {
     if (!used) return;
-    const home = window.setTimeout(() => finish.current(), SHOW_MS * pace);
-    return () => window.clearTimeout(home);
+    homeTimer.current = window.setTimeout(() => finish.current(), SHOW_MS * pace);
+    return () => window.clearTimeout(homeTimer.current);
   }, [used, pace]);
 
   const putBack = () => {

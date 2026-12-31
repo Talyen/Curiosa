@@ -532,15 +532,17 @@ export function ShopPanel({
     if (jar) arriveFrom(jar, from, speedScale);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relics, satchel, gold]);
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'z' || e.shiftKey || e.altKey || e.repeat || e.defaultPrevented || topDialog()) return;
       e.preventDefault();
-      undo();
+      undoRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
   // Goods are dealt out in turn, once the bounty has had its moment. A reroll deals them all again.
   const heardDeal = useRef(false);

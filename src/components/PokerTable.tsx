@@ -232,9 +232,15 @@ export function PokerTable({
   const [prevCasting, setPrevCasting] = useState<CastingState | null>(casting);
   const faceDownIdsRef = useRef<string[]>([]);
 
-  if (casting && isDesktop && !prefersReducedMotion()) {
-    faceDownIdsRef.current = hand
-      .filter((c) => !casting.playedCards.some((pc) => pc.id === c.id) && !casting.held.some((h) => h.id === c.id))
+  const castingPlayedIdx = casting ? new Map(casting.playedCards.map((pc, i) => [pc.id, i])) : null;
+  const castingHeldIds = casting ? new Set(casting.held.map((h) => h.id)) : null;
+  const castingScoringIds = casting ? new Set(casting.scoringIds) : null;
+  const castingUnplayed = casting && castingPlayedIdx ? hand.filter((c) => !castingPlayedIdx.has(c.id)) : null;
+  const castingUnplayedIdx = castingUnplayed ? new Map(castingUnplayed.map((c, i) => [c.id, i])) : null;
+
+  if (casting && castingUnplayed && castingHeldIds && isDesktop && !prefersReducedMotion()) {
+    faceDownIdsRef.current = castingUnplayed
+      .filter((c) => !castingHeldIds.has(c.id))
       .map((c) => c.id);
   }
 
@@ -242,11 +248,14 @@ export function PokerTable({
     setPrevCasting(casting);
     if (prevCasting && !casting && isDesktop && !prefersReducedMotion()) {
       setRevealingIds(new Set(faceDownIdsRef.current));
-      faceDownIdsRef.current = [];
     } else if (casting && revealingIds.size > 0) {
       setRevealingIds(new Set());
     }
   }
+
+  useEffect(() => {
+    if (!casting) faceDownIdsRef.current = [];
+  }, [casting]);
 
   useEffect(() => {
     if (revealingIds.size === 0) return;
@@ -258,6 +267,13 @@ export function PokerTable({
   const reagent = satchelId ? (REAGENTS[satchelId] ?? null) : null;
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const refuseTimer = useRef(0);
+  const refuseRaf = useRef(0);
+  const suppressClickTimer = useRef(0);
+  useEffect(() => () => {
+    window.clearTimeout(refuseTimer.current);
+    cancelAnimationFrame(refuseRaf.current);
+    window.clearTimeout(suppressClickTimer.current);
+  }, []);
   const chosen = selectedIds.flatMap((id) => hand.filter((c) => c.id === id));
   /** Enough cards are chosen, and an Alembic has two different ones. */
   const reagentReady = Boolean(
@@ -295,7 +311,8 @@ export function PokerTable({
     haptic.refuse();
     setRefusedId(null);
     window.clearTimeout(refuseTimer.current);
-    requestAnimationFrame(() => setRefusedId(id));
+    cancelAnimationFrame(refuseRaf.current);
+    refuseRaf.current = requestAnimationFrame(() => setRefusedId(id));
     refuseTimer.current = window.setTimeout(() => setRefusedId(null), 420);
   };
   // A hand holds five cards at most, and a reagent its own number. Shake one too many, or a
@@ -787,13 +804,18 @@ export function PokerTable({
                 if (!drag.selecting && onMoveCard && !reagent) {
                   let nearestIdx = -1;
                   let best = Infinity;
+                  let cachedHost: HTMLElement | null = null;
+                  let hostLeft = 0;
                   for (let i = 0; i < hand.length; i++) {
                     const node = handNodeMap.current.get(hand[i]!.id);
                     const seat = node?.closest<HTMLElement>('.card-flip-slot') ?? node;
                     if (!seat) continue;
-                    const host = (seat.offsetParent as HTMLElement | null)?.getBoundingClientRect()
-                      ?? event.currentTarget.getBoundingClientRect();
-                    const center = host.left + seat.offsetLeft + seat.offsetWidth / 2;
+                    const parent = (seat.offsetParent as HTMLElement | null) ?? event.currentTarget;
+                    if (parent !== cachedHost) {
+                      cachedHost = parent;
+                      hostLeft = parent.getBoundingClientRect().left;
+                    }
+                    const center = hostLeft + seat.offsetLeft + seat.offsetWidth / 2;
                     const distance = Math.abs(center - event.clientX);
                     if (distance < best) {
                       best = distance;
@@ -853,7 +875,8 @@ export function PokerTable({
                 if (!sweep.current || sweep.current.pointer !== event.pointerId) return;
                 if (sweep.current.visited.size > 0) {
                   suppressNextClick.current = true;
-                  window.setTimeout(() => { suppressNextClick.current = false; }, 0);
+                  window.clearTimeout(suppressClickTimer.current);
+                  suppressClickTimer.current = window.setTimeout(() => { suppressNextClick.current = false; }, 0);
                 }
                 sweep.current = null;
               }}
@@ -867,7 +890,7 @@ export function PokerTable({
                 const isSelected = selectedIds.includes(card.id);
                 const isDiscarding = discardingIds.includes(card.id);
                 const isMuted = !casting && !reagent && ailmentOf(card.id) !== 'fogged' && isCardSuppressed(card, enemy);
-                const playedIdx = casting ? casting.playedCards.findIndex((pc) => pc.id === card.id) : -1;
+                const playedIdx = castingPlayedIdx?.get(card.id) ?? -1;
                 const isPlayed = playedIdx !== -1;
                 const isHiddenSlot = !isDesktop && isPlayed;
 
@@ -928,8 +951,8 @@ export function PokerTable({
 
                 // Desktop Bookend Stacks: played cards center & score in the same row while
                 // unplayed cards 3D-flip face-down onto their deck backs into symmetrical left/right stacks.
-                const isHeldTalisman = Boolean(casting?.held.some((h) => h.id === card.id));
-                const isScoring = Boolean(casting && isPlayed && casting.scoringIds.includes(card.id));
+                const isHeldTalisman = Boolean(castingHeldIds?.has(card.id));
+                const isScoring = Boolean(casting && isPlayed && castingScoringIds?.has(card.id));
                 const isPopping = Boolean(casting?.active?.id === card.id);
                 const isDimmed = Boolean(casting && isPlayed && !isScoring && casting.phase !== 'enter');
 
@@ -947,17 +970,16 @@ export function PokerTable({
                     const dx = `calc(var(--hand-pitch) * ${(playedIdx - pCenter) * 1.16 - offset})`;
                     posTransform = `translate3d(${dx}, -8px, 0px) rotate(0deg) scale(1.04)`;
                     slotZ = 30 + playedIdx;
-                  } else {
-                    const unplayed = hand.filter((c) => !casting.playedCards.some((pc) => pc.id === c.id));
-                    const uIdx = unplayed.findIndex((c) => c.id === card.id);
-                    const leftCount = Math.ceil(unplayed.length / 2);
+                  } else if (castingUnplayed && castingUnplayedIdx && castingHeldIds) {
+                    const uIdx = castingUnplayedIdx.get(card.id) ?? -1;
+                    const leftCount = Math.ceil(castingUnplayed.length / 2);
                     const isLeft = uIdx < leftCount;
                     const sideIdx = isLeft ? uIdx : uIdx - leftCount;
                     const side = isLeft ? -1 : 1;
                     const dx = `calc(var(--stack-side) * ${side} + ${-side * sideIdx * 4}px - var(--hand-pitch) * ${offset})`;
                     // Held Talismans step up the stack, so each shows its corner and what it adds as it acts.
-                    const pile = isLeft ? unplayed.slice(0, leftCount) : unplayed.slice(leftCount);
-                    const inFront = isHeldTalisman ? pile.slice(sideIdx + 1).filter((c) => casting.held.some((h) => h.id === c.id)).length : 0;
+                    const pile = isLeft ? castingUnplayed.slice(0, leftCount) : castingUnplayed.slice(leftCount);
+                    const inFront = isHeldTalisman ? pile.slice(sideIdx + 1).filter((c) => castingHeldIds.has(c.id)).length : 0;
                     const dy = `calc(${Math.round(8 - sideIdx * 1.5)}px - var(--hand-pitch) * ${inFront * 0.27})`;
                     const rot = isLeft ? -4 + sideIdx * 1.2 : 4 - sideIdx * 1.2;
                     posTransform = `translate3d(${dx}, ${dy}, 0px) rotate(${rot}deg) scale(0.88)`;

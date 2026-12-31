@@ -159,6 +159,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
       id: el.dataset.curio!, pointer: e.pointerId, x: e.clientX, y: e.clientY,
       grabX: e.clientX - r.left, grabY: e.clientY - r.top, live: false,
     };
+    attachDragListeners();
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -173,7 +174,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     if (!d.live) {
       if ((relics.length < 2 && !trade) || Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START) return;
       d.live = true;
-      table.setPointerCapture(e.pointerId);
+      try { table.setPointerCapture(e.pointerId); } catch { /* pointer ended */ }
       dismissAllTooltips();
       setDraggingId(d.id);
       setOrder(relics.map((r) => r.id));
@@ -181,29 +182,36 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     }
     d.x = e.clientX;
     d.y = e.clientY;
-    follow();
     // Held over the shop's side it is for sale, and the order waits.
-    if (trade?.aim(carried(d.id)!, d.y)) return;
-    // Take the place of whichever seat the pointer is nearest.
-    const host = table.getBoundingClientRect();
-    const ids = shown.map((r) => r.id);
-    let nearest = d.id;
-    let best = Infinity;
-    for (const id of ids) {
-      const el = seats.current.get(id)!;
-      const distance = Math.hypot(
-        host.left + el.offsetLeft + el.offsetWidth / 2 - d.x,
-        host.top + el.offsetTop + el.offsetHeight / 2 - d.y
-      );
-      if (distance < best) {
-        best = distance;
-        nearest = id;
+    const carriedEl = carried(d.id)!;
+    const selling = Boolean(trade?.aim(carriedEl, d.y));
+    let nextOrder: string[] | null = null;
+    if (!selling) {
+      // Read shelf/seat layout before follow() mutates translate so we avoid a second forced reflow.
+      const host = table.getBoundingClientRect();
+      const ids = shown.map((r) => r.id);
+      let nearest = d.id;
+      let best = Infinity;
+      for (const id of ids) {
+        const el = seats.current.get(id)!;
+        const distance = Math.hypot(
+          host.left + el.offsetLeft + el.offsetWidth / 2 - d.x,
+          host.top + el.offsetTop + el.offsetHeight / 2 - d.y
+        );
+        if (distance < best) {
+          best = distance;
+          nearest = id;
+        }
+      }
+      if (nearest !== d.id) {
+        const next = ids.filter((id) => id !== d.id);
+        next.splice(ids.indexOf(nearest), 0, d.id);
+        nextOrder = next;
       }
     }
-    if (nearest === d.id) return;
-    const next = ids.filter((id) => id !== d.id);
-    next.splice(ids.indexOf(nearest), 0, d.id);
-    setOrder(next);
+    follow();
+    if (!nextOrder) return;
+    setOrder(nextOrder);
     sfx.uiTab();
     haptic.tap();
   };
@@ -212,6 +220,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     const d = drag.current;
     if (!d || (pointerId !== undefined && d.pointer !== pointerId)) return;
     drag.current = null;
+    detachDragListeners();
     if (!d.live) return;
     const el = carried(d.id);
     const sold = Boolean(keep && el && trade?.release(el, d.y));
@@ -230,22 +239,31 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     if (keep && order) onMove(d.id, order.indexOf(d.id));
   };
 
-  // Followed across the whole window. A quick flick is off the shelf before the shelf itself would hear of it.
+  // Followed across the whole window only while a drag is active.
   const following = useRef({ move: onPointerMove, drop });
   following.current = { move: onPointerMove, drop };
-  useEffect(() => {
-    const move = (e: PointerEvent) => following.current.move(e);
-    const up = (e: PointerEvent) => following.current.drop(true, e.pointerId);
-    const cancel = (e: PointerEvent) => following.current.drop(false, e.pointerId);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', cancel);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', cancel);
+  const dragListeners = useRef<{ move: (e: PointerEvent) => void; up: (e: PointerEvent) => void; cancel: (e: PointerEvent) => void } | null>(null);
+  const detachDragListeners = () => {
+    const l = dragListeners.current;
+    if (!l) return;
+    dragListeners.current = null;
+    window.removeEventListener('pointermove', l.move);
+    window.removeEventListener('pointerup', l.up);
+    window.removeEventListener('pointercancel', l.cancel);
+  };
+  const attachDragListeners = () => {
+    if (dragListeners.current) return;
+    const l = {
+      move: (e: PointerEvent) => following.current.move(e),
+      up: (e: PointerEvent) => following.current.drop(true, e.pointerId),
+      cancel: (e: PointerEvent) => following.current.drop(false, e.pointerId),
     };
-  }, []);
+    dragListeners.current = l;
+    window.addEventListener('pointermove', l.move);
+    window.addEventListener('pointerup', l.up);
+    window.addEventListener('pointercancel', l.cancel);
+  };
+  useEffect(() => detachDragListeners, []);
 
   useEffect(() => {
     if (locked && drag.current) drop(false);
@@ -255,6 +273,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
 
   /** Locks just paid for, while they fall away. */
   const [opened, setOpened] = useState<string[]>([]);
+  const unlockTimers = useRef<number[]>([]);
+  useEffect(() => () => unlockTimers.current.forEach((t) => window.clearTimeout(t)), []);
   const unlock = (id: string) => {
     if (locked || !padlocks?.ids.includes(id)) return;
     dismissAllTooltips();
@@ -264,7 +284,11 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
       return;
     }
     setOpened((now) => [...now, id]);
-    window.setTimeout(() => setOpened((now) => now.filter((x) => x !== id)), 520);
+    const t = window.setTimeout(() => {
+      unlockTimers.current = unlockTimers.current.filter((x) => x !== t);
+      setOpened((now) => now.filter((x) => x !== id));
+    }, 520);
+    unlockTimers.current.push(t);
   };
 
   const flanking = useSyncExternalStore(watchFlanks, () => window.matchMedia(FLANKS).matches) && !foot;
