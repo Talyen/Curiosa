@@ -256,7 +256,7 @@ export function DealtMenu({ open, page, run, payout, pace, sessionOnly, atTitle,
 
   /** Restarting is held, not pressed. Let go early and the candles light again. */
   const hold = () => {
-    if (holding.current || phase !== 'menu' || opened || waking) return;
+    if (holding.current || arriving.current || phase !== 'menu' || opened || waking) return;
     const landed = top?.choice.id === 'restart';
     pick(CHOICES.find((c) => c.id === 'restart')!);
     let gone = 0;
