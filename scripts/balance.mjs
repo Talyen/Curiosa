@@ -29,7 +29,7 @@
 // shut, to see what it adds. A careful player does better, so read its win rate as a floor and compare rows, not absolute numbers.
 
 import { availableParallelism } from 'node:os';
-import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { createRng, seedToState } from '../src/game/rng.ts';
 import { companions, RELIC_POOL } from '../src/game/data.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';
@@ -54,8 +54,9 @@ let sample = Math.random;
 let counters;
 let firstEdit = new Set();
 const RUNS = Number(args.runs ?? 150);
-/** Half the cores, since another heavy job may have the rest. */
-const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, Math.floor(availableParallelism() / 2))));
+/** Half the cores locally so another heavy job has the rest; all cores on a dedicated CI runner. */
+const CORES = process.env.CI ? availableParallelism() : Math.floor(availableParallelism() / 2);
+const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, CORES)));
 const DECISIONS = 'decisions' in args;
 /** Runs in a row by one player, who keeps what they unlock. */
 const CAREER = 'career' in args ? Number(args.career ?? 25) : 0;
@@ -491,17 +492,29 @@ function playShare({ setup, from, step }) {
   return { results, counted: counters };
 }
 
-const workOn = (share) => new Promise((resolve, reject) => {
-  const worker = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: share });
-  worker.once('message', resolve);
-  worker.once('error', reject);
+let pool;
+const workers = () => (pool ??= Array.from({ length: JOBS }, () => new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) })));
+const closeWorkers = () => Promise.all((pool ?? []).map((w) => w.terminate()));
+
+const workOn = (worker, share) => new Promise((resolve, reject) => {
+  const onMessage = (result) => {
+    worker.off('error', onError);
+    resolve(result);
+  };
+  const onError = (error) => {
+    worker.off('message', onMessage);
+    reject(error);
+  };
+  worker.once('message', onMessage);
+  worker.once('error', onError);
+  worker.postMessage(share);
 });
 
 /** Every run of a row in order, however many cores shared them, and what was counted along the way. */
 async function playRuns(setup) {
   const shares = JOBS === 1
     ? [playShare({ setup, from: 0, step: 1 })]
-    : await Promise.all(Array.from({ length: JOBS }, (_, from) => workOn({ setup, from, step: JOBS })));
+    : await Promise.all(workers().map((worker, from) => workOn(worker, { setup, from, step: JOBS })));
   const counted = {};
   for (const share of shares) for (const [k, n] of Object.entries(share.counted)) counted[k] = (counted[k] ?? 0) + n;
   return { results: shares.flatMap((s) => s.results).sort((a, b) => a[0] - b[0]).map(([, r]) => r), counted };
@@ -625,44 +638,46 @@ async function report(label, setup) {
   return traits;
 }
 
-if (!isMainThread) parentPort.postMessage(playShare(workerData));
+if (!isMainThread) parentPort.on('message', (share) => parentPort.postMessage(playShare(share)));
 else {
-  console.log(CAREER ? `Curiosa unlocks: ${RUNS} careers of ${CAREER} runs\n` : `Curiosa balance: ${RUNS} bot runs per row\n`);
-  if (CAREER) {
-    await reportCareers();
-    process.exit(0);
-  }
-  if ('challenges' in args) {
-    const asked = CHALLENGES.filter((c) => !args.challenges || args.challenges.split(',').includes(c.id));
-    for (const start of ['complete', 'fresh']) {
-      console.log(start === 'complete' ? 'Everything unlocked' : '\nNothing unlocked yet');
-      for (const deck of new Set(asked.map((c) => c.deck))) {
-        await report(`  ${deck}`, { deck, omen: 0, start });
-        for (const c of asked.filter((c) => c.deck === deck)) await report(`    ${c.name}`, { deck, omen: 0, start, challenge: c.id });
+  try {
+    console.log(CAREER ? `Curiosa unlocks: ${RUNS} careers of ${CAREER} runs\n` : `Curiosa balance: ${RUNS} bot runs per row\n`);
+    if (CAREER) {
+      await reportCareers();
+    } else if ('challenges' in args) {
+      const asked = CHALLENGES.filter((c) => !args.challenges || args.challenges.split(',').includes(c.id));
+      for (const start of ['complete', 'fresh']) {
+        console.log(start === 'complete' ? 'Everything unlocked' : '\nNothing unlocked yet');
+        for (const deck of new Set(asked.map((c) => c.deck))) {
+          await report(`  ${deck}`, { deck, omen: 0, start });
+          for (const c of asked.filter((c) => c.deck === deck)) await report(`    ${c.name}`, { deck, omen: 0, start, challenge: c.id });
+        }
+      }
+    } else {
+      if (ONLY !== 'unlocked') {
+        console.log('First run (Vellum, nothing unlocked yet)');
+        await report('  Vellum', { deck: 'vellum', omen: 0, start: 'fresh' });
+      }
+
+      const allTraits = {};
+      for (const omen of ONLY === 'first' ? [] : OMEN_LEVELS) {
+        console.log(`\nEverything unlocked, ${omen ? `Omen ${ROMAN[omen]}` : 'no Omen'}`);
+        for (const deck of DECK_IDS) {
+          const traits = await report(`  ${deck}`, { deck, omen, start: 'complete' });
+          for (const [t, v] of Object.entries(traits)) {
+            allTraits[t] ??= { faced: 0, lost: 0 };
+            allTraits[t].faced += v.faced;
+            allTraits[t].lost += v.lost;
+          }
+        }
+      }
+
+      console.log('\nTraits: share of fights lost against the boss with each');
+      for (const [t, v] of Object.entries(allTraits).sort((a, b) => b[1].lost / b[1].faced - a[1].lost / a[1].faced)) {
+        console.log(`  ${TRAITS[t].name.padEnd(12)} ${Math.round((v.lost / v.faced) * 100)}%  (${v.faced} fights)`);
       }
     }
-    process.exit(0);
-  }
-  if (ONLY !== 'unlocked') {
-    console.log('First run (Vellum, nothing unlocked yet)');
-    await report('  Vellum', { deck: 'vellum', omen: 0, start: 'fresh' });
-  }
-
-  const allTraits = {};
-  for (const omen of ONLY === 'first' ? [] : OMEN_LEVELS) {
-    console.log(`\nEverything unlocked, ${omen ? `Omen ${ROMAN[omen]}` : 'no Omen'}`);
-    for (const deck of DECK_IDS) {
-      const traits = await report(`  ${deck}`, { deck, omen, start: 'complete' });
-      for (const [t, v] of Object.entries(traits)) {
-        allTraits[t] ??= { faced: 0, lost: 0 };
-        allTraits[t].faced += v.faced;
-        allTraits[t].lost += v.lost;
-      }
-    }
-  }
-
-  console.log('\nTraits: share of fights lost against the boss with each');
-  for (const [t, v] of Object.entries(allTraits).sort((a, b) => b[1].lost / b[1].faced - a[1].lost / a[1].faced)) {
-    console.log(`  ${TRAITS[t].name.padEnd(12)} ${Math.round((v.lost / v.faced) * 100)}%  (${v.faced} fights)`);
+  } finally {
+    await closeWorkers();
   }
 }

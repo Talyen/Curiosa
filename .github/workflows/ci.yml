@@ -161,6 +161,8 @@ jobs:
       - run: node scripts/fouc-audit.mjs --base=/Curiosa/
 
   balance:
+    needs: checks
+    if: needs.checks.outputs.passed == ''
     name: Balance (Omen ${{ matrix.omen }})
     runs-on: ubuntu-latest
     timeout-minutes: 10

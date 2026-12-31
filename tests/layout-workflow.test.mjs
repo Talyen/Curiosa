@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { changedFiles, everyPlay, plan } from '../scripts/layout-plan.mjs';
+import { changedFiles, consumers, elsewhere, everyPlay, plan, seconds } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
 const sizes = Array.from({ length: 34 }, (_, n) => `${320 + n}x568`);
@@ -108,4 +108,23 @@ test('timings rank costly scenes and flag large changes only on comparable sampl
   assert.equal(rows[0].slowest.size, 'b');
   assert.match(rows[0].warning, /300ms/);
   assert.equal(rows[1].warning, '');
+});
+
+test('layout plan only references existing source files and defined scenes', () => {
+  const root = new URL('../', import.meta.url);
+  for (const file of consumers.keys()) {
+    assert.ok(fs.existsSync(new URL(file, root)), `layout-plan maps missing file: ${file}`);
+  }
+  const layout = fs.readFileSync(new URL('scripts/layout.mjs', root), 'utf8');
+  const block = layout.slice(layout.indexOf('const SCENES = {'), layout.indexOf('/* ---- The browser ---- */'));
+  const defined = new Set([
+    ...[...block.matchAll(/^\s{2}([a-z][a-z0-9_]*)\s*:/gm)].map((m) => m[1]),
+    ...[...block.matchAll(/\['([a-z][a-z0-9-]*)',\s*'\./g)].map((m) => m[1]),
+    ...[...block.matchAll(/\['(salt|alchemist|dice|duelist|[a-z][a-z0-9_]*)',\s*'[a-z-]+'\]/g)].map((m) => m[1]),
+    ...[...block.matchAll(/'(stone-titan|seraph|iron-bear|blood-countess|forge-golem|frostwarden|blight-treant)'/g)].map((m) => `idle-${m[1]}`),
+    ...[...block.matchAll(/\['(brace|braced|mend|steal|sap)',/g)].map((m) => `threat-${m[1]}`),
+  ]);
+  const referenced = new Set([...[...consumers.values()].flat(), ...elsewhere, ...Object.keys(seconds)]);
+  const unknown = [...referenced].filter((scene) => !defined.has(scene));
+  assert.deepEqual(unknown, [], `layout-plan references undefined scene(s): ${unknown.join(', ')}`);
 });

@@ -108,8 +108,14 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
   const mayScroll = (el, axis) => Object.entries(allowed).some(([selector, on]) => on[0] === axis && W < (Number(on.slice(2)) || Infinity) && el.matches(selector));
   const scrolls = (style) => /auto|scroll/.test(style);
   const boxes = new Map();
+  const styles = new Map();
+  const styleOf = (el) => {
+    let s = styles.get(el);
+    if (!s) { s = getComputedStyle(el); styles.set(el, s); }
+    return s;
+  };
   for (const el of [top, ...top.querySelectorAll('*')]) {
-    const style = getComputedStyle(el);
+    const style = styleOf(el);
     const x = scrolls(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
     const y = scrolls(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
     if (el instanceof HTMLImageElement && el.complete && !el.naturalWidth && el.checkVisibility()) {
@@ -126,7 +132,7 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   /** The shop behind an open crate. What is carried stays in front, so the crate must still keep clear of that. */
   const behind = (el) => el.closest('[data-unpacking] > :is(.shop-display, .shop-keeper, .shop-next, .shop-header)');
-  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !behind(el) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && getComputedStyle(el).clipPath === 'none';
+  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !behind(el) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && styleOf(el).clipPath === 'none';
   // Words over a picture cover nothing that is pressed, so an overfull crate has to be measured.
   const [held, room] = ['.crate-things', '.crate-room'].map((what) => document.querySelector(what)?.getBoundingClientRect());
   if (held && (held.bottom > room.bottom + 1 || held.right > room.right + 1)) problems.push(`the crate holds ${Math.round(held.bottom - room.bottom)}px more than there is room for`);
@@ -138,14 +144,15 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
   const hidden = (r) => (r.top + r.bottom) / 2 < above + 4 || (r.left + r.right) / 2 < aside + 4 || (r.left + r.right) / 2 > W - aside - 4;
 
   for (const el of top.querySelectorAll('button, summary, input, a, [role=button]')) {
+    if (inScroller(el)) continue;
     const r = el.getBoundingClientRect();
-    if (!r.width || !seen(el) || inScroller(el)) continue;
+    if (!r.width || !seen(el)) continue;
     if (outside(r)) {
       problems.push(`${name(el)} is cut off at ${[r.left, r.top, r.right, r.bottom].map(Math.round).join(' ')}`);
       continue;
     }
     if (hidden(r)) problems.push(`${name(el)} is under the camera or clock at ${[r.left, r.top].map(Math.round).join(' ')}`);
-    if (el.disabled || getComputedStyle(el).pointerEvents === 'none') continue;
+    if (el.disabled || styleOf(el).pointerEvents === 'none') continue;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (hit && !el.contains(hit) && !hit.contains(el) && !el.closest('label')?.contains(hit) && !hit.closest('.card-fan') && (!risen(hit) || risen(el))) problems.push(`${name(el)} is covered by ${name(hit)}`);
   }
@@ -154,14 +161,14 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
   const lines = [];
   while (words.nextNode()) {
     const el = words.currentNode.parentElement;
-    if (!words.currentNode.data.trim() || !seen(el) || inScroller(el) || el.closest('.p-card')) continue;
+    if (!words.currentNode.data.trim() || inScroller(el) || el.closest('.p-card') || !seen(el)) continue;
     range.selectNodeContents(words.currentNode);
     const r = range.getBoundingClientRect();
     if (!r.width) continue;
     if (outside(r) && !el.closest('button')) problems.push(`the words ${name(el)} are cut off at ${[r.left, r.top, r.right, r.bottom].map(Math.round).join(' ')}`);
     if (r.top < above - 3 || r.left < aside - 3 || r.right > W - aside + 3 || (r.bottom > foot && !outside(r))) problems.push(`the words ${name(el)} are under the camera, clock or home bar at ${[r.left, r.top].map(Math.round).join(' ')}`);
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (hit && getComputedStyle(el).pointerEvents !== 'none' && !el.contains(hit) && !hit.contains(el) && (!risen(hit) || risen(el))) problems.push(`the words ${name(el)} are covered by ${name(hit)}`);
+    if (hit && styleOf(el).pointerEvents !== 'none' && !el.contains(hit) && !hit.contains(el) && (!risen(hit) || risen(el))) problems.push(`the words ${name(el)} are covered by ${name(hit)}`);
     lines.push({ el, r });
   }
   // Both motifs fit inside the square reserved on the more crowded side.

@@ -29,7 +29,7 @@ const routes = [
   ['EndScreen.tsx', 'end end_many end_mixed lost lost_many lost_bare'],
   ['BossPainting.tsx boss-painting.css', 'idle-stone-titan idle-seraph idle-iron-bear idle-blood-countess idle-forge-golem idle-frostwarden idle-blight-treant'],
 ];
-const consumers = new Map(routes.flatMap(([files, scenes]) =>
+export const consumers = new Map(routes.flatMap(([files, scenes]) =>
   files.split(' ').map(file => ['src/components/' + file, scenes.split(' ')])));
 consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'end_mixed', 'lost', 'lost_many', 'lost_bare']);
 consumers.set('src/findPieces.ts', ['collection', 'first']);
@@ -38,7 +38,7 @@ consumers.set('src/styles/deck.css', ['fight', 'deck']);
 consumers.set('src/useShopDrag.ts', ['shop', 'first_shop', 'crate', 'crate_long']);
 
 /** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
-const elsewhere = new Set(('title setup setup_first collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
+export const elsewhere = new Set(('title setup setup_first collection ledger deck bench first_shop crate crate_long trophy furnace tailor ' +
   'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
@@ -67,17 +67,20 @@ export function affected(files, all) {
 
 // Roughly how many seconds each scene takes on CI, where it isn't about 1.5. Only the sharing out depends on these,
 // so a stale figure makes a run a little longer and never skips anything.
-const seconds = {
-  collection: 11, fight: 6, title: 4.5, 'mire-toad': 3.5, shop: 2.7, first: 2.7, lost_many: 2.5, setup: 2.5, lost_bare: 2.2, lost: 2.1,
-  'molten-crawler': 2.1, 'iron-spider': 1.9, 'frost-jelly': 1.8, 'stone-angel': 1.8, 'ghost-bride': 1.8,
-  ...Object.fromEntries('trophy boss first_boss end end_many end_mixed furnace tailor library collector salt alchemist dice duelist first_ability first_ability_long'
-    .split(' ').map((scene) => [scene, 0.8])),
+export const seconds = {
+  collection: 12.8, fight: 7.0, title: 5.2, 'mire-toad': 4.1, shop: 3.0, lost_many: 2.5, first: 2.5, lost_bare: 2.4,
+  setup: 2.3, bench: 2.3, 'blight-heron': 2.2, lost: 2.1, 'toll-keeper': 2.0, 'stone-angel': 1.9, 'canyon-wyrm': 1.9,
+  setup_first: 1.9, 'haunted-cage': 1.9, 'stone-idol': 1.8, brander: 1.8, 'gorge-angler': 1.8, 'cloister-statue': 1.8,
+  'frost-jelly': 1.8, 'fen-ferryman': 1.8,
+  ...Object.fromEntries('trophy boss first_boss end end_many end_mixed furnace tailor library collector salt alchemist dice duelist first_ability first_ability_long opening_two first_triple threat-brace threat-sap threat-mend threat-braced threat-steal idle-blight-treant idle-seraph idle-blood-countess idle-iron-bear'
+    .split(' ').map((scene) => [scene, 0.9])),
 };
 
-/** The widest screens take about twice as long to draw without a graphics card. */
+/** The widest screens take over twice as long to draw without a graphics card. */
 const cost = ({ size, scene }) => {
   const [width, height] = size.split('x').map(Number);
-  return (seconds[scene] ?? 1.5) * (width * height > 4e6 ? 2 : 1);
+  const area = width * height;
+  return (seconds[scene] ?? 1.5) * (area > 6e6 ? 2.5 : area > 3.5e6 ? 1.8 : 1);
 };
 
 /** Every scene at every size, dealt into even parts. */

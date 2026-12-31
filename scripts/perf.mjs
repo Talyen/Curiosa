@@ -495,17 +495,26 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const CONTROL = '<!doctype html><style>body{background:#0a2019}i{position:absolute;width:140px;height:200px;background:#eee;animation:a .8s infinite alternate}@keyframes a{to{transform:translateX(900px)}}</style><i></i>';
 const servers = [];
 async function serve(dist, port = 0) {
+  const fileCache = new Map();
   const server = http.createServer((req, res) => {
     const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (!route.startsWith(base)) return res.writeHead(404).end();
     if (route === `${base}control`) return res.writeHead(200, { 'content-type': 'text/html' }).end(CONTROL);
-    const file = path.join(dist, route.slice(base.length) || 'index.html');
-    if (!file.startsWith(dist) || !fs.existsSync(file)) return res.writeHead(404).end();
-    // A comparison weighs the work of the real game, so it keeps the real paintings.
-    const plain = motion && !args.against && !('art' in args) && file.endsWith('.webp') && plainArt(fs.readFileSync(file));
-    if (plain) return res.writeHead(200, { 'content-type': TYPES['.svg'] }).end(plain);
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
+    const pathname = '/' + (route.slice(base.length) || 'index.html');
+    const file = path.join(dist, pathname);
+    if (!file.startsWith(dist + path.sep)) return res.writeHead(404).end();
+    let cached = fileCache.get(file);
+    if (!cached) {
+      if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
+      cached = { body: fs.readFileSync(file), type: TYPES[path.extname(file)] ?? 'application/octet-stream' };
+      // A comparison weighs the work of the real game, so it keeps the real paintings.
+      const plain = motion && !args.against && !('art' in args) && cached.type === 'image/webp' && plainArt(cached.body);
+      if (plain) cached = { body: plain, type: TYPES['.svg'] };
+      fileCache.set(file, cached);
+    }
+    const headers = { 'content-type': cached.type, 'content-length': cached.body.length };
+    if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable';
+    res.writeHead(200, headers).end(cached.body);
   });
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   servers.push(server);

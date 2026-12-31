@@ -79,22 +79,27 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
+const fileCache = new Map();
 const server = http.createServer((req, res) => {
   const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (!route.startsWith(base)) return res.writeHead(404).end();
   const file = path.join(DIST, route.slice(base.length) || 'index.html');
-  if (!file.startsWith(DIST + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
-  const ext = path.extname(file);
+  if (!file.startsWith(DIST + path.sep)) return res.writeHead(404).end();
+  let cached = fileCache.get(file);
+  if (!cached) {
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
+    const ext = path.extname(file);
+    cached = { body: fs.readFileSync(file), type: TYPES[ext] ?? 'application/octet-stream', ext };
+    fileCache.set(file, cached);
+  }
   const respond = () => {
-    const stat = fs.statSync(file);
     res.writeHead(200, {
-      'content-type': TYPES[ext] ?? 'application/octet-stream',
-      'content-length': stat.size,
+      'content-type': cached.type,
+      'content-length': cached.body.length,
       'cache-control': 'public, max-age=3600',
-    });
-    fs.createReadStream(file).pipe(res);
+    }).end(cached.body);
   };
-  if (ext === '.webp') setTimeout(respond, WEBP_DELAY_MS);
+  if (cached.ext === '.webp') setTimeout(respond, WEBP_DELAY_MS);
   else respond();
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -247,8 +252,9 @@ try {
       trouble = error.message;
     }
     checkedStages = stages;
-    allViolations.push(...await playScenario(...scenario));
-    if (!allViolations.length) console.log(`${process.env.CI ? '::warning title=First paint passed on a second try::' : 'Passed on a second try: '}${trouble}`);
+    const retry = await playScenario(...scenario);
+    allViolations.push(...retry);
+    if (!retry.length) console.log(`${process.env.CI ? '::warning title=First paint passed on a second try::' : 'Passed on a second try: '}${trouble}`);
   }
 
   async function playScenario(name, savedRun, play) {
