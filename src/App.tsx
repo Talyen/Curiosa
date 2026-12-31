@@ -965,7 +965,7 @@ export function App() {
               />
             }
             markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run)}
-            discardWakes={nextDiscardWakes(run)}
+            discardWakes={nextDiscardWakes(run) || (run.discardsLeft > 0 && pleases(run, selectedCards))}
             threat={run.threat ?? undefined}
             rootedIds={run.rooted}
             ailing={run.ailing}
