@@ -24,6 +24,8 @@ button {
   font-family: inherit;
   color: inherit;
   cursor: pointer;
+  /* What is touched answers for itself, without the browser's gray box over it. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:disabled {
