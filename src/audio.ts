@@ -82,7 +82,7 @@ function syncGains() {
   ambienceGain.gain.setTargetAtTime(targetAmbience, now, 0.25);
 
   if (!touched) return;
-  if (targetMaster > 0 && ctx.state === 'suspended' && !document.hidden) {
+  if (targetMaster > 0 && ctx.state !== 'running' && !document.hidden) {
     ctx.resume().catch(() => {});
   }
 
@@ -148,7 +148,8 @@ function ensureGraph(): AudioContext | null {
   const ctx = createGraph();
   if (!ctx) return null;
   touched = true;
-  if (ctx.state === 'suspended') {
+  // A call or Siri leaves an iPhone's engine interrupted, not suspended.
+  if (ctx.state !== 'running') {
     ctx.resume().catch(() => {});
   }
   if (masterGain) connectMusic(ctx, masterGain, (playing) => {
