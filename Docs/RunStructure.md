@@ -168,20 +168,20 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
 
-**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes build starts on the first shelves, the new Twin Fangs, abilities for four families (the other three, measured since, moved nothing), one trait for everyone, and stages from Omen II.
+**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, and the Omens as listed above.
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 44% | 36% | 30% | 28% | 27% | 19% | 22% |
-| Runs ended by the first boss | 11% | 19% | 20% | 26% | 26% | 32% | 31% |
+| Wins | 52% | 44% | 45% | 47% | 34% | 27% | 23% |
+| Runs ended by the first boss | 6% | 6% | 10% | 10% | 10% | 13% | 14% |
 
-| Deck at Omen 0 | Marginalia | Porcelain | Iron | Vellum | Nacre | Lodestone | Reliquary |
+| Deck at Omen 0 | Marginalia | Porcelain | Lodestone | Vellum | Nacre | Iron | Reliquary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wins | 48% | 47% | 44% | 44% | 43% | 41% | 38% |
+| Wins | 55% | 54% | 53% | 52% | 51% | 50% | 45% |
 
-- A first run wins 63%.
-- **Omens III, IV and VI barely move the bot.** Guttering Candle (I), Doubled Shadow (II) and Bitter Tide (V) each cost it a step. The bot doesn't plan around boss moves (IV) or being unable to sell a Curio (VI), so those may still matter to a person.
-- No deck clearly leads. Reliquary is lowest, 6 points behind Vellum, which is about as far as chance alone could put it.
+- A first run wins 50%.
+- **Omens II and III barely move the bot.** Guttering Candle (I), Blood Moon (IV) and Bitter Tide (V) each cost it a step. The bot doesn't choose what to break a phase with (III), so that one may matter more, or less, to a person.
+- No deck clearly leads. Reliquary is lowest, 7 points behind Vellum, and falls to 16% at Omen V where the others win 25% to 28%.
 
 What each change did to these numbers is in [the balance notes](BalanceNotes.md). Look there before trying something that may have been measured already, and add an entry when a result would change a later decision.
 
