@@ -19,7 +19,7 @@ export function curioPiece(r: Relic, profile: Profile): Piece {
   const won = found ? profile.stats.curioBestOmen?.[r.id] : undefined;
   return {
     id: r.id, src: unlockArtOf({ kind: 'curio', id: r.id }), layers: curioLayers(r.id), shape: 3 / 4, art: <CurioArt relic={r} />, name: r.name, found,
-    rule: r.description, condition: conditionIn(CURIO_CONDITIONS, r.id), won,
+    rule: r.description, condition: conditionIn(CURIO_CONDITIONS, r.id),
     about: won === undefined ? undefined : won > 0 ? `Won with Omen ${ROMAN[won]}` : 'Won with no Omen',
   };
 }
@@ -69,5 +69,5 @@ export function unlockedPiece(u: Unlock, profile: Profile): Piece | undefined {
     : u.kind === 'reagent' && u.id in REAGENTS ? reagentPiece(u.id as ReagentId, profile)
     : undefined;
   // It is new, so there is no record of it to tell.
-  return piece && { ...piece, id: `${u.kind}-${u.id}`, found: true, about: undefined, won: undefined };
+  return piece && { ...piece, id: `${u.kind}-${u.id}`, found: true, about: undefined };
 }

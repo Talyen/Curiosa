@@ -13,6 +13,7 @@ import type { ReagentId } from './game/reagents';
 import { actBossOf, enemyOf, type RunState } from './game/run';
 import type { DailyDeal } from './game/rng';
 import { OMENS } from './game/rules';
+import { DECKS } from './game/decks';
 import type { CardSpec, DeckId, EventId, HandKind } from './game/types';
 
 const boards = import.meta.glob<string>('./assets/tables/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -201,7 +202,7 @@ export const cardArtOf = (card: Pick<CardSpec, 'element' | 'rank' | 'treatment'>
 
 /** One layer of a deck's back, its room or an Omen's scene, on New Run. */
 export const setupArt = (name: string) => setupByKey[`./assets/setup/${name}.webp`] ?? '';
-const isDeckPart = (path: string) => /\/(vellum|lodestone|reliquary|marginalia|nacre|iron|porcelain)-/.test(path);
+const isDeckPart = (path: string) => DECKS.some(({ id }) => path.includes(`/${id}-`));
 /** A deck held up large, in the parts it moves by. */
 export const setupDeckAssets = (deck: DeckId) => Object.entries(setupByKey).filter(([path]) => path.includes(`/${deck}-`)).map(([, url]) => url);
 /** What each Omen brings to the table. */

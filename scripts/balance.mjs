@@ -302,7 +302,7 @@ function pickCurios(run) {
   return ORDERED ? orderCurios(run) : run;
 }
 
-/** Lays the Curios that add before the ones that multiply, placing Enchanted Mirror before the strongest multiplier. */
+/** Lays the Curios that add before the ones that multiply, with Enchanted Mirror copying the last of them. */
 function orderCurios(run) {
   const multiplies = (r) => Number(r.description.includes('{x:×') || r.description.includes('{r:×'));
   const others = run.relics.filter((r) => r.id !== 'mirror-frame')

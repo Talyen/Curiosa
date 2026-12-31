@@ -78,26 +78,6 @@
 .cabinet-curio:hover .cabinet-tile-label,
 .cabinet-curio:focus-visible .cabinet-tile-label { color: var(--ivory) }
 
-/* Role: number. A seal for a Curio that has been carried to a win, with the highest Omen it won against. */
-.cabinet-seal {
-  position: absolute;
-  z-index: 1;
-  bottom: 0.35rem;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 0.3rem;
-  translate: -50% 0;
-  border-radius: var(--radius-pill);
-  background: var(--gold);
-  box-shadow: 0 0 0 2px rgb(var(--felt-deep-rgb) / 0.85), inset 0 0 0 1.5px rgb(var(--felt-deep-rgb) / 0.3);
-  color: var(--cta-ink);
-  font: var(--weight-bold) var(--text-sm)/1 var(--font-num);
-}
-.cabinet-seal.is-plain { min-width: 0.9rem; height: 0.9rem; padding: 0 }
-
 /* Nothing lies behind the picture: any backing shows round its curved corners as a line of stray pixels. */
 .cabinet-curio-art {
   position: relative;

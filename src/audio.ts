@@ -284,8 +284,8 @@ function loadBuffer(key: SfxKey, audioCtx: AudioContext): Promise<AudioBuffer | 
   return promise;
 }
 
-/** Preloads the core table sounds. */
 let preloaded = false;
+/** Loads every sample once, so none is late the first time it is heard. */
 function warmBuffers(audioCtx: AudioContext) {
   if (preloaded) return;
   preloaded = true;

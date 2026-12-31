@@ -3,7 +3,7 @@ import type { Enemy } from '../game/types';
 import { tableArt } from '../preload';
 
 /** Plain fabric can crop at any edge. Preserve the carved ends of framed tables. */
-export function TableSurface({ id }: { id?: string }) {
+function TableSurface({ id }: { id?: string }) {
   const art = tableArt(id);
   if (!art) return null;
   const image = `url("${art}")`;

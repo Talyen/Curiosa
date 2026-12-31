@@ -49,7 +49,7 @@ export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HT
             <span className="curio-scene"><img src={layers.bg} alt="" decoding="sync" draggable={false} /><i /></span>
             <span className="curio-window"><span className="curio-rise"><img src={layers.fig} alt="" decoding="sync" draggable={false} /></span></span>
           </>
-        ) : <PieceArt piece={{ ...piece, won: undefined }} />}
+        ) : <PieceArt piece={piece} />}
       </span></span>
     </div>
   );

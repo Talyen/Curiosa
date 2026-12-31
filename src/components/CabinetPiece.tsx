@@ -1,7 +1,6 @@
 import { closeLook, type CurioLayers } from '../cabinetArt';
 import { ensureImages } from '../preload';
 import type { CSSProperties, ReactNode } from 'react';
-import { ROMAN } from '../game/rules';
 import type { DeckId } from '../game/types';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -33,8 +32,6 @@ export interface Piece {
   condition?: string;
   facts?: ReactNode;
   found: boolean;
-  /** The highest Omen it has won with, or 0 for a win without one. */
-  won?: number;
   /** The challenge that opens it, once challenges can be played. */
   challenge?: { name: string; rule: string; ends?: string; begin: () => void };
   /** A table can be played on. */
@@ -46,7 +43,6 @@ export function PieceArt({ piece: p }: { piece: Piece }) {
   return (
     <span className="cabinet-curio-art" aria-hidden="true">
       <span className="cabinet-under">{p.art}</span>
-      {p.won !== undefined && <span className={`cabinet-seal ${p.won > 0 ? '' : 'is-plain'}`}>{p.won > 0 ? ROMAN[p.won] : ''}</span>}
     </span>
   );
 }
@@ -86,7 +82,7 @@ export function CabinetPiece({ piece: p, index, held, onHold, at, back }: Cabine
         <button
           type="button"
           className="cabinet-curio"
-          aria-label={p.found ? `${p.name}${p.won === undefined ? '' : `, ${p.about}`}` : `${p.name}, not yet found. ${p.condition}`}
+          aria-label={p.found ? p.name : `${p.name}, not yet found. ${p.condition}`}
           onClick={onHold}
           onPointerDown={p.layers && (() => { void ensureImages(closeLook(p.layers)); })}
         >
