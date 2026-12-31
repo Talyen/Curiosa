@@ -15,7 +15,7 @@ import { actName, ROMAN, runRules } from './rules.ts';
 import { hasElement } from './treatments.ts';
 import type { CardSpec, CharterId, Enemy, HandKind, Relic } from './types.ts';
 import {
-  catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, rulesOf, sellValue, sideRandom, silenced,
+  catalogue, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, returnLoan, rulesOf, sellValue, sideRandom, silenced,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
 } from './runState.ts';
 
@@ -178,6 +178,7 @@ export function openShop(
   explicitRandom?: () => number
 ): Move & { bounty: Bounty } {
   unlocked = catalogue(run, unlocked);
+  run = returnLoan(run);
   const { random, save } = resolveRng(run, explicitRandom);
   const prepared = run.endless && run.encounterIndex >= run.encounters.length - 1
     ? appendEndlessAct(run, random)
@@ -226,6 +227,8 @@ export function openShop(
     sight: undefined,
     locked: undefined,
     doused: undefined,
+    called: undefined,
+    accused: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

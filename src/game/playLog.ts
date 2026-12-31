@@ -28,7 +28,7 @@ export interface LoggedRun {
 const RUNS_KEPT = 5;
 const LINES_KEPT = 400;
 
-const card = (c: Omit<CardSpec, 'uid'>) => c.treatment === 'fossil'
+const card = (c: Omit<CardSpec, 'uid'>) => c.rubble ? 'Rubble' : c.treatment === 'fossil'
   ? 'Fossil'
   : [getRankShort(c.rank), ELEMENTS[c.element].name, c.treatment, c.pin && `${c.pin} pin`].filter(Boolean).join(' ');
 const cards = (list: CardSpec[]) => list.map(card).join(', ') || 'nothing';

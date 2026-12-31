@@ -434,7 +434,9 @@ const SCENES = {
     ['death-moth', '.curio-moth'], ['tomb-knight', '.monster-omen-seal'], ['belfry-owl', '.p-card.is-marked'],
     ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.card-sight'], ['briar-hound', '.arcade-btn.is-discard .dock-omen'],
     ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
-  ].map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }) }), async play({ look, press, show }) {
+    ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],
+    ['hymnal-wraith', '.card-pane'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
+  ].map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }), ...(id === 'veiled-cantor' && { called: 'three_of_a_kind' }) }), async play({ look, press, show }) {
     const playOne = async (element) => {
       await press(`.card-fan:not(.is-casting) .p-card[aria-label*="of ${element}"]:not(.is-marked):not(:disabled)`);
       await press('.arcade-btn.is-play');
@@ -467,6 +469,12 @@ const SCENES = {
       await press('.card-fan .p-card[aria-label*="of Frost"]');
       await press('.arcade-btn.is-discard');
       await look('the fire put out', '.hearth-dark');
+    }
+    if (id === 'cloister-statue') {
+      await press('.card-fan .p-card.is-rubble');
+      await look('Rubble chosen, which cannot be played', '.arcade-btn.is-play:disabled');
+      await press('.arcade-btn.is-discard');
+      await show('.p-card.is-rubble', 0);
     }
     if (id === 'toll-keeper') {
       await press('.curio-lock');

@@ -40,7 +40,7 @@ Every normal enemy belongs to a family. The 32 shared enemies that came from Alc
 
 ## Abilities
 
-Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarden, Blight Treant, Blood Countess and Iron Bear families have them so far; other families still fight with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
+Each normal enemy is to have one ability of its own. Every family but the Stone Titan's has them so far. That one still fights with threats and traits. They live in `THREATS` (`src/game/threats.ts`) with `ability: true`, and `src/game/runCombat.ts` carries them out.
 
 | Enemy | What it does | What stops it |
 | --- | --- | --- |
@@ -74,6 +74,12 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 | **Hearth Stalker** | Heals 3% HP for each card you Discard | Discard a Frost card. Its fire is out for the fight |
 | **Gorge Angler** | Nets three cards, and discards the ones still Held. It casts again after each Play | Play the netted cards |
 | **Toll-Keeper** | Padlocks two Curios. They do nothing until paid for | Tap a lock to pay $2 |
+| **Veiled Cantor** | Calls a hand each Play, never the one just played. Any other hand costs a Discard | Play the hand she calls, for an extra Discard |
+| **Gilded Templar** | Turns a card Gilded as he arrives and after each Play, and takes every Gilded card Held for the fight | Play the Gilded card and keep the gold |
+| **Flame Inquisitor** | Accuses an element each Play. Held cards of it catch fire, and are ash if Held again | Frost |
+| **Hymnal Wraith** | After each Play, the elements of Held cards move one card to the right for the fight. The last one goes round to the first | Arrange the hand so the colors land where they help |
+| **Reliquary Archivist** | Puts a scoring Curio in her box and lends a stranger in its place | Stagger her |
+| **Cloister Statue** | Drops Rubble into the hand as it arrives and after each Play, up to 3 pieces. It can't be played and never enters the deck | Discard the Rubble |
 
 **The owner's test:** a player should understand an ability from the table without reading it. It should come from what the creature is, and visibly change cards or Curios. Avoid “your first X”, cards that silently give no Power, and effects that are only a number. The element that stops an ability is always the enemy's Weakness.
 
@@ -91,6 +97,9 @@ Each normal enemy is to have one ability of its own. The Forge Golem, Frostwarde
 - An ability set off by a Discard puts its seal on the Discard button.
 - An effect with somewhere better to be stays off the cards. The Duelist's card and the Stalker's color are on the portrait, and the Blizzard only makes the hand sway.
 - Fog is the one thing that covers a whole card, because hiding it is the point. Nothing else may give the card away: not its place in the hand, the score preview, the deck list or which reagents fit it.
+- Rubble isn't a card, so it has no card behind it. It is a lump of stone lying in the hand, and Play dims while it is chosen.
+- A lent Curio wears the Archivist's tag, and the player's own stands in her box on the portrait, so nobody has to remember which it was.
+- The Wraith's cards show a pane of glass with the element on its way to them, and it follows what is picked. Without it, a fresh AI player couldn't tell which cards would change or into what.
 - A gnawed card really has no element (`pale`), so gray always means that.
 - A change nobody saw happen isn't understood. Snow waits for the first cards drawn, because cards already turned at the deal looked ordinary.
 - A cutout for part of a portrait, such as the Serpent's coils, goes in `src/assets/enemies/parts/`.

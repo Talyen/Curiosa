@@ -104,6 +104,32 @@
   84%, to { opacity: 0; transform: translate(44%, 10%) }
 }
 
+/* He holds out his hand, and the gold goes to it. */
+.p-card.fx-taken { animation: tithed calc(1250ms * var(--game-speed, 1)) linear both }
+@keyframes tithed {
+  from, 42% { translate: 0; scale: 1; opacity: 1; animation-timing-function: ease-in-out }
+  54% { translate: 0 4%; scale: 0.96; opacity: 1; animation-timing-function: ease-in }
+  92%, to { translate: 0 -230%; scale: 0.4; opacity: 0 }
+}
+
+/* A pane from the rose window, in the corner no treatment uses, showing the element on its way to this card. */
+.p-card .card-pane { position: absolute; left: 4%; bottom: 3%; z-index: 3; width: 31%; aspect-ratio: 1; display: grid; place-items: center; background: #15101c; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); color: #fff; animation: smokeIn 220ms ease-out }
+.card-pane::before { content: ''; position: absolute; inset: 10%; background: linear-gradient(135deg, rgb(255 255 255 / 0.4), transparent 45%), var(--pane); clip-path: inherit }
+.card-pane > svg { position: relative; width: 44%; height: 44% }
+
+/* The rose window's light crosses the hand and takes the colors along with it. */
+.rose-light { position: absolute; inset: -18% -4% -6%; z-index: 40; overflow: hidden; pointer-events: none; mix-blend-mode: screen; mask: linear-gradient(transparent, #000 30%, #000 74%, transparent) intersect, linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent) }
+.rose-light::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 46%; background: linear-gradient(100deg, transparent, rgb(255 60 50 / 0.75) 22%, rgb(255 170 60 / 0.8) 42%, rgb(190 80 255 / 0.8) 64%, rgb(80 110 255 / 0.7) 80%, transparent); opacity: 0; animation: roseCrosses calc(1150ms * var(--game-speed, 1)) calc(500ms * var(--game-speed, 1)) linear }
+@keyframes roseCrosses { from { opacity: 0; transform: translateX(-100%) } 20%, 80% { opacity: 1 } to { opacity: 0; transform: translateX(218%) } }
+
+/* Broken stone lies among the cards with no card beneath it, so the light that marks a chosen card runs along its edge. */
+.p-card.is-rubble, .p-card.is-rubble.is-selected { background: none; box-shadow: none; overflow: visible }
+.rubble { position: absolute; inset: 2% 1%; width: 98%; height: 96%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.55)) }
+.rubble-stone { fill: #dde2e1; stroke: #20272b; stroke-width: 2.4; stroke-linejoin: round }
+.rubble-dark { fill: #87949a; fill-opacity: 0.6 }
+.rubble-cut { fill: none; stroke: #5d6a70; stroke-width: 1.6; stroke-linecap: round }
+.p-card.is-rubble.is-selected .rubble { filter: drop-shadow(0 0 1px var(--select)) drop-shadow(0 0 2px var(--select)) drop-shadow(0 0 7px var(--select)) }
+
 /* The bolt goes in, and the card goes over backwards with it. */
 .p-card.fx-shot { animation: shotDown calc(1250ms * var(--game-speed, 1)) linear both }
 @keyframes shotDown {
@@ -203,7 +229,41 @@
 .knight-rising > span { position: absolute; left: 50%; top: 16%; width: 11%; aspect-ratio: 5; translate: -50% -50%; background: radial-gradient(ellipse 18% 50% at 28% 50%, #ff7a55 25%, transparent), radial-gradient(ellipse 18% 50% at 72% 50%, #ff7a55 25%, transparent) }
 @keyframes knightRises { from, 60% { opacity: 0.96 } to { opacity: 0 } }
 
+/* The Cantor's bell sounds as each call is made, and its name hangs across her robes on a ribbon. */
+.bell-ring { position: absolute; left: 50%; top: 35%; width: 12%; aspect-ratio: 1; margin: -6% 0 0 -6%; border: 2px solid #ffe6a0; border-radius: 50%; opacity: 0; pointer-events: none; animation: bellRings calc(900ms * var(--game-speed, 1)) calc((260ms + var(--i) * 240ms) * var(--game-speed, 1)) ease-out }
+@keyframes bellRings { from { opacity: 0.95; transform: scale(0.4) } to { opacity: 0; transform: scale(4.4) } }
+.cantor-call { position: absolute; inset: auto 0 9%; display: grid; place-items: center; container-type: inline-size; pointer-events: none; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.55)); animation: callUnrolls calc(460ms * var(--game-speed, 1)) calc(240ms * var(--game-speed, 1)) var(--ease-out) both }
+.cantor-call > span { padding: 0.22em 1.2em 0.26em; background: #f8efdc; color: #7c1a1f; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 50%, 100% 100%, 0 100%, 0.7em 50%); font: var(--weight-semibold) min(var(--text-md), 8.4cqw)/1.2 var(--font-display); white-space: nowrap; transition: transform 200ms var(--ease-out) }
+.cantor-call.is-heeded > span { background: #ffd35e; color: #4a1206; transform: scale(1.06) }
+@keyframes callUnrolls { from { opacity: 0; transform: scaleX(0.1) } }
+
+/* The flame rises from the pages of his open book, over the painted one. */
+.accusing-flame { position: absolute; left: 33%; top: 46%; width: 15%; aspect-ratio: 64 / 80; margin: -18.75% 0 0 -7.5%; transform-origin: 50% 100%; pointer-events: none; animation: catchFire calc(520ms * var(--game-speed, 1)) var(--ease-out) }
+.accusing-flame > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.accusing-flame > svg:last-child { inset: 48% 27% auto; width: 46%; height: auto; color: #fffdf4; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.9)) }
+.flame-tongue { fill: var(--accused); stroke: #1b1218; stroke-width: 2.6; transform-origin: 50% 100%; animation: emberLick 900ms ease-in-out infinite alternate }
+
+/* What she took, standing in her open box. */
+.boxed-curio { position: absolute; left: 59.5%; top: 61%; width: 17%; aspect-ratio: 1; margin: -17% 0 0 -8.5%; pointer-events: none }
+.box-light { position: absolute; inset: -45%; background: radial-gradient(circle, rgb(120 255 240 / 0.75), rgb(40 210 200 / 0.35) 42%, transparent 68%); animation: smokeIn calc(700ms * var(--game-speed, 1)) ease-out }
+.boxed-face { position: absolute; inset: 0; border-radius: 14%; overflow: hidden; box-shadow: 0 0 0 1.5px #0d2a2c, 0 2px 8px rgb(0 0 0 / 0.6); animation: intoBox calc(760ms * var(--game-speed, 1)) calc(420ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.4, 1) backwards }
+.boxed-face :is(img, svg) { width: 100%; height: 100%; object-fit: cover }
+@keyframes intoBox { from { opacity: 0; transform: translateY(-190%) scale(1.7) } 40% { opacity: 1 } }
+
+/* The wing gives up a few more pieces. */
+.wing-falls { position: absolute; left: 65%; top: 30%; width: 6%; aspect-ratio: 1; pointer-events: none }
+.wing-falls > span { position: absolute; inset: 0; left: calc(var(--i) * 55%); background: #d5dadb; clip-path: polygon(10% 30%, 46% 0, 92% 22%, 100% 70%, 56% 100%, 8% 78%); opacity: 0; scale: calc(1 - var(--i) * 0.17); animation: chipFalls calc(720ms * var(--game-speed, 1)) calc(var(--i) * 80ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.9, 0.6) }
+@keyframes chipFalls { from { opacity: 1; transform: none } 80% { opacity: 1 } to { opacity: 0; transform: translateY(1100%) rotate(200deg) } }
+
 /* ---- Curios ---- */
+
+/* The Archivist's label hangs from a Curio that isn't the player's. */
+.loan-tag { position: absolute; right: -7%; top: -5%; z-index: 2; width: 42%; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6)); transform-origin: 10% 0; animation: tagSwings calc(900ms * var(--game-speed, 1)) linear }
+.tag-string { fill: none; stroke: #5fe3d6; stroke-width: 2.4 }
+.tag-card { fill: #f3e6c4; stroke: #33260f; stroke-width: 2; stroke-linejoin: round }
+.tag-hole { fill: #33260f }
+.tag-lines { stroke: #8a734a; stroke-width: 2.6; stroke-linecap: round }
+@keyframes tagSwings { from { opacity: 0; transform: rotate(-50deg); animation-timing-function: ease-in } 35% { opacity: 1; transform: rotate(22deg); animation-timing-function: ease-in-out } 65% { transform: rotate(-10deg); animation-timing-function: ease-in-out } to { opacity: 1; transform: none } }
 
 /* On the chain. One Play later it has been dragged half off its seat. */
 .curio-hook { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: hookBite calc(340ms * var(--game-speed, 1)) var(--ease-out) }

@@ -3,21 +3,22 @@ import { Ban } from 'lucide-react';
 import { ELEMENTS } from '../game/data';
 import { getRankFull } from '../game/pokerEngine';
 import type { ReagentEffect } from '../game/reagents';
-import { COPPER_GOLD, PINS, treatmentLabel } from '../game/treatments';
-import type { Ailment, ArcanaCard, CardSpec, CardStep, ThreatId } from '../game/types';
+import { COPPER_GOLD, PINS, RUBBLE, treatmentLabel } from '../game/treatments';
+import type { Ailment, ArcanaCard, CardSpec, CardStep, ElementType, ThreatId } from '../game/types';
 import { Bolt, CardAilment, CardSight, SawBlade } from './Ailments';
 import { CardFace, CardMarks, CardPin } from './CardFace';
 import { ThreatSigil } from './EnemyStage';
+import { ElementSvg } from './FantasyArt';
 import { Tooltip } from './Tooltip';
 import './marks.css';
 
 /** A reagent at work on a card. `before` is how the card looked when it was applied. */
 export interface CardFx {
   /** `source` is the card an Alembic copies. */
-  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'shot' | 'haul';
+  kind: ReagentEffect['kind'] | 'source' | 'saw' | 'shot' | 'haul' | 'taken';
   before: CardSpec;
-  /** Waits for the hand to be turned face up, so the change isn't lost in the deal. */
-  lands?: boolean;
+  /** Waits for the hand to be turned face up, so the change isn't lost in the deal. An opening hand takes longer. */
+  lands?: boolean | 'dealt';
 }
 
 /** How long a reagent takes to act, before the speed setting. Matches marks.css. */
@@ -39,6 +40,7 @@ export const elementVars = (card: Pick<CardSpec, 'element'>) => {
 export const faceKey = (c: CardSpec) => [c.rank, c.pale ? 'pale' : c.element, c.treatment, c.pin, c.bonusPower].join();
 
 export function cardName(card: CardSpec): string {
+  if (card.rubble) return RUBBLE.name;
   const name = [
     card.pin && `${PINS[card.pin].name.replace(' Pin', '')}-pinned`,
     treatmentLabel(card),
@@ -90,6 +92,8 @@ interface PlayingCardProps {
   threat?: ThreatId;
   /** Held by the Blight Treant until it scores. */
   isRooted?: boolean;
+  /** The element the Hymnal Wraith's light is about to give it. */
+  incoming?: ElementType;
   /** What a normal enemy has done to it. */
   ailment?: Ailment;
   /** Played without scoring, and pulled back to the hand. */
@@ -138,6 +142,7 @@ export function PlayingCard({
   isMarked = false,
   threat,
   isRooted = false,
+  incoming,
   ailment,
   isStuck = false,
   isMuted = false,
@@ -186,10 +191,11 @@ export function PlayingCard({
     isIneligible && 'is-ineligible',
     card.rank >= 11 && card.treatment !== 'fossil' && ailment !== 'fogged' && 'is-face',
     card.pale && 'is-pale',
+    card.rubble && 'is-rubble',
     crystal === 'crack' && 'is-cracking',
     crystal === 'shatter' && 'is-shattering',
     fx && `has-fx fx-${fx.kind}`,
-    fx?.kind === 'treat' && fx.lands && 'is-dealt',
+    fx?.kind === 'treat' && fx.lands && (fx.lands === 'dealt' ? 'is-dealt' : 'is-turning'),
   ].filter(Boolean).join(' ');
 
   const inFog = ailment === 'fogged';
@@ -209,7 +215,7 @@ export function PlayingCard({
       }
       disabled={disabled}
       aria-pressed={isSelected}
-      aria-label={inFog ? 'Card in the fog' : [cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(ailment ? [ailment] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
+      aria-label={inFog ? 'Card in the fog' : [cardName(card), ...(contribution ? [contribution === 'extra' ? 'spent without scoring' : 'scoring card'] : []), ...(isMarked ? ['marked'] : []), ...(isRooted ? ['rooted'] : []), ...(incoming ? [`turning to ${ELEMENTS[incoming].name}`] : []), ...(ailment ? [ailment] : []), ...(isMuted ? ['muted'] : []), ...badges.map((b) => b.text)].join(', ')}
       onClick={onClick}
     >
       {badges.length > 0 && (
@@ -230,6 +236,9 @@ export function PlayingCard({
       {ailment && <CardAilment kind={ailment} />}
       {isMarked && threat === 'aim' && <CardSight />}
       {isMarked && threat && threat !== 'aim' && <span className="omen-wax card-omen" aria-hidden="true"><ThreatSigil id={threat} /></span>}
+      {incoming && (
+        <span key={incoming} className="card-pane" style={{ '--pane': ELEMENTS[incoming].ink } as CSSProperties} aria-hidden="true"><ElementSvg element={incoming} /></span>
+      )}
       {isRooted && (
         <svg className="card-roots" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
           <path d={ROOTS} className="is-bark" />

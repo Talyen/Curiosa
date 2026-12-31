@@ -343,8 +343,10 @@ test('a profile from when unlocks waited under covers keeps them, and drops the 
 
 test('Flush House grows the Chalice for Flush Five and both count for Flush rewards', () => {
   const base = begin({ seed: 'CHALICE' });
-  const hand = base.hand.map((c, i) => ({ ...c, rank: i < 3 ? 9 : 7, element: 'fire' }));
-  const run = { ...base, enemyHp: 9999, hand, relics: [curio('elemental-chalice')] };
+  const hand = base.hand.map((c, i) => ({ ...c, rank: i < 3 ? 9 : 7, element: 'fire', rubble: undefined, treatment: undefined }));
+  // A plain opponent, so nothing it does changes the hand between the two Plays.
+  const encounters = base.encounters.map((e, i) => (i ? e : { ...e, id: 'nobody' }));
+  const run = { ...base, encounters, threat: null, enemyHp: 9999, hand, relics: [curio('elemental-chalice')] };
   const house = playCards(run, first(run, 5));
   assert.equal(house.score.patternKey, 'flush_house');
   assert.equal(house.score.totalMult, 28);

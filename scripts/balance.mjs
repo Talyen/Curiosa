@@ -86,6 +86,8 @@ function bestPlay(run) {
   for (const cards of subsets(seen.length ? seen : run.hand)) {
     if (run.ailing && !canLeave(run, idsOf(cards))) continue;
     const score = scoreCards(run, cards);
+    // Rubble can't be played.
+    if (!score) continue;
     if (!best || score.finalDamage > best.score.finalDamage) best = { cards, score };
   }
   return best;
@@ -97,7 +99,7 @@ const leaves = (run, card) => !stuckIds(run).includes(card.id) && !['webbed', 'f
 /** Which cards in hand the bot would use a reagent on: strong cards gain, weak cards burn. */
 function reagentTargets(run, reagent) {
   const enemy = enemyOf(run);
-  const usable = run.hand.filter((c) => canApply(reagent, c, run.deck));
+  const usable = run.hand.filter((c) => !c.rubble && canApply(reagent, c, run.deck));
   const strong = [...usable].sort((a, b) => b.rank - a.rank);
   switch (reagent.effect.kind) {
     case 'burn':

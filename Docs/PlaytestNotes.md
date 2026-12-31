@@ -17,6 +17,14 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Twin Fang | Twin Fangs |
 | Velvet Cord | Red Thread |
 
+## December 30, 2026: the Seraph family's abilities, two fresh AI players
+
+**AI player.** Each saw only still pictures at desktop size, with the ability names removed. Neither played. The first worked out the Cantor, the Templar, the Archivist and the Statue almost exactly, and said how to answer them.
+
+- **The Hymnal Wraith** gave no warning, so the first reader took its changes for three cards at random. Each card about to change now shows a pane of glass with the element coming to it. A second reader predicted every change from the panes and planned a Flush around them. It couldn't say why those cards were chosen, which is that each takes the element of the card before it.
+- **The Flame Inquisitor's** warning was clear, but not what burning does. The Molten Crawler's cards burn the same way. The card's own note says it.
+- **The Statue's Rubble** read as stone from its wings that takes up room in the hand. Whether it can be discarded was a guess until it is picked up, when Play dims and Discard doesn't.
+
 ## December 30, 2026: the Iron Bear family's abilities, one fresh AI player
 
 It saw only still pictures of each enemy before, during and after one move, with the ability names removed. It didn't play. It worked out all six abilities, though it was less sure of these details:

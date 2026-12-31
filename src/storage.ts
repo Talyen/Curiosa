@@ -109,7 +109,7 @@ interface PricedId {
 }
 
 /** A run as stored: art and Curio effects are looked up again when it loads. */
-interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics' | 'crate'> {
+interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'loan' | 'shopRelics' | 'crate'> {
   version: 1;
   encounters: Omit<Enemy, 'art'>[];
   /** Left from when a second opponent or a reward for missing the fight was offered after the shop. */
@@ -118,6 +118,7 @@ interface SavedRun extends Omit<RunState, 'encounters' | 'relics' | 'shopRelics'
   choosingFight?: unknown;
   skipReward?: unknown;
   relics: PricedId[];
+  loan?: { took: PricedId; lent: string };
   shopRelics: (PricedId | null)[];
   crate?: (Omit<Crate, 'items'> & { items: PricedId[] | null }) | null;
   /** Before there were events, a boss left its bargain in the shop. */
@@ -136,6 +137,11 @@ const withoutArt = ({ art: _art, ...rest }: Enemy): Omit<Enemy, 'art'> => rest;
 function priced(item: PricedId | null): Relic | null {
   const relic = item && RELIC_POOL.find((r) => r.id === item.id);
   return relic ? { ...relic, cost: item.cost, ...(item.finish && Object.hasOwn(FINISHES, item.finish) && { finish: item.finish }) } : null;
+}
+
+function loanOf(loan: SavedRun['loan']): RunState['loan'] {
+  const took = loan ? priced(loan.took) : null;
+  return loan && took ? { took, lent: loan.lent } : undefined;
 }
 
 /** Check the cards before a resume can reach sorting, drawing or scoring. */
@@ -213,6 +219,7 @@ export function loadRun(sandbox: boolean, daily = false): RunState | null {
       discarded: run.discarded ?? 0,
       encounters,
       relics: run.relics.map(priced).filter(isRelic),
+      loan: loanOf(run.loan),
       event: event && Object.hasOwn(EVENTS, event) ? event : null,
       trophy: trophy?.length ? trophy : null,
       crate: run.crate
@@ -243,6 +250,7 @@ export function serializeRun(run: RunState): string {
     version: 1,
     encounters: run.encounters.map(withoutArt),
     relics: run.relics.map(named),
+    loan: run.loan && { ...run.loan, took: named(run.loan.took) },
     crate: run.crate ? { ...run.crate, items: run.crate.items?.map(named) ?? null } : null,
     shopRelics: run.shopRelics.map((r) => r && named(r)),
   };

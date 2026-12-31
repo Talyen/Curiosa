@@ -7,11 +7,11 @@ import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
-import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
+import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
-import { DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire, HearthFire } from './Ailments';
+import { AccusingFlame, BoxedCurio, CantorCall, DuelCard, KnightRising, SerpentSkin, ToadBelly, WickerFire, HearthFire, WingFalls } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { throwSparks } from '../sparks';
@@ -136,6 +136,12 @@ export function ThreatSigil({ id }: { id: ThreatId | 'braced' }) {
       {id === 'net' && <path d="M2.5 4.5c5 2.5 10 2.5 15 0M4 5.5l9 11M8.5 6.3l6.5 7M16 5.5l-9 11M11.5 6.3l-6.5 7M7 16.5h6" />}
       {id === 'lock' && <path d="M4.5 9h11v7.5h-11zM6.5 9V6.5a3.5 3.5 0 0 1 7 0V9M10 12v1.8" />}
       {id === 'brand' && <path d="M10 2.5v7M5 9.5h10v3H5zM6.5 15.5v1.5M10 15.5v1.5M13.5 15.5v1.5" />}
+      {id === 'call' && <path d="M10 2.5v1.7M4 14.5c1.8-1.6 1.6-3.4 1.9-5.6a4.1 4.1 0 0 1 8.2 0c.3 2.2.1 4 1.9 5.6zM8.4 17a1.8 1.8 0 0 0 3.2 0" />}
+      {id === 'tithe' && <path d="M10 9.5a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM2.5 12.5c3-.8 4.5 1.5 7 1.5h2.5M2.5 16.5c5 1.5 9.5 1 15-3.5-1.3-1.2-2.8-.6-5.5 1" />}
+      {id === 'accuse' && <path d="M10 17c-2-1.6-4.5-2-7.5-1.7V8.5c3-.3 5.5.1 7.5 1.7 2-1.6 4.5-2 7.5-1.7v6.8c-3-.3-5.5.1-7.5 1.7zM10 10v7M10 7.5c-2.2-1.4-1-3 .2-5 1.6 2 2.4 3.4-.2 5z" />}
+      {id === 'stain' && <path d="M10 17.2a7.2 7.2 0 1 0 0-14.4 7.2 7.2 0 0 0 0 14.4zM10 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM10 2.8v5M10 12.2v5M2.8 10h5M12.2 10h5" />}
+      {id === 'lend' && <path d="M3 10.5h14v6H3zM3.6 7.5C3.8 4.6 5.5 3 8 3h4c2.5 0 4.2 1.6 4.4 4.5zM10 9.5v3" />}
+      {id === 'crumble' && <path d="M8.5 2.5l5 1.5 1 4.5-4.5 1.5-3-3zM3 12.5l4-1 2.5 3-2 2.8H3.5zM12 13l4-.5 1.5 3-2 2H12z" />}
       {id === 'petrify' && (
         <>
           <polygon points="10,2.8 15.8,6.6 14.4,15.8 5.6,15.8 4.2,6.6" />
@@ -201,6 +207,12 @@ interface EnemyStageProps {
   risen?: boolean;
   /** The Hearth Stalker's coals are out. */
   doused?: boolean;
+  /** The hand the Cantor calls, and whether the chosen cards make it. */
+  called?: HandKind;
+  heeded?: boolean;
+  /** The element the Inquisitor accuses, and the Curio in the Archivist's box. */
+  accused?: ElementType;
+  boxed?: Relic;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   /** Whether the chosen cards strike the weakness or meet the resistance. */
@@ -240,6 +252,10 @@ export function EnemyStage({
   steps = 0,
   risen = false,
   doused = false,
+  called,
+  heeded = false,
+  accused,
+  boxed,
   bitterResistance = false,
   meets,
   lyrics = false,
@@ -748,6 +764,10 @@ export function EnemyStage({
                 {ability === 'stoke' && !vanquished && <HearthFire fed={answer?.deed === 'stoke' ? answer.key : undefined} out={doused} />}
                 {ability === 'rise' && currentHp === 0 && !vanquished && <span className="knight-fallen" aria-hidden="true" />}
                 {(risen || answer?.deed === 'rise') && !vanquished && <KnightRising />}
+                {called && !vanquished && <CantorCall key={`${called}-${currentHp}`} hand={called} heeded={heeded} />}
+                {accused && !vanquished && <AccusingFlame key={accused} element={accused} />}
+                {boxed && !vanquished && <BoxedCurio relic={boxed} />}
+                {answer?.deed === 'crumble' && !vanquished && <WingFalls key={answer.key} />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}

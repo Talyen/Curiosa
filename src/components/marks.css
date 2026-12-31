@@ -451,7 +451,8 @@
   animation: acidRun calc(700ms * var(--game-speed, 1)) calc(180ms * var(--game-speed, 1)) ease-in-out both;
 }
 .p-card.fx-treat > .card-mark.is-crystal { animation-name: glassPour }
-/* It waits for an opening hand to be dealt. */
+/* It waits for the hand to be turned face up, and for an opening one to be dealt. */
+.p-card.fx-treat.is-turning > .card-mark { animation-delay: calc(650ms * var(--game-speed, 1)) }
 .p-card.fx-treat.is-dealt > .card-mark { animation-delay: calc(1500ms * var(--game-speed, 1)) }
 @keyframes acidRun {
   from { clip-path: inset(0 0 100% 0); background-color: #8fd14f }

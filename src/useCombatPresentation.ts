@@ -41,6 +41,12 @@ function leadingElement(cards: ArcanaCard[]): ElementType | null {
   return lead && lead[1] * 2 > cards.length ? lead[0] : null;
 }
 
+/** The card the Templar has just turned to gold. The deck still has it as it was. */
+const giltBy = (run: RunState, before: ArcanaCard[] = []) =>
+  run.threat !== 'tithe' ? undefined : run.hand.find((c) => c.treatment === 'gilded' &&
+    !before.some((b) => b.id === c.id && b.treatment === 'gilded') &&
+    run.template.some((t) => t.uid === c.uid && t.treatment !== 'gilded'));
+
 export interface CombatAnswer {
   healed: number;
   deed: ThreatId | null;
@@ -156,12 +162,16 @@ export function useCombatPresentation({
     setAnswer(null);
   };
 
-  /** What a Curio does to an opening hand, once it has been dealt. */
+  /** What a Curio or an opponent does to an opening hand, once it has been dealt. */
   const openFight = (dealt: RunState) => {
     const card = dealt.hand.find((c) => c.id === dealt.glazed);
-    if (!card) return;
-    setLanding({ [card.id]: { kind: 'treat', before: { ...card, treatment: undefined }, lands: true } });
+    const gilt = giltBy(dealt);
+    const changed = [card, gilt].flatMap((c) => c ?? []);
+    if (!changed.length) return;
+    setLanding(Object.fromEntries(changed.map((c) => [c.id, { kind: 'treat' as const, before: { ...c, treatment: undefined }, lands: 'dealt' as const }])));
     after(DEALT_MS, () => {
+      if (gilt) sfx.enemyDeed('tithe');
+      if (!card) return;
       sfx.glass();
       setRelicFlare({ relicId: 'cinder-urn', badge: 'Crystal', kind: 'power', key: 0 });
     });
@@ -364,7 +374,7 @@ export function useCombatPresentation({
       });
     }
     // What was on fire and still Held is gone from the hand once the enemy has moved.
-    const burned = acted === 'ignite' && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
+    const burned = (acted === 'ignite' || acted === 'accuse') && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
     const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
     // A beaten boss closes an act, and a boss phase break flips the card over before the hand returns.
     const hold =
@@ -414,7 +424,7 @@ export function useCombatPresentation({
           setImpactDamage(impactLeft);
           setImpactTag(tagLeft);
           setAnswer(reply);
-          if (acted === 'ignite') {
+          if (acted === 'ignite' || acted === 'accuse') {
             // What burned is seen to burn, in its place in the hand, before the hand closes over the gap.
             const ash = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
             if (ash.length) {
@@ -426,11 +436,11 @@ export function useCombatPresentation({
               after(FX_MS, () => setReagentAct(null));
             }
           }
-          if (acted === 'saw' || acted === 'aim' || acted === 'net') {
-            // The blade, the bolt and the rope are each seen to reach their card before it goes.
+          if (acted === 'saw' || acted === 'aim' || acted === 'net' || acted === 'tithe') {
+            // The blade, the bolt and the rope are each seen to reach their card before it goes. The Templar simply takes his.
             const gone = hand.filter((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
             const kept = hand.filter((c) => !cards.includes(c));
-            const kind = acted === 'saw' ? 'saw' as const : acted === 'aim' ? 'shot' as const : 'haul' as const;
+            const kind = acted === 'saw' ? 'saw' as const : acted === 'aim' ? 'shot' as const : acted === 'tithe' ? 'taken' as const : 'haul' as const;
             if (gone.length) {
               setReagentAct({
                 hand: arrange([...kept, ...settled.hand.filter((c) => !kept.some((k) => k.id === c.id || (kind === 'saw' && k.uid === c.uid)))]),
@@ -439,7 +449,12 @@ export function useCombatPresentation({
               after(DEED_MS, () => setReagentAct(null));
             }
           }
-          if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw') {
+          const gilt = giltBy(settled, [...hand, ...run.drawPile, ...(run.discardPile ?? [])]);
+          if (gilt) {
+            setLanding({ [gilt.id]: { kind: 'treat', before: { ...gilt, treatment: undefined }, lands: true } });
+            after(LAND_MS + FX_MS, () => setLanding(null));
+          }
+          if (acted === 'brand' || acted === 'snow' || acted === 'spores' || acted === 'gnaw' || acted === 'stain') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
             const seared = settled.hand.flatMap((c) => {
               const was = before.find((b) => b.id === c.id);

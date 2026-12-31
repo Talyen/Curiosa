@@ -44,6 +44,8 @@ import {
   buyReagent,
   buySpecimen,
   canLeave,
+  heedsCall,
+  lightOn,
   curioStanding,
   enemyOf,
   enterFight,
@@ -934,6 +936,10 @@ export function App() {
                 steps={run.steps}
                 risen={run.risen}
                 doused={run.doused}
+                called={run.threat === 'call' ? run.called : undefined}
+                heeded={heedsCall(run, preview?.patternKey)}
+                accused={run.threat === 'accuse' ? run.accused : undefined}
+                boxed={run.loan?.took}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 braced={run.braced}
                 bitterResistance={fight.bitterResistance}
@@ -949,6 +955,8 @@ export function App() {
             hooked={run.hooked}
             smotheredId={abilityOf(enemy.id)?.id === 'smother' ? run.hushed : undefined}
             snuffedId={abilityOf(enemy.id)?.id === 'snuff' ? run.hushed : undefined}
+            lentId={run.loan?.lent}
+            incoming={run.threat === 'stain' ? lightOn(hand.filter((c) => !selectedIds.includes(c.id))) : undefined}
             padlocks={run.locked && { ids: run.locked, price: TOLL, onOpen: handleOpenLock }}
             landing={combat.landing}
             heatedId={run.threat === 'heat' ? run.marked : undefined}

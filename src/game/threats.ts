@@ -78,6 +78,12 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   stoke: { id: 'stoke', short: 'Burns Discards', done: 'Burned', tell: 'burns the cards you Discard', rule: 'Heals 3% HP for each card you Discard\nDiscarding Frost puts its fire out', by: 'hearth-stalker', ability: true, undone: 'Fire out' },
   net: { id: 'net', short: 'Casts net', done: 'Hauled in', tell: 'hauls in the netted cards', rule: 'Discards the netted cards you still Hold, then nets 3 more', by: 'gorge-angler', ability: true },
   lock: { id: 'lock', short: 'Padlocks Curios', done: 'Locked', tell: 'keeps your Curios locked', rule: 'Padlocked Curios do nothing\nEach opens for {g:$2}', by: 'toll-keeper', ability: true, onCurios: true },
+  call: { id: 'call', short: 'Calls a hand', done: 'Took a Discard', tell: 'takes a Discard unless you play the hand she calls', rule: 'Play the hand she calls to gain a Discard\nPlay any other and she takes one', by: 'veiled-cantor', ability: true, undone: 'Answered' },
+  tithe: { id: 'tithe', short: 'Takes Gilded', done: 'Tithe taken', tell: 'takes every Gilded card you keep', rule: 'Turns a card Gilded each Play\nTakes Gilded cards for this fight if Held', by: 'gilded-templar', ability: true },
+  accuse: { id: 'accuse', short: 'Accuses', done: 'Set alight', tell: 'sets the accused cards alight', rule: 'Held cards of the accused element catch fire, then turn to ash if Held again\nScoring Frost puts them out', by: 'flame-inquisitor', ability: true, foil: 'frost', undone: 'Fires out' },
+  stain: { id: 'stain', short: 'Moves colors', done: 'The light moved', tell: 'moves the colors of the cards you keep', rule: 'After each Play, the elements of Held cards move one card to the right for this fight', by: 'hymnal-wraith', ability: true },
+  lend: { id: 'lend', short: 'Swaps Curio', done: 'Curio swapped', tell: 'keeps your Curio in her box', rule: 'Takes a Curio and lends you another\nStaggering her gets yours back', by: 'reliquary-archivist', ability: true, onCurios: true },
+  crumble: { id: 'crumble', short: 'Drops Rubble', done: 'Rubble fell', tell: 'drops Rubble into your hand', rule: 'Drops Rubble into your hand after each Play, up to 3\nRubble can only be discarded', by: 'cloister-statue', ability: true },
   fog: { id: 'fog', short: 'Fog rolls in', done: 'Fogged', tell: 'hides cards you draw', rule: 'Hides up to 3 cards you draw, until Held through a Play', by: 'fen-ferryman', ability: true },
 };
 
@@ -96,6 +102,7 @@ export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
   wedded: { name: 'Wed', rule: 'Dies for this fight if they part' },
   netted: { name: 'Netted', rule: 'Hauled in if Held through a Play' },
   chewed: { name: 'Chewed', rule: 'Fetched back by the hound, and as good as ever' },
+  stained: { name: 'Stained', rule: 'Keeps this element until the fight ends' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
 export const WEB_MAX = 4;
@@ -120,6 +127,10 @@ export const STOKE_SHARE = 0.03;
 /** How many Curios the Toll-Keeper locks, and what he asks for each. */
 export const PADLOCKS = 2;
 export const TOLL = 2;
+/** Hands the Cantor calls. Rarer ones could seldom be answered. */
+export const CALLS = ['pair', 'two_pair', 'three_of_a_kind', 'straight', 'flush'] as const;
+/** The most Rubble a hand holds. */
+export const RUBBLE_MAX = 3;
 /** What the Tomb Knight gets back up with. */
 export const RISE_SHARE = 0.25;
 /** The Duelist never lays down a card so high that only an Ace would do, nor one that anything beats. */

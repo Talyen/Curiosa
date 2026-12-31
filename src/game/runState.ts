@@ -169,6 +169,12 @@ export interface RunState {
   locked?: string[];
   /** The Hearth Stalker's fire is out. */
   doused?: boolean;
+  /** The hand the Veiled Cantor wants to hear. */
+  called?: HandKind;
+  /** The element the Flame Inquisitor accuses. */
+  accused?: ElementType;
+  /** The Curio in the Archivist's box, and the one lent in its place. */
+  loan?: { took: Relic; lent: string };
   /** The Tomb Knight has already got back up. */
   risen?: boolean;
   /** Cards the Blight Treant holds in the hand until they score or a phase breaks. */
@@ -229,6 +235,12 @@ export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]):
   return !stuckIds(run).some((id) => ids.includes(id)) &&
     (web.every((id) => ids.includes(id)) || !web.some((id) => ids.includes(id)));
 }
+/** Whether these cards can be played together. Rubble can only be thrown out. */
+export const canPlay = (run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]) =>
+  canLeave(run, ids) && !run.hand.some((c) => c.rubble && ids.includes(c.id));
+/** The Archivist gives back what she took, wherever the player has put the Curio she lent. */
+export const returnLoan = (run: RunState): RunState =>
+  run.loan ? { ...run, relics: run.relics.map((r) => (r.id === run.loan!.lent ? run.loan!.took : r)), loan: undefined } : run;
 /** The upcoming Boss of the next fight's act, so shops can telegraph what the player is preparing for. */
 export function actBossOf(run: RunState): Enemy | null {
   const next = run.phase === 'shop' ? run.encounters[run.encounterIndex + 1] : enemyOf(run);

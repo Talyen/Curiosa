@@ -645,6 +645,15 @@ export const sfx = {
         playSample('pour', { gain: 0.1, rate: 0.9, delay: 0.1, maxDuration: 0.5 });
         break;
       case 'lock': playSample('latch', { gain: 0.34, rate: 0.7 }); break;
+      case 'call': playSample('bell', { gain: 0.24, rate: 0.7 }); break;
+      case 'tithe': playSample('coins-jingle', { gain: 0.24, rate: 0.9 }); return;
+      case 'accuse': playSample('fire', { gain: 0.24, rate: 0.95, maxDuration: 0.6 }); break;
+      case 'stain':
+        playSample('gleam', { gain: 0.24, rate: 0.7 });
+        playSample('sweep', { gain: 0.12, rate: 0.7 });
+        return;
+      case 'lend': playSample('latch', { gain: 0.3, rate: 0.8 }); break;
+      case 'crumble': playSample('topple', { gain: 0.34, rate: 0.95 }); break;
       case 'brand': playSample('fire', { gain: 0.26, rate: 1.4, maxDuration: 0.4 }); break;
     }
     synthTone(150, 0.3, 'sine', 0.13, 65);
@@ -659,7 +668,11 @@ export const sfx = {
       playSample('latch', { gain: 0.36, rate: 1.1 });
       playSample('drop', { gain: 0.24, rate: 0.7, delay: 0.2 });
     }
-    else if (deed === 'ignite') playSample('drop', { gain: 0.28, rate: 0.8 });
+    else if (deed === 'call') {
+      playSample('bell', { gain: 0.24, rate: 1.1 });
+      playSample('bell', { gain: 0.18, rate: 1.4, delay: 0.16 });
+    }
+    else if (deed === 'ignite' || deed === 'accuse') playSample('drop', { gain: 0.28, rate: 0.8 });
     else if (deed === 'duel') playSample('block', { gain: 0.24, rate: 1.4 });
     else playSample(deed === 'web' ? 'tear' : 'freeze', { gain: 0.24, rate: 1.2, maxDuration: 0.4 });
   },

@@ -77,8 +77,12 @@ export function treatmentLabel(card: CardSpec): string | null {
   return card.treatment === 'crystal' && card.cracked ? 'Cracked Crystal' : TREATMENTS[card.treatment].name;
 }
 
+/** A lump of the Cloister Statue. */
+export const RUBBLE = { name: 'Rubble', rule: "Can't be played\nLeaves your hand by Discard" };
+
 /** Everything done to a card, each with its name and rule. */
 export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { name: string; rule: string }[] {
+  if (card.rubble) return [RUBBLE];
   const fixedOnNacre = deck === 'nacre' && card.infused && card.treatment !== 'fossil' && card.treatment !== 'chimera';
   return [
     ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, effects) }] : []),

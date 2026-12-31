@@ -32,6 +32,7 @@ const MARKS: [string, Partial<ArcanaCard>][] = [
   ['Toll Pin', { pin: 'copper' }],
   ['Anchor Pin', { pin: 'iron' }],
   ["Scribe's Pin", { pin: 'silver' }],
+  ['Rubble', { treatment: 'fossil', rubble: true }],
   ['Echo-pinned Runed', { pin: 'brass', treatment: 'runed' }],
 ];
 const PIN_IDS = ['brass', 'copper', 'iron', 'silver'] as const;

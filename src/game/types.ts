@@ -30,6 +30,8 @@ export interface CardSpec {
   infused?: boolean;
   /** An enemy has eaten its color, so for this fight it has no element. */
   pale?: boolean;
+  /** A lump of a broken statue, in a card's place for this fight. It is stone, so it is a Fossil too, but it can't be played. */
+  rubble?: boolean;
   /** Permanent bonus Power added by Whetstone or Curios. */
   bonusPower?: number;
 }
@@ -108,10 +110,11 @@ export type ThreatId = 'snatch' | 'steal' | 'sap' | 'brace' | 'mend' | 'hush' | 
   | 'ice' | 'camouflage' | 'duel' | 'tangle' | 'snow' | 'gale'
   | 'spores' | 'spear' | 'regrow' | 'smolder' | 'gulp' | 'gnaw' | 'fog'
   | 'shed' | 'creep' | 'wed' | 'snuff' | 'rise' | 'hunt'
-  | 'saw' | 'aim' | 'fetch' | 'stoke' | 'net' | 'lock';
+  | 'saw' | 'aim' | 'fetch' | 'stoke' | 'net' | 'lock'
+  | 'call' | 'tithe' | 'accuse' | 'stain' | 'lend' | 'crumble';
 
 /** What a normal enemy has done to a card in hand. A fight only ever holds one kind, and a card one at a time. */
-export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'spored' | 'gnawed' | 'fogged' | 'wedded' | 'netted' | 'chewed';
+export type Ailment = 'burning' | 'caged' | 'webbed' | 'branded' | 'frozen' | 'tangled' | 'snowed' | 'spored' | 'gnawed' | 'fogged' | 'wedded' | 'netted' | 'chewed' | 'stained';
 
 export interface Enemy {
   id: string;

@@ -166,7 +166,26 @@ export function CardMarks({ card }: { card: CardSpec }) {
   }
 }
 
+/** The stone feathers of a broken wing, back to front: where each starts, how it leans and how long it is. */
+const FEATHERS = [[80, 30, 6, 1], [64, 24, 13, 1.06], [48, 22, 20, 1], [33, 26, 28, 0.86], [66, 14, 10, 0.55], [48, 12, 18, 0.55], [30, 18, 27, 0.5]] as const;
+
+/** A piece of the Cloister Statue's wing. It lies among the cards, and isn't one. */
+function RubbleFace() {
+  return (
+    <svg className="rubble" viewBox="0 0 100 133" aria-hidden="true">
+      {FEATHERS.map(([x, y, lean, length]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${lean}) scale(1 ${length})`}>
+          <path className="rubble-stone" d="M-13 2L-6 -7L2 -2L9 -9L14 0V66C14 84 6 96 0 101C-7 96 -13 84 -13 66Z" />
+          <path className="rubble-dark" d="M2 -2L9 -9L14 0V66C14 84 6 96 0 101C3 70 3 30 2 -2Z" />
+          <path className="rubble-cut" d="M0 8V88M-12 44L-5 38M-12 60L-5 54M13 52L6 46M13 68L6 62" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export const CardFace = memo(function CardFace({ card, preview = false }: { card: CardSpec; preview?: boolean }) {
+  if (card.rubble) return <RubbleFace />;
   return (
     <>
       <CardFront card={card} preview={preview} />

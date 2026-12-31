@@ -96,6 +96,10 @@ interface PokerTableProps {
   /** The Curio in the smoke, and the one under the moth. */
   smotheredId?: string;
   snuffedId?: string;
+  /** The element the Wraith's light brings to each card, if the chosen ones are played. */
+  incoming?: Map<string, ElementType>;
+  /** The Curio the Archivist has lent. */
+  lentId?: string;
   padlocks?: CurioShelfProps['padlocks'];
   /** An effect that lands as the hand returns, without holding it up. */
   landing?: Record<string, CardFx> | null;
@@ -173,6 +177,8 @@ export function PokerTable({
   hooked,
   smotheredId,
   snuffedId,
+  lentId,
+  incoming,
   padlocks,
   landing = null,
   relicFlare,
@@ -253,11 +259,11 @@ export function PokerTable({
   );
   /** The reagent in hand can't change this card, or an Alembic would copy it onto its own twin. */
   /** The opponent is still busy with the last hand's cards, so nothing shows yet of what it means to do next. */
-  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'shot' || kind === 'haul');
+  const midDeed = Object.values(cardFx ?? {}).some(({ kind }) => kind === 'saw' || kind === 'shot' || kind === 'haul' || kind === 'taken');
   const ailmentOf = (id: string) => (ailing?.ids.includes(id) ? ailing.kind : undefined);
   const isCardIneligible = (card: ArcanaCard, picked = selectedIds) => {
     if (!reagent) return false;
-    if (ailmentOf(card.id) === 'fogged' || !canApply(reagent, card, deckId)) return true;
+    if (card.rubble || ailmentOf(card.id) === 'fogged' || !canApply(reagent, card, deckId)) return true;
     return reagent.effect.kind === 'distil' && picked.length === 1 && picked[0] !== card.id &&
       hand.find((c) => c.id === picked[0])?.uid === card.uid;
   };
@@ -455,11 +461,13 @@ export function PokerTable({
     lastAnimatedHandKeyRef.current = handKey;
     if (!changed || prefersReducedMotion()) return;
 
-    // Two halves come out of the card that was sawn, and what the hound fetches comes back from where it was thrown.
+    // Two halves come out of the card that was sawn, rubble falls, and what the hound fetches comes back from where it was thrown.
     const born = new Map<string, { x: number; y: number; hop: number }>();
     hand.forEach((card) => {
       const to = seats.get(card.id);
       if (!to || before.has(card.id)) return;
+      // Stone drops from the statue above.
+      if (card.rubble) born.set(card.id, { x: 0, y: -0.55 * window.innerHeight, hop: 0 });
       if (ailmentOf(card.id) === 'chewed') born.set(card.id, { x: -0.65 * window.innerWidth, y: 60, hop: -70 });
       const whole = [...before].find(([id]) => !seats.has(id) && id.slice(0, id.lastIndexOf('-')) === card.uid)?.[1];
       if (whole && hand.filter((c) => c.uid === card.uid).length > 1) born.set(card.id, { x: whole.left - to.left, y: whole.top - to.top, hop: 0 });
@@ -621,7 +629,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} snuffedId={snuffedId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} smotheredId={smotheredId} snuffedId={snuffedId} lentId={lentId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -869,6 +877,7 @@ export function PokerTable({
                   isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
                   threat,
                   isRooted: rootedIds.includes(card.id),
+                  incoming: casting || reagent || landing ? undefined : incoming?.get(card.id),
                   // Played, it comes out of the fog.
                   ailment: midDeed || (isPlayed && ailmentOf(card.id) === 'fogged') ? undefined : ailmentOf(card.id),
                   isMuted,
@@ -936,7 +945,8 @@ export function PokerTable({
                     const rot = isLeft ? -4 + sideIdx * 1.2 : 4 - sideIdx * 1.2;
                     posTransform = `translate3d(${dx}, ${dy}, 0px) rotate(${rot}deg) scale(0.88)`;
                     slotZ = isHeldTalisman ? 22 + sideIdx : 5 + sideIdx;
-                    if (!isHeldTalisman) {
+                    // Stone has no back to turn.
+                    if (!isHeldTalisman && !card.rubble) {
                       flipState = 'to-back';
                       flipDelayMs = Math.round(uIdx * 28 * speedScale);
                     }
@@ -984,6 +994,7 @@ export function PokerTable({
                   </div>
                 );
               })}
+              {threat === 'stain' && landing && <span className="rose-light" aria-hidden="true" />}
             </div>
         </div>
 
@@ -1012,7 +1023,7 @@ export function PokerTable({
                   className="arcade-btn is-play"
                   aria-label={turnsLeft === 1 ? 'Play, final play' : `Play, ${turnsLeft} plays left`}
                   data-spent={turnsLeft === 0 || undefined}
-                  disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0}
+                  disabled={isAnimating || selectedIds.length === 0 || turnsLeft <= 0 || chosen.some((c) => c.rubble)}
                   onClick={handlePlayClick}
                 >
                   <span>Play</span>

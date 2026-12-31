@@ -4,6 +4,7 @@ import { RELIC_POOL } from '../src/game/data.ts';
 import { BOSS_FAMILIES, ROSTER } from '../src/game/enemies.ts';
 import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, openLock, playCards, scoreCards, startFight, startRun, yetToDraw } from '../src/game/run.ts';
 import { abilityOf, THREAT_LIST, WEB_MAX } from '../src/game/threats.ts';
+import { loadRun, saveRun } from '../src/storage.ts';
 import { unlocked } from './run-fixtures.mjs';
 
 /** Act I's second fight against this enemy, with far too much health to fall. */
@@ -25,9 +26,9 @@ test('an ability belongs to one enemy, and its way out is always that enemy’s 
     const foe = ROSTER.find((e) => e.id === ability.by);
     assert.ok(foe, ability.by);
     if (ability.foil) assert.equal(ability.foil, foe.weakness);
-    if (!['duel', 'stoke'].includes(ability.id)) assert.equal(Boolean(ability.foil), Boolean(ability.undone));
+    if (!['duel', 'stoke', 'call'].includes(ability.id)) assert.equal(Boolean(ability.foil), Boolean(ability.undone));
   }
-  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant', 'blood-countess', 'iron-bear']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
+  for (const boss of ['forge-golem', 'frostwarden', 'blight-treant', 'blood-countess', 'iron-bear', 'seraph']) assert.ok(BOSS_FAMILIES[boss].every((e) => abilityOf(e.id)), boss);
 });
 
 test('an enemy with an ability has it before the first play, in a first run too', () => {
@@ -585,4 +586,117 @@ test('padlocked Curios do nothing until each toll is paid, and are free after th
   assert.equal(scoreCards(bowl, [bowl.hand[0]]).relicTriggers.length, 0);
   assert.equal(scoreCards({ ...bowl, locked: [] }, [bowl.hand[0]]).relicTriggers.length, 1);
   assert.equal(openShop({ ...run, enemyHp: 0 }, unlocked).run.locked, undefined);
+});
+
+test('the cantor pays a Discard for the hand she calls, takes one for any other, and never calls the same twice', () => {
+  const run = { ...plain(meet('veiled-cantor')), discardsLeft: 2 };
+  assert.ok(run.called);
+  const pair = { ...run, called: 'pair', hand: run.hand.map((c, i) => (i < 2 ? { ...c, rank: 9 } : c)) };
+  const sung = play(pair, pair.hand[0].id, pair.hand[1].id);
+  assert.deepEqual([sung.foiled, sung.acted, sung.run.discardsLeft], ['call', null, 3]);
+  assert.notEqual(sung.run.called, 'pair');
+  const refused = play(pair, pair.hand[5].id);
+  assert.deepEqual([refused.foiled, refused.acted, refused.run.discardsLeft], [null, 'call', 1]);
+  assert.equal(play({ ...pair, discardsLeft: 0 }, pair.hand[5].id).acted, null, 'with none left there is nothing to take');
+  const flush = { ...run, called: 'flush', hand: run.hand.map((c, i) => ({ ...c, rank: 2 + i })) };
+  assert.equal(play(flush, ...flush.hand.slice(0, 5).map((c) => c.id)).foiled, 'call', 'a Straight Flush is a Flush');
+  const last = { ...pair, encounters: pair.encounters.map((e, i) => (i === 1 ? { ...e, stages: 2 } : e)), enemyHp: 5e5 + 1 };
+  const broke = play(last, last.hand[0].id, last.hand[1].id);
+  assert.deepEqual([broke.broke, broke.run.discardsLeft], [true, 4], 'the hand that staggers her still answers her');
+  assert.equal(play({ ...pair, turnsLeft: 2 }, pair.hand[5].id).run.called, undefined, 'she is silent before a last play');
+});
+
+test('the templar gilds a card each play, and takes Gilded cards still Held, but none drawn since', () => {
+  const run = plain(meet('gilded-templar'));
+  assert.equal(meet('gilded-templar').hand.filter((c) => c.treatment === 'gilded').length, 1);
+  const [gold] = run.hand;
+  const due = { ...run, hand: run.hand.map((c) => (c === gold ? { ...c, treatment: 'gilded' } : c)), drawPile: run.drawPile.map((c) => ({ ...c, treatment: 'gilded' })) };
+  assert.deepEqual(aimedAt(due), [gold.id]);
+  const taken = play(due, due.hand[1].id);
+  assert.equal(taken.acted, 'tithe');
+  assert.ok(![...taken.run.hand, ...taken.run.discardPile, ...taken.run.drawPile].some((c) => c.id === gold.id));
+  assert.ok(taken.run.template.some((c) => c.uid === gold.uid), 'the deck still has it');
+  assert.equal(taken.run.hand.filter((c) => c.treatment === 'gilded').length, 2, 'one drawn, and one newly gilded');
+  const paid = play(due, gold.id);
+  assert.deepEqual([paid.acted, paid.run.gold], [null, due.gold + 1]);
+  assert.equal(paid.run.template.find((c) => c.uid === gold.uid).treatment, run.template.find((c) => c.uid === gold.uid).treatment, 'its gold is only for this fight');
+});
+
+test('accused cards catch fire if Held, then turn to ash, and Frost puts them out', () => {
+  const run = plain(meet('flame-inquisitor'), 'nature');
+  const hand = run.hand.map((c, i) => ({ ...c, element: i < 3 ? 'fire' : i === 7 ? 'frost' : 'nature' }));
+  const court = { ...run, hand, accused: 'fire', drawPile: run.drawPile.map((c) => ({ ...c, element: 'arcane' })) };
+  assert.notEqual(meet('flame-inquisitor').accused, 'frost', 'ice does not burn');
+  const fires = hand.slice(0, 3).map((c) => c.id);
+  assert.deepEqual(aimedAt(court), fires);
+  const lit = play(court, fires[0]);
+  assert.equal(lit.acted, 'accuse');
+  assert.deepEqual(ailingIds(lit.run, 'burning'), fires.slice(1));
+  const ash = play({ ...lit.run, accused: 'nature' }, lit.run.hand.find((c) => c.element === 'arcane').id).run;
+  assert.ok(fires.slice(1).every((id) => ![...ash.hand, ...ash.discardPile].some((c) => c.id === id)));
+  assert.ok(ailingIds(ash, 'burning').length > 0, 'and the next ones are alight');
+  const cold = play(court, hand[7].id);
+  assert.deepEqual([cold.foiled, cold.acted, ailingIds(cold.run, 'burning').length], ['accuse', null, 0]);
+  assert.equal(play(court, ...fires).acted, null);
+});
+
+test('the light moves the colors of Held cards one card along, and the last comes round to the first', () => {
+  const run = plain(meet('hymnal-wraith'));
+  const colors = ['nature', 'fire', 'frost', 'arcane', 'fire', 'fire', 'nature', 'frost'];
+  const hand = run.hand.map((c, i) => ({ ...c, element: colors[i], ...(i === 3 && { treatment: 'fossil' }) }));
+  const next = play({ ...run, hand }, hand[0].id);
+  assert.equal(next.acted, 'stain');
+  const now = hand.slice(1).map((c) => next.run.hand.find((h) => h.id === c.id).element);
+  assert.deepEqual(now, ['frost', 'fire', 'arcane', 'frost', 'fire', 'fire', 'nature']);
+  assert.ok(next.run.ailing.ids.every((id) => hand.some((c) => c.id === id)));
+  assert.equal(play(run, run.hand[0].id).acted, null, 'one color has nowhere to go');
+});
+
+test('the archivist keeps a Curio and lends another, until she is staggered or the fight ends', () => {
+  const run = plain(meet('reliquary-archivist'));
+  const { took, lent } = run.loan;
+  const own = RELIC_POOL.filter((r) => r.evaluate).slice(0, 3).map((r) => r.id);
+  assert.ok(own.includes(took.id) && !own.includes(lent));
+  assert.ok(run.relics.some((r) => r.id === lent) && !run.relics.some((r) => r.id === took.id));
+  assert.equal(play(run, run.hand[0].id).run.loan.lent, lent);
+  const shop = openShop({ ...run, enemyHp: 0 }, unlocked).run;
+  assert.deepEqual([shop.relics.map((r) => r.id), shop.loan], [own, undefined]);
+  const staged = { ...run, encounters: run.encounters.map((e, i) => (i === 1 ? { ...e, stages: 2 } : e)), enemyHp: 5e5 + 1 };
+  const broke = play(staged, run.hand[0].id).run;
+  assert.deepEqual([broke.relics.map((r) => r.id), broke.loan, broke.threat], [own, undefined, null]);
+  assert.deepEqual(play({ ...run, turnsLeft: 1 }, run.hand[0].id).run.relics.map((r) => r.id), own, 'a lost run ends with its own');
+  assert.equal(meet('reliquary-archivist', { relics: [] }).loan, undefined);
+  const items = new Map();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => items.set(k, v), removeItem: (k) => items.delete(k) } });
+  try {
+    saveRun({ ...run, loan: { took: { ...took, cost: 3, finish: 'weightless' }, lent } }, false);
+    const back = loadRun(false).loan;
+    assert.deepEqual([back.lent, back.took.id, back.took.cost, back.took.finish, typeof back.took.evaluate], [lent, took.id, 3, 'weightless', typeof took.evaluate]);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage;
+  }
+});
+
+test('Rubble fills a seat until it is discarded, and never goes into the deck', () => {
+  const run = plain(meet('cloister-statue'));
+  const seeded = meet('cloister-statue');
+  const stones = (r) => r.hand.filter((c) => c.rubble);
+  assert.deepEqual([seeded.hand.length, stones(seeded).length], [8, 1]);
+  assert.equal(seeded.hand.length - 1 + seeded.drawPile.length, seeded.deckSize, 'the card it pushed out is still to come');
+  let now = seeded;
+  for (let i = 0; i < 3; i++) now = playCards({ ...now, turnsLeft: 9 }, [now.hand.find((c) => !c.rubble).id]).run;
+  assert.deepEqual([now.hand.length, stones(now).length], [8, 3], 'no more than three');
+  const [stone] = stones(now);
+  const card = now.hand.find((c) => !c.rubble);
+  assert.equal(playCards(now, [stone.id, card.id]), null);
+  assert.equal(scoreCards(now, [stone]), null);
+  const knife = { ...now, relics: [RELIC_POOL.find((r) => r.id === 'carving-knife')] };
+  const clear = discardCards(knife, [stone.id]).run;
+  assert.deepEqual([clear.hand.length, stones(clear).length, clear.template.length, clear.discarded], [8, 2, now.template.length, now.discarded]);
+  assert.ok(![...clear.discardPile, ...clear.drawPile].some((c) => c.rubble));
+  const staged = { ...now, encounters: now.encounters.map((e, i) => (i === 1 ? { ...e, stages: 2 } : e)), enemyHp: 5e5 + 1 };
+  const broke = play(staged, card.id).run;
+  assert.deepEqual([broke.hand.length, stones(broke).length], [8, 0], 'staggering it clears them');
+  assert.equal(run.threat, 'crumble');
 });

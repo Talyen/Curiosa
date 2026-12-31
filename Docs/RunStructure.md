@@ -168,7 +168,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
 
-**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes build starts on the first shelves, the new Twin Fangs, abilities for four families (the fifth, measured since, moved nothing), one trait for everyone, and stages from Omen II.
+**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes build starts on the first shelves, the new Twin Fangs, abilities for four families (two more, measured since, moved nothing), one trait for everyone, and stages from Omen II.
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

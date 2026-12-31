@@ -1,7 +1,10 @@
 import type { CSSProperties } from 'react';
 import { ELEMENTS } from '../game/data';
-import type { ArcanaCard, Ailment, CardRank } from '../game/types';
+import { POKER_HAND_DEFS } from '../game/pokerEngine';
+import type { ArcanaCard, Ailment, CardRank, ElementType, HandKind, Relic } from '../game/types';
 import { CardFace } from './CardFace';
+import { CurioArt } from './CurioArt';
+import { ElementSvg } from './FantasyArt';
 import './ailments.css';
 
 /**
@@ -90,12 +93,12 @@ function Drawing({ kind }: { kind: Ailment }) {
     case 'chewed':
       return <><path className="ail-bite" d={BITE} /><path className="ail-bite-edge" d={BITE} /></>;
     // The iron leaves nothing behind: the card simply is Fire now, and looks it. So does the snow, and a gnawed card is gray.
-    case 'branded': case 'snowed': case 'gnawed': case 'fogged': return null;
+    case 'branded': case 'snowed': case 'gnawed': case 'stained': case 'fogged': return null;
   }
 }
 
 export function CardAilment({ kind }: { kind: Ailment }) {
-  if (kind === 'branded' || kind === 'snowed' || kind === 'gnawed') return null;
+  if (kind === 'branded' || kind === 'snowed' || kind === 'gnawed' || kind === 'stained') return null;
   // The one thing allowed to cover a whole card, because hiding it is the point.
   if (kind === 'fogged') return (
     <svg className="card-fog" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
@@ -250,4 +253,54 @@ export function CurioLock({ price, open, onOpen }: { price: number; open: boolea
 /** The Smoke Wraith's own painted smoke, lying over a Curio. */
 export function CurioSmoke() {
   return <span className="curio-smoke" aria-hidden="true"><span /></span>;
+}
+
+/** The hand the Veiled Cantor calls, on a ribbon across her robes. It lights up while the chosen cards would answer her. */
+export function CantorCall({ hand, heeded }: { hand: HandKind; heeded: boolean }) {
+  return (
+    <>
+      {[0, 1].map((i) => <span key={i} className="bell-ring" style={{ '--i': i } as CSSProperties} aria-hidden="true" />)}
+      <span className={`cantor-call ${heeded ? 'is-heeded' : ''}`} aria-hidden="true">
+        <span><span>{POKER_HAND_DEFS[hand].name}</span></span>
+      </span>
+    </>
+  );
+}
+
+const TONGUE = 'M30 78C12 78 5 63 11 48C15 38 22 33 20 18C30 25 35 33 33 42C38 36 40 27 36 10C50 24 59 43 53 60C49 72 43 78 30 78Z';
+
+/** The flame over the Inquisitor's book, in the color it accuses. */
+export function AccusingFlame({ element }: { element: ElementType }) {
+  return (
+    <span className="accusing-flame" style={{ '--accused': ELEMENTS[element].color } as CSSProperties} aria-hidden="true">
+      <svg viewBox="0 0 64 80"><path className="flame-tongue" d={TONGUE} /></svg>
+      <ElementSvg element={element} />
+    </span>
+  );
+}
+
+/** The player's own Curio, in the Archivist's box. */
+export function BoxedCurio({ relic }: { relic: Relic }) {
+  return <span className="boxed-curio" aria-hidden="true"><span className="box-light" /><span className="boxed-face"><CurioArt relic={relic} /></span></span>;
+}
+
+/** The Archivist's label, tied to the Curio she lends. */
+export function LoanTag() {
+  return (
+    <svg className="loan-tag" viewBox="0 0 44 56" aria-hidden="true">
+      <path className="tag-string" d="M4 2C10 14 16 10 22 20" />
+      <path className="tag-card" d="M13 17H31L38 25V54H6V25Z" />
+      <circle className="tag-hole" cx="22" cy="24" r="3" />
+      <path className="tag-lines" d="M12 34H32M12 40H32M12 46H25" />
+    </svg>
+  );
+}
+
+/** Pieces of the Statue's broken wing, on their way down. */
+export function WingFalls() {
+  return (
+    <span className="wing-falls" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => <span key={i} style={{ '--i': i } as CSSProperties} />)}
+    </span>
+  );
 }
