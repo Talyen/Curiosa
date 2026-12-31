@@ -113,6 +113,7 @@
   --chip-text: #a9b8ff;
   --mult-text: #ff94b0;
   --hand-text: #dcec8c;
+  --keyword-text: #8fe3d6;
 
   /* --- Color meanings ---
      Gold    the theme accent: Play, Continue, Play Again, and value (money, prices, bosses,
@@ -122,6 +123,7 @@
      Ivory   selection and active toggles.
      Indigo / rose  chips and mult only. Buttons never borrow them, and they stay clear of Frost's cyan and Fire's orange.
      Citrine  the name of a poker hand, wherever it is said.
+     Seafoam  a keyword that a tooltip explains.
      Ember   the final play, and hostile modifiers. */
   --cta-top: #f6c85a;
   --cta: #e4ad38;
@@ -146,6 +148,7 @@
   --paper-chip: #3d3f9e;
   --paper-mult: #a01f55;
   --paper-hand: #4c5a00;
+  --paper-keyword: #0c5f58;
   --shop-shadow: 0 10px 16px rgb(var(--felt-deep-rgb) / 0.55);
   --pip-offset: 16px;
   --ivory: #f4ecd8;

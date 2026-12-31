@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { extractGlossary, RichEffectText, stripEffectMarkup } from './RichEffectText';
+import { KeywordCards } from './KeywordCards';
+import { extractGlossary, RichEffectText } from './RichEffectText';
 
 interface TooltipTextProps {
   title: string;
@@ -11,14 +12,15 @@ interface TooltipTextProps {
   children?: ReactNode;
 }
 
-/** What the special words in a rule mean. */
+/** What the special words in a rule mean, each shown on real cards. */
 export function Meanings({ rule }: { rule: string }) {
   const glossary = extractGlossary(rule);
   return glossary.length > 0 && (
-    <ul className="curiosa-tooltip-traits curiosa-tooltip-glossary">
+    <ul className="curiosa-tooltip-glossary">
       {glossary.map(({ term, note }) => (
         <li key={term}>
-          {term}: {stripEffectMarkup(note)}
+          <KeywordCards term={term} />
+          <span className="meaning-words"><strong><RichEffectText text={`{k:${term}}`} /></strong> <RichEffectText text={note} /></span>
         </li>
       ))}
     </ul>

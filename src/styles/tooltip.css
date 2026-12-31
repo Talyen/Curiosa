@@ -24,6 +24,11 @@
   font-weight: var(--weight-semibold);
 }
 
+/* One a tooltip explains. The dots tell it from the element colors for anyone who can't tell the hues apart. */
+.tt-kw.is-told { color: var(--keyword-text); text-decoration: underline dotted 0.08em; text-underline-offset: 0.2em }
+.meaning-words > strong .tt-kw { text-decoration: none; font-weight: inherit }
+.tt-kw.finish-word { white-space: nowrap }
+
 /* A poker hand, in or out of a sentence. */
 .tt-hand {
   color: var(--hand-text);
@@ -91,9 +96,24 @@
 }
 
 .curiosa-tooltip-glossary {
-  font: var(--weight-regular) var(--text-xs)/1.35 var(--font-body);
-  color: var(--text-muted);
+  --shown: 3.5rem;
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--weight-regular) var(--text-sm)/1.35 var(--font-body);
+  color: var(--text-light);
 }
+.curiosa-tooltip-glossary > li { display: flex; align-items: center; gap: 0.8rem }
+/* Role: name */
+.meaning-words > strong { display: block; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
+.meaning-cards { display: flex; flex: none; padding-top: 0.3rem }
+.meaning-cards > .p-card.is-deck-preview { flex: none; width: var(--shown); rotate: calc((var(--i) - 0.5) * 4deg) }
+.meaning-cards > .p-card.is-deck-preview + .p-card { margin-left: calc(var(--shown) * -0.55) }
+.meaning-cards[data-apart] > .p-card.is-deck-preview + .p-card { margin-left: calc(var(--shown) * -0.22) }
+.meaning-cards > .is-played { translate: 0 -0.35rem }
+@media (max-height: 560px) { .curiosa-tooltip-glossary { --shown: 2.6rem; margin-top: 0.45rem } }
 
 [data-hide-reminders] .curiosa-tooltip-glossary { display: none }
 
@@ -110,7 +130,7 @@
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-name);
-  color: var(--text-light);
+  color: var(--gold-pale);
   line-height: 1.2;
 }
 

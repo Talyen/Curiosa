@@ -24,7 +24,7 @@ export function meaningOf(word: string): { term: string; note: string } | undefi
     return { term: word, note: KEYWORD_GLOSSARY[word as Keyword] };
   }
   if (word === 'Talisman' || word === 'Talismans') {
-    return { term: 'Talisman', note: `Keep a card tied with red thread in hand for ×${TALISMAN_X} Mult on that play, before Curios add theirs.` };
+    return { term: 'Talisman', note: `Keep a card tied with red thread in hand for {r:×${TALISMAN_X} Mult} on that play, before Curios add theirs.` };
   }
   if (word === 'Crystal') return { term: word, note: TREATMENTS.crystal.rule };
   return undefined;

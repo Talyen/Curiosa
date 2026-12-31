@@ -136,10 +136,10 @@
   .battle-center > .curio-shelf .curio-seat { width: var(--curio-w); flex: 0 1 auto; min-width: 0 }
 }
 
-/* In the shop: along the bottom edge, with the satchel. They narrow together if there are more than fit. */
+/* In the shop: in a pile along the bottom edge, beside the satchel's. Spread, they narrow together if there are more than fit. */
 .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] {
   position: relative;
-  --curio-w: 5.75rem;
+  --curio-w: 7.25rem;
   --curio-gap: 0.5rem;
   display: flex;
   align-items: start;
@@ -148,13 +148,13 @@
 .shop-carried > .curio-shelf > * { width: var(--curio-w); flex: 0 1 auto; min-width: 0 }
 .shop-carried .carried-spot > .curio-seat { width: 100% }
 @media (max-height: 820px) {
-  .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 5rem; --curio-gap: 0.4rem }
+  .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 6rem; --curio-gap: 0.4rem }
 }
 @media (max-aspect-ratio: 1/1) {
   .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 6.5rem; --curio-gap: 0.4rem }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 3rem; --curio-gap: 0.3rem }
+  .shop-carried > .curio-shelf, .shop-carried > .curio-shelf[data-many] { --curio-w: 3.75rem; --curio-gap: 0.3rem }
 }
 
 /* On a phone: one row in the band above the opponent. */
@@ -265,6 +265,9 @@
 .finish-word.is-radiant { color: var(--mult-text) }
 .finish-word.is-radiant::before { color: var(--mult-text); background: none; text-shadow: 0 0 0.5em rgb(var(--red-mult-rgb)), 0 0 0.9em rgb(var(--red-mult-rgb) / 0.85) }
 .finish-word.is-radiant::after { background-image: radial-gradient(ellipse at center, #fff3e6, #ffd0c4 45%, transparent 85%) }
+.finish-word.is-crystal { color: #cdeefa }
+.finish-word.is-crystal::before { background-image: linear-gradient(115deg, #fff 14%, transparent 15% 30%, #f3c9ff 31% 46%, transparent 47% 62%, #fff 63% 78%, transparent 79%) }
+.finish-word.is-crystal::after { background-image: linear-gradient(115deg, transparent 20%, #ffe6bd 21% 36%, transparent 37% 52%, #fff 53% 66%, transparent 67% 80%, #d9c8ff 81%) }
 .finish-word.is-weightless { color: #e4e9f8 }
 .finish-word.is-weightless::before, .finish-word.is-weightless::after { content: none }
 .finish-word i { display: inline-block; font-style: inherit; animation: finishLetter 1.9s calc(var(--i) * -240ms) ease-in-out infinite alternate }

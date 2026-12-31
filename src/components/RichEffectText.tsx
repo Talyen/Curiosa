@@ -54,7 +54,10 @@ function renderTokens(line: string) {
       if (kind === 'r') return <strong key={idx} className={val.startsWith('×') ? 'tt-red is-xmult' : 'tt-red'}>{val}</strong>;
       if (kind === 'g') return <strong key={idx} className="tt-gold">{val}</strong>;
       if (kind === 'f') return <FinishWord key={idx} name={val} />;
-      if (kind === 'k') return <span key={idx} className="tt-kw">{withHands(val)}</span>;
+      // Only a word that can be looked up takes the keyword color, and Crystal is cut from its own material.
+      if (kind === 'k') return val === 'Crystal'
+        ? <span key={idx} className="tt-kw finish-word is-crystal" data-word={val}>{val}</span>
+        : <span key={idx} className={meaningOf(val) ? 'tt-kw is-told' : 'tt-kw'}>{withHands(val)}</span>;
       if (kind === 'e' && val in ELEMENTS) {
         const el = ELEMENTS[val as ElementType];
         return (
@@ -72,7 +75,7 @@ function renderTokens(line: string) {
  *   {r:+5 Mult}   -> rose +Mult
  *   {g:$3}        -> gold currency
  *   {e:fire}      -> the element's name in its own color
- *   {k:Solo}      -> highlighted keyword
+ *   {k:Solo}      -> keyword, colored where a tooltip explains it
  *   {f:Lustrous}  -> a Curio's finish, in its own material
  * A poker hand's name takes the hand color wherever it stands, marked or not.
  */
