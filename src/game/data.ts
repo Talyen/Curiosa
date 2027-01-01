@@ -611,7 +611,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: 'Repeating a hand gives {r:+6 Mult} more\nResets each fight',
+    description: '{r:+6 Mult} per repeated hand\nAnother hand or fight resets',
     evaluate: (ctx) => mult(ctx.lastHand === ctx.patternKey ? 6 * (ctx.handStreak ?? 0) : 0),
   },
   {
