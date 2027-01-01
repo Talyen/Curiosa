@@ -209,7 +209,7 @@
   .end-overlay.has-finds.is-defeat .end-title { font-size: min(21vw, 11dvh) }
   .has-finds .end-hero { --card-w: min(18vw, 11dvh) }
   .end-overlay.has-finds .end-curios { --curio-w: min(2.6rem, 7dvh, (100vw - 2 * var(--edge) - (var(--n) - 1) * 0.5rem) / var(--n)) }
-  .end-overlay .end-unlock-note, .has-finds .end-unlocks-label { display: none }
+  .has-finds .end-unlocks-label { display: none }
 }
 /* A low window gives its height to what was found. */
 @media (min-aspect-ratio: 1/1) and (max-height: 680px) {
@@ -228,7 +228,7 @@
   .end-line { font-size: var(--text-xs); line-height: 1.3 }
   .end-winning-hand { font-size: 1.1rem }
   .end-damage { font-size: 1.7rem }
-  .end-overlay .end-unlock-note, .end-overlay .has-finds .end-unlocks-label, .has-finds .end-unlocks-label { display: none }
+  .has-finds .end-unlocks-label { display: none }
   .end-do.is-next { font-size: 1.6rem }
   .end-do { font-size: 1.1rem }
   .end-do.is-quiet { font-size: 0.95rem }
@@ -271,7 +271,5 @@
 :root[data-reduced-motion="true"] .felt-table.is-proportional .end-hand .p-card { animation: none }
 
 /* A new system says its piece on one line, which leaves the finds room for their names. */
-@media (min-aspect-ratio: 1/1) {
-  .end-overlay .end-unlock-row { display: flex; align-items: baseline; gap: 0.7rem; max-width: none }
-}
+.end-overlay .end-unlock-row { display: flex; align-items: baseline; gap: 0.7rem; max-width: none }
 
