@@ -289,6 +289,9 @@
 .dealt-settings .shortcuts-list { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 0 0.8rem; margin: 0.6rem 0 0 }
 .dealt-settings .shortcut-row { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: center; min-height: min(2.9rem, 6.4dvh); padding: 0; border: 0; background: none }
 .dealt-settings .shortcut-row dd { margin: 0; text-align: left; color: var(--text-light) }
+.dealt-settings .shortcut-row dd { text-wrap: pretty }
+.dealt-settings .shortcuts { width: 100% }
+.dealt-settings .shortcuts-list + .shortcuts-list { margin-top: 0.9rem; padding-top: 0.5rem; border-top: 1px solid rgb(var(--parchment-rgb) / 0.22) }
 .dealt-settings .shortcut-kbd { white-space: nowrap; background: rgb(0 0 0 / 0.35) }
 /* One that can be changed is outlined like any other button. The rest are only printed. */
 .dealt-settings button.shortcut-kbd { min-width: 3.9rem; min-height: 1.9rem; border-color: var(--border-control); cursor: pointer }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { sfx } from '../audio';
 import {
   type ButtonAction, buttonName, type Buttons, DEFAULT_BUTTONS, DEFAULT_KEYS, type KeyAction, keyName, type Keys, rebind, usableKey,
@@ -85,7 +85,7 @@ export function Bindings({ pad, hasKeys, keys, buttons, onChange }: BindingsProp
   }, [waiting, showing, keys, buttons, onChange]);
 
   const list = (rows: Row<string>[], nameOf: (action: string) => string) => (
-    <dl key={showing} className="shortcuts-list">
+    <dl className="shortcuts-list">
       {rows.map((row) => (
         <div key={row.label} className="shortcut-row">
           <dt>
@@ -104,10 +104,17 @@ export function Bindings({ pad, hasKeys, keys, buttons, onChange }: BindingsProp
     </dl>
   );
 
+  /** Those that can be changed come first. The fixed ones have columns of their own, since their names are longer. */
+  const lists = (rows: Row<string>[], nameOf: (action: string) => string) => (
+    <div key={showing} className="shortcuts">
+      {[rows.filter((r) => 'action' in r), rows.filter((r) => 'fixed' in r)].map((part, i) => part.length > 0 && <Fragment key={i}>{list(part, nameOf)}</Fragment>)}
+    </div>
+  );
+
   const changed = showing === 'pad' ? differs(buttons, DEFAULT_BUTTONS) : differs(keys, DEFAULT_KEYS);
   return (
     <div className="bindings">
-      {showing === 'pad' ? list(BUTTONS, (a) => buttonName(buttons[a as ButtonAction], pad)) : list(KEYS, (a) => keyName(keys[a as KeyAction]))}
+      {showing === 'pad' ? lists(BUTTONS, (a) => buttonName(buttons[a as ButtonAction], pad)) : lists(KEYS, (a) => keyName(keys[a as KeyAction]))}
       <div className="option-actions">
         {pad && hasKeys && (
           <GlideRow className="option-segmented" label="Controls for" chosen={showing}>
