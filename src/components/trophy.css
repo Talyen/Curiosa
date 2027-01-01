@@ -28,7 +28,9 @@
 .trophy-told-name { font: var(--weight-semibold) min(1.65rem, 3.6dvh)/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--gold-pale) }
 /* Role: text */
 .trophy-told-rule, .trophy-said { margin: 0; font-size: min(var(--text-lg), 2.9dvh); line-height: 1.4; text-wrap: pretty }
+.trophy-said { display: grid; gap: 0.2rem }
 .trophy-said:empty { position: absolute }
+.trophy-felt[data-answered] .trophy-said { animation: screenAppear calc(260 * var(--beat)) linear calc(1180 * var(--beat)) backwards }
 
 .trophy-cards { display: grid; align-self: end; grid-template-columns: repeat(var(--of), var(--card)); gap: 0.7vw }
 .trophy-card { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; perspective: 900px; -webkit-tap-highlight-color: transparent; transform-origin: 50% 100%; transform: translateY(calc(var(--from) * var(--from) * 0.3dvh)) rotate(calc(var(--from) * 1.1deg)); transition: transform var(--spring), opacity 260ms linear; animation: trophyDealt calc(460 * var(--beat)) var(--ease-out) calc((var(--i) * 45 + 420) * var(--beat)) backwards }
@@ -37,6 +39,7 @@
 .trophy-card:disabled { opacity: 1; cursor: default }
 .trophy-card[data-dull]:disabled { opacity: 0.3 }
 .trophy-card[aria-pressed=true], .trophy-card[data-given] { transform: translateY(-3.6dvh) scale(1.05) }
+.trophy-felt[data-answered] .trophy-card[data-given] { z-index: 2; transform: var(--risen); transition: transform calc(520 * var(--beat)) var(--ease-out) calc(1000 * var(--beat)) }
 @media (hover: hover) { [data-picked] .trophy-card:hover:enabled:not([aria-pressed=true]) { transform: translateY(-1.8dvh) rotate(calc(var(--from) * 1.1deg)) } }
 /* Its old face goes round to the edge as what was poured lands on it, and the new one comes on from there. */
 .trophy-card.is-changed > .p-card { animation: trophyTurn calc(300 * var(--beat)) var(--ease-out) calc((var(--nth) * 90 + 640) * var(--beat)) backwards }
@@ -94,8 +97,8 @@
   .trophy-offers { grid-template-columns: repeat(3, 24dvh); margin-top: 1.2dvh }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trophy-foe, .trophy-name, .trophy-offer, .trophy-told > div, .trophy-card, .trophy-card.is-changed > .p-card, .trophy-felt[data-answered] .trophy-go { animation: none !important }
+  .trophy-foe, .trophy-name, .trophy-offer, .trophy-told > div, .trophy-card, .trophy-card.is-changed > .p-card, .trophy-felt[data-answered] :is(.trophy-go, .trophy-said) { animation: none !important }
   .trophy-card > .p-card.is-before { visibility: hidden }
-  .trophy-offer, .trophy-card, .trophy-go { transition: none }
+  .trophy-offer, .trophy-card, .trophy-felt[data-answered] .trophy-card[data-given], .trophy-go { transition: none }
 }
 }

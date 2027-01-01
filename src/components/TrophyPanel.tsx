@@ -4,6 +4,7 @@ import { copyOf, sendTo, shake, swell } from '../flight';
 import { canApply, type ReagentId, trophyOf } from '../game/reagents';
 import type { Bounty, RunState } from '../game/run';
 import type { Enemy } from '../game/types';
+import { PINS, TREATMENTS } from '../game/treatments';
 import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
 import { enemyRoomOf } from '../rooms';
@@ -65,6 +66,28 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
     // It is poured once, at the speed it began at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
+  // What it became stands where the offers were, and the rest of the hand stays below.
+  useLayoutEffect(() => {
+    if (!done) return;
+    const lay = () => {
+      const row = felt.current!.querySelector<HTMLElement>('.trophy-offers')!;
+      const given = [...felt.current!.querySelectorAll<HTMLElement>('.trophy-card[data-given]')];
+      const card = given[0];
+      if (!card) return;
+      const gap = card.offsetWidth * 0.16;
+      const wide = Math.min(row.offsetHeight * 0.75, (row.offsetWidth - gap * (given.length - 1)) / given.length);
+      const all = wide * given.length + gap * (given.length - 1);
+      const left = row.offsetLeft + (innerWidth > innerHeight ? 0 : (row.offsetWidth - all) / 2);
+      given.forEach((el, i) => {
+        const x = left + i * (wide + gap) + wide / 2 - el.offsetLeft - el.offsetWidth / 2;
+        const y = row.offsetTop + row.offsetHeight - el.offsetTop - el.offsetHeight;
+        el.style.setProperty('--risen', `translate(${x}px, ${y}px) scale(${wide / el.offsetWidth})`);
+      });
+    };
+    lay();
+    window.addEventListener('resize', lay);
+    return () => window.removeEventListener('resize', lay);
+  }, [done]);
   useEffect(() => {
     if (done && document.documentElement.dataset.keyboard) leave.current?.focus();
   }, [done]);
@@ -92,7 +115,9 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
     sfx.cardSelect(next.length > chosen.length);
     setChosen(next);
   };
-  const said = done
+  const became = done && trophy?.effect.kind === 'treat' ? TREATMENTS[trophy.effect.treatment] : done && trophy?.effect.kind === 'pin' ? PINS[trophy.effect.pin] : null;
+  const only = chosen.length === 1 ? run.template.find((c) => c.uid === chosen[0]) : undefined;
+  const said = done && !became
     ? trophy?.effect.kind === 'copy' ? (run.template.length - before.template.length === 1 ? 'The copy is in your deck.' : 'The copies are in your deck.') : 'Your deck keeps the change.'
     : null;
 
@@ -131,7 +156,10 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
             <span className="trophy-told-rule"><RichEffectText text={trophy.rule} /></span>
           </div>
         )}
-        <p className="trophy-said" role="status">{said}</p>
+        <div className="trophy-said" role="status">
+          {became && <strong className="trophy-told-name">{only ? cardName(only) : became.name}</strong>}
+          {became ? <span className="trophy-told-rule"><RichEffectText text={became.rule} /></span> : said}
+        </div>
       </div>
       <div className="trophy-cards" role="group" aria-label="Cards from your deck">
         {cards.map((card, i) => {
