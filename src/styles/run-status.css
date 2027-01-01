@@ -257,3 +257,8 @@
   }
   .felt-table:has(.felt-arena) { padding-top: calc(56px + var(--safe-top)) }
 }
+/* A phone on its side keeps them where the fight has them, so they hold still from a fight to a shop and back. */
+@media (min-width: 651px) and (max-height: 560px) {
+  .run-progress-pill { top: 6px; left: calc(max(var(--mobile-gutter), env(safe-area-inset-left), env(safe-area-inset-right)) - 0.4rem) }
+  .table-utility-cluster { top: 6px; right: calc(max(var(--mobile-gutter), env(safe-area-inset-left), env(safe-area-inset-right)) - 0.6rem) }
+}

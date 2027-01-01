@@ -97,9 +97,11 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 @media (max-width: 650px) and (max-height: 720px) {
   .whisper-stage-slot .hand-name-whisper:has(.whisper-start ~ .is-long) { align-self: flex-end; margin-top: -3rem }
 }
-/* On its side there is only room for the note. */
+/* On its side there is room for one line: what it is worth, then what it does. The card itself shows its name. */
 @media (min-width: 651px) and (max-height: 560px) {
-  .hand-name-whisper:has(.whisper-start ~ .whisper-note) > :not(.whisper-note) { display: none }
+  .hand-name-whisper:has(.whisper-start ~ .whisper-note) { flex-wrap: nowrap; column-gap: 1.6rem }
+  .hand-name-whisper:has(.whisper-start ~ .whisper-note) > .whisper-name { display: none }
+  .hand-name-whisper:has(.whisper-note) .whisper-start { flex: none; font-size: var(--text-md) }
   .hand-name-whisper .whisper-note { font-size: var(--text-xs); line-height: 1.15 }
 }
 @media (max-width: 370px) {
