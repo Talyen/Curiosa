@@ -15,7 +15,7 @@ export function layoutCache(chrome, selection, root = project) {
   const hash = createHash('sha256');
   hash.update(JSON.stringify([browser, size, mtimeMs, os.release(), process.version, new Date().toDateString(), selection]));
   // The page runs dist, but fixture generation imports TypeScript directly.
-  const files = fs.globSync(['scripts/{layout*,plain-art}.mjs', 'dist/**/*', 'src/**/*.ts'], { cwd: root });
+  const files = fs.globSync(['scripts/{layout*,plain-art,chrome}.mjs', 'dist/**/*', 'src/**/*.ts'], { cwd: root });
   for (const file of files.sort()) {
     const full = path.join(root, file);
     if (!fs.statSync(full).isFile()) continue;

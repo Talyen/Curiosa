@@ -37,11 +37,10 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { plainArt } from './plain-art.mjs';
+import { connectCDP, findChrome, serveDist, waitForDevTools } from './chrome.mjs';
 import { STEPPER } from './perf-steps.mjs';
 import { deal } from './share.mjs';
 import { enterGate } from './heavy-gate.mjs';
@@ -532,35 +531,15 @@ if (lanes > 1) {
 
 /* ---- The browser ---- */
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 /** The plain moving square a quiet machine always draws on time. */
 const CONTROL = '<!doctype html><style>body{background:#0a2019}i{position:absolute;width:140px;height:200px;background:#eee;animation:a .8s infinite alternate}@keyframes a{to{transform:translateX(900px)}}</style><i></i>';
 const servers = [];
 async function serve(dist, port = 0) {
-  const fileCache = new Map();
-  const server = http.createServer((req, res) => {
-    const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (!route.startsWith(base)) return res.writeHead(404).end();
-    if (route === `${base}control`) return res.writeHead(200, { 'content-type': 'text/html' }).end(CONTROL);
-    const pathname = '/' + (route.slice(base.length) || 'index.html');
-    const file = path.join(dist, pathname);
-    if (!file.startsWith(dist + path.sep)) return res.writeHead(404).end();
-    let cached = fileCache.get(file);
-    if (!cached) {
-      if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
-      cached = { body: fs.readFileSync(file), type: TYPES[path.extname(file)] ?? 'application/octet-stream' };
-      // A comparison weighs the work of the real game, so it keeps the real paintings.
-      const plain = motion && !args.against && !('art' in args) && cached.type === 'image/webp' && plainArt(cached.body);
-      if (plain) cached = { body: plain, type: TYPES['.svg'] };
-      fileCache.set(file, cached);
-    }
-    const headers = { 'content-type': cached.type, 'content-length': cached.body.length };
-    if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable';
-    res.writeHead(200, headers).end(cached.body);
+  const { server, url: served } = await serveDist(dist, {
+    base, port, plain: motion && !args.against && !('art' in args), extraRoutes: { control: CONTROL },
   });
-  await new Promise((r) => server.listen(port, '127.0.0.1', r));
   servers.push(server);
-  return `http://127.0.0.1:${server.address().port}${base}`;
+  return served;
 }
 // Saves and caches belong to the address, so a kept home needs the same one each time.
 let url = await serve(DIST, args.home ? 5177 : 0);
@@ -568,10 +547,7 @@ let url = await serve(DIST, args.home ? 5177 : 0);
 const home = args.home ? path.resolve(args.home) : fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-perf-'));
 fs.mkdirSync(home, { recursive: true });
 fs.rmSync(path.join(home, 'DevToolsActivePort'), { force: true });
-const CHROME = [
-  process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-].find((p) => p && fs.existsSync(p));
+const CHROME = findChrome();
 if (motion && !CHROME) {
   console.error('This check needs Chrome. Set CHROME to its path.');
   process.exit(1);
@@ -613,57 +589,9 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 }
 
 async function connect() {
-  const portFile = path.join(home, 'DevToolsActivePort');
-  const deadline = Date.now() + 30000;
-  // Electron reports its port before it has made its window.
-  if (!motion) while (!fs.existsSync(portFile) && Date.now() < deadline) await wait(100);
-  if (!motion) await wait(600);
-  // The file exists for a moment before it is written, and the browser answers before it has a page.
-  let page;
-  while (!page) {
-    if (Date.now() > deadline) throw new Error('The browser did not open its debugging port');
-    const [port, address] = fs.existsSync(portFile) ? fs.readFileSync(portFile, 'utf8').trim().split('\n') : [];
-    if (address) page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page');
-    if (!page) await wait(40);
-  }
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r, fail) => { socket.onopen = r; socket.onerror = fail; });
-  const waiting = new Map();
-  const heard = new Map();
-  let id = 0;
-  socket.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (!m.id) return heard.get(m.method)?.(m.params);
-    const entry = waiting.get(m.id);
-    if (!entry) return;
-    const { done, fail, timer } = entry;
-    clearTimeout(timer);
-    waiting.delete(m.id);
-    if (m.error) fail(new Error(m.error.message));
-    else done(m.result);
-  };
-  // A browser that dies would otherwise leave every question waiting for ever.
-  socket.onclose = () => {
-    for (const { fail, timer } of waiting.values()) {
-      clearTimeout(timer);
-      fail(new Error('The browser closed'));
-    }
-    waiting.clear();
-  };
-  return {
-    send: (method, params = {}) => new Promise((done, fail) => {
-      if (socket.readyState !== WebSocket.OPEN) return fail(new Error('The browser closed'));
-      const request = ++id;
-      // A lost answer once held a CI machine, and the next push, for eight minutes.
-      const timer = motion && setTimeout(() => {
-        waiting.delete(request);
-        fail(new Error(`The browser never answered ${method}`));
-      }, 90000);
-      waiting.set(request, { done, fail, timer });
-      socket.send(JSON.stringify({ id: request, method, params }));
-    }),
-    on: (method, act) => heard.set(method, act),
-  };
+  const wsUrl = await waitForDevTools(home, { pageTarget: true, initialDelayMs: motion ? 0 : 600 });
+  const send = await connectCDP(wsUrl, { timeoutMs: motion ? 90000 : 0 });
+  return { send, on: send.on };
 }
 
 /** Notes the time of every frame, any main-thread holds, and visual continuity / compositor violations. */

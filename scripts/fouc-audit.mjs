@@ -5,12 +5,10 @@
 //   npm run build && npm run audit:fouc
 //   npm run audit:fouc -- --base=/Curiosa/    check the Pages build
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchChrome, requireChrome, serveDist } from './chrome.mjs';
 import { serializeRun } from '../src/storage.ts';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
@@ -56,94 +54,8 @@ const victoryState = () => {
   return { ...run, winningHand: { kind: 'full_house', damage: 9000, cards: run.hand.slice(0, 5) } };
 };
 
-const CHROME = [
-  process.env.CHROME,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-].find((p) => p && fs.existsSync(p));
-
-if (!CHROME) {
-  console.error('This check needs Chrome. Set CHROME to its path.');
-  process.exit(1);
-}
-
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.webp': 'image/webp',
-  '.mp3': 'audio/mpeg',
-  '.woff2': 'font/woff2',
-};
-
-const fileCache = new Map();
-const server = http.createServer((req, res) => {
-  const route = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (!route.startsWith(base)) return res.writeHead(404).end();
-  const file = path.join(DIST, route.slice(base.length) || 'index.html');
-  if (!file.startsWith(DIST + path.sep)) return res.writeHead(404).end();
-  let cached = fileCache.get(file);
-  if (!cached) {
-    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
-    const ext = path.extname(file);
-    cached = { body: fs.readFileSync(file), type: TYPES[ext] ?? 'application/octet-stream', ext };
-    fileCache.set(file, cached);
-  }
-  const respond = () => {
-    res.writeHead(200, {
-      'content-type': cached.type,
-      'content-length': cached.body.length,
-      'cache-control': 'public, max-age=3600',
-    }).end(cached.body);
-  };
-  if (cached.ext === '.webp') setTimeout(respond, WEBP_DELAY_MS);
-  else respond();
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}${base}`;
-
-async function connect(home) {
-  const file = path.join(home, 'DevToolsActivePort');
-  // A busy machine can take a while to start Chrome, and the file exists for a moment before it is written.
-  const deadline = Date.now() + 30000;
-  let port, pathPart;
-  while (!pathPart) {
-    if (Date.now() > deadline) throw new Error('Chrome did not open its debugging port');
-    if (fs.existsSync(file)) [port, pathPart] = fs.readFileSync(file, 'utf8').trim().split('\n');
-    if (!pathPart) await wait(50);
-  }
-  const ws = new WebSocket(`ws://127.0.0.1:${port}${pathPart}`);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let nextId = 0;
-  const settle = (id) => {
-    const p = inflight.get(id);
-    clearTimeout(p?.timer);
-    inflight.delete(id);
-    return p;
-  };
-  const inflight = new Map();
-  ws.onmessage = ({ data }) => {
-    const msg = JSON.parse(data);
-    if (!msg.id) return;
-    const p = settle(msg.id);
-    if (msg.error) p?.rej(new Error(msg.error.message));
-    else p?.res(msg.result);
-  };
-  ws.onclose = () => {
-    for (const id of inflight.keys()) settle(id).rej(new Error('Chrome closed'));
-  };
-  return (method, params = {}, sessionId) =>
-    new Promise((res, rej) => {
-      if (ws.readyState !== WebSocket.OPEN) return rej(new Error('Chrome closed'));
-      const id = ++nextId;
-      const timer = setTimeout(() => settle(id)?.rej(new Error(`Chrome timed out on ${method}`)), 30000);
-      inflight.set(id, { res, rej, timer });
-      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-}
+const CHROME = requireChrome();
+const { server, url } = await serveDist(DIST, { base, delayWebpMs: WEBP_DELAY_MS, cacheControl: 'public, max-age=3600' });
 
 const OBSERVER_SCRIPT = `
 (() => {
@@ -209,33 +121,11 @@ const OBSERVER_SCRIPT = `
 })();
 `;
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-fouc-'));
-const browser = spawn(CHROME, [
-  '--headless=new',
-  '--remote-debugging-port=0',
-  `--user-data-dir=${home}`,
-  '--no-first-run',
-  '--mute-audio',
-  '--hide-scrollbars',
-  '--disable-background-timer-throttling',
-  '--disable-renderer-backgrounding',
-  ...(process.env.CI ? ['--no-sandbox'] : []),
-  'about:blank',
-], { stdio: 'ignore' });
-const exited = new Promise((r) => browser.once('exit', r));
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-  process.once(signal, () => {
-    browser.kill('SIGKILL');
-    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    process.exit(128 + os.constants.signals[signal]);
-  });
-}
-
 const allViolations = [];
 let checkedStages = 0;
+const { browse, close } = await launchChrome({ chrome: CHROME, prefix: 'curiosa-fouc-' });
 
 try {
-  const browse = await connect(home);
 
   /**
    * Plays a scenario, and again if it goes wrong. The game stops waiting for a picture after a second and a half, which a
@@ -394,9 +284,7 @@ try {
     await wait(250);
   });
 } finally {
-  browser.kill();
-  await exited;
-  fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await close();
   server.close();
 }
 

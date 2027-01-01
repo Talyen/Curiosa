@@ -17,23 +17,19 @@
 //
 // Set CHROME to the browser's path if it isn't found.
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchChrome, requireChrome, serveDist } from './chrome.mjs';
 import { everyPlay, leftToCI, plan } from './layout-plan.mjs';
 import { enterGate } from './heavy-gate.mjs';
 import { report } from './layout-timings.mjs';
-import { plainArt } from './plain-art.mjs';
 import { layoutCache } from './layout-cache.mjs';
 import { serializeRun } from '../src/storage.ts';
 import { locate, stable, inspect, MAY_SCROLL } from './layout-page.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The windows the game must fit. Docs/InteractionDesign.md says who has them. */
 const SIZES = [
@@ -830,150 +826,16 @@ const SCENES = {
 
 /* ---- The browser ---- */
 
-const CHROME = [
-  process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-].find((p) => p && fs.existsSync(p));
-if (!CHROME) {
-  console.error('This check needs Chrome. Set CHROME to its path.');
-  process.exit(1);
-}
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const fileCache = new Map();
-// Serve the actual Pages build under its deployment prefix, or a normal local build at /.
+const CHROME = requireChrome();
 const base = args.base ?? '/';
-const server = http.createServer((req, res) => {
-  const route = new URL(req.url, 'http://x').pathname;
-  if (!route.startsWith(base)) return res.writeHead(404).end();
-  const pathname = '/' + (route.slice(base.length) || 'index.html');
-  const file = path.join(DIST, pathname);
-  if (!file.startsWith(DIST + path.sep)) return res.writeHead(404).end();
-  let cached = fileCache.get(file);
-  if (!cached) {
-    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
-    cached = { body: fs.readFileSync(file), type: TYPES[path.extname(file)] ?? 'application/octet-stream' };
-    // Pictures to look at need the real art. The check itself only needs its size.
-    const plain = !args.shots && !('art' in args) && cached.type === 'image/webp' && plainArt(cached.body);
-    if (plain) cached = { body: plain, type: TYPES['.svg'] };
-    fileCache.set(file, cached);
-  }
-  const headers = { 'content-type': cached.type, 'content-length': cached.body.length };
-  if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable';
-  res.writeHead(200, headers).end(cached.body);
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}${base}`;
-
-const activeChildren = new Set();
-async function launchOnce() {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-layout-'));
-  const browser = spawn(CHROME, [
-    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, '--no-first-run', '--no-default-browser-check',
-    '--mute-audio', '--hide-scrollbars', '--disable-extensions', '--disable-sync', '--disable-default-apps',
-    '--disable-background-networking', '--disable-component-update',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
-  ], { stdio: 'ignore' });
-  const entry = { browser, home };
-  activeChildren.add(entry);
-  const exited = new Promise((r) => browser.once('exit', r));
-  const close = async () => {
-    activeChildren.delete(entry);
-    if (!browser.killed) browser.kill();
-    const stuck = setTimeout(() => browser.kill('SIGKILL'), 5000);
-    await exited;
-    clearTimeout(stuck);
-    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  };
-  try {
-    return { browse: await connect(home), close };
-  } catch (error) {
-    await close();
-    throw error;
-  }
-}
+const { server, url } = await serveDist(DIST, { base, plain: !args.shots && !('art' in args) });
 
 async function launch() {
   try {
-    return await launchOnce();
+    return await launchChrome({ chrome: CHROME, prefix: 'curiosa-layout-' });
   } catch {
-    return await launchOnce();
+    return await launchChrome({ chrome: CHROME, prefix: 'curiosa-layout-' });
   }
-}
-
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-  process.on(signal, () => {
-    for (const { browser, home } of activeChildren) {
-      try { browser.kill('SIGKILL'); } catch {}
-      try { fs.rmSync(home, { recursive: true, force: true }); } catch {}
-    }
-    server.close();
-    process.exit(128 + os.constants.signals[signal]);
-  });
-}
-
-async function connect(home) {
-  const portFile = path.join(home, 'DevToolsActivePort');
-  const deadline = Date.now() + 30000;
-  let port, address;
-  do {
-    if (fs.existsSync(portFile)) [port, address] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
-    if (port && address) break;
-    if (Date.now() > deadline) throw new Error('Chrome did not open its debugging port');
-    await wait(40);
-  } while (true);
-  const socket = new WebSocket(`ws://127.0.0.1:${port}${address}`);
-  await new Promise((r, fail) => { socket.onopen = r; socket.onerror = fail; });
-  const waiting = new Map();
-  const listeners = new Map();
-  let id = 0;
-  socket.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (!m.id) {
-      if (m.method) {
-        const key = `${m.sessionId ?? ''}:${m.method}`;
-        const list = listeners.get(key);
-        if (list) {
-          listeners.delete(key);
-          for (const fn of list) fn(m.params);
-        }
-      }
-      return;
-    }
-    const entry = waiting.get(m.id);
-    if (!entry) return;
-    clearTimeout(entry.timer);
-    waiting.delete(m.id);
-    if (m.error) entry.fail(new Error(m.error.message));
-    else entry.done(m.result);
-  };
-  socket.onclose = () => {
-    for (const { timer, fail } of waiting.values()) {
-      clearTimeout(timer);
-      fail(new Error('Chrome disconnected'));
-    }
-    waiting.clear();
-  };
-  const browse = (method, params = {}, sessionId) => new Promise((done, fail) => {
-    if (socket.readyState !== WebSocket.OPEN) return fail(new Error('Chrome disconnected'));
-    const request = ++id;
-    const timer = setTimeout(() => {
-      waiting.delete(request);
-      fail(new Error(`Chrome timed out on ${method}`));
-    }, 30000);
-    waiting.set(request, { done, fail, timer });
-    socket.send(JSON.stringify({ id, method, params, sessionId }));
-  });
-  browse.once = (method, sessionId, timeoutMs = 15000) => new Promise((resolve) => {
-    const key = `${sessionId ?? ''}:${method}`;
-    let settled = false;
-    const finish = (val) => { if (!settled) { settled = true; clearTimeout(timer); resolve(val); } };
-    const timer = setTimeout(() => finish(null), timeoutMs);
-    const list = listeners.get(key) ?? [];
-    list.push(finish);
-    listeners.set(key, list);
-  });
-  return browse;
 }
 
 const found = [];

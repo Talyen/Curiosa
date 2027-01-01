@@ -60,7 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           print=$(find dist src/game .github/workflows/ci.yml \
-            scripts/balance.mjs scripts/fouc-audit.mjs scripts/heavy-gate.mjs \
+            scripts/balance.mjs scripts/chrome.mjs scripts/fouc-audit.mjs scripts/heavy-gate.mjs \
             scripts/layout.mjs scripts/layout-cache.mjs scripts/layout-page.mjs scripts/layout-plan.mjs scripts/layout-timings.mjs \
             scripts/perf.mjs scripts/perf-steps.mjs scripts/plain-art.mjs scripts/share.mjs \
             -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-40)
