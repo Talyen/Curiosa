@@ -10,6 +10,7 @@ import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { canApply, previewOn, REAGENTS, replacedBy, type ReagentId } from '../game/reagents';
 import { draggedBy, stuckIds } from '../game/run';
+import { wantedBy } from '../game/curioCards';
 import { AILMENTS, inAct, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isFaceCard } from '../game/traits';
 import { cardChanges, isEveryElement, treatmentEffects } from '../game/treatments';
@@ -478,6 +479,8 @@ export function PokerTable({
 
   // Picking up a single changed card is how you read what was done to it.
   const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
+  const [read, setRead] = useState<string | null>(null);
+  const wanted = read ? wantedBy(relics, read, hand, enemy) : undefined;
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
   const changesOf = (card: ArcanaCard): { name: string; rule: string; note?: string }[] => [
     ...(threat && markedIds?.includes(card.id) ? [{ name: THREATS[threat].short, rule: inAct(threatRule(threat, enemy), enemy) }] : []),
@@ -750,7 +753,7 @@ export function PokerTable({
     }}>
       {/* Center Focal Point: Enemy Arena (+ Mobile Casting Stage) */}
       <div className="battle-center">
-        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} lentId={lentId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} />
+        <CurioShelf relics={relics} boundIds={boundCurios} flare={relicFlare} hushedId={hushedId} hushTargetId={hushTargetId} heatedId={heatedId} hooked={hooked} lentId={lentId} padlocks={padlocks} ready={preview?.scoringCurios} locked={isAnimating} standing={curioStanding} onMove={onMoveCurio} onRead={(id, open) => setRead((was) => (open ? id : was === id ? null : was))} />
         {enemyBanner}
 
         {!isDesktop && <div className="spell-stage">
@@ -1019,6 +1022,7 @@ export function PokerTable({
                   isRefused: refusedId === card.id,
                   isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
                   isAnswer: Boolean(answerIds?.includes(card.id)),
+                  isWanted: Boolean(wanted?.includes(card.id)),
                   threat,
                   isRooted: rootedIds.includes(card.id),
                   incoming: casting || reagent || landing ? undefined : incoming?.get(card.id) ?? (preview?.overgrown === card.id ? OVERGROWN : undefined),

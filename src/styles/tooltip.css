@@ -117,11 +117,15 @@
 /* Before and after stand clear of each other, so both are seen whole. */
 .reagent-cards > .meaning-cards[data-apart] > .p-card.is-deck-preview + .p-card { margin-left: 0.5rem }
 /* A hand a Curio changes, and what it makes of it. */
-.curio-hand { --shown: 2.6rem; display: flex; align-items: center; gap: 0.7rem; margin-top: 0.55rem }
+.curio-hand { --shown: 3.6rem; display: flex; align-items: center; gap: 0.7rem; margin-top: 0.55rem }
 .curio-hand-makes { font: var(--weight-semibold) var(--text-sm)/1.2 var(--font-display) }
+/* Role: number. What it has grown to, under a line of its own. */
+.curiosa-tooltip p.curio-now { margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px solid rgb(var(--parchment-rgb) / 0.22); font-size: var(--text-sm); color: var(--text-light) }
+.curiosa-tooltip p.curio-now.is-grown { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem }
+.curio-now.is-grown > span:last-child { font: var(--weight-semibold) var(--text-lg)/1.1 var(--font-display) }
 .curio-hand .is-played { translate: 0 -0.5rem }
 [data-hide-reminders] :is(.reagent-cards, .curio-hand) { display: none }
-@media (max-height: 560px) { .reagent-cards { --shown: 2.6rem } }
+@media (max-height: 560px) { :is(.reagent-cards, .curio-hand) { --shown: 2.6rem } }
 @media (max-height: 560px) { .curiosa-tooltip-glossary { --shown: 2.6rem; margin-top: 0.45rem } }
 
 [data-hide-reminders] .curiosa-tooltip-glossary { display: none }
@@ -166,7 +170,7 @@
 .curiosa-tooltip-chips .enemy-intro-chip { font-size: var(--text-sm) }
 
 /* Role: text */
-.curiosa-tooltip p.curiosa-tooltip-next { margin: 0; white-space: pre-line; text-wrap: balance; font-size: var(--text-base); line-height: 1.4; color: var(--ivory) }
+.curiosa-tooltip .curiosa-tooltip-next { margin: 0; white-space: pre-line; text-wrap: balance; font-size: var(--text-base); line-height: 1.4; color: var(--ivory) }
 /* Role: name */
 .curiosa-tooltip-next > strong:first-child { display: block; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
 

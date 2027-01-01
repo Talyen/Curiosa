@@ -99,6 +99,8 @@ interface PlayingCardProps {
   isMarked?: boolean;
   /** It would undo what the opponent means to do. */
   isAnswer?: boolean;
+  /** The Curio being read is about it. */
+  isWanted?: boolean;
   /** The move the mark belongs to, which decides how it shows on the card. */
   threat?: ThreatId;
   /** Held by the Blight Treant until it scores. */
@@ -146,6 +148,7 @@ export function PlayingCard({
   isRefused = false,
   isMarked = false,
   isAnswer = false,
+  isWanted = false,
   threat,
   isRooted = false,
   incoming,
@@ -190,6 +193,7 @@ export function PlayingCard({
     isRefused && 'is-refused',
     isMarked && 'is-marked',
     isAnswer && 'is-answer',
+    isWanted && 'is-wanted',
     isRooted && 'is-rooted',
     ailment && `is-${ailment}`,
     isTugged && 'is-tugged',

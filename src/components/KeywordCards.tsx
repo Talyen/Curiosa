@@ -49,11 +49,30 @@ const CURIO_HANDS: Record<string, { cards: readonly Shown[]; makes: string }> = 
   'humble-pie': { cards: [{ rank: 5, element: 'frost' }, { rank: 4, element: 'fire' }, { rank: 3, element: 'nature' }, { rank: 3, element: 'arcane' }, { rank: 2, element: 'frost' }], makes: 'Full House' },
   usurper: { cards: [{ rank: 13, element: 'arcane' }, { rank: 13, element: 'fire', crowned: true }, { rank: 13, element: 'nature', crowned: true }], makes: 'Three of a Kind' },
   'unbroken-seal': { cards: [{ rank: 9, element: 'fire' }, { rank: 8, element: 'frost' }, { rank: 6, element: 'arcane' }, { rank: 5, element: 'nature' }, { rank: 4, element: 'fire' }], makes: 'Straight' },
+  'astral-astrolabe': { cards: [{ rank: 13, element: 'frost' }, { rank: 10, element: 'frost' }, { rank: 7, element: 'arcane' }, { rank: 5, element: 'frost' }, { rank: 2, element: 'frost' }], makes: 'Flush' },
+  'twin-prism': { cards: [{ rank: 12, element: 'fire' }, { rank: 9, element: 'frost' }, { rank: 8, element: 'fire' }, { rank: 5, element: 'frost' }, { rank: 3, element: 'fire' }], makes: 'Flush' },
+  'dragonscale-brooch': { cards: [{ rank: 9, element: 'fire' }, { rank: 8, element: 'nature' }, { rank: 14, element: 'arcane' }, { rank: 6, element: 'frost' }, { rank: 5, element: 'nature' }], makes: 'Straight' },
+  'four-pointed-star': { cards: [{ rank: 9, element: 'fire' }, { rank: 8, element: 'frost' }, { rank: 7, element: 'nature' }, { rank: 6, element: 'arcane' }], makes: 'Straight' },
+  'harlequin-mask': { cards: [{ rank: 13, element: 'frost' }, { rank: 12, element: 'nature' }, { rank: 11, element: 'fire' }], makes: 'Three of a Kind' },
   'velvet-cord': { cards: [{ rank: 7, element: 'fire', played: true }, { rank: 7, element: 'nature' }, { rank: 7, element: 'arcane' }], makes: '{r:+8 Mult}' },
+  'ember-signet': { cards: [{ rank: 13, element: 'fire' }, { rank: 10, element: 'fire' }, { rank: 7, element: 'fire' }, { rank: 4, element: 'fire' }, { rank: 2, element: 'fire' }], makes: '{r:+15 Mult}' },
+  'twin-fang-dagger': { cards: [{ rank: 11, element: 'frost' }, { rank: 11, element: 'fire' }, { rank: 4, element: 'nature' }, { rank: 4, element: 'arcane' }], makes: '{r:+12 Mult}' },
+  'prismatic-lens': { cards: [{ rank: 5, element: 'fire' }, { rank: 12, element: 'nature' }, { rank: 9, element: 'nature' }, { rank: 8, element: 'nature' }, { rank: 2, element: 'nature' }], makes: 'Flush' },
+  'collectors-loupe': { cards: [{ rank: 3, element: 'frost' }, { rank: 3, element: 'nature' }], makes: '{r:+8 Mult}' },
+  'chimera-crest': { cards: [{ rank: 9, element: 'fire' }, { rank: 9, element: 'frost' }, { rank: 9, element: 'nature' }, { rank: 9, element: 'arcane' }], makes: '{r:×3 Mult}' },
+  'gilded-tray': { cards: [{ rank: 8, element: 'fire' }, { rank: 8, element: 'nature' }, { rank: 13, element: 'frost' }, { rank: 10, element: 'arcane' }, { rank: 6, element: 'fire' }], makes: 'All 5 score' },
+  'minting-die': { cards: [{ rank: 6, element: 'frost' }, { rank: 6, element: 'arcane' }], makes: '{g:$2}' },
 };
 export function CurioHand({ id }: { id: string }) {
   const hand = CURIO_HANDS[id];
   return hand ? <span className="curio-hand"><Row name={id} cards={hand.cards} /><span className="curio-hand-makes"><RichEffectText text={hand.makes} /></span></span> : null;
+}
+
+/** Where a Curio stands now, kept apart from its rule so what it has grown to is seen at once. */
+export function CurioNow({ standing }: { standing?: string | null }) {
+  if (!standing) return null;
+  const [, grown] = standing.match(/^Now (\{.*)/) ?? [];
+  return <p className={`curio-now ${grown ? 'is-grown' : ''}`}>{grown && <span>Now</span>}<span><RichEffectText text={grown ?? standing} /></span></p>;
 }
 
 const PLAIN: Shown = { rank: 7, element: 'nature' };

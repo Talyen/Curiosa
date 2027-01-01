@@ -66,14 +66,15 @@ const APOTHECARY_OFFERS = 2;
 
 const upTo = (targets: number) => (targets === 1 ? 'a card' : `up to ${targets} cards`);
 
-/** What a treatment does, in one sentence that also names it, since Curios ask for it by name. */
+const start = (cards: string) => (cards === upTo(1) ? 'A card gives' : `Up${cards.slice(2)} give`);
+/** What a treatment does, in one sentence. It names those that Curios ask for by name, and only those. */
 const TREATS: Record<Treatment, (cards: string) => string> = {
   gilded: (cards) => `Gild ${cards} to earn {g:$${GILDED_GOLD}} when scored`,
-  etched: (cards) => `Etch ${cards} for {b:+${ETCHED_POWER} Power} when scored`,
-  runed: (cards) => `Rune ${cards} for {r:+${RUNED_MULT} Mult} when scored`,
+  etched: (cards) => `${start(cards)} {b:+${ETCHED_POWER} Power} when scored`,
+  runed: (cards) => `${start(cards)} {r:+${RUNED_MULT} Mult} when scored`,
   crystal: (cards) => `Turn ${cards} to Crystal\nGives {r:×${CRYSTAL_X} Mult} twice, then {k:Shatters}`,
   fossil: (cards) => `Turn ${cards} to Fossil for {b:+${FOSSIL_POWER} Power}\nAlways scores, but has no rank or element`,
-  chimera: (cards) => `Turn ${cards} to Chimera, every element at once`,
+  chimera: (cards) => `${cards === upTo(1) ? 'A card becomes' : `Up${cards.slice(2)} become`} every element at once`,
   talisman: (cards) => `Make ${cards} ${cards === upTo(1) ? 'a Talisman' : 'Talismans'} for {r:×${TALISMAN_X} Mult} while {k:Held}`,
 };
 const PINNED: Record<Pin, (cards: string) => string> = {

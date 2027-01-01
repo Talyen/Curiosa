@@ -10,7 +10,7 @@ import { CurioLock, LoanTag } from './Ailments';
 import { CurioEffect } from './CardEffect';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
-import { CurioHand } from './KeywordCards';
+import { CurioHand, CurioNow } from './KeywordCards';
 import { TooltipText } from './TooltipText';
 import { usePile } from '../usePile';
 import type { ShopDrag } from '../useShopDrag';
@@ -59,6 +59,8 @@ export interface CurioShelfProps {
   /** In the shop, one can also be carried across the table and sold. */
   trade?: ShopDrag;
   onMove: (id: string, to: number) => void;
+  /** The Curio being read, while it is. */
+  onRead?: (id: string, open: boolean) => void;
 }
 
 /** Where they lie on both sides of the opponent, not in a row above it. The same query lays them out in curio-shelf.css. */
@@ -110,7 +112,7 @@ const DRAG_START = 6;
  * The Curios being carried, lying on the table where they act. They trigger in this order, so
  * dragging one along the shelf changes how a hand scores.
  */
-export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, hooked, lentId, padlocks, boundIds = [], locked = false, foot, standing, seats: places = 0, spread = false, trade, onMove }: CurioShelfProps) {
+export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTargetId, heatedId, hooked, lentId, padlocks, boundIds = [], locked = false, foot, standing, seats: places = 0, spread = false, trade, onMove, onRead }: CurioShelfProps) {
   const shelf = useRef<HTMLDivElement>(null);
   const seats = useRef(new Map<string, HTMLButtonElement>());
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; grabX: number; grabY: number; live: boolean } | null>(null);
@@ -373,11 +375,12 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
             beside={foot || flanking ? undefined : '.curio-shelf'}
             disabled={locked || draggingId !== null || Boolean(foot && !pile.settled)}
             summoned={Boolean(foot) && pile.asks(`curio-${relic.id}`)}
+            onOpenChange={onRead && ((open) => onRead(relic.id, open))}
             content={
               <TooltipText
                 title={curioTitle(relic)}
-                rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === lentId ? 'On loan until she is staggered or beaten.' : null, chain === 0 ? 'Taken until the fight ends.' : chain ? `Hooked: gone after ${chain === 1 ? 'this Play' : `${chain} Plays`}.` : padlocked ? `Locked: does nothing until you pay {g:$${padlocks!.price}}.` : relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null, relic.id === heatedId ? `Heated: gives {r:×${HEATED_X} Mult} if it triggers, then is silenced for a Play.` : null].filter(Boolean).join('\n')}
-              ><CurioHand id={relic.id} /></TooltipText>
+                rule={[curioRule(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === lentId ? 'On loan until she is staggered or beaten.' : null, chain === 0 ? 'Taken until the fight ends.' : chain ? `Hooked: gone after ${chain === 1 ? 'this Play' : `${chain} Plays`}.` : padlocked ? `Locked: does nothing until you pay {g:$${padlocks!.price}}.` : relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null, relic.id === heatedId ? `Heated: gives {r:×${HEATED_X} Mult} if it triggers, then is silenced for a Play.` : null].filter(Boolean).join('\n')}
+              ><CurioHand id={relic.id} /><CurioNow standing={standing?.(relic)} /></TooltipText>
             }
           >
             <button

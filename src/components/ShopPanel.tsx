@@ -20,7 +20,7 @@ import { payoutMs, Purse } from './Purse';
 import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
-import { CurioHand, ReagentCards } from './KeywordCards';
+import { CurioHand, CurioNow, ReagentCards } from './KeywordCards';
 import { ReagentArt } from './ReagentArt';
 import { ReagentBench } from './ReagentBench';
 import { Satchel } from './Satchel';
@@ -630,8 +630,8 @@ export function ShopPanel({
                 return (
                   <Spot key={`${restocked}-${item.id}`}>
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''} ${item.finish ? 'is-find' : ''}`} finish={item.finish}
-                      title={curioTitle(item)} shows={<CurioHand id={item.id} />}
-                      rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
+                      title={curioTitle(item)} shows={<><CurioHand id={item.id} /><CurioNow standing={standing(item)} /></>}
+                      rule={[curioRule(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
                       label={`Buy ${curioName(item)}, $${item.cost}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(turnOf(i)) } as CSSProperties}
                       price={`$${item.cost}`} short={gold < item.cost}
