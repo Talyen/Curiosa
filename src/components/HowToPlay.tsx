@@ -6,6 +6,7 @@ import { type Example, HAND_EXAMPLES } from '../handExamples';
 import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_ORDER } from '../game/pokerEngine';
 import { newProfile } from '../game/progress';
 import { enemyOf, MAX_INTEREST, type Move, moveCard, type RunState, scoreCards, startFight, startRun } from '../game/run';
+import { stageFloor, stageMarks, stagesOf } from '../game/threats';
 import { affinityRates, rankPower } from '../game/traits';
 import type { ArcanaCard, DeckId, ElementType, HandKind } from '../game/types';
 import { useCombatPresentation } from '../useCombatPresentation';
@@ -43,11 +44,12 @@ const KEYWORDS = Object.keys(KEYWORD_CARDS) as Keyword[];
 const FIRST: readonly Example[] = [[13, 'fire'], [13, 'frost'], [13, 'nature'], [9, 'arcane'], [9, 'fire'], [7, 'fire'], [4, 'fire'], [2, 'fire']];
 const FILLERS: readonly Example[] = [[2, 'arcane'], [4, 'nature'], [6, 'frost'], [12, 'fire'], [10, 'nature'], [8, 'arcane'], [5, 'frost'], [3, 'fire'], [11, 'arcane']];
 
-type Page = 'hands' | 'scoring' | 'elements' | 'keywords' | 'run';
+type Page = 'hands' | 'scoring' | 'elements' | 'stagger' | 'keywords' | 'run';
 const PAGES: readonly { id: Page; label: string }[] = [
   { id: 'hands', label: 'Hands' },
   { id: 'scoring', label: 'Scoring' },
   { id: 'elements', label: 'Elements' },
+  { id: 'stagger', label: 'Stagger' },
   { id: 'keywords', label: 'Keywords' },
   { id: 'run', label: 'Runs' },
 ];
@@ -93,7 +95,7 @@ export function HowToPlay({
   const begin = (): RunState => {
     const run = startFight(startRun({ deck: multScale > 1 ? 'iron' : 'vellum', omen: bitterResistance ? 5 : 0 }), 0);
     // She is neither weak to anything nor strong against it until Elements makes her so.
-    const queen = { ...enemyOf(run), traits: [], stages: undefined, maxHp: health, weakness: NOBODY, resistance: NOBODY };
+    const queen = { ...enemyOf(run), id: 'queen', traits: [], stages: undefined, maxHp: health, weakness: NOBODY, resistance: NOBODY };
     return holding({ ...run, pokerLevels, encounters: [queen, ...run.encounters.slice(1)], enemyHp: health }, FIRST);
   };
 
@@ -109,10 +111,11 @@ export function HowToPlay({
   const rates = affinityRates(bitterResistance);
 
   // Plays and discards run down as they do in a fight, and after the last play she shuffles and starts again.
+  // While Stagger is shown a hit stays on her, so the notch can be seen to give way.
   const commit = ({ run: next }: Move): RunState => {
-    if (next.turnsLeft > 0) return { ...next, phase: 'playing', enemyHp: health };
+    if (next.turnsLeft > 0) return { ...next, phase: 'playing', enemyHp: page === 'stagger' ? next.enemyHp : health };
     const again = begin();
-    return { ...again, encounters: [enemyOf(next), ...again.encounters.slice(1)] };
+    return { ...again, encounters: [enemyOf(next), ...again.encounters.slice(1)], enemyHp: page === 'stagger' ? next.enemyHp : health };
   };
   const combat = useCombatPresentation({
     run, baseHand: run.hand, arrange: (cards) => cards, selectedIds, applying: null, beginner: true, speedScale: pace, leaving: false, profileRef, commit,
@@ -128,7 +131,7 @@ export function HowToPlay({
   const kind = combat.casting ? kinds.find((k) => POKER_HAND_DEFS[k].name === combat.animScore?.handName) : preview?.patternKey;
 
   /** Deals these and three more, and the ones that matter rise one by one. */
-  const show = (own: readonly Example[], change: Partial<Pick<RunState, 'encounters'>> = {}, fits: (filler: Example) => boolean = () => true) => {
+  const show = (own: readonly Example[], change: Partial<Pick<RunState, 'encounters' | 'enemyHp'>> = {}, fits: (filler: Example) => boolean = () => true) => {
     if (combat.isBusy) return;
     stopRaising();
     const rest = FILLERS.filter((f) => fits(f) && !own.some(([r]) => r === f[0])).slice(0, 8 - own.length);
@@ -146,11 +149,25 @@ export function HowToPlay({
     }, (760 + i * 100) * pace));
   };
 
+  const unnotched = (was: RunState): RunState =>
+    ({ ...was, encounters: [{ ...enemyOf(was), stages: undefined, maxHp: health, resistance: NOBODY }, ...was.encounters.slice(1)], enemyHp: health });
+  /** Once the notch has given way, the next hand finds her whole again. */
+  const mended = (was: RunState): RunState => {
+    const foe = enemyOf(was);
+    return stageFloor(foe, was.enemyHp) > 0 || stagesOf(foe) < 2 ? was : { ...was, enemyHp: foe.maxHp };
+  };
   const turnTo = (next: Page) => {
     setPage(next);
     stopRaising();
     if (!combat.isBusy) setSelectedIds([]);
+    if (page === 'stagger' && next !== 'stagger' && !combat.isBusy) setRun(unnotched);
     if (next === 'scoring') show(HAND_EXAMPLES.pair);
+    if (next === 'stagger') {
+      // A Flush reaches well past her notch, whatever level it is.
+      const flush = holding(run, HAND_EXAMPLES.flush);
+      const maxHp = Math.round((scoreCards(unnotched(flush), flush.hand)?.finalDamage ?? health) * 1.4);
+      show(HAND_EXAMPLES.flush, { encounters: [{ ...queen, stages: 2, maxHp, weakness: NOBODY, resistance: NOBODY }, ...run.encounters.slice(1)], enemyHp: maxHp });
+    }
     if (next === 'keywords') show(KEYWORD_CARDS[term]);
   };
   const face = (which: 'weakness' | 'resistance', element: ElementType) => {
@@ -199,6 +216,10 @@ export function HowToPlay({
       <><p className="practice-head">Order</p><ol>{['Played cards', 'Held Talismans', 'Curios, left to right'].map((who) => <li key={who}>{who}</li>)}</ol></>,
       'Scoring cards add Power. Power times Mult is the hit.'],
     elements: [affinity('weakness'), affinity('resistance'), 'Only cards that score count toward Weak and Resists'],
+    stagger: [
+      facts('Break the notch', [['Its move', 'Stops'], ['Discards', '+1']]),
+      facts('Damage past it', [['Carries over', 'Half'], ['Finishes it', 'Never']]),
+      'A boss with several health bars staggers as each one empties'],
     keywords: [
       KEYWORDS.map((k) => <button key={k} type="button" className={k === term ? 'is-now' : ''} aria-pressed={k === term} onClick={() => { setTerm(k); show(KEYWORD_CARDS[k]); }}><span>{k}</span></button>),
       <p key={term} className="practice-meaning" aria-live="polite">{KEYWORD_GLOSSARY[term]}</p>, ''],
@@ -222,6 +243,12 @@ export function HowToPlay({
             <div key={`left-${page}`} className="practice-side is-left">{left}</div>
             <div className="practice-queen dealt-place">
               {combat.impactDamage !== null && <span key={combat.damageFlashKey} className="enemy-impact-float">{combat.impactDamage.toLocaleString()}</span>}
+              {page === 'stagger' && stagesOf(queen) > 1 && (
+                <span className="practice-foe" aria-hidden="true"><span className="practice-hp">
+                  <span className="practice-hp-fill" style={{ transform: `scaleX(${run.enemyHp / queen.maxHp})` }} />
+                  {stageMarks(queen).map((mark) => <span key={mark} className={`hp-notch ${run.enemyHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / queen.maxHp) * 100}%` }} />)}
+                </span></span>
+              )}
             </div>
             <div key={`right-${page}`} className="practice-side is-right">{right}</div>
             <p className="practice-said" aria-live="polite">{said}</p>
@@ -238,6 +265,7 @@ export function HowToPlay({
           if (combat.isBusy) return;
           stopRaising();
           sfx.cardSelect(!selectedIds.includes(id));
+          setRun(mended);
           setSelectedIds((was) => (was.includes(id) ? was.filter((x) => x !== id) : was.length < 5 ? [...was, id] : was));
         }}
         onMoveCard={(id, to) => { if (!combat.isBusy) setRun(moveCard(run, id, to).run); }}

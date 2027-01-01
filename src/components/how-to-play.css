@@ -5,6 +5,10 @@
 .dealt-screen .practice { background: none; animation: screenAppear calc(300ms * var(--game-speed, 1)) calc(220ms * var(--game-speed, 1)) backwards }
 .practice-top { --row: min(1.35rem, 3.2dvh, 1.75vw); flex: 1; align-self: stretch; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 33dvh minmax(0, 1fr); gap: 0.8rem min(4vw, 4rem); align-items: center; padding-top: 3.6rem }
 .practice-queen { position: relative; align-self: stretch }
+/* As wide as her card, whatever room she stands in. */
+.practice-foe { position: absolute; inset: 0; height: 100%; max-width: 100%; margin: auto; aspect-ratio: 3 / 4 }
+.practice-hp { position: absolute; inset: auto 6% 4%; z-index: 1; height: min(0.8rem, 5%); overflow: hidden; background: rgb(0 0 0 / 0.6); animation: screenAppear calc(300ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.practice-hp-fill { position: absolute; inset: 0; background: var(--red-action); transform-origin: 0 50%; transition: transform calc(420ms * var(--game-speed, 1)) var(--ease-out) }
 /* No Curios here, so their room is hers. */
 .dealt-screen .practice .battle-center { padding-top: 0 }
 /* Role: text */
@@ -40,6 +44,7 @@
 
 /* Taller than wide: she stands above the list instead of between its halves. */
 @media (max-aspect-ratio: 21/20) {
+  .practice > .dealt-tabs .dialog-tab { font-size: min(3.55vw, var(--text-md)) }
   .practice-top { --row: min(3.9vw, 2.2dvh, 1.5rem); width: 100%; padding-top: 3.4rem; grid-template: minmax(0, 1fr) minmax(calc(5 * min(4dvh, var(--touch-target))), auto) 2.8em / minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem 1.4rem }
   .practice-queen { grid-area: 1 / 1 / auto / -1 }
   .practice-side, .practice-side.is-left, .practice[data-page=hands] .practice-side { grid-row: 2; grid-column: auto; width: 100%; justify-self: stretch; align-self: start }
@@ -82,6 +87,8 @@
   .practice-side button { min-height: 5.8dvh }
 }
 @media (min-aspect-ratio: 21/20) and (max-height: 640px) {
+  .practice > .dealt-tabs { gap: min(1.6rem, 1.5vw) }
+  .practice > .dealt-tabs .dialog-tab { font-size: min(var(--text-md), 2.3vw) }
   .practice-top { --row: min(1.05rem, 4dvh); padding-top: 0; grid-template-rows: minmax(0, 1fr) }
   .practice-queen { margin-top: 2.2rem }
   .practice-side, .practice[data-page=hands] .practice-side { margin-top: 2.3rem }
