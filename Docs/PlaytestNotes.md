@@ -99,7 +99,7 @@ A prepared save at 1440 × 900 in the first shop with $22, holding Field Press a
 - **It sold the Idol** because it held Frost for Frostbite Prism and the boss healed from Nature. That is a real cost, but it never saw the Idol help.
 - **“Set until next fight” on Sundial could mean armed.** It now says “Off until next fight”.
 - **It paid the Alchemist for Gilded cards without knowing what Gilded does**, and expected to choose them. The offer now says both.
-- **It didn't know why the boss fight began with 2 Discards.** Not looked into.
+- **It didn't know why the boss fight began with 2 Discards.** Bosses cost one, which their details now say.
 
 ## December 31, 2026: reworked Curios, one fresh AI reader
 
