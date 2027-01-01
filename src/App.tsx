@@ -43,6 +43,7 @@ import {
   buyCurio,
   ailingIds,
   aimedAt,
+  standsGround,
   mendAhead,
   wouldFoil,
   beatsDuel,
@@ -1002,6 +1003,7 @@ export function App() {
                 fed={run.fed}
                 blades={run.blades && { held: run.blades, after: bladesLeft ?? run.blades }}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
+                holding={combat.casting ? combat.stood : standsGround(run, selectedCards, preview)}
                 mending={combat.casting ? 0 : mendAhead(run, selectedIds)}
                 bitterResistance={fight.bitterResistance}
                 omen={run.omen}
@@ -1207,6 +1209,7 @@ export function App() {
           nextResistance={turning}
           threat={run?.threat}
           overdue={run?.overdue}
+          holding={Boolean(run && standsGround(run))}
         />
       )}
 

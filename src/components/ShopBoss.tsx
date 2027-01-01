@@ -1,5 +1,5 @@
 import { ELEMENTS } from '../game/data';
-import { THREAT_LIST, threatRule } from '../game/threats';
+import { inAct, THREAT_LIST, threatRule } from '../game/threats';
 import { TRAITS } from '../game/traits';
 import type { Enemy } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -20,7 +20,7 @@ export function ShopBoss({ boss, onInspect }: { boss: Enemy; onInspect: () => vo
         content={
           <TooltipText title={boss.name}>
             <ul className="curiosa-tooltip-traits">
-              {move && <li className="curiosa-tooltip-trait"><strong>{move.short}</strong><span><RichEffectText text={threatRule(move.id, boss)} /></span></li>}
+              {move && <li className="curiosa-tooltip-trait"><strong>{move.short}</strong><span><RichEffectText text={inAct(threatRule(move.id, boss), boss)} /></span></li>}
               {boss.traits.map((t) => (
                 <li key={t} className="curiosa-tooltip-trait"><strong>{TRAITS[t].name}</strong><span><RichEffectText text={TRAITS[t].rule(boss)} /></span></li>
               ))}

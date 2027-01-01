@@ -40,6 +40,7 @@ export {
 export {
   applyFromSatchel,
   aimedAt,
+  standsGround,
   mendAhead,
   wouldFoil,
   nextDiscardWakes,

@@ -1,9 +1,9 @@
 import { ordinary, unlocked } from './run-fixtures.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BOSSES } from '../src/game/enemies.ts';
+import { BOSSES, ROSTER } from '../src/game/enemies.ts';
 import { ELEMENT_LIST, RELIC_POOL } from '../src/game/data.ts';
-import { discardCards, enemyOf, fightRulesOf, nextResistance, openShop, playCards, scoreCards, startFight, startRun, turningAhead } from '../src/game/run.ts';
+import { discardCards, enemyOf, fightRulesOf, nextResistance, openShop, playCards, scoreCards, standsGround, startFight, startRun, turningAhead } from '../src/game/run.ts';
 import { damageDealt } from '../src/game/traits.ts';
 import { abilityOf, fitStages, healthAfter, isReeling, phaseBounds, phaseIndexOf, RUBBLE_MAX, stageFloor, stageMarks, stageTop, THREAT_LIST, THREATS } from '../src/game/threats.ts';
 
@@ -461,4 +461,66 @@ test('the Titan’s boulders take places in the hand until it staggers, and are 
   const broke = playCards(near, [spareOf(near)]);
   assert.ok(broke.broke && !broke.run.hand.some((c) => c.uid === 'boulder') && broke.run.hand.length === size);
   assert.ok(![...run.template, ...run.drawPile, ...run.discardPile].some((c) => c.uid === 'boulder'));
+});
+
+/** A boss of act III with three full bars, and a hand sure to empty one. */
+const last = (id, more = {}) => {
+  const met = meet(id);
+  return { ...met, encounters: met.encounters.map((e, i) => (i === 2 ? { ...e, act: 2, maxHp: 900, stages: 3 } : e)), enemyHp: 601, ...more };
+};
+const FULL = { maxHp: 900, stages: 3 };
+
+test('the last fifth of a stage holds against a hand that leaves a card to take', () => {
+  assert.equal(healthAfter(FULL, 900, 5000, true), 660, 'the last of the first bar');
+  assert.equal(healthAfter(FULL, 900, 100, true), 800, 'a smaller hit lands in full');
+  assert.equal(healthAfter(FULL, 660, 60, true), 600, 'once it is that low nothing holds');
+  assert.equal(healthAfter(FULL, 300, 5000, true), 60, 'not even the last bar is an exception');
+});
+
+test('a boss of act III stands its ground until its card is played, and a Discard only moves its eye', () => {
+  const run = last('iron-bear', { enemyHp: 900, discardsLeft: 2 });
+  const spare = run.hand.filter((c) => c.id !== run.marked);
+  const strong = { ...run, encounters: run.encounters.map((e) => ({ ...e, maxHp: 9, stages: 3 })), enemyHp: 9 };
+  assert.equal(run.threat, 'maul');
+  const left = playCards(strong, [spare[0].id]);
+  assert.deepEqual([left.held, left.broke, left.acted], [true, false, 'maul']);
+  const answered = playCards(strong, [strong.marked]);
+  assert.deepEqual([answered.held, answered.broke, answered.run.threat], [false, true, 'maul'], 'it turns over into its own move');
+  const thrown = discardCards(run, [run.marked]).run;
+  assert.notEqual(thrown.marked, run.marked);
+  assert.ok(thrown.hand.some((c) => c.id === thrown.marked) && standsGround(thrown));
+  const before = { ...strong, encounters: strong.encounters.map((e) => ({ ...e, act: 1 })) };
+  assert.ok(playCards(before, [spare[0].id]).broke, 'no earlier act does this');
+  assert.ok(!standsGround({ ...run, threat: 'steal', marked: undefined }), 'nor a move that takes no card');
+  const quiet = playCards({ ...strong, turnsLeft: 1, threat: null, marked: undefined }, [spare[0].id]);
+  assert.ok(!quiet.held && quiet.broke, 'nothing holds against the last play');
+});
+
+test('an opponent that stood its ground gives itself nothing back on top', () => {
+  const treant = last('blight-treant', { enemyHp: 9 });
+  const run = { ...treant, encounters: treant.encounters.map((e) => ({ ...e, maxHp: 9, stages: 3, traits: ['mending'], resistance: treant.hand[0].element })) };
+  const spare = run.hand.find((c) => c.element === run.hand[0].element && ![run.marked, run.markedToo].includes(c.id));
+  const play = playCards(run, [(spare ?? run.hand.find((c) => ![run.marked, run.markedToo].includes(c.id))).id]);
+  assert.deepEqual([play.held, play.healed], [true, 0]);
+});
+
+test('a normal enemy of act III holds only while its ability has a card to take', () => {
+  const foe = ROSTER.find((e) => e.id === 'belfry-owl');
+  const base = begin();
+  const run = startFight({ ...base, encounters: base.encounters.map((e, i) => (i === 7 ? { ...e, ...foe, maxHp: 10, stages: 2 } : e)) }, 7);
+  assert.equal(run.threat, 'hunt');
+  assert.ok(playCards(run, [run.hand.find((c) => c.id !== run.marked).id]).held);
+  assert.ok(playCards(run, [run.marked]).broke);
+});
+
+test('a boss of act III takes both cards it marked, and stands its ground until both are played', () => {
+  const titan = last('stone-titan', { enemyHp: 900 });
+  const two = titan.hand.filter((c) => c.id !== titan.marked && !c.treatment)[0];
+  const run = { ...titan, threat: 'petrify', markedToo: two.id };
+  const spare = run.hand.find((c) => ![run.marked, run.markedToo].includes(c.id));
+  const turned = playCards(run, [spare.id]).run.hand.filter((c) => [run.marked, run.markedToo].includes(c.id));
+  assert.deepEqual(turned.map((c) => c.treatment), ['fossil', 'fossil']);
+  const marked = run.hand.filter((c) => [run.marked, run.markedToo].includes(c.id));
+  assert.ok(standsGround(run, [marked[0]]), 'one of the two is not enough');
+  assert.ok(!standsGround(run, marked));
 });

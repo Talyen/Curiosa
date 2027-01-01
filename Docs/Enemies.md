@@ -120,7 +120,7 @@ Every ability uses one of these, so a player who has met one enemy can read the 
 | **Locked** | Iron bars, or ice | Cards that can't be played or discarded |
 | **Tied** | Silk, tendril, ribbon or coil | Cards that go together, where lifting one tugs the rest, or that the Jelly won't let go. Wound right round, silk is a cocoon |
 | **Silenced** | Smoke, over a darkened Curio | Curios that don't work, or cost gold to use |
-| **Healing** | A pale band ahead of the health bar | Health about to come back, burn away or be held in reserve |
+| **Healing** | A pale band ahead of the health bar | Health about to come back or burn away. In white at the foot of the bar, the part that will hold: the Knight's second rise, and in Act III the last fifth while a move has a card to take. It goes as soon as the chosen cards answer the move |
 
 The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
 

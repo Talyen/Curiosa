@@ -25,6 +25,7 @@ import {
   type Move,
   openShop,
   playCards,
+  standsGround,
   type RunState,
 } from './game/run';
 import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from './game/types';
@@ -134,7 +135,9 @@ export function useCombatPresentation({
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
   /** The share of its usual time the hit's number is shown for. */
   const [impactRest, setImpactRest] = useState(1);
-  const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | null>(null);
+  /** It stands its ground against the hand on its way. */
+  const [stood, setStood] = useState(false);
+  const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | 'Stands firm' | null>(null);
   /** The element most of the scoring cards shared, which the hit leaves on the opponent. */
   const [impactElement, setImpactElement] = useState<ElementType | null>(null);
   const [damageFlashKey, setDamageFlashKey] = useState(0);
@@ -213,8 +216,9 @@ export function useCombatPresentation({
     const play = playCards({ ...run, hand }, selectedCards.map((c) => c.id));
     if (!play) return;
     clearFeedback();
-    const { cards, score, dealt, hpAfter, healed, broke, acted, bore, foiled, isLethal } = play;
-    const stopped = broke ? 'Broken' : dealt < score.finalDamage ? 'Armored' : null;
+    const { cards, score, dealt, hpAfter, healed, broke, held, acted, bore, foiled, isLethal } = play;
+    setStood(standsGround(run, cards, score));
+    const stopped = broke ? 'Broken' : held ? 'Stands firm' : dealt < score.finalDamage ? 'Armored' : null;
     let settled = commit(play);
     let payout: Bounty | null = null;
     if (isLethal && settled.phase === 'playing') {
@@ -368,7 +372,7 @@ export function useCombatPresentation({
     const burned = (acted === 'ignite' || acted === 'accuse' || acted === 'stoke') && hand.some((c) => !cards.includes(c) && !settled.hand.some((h) => h.id === c.id));
     const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
     // A plain hit gives the table back as quickly as it was counted. Its answer floats on over the next hand.
-    const rest = settled.phase !== 'playing' || isLethal || broke || acted === 'rise' ? 1 : tempo;
+    const rest = settled.phase !== 'playing' || isLethal || broke || held || acted === 'rise' ? 1 : tempo;
     after(delay - FOLD_LEAD_MS, () => changeCasting(() => ({ folding: true })));
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
@@ -385,7 +389,7 @@ export function useCombatPresentation({
         weight: dealt / currentEnemy.maxHp,
         lethal: isLethal,
         over: overkill(dealt, currentEnemy),
-        armored: stopped === 'Armored',
+        armored: stopped === 'Armored' || held,
         broke,
         weakness: score.elementalMult > 1,
         resisted: score.elementalMult < 1,
@@ -674,6 +678,7 @@ export function useCombatPresentation({
     impactDamage,
     impactRest,
     impactTag,
+    stood,
     impactElement,
     damageFlashKey,
     vanquished,

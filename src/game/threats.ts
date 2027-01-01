@@ -154,8 +154,8 @@ export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
   + (!brief && THREATS[id].answers && stagesOf(enemy) > 1 ? (id === 'thirst' ? ', or on a phase break discards them' : ', phase break or not') : '');
 
 /** Said with the rule of a move that no broken phase will put off: one already delayed, or one a boss turned over to make. */
-export const OVERDUE = 'Breaking a phase will not stop it';
-/** The act whose boss comes back from each broken phase with its own move, which nothing puts off. */
+const OVERDUE = 'Breaking a phase will not stop it';
+/** From this act a boss comes back from each broken phase with its own move, which nothing puts off. */
 export const FURY_ACT = 1;
 
 export const THREAT_LIST = Object.values(THREATS);
@@ -178,9 +178,20 @@ export const stageFloor = (enemy: Enemy, hp: number) => stageMarks(enemy).find((
 const CARRIES = 0.5;
 /** What a stage always keeps of itself from that, so every one of them is still fought. */
 const KEEPS = 0.1;
-/** Health after a hit. One hand never breaks two stages. */
-export const healthAfter = (enemy: Enemy, hp: number, dealt: number) => {
+/** The act whose opponents stand their ground while their move still has a card to take. */
+export const GRIT_ACT = 2;
+/** The share of a stage that holds while one does. */
+export const GRIT = 0.2;
+/** Where the stage it stands in stops falling while it stands its ground. Once it is that low, nothing holds. */
+export const gritMark = (enemy: Enemy, hp: number) => {
+  const { floor, max } = phaseBounds(enemy, phaseIndexOf(enemy, hp));
+  const mark = floor + Math.ceil(max * GRIT);
+  return hp > mark ? mark : 0;
+};
+/** Health after a hit. One hand never breaks two stages, and none breaks the stage of an opponent that stands its ground. */
+export const healthAfter = (enemy: Enemy, hp: number, dealt: number, grit = false) => {
   const floor = stageFloor(enemy, hp);
+  if (grit && gritMark(enemy, hp)) return Math.max(gritMark(enemy, hp), hp - dealt);
   if (!floor || hp - dealt >= floor) return Math.max(0, hp - dealt);
   const next = stageFloor(enemy, floor);
   return Math.max(next + Math.ceil((floor - next) * KEEPS), floor - Math.round((floor - (hp - dealt)) * CARRIES));
@@ -221,11 +232,19 @@ export const coinTurned = (enemy: Enemy, omen: number) => omen >= 3 && lateBoss(
 /** Blood Moon, the fourth: staggering it gives nothing and holds nothing up. */
 export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(enemy);
 
+/** Said with a move that an opponent of act III stands its ground for. */
+const GRIT_RULE = 'While it has a card left to take, no hand can stagger or finish it';
+/** A boss of act III has its eye on two cards, and its rules say so. */
+export const inAct = (words: string, enemy: Enemy) => (enemy.isBoss && enemy.act >= GRIT_ACT ? words.replace('the marked card', 'each marked card') : words);
+/** The whole of what its next move means, with what a broken phase changes or can't. */
+export const moveRule = (id: ThreatId, enemy: Enemy, { overdue = false, holding = false }) =>
+  `${inAct(threatRule(id, enemy), enemy)}${holding ? `\n${GRIT_RULE}` : overdue || (enemy.isBoss && enemy.act >= GRIT_ACT && stagesOf(enemy) > 1 && !THREATS[id].answers) ? `\n${OVERDUE}` : ''}`;
+
 /** What staggering an opponent does, in one line. */
 export const stagesRule = (enemy: Enemy, omen = 0, next?: ElementType) => {
   const change = `changing its resistance${next ? ` to ${ELEMENTS[next].name}` : ''}`;
   if (!enemy.isBoss) return `Reaching a notch in its health staggers it, stopping what it was about to do and ${change}. You also gain a discard. Half the damage left over carries past the notch, though never enough to finish it.`;
   const blood = bloodMoon(enemy, omen);
   const turns = coinTurned(enemy, omen) ? 'making it resist the element that broke it' : change;
-  return `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, ${blood ? '' : 'delaying most moves once and '}${turns}. ${blood ? '' : 'You also gain a discard. '}Half the damage left over carries into the next, though no hand breaks two.`;
+  return `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, ${blood || enemy.act >= GRIT_ACT ? '' : 'delaying most moves once and '}${turns}. ${blood ? '' : 'You also gain a discard. '}Half the damage left over carries into the next, though no hand breaks two.`;
 };

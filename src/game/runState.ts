@@ -144,6 +144,8 @@ export interface RunState {
   /** What the opponent will do after the next play, and the card or Curio it has its eye on. */
   threat?: ThreatId | null;
   marked?: string;
+  /** A second card, which only a boss of act III has its eye on. */
+  markedToo?: string;
   /** A broken phase has put a boss's move off already, and won't again. */
   overdue?: boolean;
   /** What it did last. It lasts for one play. */

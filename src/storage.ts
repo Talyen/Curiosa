@@ -227,7 +227,7 @@ export function loadRun(sandbox: boolean): RunState | null {
       ...(run.opening ? { opening: offered(run.opening) } : {}),
       encounters,
       // An opponent caught halfway through something it no longer does lets it go, and thinks again after the next play.
-      ...(run.threat && !Object.hasOwn(THREATS, run.threat) ? { threat: null, marked: undefined, overdue: undefined } : {}),
+      ...(run.threat && !Object.hasOwn(THREATS, run.threat) ? { threat: null, marked: undefined, markedToo: undefined, overdue: undefined } : {}),
       ...(run.ailing && !Object.hasOwn(AILMENTS, run.ailing.kind) ? { ailing: undefined } : {}),
       relics: run.relics.map(priced).filter(isRelic),
       loan: loanOf(run.loan),

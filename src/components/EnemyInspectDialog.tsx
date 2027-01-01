@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { ELEMENTS } from '../game/data';
 import { actName, bossRule, TIER_NAMES } from '../game/rules';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, moveRule, inAct, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ElementType, Enemy, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -23,6 +23,8 @@ interface EnemyInspectDialogProps {
   threat?: ThreatId | null;
   /** A broken phase has put it off already. */
   overdue?: boolean;
+  /** The last of its health bar holds while the move has a card to take. */
+  holding?: boolean;
 }
 
 export function EnemyInspectDialog({
@@ -35,6 +37,7 @@ export function EnemyInspectDialog({
   nextResistance,
   threat = null,
   overdue = false,
+  holding = false,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
@@ -80,7 +83,7 @@ export function EnemyInspectDialog({
             <li className="plate-meets" style={{ color: resist.color }}>
               <ElementSvg element={enemy.resistance} size={18} />Resists {resist.name}<span className="plate-rate">{rates.resist} per card</span>
             </li>
-            {threat && <li className="is-trait"><strong>Next, it {THREATS[threat].tell}</strong><RichEffectText text={`${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`} /></li>}
+            {threat && <li className="is-trait"><strong>Next, it {inAct(THREATS[threat].tell, enemy)}</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /></li>}
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}

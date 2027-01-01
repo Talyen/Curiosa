@@ -40,10 +40,11 @@ import { slotsUsed } from '../src/game/finishes.ts';
 import { playsByLevel } from '../src/game/pokerEngine.ts';
 import { ROMAN } from '../src/game/rules.ts';
 import {
-  ailingIds, boundIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, keepOpening, leaveCrate, moveCurio, openingPicks, openLock, openCrate, openShop, passEvent, playCards,
-  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, studyTome, TIES, takeTrophy,
+  aimedAt, ailingIds, boundIds, answerEvent, applyFromSatchel, applyShopReagent, buyCurio, buyReagent, buySpecimen, canPlay, isUnder, discardCards, enemyOf, enterFight, fightRulesOf, keepOpening, leaveCrate, moveCurio, openingPicks, openLock, openCrate, openShop, passEvent, playCards,
+  rerollShop, rulesOf, sellCurio, sellValue, scoreCards, startFight, startRun, standsGround, studyTome, TIES, takeTrophy,
 } from '../src/game/run.ts';
-import { TRAITS } from '../src/game/traits.ts';
+import { gritMark, healthAfter, stageFloor } from '../src/game/threats.ts';
+import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { enterGate } from './heavy-gate.mjs';
 
 if (isMainThread) await enterGate();
@@ -94,6 +95,27 @@ function bestPlay(run) {
     // Rubble can't be played.
     if (!score) continue;
     if (!best || score.finalDamage > best.score.finalDamage) best = { cards, score };
+  }
+  return best;
+}
+
+/** What a hand would leave it with. */
+const leftBy = (run, { cards, score }) => {
+  const enemy = enemyOf(run);
+  return healthAfter(enemy, run.enemyHp, damageDealt(enemy, score.finalDamage, score.heated), standsGround(run, cards, score));
+};
+
+/** The best hand, unless the opponent would stand its ground against it and another leaves it weaker. */
+function answering(run, best) {
+  if (!standsGround(run, best.cards, best.score)) return best;
+  let left = leftBy(run, best);
+  for (const cards of subsets(run.hand)) {
+    if (run.ailing && !canPlay(run, idsOf(cards))) continue;
+    const score = scoreCards(run, cards);
+    if (!score || standsGround(run, cards, score)) continue;
+    const play = { cards, score };
+    const now = leftBy(run, play);
+    if (now < left || (now === left && score.finalDamage > best.score.finalDamage)) [best, left] = [play, now];
   }
   return best;
 }
@@ -227,6 +249,25 @@ function playFight(run, played, note, hits, weighed) {
       const loose = looseCards(run, best);
       run = note(discardCards(run, idsOf(loose.length ? loose : [run.hand.at(-1)])));
       best = bestPlay(run);
+    }
+    const wanted = best;
+    if (paired && standsGround(run, wanted.cards, wanted.score)) counters[`asked:${enemyOf(run).isBoss ? 'boss' : 'normal'}`] = (counters[`asked:${enemyOf(run).isBoss ? 'boss' : 'normal'}`] ?? 0) + 1;
+    best = answering(run, best);
+    // With no hand that answers it, the marked card is thrown away if the best hand would otherwise have broken the stage.
+    while (standsGround(run, best.cards, best.score) && run.discardsLeft > 0 && best.score.finalDamage >= run.enemyHp - stageFloor(enemyOf(run), run.enemyHp)) {
+      const toss = run.hand.filter((c) => aimedAt(run, best.cards).includes(c.id) && !best.cards.includes(c) && !run.rooted?.includes(c.id) && leaves(run, c)).slice(0, 5);
+      if (!toss.length) break;
+      run = note(discardCards(run, idsOf(toss)));
+      best = answering(run, bestPlay(run));
+      if (paired) counters.tossed = (counters.tossed ?? 0) + Number(enemyOf(run).act === 2);
+    }
+    if (paired && enemyOf(run).act === 2) {
+      const free = bestPlay({ ...run, ailing: undefined, rooted: undefined });
+      const key = (play) => [...play.score.scoringIds].sort((a, b) => a.localeCompare(b)).join();
+      const where = enemyOf(run).isBoss ? 'boss' : 'normal';
+      counters[`late:${where}`] = (counters[`late:${where}`] ?? 0) + 1;
+      counters[`swayed:${where}`] = (counters[`swayed:${where}`] ?? 0) + Number(key(free) !== key(best) || (wanted !== best && !run.hand.some((c) => c.id === wanted.cards[0].id)));
+      counters[`held:${where}`] = (counters[`held:${where}`] ?? 0) + Number(standsGround(run, best.cards, best.score) && leftBy(run, best) === gritMark(enemyOf(run), run.enemyHp));
     }
     best = slip(run, best);
     played[best.score.patternKey] = (played[best.score.patternKey] ?? 0) + 1;
@@ -613,6 +654,13 @@ async function report(label, setup) {
     if ('shape-first' in args) console.log(`    first-shop edits in ${c.shaped}/${RUNS} runs, targeted cards in hand on ${c.available} plays, scored on ${c.used}`);
     const perShop = n => (n / Math.max(1, c.shops)).toFixed(2);
     console.log(`    edited card scored on ${c.edited}/${c.hands} plays, threats ${c.threats}, broken ${c.interrupts}, acted ${c.answered}, mean bank ${perShop(c.bank)}, interest ${perShop(c.interest)}, unaffordable first shelves ${c.pricedOut}`);
+  }
+  if (paired) {
+    for (const where of ['normal', 'boss']) {
+      const plays = counted[`late:${where}`] ?? 0;
+      console.log(`    act III ${where.padEnd(6)} its move would catch the best hand ${share(counted[`asked:${where}`] ?? 0, plays)}, it changed the hand played ${share(counted[`swayed:${where}`] ?? 0, plays)}, and held a stage ${share(counted[`held:${where}`] ?? 0, plays)}   (${plays} plays)`);
+    }
+    console.log(`    act III discards thrown to answer it ${((counted.tossed ?? 0) / RUNS).toFixed(2)} a run`);
   }
   if (DECISIONS) reportDecisions(results);
   if ('mix' in args || DECISIONS) {

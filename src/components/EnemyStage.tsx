@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DUEL_HEALTH } from '../game/events';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, stageTop, RISE_SHARE, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, stageTop, GRIT, moveRule, RISE_SHARE, threatRule, THREATS } from '../game/threats';
 import { bossRule } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
@@ -67,7 +67,7 @@ interface EnemyStageProps {
   /** The share of its usual time the number stays, so a light hit is over quickly. */
   impactRest?: number;
   /** What stopped the hit short: Armored, or the end of a stage. */
-  impactTag?: 'Armored' | 'Broken' | null;
+  impactTag?: 'Armored' | 'Broken' | 'Stands firm' | null;
   /** The element the hit leaves its mark in, if most of the hand shared one. */
   impactElement?: ElementType | null;
   /** What the count on the felt has come to so far, which the opponent bristles at. */
@@ -89,6 +89,8 @@ interface EnemyStageProps {
   overdue?: boolean;
   /** The share of its health it means to give itself back, or to lose if below nothing. */
   mending?: number;
+  /** The last of its health bar would hold against the chosen cards. */
+  holding?: boolean;
   /** The rank the Duelist has laid down, and whether the chosen cards beat it. */
   duel?: number;
   /** What is in the Mire Toad's belly, and whether the Wicker Sentinel burns. */
@@ -152,6 +154,7 @@ export function EnemyStage({
   threat = null,
   overdue = false,
   mending = 0,
+  holding = false,
   duel,
   swallowed,
   aboard,
@@ -554,7 +557,9 @@ export function EnemyStage({
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const rates = affinityRates(bitterResistance);
-  const deedRule = threat && `${threatRule(threat, enemy)}${overdue ? `\n${OVERDUE}` : ''}`;
+  const deedRule = threat && moveRule(threat, enemy, { overdue, holding });
+  /** The stage it stands in, whose last part may hold. */
+  const stand = phaseBounds(enemy, phaseIndexOf(enemy, currentHp));
   const ability = abilityOf(enemy.id)?.id;
 
   return (
@@ -684,6 +689,7 @@ export function EnemyStage({
                 {/* What it will give itself, or what will burn away, already on the bar. */}
                 {ahead > 0 && <span className={`hp-ahead ${mending < 0 ? 'is-loss' : ''}`} style={{ left: `${mending < 0 ? hpPct - ahead : hpPct}%`, width: `${ahead}%` }} />}
                 {threat === 'rise' && !risen && <span className="hp-ahead is-reserve" style={{ left: 0, width: `${RISE_SHARE * 100}%` }} />}
+                {holding && !vanquished && <span className="hp-ahead is-reserve" style={{ left: `${((stand.floor - bounds.floor) / bounds.max) * 100}%`, width: `${((GRIT * stand.max) / bounds.max) * 100}%` }} />}
                 {!enemy.isBoss && stageMarks(enemy).map((mark) => (
                   <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
                 ))}

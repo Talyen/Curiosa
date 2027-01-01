@@ -11,7 +11,7 @@ import {
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
 import { fightRules, runRules } from './rules.ts';
-import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, ABOARD, FURY_ACT, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, TOLL, WEB_MAX, phaseIndexOf, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
+import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, ABOARD, FURY_ACT, GRIT_ACT, gritMark, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, TOLL, WEB_MAX, phaseIndexOf, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
 import type {
@@ -151,6 +151,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     discardedFaces: 0,
     threat: null,
     marked: undefined,
+    markedToo: undefined,
     overdue: undefined,
     hushed: undefined,
     rooted: undefined,
@@ -316,7 +317,18 @@ export const aimedAt = (run: RunState, chosen: ArcanaCard[] = []): string[] =>
     : run.threat === 'accuse' ? accusedOf(run, run.hand)
     : run.threat === 'ferry' ? (run.boarding ?? []).filter((id) => run.hand.some((c) => c.id === id))
     : run.threat === 'blades' ? underBlades(run.hand, run.blades)
-    : run.marked ? [run.marked] : [];
+    : [run.marked, run.markedToo].flatMap((id) => id ?? []);
+/** The moves of a normal enemy that take a card for being Held, and so can be answered by letting it go. */
+const TAKES: ThreatId[] = ['brand', 'cage', 'gnaw', 'bite', 'hunt', 'saw', 'gulp', 'sting', 'cocoon', 'duel', 'offer', 'aim', 'ferry'];
+/** Whether, in Act III, it would stand its ground against these cards: its move still has one to take, and nothing they score stops it. */
+export const standsGround = (run: RunState, chosen: ArcanaCard[] = [], score: ScoreBreakdown | null = null): boolean => {
+  const enemy = enemyOf(run);
+  if (enemy.act < GRIT_ACT || !run.threat || (!enemy.isBoss && !TAKES.includes(run.threat)) || !gritMark(enemy, run.enemyHp)) return false;
+  const left = run.hand.filter((c) => !chosen.some((x) => x.id === c.id)).map((c) => c.id);
+  if (!aimedAt(run, chosen).some((id) => left.includes(id))) return false;
+  const scoring = score ? scoringOf(run, chosen, score) : [];
+  return !wouldFoil(run, scoring) && !pleases(run, scoring) && !(score && beatsDuel(run, chosen, score));
+};
 /** What a hand of one element would freeze out of the cards kept back. */
 const frozenOut = (run: RunState, chosen: ArcanaCard[]) => {
   const element = sharedElement(chosen);
@@ -669,14 +681,40 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, pull
   }
 }
 
+/** A boss's moves that are aimed at one card. */
+const MARKS: ThreatId[] = ['snatch', 'petrify', 'root', 'maul', 'purify'];
+/** The cards in hand such a move could be aimed at, the one it wants most first. */
+function wants(run: RunState, threat: ThreatId): ArcanaCard[] {
+  const fresh = run.hand.filter((c) => c.treatment !== 'fossil');
+  const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
+  const alike = (c: CardSpec) => fresh.filter((x) => x.rank === c.rank).length;
+  switch (threat) {
+    // The Treant wants the card hardest to be rid of.
+    case 'root': return byRank(loose).reverse();
+    // The Bear breaks up the largest set, and the Seraph can't abide a changed card.
+    case 'maul': return [...fresh].sort((a, b) => alike(b) - alike(a) || b.rank - a.rank);
+    case 'purify': return byRank(run.hand.filter((c) => c.treatment));
+    // The Titan wants the best card, as anyone does who only means to take it.
+    default: {
+      const best = byRank(loose.length ? loose : fresh);
+      return best.length ? best : run.hand.filter((c) => !c.rubble);
+    }
+  }
+}
+/** What it has its eye on. In act III a boss wants two cards. */
+const eyesOn = (run: RunState, threat: ThreatId): Pick<RunState, 'marked' | 'markedToo'> => {
+  const [first, second] = wants(run, threat);
+  return { marked: first?.id, markedToo: enemyOf(run).act >= GRIT_ACT ? second?.id : undefined };
+};
+
 /**
  * The opponent makes up its mind and says so. Nothing follows a last play, so it says nothing before one.
  * A boss whose move was put off means to do the same again, if there is still something to do it to.
- * The boss of act II turns over in a fury instead: its own move comes next, and no broken phase will put that off.
+ * From act II a boss turns over in a fury instead: its own move comes next, and no broken phase will put that off.
  */
 function announce(run: RunState, fallback: () => number, putOff = false, broke = false): RunState {
   const enemy = enemyOf(run);
-  const quiet: RunState = { ...run, threat: null, marked: undefined, overdue: undefined, sight: undefined, called: undefined, accused: undefined, wanted: undefined, fed: undefined, doused: undefined, boarding: undefined };
+  const quiet: RunState = { ...run, threat: null, marked: undefined, markedToo: undefined, overdue: undefined, sight: undefined, called: undefined, accused: undefined, wanted: undefined, fed: undefined, doused: undefined, boarding: undefined };
   const trick = trickOf(run);
   // How it falls is settled by the last hand of all, so the Knight is never quiet about it.
   if (trick?.id === 'rise') return run.risen ? quiet : { ...quiet, threat: 'rise' };
@@ -735,7 +773,6 @@ function announce(run: RunState, fallback: () => number, putOff = false, broke =
   const loose = fresh.filter((c) => !run.rooted?.includes(c.id));
   // Only a Curio that can go off is worth heating.
   const live = run.relics.filter((r) => r.id !== run.hushed && (r.evaluate || r.retrigger));
-  const alike = (c: CardSpec) => fresh.filter((x) => x.rank === c.rank).length;
   // What each boss's own move could be done to. With nothing there, it does something else.
   const prey: Partial<Record<ThreatId, unknown[]>> = {
     petrify: fresh, root: loose, heat: live, maul: fresh,
@@ -743,14 +780,14 @@ function announce(run: RunState, fallback: () => number, putOff = false, broke =
   };
   const can = (id: ThreatId) => prey[id]?.length !== 0 && !(putOff && THREATS[id].answers) &&
     (id !== 'steal' || run.gold > 0) && (id !== 'sap' || run.discardsLeft > 0) && (id !== 'hush' || (run.relics.length > 1 && !run.hushed));
-  const fury = broke && enemy.isBoss && enemy.act === FURY_ACT
+  const fury = broke && enemy.isBoss && enemy.act >= FURY_ACT
     ? THREAT_LIST.find((t) => t.by === enemy.id && !t.ability && prey[t.id]?.length !== 0) : undefined;
   // A move the hand itself sets off lands whatever breaks, and says so in its rule.
   if (fury ? !fury.answers : putOff) quiet.overdue = true;
   const again = !fury && putOff && run.threat && can(run.threat) ? run.threat : fury && fury.id === run.threat ? fury.id : null;
   // It keeps its eye on the same thing while that is still there.
   if (again && run.marked && (again === 'heat' ? live : again === 'purify' ? run.hand.filter((c) => c.treatment) : fresh).some((x) => x.id === run.marked)) {
-    return { ...quiet, threat: again, marked: run.marked };
+    return { ...quiet, threat: again, marked: run.marked, markedToo: run.markedToo };
   }
   // A ravenous one never does anything else.
   const own = THREAT_LIST.find((t) => t.by === enemy.id && (t.id !== run.threat || hasTrait(enemy, 'ravenous')) && can(t.id));
@@ -760,19 +797,22 @@ function announce(run: RunState, fallback: () => number, putOff = false, broke =
   const threat = fury?.id ?? again ?? (able.length ? oneOf(able, sideRandom(run, 'THREAT', fallback)).id : last);
   if (!threat) return quiet;
   if (threat === 'heat') return { ...quiet, threat, marked: oneOf(live, sideRandom(run, 'HEAT', fallback)).id };
-  // The Titan wants the best card, and the Treant the one hardest to be rid of.
-  if (threat === 'root') return { ...quiet, threat, marked: at(loose.sort((a, b) => a.rank - b.rank), 0).id };
-  // The Bear breaks up the largest set, and the Seraph can't abide a changed card.
-  if (threat === 'maul') return { ...quiet, threat, marked: at([...fresh].sort((a, b) => alike(b) - alike(a) || b.rank - a.rank), 0).id };
-  if (threat === 'purify') return { ...quiet, threat, marked: at(run.hand.filter((c) => c.treatment).sort((a, b) => b.rank - a.rank), 0).id };
-  if (threat !== 'snatch' && threat !== 'petrify') return { ...quiet, threat };
-  const highest = (loose.length ? loose : fresh).sort((a, b) => b.rank - a.rank)[0] ?? run.hand.find((c) => !c.rubble);
+  if (!MARKS.includes(threat)) return { ...quiet, threat };
   // With nothing in hand there is no card to mark.
-  return highest ? { ...quiet, threat, marked: highest.id } : quiet;
+  const eyes = eyesOn(run, threat);
+  return eyes.marked ? { ...quiet, threat, ...eyes } : quiet;
 }
 
+type Landed = { heated: boolean; broke: boolean; played: ArcanaCard[]; kept: ArcanaCard[] } & Aftermath;
 /** Does what it said it would, once the hand has been drawn back up. The run comes back as it was if there was nothing to do it to. */
-function carryOut(run: RunState, random: () => number, { heated, broke, played, ...hand }: { heated: boolean; broke: boolean; played: ArcanaCard[]; kept: ArcanaCard[] } & Aftermath): RunState {
+function carryOut(run: RunState, random: () => number, landed: Landed): RunState {
+  const first = strike(run, random, landed);
+  if (!run.markedToo) return first;
+  const aim = { ...first, marked: run.markedToo };
+  const both = strike(aim, random, landed);
+  return both === aim ? first : both;
+}
+function strike(run: RunState, random: () => number, { heated, broke, played, ...hand }: Landed): RunState {
   const { kept } = hand;
   switch (run.threat) {
     case 'steal': return run.gold > 0 ? { ...run, gold: Math.max(0, run.gold - STEAL_GOLD) } : run;
@@ -791,7 +831,7 @@ function carryOut(run: RunState, random: () => number, { heated, broke, played, 
     }
     case 'root': return run.hand.some((c) => c.id === run.marked) ? { ...run, rooted: [...(run.rooted ?? []), run.marked!] } : run;
     case 'thirst': {
-      // A fresh phase has nothing to heal, so there it takes the cards.
+      // A fresh phase has nothing to heal, and one that held has had its due, so there it takes the cards.
       if (broke) {
         const drunk = kept.filter(isFaceCard).map((c) => c.id);
         return drunk.length ? toss(run, drunk) : run;
@@ -1015,6 +1055,8 @@ export interface Play extends Move {
   healed: number;
   /** It ended a stage, which stops what a normal enemy was about to do and puts most of a boss's moves off once. */
   broke: boolean;
+  /** It stood its ground, and the last of this stage is left. */
+  held: boolean;
   /** What the opponent did once the hand had landed. */
   acted: ThreatId | null;
   /** Cards its trait changed or dropped into the hand as well. */
@@ -1042,13 +1084,15 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
 
   const dealt = damageDealt(enemy, score.finalDamage, score.heated);
   const floor = stageFloor(enemy, run.enemyHp);
-  const hpAfter = healthAfter(enemy, run.enemyHp, dealt);
+  const grit = standsGround(run, cards, score);
+  const hpAfter = healthAfter(enemy, run.enemyHp, dealt, grit);
   const trick = trickOf(run);
   // The Knight falls and stands again, unless Arcane lays him to rest.
   const rose = hpAfter === 0 && trick?.id === 'rise' && !run.risen && !chimeras && !elements.includes('arcane');
+  const held = grit && hpAfter === gritMark(enemy, run.enemyHp);
   const isLethal = hpAfter === 0 && !rose;
   const broke = !isLethal && !rose && hpAfter <= floor;
-  const healed = rose ? Math.round(enemy.maxHp * RISE_SHARE) : isLethal || broke ? 0 : Math.min(stageTop(enemy, hpAfter) - hpAfter, mendingHeal(enemy, elements));
+  const healed = rose ? Math.round(enemy.maxHp * RISE_SHARE) : isLethal || broke || held ? 0 : Math.min(stageTop(enemy, hpAfter) - hpAfter, mendingHeal(enemy, elements));
   const isFinal = !run.endless && run.encounterIndex >= run.encounters.length - 1;
   const turnsLeft = run.turnsLeft - 1;
   const isStraight = score.patternKey === 'straight' || score.patternKey === 'straight_flush';
@@ -1232,8 +1276,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const fed = feed(next);
     const provoked = Boolean(run.threat && THREATS[run.threat].answers);
     // A hand she called for has been sung, whatever else it did.
-    const stopped = (broke && !run.overdue && !bloodMoon(enemy, run.omen) && !provoked && !heeded) || answered;
-    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, pulled: draggedBy(run, cards.map((c) => c.id)), parried, broke, was: run.hushed });
+    const stopped = (broke && !run.overdue && !bloodMoon(enemy, run.omen) && !(enemy.isBoss && enemy.act >= GRIT_ACT) && !provoked && !heeded) || answered;
+    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, pulled: draggedBy(run, cards.map((c) => c.id)), parried, broke: broke || held, was: run.hushed });
     // The duel, the Serpent, the net and the weddings go on whether or not a card was lost, and only a loss is worth saying. Nor is a moth that stays put.
     const spared = run.threat === 'snuff' ? !run.hushed || after.hushed === run.hushed
       : (run.threat === 'duel' || run.threat === 'bite' || run.threat === 'wed' || run.threat === 'net' || run.threat === 'tithe' || (run.threat === 'bloom' && !ailingIds(fed, 'blooming').length)) && fed.hand.every((c) => after.hand.some((x) => x.id === c.id));
@@ -1245,7 +1289,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const playable = borne.hand.length ? borne : refill(borne, random, 1);
     next = announce(playable, random, stopped && Boolean(enemy.isBoss && run.threat), broke);
   } else {
-    next = { ...next, threat: null, marked: undefined, overdue: undefined };
+    next = { ...next, threat: null, marked: undefined, markedToo: undefined, overdue: undefined };
     if (next.phase === 'defeat') next = returnLoan(next);
   }
   next = save(next);
@@ -1314,7 +1358,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
   } else if (turnsLeft <= 0) {
     events.push({ type: 'run-lost', ...ending, endless: run.endless });
   }
-  return { run: next, events, cards, score, dealt, hpAfter, healed: healed + mended, broke, acted, bore, foiled, isLethal };
+  return { run: next, events, cards, score, dealt, hpAfter, healed: healed + mended, broke, held, acted, bore, foiled, isLethal };
 }
 
 /** A hand is never left empty. */
@@ -1333,6 +1377,9 @@ function startle(run: RunState, random: () => number): RunState {
     return marked ? { ...run, marked } : { ...run, threat: null, marked: undefined };
   }
   if (run.threat === 'hunt') return { ...run, marked: prized(run) };
+  // In Act III a boss that loses sight of its card looks for the next.
+  const boss = enemyOf(run);
+  if (boss.isBoss && boss.act >= GRIT_ACT && run.threat && MARKS.includes(run.threat) && aimedAt(run).some((id) => !run.hand.some((c) => c.id === id))) return { ...run, ...eyesOn(run, run.threat) };
   if (run.threat === 'saw') {
     const marked = sawable(run)[0]?.id;
     return marked ? { ...run, marked } : { ...run, threat: null, marked: undefined };
@@ -1417,7 +1464,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     under: undefined,
     ...(pleases(run, cards) ? { fed: true } : {}),
     // A royal meal keeps a ravenous one busy through the next play.
-    ...(feeds(run, cards) ? { fed: true, threat: null, marked: undefined, overdue: undefined } : {}),
+    ...(feeds(run, cards) ? { fed: true, threat: null, marked: undefined, markedToo: undefined, overdue: undefined } : {}),
     discarded: run.discarded + real.length,
     lingering: discarded,
     gold: run.gold + cards.filter((c) => c.pin === 'copper').length * COPPER_GOLD + (carp ? CARP_GOLD : 0),
