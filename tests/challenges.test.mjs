@@ -81,7 +81,7 @@ test('two full hits always beat an Armored boss in Minimalist, and its rules say
   for (const golem of golems) {
     assert.ok(damageDealt(golem, 1e9) * 2 >= golem.maxHp);
     assert.match(TRAITS.armored.rule(golem), /50%/);
-    assert.match(threatRule('heat', golem), /60% HP instead of 50%/);
+    assert.match(threatRule('heat', golem), /That hit can take 60% of its health/);
   }
   const plain = begin({ seed: 'ARMOR0' }).encounters.map((e) => ({ ...e, traits: ['armored'] }))[2];
   assert.equal(damageDealt(plain, 1e9), Math.ceil(plain.maxHp * 0.4), 'other runs keep the usual cap');

@@ -9,7 +9,7 @@ import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
 import { draggedBy, stuckIds } from '../game/run';
-import { AILMENTS, ROOTED, threatRule, THREATS } from '../game/threats';
+import { AILMENTS, inAct, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isFaceCard } from '../game/traits';
 import { cardChanges, PINS, isEveryElement, treatmentEffects, treatmentLabel } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardRank, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
@@ -94,6 +94,8 @@ interface PokerTableProps {
   enemyBanner: ReactNode;
   /** The card the opponent will take, and the Curio it has silenced or is about to silence. */
   markedIds?: string[];
+  /** Cards that would undo what the opponent means to do. They rise while the player looks at it. */
+  answerIds?: string[];
   /** A broken phase has put its move off once, and nothing will again. */
   overdue?: boolean;
   /** The chosen cards would undo what it has done. */
@@ -214,6 +216,7 @@ export function PokerTable({
   enemy,
   enemyBanner,
   markedIds,
+  answerIds,
   overdue = false,
   answered = false,
   discardWakes,
@@ -466,7 +469,7 @@ export function PokerTable({
   const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
   const changesOf = (card: ArcanaCard) => [
-    ...(threat && markedIds?.includes(card.id) ? [{ name: THREATS[threat].short, rule: threatRule(threat, enemy, true) }] : []),
+    ...(threat && markedIds?.includes(card.id) ? [{ name: THREATS[threat].short, rule: inAct(threatRule(threat, enemy), enemy) }] : []),
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
     ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
     ...cardChanges(card, deckId, effects),
@@ -979,6 +982,7 @@ export function PokerTable({
                   isDiscarding,
                   isRefused: refusedId === card.id,
                   isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
+                  isAnswer: Boolean(answerIds?.includes(card.id)),
                   threat,
                   isRooted: rootedIds.includes(card.id),
                   incoming: casting || reagent || landing ? undefined : incoming?.get(card.id) ?? (preview?.overgrown === card.id ? OVERGROWN : undefined),

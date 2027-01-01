@@ -113,6 +113,11 @@
 .meaning-cards > .p-card.is-deck-preview + .p-card { margin-left: calc(var(--shown) * -0.55) }
 .meaning-cards[data-apart] > .p-card.is-deck-preview + .p-card { margin-left: calc(var(--shown) * -0.22) }
 .meaning-cards > .is-played { translate: 0 -0.35rem }
+.reagent-cards { --shown: 3.1rem; display: block; margin-top: 0.5rem }
+/* Before and after stand clear of each other, so both are seen whole. */
+.reagent-cards > .meaning-cards[data-apart] > .p-card.is-deck-preview + .p-card { margin-left: 0.5rem }
+[data-hide-reminders] .reagent-cards { display: none }
+@media (max-height: 560px) { .reagent-cards { --shown: 2.6rem } }
 @media (max-height: 560px) { .curiosa-tooltip-glossary { --shown: 2.6rem; margin-top: 0.45rem } }
 
 [data-hide-reminders] .curiosa-tooltip-glossary { display: none }
@@ -153,26 +158,13 @@
   color: var(--gold-pale);
 }
 
-.curiosa-tooltip-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  margin-bottom: 0.45rem;
-}
+.curiosa-tooltip-chips { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin: 0.15rem 0 0.45rem }
+.curiosa-tooltip-chips .enemy-intro-chip { font-size: var(--text-sm) }
 
-.curiosa-tooltip-chips .enemy-intro-chip {
-  font-size: var(--text-sm);
-}
-
-.curiosa-tooltip-chips .enemy-intro-chip svg {
-  width: 1.15em;
-  height: 1.15em;
-  flex-shrink: 0;
-}
-
-.curiosa-tooltip-chips:last-child {
-  margin-bottom: 0;
-}
+/* Role: text */
+.curiosa-tooltip p.curiosa-tooltip-next { margin: 0; white-space: pre-line; font-size: var(--text-base); line-height: 1.4; color: var(--ivory) }
+/* Role: name */
+.curiosa-tooltip-next > strong:first-child { display: block; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
 
 .curiosa-tooltip-traits {
   list-style: none;

@@ -1,6 +1,5 @@
 import { at } from './list.ts';
-import { armorCapOf, HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
-import { ELEMENTS } from './data.ts';
+import { HEATED_CAP, HEATED_X, hasTrait } from './traits.ts';
 import type { Ailment, ElementType, Enemy, ThreatId } from './types.ts';
 
 /**
@@ -36,82 +35,82 @@ interface ThreatDef {
 }
 
 export const THREATS: Record<ThreatId, ThreatDef> = {
-  snatch: { id: 'snatch', short: 'Takes card', done: 'Card taken', tell: 'takes the marked card', rule: 'Discards the marked card if Held after your next Play' },
+  snatch: { id: 'snatch', short: 'Takes card', done: 'Card taken', tell: 'takes the marked card', rule: 'Keep the marked card and it is discarded' },
   steal: { id: 'steal', short: 'Steals $2', done: 'Stole $2', tell: 'steals $2', rule: 'Steals $2 after your next Play' },
-  sap: { id: 'sap', short: 'Takes discard', done: 'Took a discard', tell: 'takes a discard', rule: 'Removes 1 Discard after your next Play' },
+  sap: { id: 'sap', short: 'Takes discard', done: 'Took a discard', tell: 'takes a discard', rule: 'Takes a Discard after your next Play' },
   hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'After your next Play, silences your leftmost Curio for 1 Play', boss: true },
-  petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns the marked card into a Fossil if still Held', boss: true, by: 'stone-titan' },
-  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if Held, leaving only by scoring and healing 5% each Play', boss: true, by: 'blight-treant' },
-  heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If triggered, gives {r:×${HEATED_X} Mult} then is silenced for 1 Play`, boss: true, answers: true, by: 'forge-golem' },
-  thirst: { id: 'thirst', short: 'Drinks Face cards', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% HP per Face card Held on your next Play', boss: true, answers: true, by: 'blood-countess' },
-  freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'If your next Play is one element, discards Held cards of it', boss: true, answers: true, by: 'frostwarden' },
-  maul: { id: 'maul', short: 'Mauls card', done: 'Card torn up', tell: 'tears up the marked card', rule: 'Removes the marked card from your deck if still Held', boss: true, by: 'iron-bear', undone: 'Fed' },
-  purify: { id: 'purify', short: 'Purifies card', done: 'Purified', tell: 'purifies the marked card', rule: "Strips the marked card's treatment if still Held", boss: true, by: 'seraph' },
-  hook: { id: 'hook', short: 'Drags Curio', done: 'Pulled closer', tell: 'drags off the hooked Curio', rule: 'Takes the hooked Curio for this fight after 2 Plays\nScoring Nature breaks the chain', by: 'hook-hunter', ability: true, foil: 'nature', undone: 'Chain broken', onCurios: true },
-  smother: { id: 'smother', short: 'Smoke drifts', done: 'The smoke moved', tell: 'drifts to the next Curio', rule: 'Smoke silences one Curio, drifting to the next after each Play', by: 'smoke-wraith', ability: true, onCurios: true },
-  ignite: { id: 'ignite', short: 'Sets alight', done: 'Card set alight', tell: 'sets a Held card alight', rule: 'Burning cards turn to ash if Held through a Play\nScoring Frost puts them out', by: 'molten-crawler', ability: true, foil: 'frost', undone: 'Fires out' },
-  cage: { id: 'cage', short: 'Cages card', done: 'Card caged', tell: 'cages the marked card', rule: 'Cages the marked card if Held\nScoring Fire melts every cage', by: 'haunted-cage', ability: true, foil: 'fire', undone: 'Cages melted' },
-  web: { id: 'web', short: 'Spins web', done: 'Web spun', tell: 'ties one more card', rule: 'Ties two cards, then one more after each Play. If one leaves your hand, the rest are discarded\nScoring Frost snaps the web', by: 'iron-spider', ability: true, foil: 'frost', undone: 'Web snapped' },
-  brand: { id: 'brand', short: 'Brands card', done: 'Card branded', tell: 'brands the marked card', rule: 'Turns the marked card to Fire for this fight if Held', by: 'brander', ability: true },
-  ice: { id: 'ice', short: 'Ice creeps', done: 'Frozen', tell: 'freezes the outer cards', rule: 'Freezes the outermost cards you Hold after each Play\nScoring Fire thaws them all', by: 'icicle-lurker', ability: true, foil: 'fire', undone: 'Thawed' },
-  camouflage: { id: 'camouflage', short: 'Camouflages', done: 'Changed color', tell: 'takes on the element you score most', rule: 'Takes on the element you score most, and resists it', by: 'cave-stalker', ability: true },
-  duel: { id: 'duel', short: 'Duels', done: 'Card cut', tell: 'cuts the marked card', rule: 'Discards the marked card if Held, unless you score a higher card than his', by: 'frozen-duelist', ability: true, undone: 'Duel won' },
-  tangle: { id: 'tangle', short: 'Tangles cards', done: 'Tangled', tell: 'tangles cards you want to throw away', rule: 'Tangles 3 cards after each Play, which can’t be Discarded\nScoring Nature frees them', by: 'frost-jelly', ability: true, foil: 'nature', undone: 'Let go' },
-  cocoon: { id: 'cocoon', short: 'Spins cocoon', done: 'Cocoon spun', tell: 'wraps the marked card', rule: 'Cocoons the marked card if Held\nAfter your next Play it hatches into two Frost copies', by: 'frost-moth', ability: true },
-  gale: { id: 'gale', short: 'Blows away', done: 'Blown away', tell: 'blows away the cards you keep', rule: 'Discards every card you Hold after each Play', by: 'blizzard', ability: true },
-  spores: { id: 'spores', short: 'Spores spread', done: 'Spores spread', tell: 'spreads to the next card', rule: 'Mushrooms spread after each Play, turning the next card to the same rank\nScoring Fire burns them off', by: 'spore-cap', ability: true, foil: 'fire', undone: 'Burned off' },
-  spear: { id: 'spear', short: 'Watches card', done: 'Speared', tell: 'spears the marked card if you Discard', rule: 'If you Discard, takes the marked card you still Hold', by: 'blight-heron', ability: true },
-  regrow: { id: 'regrow', short: 'Regrows', done: 'Regrew', tell: 'regrows', rule: 'Heals 8% HP after each Play\nScoring Fire sets it alight, and it burns instead', by: 'wicker-sentinel', ability: true, foil: 'fire', undone: 'Set alight' },
-  smolder: { id: 'smolder', short: 'Burns', done: 'Burned', tell: 'burns', rule: 'Loses 8% HP after each Play', by: 'wicker-sentinel' },
-  gulp: { id: 'gulp', short: 'Swallows card', done: 'Swallowed', tell: 'swallows the marked card', rule: 'Swallows the marked card if Held, up to 3\nScoring Frost makes it spit them all back', by: 'mire-toad', ability: true, foil: 'frost', undone: 'Spat out' },
-  gnaw: { id: 'gnaw', short: 'Gnaws card', done: 'Color eaten', tell: 'eats the color off the marked card', rule: 'Takes the element off the marked card if Held', by: 'blight-beetle', ability: true },
-  bite: { id: 'bite', short: 'Bites card', done: 'Bitten off', tell: 'bites off the marked card', rule: 'Bites off the marked card for this fight if Held, unless you score its Weakness\nThe Weakness changes each Play', by: 'blood-serpent', ability: true, undone: 'Driven off' },
-  creep: { id: 'creep', short: 'Takes Face cards', done: 'Took Face cards', tell: 'steps closer when you Discard', rule: 'Steps closer each time you Discard\nThe third step takes every Face card you Hold', by: 'stone-angel', ability: true },
-  wed: { id: 'wed', short: 'Weds cards', done: 'Followed', tell: 'weds two of your cards', rule: 'Weds your highest card to your lowest. If one leaves your hand, the other is discarded', by: 'ghost-bride', ability: true },
-  snuff: { id: 'snuff', short: 'Settles on Curio', done: 'Drawn to the flame', tell: 'stays on your Curio', rule: 'Silences the Curio it sits on\nScoring Fire draws it to the next one', by: 'death-moth', ability: true, onCurios: true },
-  rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once with 25% HP, unless the hand that fells it scores Arcane', by: 'tomb-knight', ability: true },
-  hunt: { id: 'hunt', short: 'Hunts card', done: 'Carried off', tell: 'carries off your highest card', rule: 'Carries off your highest card for this fight if Held', by: 'belfry-owl', ability: true },
-  saw: { id: 'saw', short: 'Saws card', done: 'Sawn in half', tell: 'saws the marked card in two', rule: 'Saws the marked card in two if Held\nEach half has half the rank', by: 'log-reaver', ability: true },
-  aim: { id: 'aim', short: 'Takes aim', done: 'Shot through', tell: 'shoots every card in its sights', rule: 'Discards every card of the rank in its sights that you still Hold', by: 'ridge-scout', ability: true },
-  fetch: { id: 'fetch', short: 'Fetches', done: 'Fetched', tell: 'fetches a card when you Discard', rule: 'Brings one card back each time you Discard', by: 'briar-hound', ability: true },
-  stoke: { id: 'stoke', short: 'Lights cards', done: 'Set alight', tell: 'sets a card alight when you Discard', rule: 'Each Discard sets a Held card alight, and it is ash if Held through a Play\nDiscarding Frost puts every fire out until you Play', by: 'hearth-stalker', ability: true, undone: 'Fire out' },
-  net: { id: 'net', short: 'Casts net', done: 'Hauled in', tell: 'hauls in the netted cards', rule: 'Discards the netted cards you still Hold, then nets 3 more', by: 'gorge-angler', ability: true },
+  petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Keep the marked card and it turns into a Fossil for good', boss: true, by: 'stone-titan' },
+  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Keep the marked card and it takes root\nRoots heal it 5% each Play until you score the card', boss: true, by: 'blight-treant' },
+  heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If the heated Curio scores, it adds {r:×${HEATED_X} Mult} and burns out for 1 Play`, boss: true, answers: true, by: 'forge-golem' },
+  thirst: { id: 'thirst', short: 'Drinks Face cards', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% for each {k:Face} card you keep', boss: true, answers: true, by: 'blood-countess' },
+  freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'Play only one element and you discard the rest of it', boss: true, answers: true, by: 'frostwarden' },
+  maul: { id: 'maul', short: 'Mauls card', done: 'Card torn up', tell: 'tears up the marked card', rule: 'Keep the marked card and it is gone for good', boss: true, by: 'iron-bear', undone: 'Fed' },
+  purify: { id: 'purify', short: 'Purifies card', done: 'Purified', tell: 'purifies the marked card', rule: 'Keep the marked card and it loses its treatment for good', boss: true, by: 'seraph' },
+  hook: { id: 'hook', short: 'Drags Curio', done: 'Pulled closer', tell: 'drags off the hooked Curio', rule: 'Drags off the hooked Curio after 2 Plays\nScore {e:nature} to break the chain', by: 'hook-hunter', ability: true, foil: 'nature', undone: 'Chain broken', onCurios: true },
+  smother: { id: 'smother', short: 'Smoke drifts', done: 'The smoke moved', tell: 'drifts to the next Curio', rule: 'Silences the Curio in the smoke\nEach Play, the smoke moves to the next', by: 'smoke-wraith', ability: true, onCurios: true },
+  ignite: { id: 'ignite', short: 'Sets alight', done: 'Card set alight', tell: 'sets a Held card alight', rule: 'Keep a burning card and it turns to ash\nScore {e:frost} to put the fires out', by: 'molten-crawler', ability: true, foil: 'frost', undone: 'Fires out' },
+  cage: { id: 'cage', short: 'Cages card', done: 'Card caged', tell: 'cages the marked card', rule: 'Keep the marked card and it is caged\nScore {e:fire} to melt the cages', by: 'haunted-cage', ability: true, foil: 'fire', undone: 'Cages melted' },
+  web: { id: 'web', short: 'Spins web', done: 'Web spun', tell: 'ties one more card', rule: 'Tied cards leave your hand together, and each Play ties one more\nScore {e:frost} to snap the web', by: 'iron-spider', ability: true, foil: 'frost', undone: 'Web snapped' },
+  brand: { id: 'brand', short: 'Brands card', done: 'Card branded', tell: 'brands the marked card', rule: 'Keep the marked card and it becomes {e:fire}', by: 'brander', ability: true },
+  ice: { id: 'ice', short: 'Ice creeps', done: 'Frozen', tell: 'freezes the outer cards', rule: 'Each Play, freezes the outermost cards you keep\nScore {e:fire} to thaw them', by: 'icicle-lurker', ability: true, foil: 'fire', undone: 'Thawed' },
+  camouflage: { id: 'camouflage', short: 'Camouflages', done: 'Changed color', tell: 'takes on the element you score most', rule: 'Comes to resist the element you score most', by: 'cave-stalker', ability: true },
+  duel: { id: 'duel', short: 'Duels', done: 'Card cut', tell: 'cuts the marked card', rule: 'Keep the marked card and it is discarded\nScore a higher card than his to save it', by: 'frozen-duelist', ability: true, undone: 'Duel won' },
+  tangle: { id: 'tangle', short: 'Tangles cards', done: 'Tangled', tell: 'tangles cards you want to throw away', rule: 'Each Play, tangles 3 cards so you can’t discard them\nScore {e:nature} to free them', by: 'frost-jelly', ability: true, foil: 'nature', undone: 'Let go' },
+  cocoon: { id: 'cocoon', short: 'Spins cocoon', done: 'Cocoon spun', tell: 'wraps the marked card', rule: 'Keep the marked card and it is wrapped in silk\nA Play later it hatches into two {e:frost} copies', by: 'frost-moth', ability: true },
+  gale: { id: 'gale', short: 'Blows away', done: 'Blown away', tell: 'blows away the cards you keep', rule: 'Each Play, discards every card you keep', by: 'blizzard', ability: true },
+  spores: { id: 'spores', short: 'Spores spread', done: 'Spores spread', tell: 'spreads to the next card', rule: 'Each Play, mushrooms turn the next card to their rank\nScore {e:fire} to burn them off', by: 'spore-cap', ability: true, foil: 'fire', undone: 'Burned off' },
+  spear: { id: 'spear', short: 'Watches card', done: 'Speared', tell: 'spears the marked card if you Discard', rule: 'Discard, and it takes the marked card if you keep it', by: 'blight-heron', ability: true },
+  regrow: { id: 'regrow', short: 'Regrows', done: 'Regrew', tell: 'regrows', rule: 'Heals 8% each Play\nScore {e:fire} and it burns for 8% instead', by: 'wicker-sentinel', ability: true, foil: 'fire', undone: 'Set alight' },
+  smolder: { id: 'smolder', short: 'Burns', done: 'Burned', tell: 'burns', rule: 'Loses 8% each Play', by: 'wicker-sentinel' },
+  gulp: { id: 'gulp', short: 'Swallows card', done: 'Swallowed', tell: 'swallows the marked card', rule: 'Keep the marked card and it is swallowed\nScore {e:frost} to get every card back', by: 'mire-toad', ability: true, foil: 'frost', undone: 'Spat out' },
+  gnaw: { id: 'gnaw', short: 'Gnaws card', done: 'Color eaten', tell: 'eats the color off the marked card', rule: 'Keep the marked card and it loses its element', by: 'blight-beetle', ability: true },
+  bite: { id: 'bite', short: 'Bites card', done: 'Bitten off', tell: 'bites off the marked card', rule: 'Keep the marked card and it is gone for this fight\nScore {weakness} to drive it off', by: 'blood-serpent', ability: true, undone: 'Driven off' },
+  creep: { id: 'creep', short: 'Takes Face cards', done: 'Took Face cards', tell: 'steps closer when you Discard', rule: 'Each Discard brings it a step closer\nThe third takes every {k:Face} card you keep', by: 'stone-angel', ability: true },
+  wed: { id: 'wed', short: 'Weds cards', done: 'Followed', tell: 'weds two of your cards', rule: 'Your highest and lowest cards leave your hand together', by: 'ghost-bride', ability: true },
+  snuff: { id: 'snuff', short: 'Settles on Curio', done: 'Drawn to the flame', tell: 'stays on your Curio', rule: 'Silences the Curio it sits on\nScore {e:fire} to draw it to the next', by: 'death-moth', ability: true, onCurios: true },
+  rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once with 25% health\nScore {e:arcane} as it falls to stop that', by: 'tomb-knight', ability: true },
+  hunt: { id: 'hunt', short: 'Hunts card', done: 'Carried off', tell: 'carries off your highest card', rule: 'Keep your highest card and it is gone for this fight', by: 'belfry-owl', ability: true },
+  saw: { id: 'saw', short: 'Saws card', done: 'Sawn in half', tell: 'saws the marked card in two', rule: 'Keep the marked card and it is sawn into two of half its rank', by: 'log-reaver', ability: true },
+  aim: { id: 'aim', short: 'Takes aim', done: 'Shot through', tell: 'shoots every card in its sights', rule: 'Keep a card of the rank in its sights and it is discarded', by: 'ridge-scout', ability: true },
+  fetch: { id: 'fetch', short: 'Fetches', done: 'Fetched', tell: 'fetches a card when you Discard', rule: 'Each Discard, it fetches one card back', by: 'briar-hound', ability: true },
+  stoke: { id: 'stoke', short: 'Lights cards', done: 'Set alight', tell: 'sets a card alight when you Discard', rule: 'Each Discard sets a card alight, and it turns to ash if you keep it\nDiscard {e:frost} to put the fires out until you Play', by: 'hearth-stalker', ability: true, undone: 'Fire out' },
+  net: { id: 'net', short: 'Casts net', done: 'Hauled in', tell: 'hauls in the netted cards', rule: 'Keep a netted card and it is discarded\nEach Play, nets 3 more', by: 'gorge-angler', ability: true },
   lock: { id: 'lock', short: 'Padlocks Curios', done: 'Locked', tell: 'keeps your Curios locked', rule: 'Padlocked Curios do nothing\nEach opens for {g:$2}', by: 'toll-keeper', ability: true, onCurios: true },
   call: { id: 'call', short: 'Calls a hand', done: 'Took a Discard', tell: 'takes a Discard unless you play the hand she calls', rule: 'Play the hand she calls to gain a Discard\nPlay any other and she takes one', by: 'veiled-cantor', ability: true, undone: 'Answered' },
-  tithe: { id: 'tithe', short: 'Takes Gilded', done: 'Tithe taken', tell: 'takes every Gilded card you keep', rule: 'Turns a card Gilded each Play\nTakes Gilded cards for this fight if Held', by: 'gilded-templar', ability: true },
-  accuse: { id: 'accuse', short: 'Accuses', done: 'Set alight', tell: 'sets the accused cards alight', rule: 'Held cards of the accused element catch fire, then turn to ash if Held again\nScoring Frost puts them out', by: 'flame-inquisitor', ability: true, foil: 'frost', undone: 'Fires out' },
-  stain: { id: 'stain', short: 'Moves colors', done: 'The light moved', tell: 'moves the colors of the cards you keep', rule: 'After each Play, the elements of Held cards move one card to the right for this fight', by: 'hymnal-wraith', ability: true },
-  lend: { id: 'lend', short: 'Swaps Curio', done: 'Curio swapped', tell: 'keeps your Curio in her box', rule: 'Takes a Curio and lends you another\nStaggering her gets yours back', by: 'reliquary-archivist', ability: true, onCurios: true },
-  crumble: { id: 'crumble', short: 'Drops Rubble', done: 'Rubble fell', tell: 'drops Rubble into your hand', rule: 'Drops Rubble into your hand after each Play, up to 3\nRubble can only be discarded', by: 'cloister-statue', ability: true },
-  burrow: { id: 'burrow', short: 'Burrows', done: 'Dived', tell: 'dives out of reach', rule: 'Dives after each Play, and only a Discard brings it back up\nWith no Discards left it stays up', by: 'canyon-wyrm', ability: true },
-  offer: { id: 'offer', short: 'Wants offering', done: 'Turned to stone', tell: 'turns the marked card to Rubble if Held, unless it is given what it wants', rule: 'Score or Discard the element it wants, or the marked card turns to Rubble for this fight if Held', by: 'stone-idol', ability: true, undone: 'Pleased' },
-  sting: { id: 'sting', short: 'Stings card', done: 'Card stung', tell: 'stings the marked card', rule: 'Turns the marked card to cracked Crystal if Held\nIt gives {r:×2 Mult} once, then is gone for good', by: 'crystal-scorpion', ability: true },
-  blades: { id: 'blades', short: 'Cuts cards', done: 'Cut down', tell: 'cuts a Held card with each blade', rule: 'Each blade discards one card you Hold, highest first\nScoring its element knocks a blade away', by: 'jade-sentinel', ability: true, undone: 'Disarmed' },
-  gaze: { id: 'gaze', short: 'Charms card', done: 'Charmed', tell: 'charms another card', rule: 'The charmed card must be in your next Play', by: 'lapis-cobra', ability: true },
-  bloom: { id: 'bloom', short: 'Takes root', done: 'Grew', tell: 'feeds on the card it grows in', rule: 'After each Play, the card it grows in gains 1 rank if Held, and it heals 6% HP', by: 'marble-orchid', ability: true },
-  ferry: { id: 'ferry', short: 'Ferries cards', done: 'Ferried off', tell: 'ferries off the marked cards', rule: 'Ferries off 2 marked cards if Held\nThey return after your next Play', by: 'fen-ferryman', ability: true },
+  tithe: { id: 'tithe', short: 'Takes Gilded', done: 'Tithe taken', tell: 'takes every Gilded card you keep', rule: 'Each Play, turns a card Gilded\nKeep a Gilded card and it is gone for this fight', by: 'gilded-templar', ability: true },
+  accuse: { id: 'accuse', short: 'Accuses', done: 'Set alight', tell: 'sets the accused cards alight', rule: 'Keep a card of the accused element and it catches fire, then turns to ash\nScore {e:frost} to put the fires out', by: 'flame-inquisitor', ability: true, foil: 'frost', undone: 'Fires out' },
+  stain: { id: 'stain', short: 'Moves colors', done: 'The light moved', tell: 'moves the colors of the cards you keep', rule: 'Each Play, the elements of the cards you keep move one card to the right', by: 'hymnal-wraith', ability: true },
+  lend: { id: 'lend', short: 'Swaps Curio', done: 'Curio swapped', tell: 'keeps your Curio in her box', rule: 'Swaps one of your Curios for one of hers\nStagger her to get it back', by: 'reliquary-archivist', ability: true, onCurios: true },
+  crumble: { id: 'crumble', short: 'Drops Rubble', done: 'Rubble fell', tell: 'drops Rubble into your hand', rule: 'Each Play, drops Rubble into your hand\nRubble can only be discarded', by: 'cloister-statue', ability: true },
+  burrow: { id: 'burrow', short: 'Burrows', done: 'Dived', tell: 'dives out of reach', rule: 'Dives after each Play until you Discard\nWith no Discards left it stays up', by: 'canyon-wyrm', ability: true },
+  offer: { id: 'offer', short: 'Wants offering', done: 'Turned to stone', tell: 'turns the marked card to Rubble if Held, unless it is given what it wants', rule: 'Score or Discard the element it wants\nOtherwise, keep the marked card and it turns to Rubble', by: 'stone-idol', ability: true, undone: 'Pleased' },
+  sting: { id: 'sting', short: 'Stings card', done: 'Card stung', tell: 'stings the marked card', rule: 'Keep the marked card and it turns to cracked Crystal\nIt gives {r:×2 Mult} once, then is gone for good', by: 'crystal-scorpion', ability: true },
+  blades: { id: 'blades', short: 'Cuts cards', done: 'Cut down', tell: 'cuts a Held card with each blade', rule: 'Each blade discards the highest card you keep\nScore its element to knock a blade away', by: 'jade-sentinel', ability: true, undone: 'Disarmed' },
+  gaze: { id: 'gaze', short: 'Charms card', done: 'Charmed', tell: 'charms another card', rule: 'Your next Play must use the charmed card', by: 'lapis-cobra', ability: true },
+  bloom: { id: 'bloom', short: 'Takes root', done: 'Grew', tell: 'feeds on the card it grows in', rule: 'Keep the blooming card and it gains 1 rank, but the Orchid heals 6%', by: 'marble-orchid', ability: true },
+  ferry: { id: 'ferry', short: 'Ferries cards', done: 'Ferried off', tell: 'ferries off the marked cards', rule: 'Keep the marked cards and they are ferried off\nThey return after your next Play', by: 'fen-ferryman', ability: true },
   moor: { id: 'moor', short: 'Returns cards', done: 'Brought back', tell: 'brings your cards back', rule: 'Returns the cards in his boat after your next Play', by: 'fen-ferryman' },
 };
 
 /** What has been done to a card, for whoever picks it up. */
 export const AILMENTS: Record<Ailment, { name: string; rule: string }> = {
-  burning: { name: 'Burning', rule: 'Turns to ash for this fight if Held through a Play' },
-  caged: { name: 'Caged', rule: 'Locked in your hand until you score Fire or stagger it' },
-  webbed: { name: 'Webbed', rule: 'If one webbed card leaves your hand, the rest are discarded' },
-  branded: { name: 'Branded', rule: 'Fire until the fight ends' },
-  frozen: { name: 'Frozen', rule: 'Locked in your hand until you score Fire or stagger it' },
-  tangled: { name: 'Tangled', rule: 'Can’t be Discarded until you score Nature or stagger it' },
-  snowed: { name: 'Snowed', rule: 'Frost until the fight ends' },
-  cocooned: { name: 'Cocooned', rule: 'Hatches into two Frost copies after your next Play' },
-  embraced: { name: 'Embraced', rule: 'A Queen until the fight ends' },
-  spored: { name: 'Mushrooms', rule: 'Spread to the next card if Held, turning it to the same rank' },
-  gnawed: { name: 'Gnawed', rule: 'Has no element until the fight ends' },
-  wedded: { name: 'Wed', rule: 'If its partner leaves your hand, this is discarded' },
-  netted: { name: 'Netted', rule: 'Hauled in if Held through a Play' },
+  burning: { name: 'Burning', rule: 'Keep it through a Play and it is ash for this fight' },
+  caged: { name: 'Caged', rule: 'Locked until you score {e:fire} or stagger it' },
+  webbed: { name: 'Webbed', rule: 'Leaves your hand with the other tied cards' },
+  branded: { name: 'Branded', rule: 'Fire for this fight' },
+  frozen: { name: 'Frozen', rule: 'Locked until you score {e:fire} or stagger it' },
+  tangled: { name: 'Tangled', rule: 'Can’t be discarded until you score {e:nature} or stagger it' },
+  snowed: { name: 'Snowed', rule: 'Frost for this fight' },
+  cocooned: { name: 'Cocooned', rule: 'Hatches into two {e:frost} copies after your next Play' },
+  embraced: { name: 'Embraced', rule: 'A Queen for this fight' },
+  spored: { name: 'Mushrooms', rule: 'Turns the next card to its rank if you keep it' },
+  gnawed: { name: 'Gnawed', rule: 'No element for this fight' },
+  wedded: { name: 'Wed', rule: 'Leaves your hand with its partner' },
+  netted: { name: 'Netted', rule: 'Discarded if you keep it through a Play' },
   chewed: { name: 'Chewed', rule: 'Fetched back by the hound, and as good as ever' },
-  charmed: { name: 'Charmed', rule: 'Must be in your next Play, and can’t be discarded' },
-  blooming: { name: 'Blooming', rule: 'Gains 1 rank each Play it is Held, and heals the Orchid 6%' },
-  stained: { name: 'Stained', rule: 'Keeps this element until the fight ends' },
+  charmed: { name: 'Charmed', rule: 'Must be in your next Play' },
+  blooming: { name: 'Blooming', rule: 'Gains 1 rank each Play you keep it, and heals the Orchid 6%' },
+  stained: { name: 'Stained', rule: 'This element for this fight' },
 };
 /** The most cards one web holds, so there is always room for another beside it. */
 export const WEB_MAX = 4;
@@ -148,13 +147,13 @@ export const DUEL_RANKS = [6, 7, 8, 9, 10, 11, 12] as const;
 /** Plays a hooked Curio has left. */
 export const HOOK_PLAYS = 2;
 
-/** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. In brief, it leaves out what a broken phase changes. */
-export const threatRule = (id: ThreatId, enemy: Enemy, brief = false) =>
-  THREATS[id].rule + (id === 'heat' && hasTrait(enemy, 'armored') ? `, capping at ${HEATED_CAP * 100}% HP instead of ${armorCapOf(enemy) * 100}%` : '')
-  + (!brief && THREATS[id].answers && stagesOf(enemy) > 1 ? (id === 'thirst' ? ', or on a phase break discards them' : ', phase break or not') : '');
+/** Said with the rule of a move that no broken phase will put off: one already delayed, one a boss turned over to make, or one the hand itself sets off. */
+const OVERDUE = 'Staggering it won’t stop this';
 
-/** Said with the rule of a move that no broken phase will put off: one already delayed, or one a boss turned over to make. */
-const OVERDUE = 'Breaking a phase will not stop it';
+/** Its rule against this opponent. Heat opens a gap in armor, which matters only to one that wears it. */
+export const threatRule = (id: ThreatId, enemy: Enemy) =>
+  THREATS[id].rule.replace('{weakness}', `{e:${enemy.weakness}}`) + (id === 'heat' && hasTrait(enemy, 'armored') ? `\nThat hit can take ${HEATED_CAP * 100}% of its health` : '');
+
 /** From this act a boss comes back from each broken phase with its own move, which nothing puts off. */
 export const FURY_ACT = 1;
 
@@ -166,7 +165,7 @@ export const STEAL_GOLD = 2;
 export const THIRST_SHARE = 0.05;
 /** What each rooted card gives back after a play. */
 export const ROOT_SHARE = 0.05;
-export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring\nHeals 5% each Play until you stagger it' };
+export const ROOTED = { name: 'Rooted', rule: 'Leaves your hand only by scoring, and heals it 5% each Play' };
 
 export const stagesOf = (enemy: Enemy) => Math.max(1, enemy.stages ?? 1);
 /** Health left as each stage but the last ends, from the highest. */
@@ -232,19 +231,19 @@ export const coinTurned = (enemy: Enemy, omen: number) => omen >= 3 && lateBoss(
 /** Blood Moon, the fourth: staggering it gives nothing and holds nothing up. */
 export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(enemy);
 
-/** Said with a move that an opponent of act III stands its ground for. */
-const GRIT_RULE = 'It won’t stagger or fall with a card left to take';
 /** A boss of act III has its eye on two cards, and its rules say so. */
-export const inAct = (words: string, enemy: Enemy) => (enemy.isBoss && enemy.act >= GRIT_ACT ? words.replace('the marked card', 'each marked card') : words);
+export const inAct = (words: string, enemy: Enemy) => (enemy.isBoss && enemy.act >= GRIT_ACT ? words.replace('the marked card', 'a marked card') : words);
 /** The whole of what its next move means, with what a broken phase changes or can't. */
-export const moveRule = (id: ThreatId, enemy: Enemy, { overdue = false, holding = false }) =>
-  `${inAct(threatRule(id, enemy), enemy)}${holding ? `\n${GRIT_RULE}` : overdue || (enemy.isBoss && enemy.act >= GRIT_ACT && stagesOf(enemy) > 1 && !THREATS[id].answers) ? `\n${OVERDUE}` : ''}`;
+const GRIT_RULE = 'It won’t stagger or fall with a card left to take';
+export const moveRule = (id: ThreatId, enemy: Enemy, { overdue = false, holding = false }) => {
+  const sure = stagesOf(enemy) > 1 && (overdue || THREATS[id].answers || (enemy.isBoss && enemy.act >= GRIT_ACT));
+  return `${inAct(threatRule(id, enemy), enemy)}${holding ? `\n${GRIT_RULE}` : !sure ? '' : id === 'thirst' ? '\nStagger her and she discards them instead' : `\n${OVERDUE}`}`;
+};
 
-/** What staggering an opponent does, in one line. */
-export const stagesRule = (enemy: Enemy, omen = 0, next?: ElementType) => {
-  const change = `changing its resistance${next ? ` to ${ELEMENTS[next].name}` : ''}`;
-  if (!enemy.isBoss) return `Reaching a notch in its health staggers it, stopping what it was about to do and ${change}. You also gain a discard. Half the damage left over carries past the notch, though never enough to finish it.`;
-  const blood = bloodMoon(enemy, omen);
-  const turns = coinTurned(enemy, omen) ? 'making it resist the element that broke it' : change;
-  return `Has ${stagesOf(enemy)} health bars. Emptying one staggers it, ${blood || enemy.act >= GRIT_ACT ? '' : 'delaying most moves once and '}${turns}. ${blood ? '' : 'You also gain a discard. '}Half the damage left over carries into the next, though no hand breaks two.`;
+/** What staggering an opponent does, in one line. What it will resist next stands beside what it resists now. */
+export const stagesRule = (enemy: Enemy, omen = 0) => {
+  const turned = `${coinTurned(enemy, omen) ? '\nIt then resists the element that broke it' : ''}\nHalf the damage past it carries on, but can’t empty another`;
+  if (!enemy.isBoss) return 'Break the notch to stop this move and gain a Discard\nHalf the damage past it carries on, but can’t finish it';
+  if (bloodMoon(enemy, omen)) return `Empty a health bar to change what it resists${turned}`;
+  return `Empty a health bar to ${enemy.act >= GRIT_ACT ? '' : 'delay this move and '}gain a Discard${turned}`;
 };

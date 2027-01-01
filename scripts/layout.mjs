@@ -175,10 +175,17 @@ const lose = (name) => async ({ look, press, choose }) => {
 /* ---- What each scene does. `look` checks the screen as it stands. ---- */
 
 const SCENES = {
-  title: { profile: veteran, run: () => fight(7), async play({ look, press, close }) {
+  title: { profile: veteran, run: () => fight(7), async play({ look, press, close, show }) {
     await look('title');
     await press('.menu-item', 'How to Play');
-    for await (const tab of press.each('dialog[open] .dialog-tab')) await look(`guide ${tab}`);
+    for await (const tab of press.each('dialog[open] .dialog-tab')) {
+      await look(`guide ${tab}`);
+      if (tab !== 'Stagger') continue;
+      await show('.practice .card-fan [aria-pressed=true]', 5);
+      await press('.practice .arcade-btn.is-play:enabled');
+      await show('.practice-hp .hp-notch.is-broken');
+      await look('guide, the notch broken');
+    }
     await close();
     await press('.menu-item', 'Options');
     for await (const tab of press.each('dialog[open] .dialog-tab')) await look(`options ${tab}`);
@@ -401,6 +408,7 @@ const SCENES = {
   fight: { profile: { ...veteran, table: 'moth' }, run: () => fight(7, lasting), async play({ look, press, buy, choose, close, show }) {
     await press('.menu-item', 'Continue');
     await look('fight', '.card-fan .p-card');
+    if (await press.hover('.monster-card')) await look('a look at the opponent', '.curiosa-tooltip-next');
     await buy.carry('.curio-shelf [data-curio]', '.curio-shelf');
     await choose(5);
     await look('hand chosen', '.arcade-btn.is-play:enabled');
@@ -646,6 +654,7 @@ const SCENES = {
   shop: { profile: veteran, run: shop, async play({ look, press, buy, show }) {
     await press('.menu-item', 'Continue');
     await look('shop', '.shop-offer');
+    if (await press.hover('.reagent-offer')) await look('a reagent read', '.reagent-cards');
     if (await buy.reads('.curio-row .shop-offer')) await look('shop, goods read by a tap', '.curiosa-tooltip');
     await buy('.curio-row .shop-offer');
     await look('shop, no room for a Curio', '[data-full=shelf] .curio-shelf');
@@ -1074,6 +1083,13 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
       if (await find(`${pile}[data-spread]`, { timeout: 400 }).catch(() => null)) return;
     }
   };
+  /** Rests a mouse on something, where there is one, until the next look is over. */
+  let resting = false;
+  press.hover = async (selector) => {
+    resting = !touch;
+    if (resting) await mouse('mouseMoved', await find(selector, { press: true }));
+    return !touch;
+  };
   // Use the same mouse/touch path as other controls and verify the selected tab.
   press.each = async function* (selector) {
     await show(selector);
@@ -1129,7 +1145,8 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
     },
     look: async (what, shows, text) => {
       if (shows) await show(shows, undefined, text);
-      if (!touch) await mouse('mouseMoved', { x: 1, y: height - 1 });
+      if (!touch && !resting) await mouse('mouseMoved', { x: 1, y: height - 1 });
+      resting = false;
       await still();
       checks++;
       const problems = await run(`(${inspect.toString()})(${JSON.stringify(MAY_SCROLL)}, ${JSON.stringify([above, aside, below])})`);

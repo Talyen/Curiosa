@@ -40,6 +40,7 @@ export {
 export {
   applyFromSatchel,
   aimedAt,
+  answersTo,
   standsGround,
   mendAhead,
   wouldFoil,

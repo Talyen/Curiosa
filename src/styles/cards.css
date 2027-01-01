@@ -62,6 +62,10 @@
   }
 }
 
+/* A look at the opponent points at the hand, as the count does: what would undo its move rises, and what it is after sinks. */
+.felt-arena:has(.monster-card:is(:hover, :focus-visible):enabled) .card-fan:not(.is-casting) .p-card.is-marked:not(.is-selected) { translate: 0 0.7rem }
+.felt-arena:has(.monster-card:is(:hover, :focus-visible):enabled) .card-fan:not(.is-casting) .p-card.is-answer:not(.is-selected) { translate: 0 -1.3rem }
+
 .card-fan.is-casting .p-card:not(.is-popping):not(.is-strikes):not(.is-resisted):not(.is-dimmed) {
   transition: transform calc(360ms * var(--game-speed, 1)) var(--ease-glide);
 }

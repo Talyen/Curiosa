@@ -20,12 +20,13 @@ interface EnemyInspectDialogProps {
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
   omen?: number;
-  nextResistance?: ElementType;
   threat?: ThreatId | null;
   /** A broken phase has put it off already. */
   overdue?: boolean;
-  /** The last of its health bar holds while the move has a card to take. */
+  /** It won't stagger or fall until its move is answered. */
   holding?: boolean;
+  /** What it will resist once staggered. */
+  nextResistance?: ElementType;
 }
 
 export function EnemyInspectDialog({
@@ -35,10 +36,10 @@ export function EnemyInspectDialog({
   currentHp,
   bitterResistance = false,
   omen = 0,
-  nextResistance,
   threat = null,
   overdue = false,
   holding = false,
+  nextResistance,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
@@ -85,13 +86,13 @@ export function EnemyInspectDialog({
               <ElementSvg element={enemy.weakness} size={18} /><span className="plate-meets-name">Weak to {weak.name}</span><span className="plate-rate">Whole hand {rates.weak} per card</span>
             </li>
             <li className="plate-meets" style={{ color: resist.color }}>
-              <ElementSvg element={enemy.resistance} size={18} /><span className="plate-meets-name">Resists {resist.name}</span><span className="plate-rate">Whole hand {rates.resist} per card</span>
+              <ElementSvg element={enemy.resistance} size={18} /><span className="plate-meets-name">Resists {resist.name}{nextResistance && <>, then <span style={{ color: ELEMENTS[nextResistance].color }}>{ELEMENTS[nextResistance].name}</span></>}</span><span className="plate-rate">Whole hand {rates.resist} per card</span>
             </li>
             {threat && <li className="is-trait"><strong><em className="plate-next">Next</em>{THREATS[threat].short}</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /></li>}
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
-            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy, omen, nextResistance)}</li>}
+            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy, omen)}</li>}
           </ul>
         </div>
       </div>

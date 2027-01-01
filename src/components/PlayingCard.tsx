@@ -87,6 +87,8 @@ interface PlayingCardProps {
   isRefused?: boolean;
   /** The opponent will take this card if it is still held after the next play. */
   isMarked?: boolean;
+  /** It would undo what the opponent means to do. */
+  isAnswer?: boolean;
   /** The move the mark belongs to, which decides how it shows on the card. */
   threat?: ThreatId;
   /** Held by the Blight Treant until it scores. */
@@ -132,6 +134,7 @@ export function PlayingCard({
   isDiscarding = false,
   isRefused = false,
   isMarked = false,
+  isAnswer = false,
   threat,
   isRooted = false,
   incoming,
@@ -175,6 +178,7 @@ export function PlayingCard({
     isDiscarding && 'is-discarding',
     isRefused && 'is-refused',
     isMarked && 'is-marked',
+    isAnswer && 'is-answer',
     isRooted && 'is-rooted',
     ailment && `is-${ailment}`,
     isTugged && 'is-tugged',

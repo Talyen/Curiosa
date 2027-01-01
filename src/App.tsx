@@ -43,6 +43,7 @@ import {
   buyCurio,
   ailingIds,
   aimedAt,
+  answersTo,
   standsGround,
   mendAhead,
   wouldFoil,
@@ -1005,13 +1006,12 @@ export function App() {
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 holding={combat.casting ? combat.stood : standsGround(run, selectedCards, preview)}
                 mending={combat.casting ? 0 : mendAhead(run, selectedIds)}
-                bitterResistance={fight.bitterResistance}
                 omen={run.omen}
-                nextResistance={turning}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
             markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run, selectedCards)}
+            answerIds={answersTo(run)}
             discardWakes={nextDiscardWakes(run)}
             threat={run.threat ?? undefined}
             overdue={run.overdue}
@@ -1205,9 +1205,9 @@ export function App() {
           currentHp={enemyHp}
           bitterResistance={fight.bitterResistance}
           omen={run?.omen}
-          nextResistance={turning}
           threat={run?.threat}
           overdue={run?.overdue}
+          nextResistance={turning}
           holding={Boolean(run && standsGround(run))}
         />
       )}

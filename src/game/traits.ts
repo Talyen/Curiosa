@@ -14,12 +14,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   mending: {
     id: 'mending',
     name: 'Absorbing',
-    rule: (e) => `Heals 10% HP when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores`,
+    rule: (e) => `Heals 10% when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores`,
   },
   armored: {
     id: 'armored',
     name: 'Armored',
-    rule: (e) => `Single hits cap at ${armorCapOf(e) * 100}% max HP`,
+    rule: (e) => `One hit takes at most ${armorCapOf(e) * 100}% of its health`,
   },
   shifting: {
     id: 'shifting',
@@ -29,22 +29,22 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   embrace: {
     id: 'embrace',
     name: 'Embrace',
-    rule: () => 'After each Play, turns your lowest Held card into a Queen for this fight',
+    rule: () => 'Each Play, turns the lowest card you keep into a Queen',
   },
   snowfall: {
     id: 'snowfall',
     name: 'Snowfall',
-    rule: () => 'Each Play, turns 2 drawn cards to Frost for this fight',
+    rule: () => 'Each Play, turns 2 cards you draw to Frost',
   },
   ravenous: {
     id: 'ravenous',
     name: 'Ravenous',
-    rule: () => 'Mauls a card after every Play, but skips one if you Discard a Face card',
+    rule: () => 'Mauls a card every Play unless you Discard a {k:Face} card',
   },
   rockslide: {
     id: 'rockslide',
     name: 'Rockslide',
-    rule: () => 'After each Play, a boulder blocks a place in your hand until you stagger it',
+    rule: () => 'Each Play, a boulder blocks a place in your hand\nStagger it to clear them',
   },
 };
 

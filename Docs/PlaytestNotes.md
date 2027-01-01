@@ -23,6 +23,22 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: shorter opponent text, two fresh AI players
+
+**AI player**, prepared saves, Omen 0. One played Act III at 1440 × 900 (Blood Serpent, Iron Spider, Iron Bear), the other Act II at 390 × 844 (Hearth Stalker, Mire Toad, Forge Golem). Both won every fight. They played a build that said each move in two short lines and had cut three rules about the health bar. The hover still made answering cards glow.
+
+| What they met | What happened | What changed |
+| --- | --- | --- |
+| Two-line moves | Both read nearly all of them rightly before playing | Kept |
+| Frost cards marked when the opponent is hovered | “These stop it”, clear and useful | Kept, but they now rise instead of glowing |
+| Damage past a notch, no longer explained | Both expected kills that didn't come. The Toad lived through 2,625 with 1,280 health | “Half the damage past it carries on, but can't finish it” is back |
+| The pale band on an Act III health bar, no longer explained | Guessed target, armor, then healing | “It won't stagger or fall with a card left to take” is back while it applies |
+| “It is gone” | Unsure whether for the fight or for good | Says “for this fight” or “for good” |
+| “+25% damage per card” | Both unsure whether it meant that card or the hand | Never shipped. “Whole hand +25% per card” stays |
+| “A boss has whole health bars instead of notches” | The Forge Golem has one plain bar | Says a boss with several bars staggers as each empties |
+
+Left alone, and seen once each: the details still explain the notch after it's broken. The Golem's move changed without warning. Alembic's “first” and “second” card, Tally Stick's “repeat” and Talisman's rule were hard to read. Nobody has played the corrected wording yet.
+
 ## December 31, 2026: weakness and resistance shown on the cards, one fresh AI player
 
 A first run at 1440 × 900 through Act I, in a build where only the opponent's name stands under it. It won all three fights in five plays.

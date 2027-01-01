@@ -4,6 +4,16 @@ What past changes did to the bot's results. [The run design](RunStructure.md#bal
 
 Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
 
+**Stagger that always stops a move was not kept, December 31, 2026** (Vellum, Omen 0, 400 careful paired runs, everything unlocked). Some boss moves land even as a health bar breaks. Dropping those exceptions would save one short line of text.
+
+| | With exceptions, kept | Without |
+| --- | ---: | ---: |
+| Wins | 89% | 90% |
+| Moves that landed | 1,301 | 941 |
+| Hands an Act III boss's move changed | 12% | 12% |
+
+Wins stayed within chance, but 28% fewer moves landed, and Act III had just been given more bite.
+
 **Act III opponents stand until their move is answered, December 31, 2026** (Vellum, paired seeds, everything unlocked). While an Act III opponent's move has a card left to take, the last fifth of the stage holds. A boss there marks two cards, and a broken phase no longer puts its move off.
 
 | | Before | After |

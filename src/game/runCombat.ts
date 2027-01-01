@@ -340,6 +340,13 @@ export const wouldFoil = (run: RunState, scored: CardSpec[]) => {
   const { elements, chimeras } = elementsOf(scored);
   return Boolean(foil && !run.alight && (chimeras > 0 || elements.includes(foil)));
 };
+/** Each card in hand that would undo what the enemy means to do by itself, scored or, for two of them, thrown away. */
+export const answersTo = (run: RunState): string[] => run.hand.filter((c) =>
+  wouldFoil(run, [c]) || pleases(run, [c]) ||
+  (run.threat === 'duel' && run.duel !== undefined && c.treatment !== 'fossil' && c.rank > run.duel) ||
+  (run.threat === 'blades' && run.blades !== undefined && bladesAfter(run, [c]).length < run.blades.length) ||
+  (run.threat === 'rise' && !run.risen && elementsOf([c]).elements.includes('arcane')) ||
+  (run.threat === 'stoke' && !run.doused && elementsOf([c]).elements.includes('frost'))).map((c) => c.id);
 const inSights = (run: RunState, cards: ArcanaCard[]) =>
   cards.filter((c) => c.treatment !== 'fossil' && c.rank === run.sight).map((c) => c.id);
 /** Cards the Inquisitor has yet to set alight. */

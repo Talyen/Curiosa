@@ -6,9 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DUEL_HEALTH } from '../game/events';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, stageTop, GRIT, moveRule, RISE_SHARE, threatRule, THREATS } from '../game/threats';
-import { bossRule } from '../game/rules';
-import { affinityRates, TRAITS } from '../game/traits';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stageTop, GRIT, moveRule, RISE_SHARE, threatRule, THREATS } from '../game/threats';
+import { TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
@@ -117,11 +116,7 @@ interface EnemyStageProps {
   fed?: boolean;
   /** The Sentinel's blades, and those the chosen cards would leave her. */
   blades?: { held: ElementType[]; after: ElementType[] };
-  /** Fifth Omen: resisted cards subtract twice as much. */
-  bitterResistance?: boolean;
   omen?: number;
-  /** What it will resist once staggered. */
-  nextResistance?: ElementType;
   /** Whether a boss's song shows its words. */
   lyrics?: boolean;
   /** Out of sight, to prepare the effects. It arrives without a sound. */
@@ -169,9 +164,7 @@ export function EnemyStage({
   pleased = false,
   fed = false,
   blades,
-  bitterResistance = false,
   omen = 0,
-  nextResistance,
   lyrics = false,
   rehearsing = false,
   lastStand = false,
@@ -552,7 +545,6 @@ export function EnemyStage({
     : (Math.min(mending * enemy.maxHp, stageTop(enemy, currentHp) - currentHp) / bounds.max) * 100;
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
-  const rates = affinityRates(bitterResistance);
   const deedRule = threat && moveRule(threat, enemy, { overdue, holding });
   /** The stage it stands in, whose last part may hold. */
   const stand = phaseBounds(enemy, phaseIndexOf(enemy, currentHp));
@@ -609,31 +601,13 @@ export function EnemyStage({
               {bossPhased && <span className="curiosa-tooltip-phase">Health bar {displayPhase + 1} of {totalPhases}</span>}
               <span>{Math.ceil(phaseHp).toLocaleString()} of {bounds.max.toLocaleString()} health</span>
             </div>
+            {/* What it takes more and less from, and what it is about to do. A press tells the rest. */}
             <div className="curiosa-tooltip-chips">
-              <span
-                className="enemy-intro-chip is-weak"
-                style={{ color: weak.color, borderColor: weak.border }}
-              >
-                <ElementSvg element={enemy.weakness} size={16} />
-                <span>Weak to {weak.name}, the whole hand {rates.weak} per card</span>
-              </span>
-              <span className="enemy-intro-chip is-resist" style={{ color: resist.color }}>
-                <ElementSvg element={enemy.resistance} size={16} />
-                <span>Resists {resist.name}, the whole hand {rates.resist} per card</span>
-              </span>
+              <span className="enemy-intro-chip" style={{ color: weak.color }}><ElementSvg element={enemy.weakness} size={16} /><span>Weak to {weak.name}</span></span>
+              <span className="enemy-intro-chip" style={{ color: resist.color }}><ElementSvg element={enemy.resistance} size={16} /><span>Resists {resist.name}</span></span>
             </div>
-            {(enemy.traits.length > 0 || threat || totalPhases > 1) && (
-              <ul className="curiosa-tooltip-traits">
-                {enemy.traits.map((t) => (
-                  <li key={t} className="curiosa-tooltip-trait">
-                    <strong>{TRAITS[t].name}</strong>
-                    <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
-                  </li>
-                ))}
-                {enemy.isBoss && <li className="curiosa-tooltip-trait"><strong>Boss</strong><span>{bossRule(enemy, omen)}</span></li>}
-                {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen, nextResistance)}</span></li>}
-                {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
-              </ul>
+            {threat && deedRule && (
+              <p className="curiosa-tooltip-next"><strong>{THREATS[threat].short}</strong><RichEffectText text={deedRule} /></p>
             )}
           </TooltipText>
         }

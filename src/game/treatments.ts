@@ -39,7 +39,7 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `Gives {r:×${CRYSTAL_X} Mult}, but {k:Shatters} the second time`,
+    rule: `Gives {r:×${CRYSTAL_X} Mult} twice, then {k:Shatters}`,
   },
   fossil: {
     id: 'fossil',
@@ -49,7 +49,7 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as every element, always {k:Weakness}, never {k:Resisted}',
+    rule: 'Every element at once, and never {k:Resisted}',
   },
   talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}` },
 };
@@ -64,7 +64,7 @@ export const PINS: Record<Pin, PinDef> = {
 /** What a card's treatment will do next, in plain words. */
 function treatmentRule(card: CardSpec, { gildedGold }: typeof plain): string {
   if (card.treatment === 'gilded') return `Earns {g:$${gildedGold}} when scored`;
-  if (card.treatment === 'crystal' && card.cracked) return `Gives {r:×${CRYSTAL_X} Mult} next time it scores\nThen it shatters`;
+  if (card.treatment === 'crystal' && card.cracked) return `Gives {r:×${CRYSTAL_X} Mult} once more, then {k:Shatters}`;
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }
 
