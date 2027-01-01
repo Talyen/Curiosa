@@ -84,7 +84,10 @@
 .curio-seat.is-hooked .curio-seat-face { transition: rotate 320ms var(--ease-out), translate 320ms var(--ease-out), transform var(--lift) }
 .curio-seat.is-hooked[data-plays='1'] .curio-seat-face { rotate: 7deg; translate: 0 -9% }
 .smoke-drift { position: absolute; inset: 0 auto 0 0; width: 320%; background: url("../assets/effects/smoke.webp") 0 0 / 50% 100% repeat-x; opacity: 0.62; animation: smokeDrifts 14s linear infinite }
-.is-owed > .smoke-drift { mask: none; opacity: 0.45 }
+/* Not yet silenced: the smoke has only reached its foot, and the picture above keeps its color. */
+.curio-effect.is-owed:has(> .smoke-drift) { mask: linear-gradient(transparent 36%, #000 74%) }
+/* Paler than the smoke that silences, so it shows against a dark picture too. */
+.is-owed > .smoke-drift { opacity: 0.95; filter: brightness(2.6) }
 @keyframes smokeDrifts { to { transform: translateX(-50%) } }
 .reach { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none }
 .reach > img { position: absolute; right: -14%; top: -30%; width: 52%; height: 160%; transform-origin: 100% 0; filter: drop-shadow(0 0 1px #ff9a7a) drop-shadow(0 0 2px #d8442c); animation: gripWork 2.8s ease-in-out infinite alternate }

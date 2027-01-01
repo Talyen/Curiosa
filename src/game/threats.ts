@@ -41,7 +41,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   sap: { id: 'sap', short: 'Takes discard', done: 'Took a discard', tell: 'takes a discard', rule: 'Removes 1 Discard after your next Play' },
   brace: { id: 'brace', short: 'Braces', done: 'Braced', tell: 'braces against the hand after', rule: 'Your Play after next deals 25% less damage' },
   mend: { id: 'mend', short: 'Heals 10%', done: 'Healed', tell: 'heals 10%', rule: 'Heals 10% HP after your next Play unless staggered', boss: true },
-  hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'Silences your leftmost Curio on the Play after next', boss: true },
+  hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'After your next Play, silences your leftmost Curio for 1 Play', boss: true },
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns the marked card into a Fossil if still Held', boss: true, by: 'stone-titan' },
   root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if Held, leaving only by scoring and healing 5% each Play', boss: true, by: 'blight-treant' },
   heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `If triggered, gives {r:×${HEATED_X} Mult} then is silenced for 1 Play`, boss: true, answers: true, by: 'forge-golem' },

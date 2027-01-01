@@ -728,7 +728,7 @@ export function App() {
     const usable = pickedIds.filter((id) =>
       !fog.includes(id) && selectedCards.some((c) => c.id === id && canApply(reagent, c, run.deck))
     );
-    setSelectedIds(usable.length <= reagent.targets ? usable : []);
+    setSelectedIds(usable.slice(0, reagent.targets));
     setApplying(slot);
   };
 
