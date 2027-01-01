@@ -102,9 +102,9 @@
   .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md) }
 }
 
-/* A phone on its side: the hand lies flat and lifts less, clear of its name and the buttons. */
+/* A phone on its side: the hand lies flat and lifts less, clear of its name and the buttons. A strike has no room to stand taller. */
 @media (min-width: 651px) and (max-height: 560px) {
-  .felt-table .card-fan .p-card { --card-lift: 6px }
+  .felt-table .card-fan .p-card { --card-lift: 6px; --strike-lift: 1 }
   .card-fan:not(.is-casting) .card-flip-slot { transform: none !important }
   .felt-table.is-proportional .hand-section { gap: 9px }
   .felt-table {
@@ -116,20 +116,13 @@
 }
 @media (max-width: 650px) {
   .enemy-intro { top: calc(100% + 8px) }
-  .enemy-intro-chip { font-size: var(--text-sm) }
 }
 
 /* A small phone: a smaller portrait leaves room for the name. */
 @media (max-width: 650px) and (max-height: 760px) {
   .felt-table:has(.felt-arena) { --portrait: min(92vw, 31dvh, 392px) }
-  .enemy-intro { top: calc(100% + 5px); gap: 0.1rem }
+  .enemy-intro { top: calc(100% + 5px) }
   .enemy-intro-name, .enemy-card-stage.is-boss .enemy-intro-name { font-size: var(--text-md); line-height: 1.2 }
-  /* A trait stands beside the name, so the affinities stay on one line and the hand's name has its own. */
-  .enemy-intro:has(.enemy-intro-traits) { flex-flow: row wrap; justify-content: center; column-gap: 0.9rem; width: 94vw }
-  .enemy-intro:has(.enemy-intro-traits)::before { content: ''; order: 2; flex-basis: 100% }
-  .enemy-intro:has(.enemy-intro-traits) .enemy-intro-affinities { display: contents }
-  .enemy-intro-traits { order: 1 }
-  .enemy-intro:has(.enemy-intro-traits) :is(.is-weak, .is-resist) { order: 3 }
 }
 @media (max-width: 650px) and (max-height: 680px) {
   .felt-table:has(.felt-arena) { --portrait: min(92vw, 25dvh - var(--safe-top) * 1.4) }

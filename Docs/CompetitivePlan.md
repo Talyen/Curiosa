@@ -50,7 +50,6 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **Say what a weakness or resistance does to the whole hand.** [An AI player](PlaytestNotes.md) took “per card” as that card's share alone, and the table shows the real figure only once the count begins.
-2. **Give Glass a reason to stay.** Started with Glazier's Kiln, an AI player sold it after one shop and played multiplied Pairs. Look at how often a Crystal to crack is in hand before changing a number.
-3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
-4. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.
+1. **Give Glass a reason to stay.** Started with Glazier's Kiln, an AI player sold it after one shop and played multiplied Pairs. Look at how often a Crystal to crack is in hand before changing a number.
+2. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
+3. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.

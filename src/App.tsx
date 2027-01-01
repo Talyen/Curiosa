@@ -1008,7 +1008,6 @@ export function App() {
                 bitterResistance={fight.bitterResistance}
                 omen={run.omen}
                 nextResistance={turning}
-                meets={preview ? { weakness: preview.hitWeakness, resistance: preview.hitResistance } : undefined}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }

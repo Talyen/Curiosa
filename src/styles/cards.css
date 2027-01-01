@@ -101,13 +101,14 @@
 }
 
 .p-card.is-selected {
-  transform: translateY(calc(-1 * var(--card-lift)));
+  --lifted: var(--card-lift);
+  transform: translateY(calc(-1 * var(--lifted)));
   z-index: 15;
   --card-ring: 0 0 0 2.5px var(--select);
 }
 
 .p-card.is-selected:hover:not(:disabled) {
-  transform: translateY(calc(-1 * var(--card-lift))) scale(1.02);
+  transform: translateY(calc(-1 * var(--lifted))) scale(1.02);
   z-index: 22;
 }
 
@@ -119,6 +120,18 @@
 
 .p-card.is-selected.is-extra {
   --card-ring: 0 0 0 2px rgb(var(--ivory-rgb) / 0.7);
+}
+
+/* A chosen card that strikes the weakness stands taller in its element's light. One that is resisted comes up half way, its color muted. */
+.card-fan .p-card.is-selected.is-scores.meets-strikes {
+  --lifted: calc(var(--card-lift) * var(--strike-lift, 1.5));
+  --card-ring: 0 0 0 3px var(--el-color);
+  --card-glow: 0 0 26px var(--el-color);
+}
+.card-fan .p-card.is-selected.is-scores.meets-resisted {
+  --lifted: calc(var(--card-lift) * 0.5);
+  --card-glow: 0 0 0 transparent;
+  filter: brightness(0.82) saturate(0.65);
 }
 
 .p-card.is-scoring:not(.is-selected) {

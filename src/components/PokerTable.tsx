@@ -678,13 +678,16 @@ export function PokerTable({
   }, [hand, lensedId, crownedAs, inPlay]);
   const shownAs = (card: ArcanaCard) => worn.get(card.id) ?? card;
 
-  /** While the element counts, the cards that struck the weakness rise and the resisted ones sink. */
+  /** The cards that strike the weakness and the ones resisted, while they are chosen and again as the element counts. */
   const affinityOf = (card: ArcanaCard) => {
-    if (casting?.phase !== 'elemental' || !casting.scoringIds.includes(card.id) || card.treatment === 'fossil') return undefined;
+    const scoring = casting ? casting.phase === 'elemental' && casting.scoringIds : !reagent && selectedIds.includes(card.id) && preview?.scoringIds;
+    if (!scoring || !scoring.includes(card.id) || card.treatment === 'fossil') return undefined;
     if (isEveryElement(shownAs(card))) return 'strikes' as const;
     if (card.pale) return undefined;
     if (card.element === enemy.weakness) return 'strikes' as const;
-    return card.element === enemy.resistance ? 'resisted' as const : undefined;
+    if (card.element !== enemy.resistance) return undefined;
+    // Ward Breaker turns what is resisted into a strike, so the score has the last word.
+    return scoreDisplay?.affinities.includes(enemy.resistance) ? 'resisted' as const : 'strikes' as const;
   };
 
   // Start on the total and keep the same animation through flight, impact and enemy replies.
@@ -972,6 +975,7 @@ export function PokerTable({
                   contribution: isSelected && !reagent && !casting && preview
                     ? preview.scoringIds.includes(card.id) ? 'scores' as const : 'extra' as const
                     : undefined,
+                  affinity: affinityOf(card),
                   isDiscarding,
                   isRefused: refusedId === card.id,
                   isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
@@ -1075,7 +1079,6 @@ export function PokerTable({
                           {...cardProps}
                           card={asGlass(shownAs(card), casting)}
                           isScoring={isScoring}
-                          affinity={affinityOf(card)}
                           isPopping={isPopping}
                           isDimmed={isDimmed}
                           popTilt={playedIdx % 2 === 0 ? -5 : 5}

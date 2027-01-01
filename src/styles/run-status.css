@@ -1,15 +1,4 @@
-/* Traits, unlocks and the run's progress on the table */
-/* A trait stands with its affinities, mark and name. Either opens what it does, with a reach wider than the word. */
-.enemy-intro-affinities .enemy-intro-chip.is-trait {
-  position: relative; border-width: 0 0 1px; background: none; padding-inline: 0; font-family: inherit; color: var(--ember-text); cursor: pointer;
-}
-.enemy-intro.is-visible .enemy-intro-chip.is-trait { pointer-events: auto }
-.enemy-intro-chip.is-trait::after { content: ''; position: absolute; inset: -0.7rem -0.5rem }
-
-/* What it will resist once staggered. The place is kept while that waits on the chosen cards. */
-.resist-next { display: inline-flex; align-items: center; gap: 0.25rem }
-.resist-next.is-open { visibility: hidden }
-
+/* Unlocks and the run's progress on the table */
 /* Absorbing: health returns after the hit. Ember marks hostile effects. */
 .enemy-impact-float.is-heal {
   /* Low in the picture, clear of the face, and above the health bar. */

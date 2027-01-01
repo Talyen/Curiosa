@@ -6,11 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DUEL_HEALTH } from '../game/events';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, stageTop, GRIT, moveRule, RISE_SHARE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, stageTop, GRIT, moveRule, RISE_SHARE, threatRule, THREATS } from '../game/threats';
 import { bossRule } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
-import { TraitSigil } from './TraitSigil';
 import { ElementSvg } from './FantasyArt';
 import { BossLyrics } from './BossLyrics';
 import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, BoatSeats, WickerFire, HearthFire, WingFalls } from './Ailments';
@@ -123,8 +122,6 @@ interface EnemyStageProps {
   omen?: number;
   /** What it will resist once staggered. */
   nextResistance?: ElementType;
-  /** Whether the chosen cards strike the weakness or meet the resistance. */
-  meets?: { weakness: boolean; resistance: boolean };
   /** Whether a boss's song shows its words. */
   lyrics?: boolean;
   /** Out of sight, to prepare the effects. It arrives without a sound. */
@@ -175,7 +172,6 @@ export function EnemyStage({
   bitterResistance = false,
   omen = 0,
   nextResistance,
-  meets,
   lyrics = false,
   rehearsing = false,
   lastStand = false,
@@ -647,7 +643,7 @@ export function EnemyStage({
           className="monster-card is-full-art"
           disabled={casting || vanquished}
           onClick={onInspect}
-          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Health bar ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}`}
+          aria-label={`Inspect ${enemy.name}${bossPhased ? `, Health bar ${displayPhase + 1} of ${totalPhases}` : ''}, ${Math.ceil(phaseHp).toLocaleString()} of ${bounds.max.toLocaleString()} health, Weak to ${weak.name}, Resists ${resist.name}${enemy.traits.length ? `, ${enemy.traits.map((t) => TRAITS[t].name).join(', ')}` : ''}${threat ? `. ${stripEffectMarkup(threatRule(threat, enemy))}` : ''}`}
         >
           <span ref={flipperRef} className={`monster-flipper ${flipping ? 'is-flipping' : ''}`}>
             <span className="monster-face is-front">
@@ -711,46 +707,6 @@ export function EnemyStage({
                   className={`boss-phase-pip ${i < displayPhase ? 'is-spent' : i === displayPhase ? 'is-active' : ''}`}
                   aria-hidden="true"
                 />
-              ))}
-            </span>
-          )}
-        </div>
-        <div className="enemy-intro-affinities">
-          <span
-            key={`weak-${enemy.weakness}`}
-            className={`enemy-intro-chip is-weak ${meets?.weakness ? 'is-met' : ''}`}
-            style={{ color: weak.color }}
-            title={`Weak to ${weak.name} (${rates.weak})`}
-            aria-label={`Weak to ${weak.name}, ${rates.weak}`}
-          >
-            <ElementSvg element={enemy.weakness} size={17} />
-            <span>Weak to {weak.name}</span>
-          </span>
-          <span
-            key={`resist-${enemy.resistance}`}
-            className={`enemy-intro-chip is-resist ${meets?.resistance ? 'is-met' : ''}`}
-            style={{ color: resist.color }}
-            title={`Resists ${resist.name} (${rates.resist})${nextResistance ? `, then ${ELEMENTS[nextResistance].name} once Staggered` : ''}`}
-            aria-label={`Resists ${resist.name}, ${rates.resist}${nextResistance ? `, then ${ELEMENTS[nextResistance].name} once Staggered` : ''}`}
-          >
-            <ElementSvg element={enemy.resistance} size={17} />
-            <span>Resists {resist.name}</span>
-            {stageFloor(enemy, currentHp) > 0 && (
-              <span className={`resist-next ${nextResistance ? '' : 'is-open'}`} style={{ color: nextResistance && ELEMENTS[nextResistance].color }} aria-hidden="true">
-                <svg width="7" height="11" viewBox="0 0 7 11" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m1.5 1.5 4 4-4 4" /></svg>
-                <ElementSvg element={nextResistance ?? enemy.resistance} size={16} />
-              </span>
-            )}
-          </span>
-          {enemy.traits.length > 0 && (
-            <span className="enemy-intro-traits">
-              {enemy.traits.map((t) => (
-                <Tooltip key={t} preferred="bottom" triggerMode="hover" disabled={casting} content={<TooltipText title={TRAITS[t].name} rule={TRAITS[t].rule(enemy)} />}>
-                  <button type="button" className="enemy-intro-chip is-trait" disabled={casting} onClick={onInspect}>
-                    <TraitSigil id={t} />
-                    <span>{TRAITS[t].name}</span>
-                  </button>
-                </Tooltip>
               ))}
             </span>
           )}

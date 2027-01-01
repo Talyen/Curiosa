@@ -47,7 +47,7 @@ Each boss has one trait of its own (`src/game/traits.ts`), in every run from the
 
 Design rules for traits:
 
-- **Visible on the table:** A trait shows as a mark and a name beside the opponent's Weakness and resistance, and through direct reactions during scoring (suppressed badges, heal numbers). Its full rule opens with a tap or on hover. Never hide a trait's effect in a log.
+- **Visible on the table:** A trait shows through what it does to the table and during scoring (suppressed badges, heal numbers). Its name and rule open with a tap or hover on the boss. Never hide a trait's effect in a log.
 - **Always winnable:** Armored caps a hit at 40% of health. Minimalist has 2 plays, so its Armored bosses cap at 50%.
 - **Ask a specific question:** Prefer traits that force different hands or card order (Shifting, Embrace, Rockslide) over flat stat walls.
 

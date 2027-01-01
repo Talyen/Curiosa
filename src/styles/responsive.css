@@ -83,12 +83,10 @@
   }
   :root[data-large-text] { --larger: 28px }
   /* What two rows of cards leave for the portrait. --below is everything else on the screen: the tools, the Curios, the
-     opponent's name and rules, and the buttons. Wider cards or a shorter screen take their room from the portrait. */
+     opponent's name, and the buttons. Wider cards or a shorter screen take their room from the portrait. */
   .felt-table {
     --below: 393px;
     --clear: calc(100dvh - var(--safe-top) - max(0px, var(--safe-bottom) - 22px));
-    /* What the camera takes from a boss's traits on a screen with nothing to spare. */
-    --pinch: min(var(--safe-top), max(0px, 768px - var(--clear)));
     --spare: calc((var(--clear) - min(53.4vw, 245px) - var(--below) - var(--larger, 0px)) * 1.25);
     --portrait: min(92vw, 44dvh, 392px, var(--spare));
   }
@@ -162,10 +160,9 @@
   80% { translate: 3px 0 }
 }
 
-/* The opponent's name and affinities stand under it between plays. The score takes their place. */
+/* The opponent's name stands under it between plays. The score takes its place. */
 .enemy-intro {
   position: absolute; top: calc(100% + 14px); left: 50%;
-  display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
   white-space: nowrap; pointer-events: none; z-index: 21;
   opacity: 0; transform: translate(-50%, -6px);
   transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
@@ -176,16 +173,10 @@
   font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-lg);
   letter-spacing: var(--tracking-name); color: rgb(var(--text-light-rgb) / 0.95); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
-.enemy-intro-affinities { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; width: max-content; max-width: max(var(--foe-w), min(94vw, 36rem)) }
-/* Traits keep together, so one never wraps onto a line of its own. */
-.enemy-intro-traits { display: inline-flex; gap: 1.1rem }
 .enemy-intro-chip {
   display: inline-flex; align-items: center; gap: 0.4rem;
   font-size: var(--text-base); font-weight: var(--weight-medium);
 }
-.enemy-intro-affinities .enemy-intro-chip { padding-bottom: 2px; border-bottom: 1px solid transparent; transition: transform var(--lift), border-color var(--tint) }
-/* The chosen cards meet this affinity, so it answers. */
-.enemy-intro-affinities .enemy-intro-chip.is-met { transform: translateY(-2px) scale(1.08); border-bottom-color: currentColor }
 .enemy-intro-chip > span { color: color-mix(in srgb, currentColor 60%, var(--text-light)) }
 
 /* A lethal hit breaks the enemy card before the table moves on. Its pieces take its place, a moment before it goes. */

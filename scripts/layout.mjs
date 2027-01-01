@@ -427,6 +427,19 @@ const SCENES = {
     await press('.dealt-names button', 'Main Menu');
     await look('main menu from a pause', '.title-screen');
   } },
+  // The tallest a chosen card stands, under the hand's name, and the shortest beside it.
+  met: { profile: veteran, run: () => {
+    const run = fight(7);
+    // The three that score stand in the middle of the hand.
+    const faces = [[7, 'fire'], [7, 'nature'], [7, 'fire'], [14, 'frost'], [13, 'arcane'], [5, 'frost'], [3, 'arcane'], [2, 'frost']];
+    const hand = run.hand.map((c, i) => ({ ...c, rank: faces[i][0], element: faces[i][1], treatment: undefined }));
+    return { ...run, hand, encounters: run.encounters.map((e, i) => (i === 7 ? { ...e, weakness: 'fire', resistance: 'nature' } : e)) };
+  }, async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('fight', '.card-fan .p-card');
+    for (const element of ['Fire', 'Fire', 'Nature']) await press(`.card-fan [aria-label^="7 of ${element}"][aria-pressed=false]`);
+    await look('weakness and resistance chosen', '.card-fan:has(.meets-strikes) .meets-resisted');
+  } },
   satchel: { profile: { ...veteran, table: 'wishes' }, run: () => {
     const relics = ['alchemist-flask', 'winnowing-fan', 'mourning-locket', 'clockwork-key', 'herbarium']
       .map(id => RELIC_POOL.find(r => r.id === id));
