@@ -7,7 +7,7 @@ import { affinityRates } from '../src/game/traits.ts';
 import {
   applyFromSatchel, applyShopReagent, bitterAhead, buyCurio, buyReagent, buySpecimen,
   curioStanding, enemyOf, fightRulesOf, interestFor, keepOpening, leaveCrate, openCrate, openShop, openingPicks, playCards,
-  reagentPrice, reagentSellValue, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome, takeBack,
+  reagentPrice, reagentSellValue, raisedBetween, rerollShop, sellCurio, sellReagent, sellValue, startFight, startRun, studyTome, takeBack,
 } from '../src/game/run.ts';
 import { begin, first, seeded, unlocked, win } from './run-fixtures.mjs';
 import { curio } from './fixtures.mjs';
@@ -30,6 +30,8 @@ test('a win pays the bounty and unused plays, then the shop trades fairly', () =
   const [tome] = shop.shrineOffers;
   const studied = studyTome({ ...shop, gold: 20 }, tome.id).run;
   assert.equal(studied.pokerLevels[tome.patternKey], 2);
+  assert.deepEqual(raisedBetween(shop, studied), { kind: tome.patternKey, from: 1, to: 2 });
+  assert.equal(raisedBetween(studied, shop), null, 'taking a deal back raises nothing');
   assert.equal(studyTome(studied, tome.id).run, studied, 'a Tome is studied once');
 
   const rerolled = rerollShop({ ...shop, gold: 20 }, unlocked, seeded(9)).run;

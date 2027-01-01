@@ -128,11 +128,11 @@ export function inspect(allowed, [above, aside, below] = [0, 0, 0]) {
     else if ((el.scrollTop || el.scrollLeft) && el.tagName !== 'INPUT') problems.push(`${name(el)} was moved out of place`);
   }
   /** These rise over the table on purpose, and leave when they are put back. */
-  const risen = (el) => el.closest('.shop-detail, .shop-bounty, .finder-slip');
+  const risen = (el) => el.closest('.shop-detail, .shop-bounty, .finder-slip, .hand-level');
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (boxes.has(p)) return true; return false; };
   /** The shop behind an open crate. What is carried stays in front, so the crate must still keep clear of that. */
   const behind = (el) => el.closest('[data-unpacking] > :is(.shop-display, .shop-keeper, .shop-next, .shop-header)');
-  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !behind(el) && !el.closest('[aria-hidden=true], .sr-only, .curiosa-tooltip') && styleOf(el).clipPath === 'none';
+  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !behind(el) && !el.closest('[aria-hidden=true]:not(.hand-level-all), .sr-only, .curiosa-tooltip') && styleOf(el).clipPath === 'none';
   // Words over a picture cover nothing that is pressed, so an overfull crate has to be measured.
   const [held, room] = ['.crate-things', '.crate-room'].map((what) => document.querySelector(what)?.getBoundingClientRect());
   if (held && (held.bottom > room.bottom + 1 || held.right > room.right + 1)) problems.push(`the crate holds ${Math.round(held.bottom - room.bottom)}px more than there is room for`);

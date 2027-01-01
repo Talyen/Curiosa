@@ -338,6 +338,17 @@ export const holdings = (run: RunState): ProgressEvent => ({
   maxHandLevel: Math.max(1, ...Object.values(run.pokerLevels).map((v) => v ?? 1)),
 });
 
+/** A hand that now starts from more than it did. */
+export interface HandRaise { kind: HandKind; from: number; to: number }
+/** Which hand gained levels between one state of a run and the next, if one did. */
+export function raisedBetween(before: RunState, after: RunState): HandRaise | null {
+  for (const [kind, to] of Object.entries(after.pokerLevels) as [HandKind, number][]) {
+    const from = levelOf(before.pokerLevels, kind);
+    if (to > from) return { kind, from, to };
+  }
+  return null;
+}
+
 /** Raises a hand, along with any that shares its level. */
 export const raiseHand = (run: RunState, kind: HandKind, by = 1): RunState['pokerLevels'] =>
   ({ ...run.pokerLevels, [levelHand(kind)]: levelOf(run.pokerLevels, kind) + by });

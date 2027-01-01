@@ -5,6 +5,7 @@
  */
 import { crateRoom, enemyRoomOf, eventRoomOf, reagentRoomOf } from './rooms';
 import { quitGame } from './device';
+import { HAND_EXAMPLES } from './handExamples';
 import { closeLook, curioLayers } from './cabinetArt';
 import { curioArtOf } from './components/CurioArt';
 import { type CollectionArt, CURIO_SETS, type Place } from './collectionSets';
@@ -253,7 +254,7 @@ export const setupDeckAssets = (deck: DeckId) => Object.entries(setupByKey).filt
 export const omenSceneAssets = () => Object.entries(setupByKey).filter(([path]) => !isDeckPart(path)).map(([, url]) => url);
 
 export const deckArtOf = (deck: DeckId) => deckByKey[`./assets/decks/${deck}.webp`];
-const tomeArtOf = (kind: HandKind) => tomeByKey[`./assets/tomes/${kind}.webp`];
+export const tomeArtOf = (kind: HandKind) => tomeByKey[`./assets/tomes/${kind}.webp`];
 const reagentArtOf = (id: ReagentId) => reagentByKey[`./assets/reagents/${id}.webp`];
 /** The dice table is met with its dice cut out, so that they can roll. */
 const eventPartsOf = (id: EventId) => (id === 'dice-table' ? ['dice-table-bare', 'dice-faces'] : [id]).map((part) => eventByKey[`./assets/events/${part}.webp`]);
@@ -318,6 +319,10 @@ export function runAssets(run: RunState | null): string[] {
 
   return urls;
 }
+
+/** A hand's Tome, and the cards on the other side of it. */
+export const handLevelAssets = (kind: HandKind) =>
+  [tomeArtOf(kind), ...HAND_EXAMPLES[kind].flatMap(([rank, element, idle]) => (idle ? [] : cardArtOf({ rank, element })))];
 
 /** Non-blocking lookahead assets warmed in the background after a fight begins. */
 export function runAheadAssets(run: RunState | null): string[] {

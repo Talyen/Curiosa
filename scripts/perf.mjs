@@ -420,7 +420,8 @@ const SCENES = {
     await idle(900);
     for (const goods of ['.tome', '.reagent-offer']) {
       await press(`.shop-offer${goods}:not(:disabled)`);
-      await idle(700);
+      // A Tome shows what it taught before anything else can be pressed.
+      await idle(goods === '.tome' ? 3400 : 700);
     }
     await press('.shop-reroll');
     await idle(1100);

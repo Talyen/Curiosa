@@ -645,6 +645,8 @@ const SCENES = {
     await press('.shop-put-back');
     await show('.shop-detail', 0);
     await buy('.shop-offer.tome');
+    await look('a hand gains a level', '.hand-level');
+    await show('.hand-level', 0);
     await look('shop, a Tome bought', '.shop-offer.tome:disabled');
     await buy('.shop-offer.is-specimen');
     await look('shop, a specimen bought', '.shop-offer.is-specimen:disabled');
@@ -719,10 +721,12 @@ const SCENES = {
     await press('.event-choice');
     await look('someone met, pocket sewn', '.event-pockets');
   } },
-  library: { profile: veteran, run: meeting('library'), async play({ look, press }) {
+  library: { profile: veteran, run: meeting('library'), async play({ look, press, show }) {
     await press('.menu-item', 'Continue');
     await look('someone met, two choices', '.event-choice');
     await press('.event-choice');
+    await show('.hand-level');
+    await show('.hand-level', 0);
     await look('someone met, studied', '.event-felt[data-answered]');
   } },
   // Naming the Curio it asks for and both finishes makes this the longest offer anyone makes.
@@ -736,10 +740,14 @@ const SCENES = {
     await look('someone met, a Curio traded', '.event-felt[data-answered]');
   } },
   ...Object.fromEntries([['salt', 'philosophers-salt'], ['alchemist', 'transmutation'], ['dice', 'dice-table'], ['duelist', 'duelist']].map(([scene, id]) => [scene, {
-    profile: veteran, run: meeting(id), async play({ look, press }) {
+    profile: veteran, run: meeting(id), async play({ look, press, show }) {
       await press('.menu-item', 'Continue');
       await look(`someone met, ${scene}`, '.event-choice');
       await press('.event-choice');
+      if (scene === 'duelist') {
+        await show('.hand-level');
+        await show('.hand-level', 0);
+      }
       await look(`someone met, ${scene} answered`, '.event-felt[data-answered]');
     },
   }])),

@@ -1,0 +1,34 @@
+@layer app {
+/* A hand gains a level. The Tome's other side is the hand it teaches, and it goes where it stands. */
+.felt-table > .hand-level { --beat: calc(1ms * var(--game-speed, 1)); position: fixed; inset: 0; z-index: 70; isolation: isolate; display: grid; place-items: center; transition: opacity calc(400 * var(--beat)) cubic-bezier(0.4, 0, 0.7, 0.6) }
+/* The table dims behind the Tome, which is solid from the moment it is taken up. */
+.hand-level::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(closest-side at 50% 48%, rgb(var(--felt-deep-rgb) / 0.95) 45%, rgb(var(--felt-deep-rgb) / 0.82)); animation: levelDim calc(200 * var(--beat)) linear backwards; }
+@keyframes levelDim { from { opacity: 0 } }
+.hand-level[data-stage=going] { opacity: 0 }
+.hand-level-all { --w: min(26dvh, 22vw); display: grid; justify-items: center; gap: 1.6dvh; transition: transform calc(400 * var(--beat)) cubic-bezier(0.4, 0, 0.8, 0.6) }
+.hand-level[data-stage=going] .hand-level-all { transform: scale(1.05) }
+.hand-level-book { position: relative; width: var(--w); aspect-ratio: 3 / 4; perspective: 2400px }
+.hand-level-tome { position: absolute; inset: 0; transform: rotateY(90deg); animation: tomeAway calc(240 * var(--beat)) cubic-bezier(0.5, 0, 0.9, 0.6) calc(480 * var(--beat)) backwards }
+@keyframes tomeAway { from { transform: none } }
+.hand-level-tome > img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--card-radius); box-shadow: 0 1.4rem 3rem rgb(0 0 0 / 0.6) }
+.hand-level-cards { position: absolute; inset: 0; animation: handCome calc(280 * var(--beat)) var(--ease-out) calc(720 * var(--beat)) backwards }
+@keyframes handCome { from { transform: rotateY(-90deg) } }
+.hand-level-cards > span { position: absolute; inset: 0; transform: translateX(calc(var(--from) * 70%)) translateY(calc(var(--from) * var(--from) * 2.2%)) rotate(calc(var(--from) * 4deg)); animation: handSpread calc(460 * var(--beat)) cubic-bezier(0.2, 0.9, 0.25, 1.06) calc(860 * var(--beat)) backwards }
+@keyframes handSpread { from { transform: none } }
+.felt-table .hand-level-cards .p-card.hand-level-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: none; animation: none; pointer-events: none }
+/* Role: name */
+.hand-level-name { display: flex; align-items: baseline; gap: 0.6em; margin: 4dvh 0 0; font: var(--weight-semibold) min(3.4rem, 5.6dvh, 7.2vw)/1 var(--font-display); letter-spacing: -0.025em; white-space: nowrap; color: var(--hand-text); animation: levelDim calc(260 * var(--beat)) linear calc(620 * var(--beat)) backwards }
+.hand-level-step { color: var(--ivory); font-variant-numeric: lining-nums }
+.hand-level-step b { display: inline-block; font-weight: var(--weight-moment); animation: levelStep calc(420 * var(--beat)) var(--ease-out) backwards }
+@keyframes levelStep { from { transform: translateY(0.5em) scale(1.25); opacity: 0 } }
+/* Role: number */
+.hand-level-sum { display: flex; align-items: baseline; gap: 0.3em; margin: 0.18em 0 0; font: var(--weight-bold) min(6.4rem, 11dvh, 17vw)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums; animation: levelDim calc(260 * var(--beat)) linear calc(700 * var(--beat)) backwards }
+.hand-level-sum b { display: inline-block; font-weight: inherit }
+.hand-level-sum i { font-style: normal; font-size: 0.6em; color: var(--text-muted) }
+.hand-level-sum .is-power { color: var(--chip-text) }
+.hand-level-sum .is-mult { color: var(--mult-text) }
+@media (prefers-reduced-motion: reduce) {
+  .hand-level::before, .hand-level-tome, .hand-level-cards, .hand-level-cards > span, .hand-level-name, .hand-level-step b, .hand-level-sum { animation: none !important }
+  .hand-level, .hand-level-all { transition: none }
+}
+}

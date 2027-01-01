@@ -85,7 +85,7 @@ interface ShopPanelProps {
   /** What a shelf that has just opened sells. */
   newShelf: NewShelf | null;
   onBuyRelic: (id: string) => void;
-  onBuyShrine: (offerId: string) => void;
+  onBuyShrine: (offerId: string, from: DOMRect) => void;
   onBuyReagent: (offerId: string) => void;
   onOpenCrate: () => void;
   onLeaveCrate: () => void;
@@ -473,11 +473,13 @@ export function ShopPanel({
     });
     take();
   };
-  const study = (event: Press, id: string, cost: number) =>
-    buyFor(event, cost, '.tome-cover', '[data-hands-book]', () => sfx.bookShut(), () => {
-      empty(id);
-      onBuyShrine(id);
-    });
+  /** A Tome is taken up where it lies. What it teaches is shown over the whole table. */
+  const study = (event: Press, id: string, cost: number) => {
+    if (!pays(event, cost)) return;
+    const cover = (event.currentTarget.querySelector('.tome-cover') ?? event.currentTarget).getBoundingClientRect();
+    empty(id);
+    onBuyShrine(id, cover);
+  };
 
   const crateThings: CrateThing[] = unpacked ? unpacked.filter((item) => item !== null).map((item) => {
     const rule = [effectOf(item), shopBoundCurios.includes(item.id) && 'Bound: cannot be sold once taken.'].filter(Boolean).join('\n');

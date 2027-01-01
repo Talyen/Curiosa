@@ -2,11 +2,12 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { KEYWORD_GLOSSARY, type Keyword } from '../game/glossary';
+import { type Example, HAND_EXAMPLES } from '../handExamples';
 import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_ORDER } from '../game/pokerEngine';
 import { newProfile } from '../game/progress';
 import { enemyOf, MAX_INTEREST, type Move, moveCard, type RunState, scoreCards, startFight, startRun } from '../game/run';
 import { affinityRates, rankPower } from '../game/traits';
-import type { ArcanaCard, CardRank, DeckId, ElementType, HandKind } from '../game/types';
+import type { ArcanaCard, DeckId, ElementType, HandKind } from '../game/types';
 import { useCombatPresentation } from '../useCombatPresentation';
 import { DialogTabs } from './DialogParts';
 import { ElementSvg } from './FantasyArt';
@@ -15,23 +16,6 @@ import './how-to-play.css';
 
 /** The game's own table and rules, with the Queen of Arcane where an opponent sits. Nothing is won or lost. */
 
-type Example = [rank: CardRank, element: ElementType, idle?: boolean];
-
-/** One hand of each kind. Cards that would not score are marked idle. */
-const EXAMPLES: Record<HandKind, readonly Example[]> = {
-  flush_five: [[14, 'fire'], [14, 'fire'], [14, 'fire'], [14, 'fire'], [14, 'fire']],
-  flush_house: [[12, 'arcane'], [12, 'arcane'], [12, 'arcane'], [8, 'arcane'], [8, 'arcane']],
-  five_of_a_kind: [[14, 'fire'], [14, 'frost'], [14, 'nature'], [14, 'arcane'], [14, 'fire']],
-  straight_flush: [[9, 'frost'], [8, 'frost'], [7, 'frost'], [6, 'frost'], [5, 'frost']],
-  four_of_a_kind: [[13, 'fire'], [13, 'frost'], [13, 'nature'], [13, 'arcane'], [4, 'fire', true]],
-  full_house: [[12, 'fire'], [12, 'nature'], [12, 'arcane'], [8, 'frost'], [8, 'fire']],
-  flush: [[14, 'nature'], [11, 'nature'], [8, 'nature'], [6, 'nature'], [3, 'nature']],
-  straight: [[10, 'fire'], [9, 'arcane'], [8, 'frost'], [7, 'nature'], [6, 'fire']],
-  three_of_a_kind: [[9, 'fire'], [9, 'frost'], [9, 'arcane'], [6, 'nature', true], [2, 'fire', true]],
-  two_pair: [[11, 'frost'], [11, 'arcane'], [5, 'fire'], [5, 'nature'], [3, 'frost', true]],
-  pair: [[7, 'fire'], [7, 'frost'], [12, 'nature', true], [8, 'arcane', true], [3, 'fire', true]],
-  high_card: [[14, 'arcane'], [10, 'fire', true], [7, 'nature', true], [5, 'frost', true], [2, 'fire', true]],
-};
 const HINTS: Record<HandKind, string> = {
   flush_five: 'Five of the same rank and element',
   flush_house: 'Three of a rank and a pair, same element',
@@ -166,7 +150,7 @@ export function HowToPlay({
     setPage(next);
     stopRaising();
     if (!combat.isBusy) setSelectedIds([]);
-    if (next === 'scoring') show(EXAMPLES.pair);
+    if (next === 'scoring') show(HAND_EXAMPLES.pair);
     if (next === 'keywords') show(KEYWORD_CARDS[term]);
   };
   const face = (which: 'weakness' | 'resistance', element: ElementType) => {
@@ -181,7 +165,7 @@ export function HowToPlay({
     const level = levelOf(pokerLevels, k);
     const { power, mult } = handAtLevel(k, level, multScale);
     return (
-      <button key={k} type="button" className={k === kind ? 'is-now' : ''} aria-pressed={k === kind} onClick={() => show(EXAMPLES[k])}>
+      <button key={k} type="button" className={k === kind ? 'is-now' : ''} aria-pressed={k === kind} onClick={() => show(HAND_EXAMPLES[k])}>
         <span>{POKER_HAND_DEFS[k].name}{level > 1 && <i> {level}</i>}</span>
         <small aria-label={`${level > 1 ? `Level ${level}, ` : ''}${power} Power, ${mult} Mult`}><span className="val-power">{power}</span><span className="val-x">×</span><span className="val-mult">{mult}</span></small>
       </button>

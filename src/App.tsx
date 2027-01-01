@@ -9,6 +9,7 @@ import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EndScreen } from './components/EndScreen';
 import { EnemyStage } from './components/EnemyStage';
 import { EventPanel } from './components/EventPanel';
+import { HandLevel } from './components/HandLevel';
 import { TrophyPanel } from './components/TrophyPanel';
 import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
@@ -61,6 +62,7 @@ import {
   openingPicks,
   fightRulesOf,
   leaveCrate,
+  type HandRaise,
   type Move,
   moveCard,
   openCrate,
@@ -313,6 +315,8 @@ export function App() {
     clearTableControls();
   };
 
+  /** A hand that has just gained a level, while it is shown. */
+  const [raised, setRaised] = useState<{ raise: HandRaise; origin: DOMRect | null } | null>(null);
   const {
     met,
     won,
@@ -337,6 +341,7 @@ export function App() {
     onNextFightIntro: () => setIntroKey((k) => k + 1),
     onDealt: combat.openFight,
     onMovedCurio: () => updatePreferences({ movedCurio: true }),
+    onRaised: (raise, origin) => setRaised({ raise, origin }),
   });
 
   const keepProfile = (next: Profile, replacing = false) => {
@@ -1100,7 +1105,7 @@ export function App() {
             onInspectBoss={() => openSheet({ kind: 'runInfo' }, true)}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}
-            onBuyShrine={(id) => shopMove(studyTome(run, id), sfx.pageTurn)}
+            onBuyShrine={(id, from) => shopMove(studyTome(run, id), undefined, true, from)}
             onBuyReagent={(id) => shopMove(buyReagent(run, id))}
             onOpenCrate={() => shopMove(openCrate(run, profileRef.current))}
             onLeaveCrate={() => shopMove(leaveCrate(run), sfx.cardDeal)}
@@ -1125,6 +1130,10 @@ export function App() {
             pace={speedScale}
             shake={preferences.shake}
           />
+        )}
+
+        {raised && screen === 'run' && rules && (
+          <HandLevel {...raised} multScale={rules.multScale} pace={speedScale} onDone={() => setRaised(null)} />
         )}
       </main>
 

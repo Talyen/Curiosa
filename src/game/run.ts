@@ -33,6 +33,8 @@ export {
   type RunStats,
   type ShopUnlocks,
   type TomeOffer,
+  type HandRaise,
+  raisedBetween,
 } from './runState.ts';
 
 export {

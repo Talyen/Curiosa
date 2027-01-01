@@ -8,14 +8,16 @@ import {
   leaveTrophy,
   type Move,
   moveCurio,
+  type HandRaise,
   passEvent,
+  raisedBetween,
   type RunState,
   startFight,
   takeTrophy,
 } from './game/run';
 import type { EventId } from './game/types';
 import { haptic } from './haptics';
-import { runAssets, whenReady } from './preload';
+import { handLevelAssets, runAssets, whenReady } from './preload';
 
 interface BetweenFightsOptions {
   run: RunState | null;
@@ -29,6 +31,8 @@ interface BetweenFightsOptions {
   onNextFightIntro: () => void;
   onDealt: (run: RunState) => void;
   onMovedCurio: () => void;
+  /** A hand gained levels, from a Tome that lay here or from someone met. */
+  onRaised: (raise: HandRaise, origin: DOMRect | null) => void;
 }
 
 /** Handles shop trades, encounters, and trophies between combats. */
@@ -44,6 +48,7 @@ export function useBetweenFights({
   onNextFightIntro,
   onDealt,
   onMovedCurio,
+  onRaised,
 }: BetweenFightsOptions) {
   /** Who was met and what came of it, until the player walks on. */
   const [met, setMet] = useState<{ id: EventId; before: RunState; outcome: string } | null>(null);
@@ -84,7 +89,7 @@ export function useBetweenFights({
     }, runAssets(next));
   };
 
-  const shopMove = (move: Move, sound?: () => void, paid = true) => {
+  const shopMove = (move: Move, sound?: () => void, paid = true, origin: DOMRect | null = null) => {
     if (!run || move.run === run || isSettling()) return;
     haptic.press();
     // Free picks and even trades move goods without moving coins.
@@ -92,11 +97,13 @@ export function useBetweenFights({
     if (paid && move.run.gold > run.gold) sfx.sold();
     sound?.();
     const settled = commit(move);
+    const raise = raisedBetween(run, settled);
     let shown = false;
-    const cancel = whenReady(runAssets(settled), () => {
+    const cancel = whenReady([...runAssets(settled), ...(raise ? handLevelAssets(raise.kind) : [])], () => {
       shown = true;
       pendingShopRef.current = null;
       showRun(settled);
+      if (raise) onRaised(raise, origin);
     });
     if (!shown) pendingShopRef.current = cancel;
   };
