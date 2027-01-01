@@ -384,7 +384,7 @@
 
 .hand-name-whisper {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
   gap: 0.6rem;
   font-family: var(--font-display);
@@ -416,6 +416,8 @@
   font-weight: var(--weight-bold);
   font-variant-numeric: lining-nums tabular-nums;
 }
+/* No taller than the numbers it stands between, so all of it shares the name's line. */
+.whisper-start .eq-sign { font-size: 1em }
 .whisper-start .is-power { color: var(--chip-text) }
 .whisper-start .is-mult { color: var(--mult-text) }
 
