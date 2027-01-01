@@ -519,8 +519,9 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, pull
         const moth: ArcanaCard = { ...c, element: 'frost', pale: undefined };
         return [drawnCopy(moth, random), drawnCopy(moth, random)];
       });
+      const deckSize = run.deckSize + (hand.length - run.hand.length);
       const next = run.threat === 'cocoon' && hand.length > CAGE_LEAVES ? hand.find((c) => c.id === run.marked) : undefined;
-      return spun || next ? ail({ ...run, hand }, 'cocooned', next ? [next.id] : []) : run;
+      return spun || next ? ail({ ...run, hand, deckSize }, 'cocooned', next ? [next.id] : []) : run;
     }
     case 'gale': {
       const loose = kept.filter((c) => run.hand.some((h) => h.id === c.id)).map((c) => c.id);
@@ -599,7 +600,11 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, pull
       const card = run.threat === 'saw' ? run.hand.find((c) => c.id === run.marked) : undefined;
       if (!card) return run;
       const half = { ...card, rank: Math.floor(card.rank / 2) as CardRank };
-      return { ...run, hand: run.hand.flatMap((c) => (c === card ? [drawnCopy(half, random), drawnCopy(half, random)] : [c])) };
+      return {
+        ...run,
+        hand: run.hand.flatMap((c) => (c === card ? [drawnCopy(half, random), drawnCopy(half, random)] : [c])),
+        deckSize: run.deckSize + 1,
+      };
     }
     case 'aim': {
       // A card drawn since was never in its sights.
@@ -650,7 +655,7 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, pull
       const card = kept.find((c) => c.id === run.marked);
       if (!card || !petrifiable(run).length) return run;
       const stone = drawnCopy({ uid: card.uid, rank: 2, element: 'nature', treatment: 'fossil', rubble: true }, random);
-      return { ...run, hand: run.hand.map((c) => (c.id === card.id ? stone : c)) };
+      return { ...run, hand: run.hand.map((c) => (c.id === card.id ? stone : c)), deckSize: Math.max(0, run.deckSize - 1) };
     }
     case 'sting': {
       const open = stingable(run);
@@ -790,8 +795,11 @@ function announce(run: RunState, fallback: () => number, putOff = false, broke =
   if (fury ? !fury.answers : putOff) quiet.overdue = true;
   const again = !fury && putOff && run.threat && can(run.threat) ? run.threat : fury && fury.id === run.threat ? fury.id : null;
   // It keeps its eye on the same thing while that is still there.
-  if (again && run.marked && (again === 'heat' ? live : again === 'purify' ? run.hand.filter((c) => c.treatment) : fresh).some((x) => x.id === run.marked)) {
-    return { ...quiet, threat: again, marked: run.marked, markedToo: run.markedToo };
+  const keepPool = again === 'heat' ? live : again === 'purify' ? run.hand.filter((c) => c.treatment) : again === 'root' ? loose : fresh;
+  if (again && run.marked && keepPool.some((x) => x.id === run.marked)) {
+    const markedToo = run.markedToo && keepPool.some((x) => x.id === run.markedToo) ? run.markedToo
+      : enemy.act >= GRIT_ACT && MARKS.includes(again) ? wants(run, again).find((x) => x.id !== run.marked)?.id : undefined;
+    return { ...quiet, threat: again, marked: run.marked, markedToo };
   }
   // A ravenous one never does anything else.
   const own = THREAT_LIST.find((t) => t.by === enemy.id && (t.id !== run.threat || hasTrait(enemy, 'ravenous')) && can(t.id));
@@ -919,13 +927,16 @@ function reviseCards(run: RunState, template: CardSpec[], changes: DeckChange[],
     changes,
     random
   );
+  const delta = run.discardPile !== undefined
+    ? (hand.length + deck.length + discard.length) - (run.hand.length + run.drawPile.length + run.discardPile.length)
+    : sizeChange(changes);
   return {
     ...run,
     template,
     hand,
     drawPile: deck,
     ...(run.discardPile !== undefined ? { discardPile: discard } : {}),
-    deckSize: run.deckSize + sizeChange(changes),
+    deckSize: Math.max(0, run.deckSize + delta),
   };
 }
 
@@ -1201,6 +1212,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     changes,
     random
   );
+  // Kept cards after play-time revisions (e.g. Overgrowth Idol dyeing a held card Nature).
+  const keptAfter = next.hand;
   next = {
     ...next,
     enemyHp: hpAfter + healed,
@@ -1281,14 +1294,14 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     const provoked = Boolean(run.threat && THREATS[run.threat].answers);
     // A hand she called for has been sung, whatever else it did.
     const stopped = (broke && !run.overdue && !bloodMoon(enemy, run.omen) && !(enemy.isBoss && enemy.act >= GRIT_ACT) && !provoked && !heeded) || answered;
-    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: remainingHand, pulled: draggedBy(run, cards.map((c) => c.id)), parried, broke: broke || held, was: run.hushed });
+    const after = stopped ? fed : carryOut(fed, random, { heated: score.heated, played: cards, scored: scoring, kept: keptAfter, pulled: draggedBy(run, cards.map((c) => c.id)), parried, broke: broke || held, was: run.hushed });
     // The duel, the Serpent, the net and the weddings go on whether or not a card was lost, and only a loss is worth saying. Nor is a moth that stays put.
     const spared = run.threat === 'snuff' ? !run.hushed || after.hushed === run.hushed
       : (run.threat === 'duel' || run.threat === 'bite' || run.threat === 'wed' || run.threat === 'net' || run.threat === 'tithe' || (run.threat === 'bloom' && !ailingIds(fed, 'blooming').length)) && fed.hand.every((c) => after.hand.some((x) => x.id === c.id));
     if (after !== fed && !parried && !spared) acted = run.threat ?? null;
     mended = after.enemyHp - next.enemyHp;
     // A shatter can leave only the cards the threat just discarded.
-    const borne = bearDown(after, remainingHand, broke, random);
+    const borne = bearDown(after, keptAfter, broke, random);
     bore = borne !== after;
     const playable = borne.hand.length ? borne : refill(borne, random, 1);
     next = announce(playable, random, stopped && Boolean(enemy.isBoss && run.threat), broke);

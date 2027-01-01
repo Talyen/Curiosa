@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FINISHES, slotsUsed, withFinish } from '../src/game/finishes.ts';
 import { RELIC_POOL } from '../src/game/data.ts';
+import { wantedBy } from '../src/game/curioCards.ts';
 import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
   buyCurio, curioStanding, discardCards, enemyOf, fightRulesOf, moveCurio, orderMatters, playCards,
@@ -639,4 +640,26 @@ test('retrigger, scaling, treatment, and elemental rule-bender Curios apply duri
 
   const fork = evalHand(['resonant-tuning-fork'], [[5, 'frost'], [5, 'frost']]);
   assert.deepEqual([fork.elementalMult, fork.cardSteps.length], [1.5, 3]);
+});
+
+test('Archmage Portal + Four-Pointed Star grades four Aces of one element as a Straight Flush', () => {
+  const aces = cards([[14, 'fire'], [14, 'fire'], [14, 'fire'], [14, 'fire']]);
+  const score = evaluatePokerScore({
+    selectedCards: aces,
+    relics: ['dragonscale-brooch', 'four-pointed-star'].map(curio),
+    patternLevels: {},
+    enemy: enemy(),
+    discardsLeft: 3,
+    turnsLeft: 4,
+    gold: 0,
+  });
+  assert.equal(score.patternKey, 'straight_flush');
+  assert.equal(score.scoringIds.length, 4);
+});
+
+test('Enchanted Mirror only highlights cards for a Curio it can actually copy', () => {
+  const hand = cards([[13, 'fire'], [5, 'fire']]);
+  const foe = enemy();
+  assert.deepEqual(wantedBy(['mirror-frame', 'ember-signet'].map(curio), 'mirror-frame', hand, foe), ['c0', 'c1']);
+  assert.deepEqual(wantedBy(['mirror-frame', 'sovereign-crown'].map(curio), 'mirror-frame', hand, foe), []);
 });

@@ -47,7 +47,8 @@ const WANTS: Record<string, Wants> = {
 /** The cards in hand a Curio is about, by id. An Enchanted Mirror is about what the Curio to its right is. */
 export function wantedBy<T extends CardSpec & { id: string }>(relics: Relic[], id: string, hand: T[], foe: Foe): string[] {
   const at = relics.findIndex((r) => r.id === id);
-  const shown = id === 'mirror-frame' ? relics.slice(at).find((r) => r.id !== 'mirror-frame')?.id : id;
-  const wants = at >= 0 && shown !== undefined ? WANTS[shown] : undefined;
+  const target = at < 0 ? undefined : id === 'mirror-frame' ? relics[at + 1] : relics[at];
+  const shown = id === 'mirror-frame' ? (target && (target.evaluate || target.retrigger) ? target.id : undefined) : target?.id;
+  const wants = shown !== undefined ? WANTS[shown] : undefined;
   return wants ? hand.filter((c) => !c.rubble && wants(c, foe)).map((c) => c.id) : [];
 }

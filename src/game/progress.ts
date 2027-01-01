@@ -759,13 +759,14 @@ export function parseProfile(raw: unknown): Profile {
   const isDeck = (id: string) => Object.hasOwn(DECK_BY_ID, id);
   const deckBestOmen = tally(p.stats?.deckBestOmen, isDeck, MAX_OMEN);
   const curioBestOmen = tally(p.stats?.curioBestOmen, (id) => RELIC_POOL.some((r) => r.id === id), MAX_OMEN);
-  const mechanics = strings(p.mechanics).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
+  const mechanics = Array.from(new Set(strings(p.mechanics))).filter((m): m is Mechanic => (MECHANICS as string[]).includes(m));
+  const wins = Number.isFinite(p.stats?.wins) ? Math.max(0, Math.floor(p.stats.wins)) : 0;
   // Anyone who has beaten a boss won the fight before it, which opens the Apothecary.
   if (mechanics.includes('tomes') && !mechanics.includes('apothecary')) mechanics.unshift('apothecary');
   // Omens once waited for a second win. A first one opens them now.
-  if (Number(p.stats?.wins) > 0 && !mechanics.includes('omens')) mechanics.push('omens');
+  if (wins > 0 && !mechanics.includes('omens')) mechanics.push('omens');
   const curios = Array.from(new Set([...fresh.curios, ...strings(p.curios)])).filter((id) => RELIC_POOL.some((r) => r.id === id));
-  const runs = Math.max(0, Math.floor(Number(p.stats?.runs) || 0));
+  const runs = Number.isFinite(p.stats?.runs) ? Math.max(0, Math.floor(p.stats.runs)) : 0;
   const parsed: Profile = {
     version: 1,
     curios,
@@ -779,7 +780,7 @@ export function parseProfile(raw: unknown): Profile {
       runs,
       // Not kept at first, when nothing waited its turn. Every run begun counts for those who played then.
       finished: Number.isFinite(p.stats?.finished) ? Math.max(0, Math.floor(p.stats.finished)) : runs,
-      wins: Math.max(0, Math.floor(Number(p.stats?.wins) || 0)),
+      wins,
       deckWins: tally(p.stats?.deckWins, isDeck) ?? {},
       ...(deckBestOmen && { deckBestOmen }),
       ...(curioBestOmen && { curioBestOmen }),

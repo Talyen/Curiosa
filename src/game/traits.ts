@@ -69,8 +69,8 @@ export function scoringCardPower(card: ArcanaCard): number {
 const ARMOR_CAP = 0.4;
 /** With two plays, two hits at the usual cap would never be enough. */
 export const TWO_PLAY_ARMOR_CAP = 0.5;
-export const armorCapOf = (enemy?: Enemy) => enemy?.armorCap ?? ARMOR_CAP;
-export const HEATED_CAP = 0.6;
+const armorCapOf = (enemy?: Enemy) => enemy?.armorCap ?? ARMOR_CAP;
+const HEATED_CAP = 0.6;
 /** What a heated Curio adds to the hand that sets it off. */
 export const HEATED_X = 1.5;
 

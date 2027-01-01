@@ -386,3 +386,14 @@ test('Flush House grows the Chalice for Flush Five and both count for Flush rewa
   const profile = { ...seasoned(), mechanics: ['apothecary'] };
   assert.ok(applyEvent(profile, finish.events.find(e => e.type === 'fight-won')).profile.reagents.includes('chimera-blood'));
 });
+
+test('parseProfile deduplicates mechanics and rejects non-finite run/win counts', () => {
+  const parsed = parseProfile({
+    ...newProfile(),
+    mechanics: ['apothecary', 'apothecary', 'tomes'],
+    stats: { runs: Infinity, wins: Infinity, finished: 3 },
+  });
+  assert.deepEqual(parsed.mechanics, ['apothecary', 'tomes']);
+  assert.equal(parsed.stats.runs, 0);
+  assert.equal(parsed.stats.wins, 0);
+});

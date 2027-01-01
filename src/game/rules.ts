@@ -38,7 +38,7 @@ export interface FightRuleModifiers {
 }
 
 /** Discards a boss takes before its fight begins. */
-export const bossDiscardCost = (enemy: Enemy, omen: number) => (enemy.isBoss ? 1 + Number(enemy.act >= 1 && omen >= 1) : 0);
+const bossDiscardCost = (enemy: Enemy, omen: number) => (enemy.isBoss ? 1 + Number(enemy.act >= 1 && omen >= 1) : 0);
 
 /** Why a boss's Discard coins start short. */
 export const bossRule = (enemy: Enemy, omen = 0) => `You start with ${bossDiscardCost(enemy, omen)} fewer Discard${bossDiscardCost(enemy, omen) === 1 ? '' : 's'}`;

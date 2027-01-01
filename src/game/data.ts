@@ -1,4 +1,4 @@
-import type { CardSpec, ElementMeta, ElementType, Enemy, HandKind, Relic, RelicEffectResult, ScoringContext } from './types.ts';
+import type { CardSpec, ElementMeta, ElementType, HandKind, Relic, RelicEffectResult, ScoringContext } from './types.ts';
 
 export const ELEMENTS: Record<ElementType, ElementMeta> = {
   fire: {
@@ -633,27 +633,6 @@ export const RELIC_POOL: Relic[] = [
     evaluate: (ctx) => mult(4 * ctx.discardedFaces),
   },
 ];
-
-/** A resisted hand keeps half its damage. With `bitterResistance` (the fifth Omen), each card subtracts twice as much and a quarter is left. */
-export function computeElementalMultiplier(
-  scoringElements: ElementType[],
-  enemy: Enemy,
-  bitterResistance = false,
-  options: { ignoreResistance?: boolean; invertResistance?: boolean } = {}
-): { mult: number; hitWeakness: boolean; hitResistance: boolean } {
-  let weakHits = 0;
-  let resistHits = 0;
-  for (const e of scoringElements) {
-    if (e === enemy.weakness) weakHits++;
-    if (e === enemy.resistance) resistHits++;
-  }
-  const effectiveWeak = options.invertResistance ? weakHits + resistHits : weakHits;
-  const effectiveResist = options.invertResistance ? 0 : resistHits;
-  const resistStep = options.ignoreResistance ? 0 : bitterResistance ? 0.5 : 0.25;
-  const raw = 1 + effectiveWeak * 0.25 - effectiveResist * resistStep;
-  const mult = Math.max(bitterResistance ? 0.25 : 0.5, Math.round(raw * 100) / 100);
-  return { mult, hitWeakness: effectiveWeak > 0, hitResistance: effectiveResist > 0 };
-}
 
 /**
  * A Curio at $7 or more turns up less often in the early acts, where it would fill a shelf with things the purse can't reach.

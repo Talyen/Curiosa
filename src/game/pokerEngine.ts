@@ -288,6 +288,7 @@ function findStraightCards(byRank: Map<number, ArcanaCard[]>, minLen: number, op
     if (!opts.skip && !opts.wildAces) continue;
     // Walk down from an actual card, highest first. An Ace may end a low Straight, and through the Portal fill any gap.
     const aces = byRank.get(14) ?? [];
+    if (opts.wildAces && byRank.size === 1 && aces.length >= len) return aces.slice(0, len);
     for (const high of [...byRank.keys()].sort((a, b) => b - a)) {
       if (opts.wildAces && high === 14) continue;
       const line: ArcanaCard[] = [];
