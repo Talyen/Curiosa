@@ -231,9 +231,11 @@
   /* Begin stands alone over what it costs, and the Omen is a setting of the deck, so it goes with the deck. */
   @media (min-height: 740px) {
     .new-run:not(.on-omens) .nr-acts { display: grid; justify-items: center; row-gap: 0 }
-    .new-run:not(.on-omens) .nr-omen { order: -1; margin-bottom: 1.4dvh }
+    .new-run:not(.on-omens) .nr-omen { order: -1; margin-bottom: 0.3dvh }
     .new-run:not(.on-omens) .nr-note { margin: 0 }
-    .new-run:has(.nr-note) .nr-words { bottom: calc(var(--foot) + var(--block) + 3.2dvh) }
+    /* The decks give up a little height, so the longest rule still clears them. */
+    .new-run:has(.nr-note) { --high: min(23dvh, calc(42dvh - 134px)) }
+    .new-run:has(.nr-note) .nr-words { bottom: calc(var(--foot) + var(--block) + 2.4dvh) }
   }
   .nr-row { left: calc(50vw - (var(--cols) * (var(--seat) + var(--gap)) - var(--gap)) / 2); justify-content: center }
   .nr-candle { left: -29%; bottom: -3% }
