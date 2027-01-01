@@ -967,6 +967,7 @@ export function App() {
                 impactDamage={combat.impactDamage}
                 impactRest={combat.impactRest}
                 impactTag={combat.impactTag}
+                impactRecord={combat.impactRecord}
                 impactElement={combat.impactElement}
                 count={combat.casting && combat.animScore ? combat.animScore.power * combat.animScore.mult : 0}
                 damageFlashKey={combat.damageFlashKey}

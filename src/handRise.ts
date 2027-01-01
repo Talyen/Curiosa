@@ -26,7 +26,18 @@ export function raiseHand(whisper: Element | null, cards: HTMLElement[], weight:
     { scale: '0.98', offset: 0.72, easing: 'ease-out' },
     { scale: '1' },
   ], { duration: 300 + weight * 140 }));
-  const rise = 11 + weight * 14;
+  hop(cards, 11 + weight * 14, 18 + weight * 16);
+}
+
+/** The cards that made the player's best hand ever hop where they were played. */
+export function hopCards(ids: string[]) {
+  if (prefersReducedMotion()) return;
+  const played = ids.flatMap((id) => [...document.querySelectorAll<HTMLElement>(`.flip-card-inner [data-card="${id}"]`)]);
+  hop(played.filter((card) => card.offsetWidth), 24, 26);
+}
+
+/** They hop in turn, left to right. */
+function hop(cards: HTMLElement[], rise: number, apart: number) {
   cards.map((card) => ({ card, left: card.getBoundingClientRect().left })).sort((a, b) => a.left - b.left).forEach(({ card }, i) => {
     // On a phone a card has nothing around it to hop with, and the one just chosen is already on its way up.
     const seat = card.closest('.card-flip-slot')?.querySelector('.flip-card-inner') ?? card;
@@ -36,6 +47,6 @@ export function raiseHand(whisper: Element | null, cards: HTMLElement[], weight:
       { translate: `0px ${-rise}px`, offset: 0.4, easing: 'cubic-bezier(0.6, 0, 0.8, 0.5)' },
       { translate: '0px 1.5px', offset: 0.8, easing: 'ease-out' },
       { translate: '0px 0px' },
-    ], { duration: 280, delay: i * (18 + weight * 16) }));
+    ], { duration: 280, delay: i * apart }));
   });
 }

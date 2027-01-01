@@ -30,6 +30,7 @@ import {
 } from './game/run';
 import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from './game/types';
 import { tipOver } from './flight';
+import { hopCards } from './handRise';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { breaksAt } from './shatter';
@@ -74,6 +75,10 @@ export interface CombatAnswer {
   burned?: boolean;
   key: number;
 }
+
+/** How long after a record hit lands it is said to be one, and how much longer the table then waits. */
+const RECORD_MS = 380;
+const HONOR_MS = 1020;
 
 interface CombatPresentationOptions {
   run: RunState | null;
@@ -141,6 +146,8 @@ export function useCombatPresentation({
   const [impactRest, setImpactRest] = useState(1);
   /** It stands its ground against the hand on its way. */
   const [stood, setStood] = useState(false);
+  /** The hit that just landed is the player's best ever, which is said a moment after it. */
+  const [impactRecord, setImpactRecord] = useState(false);
   const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | 'Stands firm' | null>(null);
   /** The element most of the scoring cards shared, which the hit leaves on the opponent. */
   const [impactElement, setImpactElement] = useState<ElementType | null>(null);
@@ -173,6 +180,7 @@ export function useCombatPresentation({
     setShownHp(null);
     setImpactDamage(null);
     setImpactTag(null);
+    setImpactRecord(false);
     setImpactElement(null);
     setVanquished(false);
     setAnswer(null);
@@ -185,6 +193,7 @@ export function useCombatPresentation({
     setRelicFlare(null);
     setImpactDamage(null);
     setImpactTag(null);
+    setImpactRecord(false);
     setImpactElement(null);
     setAnswer(null);
   };
@@ -220,6 +229,7 @@ export function useCombatPresentation({
     const play = playCards({ ...run, hand }, selectedCards.map((c) => c.id));
     if (!play) return;
     clearFeedback();
+    const best = profileRef.current.stats.bestHand?.damage;
     const { cards, score, dealt, hpAfter, healed, broke, held, acted, bore, foiled, isLethal } = play;
     setStood(standsGround(run, cards, score));
     const stopped = broke ? 'Broken' : held ? 'Stands firm' : dealt < score.finalDamage ? 'Armored' : null;
@@ -233,6 +243,8 @@ export function useCombatPresentation({
     // Start decoding the destination phase (shop, event, ending, or next hand) during the animation.
     const nextArtReady = ensureImages(runAssets(settled));
     const gen = runGenRef.current;
+    // The first hand of a run to beat the player's best ever. A new player beats theirs too often for it to mean much.
+    const record = !beginner && best !== undefined && dealt > best && (run.runStats.bestDamage ?? 0) <= best && profileRef.current.stats.bestHand?.damage === dealt;
 
     onClearSelection();
     haptic.press();
@@ -382,13 +394,16 @@ export function useCombatPresentation({
     const reply = healed > 0 || acted || foiled ? { healed, deed: acted ?? foiled, undone: Boolean(foiled), burned, key: run.turnsLeft } : null;
     // A plain hit gives the table back as quickly as it was counted. Its answer floats on over the next hand.
     const rest = settled.phase !== 'playing' || isLethal || broke || held || acted === 'rise' ? 1 : tempo;
-    after(delay - FOLD_LEAD_MS, () => changeCasting(() => ({ folding: true })));
+    // After a record the cards stay out to share in it.
+    const honor = record ? HONOR_MS : 0;
+    if (record) changeCasting(() => ({ honored: true }));
+    else after(delay - FOLD_LEAD_MS, () => changeCasting(() => ({ folding: true })));
     // The total leaves the felt and lands on the opponent, and everything it does happens as it lands.
     after(delay, () => {
       sfx.strike();
       changeCasting(() => ({ phase: 'strike' }));
       setImpactDamage(dealt);
-      setImpactRest(rest);
+      setImpactRest(record ? 2.2 : rest);
       setImpactElement(leadingElement(cards.filter((c) => score.scoringIds.includes(c.id))));
     });
     delay += STRIKE_FLIGHT_MS;
@@ -409,6 +424,15 @@ export function useCombatPresentation({
       setDamageFlashKey((k) => k + 1);
       setVanquished(isLethal);
     });
+    if (record) {
+      after(delay + RECORD_MS, () => {
+        sfx.record();
+        haptic.hit(0.4, false);
+        setImpactRecord(true);
+        hopCards(score.scoringIds);
+      });
+      after(delay + RECORD_MS + 320, () => changeCasting(() => ({ honored: false, folding: true })));
+    }
     if (isLethal && !prefersReducedMotion()) {
       const { isBoss } = currentEnemy;
       after(delay + breaksAt(isBoss), () => sfx.shatter(isBoss));
@@ -440,7 +464,7 @@ export function useCombatPresentation({
           : broke
             ? Math.max(0, 430 / speedScale - 860)
             : 0;
-    after(delay + 480 * rest + hold, () => {
+    after(delay + 480 * rest + hold + honor, () => {
       changeCasting(() => ({ phase: 'sweep' }));
       if (reply) {
         if (acted) sfx.enemyDeed(acted);
@@ -451,7 +475,7 @@ export function useCombatPresentation({
       }
     });
     // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
-    const settleAt = delay + (isLethal ? 1150 : 860 * rest) + hold;
+    const settleAt = delay + (isLethal ? 1150 : 860 * rest) + hold + honor;
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
       void nextArtReady.then(() => {
@@ -537,6 +561,7 @@ export function useCombatPresentation({
           after(40, () => {
             setImpactDamage(null);
             setImpactTag(null);
+            setImpactRecord(false);
             setImpactElement(null);
           });
           after(520, () => setAnswer(null));
@@ -708,6 +733,7 @@ export function useCombatPresentation({
     impactDamage,
     impactRest,
     impactTag,
+    impactRecord,
     stood,
     impactElement,
     damageFlashKey,

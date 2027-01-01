@@ -69,6 +69,8 @@ interface EnemyStageProps {
   /** The share of its usual time the number stays, so a light hit is over quickly. */
   impactRest?: number;
   /** What stopped the hit short: Armored, or the end of a stage. */
+  /** It is the player's best hand ever. */
+  impactRecord?: boolean;
   impactTag?: 'Armored' | 'Broken' | 'Stands firm' | null;
   /** The element the hit leaves its mark in, if most of the hand shared one. */
   impactElement?: ElementType | null;
@@ -141,6 +143,7 @@ export function EnemyStage({
   impactDamage,
   impactRest = 1,
   impactTag = null,
+  impactRecord = false,
   impactElement = null,
   count = 0,
   damageFlashKey,
@@ -488,6 +491,19 @@ export function EnemyStage({
     // Runs once for each hit, as it lands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [damageFlashKey]);
+
+  // The player's best ever: the number lifts off the picture and is stamped down a second time.
+  useLayoutEffect(() => {
+    if (!impactRecord || prefersReducedMotion()) return;
+    released(burstRef.current?.animate([
+      { scale: '1.32', easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+      { scale: '0.9', offset: 0.3, easing: 'ease-out' },
+      { scale: '1.05', offset: 0.6, easing: 'ease-in-out' },
+      { scale: '1' },
+    ], { duration: 340 * hitScale }));
+    // Once, as it is said.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [impactRecord]);
 
   // When a boss phase bar empties, pause briefly at 0% then flip the boss card over into its awakened phase.
   useEffect(() => {

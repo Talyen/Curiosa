@@ -831,6 +831,13 @@ export const sfx = {
     else playSample('thud', { gain: effect.kind === 'treat' && effect.treatment === 'fossil' ? 0.3 : 0.14, rate: 1.2, delay: 0.06, maxDuration: 0.3 });
   },
 
+  /** The player's best hand ever, a moment after it lands: one deep knock, with glass over it. */
+  record() {
+    playSample('knock', { gain: 0.4, rate: 0.62 });
+    playSample('boom', { gain: 0.2, rate: 0.9, maxDuration: 0.8 });
+    [0.5, 0.75, 1].forEach((rate, i) => playSample('bell', { rate, gain: 0.15, delay: 0.09 + i * 0.07, maxDuration: 0.9 }));
+  },
+
   /** One more thing laid on the shelf by a reroll. */
   goodsLaid() {
     playSample('flick', { gain: 0.1, rate: vary(1.05), maxDuration: 0.16 });

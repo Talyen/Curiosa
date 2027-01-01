@@ -74,6 +74,8 @@ export interface CastingState {
   burstDamage: number | null;
   /** The played cards turn over as the total gets ready to leave. */
   folding?: boolean;
+  /** They stay out past the hit, since it is the player's best ever. */
+  honored?: boolean;
 }
 
 /** A plain card that scores as a Crystal has just been turned to one, and shows it from that moment. */
@@ -712,7 +714,7 @@ export function PokerTable({
   };
 
   // Start on the total and keep the same animation through flight, impact and enemy replies.
-  const folding = casting && (casting.folding || casting.phase === 'strike' || casting.phase === 'sweep');
+  const folding = casting && !casting.honored && (casting.folding || casting.phase === 'strike' || casting.phase === 'sweep');
   const foldStyle = (index: number) => {
     const offset = index - ((casting?.playedCards.length ?? 1) - 1) / 2;
     return { '--seat': offset, '--distance': Math.abs(offset), '--order': index } as React.CSSProperties;
