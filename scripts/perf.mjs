@@ -439,8 +439,9 @@ const SCENES = {
     }
     await press('.shop-reroll');
     await idle(1100);
+    // The next act's cloth crosses before its first fight.
     await press('.shop-next');
-    await idle(1900);
+    await idle(3900);
   },
   // The count is hurried at different moments while the played cards fold.
   async hurry({ press, move, choose, idle, scored, until }) {

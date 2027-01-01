@@ -17,6 +17,7 @@ const routes = [
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
   ['Dice.tsx dice.css', 'dice'],
+  ['ActTurn.tsx act-turn.css', 'first_shop'],
   ['HandLevel.tsx hand-level.css', 'shop library duelist'],
   ['TrophyPanel.tsx trophy.css', 'trophy'],
   ['CollectionDialog.tsx CollectionShelves.tsx CollectionHeld.tsx collection.css', 'collection ledger first'],

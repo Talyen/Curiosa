@@ -25,20 +25,22 @@ interface FeltClothProps {
   boss: Enemy | null;
   /** How close the player is to running out of plays, 0 to 1. The room darkens with it. */
   dread: number;
+  /** The next act's cloth is on its way across the table. */
+  crossing?: boolean;
 }
 
-interface Layer { key: string; room: number; art?: string; /** A further act's cloth is drawn across the table. */ drawn?: boolean }
+interface Layer { key: string; room: number; art?: string; /** It came across the table, so it doesn't fade in. */ drawn?: boolean }
 
 /**
- * The table itself. The next act's cloth is drawn over the last one: its frame and the cloth in it move against each
- * other, so the pattern holds still while its edge crosses. Any other change, and a boss's light, fades in.
+ * The table itself. The next act's cloth follows the deck across the last one (`ActTurn`): its frame and the cloth in
+ * it move against each other, so the pattern holds still while its edge crosses. Any other change, and a boss's light, fades in.
  */
-export function FeltCloth({ surface, act, boss, dread }: FeltClothProps) {
+export function FeltCloth({ surface, act, boss, dread, crossing = false }: FeltClothProps) {
   const room = Math.min(4, Math.max(1, act));
-  const key = `${room}-${boss?.id ?? ''}`;
+  const key = `${act}-${boss?.id ?? ''}`;
   const [layers, setLayers] = useState<Layer[]>([{ key, room, art: boss?.art }]);
   const top = layers[layers.length - 1];
-  if (top && top.key !== key) setLayers([top, { key, room, art: boss?.art, drawn: room > top.room && !boss }]);
+  if (top && top.key !== key) setLayers([top, { key, room, art: boss?.art, drawn: crossing }]);
 
   // Panels, outlines and shadows are cut from the same color as the cloth.
   useLayoutEffect(() => {
@@ -48,8 +50,8 @@ export function FeltCloth({ surface, act, boss, dread }: FeltClothProps) {
 
   return (
     <div className="felt-cloth" aria-hidden="true">
-      {layers.map((layer) => (
-        <div key={layer.key} className="felt-fold" data-drawn={layer.drawn || undefined}>
+      {layers.map((layer, i) => (
+        <div key={layer.key} className="felt-fold" data-drawn={layer.drawn ? (crossing && i === layers.length - 1 ? 'crossing' : 'laid') : undefined}>
           <div className={`felt-layer ${layer.art ? 'is-boss' : ''}`} data-cloth={layer.room}>
             <TableSurface id={surface} />
             {layer.art && <img className="felt-glow" src={layer.art} alt="" decoding="sync" />}

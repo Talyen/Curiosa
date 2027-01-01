@@ -31,27 +31,24 @@
 .felt-layer[data-cloth="2"] { --felt-1: #263f67; --felt-2: #172844; --felt-3: #0a1222 }
 .felt-layer[data-cloth="3"] { --felt-1: #5c2430; --felt-2: #38151e; --felt-3: #1a090e }
 .felt-layer[data-cloth="4"] { --felt-1: #343a47; --felt-2: #1f232b; --felt-3: #0d0f14 }
-/* A cloth is framed only while it is drawn across. A boss's glow in a moving frame would have to be drawn a new way mid-fight. */
+/* A cloth is framed only while it crosses. A boss's glow in a moving frame would have to be drawn a new way mid-fight. */
 .felt-fold { display: contents }
-.felt-fold + .felt-fold[data-drawn] { display: block; position: absolute; inset: 0; overflow: hidden }
 .felt-fold + .felt-fold:not([data-drawn]) > .felt-layer { animation: clothIn 900ms var(--ease-out) }
 @keyframes clothIn { from { opacity: 0 } }
-/* The frame slides in while its cloth slides back just as far. The two must share one curve. */
-.felt-fold + .felt-fold[data-drawn], .felt-fold + .felt-fold[data-drawn] > .felt-layer { animation: foldAcross 900ms cubic-bezier(0.6, 0, 0.15, 1) }
-.felt-fold + .felt-fold[data-drawn] > .felt-layer { animation-name: foldBack }
-@keyframes foldAcross { from { transform: translateX(-100%) } }
-@keyframes foldBack { from { transform: translateX(100%) } }
-/* The edge of the new cloth catches the light, until it lies flat. */
-.felt-fold + .felt-fold[data-drawn]::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 5rem;
-  background: linear-gradient(90deg, transparent, rgb(var(--parchment-rgb) / 0.12) 82%, rgb(var(--felt-deep-rgb) / 0.6));
-  opacity: 0;
-  animation: foldEdge 900ms ease-in;
+/* The next act's cloth follows the ribbon (act-turn.css). The frame crosses while what is in it goes back just as far, so
+   the pattern and the act's name hold still while the edge passes. Everything that crosses shares one curve. */
+:root { --act-curve: cubic-bezier(0.45, 0.05, 0.4, 1); --act-reach: calc((100vw + 60vh) * 1.12) }
+.felt-fold[data-drawn=crossing], .act-turn[data-crossing] > .act-frame {
+  display: block; position: absolute; inset: 0 -30vh; overflow: hidden; transform: translateX(0) skewX(-9deg);
+  animation: actAcross calc(1650ms * var(--game-speed, 1)) var(--act-curve) backwards;
 }
-@keyframes foldEdge { 0%, 70% { opacity: 1 } }
+.felt-fold[data-drawn=crossing] > .felt-layer, .act-turn[data-crossing] .act-still {
+  position: absolute; inset: 0 30vh; transform: skewX(9deg) translateX(0);
+  animation: actBack calc(1650ms * var(--game-speed, 1)) var(--act-curve) backwards;
+}
+.act-turn:not([data-crossing]) :is(.act-frame, .act-still) { position: absolute; inset: 0 }
+@keyframes actAcross { from { transform: translateX(calc(var(--act-reach) * -1)) skewX(-9deg) } }
+@keyframes actBack { from { transform: skewX(9deg) translateX(var(--act-reach)) } }
 
 /* A tiny blurred copy of the portrait, scaled up, so the glow costs almost nothing to draw. */
 .felt-layer.is-boss::after {

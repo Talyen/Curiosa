@@ -26,7 +26,7 @@ interface BetweenFightsOptions {
   profileRef: MutableRefObject<Profile>;
   commit: (move: Move) => RunState;
   showRun: (settled: RunState) => void;
-  leave: (next: () => void, urls?: Iterable<string | undefined | null>) => void;
+  leave: (next: () => void, urls?: Iterable<string | undefined | null>, turn?: RunState) => void;
   settleTable: () => void;
   onNextFightIntro: () => void;
   onDealt: (run: RunState) => void;
@@ -86,7 +86,7 @@ export function useBetweenFights({
       haptic.press();
       showRun(next);
       onDealt(next);
-    }, runAssets(next));
+    }, runAssets(next), next);
   };
 
   const shopMove = (move: Move, sound?: () => void, paid = true, origin: DOMRect | null = null) => {

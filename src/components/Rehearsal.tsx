@@ -186,7 +186,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
       <main className={`felt-table is-proportional ${scene === 'close' ? 'is-leaving' : ''}`}>
         <div className="felt-cloth">
           <div className="felt-fold"><div className="felt-layer" /></div>
-          <div className="felt-fold" data-drawn={scene === 'meet' || undefined} key={`${scene === 'meet'}-${take}`}><div className={`felt-layer ${scene === 'meet' ? '' : 'is-boss'}`} data-cloth="2">{scene !== 'meet' && <img className="felt-glow" src={enemy.art} alt="" />}</div></div>
+          <div className="felt-fold" data-drawn={scene === 'meet' ? 'crossing' : undefined} key={`${scene === 'meet'}-${take}`}><div className={`felt-layer ${scene === 'meet' ? '' : 'is-boss'}`} data-cloth="2">{scene !== 'meet' && <img className="felt-glow" src={enemy.art} alt="" />}</div></div>
           <div className="felt-dread" style={{ opacity: hit ? 1 : 0.4 }} />
         </div>
         <button type="button" className="run-progress-pill" key={`pill-${scene === 'deal' ? take : ''}`}>

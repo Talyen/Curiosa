@@ -11,6 +11,7 @@ import { EnemyStage } from './components/EnemyStage';
 import { EventPanel } from './components/EventPanel';
 import { HandLevel } from './components/HandLevel';
 import { TrophyPanel } from './components/TrophyPanel';
+import { ACT_TURN_MS, ActTurn } from './components/ActTurn';
 import { FeltCloth } from './components/FeltCloth';
 import { MainMenu } from './components/MainMenu';
 import { OpeningRoom } from './components/OpeningRoom';
@@ -93,7 +94,7 @@ import { haptic } from './haptics';
 import { keepingPlace, prefersReducedMotion } from './motion';
 import { type MusicPlace, setMusicScene } from './music';
 import { resumable } from './components/runPlace';
-import { ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
+import { deckArtOf, ensureImages, runAheadAssets, runAssets, setupAssets, titleAssets, warmGameAssets, whenReady } from './preload';
 import { clearLog, clearRun, isSessionOnly, loadProfile, logMove, logRun, saveProfile, saveRun } from './storage';
 import { useBetweenFights } from './useBetweenFights';
 import { LEAVE_MS, useCombatPresentation } from './useCombatPresentation';
@@ -163,11 +164,15 @@ export function App() {
   const [leaving, setLeaving] = useState(false);
   /** The timer until the next screen, or BUILDING while that is being made. */
   const leavingRef = useRef(0);
+  const leavingGoRef = useRef<(() => void) | null>(null);
+  /** The next act is being laid: first its cloth crosses, then its name goes to the corner. */
+  const [turn, setTurn] = useState<{ act: number; back: string | undefined; crossing: boolean } | null>(null);
   const leavingCancelRef = useRef<(() => void) | null>(null);
   /** What the player keeps crosses from one screen to the next. This runs after the new screen's own effects. */
   const table = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (leaving) holdKept(table.current);
+    // A new act starts on a cleared table.
+    if (leaving) { if (!turn) holdKept(table.current); }
     else {
       if (leavingRef.current === BUILDING) leavingRef.current = 0;
       releaseKept(table.current, speedScale);
@@ -182,9 +187,11 @@ export function App() {
     leavingCancelRef.current?.();
     leavingCancelRef.current = null;
     leavingRef.current = 0;
+    setTurn(null);
   };
 
-  const leave = (next: () => void, urls: Iterable<string | undefined | null> = []) => {
+  /** `onto` is the run being walked into. If that is the next act, its cloth is laid on the way. */
+  const leave = (next: () => void, urls: Iterable<string | undefined | null> = [], onto?: RunState) => {
     if (leavingRef.current) return;
     cancelPendingSheet();
     if (prefersReducedMotion()) {
@@ -207,17 +214,31 @@ export function App() {
     }
     const ready = ensureImages(urls);
     setLeaving(true);
-    leavingRef.current = window.setTimeout(() => {
+    const act = onto?.encounters[onto.encounterIndex]?.act;
+    const turns = onto !== undefined && act !== undefined && enemy && act > enemy.act;
+    if (turns) {
+      setTurn({ act, back: deckArtOf(onto.deck), crossing: true });
+      sfx.actTurn(speedScale);
+    }
+    const go = () => {
       void ready.then(() => {
         if (!leavingRef.current) return;
         leavingRef.current = BUILDING;
         // A whole screen can take more than one frame to build, so the cloth keeps moving meanwhile.
         startTransition(() => {
           setLeaving(false);
+          setTurn((now) => now && { ...now, crossing: false });
           next();
         });
       });
-    }, LEAVE_MS * speedScale);
+    };
+    leavingGoRef.current = go;
+    leavingRef.current = window.setTimeout(go, (turns ? ACT_TURN_MS : LEAVE_MS) * speedScale);
+  };
+  const hurryLeave = (ms: number) => {
+    if (leavingRef.current <= 0 || !leavingGoRef.current) return;
+    window.clearTimeout(leavingRef.current);
+    leavingRef.current = window.setTimeout(leavingGoRef.current, ms);
   };
   useEffect(() => cancelLeave, []);
 
@@ -791,7 +812,8 @@ export function App() {
         onClickCapture={(event) => { if (pendingShopRef.current) event.stopPropagation(); }}>
         <FeltCloth
           surface={activeTable}
-          act={screen === 'run' && enemy ? enemy.act + 1 : 1}
+          act={turn ? turn.act + 1 : screen === 'run' && enemy ? enemy.act + 1 : 1}
+          crossing={turn?.crossing}
           boss={screen === 'run' && (phase === 'playing' || phase === 'defeat') && enemy?.isBoss ? enemy : null}
           dread={screen === 'run' ? menace * menace : 0}
         />
@@ -1124,6 +1146,8 @@ export function App() {
             shake={preferences.shake}
           />
         )}
+
+        {turn && <ActTurn name={actName(turn.act)} back={turn.back} crossing={turn.crossing} pace={speedScale} onHurry={hurryLeave} onDone={() => setTurn(null)} />}
 
         {raised && screen === 'run' && rules && (
           <HandLevel {...raised} multScale={rules.multScale} pace={speedScale} onDone={() => setRaised(null)} />

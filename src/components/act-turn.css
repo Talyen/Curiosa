@@ -1,0 +1,16 @@
+@layer app {
+/* The next act. One ribbon of the deck crosses the table, and its cloth and its name follow. Pale decks light only a
+   strip of the screen at a time, never all of it. */
+.felt-table > .act-turn { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none }
+.act-ribbon { position: absolute; inset: 0 -30vh; transform: translateX(0) skewX(-9deg); animation: actAcross calc(1650ms * var(--game-speed, 1)) var(--act-curve) backwards }
+.act-ribbon > span { position: absolute; --c: min(21vh, 30vw); width: var(--c); aspect-ratio: 3 / 4; right: calc(var(--c) * -0.62); top: calc(var(--i) * 6.1% - 14%); transform: skewX(9deg) }
+.act-ribbon i { position: absolute; inset: 0; border-radius: var(--card-radius); background: center / cover; box-shadow: 0 -3px 12px rgb(0 0 0 / 0.55); transform: rotate(74deg); animation: actWave calc(520ms * var(--game-speed, 1)) ease-in-out calc(var(--i) * 46ms * var(--game-speed, 1)) 2 alternate }
+/* Each card lies in the shade of the one over it. */
+.act-ribbon i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgb(var(--felt-deep-rgb) / 0.1), rgb(var(--felt-deep-rgb) / 0.62)) }
+@keyframes actWave { from { transform: translateX(-11%) rotate(63deg) } to { transform: translateX(11%) rotate(88deg) } }
+.act-still { display: grid; place-items: center }
+/* Role: moment */
+.act-name { transform-origin: 0 0; font: italic var(--weight-moment) min(34dvh, 26vw)/1 var(--font-display); letter-spacing: -0.045em; white-space: nowrap; color: var(--ivory); text-shadow: 0 0.06em 0.3em rgb(0 0 0 / 0.55) }
+/* The corner takes the name only when it gets there. */
+.felt-table:has(> .act-turn) .run-progress-act { opacity: 0 }
+}

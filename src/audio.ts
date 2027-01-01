@@ -841,6 +841,13 @@ export const sfx = {
     if (!playSample('book-shut', { gain: 0.32 })) synthNoise(0.08, 420, 0.12, 1.2);
   },
 
+  /** The next act's cloth is drawn over the table, long and low, and settles. */
+  actTurn(speedScale = 1) {
+    const quick = Math.min(3, 1 / speedScale);
+    if (!playSample('sweep', { gain: 0.2, rate: 0.42 * quick, delay: 0.18 * speedScale })) synthNoise(0.5 * speedScale, 420, 0.05, 0.8);
+    playSample('felt', { gain: 0.2, rate: 0.62, delay: 1.25 * speedScale });
+  },
+
   /** An opponent takes its place. A boss lands harder, with a sound of its own. */
   opponentArrive() {
     if (!playSample('book-shut', { gain: 0.23, rate: 1.08 })) {
