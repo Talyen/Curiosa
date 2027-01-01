@@ -116,7 +116,11 @@
 .reagent-cards { --shown: 3.1rem; display: block; margin-top: 0.5rem }
 /* Before and after stand clear of each other, so both are seen whole. */
 .reagent-cards > .meaning-cards[data-apart] > .p-card.is-deck-preview + .p-card { margin-left: 0.5rem }
-[data-hide-reminders] .reagent-cards { display: none }
+/* A hand a Curio changes, and what it makes of it. */
+.curio-hand { --shown: 2.6rem; display: flex; align-items: center; gap: 0.7rem; margin-top: 0.55rem }
+.curio-hand-makes { font: var(--weight-semibold) var(--text-sm)/1.2 var(--font-display) }
+.curio-hand .is-played { translate: 0 -0.5rem }
+[data-hide-reminders] :is(.reagent-cards, .curio-hand) { display: none }
 @media (max-height: 560px) { .reagent-cards { --shown: 2.6rem } }
 @media (max-height: 560px) { .curiosa-tooltip-glossary { --shown: 2.6rem; margin-top: 0.45rem } }
 
@@ -162,7 +166,7 @@
 .curiosa-tooltip-chips .enemy-intro-chip { font-size: var(--text-sm) }
 
 /* Role: text */
-.curiosa-tooltip p.curiosa-tooltip-next { margin: 0; white-space: pre-line; font-size: var(--text-base); line-height: 1.4; color: var(--ivory) }
+.curiosa-tooltip p.curiosa-tooltip-next { margin: 0; white-space: pre-line; text-wrap: balance; font-size: var(--text-base); line-height: 1.4; color: var(--ivory) }
 /* Role: name */
 .curiosa-tooltip-next > strong:first-child { display: block; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
 

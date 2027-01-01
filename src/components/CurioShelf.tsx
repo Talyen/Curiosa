@@ -9,6 +9,7 @@ import { CurioLock, LoanTag } from './Ailments';
 import { CurioEffect } from './CardEffect';
 import { CurioArt } from './CurioArt';
 import { dismissAllTooltips, Tooltip } from './Tooltip';
+import { CurioHand } from './KeywordCards';
 import { TooltipText } from './TooltipText';
 import { usePile } from '../usePile';
 import type { ShopDrag } from '../useShopDrag';
@@ -333,7 +334,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
               <TooltipText
                 title={curioTitle(relic)}
                 rule={[curioRule(relic), standing?.(relic), isBound ? 'Bound: cannot be sold.' : null, relic.id === lentId ? 'On loan until she is staggered or beaten.' : null, chain === 0 ? 'Taken until the fight ends.' : chain ? `Hooked: gone after ${chain === 1 ? 'this Play' : `${chain} Plays`}.` : padlocked ? `Locked: does nothing until you pay {g:$${padlocks!.price}}.` : relic.id === hushedId ? 'Silenced for this hand.' : null, relic.id === hushTargetId ? 'Targeted to be silenced after your next Play.' : null, relic.id === heatedId ? `Heated: gives {r:×${HEATED_X} Mult} if it triggers, then is silenced for a Play.` : null].filter(Boolean).join('\n')}
-              />
+              ><CurioHand id={relic.id} /></TooltipText>
             }
           >
             <button

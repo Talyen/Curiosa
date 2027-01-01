@@ -3,8 +3,9 @@ import { REAGENTS, type ReagentId } from '../game/reagents';
 import type { CardRank, CardSpec } from '../game/types';
 import { CardFace } from './CardFace';
 import { elementVars } from './PlayingCard';
+import { RichEffectText } from './RichEffectText';
 
-type Shown = Pick<CardSpec, 'rank' | 'element'> & Partial<Pick<CardSpec, 'treatment' | 'cracked' | 'pin'>> & {
+type Shown = Pick<CardSpec, 'rank' | 'element'> & Partial<Pick<CardSpec, 'treatment' | 'cracked' | 'pin' | 'crowned'>> & {
   /** Played, so it stands above those kept in hand. */
   played?: boolean;
 };
@@ -40,6 +41,19 @@ function Row({ name, cards }: { name: string; cards: readonly Shown[] }) {
       })}
     </span>
   );
+}
+
+/** A hand that says what a Curio means faster than its rule can, and what it makes. */
+const CURIO_HANDS: Record<string, { cards: readonly Shown[]; makes: string }> = {
+  'good-neighbors': { cards: [{ rank: 8, element: 'fire' }, { rank: 8, element: 'frost' }, { rank: 7, element: 'nature' }, { rank: 7, element: 'arcane' }], makes: 'Full House' },
+  'humble-pie': { cards: [{ rank: 5, element: 'frost' }, { rank: 4, element: 'fire' }, { rank: 3, element: 'nature' }, { rank: 3, element: 'arcane' }, { rank: 2, element: 'frost' }], makes: 'Full House' },
+  usurper: { cards: [{ rank: 13, element: 'arcane' }, { rank: 13, element: 'fire', crowned: true }, { rank: 13, element: 'nature', crowned: true }], makes: 'Three of a Kind' },
+  'unbroken-seal': { cards: [{ rank: 9, element: 'fire' }, { rank: 8, element: 'frost' }, { rank: 6, element: 'arcane' }, { rank: 5, element: 'nature' }, { rank: 4, element: 'fire' }], makes: 'Straight' },
+  'velvet-cord': { cards: [{ rank: 7, element: 'fire', played: true }, { rank: 7, element: 'nature' }, { rank: 7, element: 'arcane' }], makes: '{r:+8 Mult}' },
+};
+export function CurioHand({ id }: { id: string }) {
+  const hand = CURIO_HANDS[id];
+  return hand ? <span className="curio-hand"><Row name={id} cards={hand.cards} /><span className="curio-hand-makes"><RichEffectText text={hand.makes} /></span></span> : null;
 }
 
 const PLAIN: Shown = { rank: 7, element: 'nature' };

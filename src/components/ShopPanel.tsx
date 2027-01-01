@@ -20,7 +20,7 @@ import { payoutMs, Purse } from './Purse';
 import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
-import { ReagentCards } from './KeywordCards';
+import { CurioHand, ReagentCards } from './KeywordCards';
 import { ReagentArt } from './ReagentArt';
 import { ReagentBench } from './ReagentBench';
 import { Satchel } from './Satchel';
@@ -487,7 +487,7 @@ export function ShopPanel({
   const crateThings: CrateThing[] = unpacked ? unpacked.filter((item) => item !== null).map((item) => {
     const rule = [effectOf(item), shopBoundCurios.includes(item.id) && 'Bound: cannot be sold once taken.'].filter(Boolean).join('\n');
     return { id: item.id, name: curioTitle(item), rule, picture: (
-      <Offer to="shelf" className="curio" title={curioTitle(item)} rule={rule} label={`Take ${curioName(item)}`} style={{ '--accent': item.accent } as CSSProperties} told
+      <Offer to="shelf" className="curio" title={curioTitle(item)} rule={rule} label={`Take ${curioName(item)}`} style={{ '--accent': item.accent } as CSSProperties} told shows={<CurioHand id={item.id} />}
         onBuy={(event) => buyRelic(event, item)}><CurioArt relic={item} /></Offer>
     ) };
   }) : crate?.reagents ? crate.reagents.map((reagent, i) => {
@@ -635,7 +635,7 @@ export function ShopPanel({
                 return (
                   <Spot key={`${restocked}-${item.id}`}>
                     <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
-                      title={curioTitle(item)}
+                      title={curioTitle(item)} shows={<CurioHand id={item.id} />}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
                       label={`Buy ${curioName(item)}, $${item.cost}${isBound ? ', Bound' : ''}`}
                       style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
