@@ -39,17 +39,17 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `Gives {r:×${CRYSTAL_X} Mult} when scored\nThe second time, it {k:Shatters}`,
+    rule: `Gives {r:×${CRYSTAL_X} Mult}, but {k:Shatters} the second time`,
   },
   fossil: {
     id: 'fossil',
     name: 'Fossil',
-    rule: `Gives {b:+${FOSSIL_POWER} Power} and always scores\nHas no rank or element`,
+    rule: `Gives {b:+${FOSSIL_POWER} Power} and always scores, but has no rank or element`,
   },
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as every element\nAlways {k:Weakness}, never {k:Resisted}',
+    rule: 'Counts as every element, always {k:Weakness}, never {k:Resisted}',
   },
   talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}` },
 };
