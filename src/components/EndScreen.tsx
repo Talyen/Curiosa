@@ -376,7 +376,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onNewRun, pace
           {won
             ? `${run.challenge ? CHALLENGE_BY_ID[run.challenge].name : DECK_BY_ID[run.deck].name}${run.omen > 0 ? `, Omen ${ROMAN[run.omen]}` : ''}`
             // A loss with discards in hand is worth seeing: they were the way out.
-            : `${enemy.name} survived with ${healthLeft} health${spare > 0 ? `, ${spare} ${spare === 1 ? 'discard' : 'discards'} unused` : ''}`}
+            : `${enemy.name} survived with ${healthLeft}\u00A0health${spare > 0 ? `, ${spare}\u00A0${spare === 1 ? 'discard' : 'discards'} unused` : ''}`}
         </p>
         {record && <p className="end-line">{record}</p>}
         {!won && cards}
@@ -392,7 +392,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onNewRun, pace
       <div className="end-way">
         <button type="button" className="end-do is-next" onClick={act(onNewRun)}>New Run</button>
         {won && (
-          <button type="button" className="end-do is-quiet" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy result'}</span></button>
+          <button type="button" className="end-do is-quiet" onClick={copy} aria-live="polite"><span key={String(copied)} className="end-swap">{copied ? 'Copied' : 'Copy Result'}</span></button>
         )}
         <button type="button" className="end-do is-quiet" onClick={act(onMenu)}>Menu</button>
       </div>

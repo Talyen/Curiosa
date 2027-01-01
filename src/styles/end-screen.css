@@ -139,6 +139,8 @@
 /* Each lies face down until it is turned over. It takes what height the rest leaves it. */
 .end-found { grid-area: found; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.9dvh; animation: screenAppear calc(300 * var(--beat)) linear calc(var(--finds-at) - 250 * var(--beat)) backwards }
 .end-overlay .end-unlocks-label { font-size: min(1.15rem, 2.4dvh); color: var(--text-light) }
+/* A new system is its own news, not a line of the label under it. */
+.end-found > * + .end-unlocks-label { margin-top: 1.5dvh }
 .end-earned { flex: 1 1 0; min-height: 0; width: 100%; display: grid; align-content: safe center; justify-items: center }
 .end-earned-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--piece-gap); margin: 0; padding: 0; list-style: none }
 .end-earned .cabinet-item { width: var(--piece) }
