@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { ELEMENTS } from '../game/data';
-import { actName, TIER_NAMES } from '../game/rules';
+import { actName, bossRule, TIER_NAMES } from '../game/rules';
 import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, OVERDUE, threatRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ElementType, Enemy, ThreatId } from '../game/types';
@@ -64,7 +64,7 @@ export function EnemyInspectDialog({
         <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
         <div className="plate-words">
           <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
-          <span className="plate-tier">{actName(enemy.act)}{enemy.tier === 'normal' ? '' : `, ${TIER_NAMES[enemy.tier]}`}</span>
+          <span className="plate-tier">{actName(enemy.act)}{enemy.isBoss ? `, ${TIER_NAMES.boss}. ${bossRule(enemy, omen)}` : ''}</span>
           <p className="plate-health">
             {bossPhased && <span className="plate-phase">Health bar {phaseIdx + 1} of {totalPhases}</span>}
             <strong>{health.toLocaleString()}</strong> of {barMax.toLocaleString()} health

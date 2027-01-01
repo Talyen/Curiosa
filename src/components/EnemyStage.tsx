@@ -7,6 +7,7 @@ import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DUEL_HEALTH } from '../game/events';
 import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageFloor, stageMarks, stagesOf, stagesRule, stageTop, RISE_SHARE, OVERDUE, threatRule, THREATS } from '../game/threats';
+import { bossRule } from '../game/rules';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { TraitSigil } from './TraitSigil';
@@ -627,6 +628,7 @@ export function EnemyStage({
                     <span><RichEffectText text={TRAITS[t].rule(enemy)} /></span>
                   </li>
                 ))}
+                {enemy.isBoss && <li className="curiosa-tooltip-trait"><strong>Boss</strong><span>{bossRule(enemy, omen)}</span></li>}
                 {totalPhases > 1 && <li className="curiosa-tooltip-trait"><strong>Stagger</strong><span>{stagesRule(enemy, omen, nextResistance)}</span></li>}
                 {braced && <li className="curiosa-tooltip-trait"><strong>Braced</strong><span>This Play deals 25% less damage.</span></li>}
                 {threat && <li className="curiosa-tooltip-trait"><strong>Next</strong><span><RichEffectText text={deedRule!} /></span></li>}
