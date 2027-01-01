@@ -238,6 +238,8 @@
   .shop-offer > .offer-price { top: -0.95rem; right: -0.15rem; padding: 0.1rem 0.3rem 0.1rem 0.72rem; font-size: var(--text-xs) }
   .shop-offer > .offer-price::before { background: radial-gradient(circle at 0.44rem 50%, var(--shop-ink) 0.09rem, transparent 0.13rem), linear-gradient(170deg, var(--card-paper-face), var(--shop-paper)); clip-path: polygon(0.42rem 0, 100% 0, 100% 100%, 0.42rem 100%, 0 50%) }
 }
+/* A card's corners say what it is, so its tag hangs from the one that says nothing. */
+.shop-offer.is-specimen > .offer-price { top: auto; bottom: -0.55rem; rotate: -4deg }
 /* Dull when the purse can't reach it. */
 .shop-offer[data-short] .offer-price::before { filter: brightness(0.62) saturate(0.6) }
 
