@@ -156,7 +156,8 @@
 .nr-about > * + * { animation-delay: 190ms }
 @keyframes wordIn { from { opacity: 0; translate: -5vw 0 } }
 /* Role: moment */
-.new-run h1 { margin: 0 0 0 -0.04em; font: var(--weight-moment) min(17dvh, 8.6vw)/0.98 var(--font-display); letter-spacing: -0.045em; white-space: nowrap; width: max-content; padding: 0 0.08em 0.06em 0; transform: rotate(-1.4deg); transform-origin: 0 100%; background: linear-gradient(172deg, #fff6df 30%, var(--bright) 84%); background-clip: text; -webkit-background-clip: text; color: transparent }
+/* The color is cut to the letters, so its box has to reach below a g. */
+.new-run h1 { margin: 0 0 -0.18em -0.04em; font: var(--weight-moment) min(17dvh, 8.6vw)/0.98 var(--font-display); letter-spacing: -0.045em; white-space: nowrap; width: max-content; padding: 0 0.08em 0.24em 0; transform: rotate(-1.4deg); transform-origin: 0 100%; background: linear-gradient(172deg, #fff6df 30%, var(--bright) 84%); background-clip: text; -webkit-background-clip: text; color: transparent }
 .new-run.on-omens h1 { font-size: min(11.5dvh, 6vw) }
 /* Role: text */
 .nr-about p { margin: 1.6dvh 0 0; font: var(--weight-medium) clamp(1rem, 2.9dvh, 1.6rem)/1.4 var(--font-body); white-space: pre-line; text-wrap: balance }
@@ -216,13 +217,24 @@
   .nr-words { width: auto; right: var(--left); top: 45.5dvh; bottom: calc(var(--foot) + var(--block) + 1.8dvh); align-content: space-between; justify-items: center; text-align: center; gap: 1dvh }
   .new-run:has(.nr-note) { --w: min(25dvh, 56vw); --cy: 21.5dvh; --high: min(26.5dvh, calc(42dvh - 134px)) } .new-run:has(.nr-note) .nr-words { top: 39.5dvh }
   .nr-about { display: grid; justify-items: center }
-  .new-run h1 { margin: 0; padding-inline: 0.05em; font-size: min(9dvh, 17vw); transform: none } .new-run.on-omens h1 { font-size: min(6.2dvh, 11.6vw) }
+  .new-run h1 { margin: 0 0 -0.18em; padding-inline: 0.05em; font-size: min(9dvh, 17vw); transform: none } .new-run.on-omens h1 { font-size: min(6.2dvh, 11.6vw) }
   .nr-about p { margin-top: 0.5dvh; font-size: clamp(0.9375rem, 2dvh, 1.5rem); line-height: 1.3 }
   .nr-also li { grid-template-columns: 1.7em 1fr }
   .nr-also { margin: 0.9dvh -3.5vw 0; gap: 0.25dvh; text-align: left; font-size: clamp(0.8125rem, 1.6dvh, 1.2rem); line-height: 1.18 }
+  /* A taller phone has room to read them at the size of any other rule. */
+  @media (min-height: 740px) {
+    .nr-also { margin-top: 1.4dvh; gap: 0.6dvh; font-size: clamp(0.9375rem, 1.75dvh, 1.25rem); line-height: 1.25; color: var(--text-light) }
+  }
   .nr-about .nr-opens { margin-top: 1dvh; font-size: clamp(0.875rem, 1.75dvh, 1.2rem) } .nr-opens img { width: min(2rem, 3dvh) }
   .nr-acts { justify-content: center; column-gap: 6vw; row-gap: 0.8dvh } .new-run .nr-do { font-size: min(6dvh, 11vw) } .new-run .nr-omen { font-size: min(2.8dvh, 5.2vw, 1.9rem) }
   .on-omens .nr-do { font-size: min(4.4dvh, 9vw) }
+  /* Begin stands alone over what it costs, and the Omen is a setting of the deck, so it goes with the deck. */
+  @media (min-height: 740px) {
+    .new-run:not(.on-omens) .nr-acts { display: grid; justify-items: center; row-gap: 0 }
+    .new-run:not(.on-omens) .nr-omen { order: -1; margin-bottom: 1.4dvh }
+    .new-run:not(.on-omens) .nr-note { margin: 0 }
+    .new-run:has(.nr-note) .nr-words { bottom: calc(var(--foot) + var(--block) + 3.2dvh) }
+  }
   .nr-row { left: calc(50vw - (var(--cols) * (var(--seat) + var(--gap)) - var(--gap)) / 2); justify-content: center }
   .nr-candle { left: -29%; bottom: -3% }
   .nr-swell { left: calc(var(--w) * 0.5 - 86vw) }
