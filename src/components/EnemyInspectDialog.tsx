@@ -1,13 +1,12 @@
 import { useRef } from 'react';
 import { ELEMENTS } from '../game/data';
 import { actName, bossRule, TIER_NAMES } from '../game/rules';
-import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, staggerPays, moveRule } from '../game/threats';
-import { affinityRates, TRAITS } from '../game/traits';
-import discardCoin from '../assets/effects/coin-discard.webp';
-import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
+import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stageTop, moveRule } from '../game/threats';
+import { TRAITS } from '../game/traits';
+import type { ArcanaCard, Enemy, ThreatId } from '../game/types';
 import { SerpentSkin } from './Ailments';
 import { ElementSvg } from './FantasyArt';
-import { MoveScene } from './MoveScene';
+import { MoveText } from './MoveScene';
 import { useModalDialog } from './useModalDialog';
 import { enemyRoomOf } from '../rooms';
 import { RichEffectText } from './RichEffectText';
@@ -19,16 +18,10 @@ interface EnemyInspectDialogProps {
   onClose: () => void;
   enemy: Enemy;
   currentHp: number;
-  /** Fifth Omen: resisted cards subtract twice as much. */
-  bitterResistance?: boolean;
   omen?: number;
   threat?: ThreatId | null;
-  /** A broken phase has put it off already. */
-  overdue?: boolean;
-  /** It won't stagger or fall until its move is answered. */
-  holding?: boolean;
-  /** What it will resist once staggered. */
-  nextResistance?: ElementType;
+  /** The share of its health it means to give itself back, or to lose if below nothing. */
+  mending?: number;
   /** The cards in hand it is after. */
   marked?: ArcanaCard[];
 }
@@ -38,12 +31,9 @@ export function EnemyInspectDialog({
   onClose,
   enemy,
   currentHp,
-  bitterResistance = false,
   omen = 0,
   threat = null,
-  overdue = false,
-  holding = false,
-  nextResistance,
+  mending = 0,
   marked,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -58,9 +48,8 @@ export function EnemyInspectDialog({
   const health = Math.max(0, Math.ceil(bossPhased ? Math.min(bounds.max, currentHp - bounds.floor) : currentHp));
   const barMax = bossPhased ? bounds.max : enemy.maxHp;
 
-  const rates = affinityRates(bitterResistance);
-  const stagger = stagesRule(enemy, currentHp, { omen, threat, overdue });
-  const pays = staggerPays(enemy, currentHp, omen);
+  const filled = Math.min(100, (health / barMax) * 100);
+  const healed = mending > 0 ? (Math.min(mending * enemy.maxHp, stageTop(enemy, currentHp) - currentHp) / barMax) * 100 : Math.min(filled, (-mending * enemy.maxHp / barMax) * 100);
 
   return (
     // A look in the middle of a fight, so a press anywhere puts it away.
@@ -85,22 +74,21 @@ export function EnemyInspectDialog({
             <strong>{health.toLocaleString()}</strong> of {barMax.toLocaleString()} health
           </p>
           <div className="plate-hp" aria-hidden="true">
-            <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / barMax)})` }} />
+            <div className="plate-hp-fill" style={{ transform: `scaleX(${filled / 100})` }} />
+            {healed > 0 && <span className={`hp-ahead ${mending < 0 ? 'is-loss' : ''}`} style={{ left: `${mending < 0 ? filled - healed : filled}%`, width: `${healed}%` }} />}
             {!enemy.isBoss && stageMarks(enemy).map((mark) => <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
-            {pays && <img className="hp-coin" src={discardCoin} alt="" style={{ left: `${enemy.isBoss ? 0 : (stageMarks(enemy).find((mark) => currentHp > mark)! / enemy.maxHp) * 100}%` }} />}
           </div>
           <ul className="plate-facts">
             <li className="plate-meets" style={{ color: weak.color }}>
-              <ElementSvg element={enemy.weakness} size={18} /><span className="plate-meets-name">Weak to {weak.name}</span><span className="plate-rate">Whole hand {rates.weak} per card</span>
+              <ElementSvg element={enemy.weakness} size={18} /><span className="plate-meets-name">Weak to {weak.name}</span>
             </li>
             <li className="plate-meets" style={{ color: resist.color }}>
-              <ElementSvg element={enemy.resistance} size={18} /><span className="plate-meets-name">Resists {resist.name}{nextResistance && <>, then <span style={{ color: ELEMENTS[nextResistance].color }}>{ELEMENTS[nextResistance].name}</span></>}</span><span className="plate-rate">Whole hand {rates.resist} per card</span>
+              <ElementSvg element={enemy.resistance} size={18} /><span className="plate-meets-name">Resists {resist.name}</span>
             </li>
-            {threat && <li className="is-trait"><strong className="plate-next">Next</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /><MoveScene threat={threat} marked={marked} /></li>}
+            {threat && <li className="is-trait"><strong className="plate-next">Next</strong><MoveText rule={moveRule(threat, enemy)} threat={threat} enemy={enemy} marked={marked} /></li>}
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
-            {stagger && <li className="is-trait"><strong>Stagger</strong>{stagger}</li>}
           </ul>
         </div>
       </div>

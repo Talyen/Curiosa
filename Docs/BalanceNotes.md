@@ -4,6 +4,14 @@ What past changes did to the bot's results. [The run design](RunStructure.md#bal
 
 Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
 
+**Carrying all of a hit past a stagger was not kept, January 1, 2027** (everything unlocked, paired, ordered bot). It would have saved a sentence, but softening big hits is what keeps a boss from being killed in one. Half still carries.
+
+| | Half, kept | All |
+| --- | ---: | ---: |
+| Vellum, Omen 0, 400 runs | 48% | 51% |
+| Vellum, Omen V, 400 runs | 23% | 26% |
+| Six other decks, Omen 0, 200 runs each, average | 45% | 53% |
+
 **Stagger that always stops a move was not kept, December 31, 2026** (Vellum, Omen 0, 400 careful paired runs, everything unlocked). Some boss moves land even as a health bar breaks. Dropping those exceptions would save one short line of text.
 
 | | With exceptions, kept | Without |

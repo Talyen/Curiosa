@@ -5,8 +5,8 @@ import { DECK_BY_ID } from '../game/decks';
 import { EVENTS } from '../game/events';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
-import { actBossOf, bitterAhead, curioStanding, type RunState } from '../game/run';
-import { affinityRates, TRAITS } from '../game/traits';
+import { actBossOf, curioStanding, type RunState } from '../game/run';
+import { TRAITS } from '../game/traits';
 import { CurioArt } from './CurioArt';
 import { EventArt } from './EventArt';
 import { ElementSvg } from './FantasyArt';
@@ -33,7 +33,6 @@ function Kept({ art, name, title = name, rule, order, named }: { art: ReactNode;
 export function RunScreen({ run }: { run: RunState }) {
   const between = run.phase === 'shop';
   const boss = actBossOf(run);
-  const rates = boss && affinityRates(bitterAhead(run));
   /** The fight being fought, or the next one. */
   const at = run.encounterIndex + (between ? 1 : 0);
   const acts = [...new Set(run.encounters.map((e) => e.act))];
@@ -62,13 +61,13 @@ export function RunScreen({ run }: { run: RunState }) {
       <h1>This Run</h1>
 
       <section className="run-ahead" aria-label="Boss of this act">
-        {boss && rates && (
+        {boss && (
           <>
             <img className="run-ahead-art" src={boss.art} alt="" draggable={false} />
             <div className="run-ahead-words">
               <strong>{boss.name}</strong>
-              <span style={{ color: ELEMENTS[boss.weakness].color }}><ElementSvg element={boss.weakness} size={16} /> Weak to {ELEMENTS[boss.weakness].name}, {rates.weak}</span>
-              <span style={{ color: ELEMENTS[boss.resistance].color }}><ElementSvg element={boss.resistance} size={16} /> Resists {ELEMENTS[boss.resistance].name}, {rates.resist}</span>
+              <span style={{ color: ELEMENTS[boss.weakness].color }}><ElementSvg element={boss.weakness} size={16} /> Weak to {ELEMENTS[boss.weakness].name}</span>
+              <span style={{ color: ELEMENTS[boss.resistance].color }}><ElementSvg element={boss.resistance} size={16} /> Resists {ELEMENTS[boss.resistance].name}</span>
               {boss.traits.map((t) => <p key={t}><b>{TRAITS[t].name}</b> <RichEffectText text={TRAITS[t].rule(boss)} /></p>)}
             </div>
           </>

@@ -470,6 +470,8 @@ const SCENES = {
     await look('roots', '.p-card.is-rooted');
     await choose(1);
     await look('a card chosen among roots', '.hand-name-whisper.is-visible');
+    await press('.monster-card');
+    await look('Blight Treant', 'dialog.enemy-plate[open]');
   } },
   golem: { profile: veteran, run: () => against('forge-golem'), async play({ look, press }) {
     await press('.menu-item', 'Continue');
@@ -509,7 +511,7 @@ const SCENES = {
     ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-full-art'],
     ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.p-card.is-marked'],
     ['blood-serpent', '.p-card.is-marked'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
-    ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.hp-ahead.is-reserve'], ['belfry-owl', '.p-card.is-marked'],
+    ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.monster-card'], ['belfry-owl', '.p-card.is-marked'],
     ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.p-card.is-marked'], ['briar-hound', '.arcade-btn.is-discard .reach'],
     ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
     ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],

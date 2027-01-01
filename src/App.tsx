@@ -5,7 +5,6 @@ import { sfx, warmAudio } from './audio';
 import { isKey, keyName } from './bindings';
 import { Reach } from './components/CardEffect';
 import { DeckDialog } from './components/DeckDialog';
-import { armorCapOf, HEATED_CAP, hasTrait } from './game/traits';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EndScreen } from './components/EndScreen';
 import { EnemyStage } from './components/EnemyStage';
@@ -45,7 +44,6 @@ import {
   ailingIds,
   aimedAt,
   answersTo,
-  standsGround,
   mendAhead,
   wouldFoil,
   beatsDuel,
@@ -55,7 +53,6 @@ import {
   bladesAfter,
   heedsCall,
   isUnder,
-  nextResistance,
   pleases,
   underBlades,
   turningAhead,
@@ -523,7 +520,6 @@ export function App() {
     [screen, run, selectedCards]
   );
 
-  const turning = run?.phase === 'playing' && screen === 'run' ? nextResistance(run, scoringOf(run, selectedCards, preview)) : undefined;
 
   useEffect(() => {
     warmAudio();
@@ -981,7 +977,6 @@ export function App() {
                 menace={menace}
                 answer={combat.answer}
                 threat={run.threat}
-                overdue={run.overdue}
                 duel={run.threat === 'duel' ? run.duel : undefined}
                 swallowed={run.swallowed}
                 aboard={run.aboard}
@@ -999,10 +994,8 @@ export function App() {
                 fed={run.fed}
                 blades={run.blades && { held: run.blades, after: bladesLeft ?? run.blades }}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
-                holding={combat.casting ? combat.stood : standsGround(run, selectedCards, preview)}
-                hitCap={hasTrait(enemy, 'armored') ? (preview?.heated ? HEATED_CAP : armorCapOf(enemy)) : undefined}
                 marked={targetsOf(run)}
-                mending={combat.casting ? 0 : mendAhead(run, selectedIds)}
+                mending={combat.casting ? 0 : mendAhead(run, selectedIds, scoringOf(run, selectedCards, preview))}
                 omen={run.omen}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
@@ -1011,7 +1004,6 @@ export function App() {
             answerIds={answersTo(run)}
             discardWakes={nextDiscardWakes(run)}
             threat={run.threat ?? undefined}
-            overdue={run.overdue}
             answered={Boolean(preview && wouldFoil(run, scoringOf(run, selectedCards, preview)))}
             rootedIds={run.rooted}
             ailing={run.ailing}
@@ -1199,12 +1191,9 @@ export function App() {
           onClose={() => closeSheet('enemyInspect')}
           enemy={enemy}
           currentHp={enemyHp}
-          bitterResistance={fight.bitterResistance}
           omen={run?.omen}
           threat={run?.threat}
-          overdue={run?.overdue}
-          nextResistance={turning}
-          holding={Boolean(run && standsGround(run))}
+          mending={run ? mendAhead(run, selectedIds, scoringOf(run, selectedCards, preview)) : 0}
           marked={run ? targetsOf(run) : undefined}
         />
       )}

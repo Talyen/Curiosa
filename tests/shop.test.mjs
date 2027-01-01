@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { BUILDS, OPENERS, pickRandomShopRelics, STARTERS, RELIC_POOL } from '../src/game/data.ts';
 import { STARTING_CURIOS } from '../src/game/progress.ts';
 import { REAGENTS } from '../src/game/reagents.ts';
-import { affinityRates } from '../src/game/traits.ts';
 import {
   applyFromSatchel, applyShopReagent, bitterAhead, buyCurio, buyReagent, buySpecimen,
   curioStanding, enemyOf, fightRulesOf, interestFor, keepOpening, leaveCrate, openCrate, openShop, openingPicks, playCards,
@@ -200,7 +199,6 @@ test('the shop quotes the resistance the next fight will use', () => {
     const next = fightRulesOf({ ...run, encounterIndex: i + 1 });
     assert.equal(bitterAhead(shop), next.bitterResistance, `after fight ${i + 1}`);
   }
-  assert.deepEqual([affinityRates(true), affinityRates()], [{ weak: '+25%', resist: '−50%' }, { weak: '+25%', resist: '−25%' }]);
 });
 
 test('Iron Binding prevents selling a Bound Curio', () => {

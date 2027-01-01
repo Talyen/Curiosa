@@ -40,9 +40,9 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   sap: { id: 'sap', short: 'Takes discard', done: 'Took a discard', tell: 'takes a discard', rule: 'Takes a Discard after your next Play' },
   hush: { id: 'hush', short: 'Silences Curio', done: 'Silenced', tell: 'silences your first Curio', rule: 'After your next Play, silences your leftmost Curio for 1 Play', boss: true },
   petrify: { id: 'petrify', short: 'Petrifies card', done: 'Turned to stone', tell: 'turns the marked card to stone', rule: 'Turns the marked card into a Fossil for good if you Play without it', boss: true, by: 'stone-titan' },
-  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if you Play without it\nEach Play, roots heal 5% of all its health until you score the card', boss: true, by: 'blight-treant' },
+  root: { id: 'root', short: 'Roots card', done: 'Card rooted', tell: 'roots the marked card', rule: 'Roots the marked card if you Play without it\nRoots heal it each Play until you score the card', boss: true, by: 'blight-treant' },
   heat: { id: 'heat', short: 'Heats Curio', done: 'Curio burned out', tell: 'heats the marked Curio', rule: `Use the heated Curio this Play for {r:×${HEATED_X} Mult}\nIt then burns out for 1 Play`, boss: true, answers: true, by: 'forge-golem' },
-  thirst: { id: 'thirst', short: 'Drinks Face cards', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals 5% of all her health for each {k:Face} card you keep', boss: true, answers: true, by: 'blood-countess' },
+  thirst: { id: 'thirst', short: 'Drinks Face cards', done: 'Drank', tell: 'drinks from the Face cards you keep', rule: 'Heals for each {k:Face} card you keep', boss: true, answers: true, by: 'blood-countess' },
   freeze: { id: 'freeze', short: 'Freezes element', done: 'Frozen out', tell: 'freezes a hand of one element', rule: 'A hand of one element discards the rest of that element', boss: true, answers: true, by: 'frostwarden' },
   maul: { id: 'maul', short: 'Mauls card', done: 'Card torn up', tell: 'tears up the marked card', rule: 'Tears up the marked card for good if you Play without it', boss: true, by: 'iron-bear', undone: 'Fed' },
   purify: { id: 'purify', short: 'Purifies card', done: 'Purified', tell: 'purifies the marked card', rule: 'Strips the marked card’s treatment for good if you Play without it', boss: true, by: 'seraph' },
@@ -60,15 +60,15 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   gale: { id: 'gale', short: 'Blows away', done: 'Blown away', tell: 'blows away the cards you keep', rule: 'Discards every card you keep', by: 'blizzard', ability: true },
   spores: { id: 'spores', short: 'Spores spread', done: 'Spores spread', tell: 'spreads to the next card', rule: 'Mushrooms turn the next card to their rank\nScore {e:fire} to burn them off', by: 'spore-cap', ability: true, foil: 'fire', undone: 'Burned off' },
   spear: { id: 'spear', short: 'Watches card', done: 'Speared', tell: 'spears the marked card if you Discard', rule: 'Takes the marked card if you Discard without it', by: 'blight-heron', ability: true },
-  regrow: { id: 'regrow', short: 'Regrows', done: 'Regrew', tell: 'regrows', rule: 'Heals 8% each Play\nScore {e:fire} and it burns for 8% instead', by: 'wicker-sentinel', ability: true, foil: 'fire', undone: 'Set alight' },
-  smolder: { id: 'smolder', short: 'Burns', done: 'Burned', tell: 'burns', rule: 'Loses 8% each Play', by: 'wicker-sentinel' },
+  regrow: { id: 'regrow', short: 'Regrows', done: 'Regrew', tell: 'regrows', rule: 'Heals each Play\nScore {e:fire} and it burns instead', by: 'wicker-sentinel', ability: true, foil: 'fire', undone: 'Set alight' },
+  smolder: { id: 'smolder', short: 'Burns', done: 'Burned', tell: 'burns', rule: 'Burns each Play', by: 'wicker-sentinel' },
   gulp: { id: 'gulp', short: 'Swallows card', done: 'Swallowed', tell: 'swallows the marked card', rule: 'Swallows the marked card if you Play without it\nScore {e:frost} to get every card back', by: 'mire-toad', ability: true, foil: 'frost', undone: 'Spat out' },
   gnaw: { id: 'gnaw', short: 'Gnaws card', done: 'Color eaten', tell: 'eats the color off the marked card', rule: 'Eats the marked card’s element if you Play without it', by: 'blight-beetle', ability: true },
   bite: { id: 'bite', short: 'Bites card', done: 'Bitten off', tell: 'bites off the marked card', rule: 'Bites off the marked card for this fight if you Play without it\nScore {weakness} to drive it off', by: 'blood-serpent', ability: true, undone: 'Driven off' },
   creep: { id: 'creep', short: 'Takes Face cards', done: 'Took Face cards', tell: 'steps closer when you Discard', rule: 'Each Discard brings it a step closer\nThe third takes every {k:Face} card you keep', by: 'stone-angel', ability: true },
   wed: { id: 'wed', short: 'Weds cards', done: 'Followed', tell: 'weds two of your cards', rule: 'Your highest and lowest cards leave your hand together', by: 'ghost-bride', ability: true },
   snuff: { id: 'snuff', short: 'Settles on Curio', done: 'Drawn to the flame', tell: 'stays on your Curio', rule: 'Silences the Curio it sits on\nScore {e:fire} to draw it to the next', by: 'death-moth', ability: true, onCurios: true },
-  rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once with 25% health\nScore {e:arcane} as it falls to stop that', by: 'tomb-knight', ability: true },
+  rise: { id: 'rise', short: 'Will rise again', done: 'Rose again', tell: 'gets back up when it falls', rule: 'Gets back up once\nScore {e:arcane} as it falls to stop that', by: 'tomb-knight', ability: true },
   hunt: { id: 'hunt', short: 'Hunts card', done: 'Carried off', tell: 'carries off your highest card', rule: 'Carries off your highest card for this fight if you Play without it', by: 'belfry-owl', ability: true },
   saw: { id: 'saw', short: 'Saws card', done: 'Sawn in half', tell: 'saws the marked card in two', rule: 'Saws the marked card in half if you Play without it', by: 'log-reaver', ability: true },
   aim: { id: 'aim', short: 'Takes aim', done: 'Shot through', tell: 'shoots every card in its sights', rule: 'Discards cards you keep of the rank in its sights', by: 'ridge-scout', ability: true },
@@ -87,7 +87,7 @@ export const THREATS: Record<ThreatId, ThreatDef> = {
   sting: { id: 'sting', short: 'Stings card', done: 'Card stung', tell: 'stings the marked card', rule: 'Turns the marked card to cracked Crystal if you Play without it\nIt gives {r:×2 Mult} once, then is gone for good', by: 'crystal-scorpion', ability: true },
   blades: { id: 'blades', short: 'Cuts cards', done: 'Cut down', tell: 'cuts a Held card with each blade', rule: 'Each blade discards the highest card you keep\nScore its element to knock a blade away', by: 'jade-sentinel', ability: true, undone: 'Disarmed' },
   gaze: { id: 'gaze', short: 'Charms card', done: 'Charmed', tell: 'charms another card', rule: 'Your next Play must use the charmed card', by: 'lapis-cobra', ability: true },
-  bloom: { id: 'bloom', short: 'Takes root', done: 'Grew', tell: 'feeds on the card it grows in', rule: 'The blooming card gains 1 rank if you Play without it, but the Orchid heals 6%', by: 'marble-orchid', ability: true },
+  bloom: { id: 'bloom', short: 'Takes root', done: 'Grew', tell: 'feeds on the card it grows in', rule: 'The blooming card gains 1 rank if you Play without it, but the Orchid heals', by: 'marble-orchid', ability: true },
   ferry: { id: 'ferry', short: 'Ferries cards', done: 'Ferried off', tell: 'ferries off the marked cards', rule: 'Ferries off the marked cards if you Play without them\nThey return after your next Play', by: 'fen-ferryman', ability: true },
   moor: { id: 'moor', short: 'Returns cards', done: 'Brought back', tell: 'brings your cards back', rule: 'Returns the cards in his boat after your next Play', by: 'fen-ferryman' },
 };
@@ -147,12 +147,8 @@ export const DUEL_RANKS = [6, 7, 8, 9, 10, 11, 12] as const;
 /** Plays a hooked Curio has left. */
 export const HOOK_PLAYS = 2;
 
-/** Said with the rule of a move that no broken phase will put off: one already delayed, one a boss turned over to make, or one the hand itself sets off. */
-const OVERDUE = 'Staggering it won’t stop this';
-
 /** Its rule against this opponent. */
-export const threatRule = (id: ThreatId, enemy: Enemy) =>
-  THREATS[id].rule.replace('{weakness}', `{e:${enemy.weakness}}`);
+export const threatRule = (id: ThreatId, enemy: Enemy) => THREATS[id].rule.replace('{weakness}', `{e:${enemy.weakness}}`);
 
 /** From this act a boss comes back from each broken phase with its own move, which nothing puts off. */
 export const FURY_ACT = 1;
@@ -233,30 +229,5 @@ export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(e
 
 /** A boss of act III has its eye on two cards, and its rules say so. */
 export const inAct = (words: string, enemy: Enemy) => (enemy.isBoss && enemy.act >= GRIT_ACT ? words.replace('the marked card', 'a marked card') : words);
-/** The whole of what its next move means, with what a broken phase changes or can't. */
-const GRIT_RULE = 'It won’t stagger or fall with a card left to take';
-/** Whether a stagger has no move to stop: there is none, or it comes anyway. */
-const comesAnyway = (id: ThreatId | null | undefined, enemy: Enemy, overdue = false) =>
-  !id || overdue || Boolean(THREATS[id].answers) || (enemy.isBoss && enemy.act >= GRIT_ACT);
-
-export const moveRule = (id: ThreatId, enemy: Enemy, { overdue = false, holding = false }) => {
-  const sure = stagesOf(enemy) > 1 && comesAnyway(id, enemy, overdue);
-  return `${inAct(threatRule(id, enemy), enemy)}${holding ? `\n${GRIT_RULE}` : !sure ? '' : id === 'thirst' ? '\nStagger her and she discards them instead' : `\n${OVERDUE}`}`;
-};
-
-/** Whether breaking the stage it stands in still earns a Discard. A coin waits there to say so. */
-export const staggerPays = (enemy: Enemy, hp: number, omen = 0) => stageFloor(enemy, hp) > 0 && !bloodMoon(enemy, omen);
-
-/**
- * What staggering it does, while it can still be staggered. The coin on its health bar shows the Discard. That half the rest
- * carries on has to be said: the bar shows it, but three AI players who weren't told thought their damage was wrong.
- */
-export const stagesRule = (enemy: Enemy, hp: number, { omen = 0, threat, overdue }: { omen?: number; threat?: ThreatId | null; overdue?: boolean } = {}) => {
-  if (!stageFloor(enemy, hp)) return null;
-  const sure = comesAnyway(threat, enemy, overdue);
-  if (!enemy.isBoss) return `Break the notch to ${sure ? 'gain a Discard' : 'stop this move'}\nHalf the damage past it carries on, but can’t finish it`;
-  const past = '\nHalf the damage past it carries on, never emptying two';
-  // Blood Moon comes after Turned Coin, so the element is all that is left to tell.
-  if (bloodMoon(enemy, omen)) return `Empty a health bar and it resists what broke it${past}`;
-  return `Empty a health bar to ${sure ? 'gain a Discard' : 'delay this move'}${coinTurned(enemy, omen) ? '\nIt then resists the element that broke it' : ''}${past}`;
-};
+/** What its next move means. What a stagger does to it is left for the fight to show. */
+export const moveRule = (id: ThreatId, enemy: Enemy) => inAct(threatRule(id, enemy), enemy);

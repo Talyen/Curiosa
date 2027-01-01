@@ -7,7 +7,7 @@ import { GUIDE_HAND_ORDER, handAtLevel, levelOf, POKER_HAND_DEFS, SECRET_HAND_OR
 import { newProfile } from '../game/progress';
 import { enemyOf, MAX_INTEREST, type Move, moveCard, type RunState, scoreCards, startFight, startRun } from '../game/run';
 import { stageFloor, stageMarks, stagesOf } from '../game/threats';
-import { affinityRates, rankPower } from '../game/traits';
+import { rankPower } from '../game/traits';
 import type { ArcanaCard, DeckId, ElementType, HandKind } from '../game/types';
 import { useCombatPresentation } from '../useCombatPresentation';
 import { DialogTabs } from './DialogParts';
@@ -108,7 +108,6 @@ export function HowToPlay({
   const stopRaising = () => { raising.current.forEach((t) => window.clearTimeout(t)); raising.current = []; };
   useEffect(() => stopRaising, []);
   const queen = enemyOf(run);
-  const rates = affinityRates(bitterResistance);
 
   // Plays and discards run down as they do in a fight, and after the last play she shuffles and starts again.
   // While Stagger is shown a hit stays on her, so the notch can be seen to give way.
@@ -190,7 +189,7 @@ export function HowToPlay({
   });
   const affinity = (which: 'weakness' | 'resistance') => (
     <>
-      <p className="practice-head">{which === 'weakness' ? 'Weak to' : 'Resists'} <small>{which === 'weakness' ? rates.weak : rates.resist} per card</small></p>
+      <p className="practice-head">{which === 'weakness' ? 'Weak to' : 'Resists'}</p>
       {ELEMENT_LIST.map((el) => (
         <button key={el} type="button" className={queen[which] === el ? 'is-now' : ''} aria-pressed={queen[which] === el}
           aria-label={`${which === 'weakness' ? 'Weak to' : 'Resists'} ${ELEMENTS[el].name}`} style={{ '--bright': ELEMENTS[el].color } as React.CSSProperties} onClick={() => face(which, el)}>
@@ -218,7 +217,7 @@ export function HowToPlay({
     elements: [affinity('weakness'), affinity('resistance'), 'Only cards that score count toward Weak and Resists'],
     stagger: [
       facts('Break the notch', [['Its move', 'Stops'], ['Discards', '+1']]),
-      facts('Damage past it', [['Carries over', 'Half'], ['Finishes it', 'Never']]),
+      null,
       'A boss with several health bars staggers as each one empties'],
     keywords: [
       KEYWORDS.map((k) => <button key={k} type="button" className={k === term ? 'is-now' : ''} aria-pressed={k === term} onClick={() => { setTerm(k); show(KEYWORD_CARDS[k]); }}><span>{k}</span></button>),

@@ -211,16 +211,13 @@ const leadOf = (cards: ArcanaCard[]) => {
 /** An opponent that has come to resist an element. In the color of its own weakness, it is weak to what it used to resist. */
 const hardened = ({ weakness, resistance }: Enemy, lead: ElementType) => ({ resistance: lead, weakness: weakness === lead ? resistance : weakness });
 
-/** What staggering it turns it to resist. It is settled as each stage begins, so the player can be shown it. */
+/** What staggering it turns it to resist. It is settled as each stage begins. */
 const turnsTo = (run: RunState, scoring: ArcanaCard[]) => {
   const enemy = enemyOf(run);
   const others = ELEMENT_LIST.filter((el) => el !== enemy.weakness && el !== enemy.resistance);
   const rng = createRng(seedToState(`${run.seed}-BREAK-${run.encounterIndex}-${phaseIndexOf(enemy, run.enemyHp)}`));
   return (coinTurned(enemy, run.omen) && leadOf(scoring)) || oneOf(others, () => rng.next());
 };
-/** The same, while there is a stage left to break. Under Turned Coin it waits on the cards that would score. */
-export const nextResistance = (run: RunState, scoring: ArcanaCard[]): ElementType | undefined =>
-  !stageFloor(enemyOf(run), run.enemyHp) || (coinTurned(enemyOf(run), run.omen) && !scoring.length) ? undefined : turnsTo(run, scoring);
 
 const ail = (run: RunState, kind: Ailment, ids: string[]): RunState => ({ ...run, ailing: ids.length ? { kind, ids } : undefined });
 /** Lets go of whatever a reagent has undone: a web around one card, or a dye that no longer shows. */
@@ -292,9 +289,9 @@ export const nextDiscardWakes = (run: RunState) => run.discardsLeft > 0 &&
   (run.threat === 'fetch' || run.threat === 'stoke' || (run.threat === 'creep' && run.steps === ANGEL_STEPS - 1));
 
 /** The share of its health the opponent means to give itself back after the next Play, if these are the cards played. A burning one loses it instead. */
-export const mendAhead = (run: RunState, played: string[] = []) => {
+export const mendAhead = (run: RunState, played: string[] = [], scored: CardSpec[] = []) => {
   const held = run.hand.filter((c) => !played.includes(c.id));
-  const roots = held.filter((c) => run.rooted?.includes(c.id)).length * ROOT_SHARE;
+  const roots = held.filter((c) => run.rooted?.includes(c.id)).length * ROOT_SHARE + mendingHeal(enemyOf(run), elementsOf(scored).elements) / enemyOf(run).maxHp;
   switch (run.threat) {
     case 'thirst': return roots + held.filter(isFaceCard).length * THIRST_SHARE;
     case 'regrow': return REGROW_SHARE;

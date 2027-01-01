@@ -52,6 +52,8 @@ Don't tell it what is being tested, which build to try, or that anything changed
 
 Keep doubt apart from confusion. “I didn't know I could discard” is ours to fix. “I wasn't sure I should” is the game working. An AI asking for a damage preview is not a finding.
 
+**AI players ask for everything.** They want every number and rule in writing, which is not what makes a game enjoyable. Use them to find what misleads, never as a reason to add text because one couldn't answer a question or predict an exact amount.
+
 ### Afterward, five questions
 
 1. What were you trying to do in each fight?

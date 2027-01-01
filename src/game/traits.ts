@@ -14,12 +14,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   mending: {
     id: 'mending',
     name: 'Absorbing',
-    rule: (e) => `Heals 10% of all its health when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores`,
+    rule: (e) => `Heals when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores`,
   },
   armored: {
     id: 'armored',
     name: 'Armored',
-    rule: (e) => `One hit takes at most ${armorCapOf(e) * 100}% of its health, or ${HEATED_CAP * 100}% through a heated Curio`,
+    rule: () => 'Blocks part of a huge hit',
   },
   shifting: {
     id: 'shifting',
@@ -53,9 +53,6 @@ export const TRAIT_LIST = Object.values(TRAITS);
 export function hasTrait(enemy: Enemy, trait: TraitId) {
   return enemy.traits.includes(trait);
 }
-
-/** What each card of an opponent's weakness adds and of its resistance takes, as its details say it. */
-export const affinityRates = (bitterResistance = false) => ({ weak: '+25%', resist: bitterResistance ? '−50%' : '−25%' });
 
 /** The Power a card adds for its rank alone. */
 export const rankPower = (rank: number) => (rank === 14 ? 11 : rank >= 10 ? 10 : rank);

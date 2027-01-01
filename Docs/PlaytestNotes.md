@@ -23,6 +23,16 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## January 1, 2027: fewer words for opponents, decided by the owner
+
+Three fresh AI players read still pictures of a build that explained the health bar with a white band, steel, a Discard coin and a line for each, and gave weakness as “Hand ×1.25”. They answered more questions rightly with it than without.
+
+**The owner** saw it and found the white band, the stagger lines and the steel confusing. In their words, “players can learn by playing and watching, not reading”, and AI players “have a tendency to request having all the information possible, which isn't really what makes games enjoyable for humans”. All of it was cut, along with the older lines about half the damage carrying on, percentages and what is resisted next. That overrules the notes below that say to keep them.
+
+Kept: both endings of a move on the player's own card, Curios raising the cards they mean, and example hands. Writing growth as “×2.25, ×2.5…” was no improvement, so the value now stands apart instead.
+
+Carrying all of a hit past a stagger was also turned down: softening big hits is what keeps a boss from falling to one.
+
 ## January 1, 2027: moves shown on cards, two fresh AI players
 
 **AI player**, prepared saves in Act II, seed `WORDS`, Omen 0. One played at 1440 × 900 (Mire Toad, Hearth Stalker, Forge Golem, Frostwarden), the other at 390 × 844 (Log Reaver, Icicle Lurker, Blight Treant, and the gale opponent). The build showed each move on a small card, put a Discard coin on the health bar, drew two weak and two resisted cards beside “Hand +50%”, and had cut the line about half the damage carrying on.

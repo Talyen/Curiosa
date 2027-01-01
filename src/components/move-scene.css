@@ -3,10 +3,21 @@
 .move-scene { --shown: 3.1rem; display: flex; align-items: center; margin-top: 0.5rem }
 .scene-step { display: flex; align-items: center; gap: 0.2rem }
 .scene-step > .p-card.is-deck-preview { --card-w: var(--shown); flex: none; width: var(--shown); aspect-ratio: 3 / 4 }
+/* How it ends either way: the card safe, or what becomes of it. */
+.move-scene.is-forked { align-items: flex-start; gap: 1.5rem }
+.scene-ending { display: grid; gap: 0.3rem; justify-items: start }
+.scene-run { display: flex; align-items: center }
+/* Role: label */
+.scene-when { font: italic var(--weight-medium) var(--text-sm)/1.2 var(--font-display); color: var(--text-light) }
+.scene-ending:first-child > .scene-when { max-width: 5.6rem }
+.move-says { margin: 0; white-space: pre-line }
+.curiosa-tooltip p.move-says { font-size: inherit; line-height: inherit; color: inherit }
+/* The picture says this, so it is only for a screen reader, or where there is no room for the picture. */
+.move-if { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .scene-gone { width: var(--shown); aspect-ratio: 3 / 4; border: 1.5px dashed rgb(var(--parchment-rgb) / 0.55); border-radius: 0.35rem }
 .scene-then { flex: none; width: 0.5rem; height: 0.8rem; margin-inline: 0.55rem; fill: none; stroke: var(--text-light); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 @media (max-height: 560px) { .move-scene { --shown: 2.3rem; margin-top: 0.3rem } }
 /* On its side, a phone has room for the words alone. */
-@media (max-height: 420px) { .enemy-plate .move-scene { display: none } }
+@media (max-height: 420px) { .enemy-plate .move-scene { display: none } .enemy-plate .move-if { position: static; width: auto; height: auto; clip-path: none; white-space: normal } }
 @media (prefers-reduced-motion: reduce) { .move-scene * { animation: none !important } }
 }

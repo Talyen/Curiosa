@@ -1,7 +1,9 @@
-import type { Ailment, ArcanaCard, CardRank, CardSpec, ThreatId } from '../game/types';
+import { GRIT_ACT } from '../game/threats';
+import type { Ailment, ArcanaCard, CardRank, CardSpec, Enemy, ThreatId } from '../game/types';
 import { CardEffect, effectOf, INTO } from './CardEffect';
 import { CardFace } from './CardFace';
 import { elementVars } from './PlayingCard';
+import { RichEffectText } from './RichEffectText';
 import './move-scene.css';
 
 type Shown = CardSpec & { ailment?: Ailment; threat?: ThreatId; rooted?: boolean };
@@ -50,21 +52,44 @@ function Small({ card }: { card: Shown }) {
   );
 }
 
+/** The words that say when a move lands. Where it is drawn, its two endings say them instead. */
+const IF_KEPT = / (if you Play without (?:it|them))/;
+/** Moves that turn to another card once theirs is thrown away, so only playing it is sure. */
+const LOOKS_AGAIN: ThreatId[] = ['offer', 'sting', 'hunt', 'saw'];
+
+const Then = () => <svg className="scene-then" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" /></svg>;
+
 /**
- * What an opponent's next move does, played out on the player's own card that it is after. Without one there is no picture: an
- * AI player took an example 8 for the real target.
+ * What an opponent's next move does, and on the player's own card that it is after, how it ends either way. Without one there is
+ * no picture: an AI player took an example 8 for the real target.
  */
-export function MoveScene({ threat, marked = [] }: { threat: ThreatId; marked?: ArcanaCard[] }) {
+export function MoveText({ rule, threat, enemy, marked = [] }: { rule: string; threat: ThreatId; enemy: Enemy; marked?: ArcanaCard[] }) {
   const card = marked.find((c) => suits(threat, c));
   const steps = card && stepsOf(threat, card);
-  return steps ? (
-    <span className="move-scene" aria-hidden="true">
-      {steps.map((step, i) => (
-        <span key={i} className="scene-step">
-          {i > 0 && <svg className="scene-then" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" /></svg>}
-          {step.length ? step.map((shown, j) => <Small key={j} card={shown} />) : <span className="scene-gone" />}
-        </span>
-      ))}
+  const forked = steps && IF_KEPT.test(rule);
+  const [before, when, after] = forked ? rule.split(IF_KEPT) : [rule];
+  // The fork starts from the card as it lies, so a longer story can leave out its first step.
+  const ending = forked && steps.length > 2 ? steps.slice(1) : steps;
+  const safe = LOOKS_AGAIN.includes(threat) || (enemy.isBoss && enemy.act >= GRIT_ACT) ? 'Played' : 'Played or discarded';
+  const story = ending?.map((step, i) => (
+    <span key={i} className="scene-step">
+      {i > 0 && <Then />}
+      {step.length ? step.map((shown, j) => <Small key={j} card={shown} />) : <span className="scene-gone" />}
     </span>
-  ) : null;
+  ));
+  return (
+    <>
+      <p className="move-says"><RichEffectText text={before!} />{when && <span className="move-if"> {when}</span>}{after && <RichEffectText text={after} />}</p>
+      {story && (
+        <span className={`move-scene ${forked ? 'is-forked' : ''}`} aria-hidden="true">
+          {forked ? (
+            <>
+              <span className="scene-ending"><span className="scene-step"><Small card={{ ...card, threat: undefined }} /></span><span className="scene-when">{safe}</span></span>
+              <span className="scene-ending"><span className="scene-run">{story}</span><span className="scene-when">Left in hand when you Play</span></span>
+            </>
+          ) : story}
+        </span>
+      )}
+    </>
+  );
 }

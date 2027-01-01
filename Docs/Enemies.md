@@ -105,7 +105,7 @@ A trait works after every Play the boss survives, whatever move it makes as well
 | **Iron Bear** | Ravenous | Mauls a card every Play and makes no other move | Discard a Face card, and it skips one |
 | **Stone Titan** | Rockslide | Drops a boulder into a place in your hand, up to 3. It can't be moved | Stagger it, and they all go |
 | **Blight Treant** | Absorbing | Heals 10% HP when Nature scores | Leave Nature out |
-| **Forge Golem** | Armored | Caps the damage of a single hand. A steel band on the health bar covers what it can't reach | Spread damage over hands |
+| **Forge Golem** | Armored | Caps the damage of a single hand | Spread damage over hands |
 | **Seraph** | Shifting | Swaps its Weakness and Resistance after each Play | Save the other element for the Play after |
 
 ### Shared effects
@@ -120,7 +120,7 @@ Every ability uses one of these, so a player who has met one enemy can read the 
 | **Locked** | Iron bars, or ice | Cards that can't be played or discarded |
 | **Tied** | Silk, tendril, ribbon or coil | Cards that go together, where lifting one tugs the rest, or that the Jelly won't let go. Wound right round, silk is a cocoon |
 | **Silenced** | Smoke, over a darkened Curio | Curios that don't work, or cost gold to use |
-| **Healing** | A pale band ahead of the health bar | Health about to come back or burn away. In white at the foot of the bar, the part that will hold: the Knight's second rise, and in Act III the last fifth while a move has a card to take. It goes as soon as the chosen cards answer the move |
+| **Healing** | A pale band ahead of the health bar | Health about to come back or burn away. |
 
 The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
 

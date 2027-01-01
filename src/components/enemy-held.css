@@ -30,11 +30,10 @@ dialog.enemy-plate:not([open]) { pointer-events: none }
 /* Each fact stays on a line of its own. Where the two don't fit side by side, the rate goes under the name and never into it. */
 .plate-meets { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: center; column-gap: 0.5rem }
 .plate-meets-name { white-space: nowrap }
-.plate-meets .plate-rate { color: var(--text-light) }
 /* Role: name */
-.plate-facts strong:first-of-type { display: block; font: var(--weight-semibold) min(var(--text-lg), 3.2dvh)/1.2 var(--font-display); color: var(--ivory) }
+.plate-facts > li > strong:first-of-type { display: block; font: var(--weight-semibold) min(var(--text-lg), 3.2dvh)/1.2 var(--font-display); color: var(--ivory) }
 /* Role: label. Its move needs no name here, since its rule opens with what it does. */
-.plate-facts strong.plate-next { font-style: italic; font-weight: var(--weight-medium); color: var(--bright) }
+.plate-facts > li > strong.plate-next { font-style: italic; font-weight: var(--weight-medium); color: var(--bright) }
 .plate-facts .is-trait { white-space: pre-line; text-wrap: pretty }
 
 @media (max-aspect-ratio: 1/1) {
@@ -46,17 +45,16 @@ dialog.enemy-plate:not([open]) { pointer-events: none }
   .plate-tier, .plate-health { font-size: clamp(var(--text-xs), 2dvh, var(--text-lg)) }
   .plate-health strong { font-size: min(2.6dvh, var(--text-xl)) }
   .plate-facts { gap: clamp(0.3rem, 1.1dvh, 0.9rem); font-size: clamp(var(--text-xs), 1.95dvh, var(--text-lg)) }
-  .plate-facts strong:first-of-type { font-size: clamp(var(--text-base), 2.3dvh, var(--text-xl)) }
+  .plate-facts > li > strong:first-of-type { font-size: clamp(var(--text-base), 2.3dvh, var(--text-xl)) }
 }
 @media (max-width: 480px) and (max-aspect-ratio: 1/1) {
   .plate-meets { grid-template-columns: 18px minmax(0, 1fr) }
-  .plate-meets .plate-rate { grid-column: 2; line-height: 1.25 }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
   .plate-held { padding-top: calc(2.9rem + var(--safe-top)) }
   .plate-words { gap: 0.3rem }
   .plate-facts { gap: 0.25rem }
-  .plate-facts strong:first-of-type { line-height: 1.1 }
+  .plate-facts > li > strong:first-of-type { line-height: 1.1 }
   .plate-facts, .plate-health { line-height: 1.25 }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 600px) {
@@ -67,7 +65,7 @@ dialog.enemy-plate:not([open]) { pointer-events: none }
   .plate-facts { gap: 0.3rem }
   .plate-facts, .plate-health, .plate-tier { font-size: var(--text-xs); line-height: 1.25 }
   /* Each heading leads its first line, since height is what is short. */
-  .plate-facts strong:first-of-type { display: inline; margin-right: 0.5em; font-size: var(--text-base) }
+  .plate-facts > li > strong:first-of-type { display: inline; margin-right: 0.5em; font-size: var(--text-base) }
 }
 /* The shortest phone on its side: the words need the width more than the picture does. */
 @media (min-aspect-ratio: 1/1) and (max-width: 739px) and (max-height: 600px) {
