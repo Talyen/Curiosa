@@ -26,7 +26,7 @@
 
 /* One a tooltip explains. The dots tell it from the element colors for anyone who can't tell the hues apart. */
 .tt-kw.is-told { color: var(--keyword-text); text-decoration: underline dotted 0.08em; text-underline-offset: 0.2em }
-.meaning-words > strong .tt-kw { text-decoration: none; font-weight: inherit }
+.meaning-words > strong:first-child .tt-kw { text-decoration: none; font-weight: inherit }
 .tt-kw.finish-word { white-space: nowrap }
 
 /* A poker hand, in or out of a sentence. */
@@ -106,8 +106,8 @@
   color: var(--text-light);
 }
 .curiosa-tooltip-glossary > li { display: flex; align-items: center; gap: 0.8rem }
-/* Role: name */
-.meaning-words > strong { display: block; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
+/* Role: name. Only the word itself: an amount in the sentence after it is a strong too. */
+.meaning-words > strong:first-child { display: block; font: var(--weight-semibold) var(--text-md)/1.25 var(--font-display) }
 .meaning-cards { display: flex; flex: none; padding-top: 0.3rem }
 .meaning-cards > .p-card.is-deck-preview { flex: none; width: var(--shown); rotate: calc((var(--i) - 0.5) * 4deg) }
 .meaning-cards > .p-card.is-deck-preview + .p-card { margin-left: calc(var(--shown) * -0.55) }
