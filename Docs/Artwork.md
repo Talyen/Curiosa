@@ -113,15 +113,14 @@ Source library masters live in Drive (`Shared Assets/Audio/Source Library`); add
 
 ## Music
 
-Tracks come from Suno, saved as stereo MP3s (128-160 kbps, 2-4 minutes) in `src/assets/music/`:
+Tracks come from Suno, saved as stereo MP3s (up to 192 kbps) in `src/assets/music/`. Their first downloads are kept under `~/.local/share/Curiosa/Music/`.
 
 | File | Where it plays |
 | --- | --- |
-| `title.mp3` | Title screen and run endings |
-| `act-1.mp3`, `act-2.mp3`, `act-3.mp3` | Act fights, and shops (muffled) |
-| `boss.mp3` | Fights with a boss that has no song of its own |
+| `title.mp3` (Jewel-Ted Dreams) | Title screen, run setup and run endings |
+| `battle/*.mp3` (Bim-Ba Bop, Keh! Koo-oo!) | Every normal fight, taking turns, and the shops between them (muffled) |
 | `bosses/<boss id>.mp3` | That boss's fights |
 
-Tracks crossfade their own ends over 3 seconds, so keep the opening and closing seconds steady (no exact loop point needed). Missing tracks fall back cleanly to the nearest available track or room ambience. Set music levels in `src/music.ts`, never in the file.
+Any MP3 added to `battle/` joins the rotation on the next build. Every track plays from its real beginning to its real end, so leave its opening and its last ring as recorded. How tracks change is described in [Sound](Sound.md#music-between-scenes). Set music levels in `src/music.ts`, never in the file. New tracks should measure between about -16 and -13 LUFS, like the ones already here.
 
 The seven boss songs and their timed words (`lyrics/<boss id>.json`) are exact copies from Alchemy. Each lyric file is timed to one recording and names it by SHA-256, which `npm test` checks, so never re-encode or trim a song. To replace one, time the new recording with Alchemy's `scripts/lyrics-trial/` and copy both files over. The words are sung text and keep their own punctuation. Songs play unmuffled, loop end to beginning, and start at the times in `SONG_STARTS`.

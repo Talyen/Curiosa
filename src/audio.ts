@@ -9,6 +9,7 @@
 
 import { isAway, onAwayChange } from './away';
 import { cardContacts } from './cardAudio';
+import { installed } from './device';
 import type { ReagentEffect } from './game/reagents';
 import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId, TraitId } from './game/types';
 import { connectMusic, duckMusic, setMusicVolume } from './music';
@@ -101,6 +102,8 @@ export function warmAudio() {
   ctx!.suspend().catch(() => {});
   warmBuffers(ctx!);
   warmRoomTone(ctx!);
+  // An app may make a sound before it is touched, so its title has music from the start. A website has to wait for a press.
+  if (installed) ensureGraph();
 }
 
 function createGraph(): AudioContext | null {

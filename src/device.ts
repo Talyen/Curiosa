@@ -23,13 +23,15 @@ const { Capacitor: bridge, curiosaDesktop: desktop } = globalThis as {
 
 /** Playing as an app from the App Store, not in a browser or the desktop window. */
 export const inApp = Boolean(bridge?.isNativePlatform?.());
+/** Playing in an app of our own, on a phone or a computer. Only these may make a sound before they are touched. */
+export const installed = inApp || Boolean(desktop);
 
 export let touchEngine: Haptics | null = null;
 let safe: Preferences | null = null;
 let cloud: Cloud | null = null;
 
 /** Saves are kept with the platform as well, so erasing them reaches the player's other devices. */
-export const synced = inApp || Boolean(desktop);
+export const synced = installed;
 
 /** The desktop window goes fullscreen itself. A page's own way out of it is Escape, which the game needs. */
 export const desktopWindow: DesktopWindow | undefined = desktop;

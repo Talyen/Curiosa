@@ -549,20 +549,10 @@ export function App() {
   const fight = run ? fightRulesOf(run) : null;
   const inRun = screen === 'run' && (phase === 'playing' || phase === 'shop' || phase === 'opening');
 
-  const act = Math.min(3, (enemy?.act ?? 0) + 1);
-  const music: MusicPlace =
-    !inRun || !enemy
-      ? 'title'
-      : phase === 'playing' && enemy.isBoss
-        ? 'boss'
-        : act === 1
-          ? 'act-1'
-          : act === 2
-            ? 'act-2'
-            : 'act-3';
+  const music: MusicPlace = !inRun || !enemy ? 'title' : phase === 'playing' && enemy.isBoss ? 'boss' : 'battle';
   const mood = phase === 'shop' || phase === 'opening' ? 'shop' : phase === 'playing' && run?.turnsLeft === 1 ? 'last-play' : 'fight';
   const boss = music === 'boss' ? enemy?.id : undefined;
-  useEffect(() => setMusicScene({ place: music, act, boss, mood }), [music, act, boss, mood]);
+  useEffect(() => setMusicScene({ place: music, boss, mood }), [music, boss, mood]);
 
   const enemyHp = combat.shownHp ?? run?.enemyHp ?? 0;
   const standing = (relic: Relic) => (run ? curioStanding(run, relic) : null);

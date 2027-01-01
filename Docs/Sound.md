@@ -50,6 +50,20 @@ Check an eight-card sweep with five free seats and again with none. At full mast
 
 Keep important contacts audible in either ear. The effects are centered, with a nearly mono stereo recording for the ripple. Check the summed mono signal and listen with the bass rolled off. The crack should carry an impact on a small speaker even if the low boom goes away. Keep lossless masters for future edits. Existing effects include both 44.1 and 48 kHz sources. Avoid a second lossy encode just to match sample rates.
 
+## Music between scenes
+
+Tracks have their own keys and tempos, so two are never mixed. The old one fades, the table is heard for a breath, and the new one starts on its own first note at full level (`src/music.ts`).
+
+| Change | What is heard |
+| --- | --- |
+| Title to a run, and back | A short fade, then the new track about 1.3 s after the change |
+| Fight to shop and back | The same track carries on, as if from the next room, then opens up. The final play opens it fully |
+| Into a boss | The music is cut short and the boss's song starts about a second later |
+| A boss falls | Its song dies away slowly, with room for the fall, before the shop or the ending has music |
+| One battle track to the next | The next begins over the last ring of the one before, wherever that lands, and never because a fight ended |
+
+Turning straight back while a track is still fading brings it back instead of starting it over. Battle tracks are about a minute long, so they take turns and a launch can begin with either. The title's music starts with the app. A website can't make a sound until the first press.
+
 ## Sources and checks
 
 The export format is in [Artwork](Artwork.md#sounds). Eight original OpenAI Sound foley reels supplied fourteen new mono cuts. The local masters are under `~/.local/share/Curiosa/Foley/`. The cuts were trimmed, filtered, faded and peak matched before MP3 encoding. Set playback levels, offsets and pitch in `src/audio.ts`.
