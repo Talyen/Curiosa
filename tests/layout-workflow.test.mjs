@@ -54,17 +54,20 @@ test('CI covers every scene even for isolated changes, and only CI does', () => 
   assert.ok(Math.max(...fights) - Math.min(...fights) <= 1, fights.join());
 });
 
-test('the parts CI plays cover every scene at every size, enlarged and on Apple screens, once each', () => {
+test('the parts CI plays cover every core scene at every size and variant scenes at representative breakpoints, once each', () => {
   const ci = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const pieces = ci.match(/part: \[([^\]]+\/12)\]/)[1].split(', ');
+  const pieces = ci.match(/part: \[([^\]]+\/8)\]/)[1].split(', ');
   const apple = ['375x812', '812x375'];
   const parts = pieces.map((piece) => everyPlay(sizes, apple, scenes, piece));
   const name = ({ size, scene, as }) => `${size} ${as} ${scene}`;
   const wanted = [['', sizes], ['large', ['320x540', '360x780', '768x1024', '1280x600']], ['cutout', apple]]
-    .flatMap(([as, sizes]) => sizes.flatMap((size) => scenes.map((scene) => name({ size, scene, as }))));
+    .flatMap(([as, list]) => list.flatMap((size) => scenes.map((scene) => name({ size, scene, as }))));
   const played = parts.flat().map(name);
   assert.equal(played.length, wanted.length);
   assert.deepEqual(new Set(played), new Set(wanted));
+  const tiered = pieces.flatMap((piece) => everyPlay(['320x540', '390x844', '740x340', '768x1024', '1280x600', '1920x1080'], apple, ['fight', 'mire-toad'], piece, new Set(['mire-toad'])));
+  assert.equal(tiered.filter((p) => p.scene === 'fight').length, 6 + 4 + 2);
+  assert.equal(tiered.filter((p) => p.scene === 'mire-toad').length, 5 + 1 + 1);
   for (const piece of ['0/4', '5/4', 'x', '1/9999']) assert.throws(() => everyPlay(sizes, apple, scenes, piece));
   assert.throws(() => select({ every: undefined }), /CI plays/);
 });
@@ -116,7 +119,7 @@ test('layout plan only references existing source files and defined scenes', () 
     assert.ok(fs.existsSync(new URL(file, root)), `layout-plan maps missing file: ${file}`);
   }
   const layout = fs.readFileSync(new URL('scripts/layout.mjs', root), 'utf8');
-  const block = layout.slice(layout.indexOf('const SCENES = {'), layout.indexOf('/* ---- The browser ---- */'));
+  const block = layout.slice(layout.indexOf('const IDLE_BOSSES ='), layout.indexOf('/* ---- The browser ---- */'));
   const defined = new Set([
     ...[...block.matchAll(/^\s{2}([a-z][a-z0-9_]*)\s*:/gm)].map((m) => m[1]),
     ...[...block.matchAll(/\['([a-z][a-z0-9-]*)',\s*'\./g)].map((m) => m[1]),

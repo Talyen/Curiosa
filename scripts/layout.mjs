@@ -168,6 +168,26 @@ const lose = (name) => async ({ look, press, choose }) => {
 
 /* ---- What each scene does. `look` checks the screen as it stands. ---- */
 
+const IDLE_BOSSES = ['stone-titan', 'seraph', 'iron-bear', 'blood-countess', 'forge-golem', 'frostwarden', 'blight-treant'];
+const FAMILY_SCENES = [
+  ['molten-crawler', '.card-ailment.is-burning'], ['haunted-cage', '.card-ailment.is-caged'], ['iron-spider', '.card-ailment.is-webbed'],
+  ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-effect.is-grip'], ['smoke-wraith', '.curio-effect.is-smoke'],
+  ['icicle-lurker', '.card-ailment.is-frozen'], ['cave-stalker', '.monster-camouflage'], ['frozen-duelist', '.duel-card'],
+  ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-full-art'], ['blizzard', '.card-fan.is-windswept'],
+  ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-full-art'],
+  ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.p-card.is-marked'],
+  ['blood-serpent', '.p-card.is-marked'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
+  ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.monster-card'], ['belfry-owl', '.p-card.is-marked'],
+  ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.p-card.is-marked'], ['briar-hound', '.arcade-btn.is-discard .reach'],
+  ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
+  ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],
+  ['hymnal-wraith', '.card-effect.is-seep'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
+  ['canyon-wyrm', '.wyrm:not(.is-under)'], ['stone-idol', '.p-card.is-marked'], ['crystal-scorpion', '.p-card.is-marked'],
+  ['jade-sentinel', '.sentinel-blade'], ['lapis-cobra', '.is-charmed[aria-pressed=true]'], ['marble-orchid', '.card-ailment.is-blooming'],
+];
+/** Combat-enemy variants that share the core fight layout and run across representative breakpoints in CI. */
+const VARIANT_SCENES = new Set([...IDLE_BOSSES.map((id) => `idle-${id}`), ...FAMILY_SCENES.map(([id]) => id)]);
+
 const SCENES = {
   title: { profile: veteran, run: () => fight(7), async play({ look, press, close, show }) {
     await look('title');
@@ -494,27 +514,12 @@ const SCENES = {
     await look('the note on a Chimera', '.whisper-note');
   } },
   // The bosses whose paintings move in layers.
-  ...Object.fromEntries(['stone-titan', 'seraph', 'iron-bear', 'blood-countess', 'forge-golem', 'frostwarden', 'blight-treant'].map((id) => [`idle-${id}`, { profile: veteran, run: () => against(id), async play({ look, press }) {
+  ...Object.fromEntries(IDLE_BOSSES.map((id) => [`idle-${id}`, { profile: veteran, run: () => against(id), async play({ look, press }) {
     await press('.menu-item', 'Continue');
     await look(`idle ${id}`, '.boss-painting');
   } }])),
   // Every family with abilities, each enemy on a hand of already changed cards.
-  ...Object.fromEntries([
-    ['molten-crawler', '.card-ailment.is-burning'], ['haunted-cage', '.card-ailment.is-caged'], ['iron-spider', '.card-ailment.is-webbed'],
-    ['brander', '.p-card.is-marked'], ['hook-hunter', '.curio-effect.is-grip'], ['smoke-wraith', '.curio-effect.is-smoke'],
-    ['icicle-lurker', '.card-ailment.is-frozen'], ['cave-stalker', '.monster-camouflage'], ['frozen-duelist', '.duel-card'],
-    ['frost-jelly', '.card-ailment.is-tangled'], ['frost-moth', '.monster-full-art'], ['blizzard', '.card-fan.is-windswept'],
-    ['spore-cap', '.card-ailment.is-spored'], ['blight-heron', '.p-card.is-marked'], ['wicker-sentinel', '.monster-full-art'],
-    ['mire-toad', '.p-card.is-marked'], ['blight-beetle', '.card-illustration.is-pale'], ['fen-ferryman', '.p-card.is-marked'],
-    ['blood-serpent', '.p-card.is-marked'], ['stone-angel', '.monster-full-art[data-near]'], ['ghost-bride', '.card-ailment.is-wedded'],
-    ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.monster-card'], ['belfry-owl', '.p-card.is-marked'],
-    ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.p-card.is-marked'], ['briar-hound', '.arcade-btn.is-discard .reach'],
-    ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
-    ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],
-    ['hymnal-wraith', '.card-effect.is-seep'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
-    ['canyon-wyrm', '.wyrm:not(.is-under)'], ['stone-idol', '.p-card.is-marked'], ['crystal-scorpion', '.p-card.is-marked'],
-    ['jade-sentinel', '.sentinel-blade'], ['lapis-cobra', '.is-charmed[aria-pressed=true]'], ['marble-orchid', '.card-ailment.is-blooming'],
-  ].map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }), ...(id === 'veiled-cantor' && { called: 'three_of_a_kind' }) }), async play({ look, press, show }) {
+  ...Object.fromEntries(FAMILY_SCENES.map(([id, mark]) => [id, { profile: veteran, run: () => ({ ...family(id), ...(id === 'stone-angel' && { steps: 1 }), ...(id === 'veiled-cantor' && { called: 'three_of_a_kind' }) }), async play({ look, press, show }) {
     const playOne = async (element) => {
       await press(`.card-fan:not(.is-casting) .p-card[aria-label*="of ${element}"]:not(.is-marked):not(:disabled)`);
       await press('.arcade-btn.is-play');
@@ -1063,7 +1068,7 @@ try {
   const every = 'every' in args;
   const as = ['large', 'cutout'].filter((kind) => kind in args).join(' ');
   const { mode, scenes, work } = every
-    ? { mode: 'every', scenes: Object.keys(SCENES), work: everyPlay(SIZES, Object.keys(CUTOUTS), Object.keys(SCENES), args.part) }
+    ? { mode: 'every', scenes: Object.keys(SCENES), work: everyPlay(SIZES, Object.keys(CUTOUTS), Object.keys(SCENES), args.part, VARIANT_SCENES) }
     : plan(args, 'cutout' in args ? Object.keys(CUTOUTS) : SIZES, Object.keys(SCENES));
   if (!every) for (const play of work) play.as = as;
   const tabs = Math.min(work.length, Number(args.tabs ?? (process.env.CI ? 4 : 3)));

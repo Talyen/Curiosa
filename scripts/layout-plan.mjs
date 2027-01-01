@@ -92,14 +92,30 @@ const share = (sizes, scenes, part, parts) =>
 /** The sizes CI plays again with Larger Text and High Contrast on. */
 const enlarged = ['320x540', '360x780', '768x1024', '1280x600'];
 
+/** Representative breakpoint viewports for combat-enemy variants that share the core fight table layout. */
+const variantSets = (sizes, apple) => {
+  const pick = (pool, wanted) => {
+    const found = wanted.filter((s) => pool.includes(s));
+    return found.length ? found : pool.slice(0, 1);
+  };
+  return [
+    ['', pick(sizes, ['320x540', '390x844', '740x340', '768x1024', '1280x600'])],
+    ['large', ['320x540']],
+    ['cutout', pick(apple, ['375x812'])],
+  ];
+};
+
 /**
- * Everything CI plays, dealt into even parts: every scene at every size, again with larger text, and again as an app on
- * Apple's screens. One pile, because a machine for each kind left the others waiting on whichever had most to do.
+ * Everything CI plays, dealt into even parts: every core scene at every size, again with larger text, and again as an
+ * app on Apple's screens; combat-enemy variants at representative breakpoints across every layout regime.
  */
-export function everyPlay(sizes, apple, scenes, piece = '1/1') {
+export function everyPlay(sizes, apple, scenes, piece = '1/1', variants = new Set()) {
   const [part, parts] = piece.split('/').map(Number);
-  const plays = [['', sizes], ['large', enlarged], ['cutout', apple]]
-    .flatMap(([as, sizes]) => scenes.flatMap(scene => sizes.map(size => ({ size, scene, as }))));
+  const full = [['', sizes], ['large', enlarged], ['cutout', apple]];
+  const tiered = variantSets(sizes, apple);
+  const plays = scenes.flatMap((scene) =>
+    (variants.has(scene) ? tiered : full).flatMap(([as, list]) => list.map((size) => ({ size, scene, as }))),
+  );
   if (!/^\d+\/\d+$/.test(piece) || part < 1 || part > parts || parts > plays.length) throw new Error('Invalid --part');
   return deal(plays, cost, part, parts);
 }
