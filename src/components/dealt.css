@@ -233,6 +233,8 @@
   .dealt-screen .option-list > * { min-height: max(var(--touch-target), 6.8dvh) }
   .dealt-screen .option-label { font-size: 1.3rem; white-space: nowrap }
   .dealt-screen .opt-seg-btn { min-width: 2.75rem; padding-inline: 0 }
+  /* A word needs room at its ends that a single digit doesn't. */
+  .dealt-screen .option-segmented:not(:has(> :nth-child(3))) > .opt-seg-btn { padding-inline: 0.8rem }
 }
 @media (max-height: 520px) {
   .dealt-screen { align-content: start; padding-top: 0.6rem }
