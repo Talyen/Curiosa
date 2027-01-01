@@ -20,6 +20,7 @@ import { payoutMs, Purse } from './Purse';
 import { Settle } from './Settle';
 import { CurioShelf } from './CurioShelf';
 import { CurioArt } from './CurioArt';
+import { ReagentCards } from './KeywordCards';
 import { ReagentArt } from './ReagentArt';
 import { ReagentBench } from './ReagentBench';
 import { Satchel } from './Satchel';
@@ -113,7 +114,7 @@ const watchRoom = (changed: () => void) => {
 export type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
-export function Offer({ title, rule, label, className, style, name, note, price, sold, short, told, onBuy, to, children }: {
+export function Offer({ title, rule, label, className, style, name, note, price, sold, short, told, shows, onBuy, to, children }: {
   title: string;
   rule: string;
   label: string;
@@ -129,14 +130,16 @@ export function Offer({ title, rule, label, className, style, name, note, price,
   short?: boolean;
   /** Its name and rule are already read beside it, so a tap takes it, and holding it only explains its special words. */
   told?: boolean;
+  /** What it does to a card, drawn on one. */
+  shows?: ReactNode;
   onBuy: (event: Press) => void;
   /** Where it will go. A free place there lights while a finger reads this, since dragging it there buys it. */
   to?: Full;
   children: ReactNode;
 }) {
   return (
-    <Tooltip triggerMode={told ? 'long-press' : 'tap'} preferred="top" disabled={sold || (told && !extractGlossary(rule).length)}
-      content={told ? <TooltipText title={title}><Meanings rule={rule} /></TooltipText> : <TooltipText title={title} rule={rule} />}>
+    <Tooltip triggerMode={told ? 'long-press' : 'tap'} preferred="top" disabled={sold || (told && !shows && !extractGlossary(rule).length)}
+      content={told ? <TooltipText title={title}><Meanings rule={rule} />{shows}</TooltipText> : <TooltipText title={title} rule={rule}>{shows}</TooltipText>}>
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
         disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
         {children}
@@ -490,7 +493,7 @@ export function ShopPanel({
   }) : crate?.reagents ? crate.reagents.map((reagent, i) => {
     const [id, { name, rule }] = [`crate-reagent-${i}`, REAGENTS[reagent]];
     return { id, name, rule, picture: (
-      <Offer to="satchel" className="reagent-offer" title={name} rule={rule} label={`Take ${name}`} told onBuy={(event) => buyJar(event, id, 0)}><ReagentArt id={reagent} /></Offer>
+      <Offer to="satchel" className="reagent-offer" title={name} rule={rule} label={`Take ${name}`} told shows={<ReagentCards id={reagent} />} onBuy={(event) => buyJar(event, id, 0)}><ReagentArt id={reagent} /></Offer>
     ) };
   }) : (crate?.tomes ?? []).map((kind, i) => {
     const [id, { name }] = [`crate-tome-${i}`, POKER_HAND_DEFS[kind]];
@@ -655,7 +658,7 @@ export function ShopPanel({
                   const { name, rule } = REAGENTS[item.reagent];
                   return (
                     <Spot key={`${restocked}-${item.id}`} {...laidLate('apothecary')}>
-                      <Offer className="reagent-offer" to="satchel" title={name} rule={rule}
+                      <Offer className="reagent-offer" to="satchel" title={name} rule={rule} shows={<ReagentCards id={item.reagent} />}
                         label={item.purchased ? `${name}, bought` : `Buy ${name}, $${item.cost}`}
                         style={dealt(above + i)}
                         price={item.purchased ? 'Bought' : `$${item.cost}`} sold={item.purchased} short={!item.purchased && gold < item.cost}

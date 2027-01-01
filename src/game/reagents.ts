@@ -1,7 +1,7 @@
 import { oneOf } from './list.ts';
 import { ELEMENT_LIST, ELEMENTS } from './data.ts';
 import { drawnCopy, nextUid, shuffle } from './decks.ts';
-import { PINS, TREATMENTS } from './treatments.ts';
+import { COPPER_GOLD, CRYSTAL_X, ETCHED_POWER, FOSSIL_POWER, GILDED_GOLD, PINS, RUNED_MULT, TALISMAN_X } from './treatments.ts';
 import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Pin, Treatment } from './types.ts';
 
 /**
@@ -66,6 +66,23 @@ const APOTHECARY_OFFERS = 2;
 
 const upTo = (targets: number) => (targets === 1 ? 'a card' : `up to ${targets} cards`);
 
+/** What a treatment does, in one sentence that also names it, since Curios ask for it by name. */
+const TREATS: Record<Treatment, (cards: string) => string> = {
+  gilded: (cards) => `Gild ${cards} to earn {g:$${GILDED_GOLD}} when scored`,
+  etched: (cards) => `Etch ${cards} for {b:+${ETCHED_POWER} Power} when scored`,
+  runed: (cards) => `Rune ${cards} for {r:+${RUNED_MULT} Mult} when scored`,
+  crystal: (cards) => `Turn ${cards} to Crystal for {r:×${CRYSTAL_X} Mult} twice, then it {k:Shatters}`,
+  fossil: (cards) => `Turn ${cards} to Fossil for {b:+${FOSSIL_POWER} Power}\nAlways scores, but has no rank or element`,
+  chimera: (cards) => `Turn ${cards} to Chimera, every element at once`,
+  talisman: (cards) => `Make ${cards} ${cards === upTo(1) ? 'a Talisman' : 'Talismans'} for {r:×${TALISMAN_X} Mult} while {k:Held}`,
+};
+const PINNED: Record<Pin, (cards: string) => string> = {
+  brass: (cards) => `Pin ${cards} to score again, but Curios count it once`,
+  copper: (cards) => `Pin ${cards} to earn {g:$${COPPER_GOLD}} when discarded`,
+  iron: (cards) => `Pin ${cards} to always start in your opening hand`,
+  silver: (cards) => `Pin ${cards} to level up your winning hand if {k:Held}`,
+};
+
 /** What a reagent does to this many cards. A trophy reaches more of them than the same reagent from a jar. */
 function ruleFor(effect: ReagentEffect, targets: number): string {
   switch (effect.kind) {
@@ -76,8 +93,8 @@ function ruleFor(effect: ReagentEffect, targets: number): string {
       ? 'Split 1 card into two {k:Copies}'
       : `Split ${upTo(targets)} into two {k:Copies} each`;
     case 'distil': return 'Turn the first card into a {k:Copy} of the second';
-    case 'treat': return `Make ${upTo(targets)} ${TREATMENTS[effect.treatment].name}\n${TREATMENTS[effect.treatment].rule}`;
-    case 'pin': return `Pin ${upTo(targets)} with ${PINS[effect.pin].name}\n${PINS[effect.pin].rule}`;
+    case 'treat': return TREATS[effect.treatment](upTo(targets));
+    case 'pin': return PINNED[effect.pin](upTo(targets));
   }
 }
 

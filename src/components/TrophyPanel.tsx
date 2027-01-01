@@ -10,6 +10,7 @@ import { prefersReducedMotion, released } from '../motion';
 import { enemyRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
 import { cardName, elementVars, faceKey } from './PlayingCard';
+import { ReagentCards } from './KeywordCards';
 import { ReagentArt } from './ReagentArt';
 import { Purse } from './Purse';
 import { RichEffectText } from './RichEffectText';
@@ -140,7 +141,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
         {offers.map((id, i) => {
           const { name, rule } = trophyOf(id);
           return (
-            <Tooltip key={id} triggerMode="long-press" preferred="bottom" disabled={shown === i || done} content={<TooltipText title={name} rule={rule} />}>
+            <Tooltip key={id} triggerMode="long-press" preferred="bottom" disabled={shown === i || done} content={<TooltipText title={name} rule={rule}><ReagentCards id={id} /></TooltipText>}>
               <button type="button" className="trophy-offer" style={{ '--i': i } as CSSProperties} aria-label={name} aria-pressed={shown === i} disabled={done} onClick={() => pick(i)}>
                 <ReagentArt id={id} />
               </button>

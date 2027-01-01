@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { REAGENTS, type ReagentId } from '../game/reagents';
 import { usePile } from '../usePile';
+import { ReagentCards } from './KeywordCards';
 import { ReagentArt } from './ReagentArt';
 import { Tooltip, type TooltipPlacement } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -47,7 +48,7 @@ export function Satchel({
             preferred={preferredPlacement}
             disabled={disabled || active === slot || Boolean(foot && !pile.settled)}
             summoned={Boolean(foot) && pile.asks(`reagent-${slot}-${id}`)}
-            content={<TooltipText title={reagent.name} rule={reagent.rule} />}
+            content={<TooltipText title={reagent.name} rule={reagent.rule}><ReagentCards id={id} /></TooltipText>}
           >
             <button
               type="button"
