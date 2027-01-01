@@ -14,7 +14,7 @@ export const OMENS: OmenDef[] = [
   { level: 2, name: 'Doubled Shadow', rule: 'Normal enemies must be Staggered before they fall' },
   { level: 3, name: 'Turned Coin', rule: 'From Act II, a Staggered Boss {k:Resists} the element that broke it' },
   { level: 4, name: 'Blood Moon', rule: 'From Act II, Staggering a Boss gives no {k:Discard} and delays no move' },
-  { level: 5, name: 'Bitter Tide', rule: '{k:Resisted} cards subtract 0.5× instead of 0.25×' },
+  { level: 5, name: 'Bitter Tide', rule: 'Each {k:Resisted} card takes 50% off, not 25%' },
   { level: 6, name: 'Iron Binding', rule: 'Some shop Curios are {k:Bound} and cannot be sold' },
 ];
 
