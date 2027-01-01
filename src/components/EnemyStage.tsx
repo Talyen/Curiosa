@@ -619,11 +619,11 @@ export function EnemyStage({
                 style={{ color: weak.color, borderColor: weak.border }}
               >
                 <ElementSvg element={enemy.weakness} size={16} />
-                <span>Weak to {weak.name}, {rates.weak}</span>
+                <span>Weak to {weak.name}, the whole hand {rates.weak} per card</span>
               </span>
               <span className="enemy-intro-chip is-resist" style={{ color: resist.color }}>
                 <ElementSvg element={enemy.resistance} size={16} />
-                <span>Resists {resist.name}, {rates.resist}</span>
+                <span>Resists {resist.name}, the whole hand {rates.resist} per card</span>
               </span>
             </div>
             {(enemy.traits.length > 0 || threat || totalPhases > 1) && (

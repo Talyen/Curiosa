@@ -82,10 +82,10 @@ export function EnemyInspectDialog({
           </div>
           <ul className="plate-facts">
             <li className="plate-meets" style={{ color: weak.color }}>
-              <ElementSvg element={enemy.weakness} size={18} />Weak to {weak.name}<span className="plate-rate">{rates.weak} per card</span>
+              <ElementSvg element={enemy.weakness} size={18} />Weak to {weak.name}<span className="plate-rate">Whole hand {rates.weak} per card</span>
             </li>
             <li className="plate-meets" style={{ color: resist.color }}>
-              <ElementSvg element={enemy.resistance} size={18} />Resists {resist.name}<span className="plate-rate">{rates.resist} per card</span>
+              <ElementSvg element={enemy.resistance} size={18} />Resists {resist.name}<span className="plate-rate">Whole hand {rates.resist} per card</span>
             </li>
             {threat && <li className="is-trait"><strong><em className="plate-next">Next</em>{THREATS[threat].short}</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /></li>}
             {enemy.traits.map((t) => (
