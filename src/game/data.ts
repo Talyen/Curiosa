@@ -338,7 +338,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'ring',
     accent: '#f43f5e',
-    description: '{k:Held} cards matching a scoring rank give {r:+4 Mult}',
+    description: 'Each {k:Held} card matching a scoring rank gives {r:+4 Mult}',
     evaluate: (ctx) => mult(4 * ctx.heldMatches),
   },
   {
@@ -389,7 +389,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
-    description: 'Straights can bridge gaps of 1 rank',
+    description: 'Straights can skip one rank',
   },
   {
     id: 'mirror-frame',
@@ -519,7 +519,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#8fb8a8',
-    description: 'A {k:Pure} Discard makes the enemy Weak to that element',
+    description: "A {k:Pure} Discard changes the enemy's Weakness to that element",
   },
   // In-combat deck-feeding engines
   {
