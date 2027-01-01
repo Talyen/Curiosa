@@ -1,5 +1,6 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
+import { swell, thump } from '../flight';
 import { haptic } from '../haptics';
 import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { HEATED_X } from '../game/traits';
@@ -71,6 +72,36 @@ const watchFlanks = (changed: () => void) => {
 /** What a growing Curio would score now, taken from the words that say so. */
 const worthNow = (standing: string | null | undefined) => standing?.match(/\{(\w):([+×])([\d.]+)/) ?? null;
 const GROWN_MS = 1600;
+/** How long the number takes to climb, and the wait between one Curio and the next that grew with it. */
+const GROW_MS = 320;
+const GROW_APART_MS = 110;
+
+/** Every so much that a Curio grows is a round number, which lands harder: ×2 and ×3, each 10 Mult, each 50 Power. */
+const ROUND = { xmult: 1, mult: 10, power: 50 };
+type Growth = { from: number; to: number; sign: string; kind: keyof typeof ROUND };
+const isRound = ({ from, to, kind }: Growth) => Math.floor(to / ROUND[kind]) > Math.floor(from / ROUND[kind]);
+/** How high its note is, from 0 to 8. Each step to the next round number is a few notes. */
+const heightOf = ({ to, kind }: Growth) => Math.min(8, Math.round((kind === 'xmult' ? to - 1 : to / ROUND[kind]) * 3));
+
+/** What a Curio is now worth, climbing from what it was. It writes to its own text, so the shelf doesn't render for each step. */
+function Grown({ growth: { from, to, sign, kind }, wait }: { growth: Growth; wait: number }) {
+  const text = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const digits = String(to).split('.')[1]?.length ?? 0;
+    const show = (value: number) => { if (text.current) text.current.textContent = `${sign}${Number(value.toFixed(digits))}`; };
+    if (prefersReducedMotion()) return show(to);
+    const start = performance.now() + wait;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - start) / GROW_MS));
+      show(from + (to - from) * (1 - (1 - t) ** 3));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [from, to, sign, wait]);
+  return <span ref={text} className={`curio-seat-badge is-${kind} is-grown`} aria-hidden="true">{sign}{from}</span>;
+}
 
 /** How far a press travels before it is a drag and not a tap. */
 const DRAG_START = 6;
@@ -132,8 +163,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownKey]);
 
-  // One that grew says its new number on its face once, when the hand is over.
-  const [grown, setGrown] = useState<Record<string, { badge: string; kind: RelicFlare['kind'] }>>({});
+  // One that grew swells once the hand is over, and its number climbs on its face.
+  const [grown, setGrown] = useState<Record<string, Growth>>({});
   const worth = useRef(new Map<string, string>());
   const standings = locked || foot ? '' : relics.map((r) => `${r.id} ${worthNow(standing?.(r))?.slice(1).join(' ') ?? ''}`).join('\n');
   useEffect(() => {
@@ -143,14 +174,26 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
       const [id, tint, sign, value] = line.split(' ');
       if (!id) continue;
       const last = worth.current.get(id);
-      if (last !== undefined && value && Number(value) > Number(last)) news[id] = { badge: `${sign}${value}`, kind: tint === 'b' ? 'power' : sign === '×' ? 'xmult' : 'mult' };
+      if (last !== undefined && value && Number(value) > Number(last)) news[id] = { from: sign === '×' ? Math.max(1, Number(last)) : Number(last), to: Number(value), sign: sign ?? '+', kind: tint === 'b' ? 'power' : sign === '×' ? 'xmult' : 'mult' };
       worth.current.set(id, value ?? '0');
     }
     if (!Object.keys(news).length) return;
     setGrown(news);
-    const fade = window.setTimeout(() => setGrown({}), GROWN_MS);
+    const timers = Object.entries(news).map(([id, growth], i) => window.setTimeout(() => {
+      const round = isRound(growth);
+      const face = seats.current.get(id)?.querySelector('.curio-seat-face');
+      sfx.grows(heightOf(growth), round);
+      if (round) {
+        haptic.hit(0.2, false);
+        thump(face, null);
+      } else {
+        haptic.tick(false);
+        swell(face, 1.1);
+      }
+    }, prefersReducedMotion() ? 0 : i * GROW_APART_MS + GROW_MS * 0.5));
+    timers.push(window.setTimeout(() => setGrown({}), GROWN_MS));
     return () => {
-      window.clearTimeout(fade);
+      timers.forEach((timer) => window.clearTimeout(timer));
       setGrown({});
     };
   }, [standings]);
@@ -374,7 +417,7 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
                 <span key={`badge-${acting.key}`} className={`curio-seat-badge is-${acting.kind}`} role="status">{acting.badge}</span>
               )}
               {!acting && grown[relic.id] && (
-                <span className={`curio-seat-badge is-${grown[relic.id]!.kind} is-grown`} aria-hidden="true">{grown[relic.id]!.badge}</span>
+                <Grown growth={grown[relic.id]!} wait={Object.keys(grown).indexOf(relic.id) * GROW_APART_MS} />
               )}
             </button>
           </Tooltip>

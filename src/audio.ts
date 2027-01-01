@@ -854,6 +854,15 @@ export const sfx = {
     playSample('gleam', { gain: 0.16, rate: finish === 'radiant' ? 0.9 : 1.25, delay: 0.05, maxDuration: 0.8 });
   },
 
+  /** A Curio has grown. `height` climbs from 0 to 8 with what it is now worth, and a round number lands harder. */
+  grows(height: number, milestone: boolean) {
+    const rate = rise(height) * 0.5;
+    playSample('bell', { rate, gain: milestone ? 0.2 : 0.1, maxDuration: milestone ? 0.8 : 0.35 });
+    if (!milestone) return;
+    playSample('bell', { rate: rate * 1.5, gain: 0.14, delay: 0.07, maxDuration: 0.8 });
+    playSample('thud', { gain: 0.2, rate: 1.05, maxDuration: 0.35 });
+  },
+
   coin() {
     if (!playSample('coins-jingle', { gain: 0.18, rate: vary(1.25), maxDuration: 0.19 })) {
       synthTone(1568, 0.1, 'sine', 0.07);
