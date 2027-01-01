@@ -1,15 +1,12 @@
 // Opens every screen of the production build at the sizes people play at, and fails if the page scrolls, a control or a
 // line of text is cut off, or one control covers another. It runs in a hidden Chrome of its own.
 //
-//   npm run build && npm run layout            affected scenes at four sizes
-//                                              CI plays every scene at all 21 sizes on each push
-//   npm run layout -- --table                  every scene with the table at every size, after changing its shared styles
+//   npm run build && npm run layout -- --only=shop,end   these scenes, on a small phone each way up
+//                                              CI plays every scene at all 21 sizes. Without --only, this names yours
 //   npm run layout -- --timings                show every measured scene
 //   npm run layout -- --fresh                 replay even unchanged passing local checks
-//   npm run layout -- --size=390x844,1440x900   only these sizes
-//   npm run layout -- --only=shop,end           only these scenes
-//   npm run layout -- --part=1/4                a quarter of the plays, to share the work between machines
-//   npm run layout -- --every --part=1/12      a twelfth of all CI plays: every size, larger text and Apple's screens
+//   npm run layout -- --only=shop --size=390x844,1440x900   at these sizes instead
+//   node scripts/layout.mjs --every --part=1/12   a twelfth of all CI plays: every size, larger text and Apple's screens (CI only)
 //   npm run layout -- --tabs=3                  override concurrent viewport tabs (default: 3 local, 4 CI)
 //   npm run layout -- --large                  with Larger Text and High Contrast on
 //   npm run layout -- --cutout                  as an app on Apple's phones and tablets, clear of the camera and corners
@@ -60,12 +57,13 @@ const CUTOUTS = {
   '744x1133': [24, 20, 0], '1133x744': [24, 20, 0], '1032x1376': [32, 20, 0],
 };
 
-if (!fs.existsSync(path.join(DIST, 'index.html'))) {
-  console.error('Run `npm run build` first.');
+const refused = !process.env.CI && leftToCI(args);
+if (refused) {
+  console.error(refused);
   process.exit(1);
 }
-if (!process.env.CI && leftToCI(args)) {
-  console.error(leftToCI(args));
+if (!fs.existsSync(path.join(DIST, 'index.html'))) {
+  console.error('Run `npm run build` first.');
   process.exit(1);
 }
 await enterGate();

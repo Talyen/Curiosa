@@ -6,7 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { layoutCache } from '../scripts/layout-cache.mjs';
 import { stable } from '../scripts/layout-page.mjs';
-import { changedFiles, consumers, elsewhere, everyPlay, plan, seconds } from '../scripts/layout-plan.mjs';
+import { changedFiles, consumers, everyPlay, leftToCI, plan, seconds } from '../scripts/layout-plan.mjs';
 import { summarize } from '../scripts/layout-timings.mjs';
 
 const sizes = Array.from({ length: 34 }, (_, n) => `${320 + n}x568`);
@@ -14,27 +14,33 @@ const scenes = ['title', 'shop', 'shop_few', 'bench', 'first_shop', 'crate', 'cr
 const shop = 'src/components/ShopPanel.tsx';
 const select = (args, files = [shop], ci = false) => plan(args, sizes, scenes, ci, () => files);
 
-test('iteration narrows known changes, unions scenes, and errs on the side of coverage', () => {
-  const result = select({});
-  assert.equal(result.sizes.length, 4);
-  assert.deepEqual(result.scenes, ['shop', 'shop_few', 'bench', 'first_shop', 'crate', 'crate_long']);
-  assert.deepEqual(select({}, [shop, 'src/styles/end-screen.css', 'README.md', '.claude/worktrees/sibling/']).scenes, [...result.scenes, 'lost', 'lost_many', 'lost_bare', 'end', 'end_many', 'end_mixed']);
-  for (const files of [[], ['src/App.tsx'], [shop, 'src/new.ts'], ['src/styles/tokens.css']]) {
-    assert.deepEqual(select({}, files).scenes, scenes);
-  }
-  assert.deepEqual(select({ only: 'title' }).scenes, ['title']);
-  assert.deepEqual(select({ size: '390x844' }).scenes, scenes);
+test('a pass here plays only named scenes, on two small screens unless told otherwise', () => {
+  assert.deepEqual(select({ only: 'title,shop' }).scenes, ['title', 'shop']);
+  assert.deepEqual(select({ only: 'title' }).sizes, ['320x540', '667x375']);
+  assert.deepEqual(select({ only: 'title', size: '390x844' }).sizes, ['390x844']);
+  assert.throws(() => select({ only: 'nowhere' }), /Invalid/);
+  for (const args of [{}, { only: undefined }, { size: '390x844' }, { cutout: undefined }]) assert.throws(() => select(args), /CI plays/);
+});
+
+test('without named scenes it says where the changes show, and never guesses at shared ones', () => {
+  const hint = (files) => leftToCI({}, () => files).split('\n')[1];
+  const shops = 'shop, shop_few, bench, first_shop, crate, crate_long';
+  assert.equal(hint([shop]), `These changes show in: ${shops}`);
+  assert.equal(hint([shop, 'src/styles/end-screen.css', 'README.md', '.claude/worktrees/sibling/']),
+    `These changes show in: ${shops}, end, end_many, end_mixed, lost, lost_many, lost_bare`);
+  for (const files of [[], ['src/App.tsx'], [shop, 'src/new.ts'], ['src/styles/tokens.css']]) assert.match(hint(files), /any scene/);
 });
 
 test('CI covers every scene even for isolated changes, and only CI does', () => {
-  assert.throws(() => select({ check: undefined }), /CI plays/);
-  assert.throws(() => select({ full: undefined }), /CI plays/);
-  assert.throws(() => select({ quick: undefined, part: '1/4' }));
-  assert.throws(() => select({ part: '0/4' }));
-  assert.throws(() => select({ part: '5/4' }));
+  for (const args of [{ check: undefined }, { full: undefined }, { table: undefined }, { part: '1/4' }]) {
+    assert.throws(() => select({ ...args, only: 'shop' }), /CI plays/);
+  }
+  assert.throws(() => select({ quick: undefined, part: '1/4' }, [shop], true));
+  assert.throws(() => select({ part: '0/4' }, [shop], true));
+  assert.throws(() => select({ part: '5/4' }, [shop], true));
   assert.deepEqual(select({ full: undefined }, [shop], true).sizes, sizes);
   // Apple's screens have three sizes of their own to iterate on, and CI plays them all.
-  assert.deepEqual(select({ cutout: undefined }).sizes, ['375x812', '812x375', '744x1133']);
+  assert.deepEqual(select({ cutout: undefined, only: 'shop' }).sizes, ['375x812', '812x375', '744x1133']);
   assert.deepEqual(select({ cutout: undefined }, [shop], true).sizes, sizes);
   assert.throws(() => select({ quick: undefined }, [shop], true));
   assert.throws(() => select({ part: '1/4', only: 'shop' }, [shop], true));
@@ -61,14 +67,6 @@ test('the parts CI plays cover every scene at every size, enlarged and on Apple 
   assert.deepEqual(new Set(played), new Set(wanted));
   for (const piece of ['0/4', '5/4', 'x', '1/9999']) assert.throws(() => everyPlay(sizes, apple, scenes, piece));
   assert.throws(() => select({ every: undefined }), /CI plays/);
-});
-
-test('a change to the table can be played at every size, on its own scenes', () => {
-  const table = select({ table: undefined });
-  assert.deepEqual(table.sizes, sizes);
-  assert.deepEqual(table.scenes, ['shop', 'fight', 'lost', 'lost_many', 'lost_bare']);
-  assert.deepEqual(select({ table: undefined, cutout: undefined }).sizes, sizes);
-  assert.throws(() => select({ table: undefined }, [shop], true));
 });
 
 function scratch(t) {
@@ -127,7 +125,7 @@ test('layout plan only references existing source files and defined scenes', () 
     ...['blood-countess', 'frostwarden', 'iron-bear', 'stone-titan'].map((id) => `trait-${id}`),
     ...[...block.matchAll(/\['(steal|sap)',/g)].map((m) => `threat-${m[1]}`),
   ]);
-  const referenced = new Set([...[...consumers.values()].flat(), ...elsewhere, ...Object.keys(seconds)]);
+  const referenced = new Set([...[...consumers.values()].flat(), ...Object.keys(seconds)]);
   const unknown = [...referenced].filter((scene) => !defined.has(scene));
   assert.deepEqual(unknown, [], `layout-plan references undefined scene(s): ${unknown.join(', ')}`);
 });

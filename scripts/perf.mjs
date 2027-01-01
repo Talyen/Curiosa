@@ -20,7 +20,7 @@
 //   npm run perf -- --phone=budget       a phone's screen, with the main thread slowed to match (middling, budget, slowest)
 //   npm run perf -- --calibrate          how far to slow this machine to match a phone, measured as Chrome does it
 //   npm run motion -- --only=shop,boss   faults in how things move, frame by frame, in a hidden Chrome (CI plays every scene)
-//   npm run motion -- --part=1/2         half the scenes, to share the work between machines
+//   npm run motion -- --part=1/2         half the scenes, to share the work between machines (CI only)
 //   npm run motion -- --base=/Curiosa/   the same, for the Pages build
 //
 // "npm run motion" turns the game's clock by hand (perf-steps.mjs), so a busy machine can't change its answer.
@@ -62,7 +62,7 @@ if (phone) {
   args.slow ??= phone.slow;
   args.size ??= '390x844';
 }
-if ('motion' in args && !process.env.CI && !args.only && !args.part) {
+if ('motion' in args && !process.env.CI && (!args.only || args.part)) {
   console.error('CI plays every scene on each push. Here, name the ones you changed with --only.');
   process.exit(1);
 }

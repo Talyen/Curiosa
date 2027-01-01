@@ -144,7 +144,7 @@ Green Felt keeps the original act colors. Tables are cosmetic. The profile keeps
 - **Systems, Omens, challenges and the decks and Curios they open have no turn.** A win already spaces them.
 - **Order:** the Curios that follow a build come in the first seven turns. A deed that needs a reagent comes after that reagent.
 - **Something for a lost run:** the first table asks only for one enemy beaten, and others count enemies met and runs finished.
-- **Measure it** with `npm run balance -- --career=20 --paired --ordered`, and again with `--slips=0.5` for a player who loses four runs in five. `--finds` says which run each thing usually turns up in.
+- **Measure it** with [the balance report](#balance) and `--career=20 --paired --ordered`, and again with `--slips=0.5` for a player who loses four runs in five. `--finds` says which run each thing usually turns up in.
 
 ### Curio unlocks
 
@@ -170,7 +170,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 
 ## Balance
 
-`npm run balance` runs a bot through the shared rules in `src/game/run.ts` to compare win rates, fight closeness, and build behavior across decks and Omens.
+`npm run balance` runs a bot through the shared rules in `src/game/run.ts` to compare win rates, fight closeness, and build behavior across decks and Omens. Reports play on GitHub, with any of these flags: `gh workflow run balance.yml --ref <branch> -f args='--paired'`. A Mac of the owner's plays at most 30 runs a row.
 
 ### Useful flags
 

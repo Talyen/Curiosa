@@ -39,13 +39,13 @@ Change one thing at a time, by enough to notice. Discard it if it isn't clearly 
 
 ## Checking it
 
-Compare before and after with the same seeds (`--paired`), the same number of runs and the same bot.
+Compare before and after with the same seeds (`--paired`), the same number of runs and the same bot. These reports play on GitHub: `gh workflow run balance.yml --ref <branch> -f args='<options>'`, with `--ref main` for before.
 
-- `npm run balance -- --runs=400 --paired --careful --offers --only=unlocked --decks=vellum --omens=0`: how often each Curio is taken when the bot could buy it, and how many wins carry it.
-- `npm run balance -- --runs=400 --paired --careful --decisions --only=unlocked --decks=vellum --omens=0`: whether builds change which cards are played.
-- `npm run balance -- --runs=400 --paired --tension --only=unlocked --decks=vellum --omens=0`: how close each fight came.
+- `--runs=400 --paired --careful --offers --only=unlocked --decks=vellum --omens=0`: how often each Curio is taken when the bot could buy it, and how many wins carry it.
+- `--runs=400 --paired --careful --decisions --only=unlocked --decks=vellum --omens=0`: whether builds change which cards are played.
+- `--runs=400 --paired --tension --only=unlocked --decks=vellum --omens=0`: how close each fight came.
 
-Use at least 400 runs before believing the rate for a single Curio, and look at how many times it was offered. Then run the ordinary `npm run balance` that AGENTS.md asks for.
+Use at least 400 runs before believing the rate for a single Curio, and look at how many times it was offered. Then run the ordinary report that AGENTS.md asks for.
 
 **Know what the bot can't see.** It judges a Curio by its next few hands. It undervalues anything that grows, pays gold or needs a planned discard, and it never gets bored. A low rate there is a question to investigate. It is never enough to cut something.
 

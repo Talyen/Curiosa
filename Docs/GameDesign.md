@@ -62,7 +62,7 @@ Slay the Spire’s team watched two numbers above all: [how often a card is take
 
 Balatro had [about seven months of beta and demo](https://www.gameinformer.com/interview/2024/03/21/balatro-was-almost-called-joker-poker-and-other-details-from-its-creator), and its designer still wished he had involved testers sooner. He had barely any tooltips because he already knew every card.
 
-**For Curiosa:** `npm run balance -- --careful --offers` gives both numbers, for a bot. Slay the Spire’s came from people. We know every Curio too, and have no outside testers, so we have the same blind spot. [An AI player](Playtest.md) who hasn’t seen the project covers part of it. The owner decides what is fun.
+**For Curiosa:** The balance report with `--careful --offers` gives both numbers, for a bot. Slay the Spire’s came from people. We know every Curio too, and have no outside testers, so we have the same blind spot. [An AI player](Playtest.md) who hasn’t seen the project covers part of it. The owner decides what is fun.
 
 ### 10. Throw work away
 

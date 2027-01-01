@@ -76,10 +76,10 @@ npm run lint
 Oxlint looks for likely mistakes. Rules that are off, and why, are in `.oxlintrc.json`. The build holds `src/` to `noUncheckedIndexedAccess` and `erasableSyntaxOnly` (`tsconfig.json`): anything read from a list may be missing, so handle that or use `at` and `oneOf` from `src/game/list.ts`. `verbatimModuleSyntax` makes every type import say `type`, since Node runs `src/` for the tests, the bot and the layout check without the compiler, and an import of a bare type fails there.
 
 ```bash
-npm run balance
+gh workflow run balance.yml --ref <branch> -f args='--paired'
 ```
 
-The balance report plays 150 runs per deck and Omen, or as many as `--runs` says, with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
+The balance report runs on GitHub, with any option in `scripts/balance.mjs`. `gh run download <run id> -n balance -D <folder>` fetches it. Locally, `npm run balance` plays at most 30 runs a row, for checking that a refactor changed nothing. The report plays 150 runs per deck and Omen, or as many as `--runs` says, with a simple bot. [The run design](Docs/RunStructure.md#balance) explains how to read it.
 
 To try the late game, open http://localhost:5173/?unlock-all during development. It unlocks every deck, Curio and Omen for that visit without reading or overwriting your saved profile or run.
 
@@ -94,26 +94,25 @@ The color audit checks the token pairs from `src/styles/tokens.css` for contrast
 `npm run audit:art` looks for pictures that are too plain, and `npm run audit:curios` checks that each Curio's painting comes apart cleanly up close. Both need Python with Pillow, and the second also needs numpy and scipy. [The artwork guide](Docs/Artwork.md) says when to run them.
 
 ```bash
-npm run layout
+npm run layout -- --only=shop
 ```
 
 Build first. The layout check plays the production game in headless Chrome. It checks that actions reach the expected state, then looks for scrolling, clipping, overlaps, broken images and browser errors. Add new scenes to `scripts/layout.mjs`. The checks that run inside Chrome live in `scripts/layout-page.mjs`.
 
 | When | Command | Coverage |
 | --- | --- | --- |
-| Iterating | `npm run layout` | Affected scenes at 320×540, 360×780, 667×375 and 1280×600 |
-| Chasing a fault in the table's shared styles | `npm run layout -- --table` | Every scene with the table, at all 21 sizes. Slow, so CI normally does this |
+| Iterating | `npm run layout -- --only=shop,crate` | The scenes named, at 320×540 and 667×375 |
 | Looking closer | `npm run layout -- --only=shop --size=390x844,844x390` | The scenes and sizes named |
 | Before a layout change reaches `main`, and on every push to it, in CI | `gh workflow run ci.yml --ref <branch>` | Every scene at all 21 sizes, larger text at four, and 11 of Apple's screens |
 
-The full check runs only in CI, which holds the deploy if it fails. The default pass (also `--quick`) uses branch changes since the shared ancestor with origin/main, working edits and untracked files. It checks all scenes for shared changes, unmapped files or missing Git context. Explicit sizes and CI shards default to all scenes.
+The full check runs only in CI, which holds the deploy if it fails. Locally the scenes must be named. Without `--only` it plays nothing and lists the scenes that show your changes, from branch commits, working edits and untracked files, or says any scene may for shared or unmapped files.
 
 - Passing scenes carry over between passes for matching builds, source fixtures, runner, browser, day and text mode. Add `--fresh` to force a replay. CI and screenshot runs always replay.
 - Add `--timings` for all measured scenes. Local timings in `review/layout-timings/` include startup, interaction and inspection. A warning means the same scene averaged over 50% and 250 ms longer across the measured sizes than in previous runs. Check machine load before drawing conclusions.
 - Use `npm run layout -- --size=390x844,1440x900 --only=shop,crate` for a focused pass.
 - Add `--large` for Larger Text and High Contrast. Add `--failures=review/layout` for screenshots of faults or `--shots=review/layout` for every step.
 - Add `--cutout` to check the game as an app on iPhones and iPads, where it fills the screen and has to stay clear of the camera, the clock and the home bar. It uses three of their sizes, and CI plays all 11.
-- To reproduce a CI shard, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/ --every --part=1/12`.
+- To reproduce a CI failure, run `npm run build -- --base=/Curiosa/` then `npm run layout -- --base=/Curiosa/` with the scenes and sizes that failed.
 
 CI skips pushes that only change guides. Otherwise it builds once. If that very build has already passed on a branch in the last week, `main` publishes it without playing it again. If not, twelve jobs share out every scene at every standard size, with larger text on phones, a tablet and a desktop, and on the iPhone and iPad app’s screens. How long each scene takes is in `scripts/layout-plan.mjs`, and only affects how evenly they are shared. They swap each painting for a flat picture of the same size, because drawing the art takes most of the time and can’t move anything. Screenshots of faults show those stand-ins, so add `--art` or `--shots` locally to see the real thing. Failed jobs attach screenshots when available. The two balance jobs run 300 paired seeds per row and reuse reports while the rules, bot, settings and runtime are unchanged. The first-run row belongs to Omen 0. Trait summaries are per job.
 

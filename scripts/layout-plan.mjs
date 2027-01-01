@@ -2,12 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { deal } from './share.mjs';
 
-/** The smallest phone, a larger one, a small phone on its side and a short computer window. */
-const quick = ['320x540', '360x780', '667x375', '1280x600'];
+/** The smallest phone, and a small one on its side, where most faults start. */
+const quick = ['320x540', '667x375'];
 /** As an app on Apple's screens: one phone each way up, and a tablet. */
 const cutouts = ['375x812', '812x375', '744x1133'];
 
-// Only narrow iteration for components with known consumers. Shared styles,
+// Which scenes show each component, to suggest when none are named. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
 const routes = [
   ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop shop_few bench first_shop crate crate_long'],
@@ -42,10 +42,6 @@ consumers.set('src/findPieces.ts', ['collection', 'first']);
 consumers.set('src/collectionSets.ts', ['collection', 'first']);
 consumers.set('src/styles/deck.css', ['fight', 'deck']);
 consumers.set('src/useShopDrag.ts', ['shop', 'shop_few', 'first_shop', 'crate', 'crate_long']);
-
-/** Screens without the table. Any scene not named here shows it, so a new opponent is covered from the start. */
-export const elsewhere = new Set(('title desktop crash setup setup_first collection ledger deck bench first_shop shop_few crate crate_long trophy furnace tailor ' +
-  'library collector salt alchemist dice duelist end end_many end_mixed').split(' '));
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -109,23 +105,28 @@ export function everyPlay(sizes, apple, scenes, piece = '1/1') {
 }
 
 /** Why a pass is refused here, before it waits for a place. CI plays everything, so doing it here too only loads the Mac. */
-export const leftToCI = (args) => ('check' in args || 'full' in args || ('every' in args && !args.part)) && 'CI plays every scene at every size on each push. Here, run the affected scenes, or name some with --only and --size.';
+export function leftToCI(args, changes = changedFiles) {
+  const whole = ['check', 'full', 'every', 'part', 'table'].some(key => key in args);
+  if (args.only && !whole) return '';
+  const known = [...new Set([...consumers.values()].flat())];
+  const touched = affected(changes(), known);
+  return 'CI plays every scene at every size. Here, name the few you are working on with --only, and --size for other screens.\n' +
+    (touched === known ? 'These changes may show in any scene.' : `These changes show in: ${touched.join(', ')}`);
+}
 
 export function plan(args, sizes, all, ci = Boolean(process.env.CI), changes = changedFiles) {
-  const modes = ['quick', 'full', 'size', 'part', 'table'].filter(key => key in args);
-  const refused = !ci && leftToCI(args);
+  const refused = !ci && leftToCI(args, changes);
   if (refused) throw new Error(refused);
+  const modes = ['quick', 'full', 'size', 'part'].filter(key => key in args);
   if (modes.length > 1) throw new Error('Choose one layout mode.');
   const mode = modes[0] ?? (ci ? 'full' : 'quick');
-  if (ci && (mode === 'quick' || mode === 'table' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
+  if (ci && (mode === 'quick' || 'only' in args)) throw new Error('CI must cover every scene in its shard.');
   const [part, parts] = (args.part ?? '1/1').split('/').map(Number);
   if (mode === 'part' && (!/^\d+\/\d+$/.test(args.part) || part < 1 || part > parts || parts > sizes.length * all.length)) throw new Error('Invalid --part');
   const selected = mode === 'size' ? args.size?.split(',') :
     mode !== 'quick' ? sizes : 'cutout' in args ? cutouts : quick;
-  const scenes = 'only' in args ? args.only?.split(',') :
-    mode === 'table' ? all.filter(scene => !elsewhere.has(scene)) :
-    mode === 'quick' && !ci ? affected(changes(), all) : all;
+  const scenes = ci ? all : args.only.split(',');
   if (!selected?.length || selected.some(size => !/^[1-9]\d*x[1-9]\d*$/.test(size)) ||
-      !scenes?.length || scenes.some(scene => !all.includes(scene))) throw new Error('Invalid or empty layout selection.');
+      scenes.some(scene => !all.includes(scene))) throw new Error('Invalid or empty layout selection.');
   return { mode, sizes: selected, scenes, work: share(selected, scenes, part, parts) };
 }

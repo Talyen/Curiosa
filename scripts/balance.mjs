@@ -1,5 +1,8 @@
 // Plays whole runs with a simple bot and reports how far it gets.
 //
+// On the owner's Mac it plays at most 30 runs a row. Longer reports play on GitHub, with the same options:
+//   gh workflow run balance.yml --ref <branch> -f args='--paired --careful'
+//
 //   npm run balance -- --paired --shape-first   try a targeted first-shop edit before buying Curios
 //   npm run balance -- --paired          same seeds per row and strategy, plus build and threat diagnostics
 //   npm run balance                      every deck at Omen 0 and V, plus a new player's first run
@@ -47,20 +50,28 @@ import { gritMark, healthAfter, stageFloor } from '../src/game/threats.ts';
 import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { enterGate } from './heavy-gate.mjs';
 
-if (isMainThread) await enterGate();
-
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const paired = 'paired' in args;
 let sample = Math.random;
 let counters;
 let firstEdit = new Set();
 const RUNS = Number(args.runs ?? 150);
+/** Runs in a row by one player, who keeps what they unlock. */
+const CAREER = 'career' in args ? Number(args.career ?? 25) : 0;
+/** The most runs a row may play on the owner's Mac: enough to see that a refactor changed nothing. */
+const LOCAL_RUNS = 30;
+if (isMainThread && !process.env.CI && !(RUNS * Math.max(1, CAREER) <= LOCAL_RUNS)) {
+  console.error(`Reports of more than ${LOCAL_RUNS} runs a row play on GitHub. Commit, push the branch, then:
+  gh workflow run balance.yml --ref <branch> -f args='${process.argv.slice(2).join(' ')}'
+  gh run download <run id> -n balance -D <folder>      once it passes
+Here, compare a refactor with --paired --runs=${LOCAL_RUNS} --omens=0.`);
+  process.exit(1);
+}
+if (isMainThread) await enterGate();
 /** Half the cores locally so another heavy job has the rest; all cores on a dedicated CI runner. */
 const CORES = process.env.CI ? availableParallelism() : Math.floor(availableParallelism() / 2);
 const JOBS = Math.max(1, Number(args.jobs ?? Math.min(RUNS, CORES)));
 const DECISIONS = 'decisions' in args;
-/** Runs in a row by one player, who keeps what they unlock. */
-const CAREER = 'career' in args ? Number(args.career ?? 25) : 0;
 const SLIPS = Number(args.slips ?? 0);
 const STARTS = { fresh: newProfile, complete: completeProfile };
 /** Skip the new player's run, or play only that. */

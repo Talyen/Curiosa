@@ -1,0 +1,50 @@
+name: Balance
+
+# The balance bot on a branch, with any of its options, so a long report never ties up the owner's Mac.
+# Start it with: gh workflow run balance.yml --ref <branch> -f args='--paired --careful'
+on:
+  workflow_dispatch:
+    inputs:
+      args:
+        description: Options for scripts/balance.mjs, separated by spaces
+        default: --paired
+
+run-name: Balance ${{ inputs.args }}
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            src/game
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Play the runs
+        shell: bash
+        env:
+          ARGS: ${{ inputs.args }}
+        run: |
+          read -ra args <<< "$ARGS"
+          node scripts/balance.mjs "${args[@]}" | tee balance.txt
+      - name: Publish report
+        run: |
+          {
+            echo "## Balance at ${GITHUB_SHA:0:7}"
+            echo '```'
+            cat balance.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: balance
+          path: balance.txt
+          retention-days: 14

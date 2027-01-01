@@ -27,7 +27,7 @@ Steps 0 through 5 were implemented on December 27, 2026. Several bot and AI-play
 | **4. Fourth act** | Evaluate 12-fight runs. | Rejected | Tanked plain bot wins (17%) without improving hand variety. Runs stay at 9 fights. |
 | **5. First run and pitch** | 27 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | The title, battle and seven boss tracks are in; first-fight AI pitch check and owner replay check open. |
 
-## Step 1 gates (`npm run balance -- --decisions`)
+## Step 1 gates (balance report with `--decisions`)
 
 Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 
