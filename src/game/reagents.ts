@@ -1,7 +1,7 @@
 import { oneOf } from './list.ts';
 import { ELEMENT_LIST, ELEMENTS } from './data.ts';
 import { drawnCopy, nextUid, shuffle } from './decks.ts';
-import { COPPER_GOLD, CRYSTAL_X, ETCHED_POWER, FOSSIL_POWER, GILDED_GOLD, PINS, RUNED_MULT, TALISMAN_X } from './treatments.ts';
+import { COPPER_GOLD, CRYSTAL_X, ETCHED_POWER, FOSSIL_POWER, GILDED_GOLD, PINS, RUNED_MULT, TALISMAN_X, treatmentLabel } from './treatments.ts';
 import type { ArcanaCard, CardRank, CardSpec, DeckId, ElementType, Pin, Treatment } from './types.ts';
 
 /**
@@ -271,6 +271,12 @@ export function applyReagent(
     changes.push({ kind: 'revise', uid, card: revised, ...(e.kind === 'infuse' && { dyed: true }), ...(e.kind === 'whet' && { raised: true }) });
   }
   return { template: next, changes };
+}
+
+/** What these cards would lose to the reagent, said before it is used, since a card holds one treatment and one pin. */
+export function replacedBy(reagent: ReagentDef, cards: CardSpec[]): string {
+  const lost = cards.flatMap((c) => (reagent.effect.kind === 'treat' ? treatmentLabel(c) : reagent.effect.kind === 'pin' && c.pin ? PINS[c.pin].name : null) ?? []);
+  return lost.length ? `Replaces ${[...new Set(lost)].join(' and ')}` : '';
 }
 
 /** How a chosen card will look, before the reagent is used. Nothing changes until it is. `second` is the one an Alembic copies. */

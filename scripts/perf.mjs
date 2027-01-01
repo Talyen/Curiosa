@@ -360,6 +360,8 @@ const SCENES = {
     await idle(700);
     await press('.bench-card:enabled');
     await idle(300);
+    await press('.bench-do.is-next');
+    await idle(300);
     await press('.bench-room');
     await idle(1100);
   },

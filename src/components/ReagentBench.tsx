@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { ELEMENTS } from '../game/data';
-import { canApply, previewOn, type ReagentDef } from '../game/reagents';
+import { canApply, previewOn, replacedBy, type ReagentDef } from '../game/reagents';
 import type { CardSpec, DeckId, Enemy } from '../game/types';
 import { reagentRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
@@ -88,7 +88,7 @@ export function ReagentBench({ using, cards, deck, chosen, became, boss, from, p
       <div className="bench-words">
         <h2 className="bench-name">{using.name}</h2>
         <p className="bench-rule" role="status">
-          {first ? `${cardName(first)} becomes a copy of the second.` : <RichEffectText text={using.rule} />}
+          {first ? `${cardName(first)} becomes a copy of the second.` : <RichEffectText text={(!used && replacedBy(using, cards.filter((c) => chosen.includes(c.uid)))) || using.rule} />}
         </p>
         {/* What the cards are being readied for. */}
         {boss && (
@@ -120,7 +120,7 @@ export function ReagentBench({ using, cards, deck, chosen, became, boss, from, p
         </div>
       ) : <p className="bench-none">Only works in a fight.</p>}
       <div className="bench-actions">
-        {cards.length > 0 && using.targets > (using.needs ?? 1) && (
+        {cards.length > 0 && (
           <button type="button" className="bench-do is-next" disabled={!ready || used} onClick={onUse}>{using.verb}</button>
         )}
         <button type="button" className="bench-do shop-put-back" disabled={used} onClick={putBack}>Put Back</button>

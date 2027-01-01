@@ -7,11 +7,11 @@ import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { canApply, previewOn, REAGENTS, type ReagentId } from '../game/reagents';
+import { canApply, previewOn, REAGENTS, replacedBy, type ReagentId } from '../game/reagents';
 import { draggedBy, stuckIds } from '../game/run';
 import { AILMENTS, inAct, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isFaceCard } from '../game/traits';
-import { cardChanges, PINS, isEveryElement, treatmentEffects, treatmentLabel } from '../game/treatments';
+import { cardChanges, isEveryElement, treatmentEffects } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardRank, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
 import discardCoin from '../assets/effects/coin-discard.webp';
@@ -348,7 +348,8 @@ export function PokerTable({
   const canPick = (id: string, picked = selectedIds) => {
     const card = hand.find((c) => c.id === id);
     if (!reagent && stuck.includes(id)) return false;
-    return picked.length + Number(!picked.includes(id)) <= limit && !(card && isCardIneligible(card, picked));
+    const room = (reagent && limit === 1) || picked.length + Number(!picked.includes(id)) <= limit;
+    return room && !(card && isCardIneligible(card, picked));
   };
   const refuseCard = (id: string) => {
     sfx.refuse();
@@ -484,18 +485,12 @@ export function PokerTable({
   const longNote = notes.length > 1 || (notes[0] ?? '').replace(/\{\w:|\}/g, '').length > NOTE_LINE;
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
 
-  // A card holds one treatment and one pin. Say what a new one would cost before it is applied.
-  const lost = (card: ArcanaCard) =>
-    reagent?.effect.kind === 'treat' ? treatmentLabel(card)
-    : reagent?.effect.kind === 'pin' && card.pin ? PINS[card.pin].name
-    : null;
-  const replaced = [...new Set(chosen.flatMap((c) => lost(c) ?? []))];
   const [firstChosen, secondChosen] = chosen;
   const outcome = reagent?.effect.kind === 'distil' && firstChosen && secondChosen
     ? `${cardName(firstChosen)} becomes ${cardName(secondChosen)}.`
     : reagent?.effect.kind === 'distil' && firstChosen
     ? `${cardName(firstChosen)} becomes a copy of the second.`
-    : reagent && reagent.rule + (replaced.length ? ` Replaces ${replaced.join(' and ')}.` : '');
+    : reagent && (replacedBy(reagent, chosen) || reagent.rule);
 
   useLayoutEffect(() => {
     // A hand can be played before the last card has settled.

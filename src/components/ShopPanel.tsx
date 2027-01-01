@@ -398,11 +398,16 @@ export function ShopPanel({
     onUseReagent(open, uids, using.effect);
     shut();
   };
-  /** The last card it can take uses it. */
+  /** Choosing never uses it. One that takes a single card moves to the next. */
   const chooseCard = (uid: string) => {
     if (!using) return;
-    const next = targets.includes(uid) ? targets.filter((id) => id !== uid) : [...targets, uid];
-    if (next.length === using.targets) return apply(next);
+    const moves = using.targets === 1;
+    if (!targets.includes(uid) && !moves && targets.length >= using.targets) {
+      sfx.refuse();
+      haptic.refuse();
+      return;
+    }
+    const next = targets.includes(uid) ? targets.filter((id) => id !== uid) : moves ? [uid] : [...targets, uid];
     sfx.cardSelect(next.length > targets.length);
     setTargets(next);
   };

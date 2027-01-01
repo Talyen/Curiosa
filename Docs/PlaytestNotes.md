@@ -42,7 +42,7 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 
 A third fresh player then took the corrected build through the Toad and Golem on desktop and the Stalker and Treant on a phone, seed `FRESH2`. Every move, the steel band, the carried half and what a Discard sets off were read rightly, and health after a hit was predicted to the point or close in five of nine Plays. The misses came from forgotten Curios, the tenth of a bar that always stays, and a shorter Tally Stick that no longer said another hand resets it. That line is back, and hasn't been played since.
 
-Left alone, seen once or twice each: the coin is understood as a Discard but never named on most opponents. Molten Glass and the pins act on the first tap, and can replace a treatment without saying so. Held ×1.5 comes before added Mult. The heat moves on unused. Scoring Fire also stops the Icicle Lurker's next freeze, which its rule doesn't say.
+Left alone, seen once or twice each: the coin is understood as a Discard but never named on most opponents. (Molten Glass and the pins acted on the first tap, and could replace a treatment without saying so. They wait for their button since later that day.) Held ×1.5 comes before added Mult. The heat moves on unused. Scoring Fire also stops the Icicle Lurker's next freeze, which its rule doesn't say.
 
 ## December 31, 2026: shorter opponent text, two fresh AI players
 

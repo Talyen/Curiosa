@@ -4,8 +4,7 @@ import { createRng } from '../src/game/rng.ts';
 import { buildFightDeck, createDeckTemplate } from '../src/game/decks.ts';
 import { evaluatePokerScore } from '../src/game/pokerEngine.ts';
 import {
-  applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen,
-} from '../src/game/reagents.ts';
+  applyReagent, canApply, crystalChanges, REAGENTS, REAGENT_LIST, reviseFight, STARTING_REAGENTS, stockApothecary, stockSpecimen, previewOn, replacedBy } from '../src/game/reagents.ts';
 import { cardChanges, PINS, treatmentEffects, TREATMENTS } from '../src/game/treatments.ts';
 import { applyFromSatchel } from '../src/game/run.ts';
 import { curio, enemy } from './fixtures.mjs';
@@ -255,4 +254,14 @@ test('a reagent leaves the rank a card has rotted to, and only a Whetstone moves
   assert.deepEqual(use('whetstone', 14, 13), [14, 14], 'an Ace in the deck goes no higher');
   assert.deepEqual(use('whetstone', 10, 7), [11, 8]);
   assert.deepEqual(use('gold-leaf', 13, 9), [13, 9]);
+});
+
+test('a reagent shows its change and names what it replaces before it is used', () => {
+  const card = { uid: 'a', rank: 4, element: 'frost', treatment: 'talisman', pin: 'brass' };
+  assert.equal(previewOn(REAGENTS['molten-glass'], card).treatment, 'crystal');
+  assert.equal(card.treatment, 'talisman');
+  assert.match(replacedBy(REAGENTS['molten-glass'], [card]), /^Replaces Talisman$/);
+  assert.equal(replacedBy(REAGENTS['molten-glass'], [{ ...card, treatment: undefined }]), '');
+  assert.match(replacedBy(REAGENTS['iron-pin'], [card]), /^Replaces /);
+  assert.equal(replacedBy(REAGENTS.whetstone, [card]), '');
 });

@@ -710,13 +710,10 @@ export function App() {
     const limit = satchelId ? REAGENTS[satchelId].targets : 5 - charmed.length;
     const prev = pickedIdsRef.current;
     const selected = prev.includes(id);
-    // The last card a reagent can take uses it, so there is nothing left to confirm.
-    if (applying !== null && !selected && prev.length === limit - 1) {
-      combat.applyReagent([...prev, id]);
-      return;
-    }
-    if (!selected && prev.length >= limit) return;
-    const next = selected ? prev.filter((x) => x !== id) : [...prev, id];
+    // Choosing never uses a reagent, since it can undo what a card already had. One that takes a single card moves to the next.
+    const moves = Boolean(satchelId) && limit === 1;
+    if (!selected && !moves && prev.length >= limit) return;
+    const next = selected ? prev.filter((x) => x !== id) : moves ? [id] : [...prev, id];
     pickedIdsRef.current = next;
     clearedRef.current = [];
     sfx.cardSelect(!selected);

@@ -623,7 +623,8 @@ export function useCombatPresentation({
     }
   };
 
-  const applyReagent = (ids = selectedIds) => {
+  const applyReagent = () => {
+    const ids = selectedIds;
     if (!run || applying === null || isBusy) return;
     const reagentId = run.satchel[applying];
     if (!reagentId) return;
