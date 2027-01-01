@@ -714,7 +714,9 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('first shop', '.shop-offer');
     if (await buy.reads('.curio-row .shop-offer')) await look('first shop, goods read by a tap', '.curiosa-tooltip');
-    // A mouse buys with its first press, and a finger with a second tap on what it is reading.
+    // A mouse buys with its first press, and a finger with a second tap on what it is reading. One right after the first
+    // only counts as the same touch.
+    await wait(400);
     await press('.curio-row .shop-offer');
     await show('.shop-carried [data-curio]', 1);
     await show('.curio-row .shop-offer', 2);
