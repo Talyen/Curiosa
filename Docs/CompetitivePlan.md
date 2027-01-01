@@ -50,7 +50,7 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **Play late fights again with an AI player.** [The three runs of December 31](PlaytestNotes.md) ended with damage far past what a fight could use. Wayfarer Compass and Swallow Tattoo were slowed for it that day, but a fifth of late fights still see a hit worth over five health bars. See whether opponents now change what is played in Act III, and look at Mirror Frame first if they don't.
+1. **Make Act III ask something of a strong build.** [An AI player replayed it](PlaytestNotes.md) after Wayfarer Compass and Swallow Tattoo were slowed: it still played Straights alone, no fight was close and no opponent's move changed a hand. Look first at Tally Stick, whose streak carries through the whole run, then at Mirror Frame. The bot doesn't repeat hands on purpose, so judge Tally Stick by a repeated hand and not by bot runs alone.
 2. **Test a Glass build with an AI player.** None has chosen one in a full run. A Held build and Weather Vane were both planned around, and Held gave way to Straights by Act III.
 3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
 4. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.

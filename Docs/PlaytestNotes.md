@@ -23,6 +23,27 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: Act III again after the slower Compass, one fresh AI player
+
+Production build of 4388be4 (slower Compass, reworked opponents), 1440 × 900, played from screenshots. A prepared save put the first run below (L3VR-2U4P) back in its shop before Act III with the same five Curios, $24, nine Straights played and the same three opponents. The player knew only that it was taking over a run. It won, and the game's log backs its account.
+
+| Fight | Hands | Hits now | Hits in the first run |
+| --- | --- | --- | --- |
+| Mire Toad, 1,760 | 2 Straights | 6,078 and 5,265 | 15,246 and 10,868 |
+| Blight Beetle, 3,060 | 2 Straights | 5,821 and 10,395 | 15,629 and 26,237 |
+| Blight Treant, 6,010 (5,460 before) | Straight Flush, 2 Straights | 67,934, 7,200 and 12,938 | 29,799, 16,061 and 56,700 |
+
+**These hits are too low to compare directly.** The save left out Tally Stick's streak, so it began at nothing instead of seven Straights. Scored again with the streak, the first hand deals 15,895, not 6,078. The shops differed too.
+
+- **Act III still asked for nothing.** No fight was close, every fight took as many hands as before, and the player called all three routine. The limit on carried damage set the number of hands, not their size.
+- **No opponent's move changed a hand.** Weaknesses, resistances and the Treant's healing did, twice. The Toad swallowed nothing, and the Treant never rooted a card or healed.
+- **Straights were always the best hand in sight**, so nothing was ever passed up for the build.
+- **Tally Stick does more here than the bot showed.** On that first hand, with the streak, it is worth ×2.6 and the Compass ×4.25. With only Crimson Arch the same cards deal 990, already past the Toad's notch at 880.
+- **This Run shows the Compass's starting ×2, not what it has grown to.** The player guessed 2,900 for a hand that dealt 6,078. The shop and the fight do show the current value.
+- **Misread once:** Crimson Arch's new “Straights can skip one rank” still didn't say whether that is once or at every step. Gold Leaf was used as soon as the last card was chosen, where a trophy waits for a button. Etching a Gilded card took the gold without saying so beforehand.
+
+Nothing was changed for these yet.
+
 ## December 31, 2026: three runs on one build, three fresh AI players
 
 Production build of 8c6ce57, Vellum Deck, no Omen, played from screenshots. None was told what was being tested.
