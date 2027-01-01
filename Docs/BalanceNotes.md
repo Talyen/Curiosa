@@ -4,6 +4,16 @@ What past changes did to the bot's results. [The run design](RunStructure.md#bal
 
 Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
 
+**Tally Stick starts over each fight, December 31, 2026** (Vellum, Omen 0). It gave +3 Mult for every repeat in a row across the run. It now gives +6, for that fight only. The bot rarely repeats a hand on purpose, so the same six Straights from [a played Act III](PlaytestNotes.md) were scored under both rules, with seven Straights behind them:
+
+| Fight | Before | After |
+| --- | --- | --- |
+| Mire Toad, 1,760 | 15,895 and 9,653 | 6,078 and 4,388 |
+| Blight Beetle, 3,060 | 12,255 and 15,015 | 3,983 and 5,775 |
+| Blight Treant, 6,010 | 25,266 and 32,794 | 8,590 and 14,231 |
+
+Started with it, the careful bot won 89% against 91% (200 paired seeds, so within chance), and the top tenth of hits on the Act III boss went from 6.6 bars to 4.7. At +5 it won 91%. Each first hit still breaks the first stage, so these fights would take as many hands as before: this lowers the overshoot and doesn't end it.
+
 **Growing Curios and Swallow Tattoo, December 31, 2026** (Vellum, Omen 0, paired, careful bot; measured with the reworked Curios and opponents of the same day). [Three played runs](PlaytestNotes.md) ended with hits far past any health bar, so each growing Curio was started with and the best hit of every Act III fight was counted in health bars.
 
 | Started with | Hits over 5 bars, holding it | Typical | Top tenth | Win |
@@ -13,7 +23,7 @@ Each entry was measured on the rules of its day, so compare the two numbers insi
 | **The same at ×2, growing ×0.25** | 32% | 2.8 | 11.8 | 81% |
 | Brimming Chalice, unchanged | 37% | 3.6 | 12.4 | 93% |
 
-These are 120 runs a row, so a few points of win rate mean nothing. Across ordinary runs wins held: 87% and 88% for the careful bot (300 seeds), 59% and 58% for the ordered one (600), with the top tenth of Act III hits down from 11.0 bars to 8.8. Compass took the last of its three. Chalice was ordinary already, so it keeps its numbers. Tally Stick wasn't among the Curios found with big hits, but that came from the bot, which rarely repeats a hand on purpose. [A played Act III](PlaytestNotes.md) showed it worth ×2.6 on one hand after seven Straights, so it is still to be looked at. Health was left alone: raising it has mostly cost the weaker builds. Mirror Frame goes with the biggest hits of all (over 5 bars in 49% of the late fights that held it, in 300 ordinary runs), so look there next if late fights still ask for nothing.
+These are 120 runs a row, so a few points of win rate mean nothing. Across ordinary runs wins held: 87% and 88% for the careful bot (300 seeds), 59% and 58% for the ordered one (600), with the top tenth of Act III hits down from 11.0 bars to 8.8. Compass took the last of its three. Chalice was ordinary already, so it keeps its numbers. Tally Stick wasn't among the Curios found with big hits, but that came from the bot, which rarely repeats a hand on purpose. [A played Act III](PlaytestNotes.md) showed it worth ×2.6 on one hand after seven Straights, and its streak was cut to one fight the same day (above). Health was left alone: raising it has mostly cost the weaker builds. Mirror Frame goes with the biggest hits of all (over 5 bars in 49% of the late fights that held it, in 300 ordinary runs), so look there next if late fights still ask for nothing.
 
 Swallow Tattoo grew by ×0.5 on any win with the last Play, which paid for stalling in easy fights. It now grows by ×1 when a boss falls that way. All In, which starts with it, went from 65% to 57% with everything unlocked and from 65% to 54% with nothing (200 seeds, ordered bot), against 57% and 50% without the challenge.
 
