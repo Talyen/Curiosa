@@ -176,11 +176,13 @@
 .nr-do:hover { transform: scale(1.08) }
 .nr-do:active { transform: scale(0.97) }
 /* Role: name */
-.new-run .nr-omen { display: flex; align-items: center; gap: 0.7rem; min-height: 44px; font: var(--weight-semibold) min(3.4dvh, 1.8rem)/1 var(--font-display); color: var(--soft); transition: color var(--tint) }
+/* Its picture stands out of the row, so its words share Begin's baseline. */
+.new-run .nr-omen { --art: min(2.1rem, 4.4dvh); position: relative; display: flex; align-items: center; gap: 0.7rem; min-height: 44px; font: var(--weight-semibold) min(3.4dvh, 1.8rem)/1 var(--font-display); color: var(--soft); transition: color var(--tint) }
 /* Role: text. What beginning costs, while another run is under way. */
 .nr-note { flex-basis: 100%; margin: 0.9dvh 0 0; font: var(--weight-medium) clamp(0.875rem, 1.9dvh, 1.0625rem)/1.3 var(--font-body); color: var(--soft) }
 .nr-omen:hover { color: var(--ivory) }
-.nr-omen img { width: min(2.1rem, 4.4dvh); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.5) }
+.nr-omen:has(img) { padding-left: calc(var(--art) + 0.7rem) }
+.nr-omen img { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: var(--art); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.5) }
 
 /* ---- The row, in as many lines as suit it. The chosen one stays in it, lit and lifted. ---- */
 .nr-space { position: absolute; visibility: hidden; width: var(--wide); height: var(--high); column-gap: var(--gap) }
