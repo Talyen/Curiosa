@@ -5,7 +5,7 @@ import { DECK_BY_ID } from '../game/decks';
 import { EVENTS } from '../game/events';
 import { curioName, curioRule, curioTitle } from '../game/finishes';
 import { actName, OMENS, ROMAN, TIER_NAMES } from '../game/rules';
-import { actBossOf, bitterAhead, type RunState } from '../game/run';
+import { actBossOf, bitterAhead, curioStanding, type RunState } from '../game/run';
 import { affinityRates, TRAITS } from '../game/traits';
 import { CurioArt } from './CurioArt';
 import { EventArt } from './EventArt';
@@ -99,7 +99,7 @@ export function RunScreen({ run }: { run: RunState }) {
       <section className="run-carried" aria-label="What you carry">
         {run.relics.length > 0 && (
           <div className="run-curios" style={{ '--n': Math.max(5, run.relics.length) } as CSSProperties}>
-            {run.relics.map((relic, i) => <Kept key={relic.id} order={i} art={<CurioArt relic={relic} />} name={curioName(relic)} title={curioTitle(relic)} rule={curioRule(relic)} />)}
+            {run.relics.map((relic, i) => <Kept key={relic.id} order={i} art={<CurioArt relic={relic} />} name={curioName(relic)} title={curioTitle(relic)} rule={[curioRule(relic), curioStanding(run, relic)].filter(Boolean).join('\n')} />)}
           </div>
         )}
         <div className="run-rules">
