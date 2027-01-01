@@ -95,6 +95,9 @@
   animation: chipArrive calc(135ms * var(--game-speed, 1)) var(--ease-out);
 }
 .curio-seat-badge:is(.is-mult, .is-xmult) { background: var(--red-action) }
+/* Not Power or Mult: money it paid, or a card it changed. */
+.curio-seat-badge.is-gold { background: var(--gold); color: var(--cta-ink) }
+.curio-seat-badge.is-deed { background: var(--paper); color: var(--paper-ink) }
 .curio-seat-badge.is-xmult { box-shadow: inset 0 0 0 1.5px rgb(var(--gold-rgb) / 0.85) }
 /* motion-audit: allow. It arrives, waits to be read, then goes. */
 .curio-seat-badge.is-grown { animation: grownFade 1600ms var(--ease-out) both }

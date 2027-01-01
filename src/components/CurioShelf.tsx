@@ -18,7 +18,8 @@ import './curio-shelf.css';
 export interface RelicFlare {
   relicId: string;
   badge: string;
-  kind: 'power' | 'mult' | 'xmult';
+  /** Red is only ever Mult, so money is gold and a changed card is paper. */
+  kind: 'power' | 'mult' | 'xmult' | 'gold' | 'deed';
   /** How much it multiplies by, while a hand is counted. */
   times?: number;
   key: number;
