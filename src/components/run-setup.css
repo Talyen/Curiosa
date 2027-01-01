@@ -229,6 +229,11 @@
   .nr-wave { height: auto; width: 116vw; right: -7vw; bottom: 26dvh }
   .nr-words::before { content: ''; position: absolute; z-index: -1; inset: -9dvh -10vw -50dvh; background: linear-gradient(transparent, rgb(8 6 16 / 0.6) 28%, rgb(8 6 16 / 0.8)) }
 }
+/* The sea is the color of its own name here, so it darkens behind the words and the name stays pale. */
+@media (max-aspect-ratio: 1/1) {
+  .new-run:has(.nr-swell[data-on=true]) .nr-words::before { background: linear-gradient(transparent, rgb(3 16 18 / 0.84) 16%, rgb(3 12 15 / 0.92)) }
+  .new-run:has(.nr-swell[data-on=true]) h1 { background-image: linear-gradient(172deg, #fff6df 62%, var(--bright)) }
+}
 /* ---- A phone on its side ---- */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   .new-run { --w: min(56dvh, 27vw); --cx: 76vw; --cy: 46dvh; --high: 36dvh }
