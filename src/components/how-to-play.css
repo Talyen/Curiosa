@@ -45,6 +45,11 @@
   .practice-side, .practice-side.is-left, .practice[data-page=hands] .practice-side { grid-row: 2; grid-column: auto; width: 100%; justify-self: stretch; align-self: start }
   .practice-side button { min-height: min(4dvh, var(--touch-target)); gap: 0.3rem }
   .practice-side button small { gap: 0.2rem; font-size: min(3.4vw, 1.9dvh, 1.2rem) }
+  /* A raised level belongs to the name, and can't be read as the first digit of its Power. */
+  .practice[data-page=hands] .practice-top { grid-template-columns: auto auto; justify-content: space-between; column-gap: 1rem }
+  .practice[data-page=hands] .practice-side button > span { gap: 0.2rem }
+  .practice[data-page=hands] .practice-side button { gap: 0.6rem }
+  .practice-side button i { align-self: flex-start; font-size: 0.68em }
   /* Two by two, and all in a row, so she is the same size on every page. */
   .practice[data-page=elements] .practice-side { --row: min(3.6vw, 2.2dvh, 1.5rem); grid-template-columns: auto auto; column-gap: 0.5rem }
   .practice[data-page=elements] svg { width: 1.1em; height: auto }
