@@ -1,5 +1,5 @@
 import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
 import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
@@ -10,6 +10,7 @@ import { CurioRooms } from './CurioRooms';
 import { RichEffectText } from './RichEffectText';
 import { RuleText } from './TooltipText';
 import { useModalDialog } from './useModalDialog';
+import { WayOut } from './WayOut';
 import './cabinet-closeup.css';
 import './cabinet-room.css';
 
@@ -55,7 +56,7 @@ export function HeldArt({ piece, artRef }: { piece: Piece; artRef?: RefObject<HT
   );
 }
 
-/** Its name, then everything else there is to say on one plaque. */
+/** Its name, then everything else there is to say, straight onto its room. */
 export function HeldWords({ piece }: { piece: Piece }) {
   const tag = pieceTag(piece);
   return (
@@ -69,13 +70,13 @@ export function HeldWords({ piece }: { piece: Piece }) {
         {piece.challenge && (
           <div className="closeup-challenge">
             <p className="closeup-terms"><RichEffectText text={piece.challenge.rule} /></p>
-            <button type="button" className="arcade-btn is-next closeup-use" onClick={() => { sfx.uiClick(); piece.challenge!.begin(); }}>Begin {piece.challenge.name}</button>
+            <button type="button" className="closeup-use" onClick={() => { sfx.uiClick(); piece.challenge!.begin(); }}>Begin</button>
             {piece.challenge.ends && <p className="cabinet-tip-about">{piece.challenge.ends}</p>}
           </div>
         )}
         {piece.found && piece.use && (piece.use.active
           ? <p className="closeup-use closeup-in-use">In use</p>
-          : <button type="button" className="arcade-btn is-next closeup-use" onClick={(e) => { sfx.uiClick(); e.currentTarget.closest('dialog')?.focus(); piece.use!.lay(); }}>Use table</button>
+          : <button type="button" className="closeup-use" onClick={(e) => { sfx.uiClick(); e.currentTarget.closest('dialog')?.focus(); piece.use!.lay(); }}>Use Table</button>
         )}
       </div>
     </div>
@@ -225,7 +226,7 @@ export function CabinetCloseup({ open, list, at, placeOf, onAt, onClose, onBack 
         </div>
         <button type="button" className="closeup-pass is-back" aria-label="Previous" disabled={!list[at - 1]} onClick={() => pass(-1)}><ChevronLeft size={30} /></button>
         <button type="button" className="closeup-pass is-on" aria-label="Next" disabled={!list[at + 1]} onClick={() => pass(1)}><ChevronRight size={30} /></button>
-        <button type="button" className="icon-close-btn closeup-close" aria-label="Put back" onClick={() => dialogRef.current?.close()}><ArrowLeft size={22} /></button>
+        <WayOut to="back" className="closeup-close" aria-label="Put back" onClick={() => dialogRef.current?.close()} />
       </div>}
     </dialog>
   );

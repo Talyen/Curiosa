@@ -74,12 +74,17 @@ dialog.cabinet-closeup {
 .closeup-words .shop-boss-facts { justify-content: center }
 /* What a challenge asks, under what winning it opens. */
 .closeup-challenge { display: grid; justify-items: inherit; gap: clamp(0.3rem, 1.4cqh, 0.8rem) }
+/* What beginning costs belongs to it. */
+.closeup-challenge .closeup-use + .cabinet-tip-about { margin: -0.45rem 0 0 }
 /* Role: text */
 .closeup-terms { margin: 0; font-size: var(--text-base); line-height: 1.35; color: var(--text-light); white-space: pre-line; text-wrap: balance }
 .closeup-words:has(.closeup-challenge) .cabinet-tier-pill { display: none }
-.closeup-use { display: inline-grid; place-items: center; min-width: 11rem; min-height: var(--touch-target) }
+/* Role: action. Said, not framed, as every way on from a painted place is. */
+.closeup-use { min-height: var(--touch-target); padding: 0; border: 0; background: none; font: var(--weight-semibold) min(2.3rem, 7cqh)/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--gold-pale); -webkit-tap-highlight-color: transparent; transition: transform var(--spring) }
+button.closeup-use:active { transform: scale(0.96) }
+@media (hover: hover) { button.closeup-use:hover { transform: scale(1.06) } }
 /* Role: label */
-.closeup-in-use { font: var(--weight-semibold) var(--text-base)/1.3 var(--font-body); color: var(--gold-bright) }
+.closeup-use.closeup-in-use { display: grid; align-items: center; font: italic var(--weight-medium) var(--text-md)/1.3 var(--font-display); letter-spacing: 0; color: var(--text-muted) }
 
 .closeup-pass {
   position: absolute;
@@ -96,7 +101,7 @@ dialog.cabinet-closeup {
 .closeup-pass.is-back { left: var(--pad) }
 .closeup-pass.is-on { right: var(--pad) }
 .closeup-pass:hover { color: var(--gold-bright) }
-.closeup-close { position: absolute; top: 0.4rem; right: 0.4rem; width: var(--touch-target); height: var(--touch-target) }
+.closeup-room > .closeup-close { top: 0.4rem; right: 0.4rem }
 
 /* On its side or on a desk, the words stand beside it. */
 @container held (min-aspect-ratio: 1/1) {

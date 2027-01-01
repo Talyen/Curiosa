@@ -13,6 +13,9 @@
 @keyframes roomSweep { from { transform: translateX(var(--from, 120%)) skewX(-14deg) } }
 @keyframes roomHold { from { transform: skewX(14deg) translateX(var(--hold, -120%)) } }
 .curio-room img { position: absolute; left: var(--spare); top: 0; width: 100cqw; height: 100%; object-fit: cover; object-position: 50% 62% }
+/* The words lie straight on it, so it darkens under them. */
+.cabinet-closeup > .curio-rooms::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 34%, rgb(8 7 12 / 0.62) 62%, rgb(8 7 12 / 0.74)) }
+@media (min-aspect-ratio: 1/1) { .cabinet-closeup > .curio-rooms::after { background: linear-gradient(90deg, rgb(8 7 12 / 0.66), rgb(8 7 12 / 0.5) 36%, transparent 66%) } }
 .curio-room.is-dark img { filter: grayscale(1) brightness(0.6) }
 
 /* ---- The card ---- */
@@ -79,11 +82,8 @@
 /* Role: moment. As large as the longest word allows, with the painting's light on it. */
 .closeup-name { position: relative; z-index: 1; margin: 0; font: var(--weight-moment) var(--name)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; padding: 0.04em 0.06em 0.14em; background: linear-gradient(170deg, var(--pale, var(--ivory)) 34%, var(--bright, #d9cba8) 88%); background-clip: text; color: transparent; filter: drop-shadow(0 0.03em 0.08em rgb(0 0 0 / 0.65)) }
 .closeup-words.is-locked .closeup-name { background: none; color: rgb(var(--ivory-rgb) / 0.8) }
-/* Smoked glass, so the words never depend on what is painted behind them. */
-.closeup-plaque { display: grid; justify-items: center; gap: 0.55rem; max-width: 100%; padding: 1rem 1.4rem 1.1rem; border-radius: var(--radius-lg); background: rgb(12 11 17 / 0.8); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bright, var(--ivory)) 26%, transparent), 0 1rem 2.4rem rgb(0 0 0 / 0.3) }
+.closeup-plaque { display: grid; justify-items: center; gap: 0.55rem; max-width: 100%; text-shadow: 0 1px 8px rgb(0 0 0 / 0.55) }
 .closeup-plaque > * { margin: 0 }
-/* A table says nothing but whether it is in use, which needs no glass. */
-.closeup-plaque:has(> .closeup-use):not(:has(> .curiosa-tooltip-effect)) { padding: 0; background: none; box-shadow: none }
 
 /* Upright, the arrows wait at either side of the card and the words have all the rest. */
 @container held (max-aspect-ratio: 1/1) {
@@ -98,7 +98,7 @@
 @container held (max-aspect-ratio: 1/1) and (max-height: 700px) {
   .closeup-room { --card-share: 51 }
   .closeup-words { --name: min(calc((100cqw - 2 * var(--pad)) / var(--longest) * 1.7), 7cqh, calc(13cqh / var(--words))) }
-  .closeup-plaque { gap: 0.3rem; padding: 0.65rem 1rem 0.75rem }
+  .closeup-plaque { gap: 0.3rem }
   .closeup-words .curiosa-tooltip-effect { font-size: var(--text-md) }
   .closeup-words .curiosa-tooltip-glossary { font-size: var(--text-xs) }
 }
@@ -112,7 +112,7 @@
 }
 @container held (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .closeup-words { --name: min(calc(42cqw / var(--longest) * 1.7), 17cqh, calc(34cqh / var(--words))); gap: 0.4rem }
-  .closeup-plaque { gap: 0.3rem; padding: 0.6rem 1rem 0.7rem }
+  .closeup-plaque { gap: 0.3rem }
 }
 @media (prefers-reduced-motion: reduce) {
   .curio-room, .curio-room > div, .curio-rise, .curio-rise > img, .curio-scene > img, .curio-scene i { animation: none !important }
