@@ -593,6 +593,8 @@ const browser = motion ? spawn(CHROME, [
   // second. Most of the check was waiting for them.
   '--disable-frame-rate-limit',
   '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-extensions', '--disable-sync',
+  // CI's machines have no mouse, and without one nothing here would light under the pointer the scenes move.
+  '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
   '--disable-background-networking', '--disable-component-update', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
   ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
 ], { stdio: 'ignore' }) : spawn(cold ? unknownBrowser() : electron, [
