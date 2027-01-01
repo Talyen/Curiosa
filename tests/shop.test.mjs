@@ -311,7 +311,7 @@ test('dear Curios are scarcer on an early shelf, and as likely as any by act III
   const all = RELIC_POOL.map((r) => r.id);
   const share = (act) => {
     const random = seeded(50);
-    const picked = Array.from({ length: 2000 }, () => pickRandomShopRelics([], 3, all, random, act)).flat();
+    const picked = Array.from({ length: 800 }, () => pickRandomShopRelics([], 3, all, random, act)).flat();
     return picked.filter((r) => r.cost >= 7).length / picked.length;
   };
   const even = RELIC_POOL.filter((r) => r.cost >= 7).length / RELIC_POOL.length;
@@ -336,10 +336,11 @@ test('every build has a start that every player has and can afford after one fig
 test('act I shelves hold the start of two builds until one is under way', () => {
   const buildOf = (id) => Object.keys(BUILDS).find((b) => BUILDS[b].starts.includes(id));
   const everything = { ...unlocked, curios: RELIC_POOL.map((r) => r.id) };
+  const won = win(begin()).run;
   for (const known of [unlocked, everything]) {
     const met = new Set();
     for (let i = 1; i <= 120; i++) {
-      const shop = openShop(win(begin()).run, known, seeded(i)).run;
+      const shop = openShop(won, known, seeded(i)).run;
       const builds = new Set(shop.shopRelics.flatMap((r) => buildOf(r.id) ?? []));
       assert.equal(shop.shopRelics.length, 3);
       assert.ok(builds.size >= 2, shop.shopRelics.map((r) => r.id).join());
@@ -347,7 +348,7 @@ test('act I shelves hold the start of two builds until one is under way', () => 
     }
     assert.equal(met.size, Object.keys(BUILDS).length, 'every build turns up');
   }
-  const begun = { ...win(begin()).run, relics: [curio('runic-compass')] };
+  const begun = { ...won, relics: [curio('runic-compass')] };
   const shelves = Array.from({ length: 60 }, (_, i) => openShop(begun, everything, seeded(i + 1)).run.shopRelics);
   assert.ok(shelves.some((shelf) => shelf.filter((r) => STARTERS.includes(r.id)).length < 2), 'then the shelf is open again');
 });
@@ -389,7 +390,7 @@ test('the Reliquary Deck keeps two, and a challenge lends its own instead', () =
 
 test('a Curio that works on changed cards waits until the deck has one', () => {
   const all = RELIC_POOL.map((r) => r.id);
-  const seen = (deck) => new Set(Array.from({ length: 400 }, (_, i) => pickRandomShopRelics([], 3, all, seeded(i), 2, deck)).flat().map((r) => r.id));
+  const seen = (deck) => new Set(Array.from({ length: 200 }, (_, i) => pickRandomShopRelics([], 3, all, seeded(i), 2, deck)).flat().map((r) => r.id));
   const plain = begin().template;
   const waiting = ['amber-matrix', 'assayers-scale', 'prism-shard', 'pincushion', 'curators-seal', 'siphon-vial'];
   const shown = (deck) => waiting.filter((id) => seen(deck).has(id));

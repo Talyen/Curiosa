@@ -7,18 +7,13 @@
 import { readFileSync } from 'node:fs';
 import { ELEMENTS } from '../src/game/data.ts';
 
-/** With --high-contrast, the colors that option puts in place of the usual ones. */
-const SHEETS = ['tokens.css', ...(process.argv.includes('--high-contrast') ? ['sight.css'] : [])];
-const TOKENS = Object.fromEntries(SHEETS.flatMap((sheet) =>
-  [...readFileSync(new URL(`../src/styles/${sheet}`, import.meta.url), 'utf8').matchAll(/^\s*(--[\w-]+):\s*(#[0-9a-f]{6});/gm)]
-    .map(([, name, value]) => [name, value]),
-));
-/** A token's value, or the literal color given. */
-const color = (c) => {
-  const value = c.startsWith('--') ? TOKENS[c] : c;
-  if (!value) throw new Error(`No hex color token named ${c} in tokens.css`);
-  return value;
-};
+function loadTokens(highContrast) {
+  const sheets = ['tokens.css', ...(highContrast ? ['sight.css'] : [])];
+  return Object.fromEntries(sheets.flatMap((sheet) =>
+    [...readFileSync(new URL(`../src/styles/${sheet}`, import.meta.url), 'utf8').matchAll(/^\s*(--[\w-]+):\s*(#[0-9a-f]{6});/gm)]
+      .map(([, name, value]) => [name, value]),
+  ));
+}
 
 /** The lit part of each act's cloth, where text sits. The cloths are gradients in room.css, so these are samples. */
 const FELT = { 1: '#164435', 2: '#1e3355', 3: '#4a1d27', 4: '#292e39' };
@@ -164,22 +159,35 @@ const DISTINCT = [
 
 // Passing pairs stay out of the output unless asked for with --all.
 const all = process.argv.includes('--all');
-let failures = 0;
-console.log('Text and controls (WCAG 2 ratio / APCA Lc)');
-for (const [label, text, surface, kind] of PAIRS) {
-  const t = color(text), b = color(surface);
-  const w = wcag(t, b), a = Math.abs(apca(t, b)), [nw, na] = NEED[kind];
-  const ok = w >= nw && a >= na;
-  if (!ok) failures++;
-  if (!ok || all) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(26)} ${w.toFixed(1).padStart(4)}:1 (${nw})  Lc ${a.toFixed(0).padStart(3)} (${na})`);
+const modes = process.argv.includes('--both') ? [false, true] : [process.argv.includes('--high-contrast')];
+
+function auditPalette(highContrast) {
+  const tokens = loadTokens(highContrast);
+  const color = (c) => {
+    const value = c.startsWith('--') ? tokens[c] : c;
+    if (!value) throw new Error(`No hex color token named ${c} in tokens.css`);
+    return value;
+  };
+  let failures = 0;
+  console.log('Text and controls (WCAG 2 ratio / APCA Lc)');
+  for (const [label, text, surface, kind] of PAIRS) {
+    const t = color(text), b = color(surface);
+    const w = wcag(t, b), a = Math.abs(apca(t, b)), [nw, na] = NEED[kind];
+    const ok = w >= nw && a >= na;
+    if (!ok) failures++;
+    if (!ok || all) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(26)} ${w.toFixed(1).padStart(4)}:1 (${nw})  Lc ${a.toFixed(0).padStart(3)} (${na})`);
+  }
+  console.log('\nMust look different (OKLab distance under color blindness; under 10 needs a second cue)');
+  for (const [an, colorA, bn, colorB, cue] of DISTINCT) {
+    const a = color(colorA), b = color(colorB);
+    const worst = Math.min(...Object.values(CVD).map((m) => dist(oklab(simulate(a, m)), oklab(simulate(b, m)))));
+    const ok = worst >= 10 || cue;
+    if (!ok) failures++;
+    if (!ok || all) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${(an + ' / ' + bn).padEnd(26)} worst ${worst.toFixed(0).padStart(3)}${cue ? '  (icon)' : ''}`);
+  }
+  console.log(`\n${PAIRS.length + DISTINCT.length - failures} passed, ${failures} failed`);
+  return failures;
 }
-console.log('\nMust look different (OKLab distance under color blindness; under 10 needs a second cue)');
-for (const [an, colorA, bn, colorB, cue] of DISTINCT) {
-  const a = color(colorA), b = color(colorB);
-  const worst = Math.min(...Object.values(CVD).map((m) => dist(oklab(simulate(a, m)), oklab(simulate(b, m)))));
-  const ok = worst >= 10 || cue;
-  if (!ok) failures++;
-  if (!ok || all) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${(an + ' / ' + bn).padEnd(26)} worst ${worst.toFixed(0).padStart(3)}${cue ? '  (icon)' : ''}`);
-}
-console.log(`\n${PAIRS.length + DISTINCT.length - failures} passed, ${failures} failed`);
-process.exit(failures ? 1 : 0);
+
+const totalFailures = modes.reduce((sum, mode) => sum + auditPalette(mode), 0);
+process.exit(totalFailures ? 1 : 0);

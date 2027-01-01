@@ -3,11 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 
 const gate = new URL('../scripts/heavy-gate.mjs', import.meta.url).href;
 
-function play(t, env, { exit = 0, helper = true } = {}) {
+function runNode(args, env) {
+  return new Promise((resolve) => {
+    execFile(process.execPath, args, { env, encoding: 'utf8' }, (error, stdout, stderr) => {
+      resolve({ status: error?.code ?? 0, stdout, stderr });
+    });
+  });
+}
+
+async function play(t, env, { exit = 0, helper = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'curiosa-gate-test-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   // Stands in for the shared helper: free when asked, then runs what follows "--" as if admitted.
@@ -26,36 +34,38 @@ process.exit(3);
 `);
   const clean = { ...process.env, CODEX_HEAVY_LANE_HELPER: stub };
   for (const name of ['CI', 'RYAN_HEAVY_LANE_ACTIVE']) delete clean[name];
-  const { status, stdout } = spawnSync(process.execPath, [script, '--only=shop'], { env: { ...clean, ...env }, encoding: 'utf8' });
+  const { status, stdout } = await runNode([script, '--only=shop'], { ...clean, ...env });
   return { status, lines: stdout.trim().split('\n') };
 }
 
-test('a heavy script runs once inside the shared gate and passes on its result', t => {
-  assert.deepEqual(play(t, {}), { status: 3, lines: ['admitted', 'ran --only=shop'] });
-});
-
-test('CI, a nested run and a computer without the gate start at once', t => {
-  const alone = { status: 3, lines: ['ran --only=shop'] };
-  assert.deepEqual(play(t, { CI: '1' }), alone);
-  assert.deepEqual(play(t, { RYAN_HEAVY_LANE_ACTIVE: '1' }), alone);
-  assert.deepEqual(play(t, {}, { helper: false }), alone);
-});
-
-test('reports and motion passes meant for CI are refused here before they wait for a place', () => {
+test('heavy gate admission, bypasses, and local CI-refusal checks', async (t) => {
   const env = { ...process.env };
   for (const name of ['CI', 'RYAN_HEAVY_LANE_ACTIVE']) delete env[name];
   // With no Python to be found, anything that got as far as the gate would fail differently.
-  const refused = (script, ...args) => {
-    const { status, stderr } = spawnSync(process.execPath, [new URL(`../scripts/${script}`, import.meta.url).pathname, ...args], { env: { ...env, PATH: '' }, encoding: 'utf8' });
+  const refused = async (script, ...args) => {
+    const { status, stderr } = await runNode([new URL(`../scripts/${script}`, import.meta.url).pathname, ...args], { ...env, PATH: '' });
     assert.equal(status, 1, stderr);
     return stderr;
   };
-  assert.match(refused('balance.mjs', '--paired', '--careful'), /gh workflow run balance\.yml --ref <branch> -f args='--paired --careful'/);
-  assert.match(refused('balance.mjs', '--runs=30', '--career=20'), /balance\.yml/);
-  assert.match(refused('perf.mjs', '--motion'), /--only/);
-  assert.match(refused('perf.mjs', '--motion', '--part=1/2'), /--only/);
-});
-
-test('a full gate starts nothing and says so in its exit code', t => {
-  assert.deepEqual(play(t, {}, { exit: 75 }), { status: 75, lines: ['admitted'] });
+  const [admitted, ciBypass, nestedBypass, noHelper, fullGate, balPaired, balCareer, perfMotion, perfPart] = await Promise.all([
+    play(t, {}),
+    play(t, { CI: '1' }),
+    play(t, { RYAN_HEAVY_LANE_ACTIVE: '1' }),
+    play(t, {}, { helper: false }),
+    play(t, {}, { exit: 75 }),
+    refused('balance.mjs', '--paired', '--careful'),
+    refused('balance.mjs', '--runs=30', '--career=20'),
+    refused('perf.mjs', '--motion'),
+    refused('perf.mjs', '--motion', '--part=1/2'),
+  ]);
+  const alone = { status: 3, lines: ['ran --only=shop'] };
+  assert.deepEqual(admitted, { status: 3, lines: ['admitted', 'ran --only=shop'] });
+  assert.deepEqual(ciBypass, alone);
+  assert.deepEqual(nestedBypass, alone);
+  assert.deepEqual(noHelper, alone);
+  assert.deepEqual(fullGate, { status: 75, lines: ['admitted'] });
+  assert.match(balPaired, /gh workflow run balance\.yml --ref <branch> -f args='--paired --careful'/);
+  assert.match(balCareer, /balance\.yml/);
+  assert.match(perfMotion, /--only/);
+  assert.match(perfPart, /--only/);
 });

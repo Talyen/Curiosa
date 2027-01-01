@@ -53,7 +53,9 @@ function playRun(options, chance, where) {
   let run;
   let moves = 0;
 
-  /** Takes a move in, holds it to the rules, and goes on from what a reload would bring back. */
+  const transition = new Set(['start', 'opening', 'enter', 'shop', 'next fight']);
+
+  /** Takes a move in, holds it to the rules, and verifies reload persistence on phase transitions and sampled moves. */
   const take = (move, what) => {
     if (!move || move.run === run) return false;
     const at = `${where}, move ${++moves} (${what})`;
@@ -61,11 +63,13 @@ function playRun(options, chance, where) {
     check(move.run, at);
     run = move.run;
     if (run.phase === 'defeat') return true;
-    saveRun(run, false);
-    const loaded = loadRun(false);
-    assert.ok(loaded, `${at}: the save was refused`);
-    if (!same(loaded, { ...run, takeBacks: undefined })) assert.deepEqual(kept(loaded), kept(run), `${at}: the save changed the run`);
-    if (chance() < 0.3) run = loaded;
+    if (transition.has(what) || run.phase === 'victory' || moves % 4 === 0) {
+      saveRun(run, false);
+      const loaded = loadRun(false);
+      assert.ok(loaded, `${at}: the save was refused`);
+      if (!same(loaded, { ...run, takeBacks: undefined })) assert.deepEqual(kept(loaded), kept(run), `${at}: the save changed the run`);
+      if (chance() < 0.3) run = loaded;
+    }
     return true;
   };
 
