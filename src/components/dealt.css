@@ -241,7 +241,8 @@
 }
 /* ---- The three screens share where their name, their pages and the way back stand ---- */
 .dealt-menu button { -webkit-tap-highlight-color: transparent }
-.dealt-screen > .dealt-back { animation: none }
+/* Its corner is the screen's, not that of the column the rest stands in. */
+.dealt-screen > .dealt-back { grid-area: auto; animation: none }
 /* Role: name */
 .dealt-screen :is(.practice, .run-screen) > h1 { position: absolute; z-index: 2; grid-area: auto; top: calc(1.55rem + var(--safe-top)); left: max(2rem, var(--safe-side)); margin: 0; padding: 0; font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-display); letter-spacing: var(--tracking-name); background: none; color: var(--text-light) }
 .dialog-tabs.dealt-tabs { z-index: 2; gap: 1.6rem; padding: 0; border: 0 }
@@ -313,6 +314,14 @@
   .dealt-settings .option-volume .option-label { width: min(38vw, 11rem) }
   .dealt-settings .option-action { padding-inline: 0.7rem }
   .dealt-settings .option-about-copy { margin-top: 0.7rem }
+}
+/* A phone held upright gives each control a line of its own, so none wraps into the next. */
+@media (max-width: 650px) and (max-aspect-ratio: 21/20) {
+  .dealt-settings .shortcuts-list { grid-template-columns: max-content minmax(0, 1fr); gap: 0 0.7rem; margin-top: 0.3rem }
+  .dealt-settings button.shortcut-kbd { position: relative; min-height: 1.65rem }
+  .dealt-settings button.shortcut-kbd::after { content: ''; position: absolute; inset: -0.2rem 0 }
+  .dealt-settings .shortcut-row { min-height: max(2rem, 4.9dvh) }
+  .dealt-settings .shortcut-row dd { font-size: clamp(var(--text-sm), 2dvh, var(--text-md)); line-height: 1.2 }
 }
 /* A phone on its side: the name and the pages stand along the top, over both halves. */
 @media (min-aspect-ratio: 21/20) and (max-height: 560px) {
