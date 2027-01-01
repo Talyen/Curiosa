@@ -23,6 +23,29 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: Act III opponents that stand their ground, four fresh AI players
+
+Builds of the change before it shipped, played from screenshots by players told only that they were taking over a run. All four won.
+
+| Player | Save | Fights | Plays left at the last boss |
+| --- | --- | --- | --- |
+| A, 1440 × 900 | The Straight save of the entry on the slower Compass | Act III | 0 |
+| B, 390 × 844 | Another Straight build, against the Stone Titan | Act III | 1 |
+| G, 1440 × 900 | Glazier's Kiln and Glass Cat | Acts II and III | 1 |
+| C, 1440 × 900 | The same save as A, after the fixes below | Act III | 1 |
+
+- **The Blight Treant now changes hands.** The earlier player called this save routine throughout. C turned down a Straight of about 13,000 because both marked cards would have been Held, and burned two marked cards so the next hand could break the bar. G passed up A A 8 8 and a Fossil for 8 8 and the Fossil, to throw both marked cards in. A kept one marked card, lost the first bar's break to it, and won on the last Play.
+- **It can still ask nothing.** B's Straights happened to hold both of the Titan's cards every time, and B called all three fights routine. The Toad and Beetle changed little for anyone.
+- **The hold wasn't understood at first.** The details said “the last fifth of this health bar holds”. A, B and G all had to guess. **Fixed:** they now say it won't stagger or fall with a card left to take. C read a longer form of that correctly and used it. What taught G and C best was the pale band leaving the bar as they picked the marked cards.
+- **The Treant healed on top of the hold**, so A's 35,809 hit left it at half a bar, which looked like a mistake. **Fixed:** an opponent that held gets nothing back that Play.
+- **“Breaking a phase will not stop it” came and went.** **Fixed:** in Act III it shows for every boss move that it is true of.
+- **Gifts left behind came back under the pointer** (A and G). **Fixed.**
+- **Glass still isn't a build anyone stays with.** G sold Glazier's Kiln after one shop and ended on multiplied Pairs. Glass Cat stayed to the end and was among the most useful. Spare discards spent looking for a Crystal to crack mostly found none.
+- **Still open: weakness and resistance.** C took “−25% per card” as off that card alone. It is off the whole hand, and the table shows that only once the count begins. C missed a notch by 34 for it.
+- **Still open:** nobody knew whether a second treatment replaces the first. A first saw the five-Curio limit when a purchase was refused. G got no reason when a bottle couldn't be taken with full slots.
+
+G once clicked in C's game by mistake, in its first minute. C's gold and Curios were unchanged.
+
 ## December 31, 2026: four new Curios, two fresh AI players
 
 One at 1440 × 900 and one at 390 × 844, from a prepared save in the first shop of Act II with $24 and Glazier's Kiln, with The Usurper, Good Neighbors, Humble Pie and Bone Garden all for sale. Each played three fights and won them all.

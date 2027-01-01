@@ -4,6 +4,26 @@ What past changes did to the bot's results. [The run design](RunStructure.md#bal
 
 Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
 
+**Act III opponents stand until their move is answered, December 31, 2026** (Vellum, paired seeds, everything unlocked). While an Act III opponent's move has a card left to take, the last fifth of the stage holds. A boss there marks two cards, and a broken phase no longer puts its move off.
+
+| | Before | After |
+| --- | ---: | ---: |
+| Careful wins, Omen 0 (300 runs) | 91% | 89% |
+| Plain wins, Omen 0 (600 runs) | 49% | 46% |
+| Plain wins, Omen V (600 runs) | 24% | 22% |
+| Hands an Act III boss's move changed, careful | 0% | 12% |
+| Hands an Act III normal's ability changed, careful | 3% | 6% |
+| Runs lost to the Act III boss, plain, Omen 0 | 18% | 21% |
+
+With one marked card the bosses changed 9% of careful hands. Builds still play as differently as before (same cards as with no build: 33%). Every deck stayed within chance of Vellum.
+
+**Enchanted Mirror was left alone, December 31, 2026** (150 careful runs a row, started with both Curios). It was in hand for many of the biggest late hits, but it isn't what wins: those runs were strong already.
+
+| Start | With Enchanted Mirror | With another Curio |
+| --- | ---: | ---: |
+| Wayfarer Compass | 86% | 91%, Four-Pointed Star |
+| Brimming Chalice | 89% | 94%, Astral Astrolabe |
+
 **Tally Stick starts over each fight, December 31, 2026** (Vellum, Omen 0). It gave +3 Mult for every repeat in a row across the run. It now gives +6, for that fight only. The bot rarely repeats a hand on purpose, so the same six Straights from [a played Act III](PlaytestNotes.md) were scored under both rules, with seven Straights behind them:
 
 | Fight | Before | After |

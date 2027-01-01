@@ -23,7 +23,7 @@ Steps 0 through 5 were implemented on December 27, 2026. Several bot and AI-play
 | **0. Baseline** | Add `--decisions` to `npm run balance`, ignore stray felt clicks near cards, run baseline AI playtests. | Done | — |
 | **1. Distinct builds** | Give 7 builds (One Element, Straights, Court, Kindred, Lone Card, Glass, Held Back) a cheap start, growing engine, and rule-bending payoff; cut generic rewards. | Built, tuning needed | Bot gates missed (see below). AI players passed up higher hands for builds; owner feel check open. |
 | **2. Deck shaping out of shop** | Trophies from each act's second fight for free deck edits; move specimens/crates to rewards; cap ordinary shops at 8 goods. | Done | 10.6 changed cards by final boss (target >=10); <=8 shop goods met. |
-| **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | Freeze and Thirst have now landed and changed hands for AI players. No delayed move has landed in a logged fight; owner recall check open. |
+| **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | Freeze and Thirst have now landed and changed hands for AI players. In Act III nothing is delayed, and a stage holds until the move is answered: two of four AI players gave up a bigger hand for the Treant. Owner recall check open. |
 | **4. Fourth act** | Evaluate 12-fight runs. | Rejected | Tanked plain bot wins (17%) without improving hand variety. Runs stay at 9 fights. |
 | **5. First run and pitch** | 27 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | The seven boss songs are in; title and act music pending; first-fight AI pitch check and owner replay check open. |
 
@@ -50,7 +50,7 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **Make Act III ask something of a strong build.** [An AI player replayed it](PlaytestNotes.md) after Wayfarer Compass and Swallow Tattoo were slowed: it still played Straights alone, no fight was close and no opponent's move changed a hand. Tally Stick's streak has since been cut to one fight, which lowers a Straight build's hits by half or more, but one hand still breaks a stage every time. Since half the damage left over is the most that carries on, smaller hits alone won't change how many hands a fight takes. Look next at what an opponent can ask of a build that plays one hand, then at Mirror Frame.
-2. **Test a Glass build with an AI player.** None has chosen one in a full run. A Held build and Weather Vane were both planned around, and Held gave way to Straights by Act III.
+1. **Say what a weakness or resistance does to the whole hand.** [An AI player](PlaytestNotes.md) took “per card” as that card's share alone, and the table shows the real figure only once the count begins.
+2. **Give Glass a reason to stay.** Started with Glazier's Kiln, an AI player sold it after one shop and played multiplied Pairs. Look at how often a Crystal to crack is in hand before changing a number.
 3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
 4. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.

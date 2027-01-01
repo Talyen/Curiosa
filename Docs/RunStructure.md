@@ -181,6 +181,7 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 - `--careful`: buys, sells, and orders Curios by simulating sample hands from its own deck.
 - `--offers`: reports Curio take rate when affordable and presence in winning runs.
 - `--decisions`: replays hands without the build to measure how often the build actually changed which cards were played.
+- Every `--paired` report also says how often an Act III opponent's move would have caught the best hand, how often it changed the hand played, and how often a stage held. An opponent that changes nothing asks nothing.
 - `--challenges`: each challenge beside the same deck played plainly. Name some with `--challenges=minimalist,all-in`.
 - `--career=N`: how many things each of a player's first N runs finds. `--finds` lists when each is found.
 - `--slips=0.5`: misses the best hand that often, to stand in for a weaker player.
