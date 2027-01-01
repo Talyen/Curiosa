@@ -584,14 +584,23 @@ export function PokerTable({
         { duration, easing: transitionTimingFunction.split(/, (?![^(]*\))/)[at] }));
     });
 
-    hand.forEach((card) => {
+    // The same cards in another order have been sorted. They hop to their new places one after another, like a hand being riffled.
+    const moved = hand.filter((c) => { const [a, b] = [before.get(c.id), seats.get(c.id)]; return a && b && (a.left !== b.left || a.top !== b.top); });
+    const riffled = before.size === hand.length && moved.length > 2 && hand.every((c) => before.has(c.id) && !carry.holds(c.id));
+    hand.forEach((card, place) => {
       const from = before.get(card.id);
       const to = seats.get(card.id);
       if (!from || !to || carry.holds(card.id) || (from.left === to.left && from.top === to.top)) return;
       const el = handNodeMap.current.get(card.id)!;
       released((el.closest<HTMLElement>('.card-flip-slot') ?? el).animate(
-        [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
-        { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)' }
+        riffled ? [
+          { translate: `${from.left - to.left}px ${from.top - to.top}px`, easing: 'cubic-bezier(0.3, 0.2, 0.5, 1)' },
+          { translate: `${(from.left - to.left) * 0.3}px ${(from.top - to.top) * 0.3 - 22}px`, offset: 0.55, easing: 'cubic-bezier(0.5, 0, 0.7, 0.6)' },
+          { translate: '0px 3px', offset: 0.86, easing: 'ease-out' },
+          { translate: '0px 0px' },
+        ] : [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
+        riffled ? { duration: Math.round(300 * speedScale), delay: Math.round(place * 12 * speedScale), fill: 'backwards' }
+          : { duration: Math.round(360 * speedScale), easing: 'cubic-bezier(0.28, 0.12, 0.22, 1)' }
       ));
     });
     // Only as cards move, with the speed and deck of that moment.

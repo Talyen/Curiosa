@@ -982,8 +982,9 @@ export const sfx = {
     }, 40);
   },
 
-  /** The hand put in another order. */
-  sort() {
+  /** The hand put in another order, and each card tapping down in its new place. Matches the riffle in PokerTable. */
+  sort(count = 0, speedScale = 1) {
+    for (let i = 0; i < count; i++) playSample('felt', { gain: 0.08, rate: vary(1 + i * 0.05), delay: (0.258 + i * 0.012) * speedScale });
     if (!playSample('card-fan', { gain: 0.2, rate: 1.24, maxDuration: 0.3 })) synthNoise(0.1, 1700, 0.06, 1.4);
   },
 

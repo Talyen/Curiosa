@@ -661,7 +661,7 @@ export function App() {
 
   const nextSort = sortMode === 'rank' ? 'element' : 'rank';
   const handleSort = () => {
-    sfx.sort();
+    sfx.sort(hand.length, speedScale);
     haptic.tap();
     setCustomHandOrder(false);
     setSortMode(nextSort);
