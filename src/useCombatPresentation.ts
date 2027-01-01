@@ -94,6 +94,11 @@ interface CombatPresentationOptions {
   }) => void;
 }
 
+/** A card was destroyed, and Bone Garden kept it. */
+const buriedBy = (before: RunState, after: RunState) =>
+  before.relics.some((r) => r.id === 'bone-garden') &&
+  (after.runStats.cardsLost ?? 0) > (before.runStats.cardsLost ?? 0) && after.template.length >= before.template.length;
+
 /**
  * Owns transient combat presentation state (casting sequence, score ticks, Curio flares,
  * enemy impact/answer, discard/reagent animations) and plays out committed moves on the table.
@@ -229,6 +234,7 @@ export function useCombatPresentation({
       origins,
       scoringIds: score.scoringIds,
       lensedId: score.scoringCurios.includes('prismatic-lens') ? cards[0]?.id : undefined,
+      crownedAs: score.crownedAs,
       held: hand.filter((c) => score.heldSteps.some((s) => s.id === c.id)),
       stuck: cards.filter((c) => settled.hand.some((h) => h.id === c.id)).map((c) => c.id),
       active: null,
@@ -403,6 +409,12 @@ export function useCombatPresentation({
         setRelicFlare({ relicId: mark.id, badge, kind: 'xmult', key: performance.now() });
       });
     }
+    if (settled.phase !== 'victory' && buriedBy(run, play.run)) {
+      after(delay + 420, () => {
+        sfx.curioFlare(0);
+        setRelicFlare({ relicId: 'bone-garden', badge: 'Fossil', kind: 'deed', key: performance.now() });
+      });
+    }
     // A beaten boss closes an act, and a boss phase break flips the card over before the hand returns.
     const hold =
       isLethal && currentEnemy.isBoss
@@ -555,6 +567,7 @@ export function useCombatPresentation({
       if (settled.gold > run.gold) sfx.coin();
       const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
         : settled.pressed && !run.pressed ? ['herbarium', REAGENTS[at(settled.satchel, settled.satchel.length - 1)].name]
+        : buriedBy(run, settled) ? ['bone-garden', 'Fossil']
         : settled.template.length < run.template.length ? ['carving-knife', 'Cut']
         : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
           ? ['lingering-censer', ELEMENTS[settled.lingering].name]
@@ -622,6 +635,11 @@ export function useCombatPresentation({
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
     const chosen = hand.filter((c) => ids.includes(c.id));
     const affected = kind === 'burn' ? chosen.filter((c) => !changed.has(c.id)) : chosen;
+    if (buriedBy(run, settled)) {
+      const caught: RelicFlare = { relicId: 'bone-garden', badge: 'Fossil', kind: 'deed', key: performance.now() };
+      setRelicFlare(caught);
+      after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
+    }
     setReagentAct({
       hand: hand.map((c) => changed.get(c.id) ?? c),
       fx: Object.fromEntries(

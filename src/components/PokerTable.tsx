@@ -12,7 +12,7 @@ import { draggedBy, stuckIds } from '../game/run';
 import { AILMENTS, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isFaceCard } from '../game/traits';
 import { cardChanges, PINS, isEveryElement, treatmentEffects, treatmentLabel } from '../game/treatments';
-import type { Ailment, ArcanaCard, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
+import type { Ailment, ArcanaCard, CardRank, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
 import discardCoin from '../assets/effects/coin-discard.webp';
 import lastCoin from '../assets/effects/coin-last.webp';
@@ -59,6 +59,8 @@ export interface CastingState {
   scoringIds: string[];
   /** The card under a Prismatic Lens. */
   lensedId?: string;
+  /** The rank The Usurper gives the 2s. */
+  crownedAs?: CardRank;
   /** Talismans kept in hand. They stay in view, since they act from there. */
   held: ArcanaCard[];
   /** Rooted cards that scored nothing. They go back to the hand as the rest are swept away. */
@@ -663,9 +665,18 @@ export function PokerTable({
   // Under the lens a card wears all four elements, as soon as it is chosen, so the player sees which one it is.
   const lensedId = casting ? casting.lensedId
     : !reagent && preview?.scoringCurios.includes('prismatic-lens') ? hand.find((c) => selectedIds.includes(c.id))?.id : undefined;
-  const underLens = hand.find((c) => c.id === lensedId);
-  const lensedCard = useMemo(() => (underLens ? { ...underLens, lensed: true } : undefined), [underLens]);
-  const shownAs = (card: ArcanaCard) => (lensedCard && card.id === lensedId ? lensedCard : card);
+  // Under The Usurper a 2 wears the numeral it has taken, from the moment there is a higher card beside it.
+  const crownedAs = casting ? casting.crownedAs : reagent ? undefined : preview?.crownedAs;
+  const inPlay = casting ? casting.playedCards.map((c) => c.id).join() : selectedIds.join();
+  const worn = useMemo(() => {
+    const ids = inPlay.split(',');
+    return new Map(hand.flatMap((c): [string, ArcanaCard][] => {
+      const lensed = c.id === lensedId;
+      const crowned = crownedAs !== undefined && c.rank === 2 && c.treatment !== 'fossil' && ids.includes(c.id);
+      return lensed || crowned ? [[c.id, { ...c, ...(lensed && { lensed }), ...(crowned && { crowned, rank: crownedAs }) }]] : [];
+    }));
+  }, [hand, lensedId, crownedAs, inPlay]);
+  const shownAs = (card: ArcanaCard) => worn.get(card.id) ?? card;
 
   /** While the element counts, the cards that struck the weakness rise and the resisted ones sink. */
   const affinityOf = (card: ArcanaCard) => {

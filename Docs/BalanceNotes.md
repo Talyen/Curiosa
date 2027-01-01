@@ -14,6 +14,26 @@ Each entry was measured on the rules of its day, so compare the two numbers insi
 
 Started with it, the careful bot won 89% against 91% (200 paired seeds, so within chance), and the top tenth of hits on the Act III boss went from 6.6 bars to 4.7. At +5 it won 91%. Each first hit still breaks the first stage, so these fights would take as many hands as before: this lowers the overshoot and doesn't end it.
 
+**Four new Curios, December 31, 2026** (400 paired seeds, Omen 0, everything unlocked, careful Vellum). The Usurper gives 2s the rank of the highest card played. Good Neighbors makes two Pairs one rank apart a Full House, and Humble Pie does the same for five cards of 5 or lower. Bone Garden brings destroyed cards back as Fossils.
+
+| | Before | After |
+| --- | ---: | ---: |
+| Wins | 89% | 91% |
+| Act III same cards as with no build | 33% | 32% |
+| High Card, Pair and Two Pair | 51% | 52% |
+| Best hit on the last boss, top tenth, in health bars | 8.5 | 6.2 |
+
+| | Taken | In wins | First Curio of the run, wins |
+| --- | ---: | ---: | ---: |
+| The Usurper | 41% | 9% | 90% |
+| Good Neighbors | 15% | 4% | 85% |
+| Humble Pie | 6% | 0% | 88% |
+| Bone Garden | 4% | 1% | 86% |
+
+- **The bot can't judge Humble Pie.** It doesn't throw cards away toward a hand. A player who keeps the low ones has five of them 5% of the time as dealt, 34% after one Discard and 72% after two. At 6 or lower that is 61% and 91%, which is automatic. Neither that nor a Four of a Kind made the bot want it, so its low rate isn't a reason to enlarge it.
+- **The plain bot wins less**, 48% on average over seven decks against 52%, and 23% against 25% at Omen V (150 seeds). It buys whatever it is shown, and these do nothing without a plan. No deck passed Vellum by more than it did.
+- **Unlocks** (150 careers, ordered bot): Good Neighbors usually comes on run 3, Bone Garden on 8, The Usurper on 11 and Humble Pie on 13, which 59% reach within 20 runs.
+
 **Growing Curios and Swallow Tattoo, December 31, 2026** (Vellum, Omen 0, paired, careful bot; measured with the reworked Curios and opponents of the same day). [Three played runs](PlaytestNotes.md) ended with hits far past any health bar, so each growing Curio was started with and the best hit of every Act III fight was counted in health bars.
 
 | Started with | Hits over 5 bars, holding it | Typical | Top tenth | Win |

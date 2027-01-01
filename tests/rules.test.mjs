@@ -94,7 +94,7 @@ test('reminders explain new treatments without repeating unrelated scoring rules
   assert.match(meaningOf('Talisman').note, /red.thread.*on that play, before Curios/);
   assert.match(meaningOf('Crystal').note, /Shatters/);
   assert.equal(meaningOf('Gilded'), undefined);
-  assert.equal(meaningOf('Fossil'), undefined);
+  assert.equal(meaningOf('Fossils').term, 'Fossil', 'Bone Garden makes them, so its buyer may not have met one');
   for (const relic of RELIC_POOL) {
     const terms = new Set([...relic.description.matchAll(/\{k:([^}]+)\}/g)]
       .map((match) => meaningOf(match[1])?.term).filter(Boolean));

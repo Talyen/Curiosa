@@ -528,6 +528,68 @@ test('Masquerade makes every Face card one rank, and leaves Straights as they we
   assert.equal(scoreCards({ ...begin(), relics: [curio('harlequin-mask')], hushed: 'harlequin-mask' }, hand).patternKey, 'high_card');
 });
 
+test('The Usurper gives every 2 the rank of the highest card beside it', () => {
+  const score = (list, ...others) => scoreCards({ ...begin(), relics: ['usurper', ...others].map(curio) }, cards(list));
+  const kind = (...args) => score(...args).patternKey;
+  const [a, b] = [[2, 'fire'], [2, 'frost']];
+  assert.equal(kind([a, [13, 'nature']]), 'pair');
+  const trips = score([a, b, [13, 'nature']]);
+  assert.deepEqual([trips.patternKey, trips.cardPower, trips.crownedAs], ['three_of_a_kind', 30, 13]);
+  assert.ok(trips.scoringCurios.includes('usurper'));
+  assert.equal(kind([a, b, [9, 'fire'], [9, 'frost'], [5, 'fire']]), 'four_of_a_kind');
+  for (const alone of [[a], [a, b]]) assert.equal(score(alone).crownedAs, undefined, 'nobody to take a rank from');
+  assert.equal(kind([a, [3, 'frost'], [4, 'fire'], [5, 'nature'], [6, 'fire']]), 'straight', 'a low Straight keeps its 2');
+  assert.equal(score([a, [5, 'frost', 'fossil']]).crownedAs, undefined, 'stone has no rank to take');
+  assert.equal(score([[2, 'fire', 'fossil'], [9, 'frost']]).crownedAs, undefined);
+  assert.equal(score([a, [12, 'frost']], 'court-mirror').cardSteps.length, 4, 'a crowned 2 is a Face');
+  assert.equal(scoreCards({ ...begin(), relics: [curio('usurper')], hushed: 'usurper' }, cards([a, [13, 'fire']])).patternKey, 'high_card');
+});
+
+test('Good Neighbors and Humble Pie make a Full House', () => {
+  const score = (id, list, ...others) => scoreCards({ ...begin(), relics: [id, ...others].map(curio) }, cards(list));
+  const neighbors = (...args) => score('good-neighbors', ...args).patternKey;
+  const pairs = (a, b) => [[a, 'fire'], [a, 'frost'], [b, 'nature'], [b, 'arcane']];
+  const house = score('good-neighbors', [...pairs(8, 9), [3, 'fire']]);
+  assert.deepEqual([house.patternKey, house.scoringIds], ['full_house', ['c0', 'c1', 'c2', 'c3']]);
+  assert.ok(house.scoringCurios.includes('good-neighbors'));
+  assert.equal(neighbors(pairs(8, 10)), 'two_pair');
+  assert.equal(neighbors(pairs(14, 2)), 'full_house');
+  assert.equal(neighbors([[8, 'fire'], [9, 'frost']]), 'high_card');
+  const fire = (ranks) => ranks.map((r) => [r, 'fire']);
+  assert.equal(neighbors(fire([8, 8, 9, 9, 3])), 'flush_house');
+  assert.equal(score('good-neighbors', pairs(8, 9), 'twin-fang-dagger').relicTriggers[0].addMult, 12, 'still two Pairs');
+
+  const pie = (list) => score('humble-pie', list);
+  const low = [[2, 'fire'], [3, 'frost'], [4, 'nature'], [5, 'arcane'], [5, 'fire']];
+  assert.deepEqual([pie(low).patternKey, pie(low).scoringIds.length], ['full_house', 5]);
+  assert.equal(pie(low.slice(0, 4)).patternKey, 'high_card');
+  assert.equal(pie([...low.slice(0, 4), [6, 'fire']]).patternKey, 'straight');
+  assert.equal(pie([...low.slice(0, 4), [14, 'fire']]).patternKey, 'straight', 'an Ace is high');
+  assert.equal(pie([...low.slice(0, 4), [5, 'fire', 'fossil']]).patternKey, 'high_card');
+  assert.equal(pie(fire([2, 3, 4, 5, 5])).patternKey, 'flush_house');
+  assert.equal(pie([[4, 'fire'], [4, 'frost'], [4, 'nature'], [4, 'arcane'], [5, 'fire']]).patternKey, 'four_of_a_kind');
+});
+
+test('Bone Garden keeps destroyed cards as Fossils, from the next fight on', () => {
+  const dealt = begin();
+  const uid = dealt.hand[0].uid;
+  const run = { ...dealt, relics: ['bone-garden', 'carving-knife'].map(curio) };
+  const cut = discardCards(run, [dealt.hand[0].id], seeded()).run;
+  const buried = cut.template.find((c) => c.uid === uid);
+  assert.deepEqual([cut.template.length, buried.treatment, cut.runStats.cardsLost], [run.template.length, 'fossil', 1]);
+  assert.ok([...cut.hand, ...cut.drawPile, ...cut.discardPile].every((c) => c.uid !== uid), 'gone for this fight');
+  const next = startFight(cut, 1, seeded());
+  assert.ok([...next.hand, ...next.drawPile].some((c) => c.uid === uid && c.treatment === 'fossil'));
+  assert.equal(curioStanding(cut, curio('bone-garden')), 'Fossils in your deck: 1');
+
+  const glass = { ...dealt.hand[0], treatment: 'crystal', cracked: true };
+  const broken = { ...run, hand: [glass, ...dealt.hand.slice(1)], enemyHp: 9999, template: run.template.map((c) => (c.uid === uid ? { ...c, treatment: 'crystal', cracked: true } : c)) };
+  const shattered = playCards(broken, [glass.id], seeded()).run.template.find((c) => c.uid === uid);
+  assert.deepEqual([shattered.treatment, shattered.cracked], ['fossil', undefined]);
+  const without = discardCards({ ...run, relics: [curio('carving-knife')] }, [dealt.hand[0].id], seeded()).run;
+  assert.equal(without.template.length, run.template.length - 1);
+});
+
 test('Venom clears between fights', () => {
   const base = begin();
   const hand = cards([[9, enemyOf(base).weakness], [9, 'fire']]);

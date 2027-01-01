@@ -228,7 +228,9 @@ const EveryElement = () => (
 );
 
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
-  const art = fronts[`../assets/cards/${card.element}-${card.rank}.webp`];
+  // A 2 under a crown is still painted as what it is.
+  const painted = card.crowned ? 2 : card.rank;
+  const art = fronts[`../assets/cards/${card.element}-${painted}.webp`];
   const isFace = card.rank >= 11;
   const gray = card.pale ? 'is-pale' : '';
 
@@ -241,9 +243,9 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
       <div className="p-card-front">
         {quartersOf(card).map(({ clip, element }) => (
           <img key={element} className="card-illustration" style={{ clipPath: clip }} alt="" decoding="sync" draggable={false}
-            src={fronts[`../assets/cards/${element}-${card.rank}.webp`]} />
+            src={fronts[`../assets/cards/${element}-${painted}.webp`]} />
         ))}
-        <span className={`p-card-corner is-chimera ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
+        <span className={`p-card-corner is-chimera ${card.rank === 10 ? 'is-wide' : ''} ${card.crowned ? 'is-crowned' : ''}`} aria-hidden="true">
           <span className="p-card-rank">{getRankShort(card.rank)}</span>
           <EveryElement />
         </span>
@@ -271,7 +273,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
           {isFace && <span className="p-card-face-name">{getRankFull(card.rank)}</span>}
         </div>
       )}
-      <span className={`p-card-corner ${gray} ${card.rank === 10 ? 'is-wide' : ''}`} aria-hidden="true">
+      <span className={`p-card-corner ${gray} ${card.rank === 10 ? 'is-wide' : ''} ${card.crowned ? 'is-crowned' : ''}`} aria-hidden="true">
         <span className="p-card-rank">{getRankShort(card.rank)}</span>
         {card.lensed ? <EveryElement /> : !card.pale && <ElementSvg element={card.element} className="p-card-suit" />}
       </span>

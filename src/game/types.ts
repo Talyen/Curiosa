@@ -32,6 +32,8 @@ export interface CardSpec {
   pale?: boolean;
   /** Prismatic Lens shows it as every element, for the play it is in and no longer. */
   lensed?: boolean;
+  /** The Usurper gives a 2 the rank of the highest card beside it, for the play it is in and no longer. It is still painted as a 2. */
+  crowned?: boolean;
   /** A lump of a broken statue, in a card's place for this fight. It is stone, so it is a Fossil too, but it can't be played. */
   rubble?: boolean;
   /** Permanent bonus Power added by Whetstone or Curios. */
@@ -216,6 +218,8 @@ export interface CardStep {
 export interface ScoreBreakdown {
   /** The Held card that Overgrowth Idol turns to Nature once the hand has landed. */
   overgrown?: string;
+  /** The rank every 2 in this play takes, under The Usurper. */
+  crownedAs?: CardRank;
   /** Scoring cards the opponent resisted. */
   resistHits: number;
   weakHits: number;

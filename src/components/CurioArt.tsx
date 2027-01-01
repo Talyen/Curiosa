@@ -62,6 +62,10 @@ const portraits: Partial<Record<string, string>> = {
   'lead-plummet': new URL('../assets/curios/lead-plummet.webp', import.meta.url).href,
   'tally-stick': new URL('../assets/curios/tally-stick.webp', import.meta.url).href,
   'beggars-bowl': new URL('../assets/curios/beggars-bowl.webp', import.meta.url).href,
+  'usurper': new URL('../assets/curios/usurper.webp', import.meta.url).href,
+  'good-neighbors': new URL('../assets/curios/good-neighbors.webp', import.meta.url).href,
+  'humble-pie': new URL('../assets/curios/humble-pie.webp', import.meta.url).href,
+  'bone-garden': new URL('../assets/curios/bone-garden.webp', import.meta.url).href,
   'mourning-locket': new URL('../assets/curios/mourning-locket.webp', import.meta.url).href,
 };
 

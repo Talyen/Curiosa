@@ -25,6 +25,7 @@ export function meaningOf(word: string): { term: string; note: string } | undefi
   if (word === 'Talisman' || word === 'Talismans') {
     return { term: 'Talisman', note: `Keep a card tied with red thread in hand for {r:×${TALISMAN_X} Mult} on that play, before Curios add theirs.` };
   }
+  if (word === 'Fossil' || word === 'Fossils') return { term: 'Fossil', note: TREATMENTS.fossil.rule };
   if (word === 'Crystal') return { term: word, note: TREATMENTS.crystal.rule };
   return undefined;
 }

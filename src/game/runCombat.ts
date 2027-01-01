@@ -3,7 +3,7 @@ import { CHALLENGE_BY_ID } from './challenges.ts';
 import { distinctElements, ELEMENT_LIST, ELEMENTS, flushCount, isFlushHand, OPENERS, pickStarters, RELIC_POOL } from './data.ts';
 import { buildFightDeck, createDeckTemplate, drawnCopy, nextUid, shuffle } from './decks.ts';
 import { createEncounters } from './enemies.ts';
-import { evaluatePokerScore, matchRank, POKER_HAND_DEFS, scoringTarget, throughLens } from './pokerEngine.ts';
+import { areNeighbors, asPlayed, evaluatePokerScore, isHumble, matchRank, POKER_HAND_DEFS, scoringTarget } from './pokerEngine.ts';
 import type { ProgressEvent } from './progress.ts';
 import {
   applyReagent, canApply, crystalChanges, type DeckChange, REAGENTS,
@@ -20,7 +20,7 @@ import type {
 } from './types.ts';
 import {
   ailingIds, canPlay, draggedBy, isUnder, TIES, returnLoan, boundIds, challengeCurios, enemyOf, fightRulesOf,
-  holdings, lineupOf, openingPicks, raiseHand, silenced, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
+  bury, holdings, lineupOf, openingPicks, raiseHand, silenced, refused, resolveRng, rulesOf, sellValue, sideRandom, sizeChange,
   type Move, type RunState,
 } from './runState.ts';
 
@@ -809,7 +809,7 @@ function carryOut(run: RunState, random: () => number, { heated, broke, played, 
     case 'maul': {
       const held = run.hand.find((c) => c.id === run.marked);
       if (!held || run.deckSize <= 1) return run;
-      const torn = reviseCards(run, run.template.filter((c) => c.uid !== held.uid), [{ kind: 'remove', uid: held.uid }], random);
+      const torn = reviseCards(run, bury(run, run.template.filter((c) => c.uid !== held.uid)), [{ kind: 'remove', uid: held.uid }], random);
       return { ...torn, runStats: { ...torn.runStats, cardsLost: (torn.runStats.cardsLost ?? 0) + 1 } };
     }
     case 'purify': {
@@ -889,7 +889,7 @@ function reviseCards(run: RunState, template: CardSpec[], changes: DeckChange[],
 export function beatsDuel(run: RunState, cards: ArcanaCard[], score: Pick<ScoreBreakdown, 'scoringIds' | 'scoringCurios'>): boolean {
   if (run.threat !== 'duel') return false;
   const sleeve = score.scoringCurios.includes('gamblers-sleeve');
-  return cards.some((c) => score.scoringIds.includes(c.id) && c.treatment !== 'fossil' && (sleeve ? 14 : c.rank) > (run.duel ?? 0));
+  return asPlayed(cards, run.relics, silenced(run)).some((c) => score.scoringIds.includes(c.id) && c.treatment !== 'fossil' && (sleeve ? 14 : c.rank) > (run.duel ?? 0));
 }
 
 /** Kinds of hand played this fight. A fight saved before these were kept knows only its last. */
@@ -951,6 +951,9 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     if (result.xMult) return `Now {r:×${result.xMult} Mult}${on}`;
     return result.addPower ? `Now {b:+${result.addPower} Power}` : `Now {r:+${result.addMult} Mult}${on}`;
   }
+  if (relic.id === 'bone-garden' && run.relics.some((r) => r.id === relic.id)) {
+    return `Fossils in your deck: ${run.template.filter((c) => c.treatment === 'fossil').length}`;
+  }
   if (!fighting) return null;
   if (relic.id === 'alchemist-flask') return `Hand size: ${fightRulesOf(run).handSize}`;
   if (relic.id === 'sundial' && run.fightDiscards) return 'Off until next fight';
@@ -998,9 +1001,9 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
 /** Changes a fight never takes back, whatever is done to the enemy. */
 const LASTING: readonly Ailment[] = ['branded', 'snowed', 'embraced', 'gnawed', 'stained'];
 
-/** The cards that score, as the opponent meets them: what a Prismatic Lens shows counts against its tricks too. */
+/** The cards that score, as the opponent meets them: what a Curio makes of them counts against its tricks too. */
 export const scoringOf = (run: RunState, cards: ArcanaCard[], score: ScoreBreakdown | null) =>
-  throughLens(cards, run.relics, silenced(run)).filter((c) => score?.scoringIds.includes(c.id));
+  asPlayed(cards, run.relics, silenced(run)).filter((c) => score?.scoringIds.includes(c.id));
 
 export interface Play extends Move {
   cards: ArcanaCard[];
@@ -1066,7 +1069,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       s.crystal ? [{ uid: cards.find((c) => c.id === s.id)!.uid, crystal: s.crystal }] : []
     )
   );
-  let template = crystalResult.template;
+  let template = bury(run, crystalResult.template);
   const changes: DeckChange[] = [...crystalResult.changes];
 
   // Essence Extractor consumes the treatment that scored, before new ones are applied.
@@ -1269,6 +1272,8 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     weakHits: score.weakHits,
     treatedScored: scoring.filter((c) => Boolean(c.treatment)).length,
     heldFaces: remainingHand.filter(isFaceCard).length,
+    neighbors: score.patternKey === 'two_pair' && areNeighbors(scoring),
+    humble: isHumble(cards),
   }];
   if (score.goldEarned || changes.length || levels > 0) {
     // The cards pay before the enemy can steal. Record what the player held then.
@@ -1299,6 +1304,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       lethalKind: score.patternKey,
       lethalElements: distinctElements(elements, chimeras),
       lethalScored: scoring.length,
+      lethalTwos: scoring.filter((c) => c.rank === 2 && c.treatment !== 'fossil').length,
       lethalAces: scoring.filter((c) => c.rank === 14 && c.treatment !== 'fossil').length,
       discarded: run.discarded,
       heldFaces: next.hand.filter(isFaceCard).length,
@@ -1423,7 +1429,7 @@ export function discardCards(run: RunState, ids: string[], explicitRandom?: () =
     ? reviseCards(baseNext, run.template.map((c) => (c === spec ? glazed : c)), [{ kind: 'revise', uid: glazed.uid, card: glazed }], random)
     : baseNext;
   const trimmed = cutCard
-    ? reviseCards(kept, kept.template.filter((c) => c.uid !== cutCard.uid), [{ kind: 'remove', uid: cutCard.uid }], random)
+    ? reviseCards(kept, bury(kept, kept.template.filter((c) => c.uid !== cutCard.uid)), [{ kind: 'remove', uid: cutCard.uid }], random)
     : kept;
   const drawn = refill(trimmed, random, Math.max(seats(trimmed), fan ? run.hand.length + 1 : 0));
   // Whatever was tied to a discarded card goes after it.
@@ -1452,7 +1458,7 @@ export function applyFromSatchel(run: RunState, slot: number, ids: string[], exp
   const { template, changes } = applyReagent(run.template, reagent, targets.map((c) => c.uid), run.deck, () => true);
   if (!changes.length) return refused(run);
   const burned = changes.filter((c) => c.kind === 'remove').length;
-  const revised = easeAilment(reviseCards(run, template, changes, random));
+  const revised = easeAilment(reviseCards(run, bury(run, template), changes, random));
   // A burn normally waits for the next play or discard. Both need a card.
   const playable = revised.hand.length ? revised : refill(revised, random, 1);
   const next = save({

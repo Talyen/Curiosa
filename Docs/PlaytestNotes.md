@@ -23,6 +23,16 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: four new Curios, two fresh AI players
+
+One at 1440 × 900 and one at 390 × 844, from a prepared save in the first shop of Act II with $24 and Glazier's Kiln, with The Usurper, Good Neighbors, Humble Pie and Bone Garden all for sale. Each played three fights and won them all.
+
+- **Both read Good Neighbors, Humble Pie and Bone Garden correctly** in the shop. One also saw that Bone Garden goes with Glazier's Kiln.
+- **The Usurper left one unsure** whether a 2 takes the rank or only the Power. **Fixed:** it now says “rank”.
+- **Both bought Good Neighbors and neither drew two neighboring Pairs** in three fights, so no new Curio has been seen working by a fresh player. One sold it. One also wondered whether A A 2 2 counts, which it does.
+- **Neither bought the other three.** Both took a Tome of Flush and built on that.
+- Not about these Curios: both expected a big hit to leave a boss's next bar at 1 health and found 76, and one took “drinks Face cards” to mean those scored, not those held.
+
 ## December 31, 2026: Act III again after the slower Compass, one fresh AI player
 
 Production build of 4388be4 (slower Compass, reworked opponents), 1440 × 900, played from screenshots. A prepared save put the first run below (L3VR-2U4P) back in its shop before Act III with the same five Curios, $24, nine Straights played and the same three opponents. The player knew only that it was taking over a run. It won, and the game's log backs its account.

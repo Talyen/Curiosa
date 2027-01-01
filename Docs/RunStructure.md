@@ -148,7 +148,7 @@ Green Felt keeps the original act colors. Tables are cosmetic. The profile keeps
 
 ### Curio unlocks
 
-New players start with **27 of 59 Curios**, including both starts of every build (Ward Breaker comes with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
+New players start with **27 of 63 Curios**, including both starts of every build (Ward Breaker comes with the same win that opens the Apothecary). The remaining Curios and 8 reagents unlock through specific deeds defined in `src/game/progress.ts`.
 
 Design rules for unlock conditions:
 

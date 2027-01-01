@@ -106,6 +106,10 @@ export type ProgressEvent =
       treatedScored?: number;
       /** Face cards held in hand during this play. */
       heldFaces?: number;
+      /** Two Pair, with its Pairs one rank apart. */
+      neighbors?: boolean;
+      /** Five cards played, none above a 5. */
+      humble?: boolean;
     }
   | { type: 'discard'; count: number; discardedThisFight?: number; /** Every card shared one element. */ oneElement?: boolean }
   | { type: 'curio-sold' }
@@ -134,6 +138,7 @@ export type ProgressEvent =
       /** Cards that scored in it, and the Aces among them. */
       lethalScored?: number;
       lethalAces?: number;
+      lethalTwos?: number;
       /** Cards discarded during the fight. */
       discarded?: number;
       /** Face cards still in hand. */
@@ -346,6 +351,26 @@ export const CURIO_CONDITIONS: Condition[] = [
     test: (e) => e.type === 'holdings' && (e.reagentsUsed ?? 0) >= 5,
   },
   {
+    id: 'good-neighbors',
+    condition: 'Play Two Pair with its Pairs one rank apart.',
+    test: (e) => e.type === 'play' && Boolean(e.neighbors),
+  },
+  {
+    id: 'usurper',
+    condition: 'Finish a fight by scoring two 2s.',
+    test: (e) => e.type === 'fight-won' && (e.lethalTwos ?? 0) >= 2,
+  },
+  {
+    id: 'humble-pie',
+    condition: 'Play 5 cards ranked 5 or lower.',
+    test: (e) => e.type === 'play' && Boolean(e.humble),
+  },
+  {
+    id: 'bone-garden',
+    condition: 'Burn or shatter 3 cards in one run.',
+    test: (e) => e.type === 'holdings' && (e.cardsLost ?? 0) >= 3,
+  },
+  {
     id: 'siphon-vial',
     condition: 'Score 4 treated cards in a single hand.',
     test: (e) => e.type === 'play' && (e.treatedScored ?? 0) >= 4,
@@ -370,15 +395,15 @@ export const CURIO_CONDITIONS: Condition[] = [
  */
 export const TURNS: string[][] = [
   [],
-  ['mimics-tooth', 'alembic'],
+  ['mimics-tooth', 'alembic', 'good-neighbors'],
   ['four-pointed-star', 'brass-pin', 'gilded-egg'],
   ['curators-seal', 'court-mirror', 'wax-seal'],
   ['lead-plummet', 'iron', 'resonant-tuning-fork'],
   ['prism-shard', 'chimera-blood', 'lingering-censer'],
   ['twin-prism', 'minting-die', 'petrifying-draught'],
-  ['copper-pin', 'silver-thimble'],
-  ['herbarium', 'silver-pin'],
-  ['scholars-quill', 'porcelain'],
+  ['copper-pin', 'silver-thimble', 'bone-garden'],
+  ['herbarium', 'silver-pin', 'humble-pie'],
+  ['scholars-quill', 'porcelain', 'usurper'],
   ['beggars-bowl', 'metronome'],
   ['siphon-vial', 'warding-thread'],
   ['assayers-scale', 'iron-pin'],

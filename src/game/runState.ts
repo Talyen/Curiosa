@@ -219,6 +219,16 @@ export const refused = (run: RunState): Move => ({ run, events: [] });
 /** Curios doing nothing for now. One opponent either hushes or locks them, never both. */
 export const silenced = (run: Pick<RunState, 'hushed' | 'locked'>) => (run.locked?.length ? run.locked : run.hushed);
 
+/**
+ * Bone Garden keeps what a run destroys: each lost card stays in the deck as a Fossil. The fight still loses it, so it is
+ * first dealt in the next one.
+ */
+export function bury(run: Pick<RunState, 'template' | 'relics' | 'hushed' | 'locked'>, left: CardSpec[]): CardSpec[] {
+  if (names(silenced(run), 'bone-garden') || !run.relics.some((r) => r.id === 'bone-garden')) return left;
+  const kept = new Set(left.map((c) => c.uid));
+  return [...left, ...run.template.filter((c) => !kept.has(c.uid)).map((c): CardSpec => ({ ...c, treatment: 'fossil', cracked: undefined }))];
+}
+
 export const enemyOf = (run: RunState) => at(run.encounters, run.encounterIndex);
 /** The ailments that tie cards together. When one of them leaves the hand, the rest are discarded. */
 export const TIES: readonly Ailment[] = ['webbed', 'wedded'];

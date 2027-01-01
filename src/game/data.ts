@@ -437,6 +437,40 @@ export const RELIC_POOL: Relic[] = [
     accent: '#eab308',
     description: 'Gains {g:+$3} sell value after each win',
   },
+  // Curios that change what counts as a hand, in pokerEngine.ts
+  {
+    id: 'usurper',
+    name: 'The Usurper',
+    cost: 7,
+    icon: 'crown',
+    accent: '#c2413b',
+    description: '2s take the rank of the highest card you play',
+  },
+  {
+    id: 'good-neighbors',
+    name: 'Good Neighbors',
+    cost: 5,
+    icon: 'copy',
+    accent: '#d98c5f',
+    description: '2 Pairs one rank apart make a Full House',
+  },
+  {
+    id: 'humble-pie',
+    name: 'Humble Pie',
+    cost: 5,
+    icon: 'cup',
+    accent: '#d9a441',
+    description: '5 cards of 5 or lower make a Full House',
+  },
+  // It changes the deck, in runState.ts.
+  {
+    id: 'bone-garden',
+    name: 'Bone Garden',
+    cost: 6,
+    icon: 'bone',
+    accent: '#a3b18a',
+    description: 'Destroyed cards return next fight as {k:Fossils}',
+  },
   // Retrigger and per-card engines (evaluated in pokerEngine.ts so cards visually retrigger).
   {
     id: 'metronome',
@@ -638,9 +672,9 @@ export const BUILDS: Record<BuildId, { starts: string[]; follows: string[] }> = 
   element: { starts: ['ember-signet', 'elemental-chalice'], follows: ['astral-astrolabe', 'twin-prism', 'prismatic-lens', 'lingering-censer', 'thornwood-idol'] },
   straights: { starts: ['runic-compass', 'unbroken-seal'], follows: ['four-pointed-star', 'dragonscale-brooch'] },
   court: { starts: ['sovereign-crown', 'mourning-locket'], follows: ['court-mirror', 'harlequin-mask', 'mimics-tooth', 'lead-plummet'] },
-  kindred: { starts: ['twin-fang-dagger', 'gilded-tray'], follows: ['minting-die', 'resonant-tuning-fork'] },
+  kindred: { starts: ['twin-fang-dagger', 'gilded-tray'], follows: ['minting-die', 'resonant-tuning-fork', 'good-neighbors', 'usurper'] },
   lone: { starts: ['gamblers-sleeve', 'lone-wolf'], follows: ['wax-seal', 'carving-knife'] },
-  glass: { starts: ['cinder-urn', 'glaziers-kiln'], follows: ['prism-shard', 'curators-seal'] },
+  glass: { starts: ['cinder-urn', 'glaziers-kiln'], follows: ['prism-shard', 'curators-seal', 'bone-garden'] },
   held: { starts: ['velvet-cord', 'glacial-prism'], follows: ['alchemist-flask', 'silver-thimble'] },
 };
 const MEMBERS = Object.values(BUILDS).map(({ starts, follows }) => [...starts, ...follows]);

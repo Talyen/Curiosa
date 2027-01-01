@@ -221,6 +221,10 @@ interface HandOptions {
   decree?: boolean;
   /** Masquerade: Jacks, Queens and Kings match one another. In a Straight each keeps its own place. */
   masked?: boolean;
+  /** Good Neighbors: two Pairs one rank apart are a Full House. */
+  neighbors?: boolean;
+  /** Humble Pie: five cards ranked 5 or lower are a Full House. */
+  pie?: boolean;
 }
 
 function findFlushGroups(cards: ArcanaCard[], minLen: number, opts: HandOptions): ArcanaCard[][] {
@@ -311,13 +315,57 @@ function detectPokerHand(played: ArcanaCard[], opts: HandOptions = {}): {
   scoringCards: ArcanaCard[];
   /** Royal Decree brought in a Face card the hand itself left out. */
   decreed: boolean;
+  /** The Curio that made a Full House of it. */
+  housed?: string;
 } {
   // Fossils have no rank or element, so they never help form a hand, but they score with any.
   const fossils = played.filter((c) => c.treatment === 'fossil');
-  const { kind, scoringCards } = detectHand(played.filter((c) => c.treatment !== 'fossil'), opts);
-  if (opts.tray && kind === 'pair') return { kind, scoringCards: played, decreed: false };
+  const ranked = played.filter((c) => c.treatment !== 'fossil');
+  const { kind, scoringCards, housed } = housedHand(ranked, detectHand(ranked, opts), opts);
+  if (opts.tray && kind === 'pair') return { kind, scoringCards: played, decreed: false, housed };
   const extra = opts.decree ? played.filter((c) => isFaceCard(c) && !scoringCards.includes(c)) : [];
-  return { kind, scoringCards: [...scoringCards, ...fossils, ...extra], decreed: extra.length > 0 };
+  return { kind, scoringCards: [...scoringCards, ...fossils, ...extra], decreed: extra.length > 0, housed };
+}
+
+/** Whether these two Pairs lie one rank apart. An Ace lies beside both a King and a 2, as it does in a Straight. */
+export function areNeighbors(cards: Pick<ArcanaCard, 'rank' | 'treatment'>[], masked = false): boolean {
+  const pairs = new Map<number, number[]>();
+  for (const c of cards) {
+    if (c.treatment === 'fossil') continue;
+    const rank = matchRank(c, masked);
+    pairs.set(rank, [...(pairs.get(rank) ?? []), c.rank]);
+  }
+  const [a, b, ...rest] = [...pairs.values()].filter((ranks) => ranks.length === 2);
+  return Boolean(a && b && !rest.length && a.some((x) => b.some((y) => Math.abs(x - y) === 1 || Math.abs(x - y) === 12)));
+}
+
+/** Five cards, and none above a 5. */
+export const isHumble = (cards: Pick<ArcanaCard, 'rank' | 'treatment'>[]) =>
+  cards.length === 5 && cards.every((c) => c.treatment !== 'fossil' && c.rank <= 5);
+
+/** A hand that Good Neighbors or Humble Pie makes a Full House of. One in a single element is a Flush House, as it would be in any deck. */
+function housedHand(cards: ArcanaCard[], hand: ReturnType<typeof detectHand>, opts: HandOptions): ReturnType<typeof detectHand> & { housed?: string } {
+  const housed = opts.pie && isHumble(cards) ? 'humble-pie' : opts.neighbors && areNeighbors(cards, opts.masked) ? 'good-neighbors' : undefined;
+  if (!housed || handStrength(hand.kind) >= handStrength('full_house')) return hand;
+  const wholeFlush = hand.kind === 'flush' && hand.scoringCards.length === cards.length;
+  // A Flush of four with one stray card is worth more to its own build as it is.
+  if (hand.kind === 'flush' && !wholeFlush) return hand;
+  return { kind: wholeFlush ? 'flush_house' : 'full_house', scoringCards: housed === 'humble-pie' || wholeFlush ? cards : hand.scoringCards, housed };
+}
+
+const handStrength = (kind: HandKind) => POKER_HAND_DEFS[kind].basePower * POKER_HAND_DEFS[kind].baseMult;
+
+/**
+ * The Usurper: every 2 takes the rank of the highest other card in the play. Where the 2s were worth more as they lay,
+ * as in a low Straight, they stay as they are.
+ */
+function crowned(cards: ArcanaCard[], opts: HandOptions): ArcanaCard[] {
+  const isTwo = (c: ArcanaCard) => c.rank === 2 && c.treatment !== 'fossil';
+  const high = Math.max(0, ...cards.filter((c) => c.treatment !== 'fossil' && !isTwo(c)).map((c) => c.rank)) as CardRank;
+  if (!high || !cards.some(isTwo)) return cards;
+  const raised = cards.map((c) => (isTwo(c) ? { ...c, rank: high, crowned: true } : c));
+  const strength = (list: ArcanaCard[]) => handStrength(detectPokerHand(list, opts).kind);
+  return strength(cards) > strength(raised) ? cards : raised;
 }
 
 function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
@@ -383,9 +431,32 @@ export function scoringTarget(relics: Relic[], index: number, hushed?: string | 
 }
 
 /** The leftmost card of a play, seen through a Prismatic Lens. Stone has no element to split. */
-export function throughLens(cards: ArcanaCard[], relics: Relic[], hushed?: string | readonly string[]): ArcanaCard[] {
+function throughLens(cards: ArcanaCard[], relics: Relic[], hushed?: string | readonly string[]): ArcanaCard[] {
   if (names(hushed, 'prismatic-lens') || !relics.some((r) => r.id === 'prismatic-lens')) return cards;
   return cards.map((c, i) => (i === 0 && hasLight(c) ? { ...c, lensed: true } : c));
+}
+
+/** What the Curios in play make of hand detection. */
+function handOptions(owns: (id: string) => boolean): HandOptions {
+  return {
+    shortHands: owns('four-pointed-star'),
+    pairedSuits: owns('twin-prism'),
+    tray: owns('gilded-tray'),
+    decree: owns('sovereign-crown'),
+    wildArcane: owns('astral-astrolabe'),
+    skip: owns('unbroken-seal'),
+    wildAces: owns('dragonscale-brooch'),
+    masked: owns('harlequin-mask'),
+    neighbors: owns('good-neighbors'),
+    pie: owns('humble-pie'),
+  };
+}
+
+/** The cards of a play as its Curios change them: the first through a Prismatic Lens, and 2s under The Usurper. */
+export function asPlayed(cards: ArcanaCard[], relics: Relic[], hushed?: string | readonly string[]): ArcanaCard[] {
+  const owns = (id: string) => !names(hushed, id) && relics.some((r) => r.id === id);
+  const seen = throughLens(cards, relics, hushed);
+  return owns('usurper') ? crowned(seen, handOptions(owns)) : seen;
 }
 const hasLight = (c: ArcanaCard) => c.treatment !== 'fossil' && c.treatment !== 'chimera';
 
@@ -423,7 +494,7 @@ export function evaluatePokerScore(params: {
   heated?: string;
 }): ScoreBreakdown | null {
   const { relics, patternLevels, enemy, discardsLeft, turnsLeft, gold } = params;
-  const selectedCards = throughLens(params.selectedCards, relics, params.hushed);
+  const selectedCards = asPlayed(params.selectedCards, relics, params.hushed);
   const multScale = params.multScale ?? 1;
   if (selectedCards.length === 0) return null;
 
@@ -436,16 +507,7 @@ export function evaluatePokerScore(params: {
   }
   const owns = (id: string) => activeRelics !== null && activeRelics.has(id);
   const masked = owns('harlequin-mask');
-  const { kind, scoringCards: detected, decreed } = detectPokerHand(selectedCards, {
-    shortHands: owns('four-pointed-star'),
-    pairedSuits: owns('twin-prism'),
-    tray: owns('gilded-tray'),
-    decree: owns('sovereign-crown'),
-    wildArcane: owns('astral-astrolabe'),
-    skip: owns('unbroken-seal'),
-    wildAces: owns('dragonscale-brooch'),
-    masked,
-  });
+  const { kind, scoringCards: detected, decreed, housed } = detectPokerHand(selectedCards, handOptions(owns));
   const def = POKER_HAND_DEFS[kind];
   const level = levelOf(patternLevels, kind);
 
@@ -463,6 +525,9 @@ export function evaluatePokerScore(params: {
   if (sleeve) scoringCurios.add('gamblers-sleeve');
   if (owns('gilded-tray') && kind === 'pair' && selectedCards.filter(c => c.treatment !== 'fossil').length > 2) scoringCurios.add('gilded-tray');
   if (decreed) scoringCurios.add('sovereign-crown');
+  if (housed) scoringCurios.add(housed);
+  const crownedAs = selectedCards.find((c) => c.crowned)?.rank;
+  if (crownedAs) scoringCurios.add('usurper');
   if (masked && !STRAIGHT_OR_FLUSH.includes(kind) && new Set(detected.filter(isFaceCard).map((c) => c.rank)).size > 1) scoringCurios.add('harlequin-mask');
   if (scoringCards.some((c) => c.lensed)) scoringCurios.add('prismatic-lens');
   const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
@@ -672,6 +737,7 @@ export function evaluatePokerScore(params: {
     heated: Boolean(hot),
     weakHits,
     overgrown,
+    crownedAs,
     resistHits: effectiveResist,
   };
 }

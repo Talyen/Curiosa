@@ -14,7 +14,7 @@ import { actName, ROMAN, runRules } from './rules.ts';
 import { hasElement } from './treatments.ts';
 import type { CardSpec, Enemy, HandKind, Relic } from './types.ts';
 import {
- enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, returnLoan, rulesOf, sellValue, sideRandom, silenced,
+ bury, enemyOf, holdings, interestFor, isCrateOpen, lineupOf, raiseHand, refused, resolveRng, returnLoan, rulesOf, sellValue, sideRandom, silenced,
   type Crate, type CrateKind, type Move, type RunState, type ShopUnlocks, type TomeOffer,
 } from './runState.ts';
 
@@ -404,7 +404,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     const pay = choice === 1 ? CINDER_GOLD : CRUCIBLE_GOLD;
     const victims = shuffle(sample, random).slice(0, Math.min(count, Math.max(0, template.length - 1)));
     const victimUids = new Set(victims.map((c) => c.uid));
-    template = template.filter((c) => !victimUids.has(c.uid));
+    template = bury(run, template.filter((c) => !victimUids.has(c.uid)));
     cardsLost += victimUids.size;
     gold += pay;
     outcome = `${countOf(victims)} burned. You gain $${pay}.`;
@@ -593,8 +593,9 @@ export function applyShopReagent(run: RunState, slot: number, uids: string[], ex
     const card = sample.find((c) => c.uid === uid);
     return Boolean(card && canApply(reagent, card, run.deck));
   });
-  const { template, changes } = applyReagent(run.template, reagent, validUids, run.deck);
+  const { template: left, changes } = applyReagent(run.template, reagent, validUids, run.deck);
   if (!changes.length) return refused(run);
+  const template = bury(run, left);
   const burned = changes.filter((c) => c.kind === 'remove').length;
   let nextSample = reviseSample(sample, changes);
   if (nextSample.length < SHOP_SAMPLE_SIZE) {
