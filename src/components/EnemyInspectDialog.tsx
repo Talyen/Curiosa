@@ -1,9 +1,10 @@
 import { useRef } from 'react';
 import { ELEMENTS } from '../game/data';
 import { actName, bossRule, TIER_NAMES } from '../game/rules';
-import { phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, moveRule, inAct, THREATS } from '../game/threats';
+import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, moveRule, THREATS } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
 import type { ElementType, Enemy, ThreatId } from '../game/types';
+import { SerpentSkin } from './Ailments';
 import { ElementSvg } from './FantasyArt';
 import { useModalDialog } from './useModalDialog';
 import { enemyRoomOf } from '../rooms';
@@ -64,7 +65,10 @@ export function EnemyInspectDialog({
     >
       <img className="plate-room" src={enemyRoomOf(enemy.art)} alt="" decoding="sync" draggable={false} />
       <div className="plate-held">
-        <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />
+        {/* The serpent keeps the skin it wears in the fight, since its color is its Weakness. */}
+        {abilityOf(enemy.id)?.id === 'bite'
+          ? <span className="plate-art is-skinned"><SerpentSkin art={enemy.art} color={weak.color} /></span>
+          : <img className="plate-art" src={enemy.art} alt="" decoding="sync" draggable={false} />}
         <div className="plate-words">
           <h1 id="enemy-inspect-title" className="plate-name">{enemy.name}</h1>
           <span className="plate-tier">{actName(enemy.act)}{enemy.isBoss ? `, ${TIER_NAMES.boss}. ${bossRule(enemy, omen)}` : ''}</span>
@@ -83,7 +87,7 @@ export function EnemyInspectDialog({
             <li className="plate-meets" style={{ color: resist.color }}>
               <ElementSvg element={enemy.resistance} size={18} />Resists {resist.name}<span className="plate-rate">{rates.resist} per card</span>
             </li>
-            {threat && <li className="is-trait"><strong>Next, it {inAct(THREATS[threat].tell, enemy)}</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /></li>}
+            {threat && <li className="is-trait"><strong><em className="plate-next">Next</em>{THREATS[threat].short}</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /></li>}
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
