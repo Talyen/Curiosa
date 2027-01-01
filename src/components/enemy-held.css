@@ -27,7 +27,9 @@ dialog.enemy-plate:not([open]) { pointer-events: none }
 .plate-hp { position: relative; height: 9px; background: rgb(var(--ivory-rgb) / 0.22) }
 .plate-hp-fill { height: 100%; background: var(--red-action); transform-origin: 0 50% }
 .plate-facts { display: grid; gap: clamp(0.4rem, 1.7dvh, 0.95rem); margin: 0; padding: 0; list-style: none; font-size: min(var(--text-md), 2.6dvh); line-height: 1.35 }
-.plate-meets { display: flex; align-items: center; gap: 0.5rem }
+/* Each fact stays on a line of its own. Where the two don't fit side by side, the rate goes under the name and never into it. */
+.plate-meets { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: center; column-gap: 0.5rem }
+.plate-meets-name { white-space: nowrap }
 .plate-meets .plate-rate { color: var(--text-light) }
 /* Role: name */
 .plate-facts strong:first-of-type { display: block; font: var(--weight-semibold) min(var(--text-lg), 3.2dvh)/1.2 var(--font-display); color: var(--ivory) }
@@ -45,6 +47,10 @@ dialog.enemy-plate:not([open]) { pointer-events: none }
   .plate-health strong { font-size: min(2.6dvh, var(--text-xl)) }
   .plate-facts { gap: clamp(0.3rem, 1.1dvh, 0.9rem); font-size: clamp(var(--text-xs), 1.95dvh, var(--text-lg)) }
   .plate-facts strong:first-of-type { font-size: clamp(var(--text-base), 2.3dvh, var(--text-xl)) }
+}
+@media (max-width: 480px) and (max-aspect-ratio: 1/1) {
+  .plate-meets { grid-template-columns: 18px minmax(0, 1fr) }
+  .plate-meets .plate-rate { grid-column: 2; line-height: 1.25 }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
   .plate-held { padding-top: calc(2.9rem + var(--safe-top)) }
