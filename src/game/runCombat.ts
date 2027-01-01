@@ -137,6 +137,7 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     deckSize: cards.length,
     discarded: 0,
     lastFightHand: undefined,
+    fightStreak: 0,
     fightHands: [],
     flushesThisFight: 0,
     lingering: undefined,
@@ -369,10 +370,10 @@ export const heedsCall = (run: Pick<RunState, 'threat' | 'called'>, kind?: HandK
 /** Curios that count through the whole run. */
 const RUN_COUNTERS = [
   'prism-shard', 'alchemists-mortar', 'wager-coin',
-  'siphon-vial', 'null-prism', 'tally-stick', 'elemental-chalice', 'runic-compass',
+  'siphon-vial', 'null-prism', 'elemental-chalice', 'runic-compass',
 ];
 /** Curios that would do nothing for a stranger: they need a deck shaped for them, or a run spent feeding them. */
-const NEVER_LENT = ['assayers-scale', 'amber-matrix', 'pincushion', 'curators-seal', 'chimera-crest', 'mirror-frame', ...RUN_COUNTERS];
+const NEVER_LENT = ['assayers-scale', 'amber-matrix', 'pincushion', 'curators-seal', 'chimera-crest', 'mirror-frame', 'tally-stick', ...RUN_COUNTERS];
 /** A Fossil has no rank to halve, and nothing under a 4 has two halves. */
 const sawable = (run: RunState) => byRank(run.hand.filter((c) => c.treatment !== 'fossil' && c.rank >= SAWN_FROM));
 
@@ -901,7 +902,7 @@ const pick = (run: RunState, ids: string[]) =>
   Array.from(new Set(ids)).flatMap((id) => run.hand.filter((c) => c.id === id));
 
 /** Curios whose worth grows with the run or the fight, and not with the cards played. */
-const FIGHT_COUNTERS = ['mourning-locket', 'bloodstone-ring'];
+const FIGHT_COUNTERS = ['mourning-locket', 'bloodstone-ring', 'tally-stick'];
 
 /**
  * Where a Curio that keeps count stands now, in plain words, so nobody has to keep the count for it.
@@ -927,13 +928,13 @@ export function curioStanding(run: RunState, relic: Relic): string | null {
     return right ? `Copying ${right.name}` : 'Place to the left of a scoring Curio';
   }
   if (relic.evaluate && (RUN_COUNTERS.includes(relic.id) || (fighting && FIGHT_COUNTERS.includes(relic.id)))) {
-    const patternKey = relic.id === 'tally-stick' ? run.runStats.lastHand
+    const patternKey = relic.id === 'tally-stick' ? run.lastFightHand
       : relic.id === 'elemental-chalice' ? 'flush' : 'straight';
     const on = relic.id === 'tally-stick' && patternKey ? ` on ${POKER_HAND_DEFS[patternKey].name}` : '';
     const result = relic.evaluate({
       patternKey,
-      lastHand: run.runStats.lastHand,
-      handStreak: run.runStats.streak,
+      lastHand: run.lastFightHand,
+      handStreak: run.fightStreak,
       runHands: run.runStats.hands,
       resistedScored: run.runStats.resistedScored ?? 0,
       shatters: run.runStats.shatters ?? 0,
@@ -973,8 +974,8 @@ export function scoreCards(run: RunState, cards: ArcanaCard[]): ScoreBreakdown |
     multScale: rulesOf(run).multScale,
     bitterResistance: fight.bitterResistance,
     deckSize: Math.min(run.deckSize, run.template.length),
-    lastHand: run.runStats.lastHand,
-    handStreak: run.runStats.streak,
+    lastHand: run.lastFightHand,
+    handStreak: run.fightStreak,
     fightHands: handsPlayed(run),
     fightDiscards: run.fightDiscards,
     resistedScored: run.runStats.resistedScored,
@@ -1168,6 +1169,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       treatmentsAbsorbed: nextAbsorbed,
     },
     lastFightHand: score.patternKey,
+    fightStreak: run.lastFightHand === score.patternKey ? (run.fightStreak ?? 0) + 1 : 1,
     fightHands: [...new Set([...handsPlayed(run), score.patternKey])],
     flushesThisFight: nextFlushes,
     lingering: undefined,

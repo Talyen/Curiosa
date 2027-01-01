@@ -153,7 +153,7 @@ export interface ScoringContext {
   fightDiscards: number;
   /** Scoring cards with a pin. */
   scoringPins: number;
-  /** The last hand of the run before this one, and how many times in a row it was played. */
+  /** The last hand of this fight before this one, and how many times in a row it was played. */
   lastHand?: HandKind;
   handStreak?: number;
   /** The one element of the last discard, if nothing has been played since. */

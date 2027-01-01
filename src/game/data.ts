@@ -577,8 +577,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'pen',
     accent: '#4ade80',
-    description: '{k:Grows} {r:+3 Mult} each repeated hand\nAnother hand resets it',
-    evaluate: (ctx) => mult(ctx.lastHand === ctx.patternKey ? 3 * (ctx.handStreak ?? 0) : 0),
+    description: '{k:Grows} {r:+6 Mult} per repeat\nAnother hand or fight resets',
+    evaluate: (ctx) => mult(ctx.lastHand === ctx.patternKey ? 6 * (ctx.handStreak ?? 0) : 0),
   },
   {
     id: 'beggars-bowl',

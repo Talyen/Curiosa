@@ -382,13 +382,17 @@ test('Essence Extractor permanently absorbs a scoring treatment', () => {
   assert.equal(cut.template.find((c) => c.uid === gildedCard.uid).treatment, undefined, 'stone too');
 });
 
-test('Tally Stick counts a hand kept to, and another hand resets it', () => {
+test('Tally Stick counts a hand kept to, and another hand or fight resets it', () => {
   const base = begin();
-  const tallyRun = { ...base, relics: [curio('tally-stick')], runStats: { ...base.runStats, lastHand: 'high_card', streak: 2 } };
-  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 6);
-  assert.equal(curioStanding(tallyRun, curio('tally-stick')), 'Now {r:+6 Mult} on High Card');
-  const other = { ...tallyRun, runStats: { ...tallyRun.runStats, lastHand: 'flush' } };
+  const tallyRun = { ...base, relics: [curio('tally-stick')], enemyHp: 99999, lastFightHand: 'high_card', fightStreak: 2 };
+  assert.equal(scoreCards(tallyRun, [tallyRun.hand[0]]).relicTriggers[0].addMult, 12);
+  assert.equal(curioStanding(tallyRun, curio('tally-stick')), 'Now {r:+12 Mult} on High Card');
+  const other = { ...tallyRun, lastFightHand: 'flush' };
   assert.equal(scoreCards(other, [other.hand[0]]).relicTriggers.length, 0);
+  const again = playCards(tallyRun, [tallyRun.hand[0].id], seeded()).run;
+  assert.equal(again.fightStreak, 3);
+  const next = startFight({ ...again, phase: 'shop' });
+  assert.equal(scoreCards(next, [next.hand[0]]).relicTriggers.length, 0, 'a new fight starts over');
 });
 
 test('Mourning Locket rewards discarded faces and excludes Aces', () => {

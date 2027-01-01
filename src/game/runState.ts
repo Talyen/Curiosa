@@ -126,6 +126,8 @@ export interface RunState {
   discarded: number;
   /** The hand kind played on the previous play of this fight, if any. */
   lastFightHand?: HandKind;
+  /** How many times in a row it has been played this fight. */
+  fightStreak?: number;
   /** Every kind of hand played this fight. Older saves have none. */
   fightHands?: HandKind[];
   /** Flushes played in this fight. */
