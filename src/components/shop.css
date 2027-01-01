@@ -69,7 +69,9 @@
 .shop-next { min-height: var(--touch-target); padding: 0; border: 0; background: none; font-family: var(--font-display); color: var(--ivory); text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); transition: transform var(--spring), color var(--tint), opacity var(--tint) }
 .shop-next:disabled { color: var(--text-muted) }
 .shop-next:active:enabled { transform: scale(0.96) }
-/* Reroll is a paper tag like the prices, hung at the end of the goods. It swings from its eyelet when touched. */
+/* Reroll is a paper tag like the prices, hung by the shopkeeper in one place whatever is for sale. It swings from its eyelet when touched. */
+/* At the near side of the shopkeeper, by the goods, above the boss when one waits there. */
+.shop-reroll-seat { justify-self: start; container-type: inline-size; width: clamp(5rem, 12dvh, 7.5rem); margin-bottom: 0.9rem }
 .shop-reroll {
   display: block;
   width: 100%;
@@ -120,9 +122,6 @@
 .shop-display {
   --goods-gap: clamp(0.6rem, 1.7cqi, 1.6rem);
   --row-gap: clamp(0.5rem, 2.4dvh, 1.8rem);
-  --words: 0px;
-  --small-words: 1.6rem;
-  --lines: 1;
   --share: 0.3;
   grid-area: goods;
   position: relative;
@@ -131,39 +130,36 @@
   align-content: center;
   transition: opacity var(--tint) 80ms, visibility 280ms;
 }
-.shop-display[data-spelled] { --words: 11.5rem; --goods-gap: 2.4rem }
 .goods {
-  --cols: round(up, var(--small) / var(--lines), 1);
-  --counter: min((100cqi - (var(--cols) - 1) * var(--goods-gap)) / var(--cols) - 0.1px, (var(--share) * 100cqb / var(--lines) - var(--small-words)) * 0.75, 8.5rem);
-  --below: calc(var(--lines) * (var(--counter) * 4 / 3 + var(--small-words)) + (var(--lines) - 1) * 0.5rem + var(--row-gap));
-  --ware: min((100cqi - (var(--across) - 1) * var(--goods-gap)) / var(--across) - 0.1px, (100cqb - var(--below) - var(--words)) * 0.75, 14.5rem);
+  /* One or two small things stay small. */
+  --cols: max(4, var(--small));
+  --counter: min((100cqi - (var(--cols) - 1) * var(--goods-gap)) / var(--cols) - 0.1px, (var(--share) * 100cqb) * 0.75, 9rem);
+  --below: calc(var(--counter) * 4 / 3 + var(--row-gap));
+  --ware: min((100cqi - (var(--across) - 1) * var(--goods-gap)) / var(--across) - 0.1px, (100cqb - var(--below)) * 0.75, 21rem, 50rem / var(--across));
   position: relative;
   display: grid;
   gap: var(--row-gap);
 }
 .goods-shelf { display: flex; gap: var(--goods-gap) }
-/* A first shop has only Curios, so Reroll hangs at the end of their row, clear of the shopkeeper's beak, and their words have the room beneath. */
-@media (min-aspect-ratio: 1/1) {
-  [data-spelled] .goods {
-    --tag: 7.5rem;
-    --words: 10rem;
-    --below: 0px;
-    --ware: min((100cqi - var(--across) * var(--goods-gap) - var(--tag)) / var(--across) - 0.1px, (100cqb - var(--words)) * 0.75, 14.5rem);
+/* Curios alone have the whole of it. */
+[data-bare] .goods { --below: 0px; --ware: min((100cqi - (var(--across) - 1) * var(--goods-gap)) / var(--across) - 0.1px, 100cqb * 0.75, 21rem, 52.5rem / var(--across)) }
+.goods-shelf.is-counter { --ware: var(--counter); flex-wrap: wrap; row-gap: 0.5rem; align-items: end }
+/* A long, low room has no height for two rows, so the smaller goods stand two deep beside the Curios, and both grow. */
+@container (min-aspect-ratio: 2/1) {
+  .shop-display:not([data-bare]) .goods {
+    --deep: round(up, var(--small) / 2, 1);
+    --beside: 1.6rem;
+    --spare: calc(100cqi - (var(--across) + var(--deep) - 2) * var(--goods-gap) - var(--beside));
+    --counter: min((100cqb - var(--row-gap)) * 0.375, var(--spare) / (var(--deep) + 1.6 * var(--across)) - 0.1px);
+    --ware: min((var(--spare) - var(--deep) * var(--counter)) / var(--across) - 0.1px, 100cqb * 0.75);
     display: flex;
-    align-items: start;
-    gap: var(--goods-gap);
+    align-items: center;
+    gap: var(--beside);
   }
-  [data-spelled] .goods-shelf.is-counter { --ware: var(--tag); --words: 0px; margin-top: max(0px, min(100cqb - 10rem, 14.5rem * 4 / 3) - 5.5rem) }
-  /* Its words need a column, however small the height leaves the picture. */
-  [data-spelled] .curio-row > .goods-spot { width: max(var(--ware), min(11rem, (100cqi - var(--across) * var(--goods-gap) - var(--tag)) / var(--across) - 0.1px)) }
-  [data-spelled] .curio-row > .goods-spot > :is(.shop-offer, .goods-gap) { width: min(100%, (100cqb - var(--words)) * 0.75, 14.5rem) }
-  [data-spelled] .curio-row .offer-words { right: auto; width: 100cqi }
+  .shop-display:not([data-bare]) .is-counter { display: grid; grid-template-columns: repeat(var(--deep), var(--counter)); gap: var(--row-gap) var(--goods-gap) }
 }
-.goods-shelf.is-counter { --ware: var(--counter); --words: var(--small-words); flex-wrap: wrap; row-gap: 0.5rem; align-items: end }
 .curio-row, .goods-group { display: contents }
-.goods-spot { container: ware / inline-size; position: relative; width: var(--ware); padding-bottom: var(--words) }
-/* A first shop says what each Curio does under its price. Role: text */
-.curio-rule { margin-top: 0.3rem; font-size: var(--text-md); line-height: 1.38; text-wrap: pretty; color: var(--text-light) }
+.goods-spot { container: ware / inline-size; position: relative; width: var(--ware) }
 
 .shop-offer, .goods-gap { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--card-radius) }
 /* A jar is as wide as it is tall, as it is in the satchel. */
@@ -184,7 +180,8 @@
 /* It still answers where it lay, so a pointer on its edge doesn't lose it as it lifts and leans. */
 .shop-offer:hover:enabled::before { content: ''; position: absolute; z-index: -1; inset: -4px -4px -12px }
 .shop-offer:active:enabled { transform: translateY(1px) }
-.shop-offer:disabled { opacity: 0.4; filter: grayscale(0.8) }
+/* What was bought leaves its place empty, as a Curio does. */
+.shop-offer:disabled { visibility: hidden }
 .curio.shop-offer { color: var(--shop-ink); background: linear-gradient(140deg, var(--card-paper-face), var(--shop-paper)) }
 /* It rises less than half the height of the smallest goods, so a press on one still arriving lands on it. */
 @keyframes shelfDeal {
@@ -221,10 +218,7 @@
 }
 /* Dull when the purse can't reach it. */
 .shop-offer[data-short] .offer-price::before { filter: brightness(0.62) saturate(0.6) }
-.shop-offer:disabled .offer-price { visibility: hidden }
 
-/* A first shop names each Curio. */
-.offer-words { position: absolute; inset: calc(100% + 0.5rem) 0 auto; display: grid; gap: 0.15rem; justify-items: start; text-align: left; pointer-events: none; text-shadow: 0 1px 6px rgb(0 0 0 / 0.7) }
 /* Role: name */
 .offer-title { color: var(--ivory); font: var(--weight-semibold) clamp(var(--text-sm), 10.4cqi, 1.6rem)/1.08 var(--font-display); letter-spacing: -0.01em; text-wrap: balance }
 
@@ -342,12 +336,9 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 .shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { opacity: 1 }
 /* Over your side its tag turns gold: let go and it is bought. */
 .shop-felt[data-deal] .shop-offer.is-held .offer-price::before { background: var(--gold-pale) }
-.shop-felt[data-deal] .shop-offer.is-held .offer-words { display: none }
 /* Read under a finger, it leans toward your side of the table, and the place it would take there lights. */
 @media (hover: none) {
   .shop-felt .shop-offer[aria-describedby]:enabled { transform: translateY(6px) scale(1.03) }
-  /* Its rule is written close beneath. */
-  .shop-felt .shop-display[data-spelled] .shop-offer[aria-describedby]:enabled { transform: none }
   .curio-seat.is-free, .satchel-slot.is-free { transition: background-color var(--tint), outline-color var(--tint) }
   .curio-seat.is-free, .shop-felt .satchel-slot.is-free { outline: 2px solid transparent; outline-offset: -2px }
   .shop-felt:has(.shop-offer[aria-describedby]) .curio-shelf, .shop-felt:has(.shop-offer[data-to='satchel'][aria-describedby]) .satchel { --shut: 0 }
@@ -421,12 +412,9 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-keeper-art { top: 0; right: auto; left: calc(50vw - var(--shop) * 0.72); translate: none; mask-image: linear-gradient(#000 52%, transparent 98%); mask-composite: add }
   .shop-next { font-size: min(7.4vw, 5dvh, 3rem) }
 
-  /* Reroll hangs by the shopkeeper, and the smaller goods have the row to themselves. */
-  .shop-display { --small-words: 0px; --share: 0.42; --row-gap: clamp(1.1rem, 3.4dvh, 2.6rem) }
-  .goods { --cols: max(1, var(--small) - 1) }
+  .shop-display { --share: 0.42; --row-gap: clamp(1.1rem, 3.4dvh, 2.6rem) }
   .goods-shelf { justify-content: center }
-  .goods-spot.is-reroll { position: absolute; right: 0; bottom: calc(100% + 0.9rem); --ware: clamp(5rem, 12dvh, 7.5rem); --words: 0px }
-  [data-spelled] .goods { --below: 0px }
+  .shop-reroll-seat { justify-self: end }
 }
 @media (max-aspect-ratio: 1/1) and (min-height: 900px) { .shop-felt { grid-template-rows: clamp(2.75rem, 17dvh, 13rem) minmax(0, 1fr) auto auto } }
 
@@ -436,20 +424,14 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
   .shop-felt:has(.satchel > :nth-child(3)) .shop-next { font-size: min(5.4vw, 5dvh) }
   .shop-felt .satchel:has(> :nth-child(4)) { --jar: 11.5vw }
   .shop-display { --goods-gap: 0.7rem }
-  .shop-display[data-spelled] { --words: 10.5rem; --goods-gap: 0.6rem }
-  /* Each Curio has a column of the row, and its words the whole of it, however small the height leaves the picture. */
-  [data-spelled] .curio-row > .goods-spot { width: calc((100% - (var(--across) - 1) * var(--goods-gap)) / var(--across)) }
-  [data-spelled] .curio-row > .goods-spot > :is(.shop-offer, .goods-gap) { width: min(100%, (100cqb - var(--below) - var(--words)) * 0.75) }
-  [data-spelled] .curio-row .offer-words { right: auto; width: 100cqi }
-  .offer-title { font-size: var(--text-xs) }
-  .curio-rule { font-size: var(--text-sm); line-height: 1.3 }
 }
 /* A phone on its side, or a very short window. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   /* The tools lie over the crown of the head, not the eye. */
   .shop-keeper-art { top: calc(50% + 2.2rem) }
   .shop-felt { --shop-gap: 0.35rem; grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 14rem); column-gap: 0.8rem; padding: 3.7rem 0 0 }
-  .shop-display { --small-words: 1.2rem; --goods-gap: 0.7rem; --row-gap: 0.8rem; --share: 0.42 }
+  /* The goods end short of the beak. */
+  .shop-display { --goods-gap: 0.7rem; --row-gap: 0.8rem; --share: 0.42; margin-right: 1.3rem }
   .shop-header { top: 2rem }
   .shop-bounty { font-size: var(--text-xs); white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-bg) }
   .shop-carried { gap: 1rem }

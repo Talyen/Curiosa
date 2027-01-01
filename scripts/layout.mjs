@@ -691,9 +691,9 @@ const SCENES = {
     await buy('.shop-offer.tome');
     await look('a hand gains a level', '.hand-level');
     await show('.hand-level', 0);
-    await look('shop, a Tome bought', '.shop-offer.tome:disabled');
+    await look('shop, a Tome bought', '.goods-spot:has(.tome:disabled)');
     await buy('.shop-offer.is-specimen');
-    await look('shop, a specimen bought', '.shop-offer.is-specimen:disabled');
+    await look('shop, a specimen bought', '.goods-spot:has(.is-specimen:disabled)');
   } },
   // The longest abilities, met on a first run: no reagents, and the portrait at its largest.
   first_ability: { profile: newProfile(), run: () => firstFoe('spore-cap'), async play({ look, press }) {
@@ -729,6 +729,11 @@ const SCENES = {
     await look('trophy, a card chosen', '.trophy-card[aria-pressed=true]');
     await press('.trophy-actions .is-next');
     await look('trophy, cards changed', '.trophy-card.is-changed');
+  } },
+  // The fewest goods there are: one Tome beside the Reliquary Deck's two Curios.
+  shop_few: { profile: veteran, run: () => ({ ...usual(), shopRelics: FINISHED.slice(0, 2), apothecary: [], crate: null }), async play({ look, press }) {
+    await press('.menu-item', 'Continue');
+    await look('shop with little in it', '.shop-offer.tome');
   } },
   crate: { profile: veteran, run: usual, async play({ look, press, buy, show }) {
     await press('.menu-item', 'Continue');

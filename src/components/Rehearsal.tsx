@@ -197,7 +197,7 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
         <div className="table-utility-cluster"><span className="table-util-btn"><ArrowDownWideNarrow size={23} /></span><span className="table-util-btn"><GalleryHorizontalEnd size={23} /></span><span className="table-util-btn"><BookOpen size={23} /></span></div>
         {scene === 'shop' || scene === 'buy' ? (
           <ShopPanel
-            purseSeat={null} speedScale={SPEED} deck={shop.deck} firstRun={false} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
+            purseSeat={null} speedScale={SPEED} deck={shop.deck} newShelf={null} gold={shop.gold} relics={shop.relics} shopRelics={shop.shopRelics}
             shrineOffers={shop.shrineOffers} apothecary={shop.apothecary} specimen={shop.specimen}
             crate={scene === 'shop' ? { cost: 6, items: null } : null} boundCurios={[]} shopBoundCurios={[]}
             shopSample={shop.shopSample ?? []} satchel={shop.satchel}

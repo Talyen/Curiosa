@@ -1097,7 +1097,6 @@ export function App() {
             purseSeat={purseSeat}
             speedScale={speedScale}
             deck={run.deck}
-            firstRun={!hasFinishedRun(profile)}
             newShelf={newShelf}
             gold={run.gold}
             relics={run.relics}
