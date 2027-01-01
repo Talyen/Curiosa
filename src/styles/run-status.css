@@ -12,16 +12,19 @@
 
 /* Absorbing: health returns after the hit. Ember marks hostile effects. */
 .enemy-impact-float.is-heal {
-  /* On a small portrait two lines would reach up into the move's name. */
-  top: max(30%, 3.5rem);
+  /* Low in the picture, clear of the face, and above the health bar. */
+  top: calc(var(--frame-height) * 0.74);
   font-size: var(--text-xl);
   color: var(--ember-text);
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgb(var(--ember-rgb) / 0.6);
 }
-/* Role: action. What it did, over the opponent that did it. */
+/* One line alone goes lower still, just over the health bar and under any cards it holds. */
+.enemy-impact-float.is-heal:has(> .enemy-deed:only-child) { top: calc(var(--frame-height) - var(--bar-height) - max(1rem, var(--foe-w) * 0.052)) }
+.enemy-impact-float.is-heal::before { content: ''; position: absolute; z-index: -1; inset: -0.7rem -2.6rem; background: radial-gradient(closest-side, rgb(0 0 0 / 0.84), rgb(0 0 0 / 0.66) 55%, transparent) }
+/* Role: moment. What it did, over the opponent that did it, sized to the picture it is said on. */
 .enemy-deed {
   /* A tight dark edge keeps it readable over a bright picture. */
-  text-shadow: 0 0 3px rgb(0 0 0 / 0.95), 0 1px 5px rgb(0 0 0 / 0.95), 0 2px 14px rgb(0 0 0 / 0.85); font: var(--weight-semibold) var(--text-lg)/1.2 var(--font-body); letter-spacing: 0; white-space: nowrap }
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.95), 0 1px 5px rgb(0 0 0 / 0.95), 0 2px 14px rgb(0 0 0 / 0.85); font: var(--weight-semibold) clamp(var(--text-lg), var(--foe-w) * 0.085, 2.75rem)/1.1 var(--font-display); letter-spacing: -0.01em; white-space: nowrap; color: color-mix(in srgb, var(--ember-text) 45%, var(--text-light)) }
 
 /* Boss phase diamond pips beside the boss name. */
 .enemy-intro-name {
