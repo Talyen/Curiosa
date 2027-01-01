@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { sfx } from '../audio';
 import { closeLook } from '../cabinetArt';
@@ -169,6 +169,14 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
   }, [open, held, list]);
 
   const found = useMemo(() => finding && findPieces(list, finding), [finding, list]);
+  // Beside the results, what is in hand is one of them. Upright they cover it, so it stays as it was.
+  const firstFound = found && !found.some((p) => p.id === held.id) ? found[0] : undefined;
+  const bringFound = useEffectEvent(() => { if (firstFound && innerWidth >= innerHeight) take(firstFound); });
+  useEffect(() => {
+    if (!firstFound) return;
+    const settled = window.setTimeout(() => bringFound(), 260);
+    return () => window.clearTimeout(settled);
+  }, [firstFound]);
   const input = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLButtonElement>(null);
   const looking = Boolean(finding);
@@ -207,7 +215,7 @@ export function CollectionDialog({ open, onClose, profile, activeTable, onTable,
       {...dialogProps}
     >
       <div
-        className={`coll ${finding ? 'is-finding' : ''}`}
+        className={`coll ${finding ? 'is-finding' : ''} ${found?.length === 0 ? 'is-bare' : ''}`}
         style={lookOf(held)}
         onPointerMove={(e) => {
           if (e.pointerType !== 'mouse') return;

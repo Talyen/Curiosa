@@ -122,10 +122,17 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
   /** The page that brought the one in hand out. It stays open under it. */
   const page = useRef<{ id: string; brought: string } | null>(null);
   const move = (to: string | null, pivot: string) => {
-    const brings = to && sets.find((s) => s.id === to)?.written ? about(to) : undefined;
-    if (to && brings && brings.id !== held.id) {
-      page.current = { id: to, brought: brings.id };
-      onTake(brings);
+    const into = sets.find((s) => s.id === to);
+    if (into?.written) {
+      const brings = about(into.id);
+      if (brings && brings.id !== held.id) {
+        page.current = { id: into.id, brought: brings.id };
+        onTake(brings);
+      }
+    } else if (into && held.set !== into.id) {
+      // What is in hand is always from the collection that is open: the table in use, or the first thing found.
+      const brings = into.pieces.find((p) => p.id === activeTable) ?? into.pieces.find((p) => p.found) ?? into.pieces[0];
+      if (brings) onTake(brings);
     }
     stood.current = { pivot, tops: new Map(names().map((el) => [el.dataset.name!, el.getBoundingClientRect().top])) };
     setLeaving(open && open !== to ? open : null);
@@ -138,7 +145,9 @@ export function CollectionShelves({ sets, held, finding, found, activeTable, rea
     const shelf = tile?.closest<HTMLElement>('.coll-set');
     if (!tile) return;
     const clear = shelf?.querySelector<HTMLElement>('.coll-name')?.offsetHeight ?? 0;
-    const at = tile.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    // Where it will lie, and not where a shelf still on its way has it.
+    let at = -box.scrollTop;
+    for (let el: HTMLElement | null = tile; el && el !== box; el = el.offsetParent as HTMLElement | null) at += el.offsetTop;
     const by = at < clear + 8 ? at - clear - 12 : Math.max(0, at + tile.offsetHeight + 28 - box.clientHeight);
     if (Math.abs(by) < 1) return;
     const was = box.scrollTop;

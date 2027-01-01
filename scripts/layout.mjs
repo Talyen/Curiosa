@@ -311,7 +311,7 @@ const SCENES = {
     await press('.coll-name[data-name=ledger]');
     await look('full Ledger', '.cabinet-history-row');
   } },
-  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape }) {
+  collection: { profile: { ...collector, stats: { ...collector.stats, bestHand: { kind: 'full_house', damage: 128400 }, bestStreak: 3, history: [{ deck: 'vellum', omen: 2, won: false, act: 3, bestDamage: 128400, seed: 'DAILY-20260101', dailyDate: '2026-01-01', finalHand: 'three_of_a_kind' }] } }, run: () => fight(7), async play({ look, press, type, show, escape, run }) {
     /** Opens a collection and lets the last one go. */
     const lay = async (id) => {
       await press(`.coll-name[data-name=${id}][aria-expanded=false]`);
@@ -365,6 +365,8 @@ const SCENES = {
     await press('.coll-search');
     await look('collection, looking', '.coll-words');
     await type('.coll-words', 'fire');
+    // Beside the results, the first of them comes to hand once the typing stops.
+    if (await run('innerWidth >= innerHeight')) await show('.coll-tile.is-away');
     await look('collection, found', '.coll-tile');
     await type('.coll-words', 'zzz');
     await look('collection, nothing found', '.coll-none');
