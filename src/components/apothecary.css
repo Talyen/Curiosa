@@ -66,13 +66,36 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 }
 .hand-name-whisper:has(.whisper-note) { flex-wrap: wrap; gap: 0.1rem 0.6rem }
 .whisper-note:has(> span + span) { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.6rem }
-/* A phone has three lines between the opponent and the raised card. A long note takes the name's, and never climbs over the opponent's. */
+/* What a chosen card does stands under its name and numbers, never in their place. It takes only free cloth, so nothing moves as a card is chosen. */
+@media (min-width: 651px) and (min-height: 561px) {
+  .hand-name-whisper:has(.whisper-start ~ .whisper-note) { position: relative; top: -0.9rem }
+  .whisper-start ~ .whisper-note { position: absolute; top: 100%; left: 50%; width: max-content; max-width: 96vw; translate: -50%; font-size: var(--text-md); line-height: 1.2 }
+}
+/* A narrow window keeps it to one line, since a raised card would cover the second. */
+@media (min-width: 651px) and (max-width: 1100px) and (min-height: 561px) and (orientation: landscape) {
+  .whisper-start ~ .whisper-note { font-size: var(--text-sm) }
+}
+/* A short one has the least cloth, so both are set smaller. */
+@media (min-width: 651px) and (min-height: 561px) and (max-height: 690px) {
+  .hand-name-whisper:has(.whisper-start ~ .whisper-note) { top: -0.5rem; min-height: 0; line-height: 1.1 }
+  .hand-name-whisper:has(.whisper-start ~ .whisper-note), .hand-name-whisper:has(.whisper-note) .whisper-start { font-size: var(--text-lg) }
+  .whisper-start ~ .whisper-note { font-size: var(--text-sm) }
+}
+/* An upright tablet has cloth enough for two lines, so a long note starts higher. */
+@media (min-width: 651px) and (min-height: 561px) and (orientation: portrait) {
+  .hand-name-whisper:has(.whisper-start ~ .is-long) { top: -3.5rem }
+}
+/* A phone has four short lines between the opponent and the raised card. */
 @media (max-width: 650px) {
   .hand-name-whisper:has(.whisper-note), .hand-name-whisper:has(.whisper-note) .whisper-start { font-size: var(--text-md); line-height: 1.1 }
   .hand-name-whisper:has(.whisper-note) { row-gap: 0 }
-  .hand-name-whisper:has(.is-long) > :not(.whisper-note) { display: none }
   .whisper-note.is-long { font-size: var(--text-xs); line-height: 1.15 }
+  .whisper-start ~ .whisper-note { flex-basis: 100% }
   .whisper-note:has(> span + span) { flex-direction: column }
+}
+/* A short phone's slot is no taller than three lines, so a long note stands on its foot and rises over the cloth above. */
+@media (max-width: 650px) and (max-height: 720px) {
+  .whisper-stage-slot .hand-name-whisper:has(.whisper-start ~ .is-long) { align-self: flex-end; margin-top: -3rem }
 }
 /* On its side there is only room for the note. */
 @media (min-width: 651px) and (max-height: 560px) {
@@ -81,6 +104,7 @@ img.reagent-art { object-fit: cover; overflow: clip; border-radius: var(--radius
 }
 @media (max-width: 370px) {
   .hand-name-whisper:has(.whisper-note) { translate: 0 0.2rem }
+  .hand-name-whisper:has(.whisper-start ~ .is-long) { translate: 0 -0.15rem }
   .hand-name-whisper .whisper-note { font-size: var(--text-xs); line-height: 1.05 }
 }
 
