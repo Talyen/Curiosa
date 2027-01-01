@@ -41,7 +41,6 @@ export interface RunStats {
   /** Crystal cracks and shatters triggered this run. */
   crystalsTriggered?: number;
   shatters?: number;
-  natureScored?: number;
   /** Resisted cards scored this run, which Void Prism feeds on. */
   resistedScored?: number;
   /** Reagents applied this run (in fights or in the shop). */
@@ -134,6 +133,8 @@ export interface RunState {
   /** The one element of the last discard, until the next play. */
   lingering?: ElementType;
   fightDiscards?: number;
+  /** Field Press has given its Salts this fight. */
+  pressed?: boolean;
   discardedFaces?: number;
   weakHits?: number;
   /** The card Obsidian Urn turned to Crystal as this fight was dealt. */

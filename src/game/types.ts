@@ -143,15 +143,14 @@ export interface ScoringContext {
   heldFrost: number;
   discardedFaces: number;
   weakHits: number;
-  natureScored: number;
   /** Resisted cards scored this run, with those in this play. */
   resistedScored: number;
   /** Rank of the lowest card staying in hand, or Infinity with none. Stone has no rank to be low. */
   lowestHeld: number;
   shattered: number;
   shatters: number;
-  firstPlay: boolean;
-  previousHand?: HandKind;
+  /** Discards already made this fight. */
+  fightDiscards: number;
   /** Scoring cards with a pin. */
   scoringPins: number;
   /** The last hand of the run before this one, and how many times in a row it was played. */
@@ -215,7 +214,8 @@ export interface CardStep {
 }
 
 export interface ScoreBreakdown {
-  natureHits: number;
+  /** The Held card that Overgrowth Idol turns to Nature once the hand has landed. */
+  overgrown?: string;
   /** Scoring cards the opponent resisted. */
   resistHits: number;
   weakHits: number;

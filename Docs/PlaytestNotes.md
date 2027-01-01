@@ -89,6 +89,18 @@ Thirst landing unseen, the Cave Stalker's rule and the ending's stock line are a
 - **Watch:** the Serpent's claws were missed at first against dark art, and one player read a cord across neighboring cards as tying them together.
 - The phone's Titan had no stages, which was a fault in the prepared save. In a run it always has two or three.
 
+## December 31, 2026: Curios with more to decide, one fresh AI player
+
+A prepared save at 1440 × 900 in the first shop with $22, holding Field Press and Sundial, with Masquerade, Overgrowth Idol and Coin Carp for sale. It played three fights and won them all.
+
+- **It read all five correctly before using them.** It was least sure of Field Press, since it didn't know what Salts were, and of whether the Idol's change is for good.
+- **They changed what it did.** It won a fight without discarding to keep Sundial, spent a Pure Discard for Field Press once Sundial no longer mattered, and played K Q J J as Four of a Kind with Masquerade. It never tried Coin Carp.
+- **Overgrowth Idol showed one card and changed another.** With two Held 10s the preview and the play broke the tie differently. **Fixed**, with a test.
+- **It sold the Idol** because it held Frost for Frostbite Prism and the boss healed from Nature. That is a real cost, but it never saw the Idol help.
+- **“Set until next fight” on Sundial could mean armed.** It now says “Off until next fight”.
+- **It paid the Alchemist for Gilded cards without knowing what Gilded does**, and expected to choose them. The offer now says both.
+- **It didn't know why the boss fight began with 2 Discards.** Not looked into.
+
 ## December 31, 2026: reworked Curios, one fresh AI reader
 
 Twelve stills at 1280 × 800: three prepared hands, each with three Curios and their rules. No play, and no word that anything had changed.

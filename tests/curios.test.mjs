@@ -42,17 +42,7 @@ test('Curios that ask for a different hand read the fight so far', () => {
   const hand = cards([[9, 'fire'], [9, 'frost'], [14, 'fire'], [4, 'fire'], [6, 'nature'], [7, 'nature'], [2, 'arcane'], [3, 'frost']]);
   const fight = (id) => ({ ...begin(), enemyHp: 9999, hand, relics: [curio(id)] });
 
-  let run = fight('harlequin-mask');
-  assert.deepEqual(lit(run, ['c0']), [], 'the first play has nothing to differ from');
-  run = { ...playCards(run, ['c0', 'c1'], seeded()).run, hand };
-  assert.deepEqual(run.fightHands, ['pair']);
-  assert.deepEqual(lit(run, ['c0', 'c1']), []);
-  assert.deepEqual(lit(run, ['c2']), ['×2']);
-  const { fightHands: _, ...older } = run;
-  assert.deepEqual(lit(older, ['c0', 'c1']), [], 'a fight saved before this still knows its last hand');
-  assert.deepEqual(startFight(run, 1, seeded()).fightHands, []);
-
-  run = fight('gamblers-sleeve');
+  let run = fight('gamblers-sleeve');
   assert.deepEqual(lit(run, ['c0', 'c1']), []);
   assert.equal(scoreCards(run, [hand[0]]).cardPower, 11);
   assert.equal(hand[0].rank, 9);
@@ -65,8 +55,11 @@ test('Curios that ask for a different hand read the fight so far', () => {
 
   run = fight('sundial');
   assert.deepEqual(lit(run, ['c0']), ['×2']);
-  const later = playCards(run, ['c0']).run;
-  assert.deepEqual(lit(later, first(later)), []);
+  const played = playCards(run, ['c0']).run;
+  assert.deepEqual(lit(played, first(played)), ['×2'], 'playing does not move the shadow');
+  const turned = discardCards(run, ['c7']).run;
+  assert.deepEqual(lit(turned, first(turned)), []);
+  assert.deepEqual(lit(startFight(turned, 1, seeded()), first(startFight(turned, 1, seeded()))), ['×2'], 'a new fight, a new day');
 
   run = fight('lingering-censer');
   assert.deepEqual(lit(run, ['c2']), []);
@@ -257,15 +250,13 @@ test('Crimson Arch bridges one rank, the Portal makes Aces any rank and the Quil
   assert.equal(scoreCards(run, hand.map(c => ({ ...c, element: 'fire' }))).patternKey, 'straight_flush');
 });
 
-test('Carving Knife trims a lone discard, Wax Seal copies a winning Solo, and Coin Carp pays on duplicate ranks', () => {
-  const run = { ...begin(), relics: ['carving-knife', 'wax-seal', 'minting-die'].map(curio), enemyHp: 99999 };
+test('Carving Knife trims a lone discard, and Wax Seal copies a winning Solo', () => {
+  const run = { ...begin(), relics: ['carving-knife', 'wax-seal'].map(curio), enemyHp: 99999 };
   const trimmed = discardCards(run, first(run), seeded()).run;
   assert.equal(trimmed.template.length, 51);
   assert.equal(trimmed.template.some(c => c.uid === run.hand[0].uid), false);
   const multiDiscard = discardCards(trimmed, first(trimmed, 2), seeded()).run;
   assert.equal(multiDiscard.template.length, 51);
-  const pairHand = cards([[7, 'fire'], [7, 'frost'], [7, 'nature']]);
-  assert.equal(scoreCards({ ...trimmed, hand: pairHand }, pairHand).goldEarned, 2);
   const sealed = playCards({ ...trimmed, enemyHp: 1 }, first(trimmed), seeded()).run;
   assert.equal(sealed.template.length, 52);
 });
@@ -284,12 +275,48 @@ test("Weather Vane turns the weakness to each discard of one element", () => {
   assert.deepEqual(sides(after(after(run, ['c0', 'c1']), ['c2'])), ['nature', 'arcane'], 'most recent discard');
 });
 
-test('Field Press grants a Reagent on a win if there is room', () => {
-  const run = { ...begin(), enemyHp: 1, relics: [curio('herbarium')] };
-  const won = playCards(run, first(run), seeded()).run;
-  assert.equal(won.satchel.length, 1);
-  const full = playCards({ ...run, satchel: ['whetstone', 'brimstone'] }, first(run), seeded()).run;
-  assert.equal(full.satchel.length, 2);
+test('Coin Carp pays for a Pair thrown back, once a Discard', () => {
+  const hand = cards([[7, 'fire'], [7, 'frost'], [7, 'nature'], [4, 'fire'], [4, 'frost'], [9, 'fire', 'fossil'], [9, 'frost', 'fossil'], [12, 'fire'], [13, 'fire']]);
+  const run = { ...begin(), hand, gold: 0, relics: [curio('minting-die')] };
+  const paid = (ids, r = run) => discardCards(r, ids, seeded()).run.gold;
+  assert.deepEqual([paid(['c0', 'c1']), paid(['c0', 'c1', 'c2', 'c3', 'c4']), paid(['c0', 'c3', 'c1'])], [2, 2, 2]);
+  assert.deepEqual([paid(['c0', 'c3']), paid(['c5', 'c6']), paid(['c7', 'c8'])], [0, 0, 0], 'stone has no rank to match');
+  assert.equal(paid(['c7', 'c8'], { ...run, relics: ['minting-die', 'harlequin-mask'].map(curio) }), 2, 'masked, the two Faces are a Pair');
+  assert.equal(paid(['c0', 'c1'], { ...run, hushed: 'minting-die' }), 0);
+  assert.equal(scoreCards(run, hand.slice(0, 2)).goldEarned, 0);
+});
+
+test('Field Press gives the Salts of the first Pure Discard it has room for', () => {
+  const hand = cards([[5, 'fire'], [9, 'fire'], [12, 'nature'], [11, 'arcane'], [3, 'frost']]);
+  const run = { ...begin(), hand, discardsLeft: 3, relics: [curio('herbarium')] };
+  const after = (r, ids) => ({ ...discardCards(r, ids, seeded()).run, hand });
+  assert.deepEqual(after(run, ['c0', 'c2']).satchel, [], 'a mixed one gives nothing and leaves it waiting');
+  const pressed = after(after(run, ['c0', 'c2']), ['c0', 'c1']);
+  assert.deepEqual(pressed.satchel, ['ember-salts']);
+  assert.deepEqual(after(pressed, ['c4']).satchel, ['ember-salts'], 'once a fight');
+  const full = after({ ...run, satchel: ['whetstone', 'brimstone'] }, ['c4']);
+  assert.deepEqual([full.satchel.length, full.pressed], [2, undefined]);
+  assert.deepEqual(after({ ...full, satchel: ['whetstone'] }, ['c4']).satchel, ['whetstone', 'rime-salts'], 'it waits for room');
+  assert.equal(startFight(pressed, 1, seeded()).pressed, undefined);
+});
+
+test('Overgrowth Idol turns the highest Held card to Nature when Nature scores, for the rest of the run', () => {
+  const hand = cards([[8, 'nature'], [8, 'fire'], [13, 'nature'], [12, 'frost'], [3, 'fire'], [14, 'arcane', 'fossil']]);
+  const run = { ...begin(), enemyHp: 99999, hand, template: hand, relics: [curio('thornwood-idol')] };
+  const grown = (ids, r = run) => playCards(r, ids, seeded()).run.template.filter((c) => c.infused).map((c) => c.uid);
+  assert.deepEqual(grown(['c0', 'c1']), ['u3'], 'past the King that has it already and the stone that never will');
+  assert.deepEqual(grown(['c1']), []);
+  assert.deepEqual(grown(['c0', 'c3']), [], 'the Queen scores and the 8 does not');
+  assert.deepEqual(grown(['c0'], { ...run, enemyHp: 1 }), ['u3'], 'on a winning play too');
+  assert.deepEqual(grown(['c0'], { ...run, hushed: 'thornwood-idol' }), []);
+  const after = playCards(run, ['c0', 'c1'], seeded()).run;
+  assert.equal(after.hand.find((c) => c.id === 'c3').element, 'nature', 'ready for the next play');
+  assert.equal(curioStanding(after, run.relics[0]), 'In your deck: 3 {e:nature}');
+  assert.ok(scoreCards(run, hand.slice(0, 1)).scoringCurios.includes('thornwood-idol'));
+  // The table shows the hand sorted and the run keeps it as drawn, so a tie must fall the same way in both.
+  const tied = cards([[8, 'nature'], [10, 'fire'], [10, 'frost']]);
+  const target = (held) => scoreCards({ ...run, hand: [tied[0], ...held] }, tied.slice(0, 1)).overgrown;
+  assert.equal(target([tied[1], tied[2]]), target([tied[2], tied[1]]));
 });
 
 test('Wind-Up Tree pays for the last discard, each time there is one, and for nothing the opponent takes', () => {
@@ -466,13 +493,10 @@ test('Wax Seal copies count toward collection milestones immediately', () => {
 
 test('the four elements reward different choices without changing the printed suits', () => {
   const hand = cards([[4, 'fire'], [4, 'fire'], [9, 'frost'], [8, 'nature'], [8, 'arcane']]);
-  const run = { ...begin(), enemyHp: 99999, hand, relics: ['ember-signet', 'glacial-prism', 'thornwood-idol'].map(curio) };
+  const run = { ...begin(), enemyHp: 99999, hand, relics: ['ember-signet', 'glacial-prism'].map(curio) };
   const pair = scoreCards(run, hand.slice(0, 2));
   assert.deepEqual(pair.relicTriggers.map(t => t.addMult), [3, 3]);
   assert.equal(scoreCards(run, hand.slice(0, 3)).relicTriggers.length, 1, 'playing the spare Frost gives up its bonus');
-  const grown = startFight(playCards(run, ['c3', 'c4']).run, 1, seeded());
-  assert.equal(grown.runStats.natureScored, 1);
-  assert.equal(curioStanding(grown, curio('thornwood-idol')), 'Now {b:+1 Power}');
   const mixed = cards([[3, 'nature'], [5, 'arcane'], [7, 'nature'], [9, 'arcane'], [10, 'nature']]);
   const pattern = id => scoreCards({ ...run, relics: [curio(id)] }, mixed).patternKey;
   assert.equal(pattern('twin-prism'), 'high_card');
@@ -480,15 +504,32 @@ test('the four elements reward different choices without changing the printed su
   assert.equal(mixed[1].element, 'arcane');
 });
 
-test('Masquerade rewards a return to an earlier hand and Venom clears between fights', () => {
+test('Masquerade makes every Face card one rank, and leaves Straights as they were', () => {
+  const masked = (list, ...others) => scoreCards({ ...begin(), relics: ['harlequin-mask', ...others].map(curio) }, cards(list));
+  const kind = (...args) => masked(...args).patternKey;
+  const [j, q, k] = [[11, 'fire'], [12, 'frost'], [13, 'nature']];
+  assert.equal(kind([j, k]), 'pair');
+  assert.equal(kind([j, q, k]), 'three_of_a_kind');
+  assert.equal(kind([j, q, k, [9, 'fire'], [9, 'frost']]), 'full_house');
+  assert.equal(kind([j, q, k, [12, 'fire'], [11, 'arcane']]), 'five_of_a_kind');
+  assert.equal(kind([[10, 'arcane'], j, q, k, [14, 'fire']]), 'straight');
+  assert.equal(kind([[14, 'fire'], [13, 'frost']]), 'high_card', 'an Ace wears no mask');
+  assert.equal(masked([j, k]).cardPower, 20);
+  assert.ok(masked([j, k]).scoringCurios.includes('harlequin-mask'));
+  assert.ok(!masked([j, [11, 'frost']]).scoringCurios.includes('harlequin-mask'), 'those Jacks needed no mask');
+  assert.equal(masked([j, k, [9, 'fire'], [9, 'frost']], 'twin-fang-dagger').relicTriggers[0].addMult, 12);
+  assert.equal(masked([j, q, k], 'resonant-tuning-fork').cardSteps.length, 5, 'the Fork hears them as one note');
+  const hand = cards([j, q, k]);
+  assert.equal(scoreCards({ ...begin(), hand, relics: ['harlequin-mask', 'velvet-cord'].map(curio) }, hand.slice(0, 2)).relicTriggers[0].addMult, 4);
+  assert.equal(scoreCards({ ...begin(), relics: [curio('harlequin-mask')], hushed: 'harlequin-mask' }, hand).patternKey, 'high_card');
+});
+
+test('Venom clears between fights', () => {
   const base = begin();
-  const hand = cards([[9, enemyOf(base).weakness], [9, 'fire'], [4, 'arcane']]);
-  const run = { ...base, hand, enemyHp: 5000, relics: ['harlequin-mask', 'bloodstone-ring'].map(curio) };
-  const pair = playCards(run, ['c0', 'c1']).run;
-  const high = playCards(pair, ['c2']).run;
-  assert.ok(scoreCards(high, hand.slice(0, 2)).relicTriggers.some(t => t.relicId === 'harlequin-mask'));
-  assert.ok(high.weakHits > 0);
-  assert.equal(startFight(high, 1, seeded()).weakHits, 0);
+  const hand = cards([[9, enemyOf(base).weakness], [9, 'fire']]);
+  const run = playCards({ ...base, hand, enemyHp: 5000, relics: [curio('bloodstone-ring')] }, ['c0', 'c1']).run;
+  assert.ok(run.weakHits > 0);
+  assert.equal(startFight(run, 1, seeded()).weakHits, 0);
 });
 
 test('all Curio rules fit ten words and have unique ids and names', () => {

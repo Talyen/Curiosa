@@ -65,7 +65,6 @@ function grown(start: number, step: number, times: number): RelicEffectResult {
 }
 
 const mult = (addMult: number): RelicEffectResult => ({ triggered: addMult > 0, addMult, badge: '+' + addMult });
-const power = (addPower: number): RelicEffectResult => ({ triggered: addPower > 0, addPower, badge: '+' + addPower });
 const multiply = (triggered: boolean, x: number): RelicEffectResult =>
   triggered ? { triggered, xMult: x, badge: '×' + x } : { triggered };
 
@@ -76,7 +75,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'flame',
     accent: '#ff5e42',
-    description: 'Each scoring {e:fire} gives {r:+1 Mult} more than the last',
+    description: 'Scoring {e:fire} cards give {r:+1, +2, +3… Mult}',
     evaluate: (ctx) => {
       const fires = countElement(ctx, 'fire');
       return mult((fires * (fires + 1)) / 2);
@@ -94,11 +93,11 @@ export const RELIC_POOL: Relic[] = [
   {
     id: 'thornwood-idol',
     name: 'Overgrowth Idol',
-    cost: 4,
+    cost: 5,
     icon: 'leaf',
     accent: '#34d399',
-    description: '{k:Grows} {b:+1 Power} each time {e:nature} scores',
-    evaluate: (ctx) => power(ctx.natureScored),
+    // It changes the deck, in pokerEngine.ts and runCombat.ts.
+    description: 'When {e:nature} scores, your highest {k:Held} card becomes {e:nature}',
   },
   {
     id: 'astral-astrolabe',
@@ -259,8 +258,8 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'sun',
     accent: '#fbbf24',
-    description: 'Your first Play each fight gives {r:×2 Mult}',
-    evaluate: (ctx) => multiply(ctx.firstPlay, 2),
+    description: 'Gives {r:×2 Mult} each fight until you {k:Discard}',
+    evaluate: (ctx) => multiply(!ctx.fightDiscards, 2),
   },
   {
     id: 'mimics-tooth',
@@ -312,7 +311,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'flame',
     accent: '#8fdcec',
-    description: 'First Discard each fight turns its highest card {k:Crystal} permanently',
+    description: "Each fight, your first Discard's highest card becomes {k:Crystal}",
   },
   {
     id: 'amber-matrix',
@@ -320,7 +319,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'gem',
     accent: '#d99b43',
-    description: '{k:Fossils} score twice',
+    description: '{k:Fossils} score again',
     retrigger: 'fossil',
   },
   {
@@ -347,8 +346,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'mask',
     accent: '#c792d9',
-    description: 'Playing a different hand from last Play gives {r:×2 Mult}',
-    evaluate: (ctx) => multiply(!!ctx.previousHand && ctx.previousHand !== ctx.patternKey, 2),
+    description: '{k:Face} cards count as the same rank',
   },
   {
     id: 'gamblers-sleeve',
@@ -356,7 +354,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'spade',
     accent: '#b9c4d6',
-    description: 'Playing 1 card alone scores it as an Ace',
+    description: 'A {k:Solo} card scores as an Ace',
   },
   {
     id: 'lingering-censer',
@@ -381,7 +379,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'flame',
     accent: '#f97316',
-    description: "Turns your opening hand's lowest card to {k:Crystal} each fight",
+    description: "Each fight, your opening hand's lowest card becomes {k:Crystal}",
   },
   {
     id: 'unbroken-seal',
@@ -429,7 +427,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 4,
     icon: 'coins',
     accent: '#facc15',
-    description: 'Earn {g:$1} for each duplicate rank you score',
+    description: 'Discarding a Pair earns {g:$2}',
   },
   {
     id: 'gilded-egg',
@@ -446,7 +444,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'repeat',
     accent: '#d9a441',
-    description: '{k:Retrigger} every 2nd scoring card',
+    description: 'Every 2nd scoring card scores again',
     retrigger: 'even',
   },
   {
@@ -455,7 +453,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'bell',
     accent: '#fbbf24',
-    description: '{k:Retrigger} all scoring {k:Face} cards',
+    description: '{k:Face} cards score again',
     retrigger: 'face',
   },
   {
@@ -501,7 +499,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'wand',
     accent: '#38bdf8',
-    description: "{k:Retrigger} cards matching your first scoring card's rank",
+    description: "Cards matching your first scoring card's rank score again",
     retrigger: 'matching',
   },
   {
@@ -544,7 +542,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'bookmark',
     accent: '#34d399',
-    description: 'Winning a fight grants a {k:Reagent} if room',
+    description: 'Your first {k:Pure} Discard each fight gives matching Salts',
   },
   // Trade-off, sacrifice, and held-in-hand Curios
   {
@@ -570,7 +568,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 7,
     icon: 'anvil',
     accent: '#94a3b8',
-    description: 'Gives {r:×3 Mult} if no {k:Held} card is below 10',
+    description: 'Gives {r:×3 Mult} if every {k:Held} card is 10+',
     evaluate: (ctx) => multiply(ctx.lowestHeld >= 10, 3),
   },
   {
@@ -639,7 +637,7 @@ export type BuildId = 'element' | 'straights' | 'court' | 'kindred' | 'lone' | '
 export const BUILDS: Record<BuildId, { starts: string[]; follows: string[] }> = {
   element: { starts: ['ember-signet', 'elemental-chalice'], follows: ['astral-astrolabe', 'twin-prism', 'prismatic-lens', 'lingering-censer', 'thornwood-idol'] },
   straights: { starts: ['runic-compass', 'unbroken-seal'], follows: ['four-pointed-star', 'dragonscale-brooch'] },
-  court: { starts: ['sovereign-crown', 'mourning-locket'], follows: ['court-mirror', 'mimics-tooth', 'lead-plummet'] },
+  court: { starts: ['sovereign-crown', 'mourning-locket'], follows: ['court-mirror', 'harlequin-mask', 'mimics-tooth', 'lead-plummet'] },
   kindred: { starts: ['twin-fang-dagger', 'gilded-tray'], follows: ['minting-die', 'resonant-tuning-fork'] },
   lone: { starts: ['gamblers-sleeve', 'lone-wolf'], follows: ['wax-seal', 'carving-knife'] },
   glass: { starts: ['cinder-urn', 'glaziers-kiln'], follows: ['prism-shard', 'curators-seal'] },

@@ -158,6 +158,11 @@ export const REAGENTS: Record<ReagentId, ReagentDef> = {
   'silver-pin': pin('silver-pin', 'silver', 5, '#a8b9d0'),
 };
 
+/** The Salts that turn a card to each element. */
+export const SALTS_OF: Record<ElementType, ReagentId> = {
+  fire: 'ember-salts', frost: 'rime-salts', nature: 'verdant-salts', arcane: 'aether-salts',
+};
+
 export const REAGENT_LIST = Object.values(REAGENTS);
 
 /** Sold from the day the Apothecary opens. The rest are unlocked one by one. */

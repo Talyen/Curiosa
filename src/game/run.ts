@@ -53,7 +53,7 @@ export {
   lightOn,
   turningAhead,
   curioStanding,
-  discardCards,
+  CARP_GOLD, discardCards,
   enterFight,
   keepOpening,
   playCards,

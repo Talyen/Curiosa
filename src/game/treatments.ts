@@ -39,23 +39,23 @@ export const TREATMENTS: Record<Treatment, TreatmentDef> = {
   crystal: {
     id: 'crystal',
     name: 'Crystal',
-    rule: `Gives {r:×${CRYSTAL_X} Mult} twice, then {k:Shatters}`,
+    rule: `Gives {r:×${CRYSTAL_X} Mult} when scored\nThe second time, it {k:Shatters}`,
   },
   fossil: {
     id: 'fossil',
     name: 'Fossil',
-    rule: `Gives {b:+${FOSSIL_POWER} Power} and always scores with no rank or element`,
+    rule: `Gives {b:+${FOSSIL_POWER} Power} and always scores\nHas no rank or element`,
   },
   chimera: {
     id: 'chimera',
     name: 'Chimera',
-    rule: 'Counts as every element, always {k:Weakness} and never {k:Resisted}',
+    rule: 'Counts as every element\nAlways {k:Weakness}, never {k:Resisted}',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}, before Curios` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}` },
 };
 
 export const PINS: Record<Pin, PinDef> = {
-  brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores twice, though Curios count it once' },
+  brass: { id: 'brass', name: 'Echo Pin', rule: 'Scores again, but Curios count it once' },
   copper: { id: 'copper', name: 'Toll Pin', rule: `Earns {g:$${COPPER_GOLD}} when discarded` },
   iron: { id: 'iron', name: 'Anchor Pin', rule: 'Always starts in your opening hand' },
   silver: { id: 'silver', name: "Scribe's Pin", rule: 'If {k:Held} when you win, levels up that hand' },

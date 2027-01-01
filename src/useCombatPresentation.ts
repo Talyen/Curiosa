@@ -10,12 +10,14 @@ import { ELEMENTS } from './game/data';
 import type { Profile } from './game/progress';
 import { SECRET_HAND_ORDER, UNNAMED_HAND } from './game/pokerEngine';
 import { REAGENTS } from './game/reagents';
-import { hasElement } from './game/treatments';
+import { at } from './game/list';
+import { COPPER_GOLD, hasElement } from './game/treatments';
 import { abilityOf } from './game/threats';
 import {
   boundIds,
   applyFromSatchel,
   type Bounty,
+  CARP_GOLD,
   curioStanding,
   discardCards,
   enemyOf,
@@ -186,7 +188,7 @@ export function useCombatPresentation({
       if (turned) sfx.enemyDeed(turned.deed);
       if (!card) return;
       sfx.glass();
-      setRelicFlare({ relicId: 'cinder-urn', badge: 'Crystal', kind: 'power', key: 0 });
+      setRelicFlare({ relicId: 'cinder-urn', badge: 'Crystal', kind: 'deed', key: 0 });
     });
     after(DEALT_MS + FX_MS, () => {
       setLanding(null);
@@ -481,6 +483,21 @@ export function useCombatPresentation({
             setLanding({ [gilt.card.id]: { kind: 'treat', before: { ...gilt.card, treatment: undefined }, lands: true } });
             after(LAND_MS + FX_MS, () => setLanding(null));
           }
+          // Overgrowth Idol's Nature is seen to reach its card once the hand is back.
+          const wild = settled.hand.find((c) => c.id === score.overgrown);
+          const tame = wild && hand.find((c) => c.id === wild.id);
+          if (tame && faceKey(tame) !== faceKey(wild)) {
+            const caught: RelicFlare = { relicId: 'thornwood-idol', badge: ELEMENTS.nature.name, kind: 'deed', key: performance.now() };
+            setLanding({ [wild.id]: { kind: 'infuse', before: tame, lands: true } });
+            after(LAND_MS, () => {
+              sfx.reagentApply({ kind: 'infuse', element: 'nature' });
+              setRelicFlare(caught);
+            });
+            after(LAND_MS + FX_MS, () => {
+              setLanding(null);
+              setRelicFlare((now) => (now === caught ? null : now));
+            });
+          }
           if (bore || acted === 'brand' || acted === 'spores' || acted === 'gnaw' || acted === 'stain' || acted === 'bloom') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
             const seared = settled.hand.flatMap((c) => {
@@ -524,7 +541,7 @@ export function useCombatPresentation({
       const glass = hand.map((c) => (c === before ? { ...c, treatment: 'crystal' as const } : c));
       setReagentAct({ hand: glass, fx: { [before.id]: { kind: 'treat', before } } });
       sfx.glass();
-      setRelicFlare({ relicId: 'glaziers-kiln', badge: 'Crystal', kind: 'mult', key: performance.now() });
+      setRelicFlare({ relicId: 'glaziers-kiln', badge: 'Crystal', kind: 'deed', key: performance.now() });
       after(FX_MS, () => {
         setRelicFlare(null);
         setReagentAct({ hand: glass, fx: {} });
@@ -537,14 +554,16 @@ export function useCombatPresentation({
       sfx.discard();
       if (settled.gold > run.gold) sfx.coin();
       const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
+        : settled.pressed && !run.pressed ? ['herbarium', REAGENTS[at(settled.satchel, settled.satchel.length - 1)].name]
         : settled.template.length < run.template.length ? ['carving-knife', 'Cut']
         : settled.lingering && run.hushed !== 'lingering-censer' && run.relics.some(r => r.id === 'lingering-censer')
           ? ['lingering-censer', ELEMENTS[settled.lingering].name]
           : settled.discarded - run.discarded === 5 && run.hushed !== 'winnowing-fan' && run.relics.some(r => r.id === 'winnowing-fan') &&
               settled.hand.length > Math.max(run.hand.length, fightRulesOf(settled).handSize)
-            ? ['winnowing-fan', '+1'] : null;
+            ? ['winnowing-fan', '+1']
+            : settled.gold - run.gold > run.hand.filter((c) => selectedIds.includes(c.id) && c.pin === 'copper').length * COPPER_GOLD ? ['minting-die', `+$${CARP_GOLD}`] : null;
       if (signal) {
-        const caught: RelicFlare = { relicId: signal[0]!, badge: signal[1]!, kind: 'mult', key: performance.now() };
+        const caught: RelicFlare = { relicId: signal[0]!, badge: signal[1]!, kind: signal[0] === 'minting-die' ? 'gold' : 'deed', key: performance.now() };
         sfx.curioFlare(0);
         setRelicFlare(caught);
         after(900, () => setRelicFlare((now) => (now === caught ? null : now)));

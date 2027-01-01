@@ -33,13 +33,13 @@ Paired Vellum Deck runs with no Omen (checked by `scripts/balance.mjs`):
 
 | Measure | Before | Current | Target |
 | --- | ---: | ---: | ---: |
-| Same cards as with no build (Act III, careful) | 50% | 36% | <= 40% |
+| Same cards as with no build (Act III, careful) | 50% | 33% | <= 40% |
 | Same cards as with no build (Act III, plain) | 54% | 51% | <= 40% |
-| High Card, Pair, and Two Pair share (careful) | 68% | 53% | <= 50% |
+| High Card, Pair, and Two Pair share (careful) | 68% | 51% | <= 50% |
 | Most common Curio in careful wins | 31% | 29% | <= 30% |
 | Act III normals ended in one hit (careful) | 51% | 31% | <= 40% |
 
-The careful “Before” column is from before the Curio rework on December 28. “Current” is 400 paired runs on December 30, after the first shelves began offering starts, enemy abilities came to every run and Twin Fangs asked for two Pairs. Frostbite Prism leads careful wins at 29%. The careful figures except the last row were measured again on December 31, after [seven Curios were reworked](BalanceNotes.md).
+The careful “Before” column is from before the Curio rework on December 28. “Current” is 400 paired runs on December 30, after the first shelves began offering starts, enemy abilities came to every run and Twin Fangs asked for two Pairs. Frostbite Prism leads careful wins at 30%. The careful figures except the last row were measured again on December 31, after [five more Curios were reworked](BalanceNotes.md).
 
 **When adding a batch of Curios:** list each in `BUILDS` (`src/game/data.ts`) if it starts or follows a build, and leave it out if it is general power. Every build has two starts, and a test keeps it so. The second should pull another way from the first: Royal Decree scores faces where Mourning Locket throws them away. A start must cost what a first shop can pay, work on its own, and ask for something a run without it wouldn't do.
 

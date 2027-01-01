@@ -219,6 +219,8 @@ interface HandOptions {
   skip?: boolean;
   tray?: boolean;
   decree?: boolean;
+  /** Masquerade: Jacks, Queens and Kings match one another. In a Straight each keeps its own place. */
+  masked?: boolean;
 }
 
 function findFlushGroups(cards: ArcanaCard[], minLen: number, opts: HandOptions): ArcanaCard[][] {
@@ -256,12 +258,16 @@ function straightRanks(length: number) {
 const longStraights = straightRanks(5);
 const shortStraights = straightRanks(4);
 
-function groupByRank(cards: ArcanaCard[]) {
+/** The rank a card is matched by. Behind a mask every Face card is the same one. */
+export const matchRank = (card: Pick<ArcanaCard, 'rank' | 'treatment'>, masked: boolean) => (masked && isFaceCard(card) ? 13 : card.rank);
+
+function groupByRank(cards: ArcanaCard[], masked = false) {
   const byRank = new Map<number, ArcanaCard[]>();
   for (const card of cards) {
-    const group = byRank.get(card.rank);
+    const rank = matchRank(card, masked);
+    const group = byRank.get(rank);
     if (group) group.push(card);
-    else byRank.set(card.rank, [card]);
+    else byRank.set(rank, [card]);
   }
   return byRank;
 }
@@ -323,7 +329,7 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   }
 
   const byRank = groupByRank(cards);
-  const groups = Array.from(byRank.values()).sort(
+  const groups = Array.from((opts.masked ? groupByRank(cards, true) : byRank).values()).sort(
     (a, b) => b.length - a.length || at(b, 0).rank - at(a, 0).rank
   );
 
@@ -366,6 +372,9 @@ function detectHand(cards: ArcanaCard[], opts: HandOptions = {}): {
   return { kind: 'high_card', scoringCards: largest };
 }
 
+/** Hands made without matching ranks. */
+const STRAIGHT_OR_FLUSH: HandKind[] = ['straight_flush', 'flush', 'straight', 'high_card'];
+
 export function scoringTarget(relics: Relic[], index: number, hushed?: string | readonly string[]) {
   const source = at(relics, index);
   const target = source.id === 'mirror-frame' ? relics[index + 1] : source;
@@ -394,15 +403,13 @@ export function evaluatePokerScore(params: {
   multScale?: number;
   /** Fifth Omen: resisted cards subtract twice as much. */
   bitterResistance?: boolean;
-  playsTotal?: number;
   deckSize?: number;
   lastHand?: HandKind;
   handStreak?: number;
   fightHands?: HandKind[];
-  previousHand?: HandKind;
+  fightDiscards?: number;
   discardedFaces?: number;
   weakHits?: number;
-  natureScored?: number;
   resistedScored?: number;
   shatters?: number;
   lingering?: ElementType;
@@ -428,6 +435,7 @@ export function evaluatePokerScore(params: {
     }
   }
   const owns = (id: string) => activeRelics !== null && activeRelics.has(id);
+  const masked = owns('harlequin-mask');
   const { kind, scoringCards: detected, decreed } = detectPokerHand(selectedCards, {
     shortHands: owns('four-pointed-star'),
     pairedSuits: owns('twin-prism'),
@@ -436,6 +444,7 @@ export function evaluatePokerScore(params: {
     wildArcane: owns('astral-astrolabe'),
     skip: owns('unbroken-seal'),
     wildAces: owns('dragonscale-brooch'),
+    masked,
   });
   const def = POKER_HAND_DEFS[kind];
   const level = levelOf(patternLevels, kind);
@@ -454,6 +463,7 @@ export function evaluatePokerScore(params: {
   if (sleeve) scoringCurios.add('gamblers-sleeve');
   if (owns('gilded-tray') && kind === 'pair' && selectedCards.filter(c => c.treatment !== 'fossil').length > 2) scoringCurios.add('gilded-tray');
   if (decreed) scoringCurios.add('sovereign-crown');
+  if (masked && !STRAIGHT_OR_FLUSH.includes(kind) && new Set(detected.filter(isFaceCard).map((c) => c.rank)).size > 1) scoringCurios.add('harlequin-mask');
   if (scoringCards.some((c) => c.lensed)) scoringCurios.add('prismatic-lens');
   const targets = relics.map((_, i) => scoringTarget(relics, i, params.hushed));
   const retriggers = relics.flatMap(({ id }, i) => {
@@ -483,7 +493,7 @@ export function evaluatePokerScore(params: {
       (effect === 'even' && cardIdx % 2 === 1) || (effect === 'face' && isFace) ||
       (effect === 'fossil' && c.treatment === 'fossil') ||
       (effect === 'matching' && cardIdx > 0 && c.treatment !== 'fossil' &&
-        scoringCards[0]?.treatment !== 'fossil' && c.rank === scoringCards[0]?.rank)
+        scoringCards[0]?.treatment !== 'fossil' && matchRank(c, masked) === matchRank(at(scoringCards, 0), masked))
     );
     // Resolve the card and its pin first. A shattered card can't be retriggered.
     const intrinsic = c.pin === 'brass' ? 2 : 1;
@@ -526,11 +536,9 @@ export function evaluatePokerScore(params: {
   const invertResistance = owns('ward-breaker');
   let plainWeak = 0;
   let plainResist = 0;
-  let plainNature = 0;
   for (const e of scoringElements) {
     if (e === enemy.weakness) plainWeak++;
     if (e === enemy.resistance) plainResist++;
-    if (e === 'nature') plainNature++;
   }
   const effectiveWeak = (invertResistance ? plainWeak + plainResist : plainWeak) + chimeras;
   const effectiveResist = invertResistance ? 0 : plainResist;
@@ -546,7 +554,6 @@ export function evaluatePokerScore(params: {
   const isWeakCard = (card: ArcanaCard) =>
     isEveryElement(card) || (hasElement(card) && (card.element === enemy.weakness || (invertResistance && card.element === enemy.resistance)));
   const weakHits = effectiveWeak;
-  const natureHits = plainNature + chimeras;
   if (weakHits && owns('hunters-ledger')) {
     scoringCurios.add('hunters-ledger');
     goldEarned += weakHits;
@@ -556,34 +563,25 @@ export function evaluatePokerScore(params: {
       if (step) step.gold++;
     }
   }
-  if (owns('minting-die')) {
-    const seen = new Set<number>();
-    for (const card of scoringCards) {
-      if (card.treatment === 'fossil') continue;
-      if (seen.has(card.rank)) {
-        scoringCurios.add('minting-die');
-        goldEarned++;
-        const step = cardSteps.find((s) => s.id === card.id);
-        if (step) step.gold++;
-      } else {
-        seen.add(card.rank);
-      }
-    }
-  }
 
-  const scoringRanks = scoringCards.filter((c) => c.treatment !== 'fossil').map((c) => c.rank);
-  const firstPlay = params.fightHands ? !params.fightHands.length : turnsLeft === (params.playsTotal ?? 4);
+  // Nature spreads to the highest card kept back that hasn't got it. Stone won't take it, and a Chimera has it already.
+  // A tie goes by id, since the table sorts its hand and the run doesn't, and the card shown must be the card that turns.
+  const overgrown = owns('thornwood-idol') && (chimeras > 0 || scoringElements.includes('nature'))
+    ? (params.heldCards ?? []).filter((c) => !c.rubble && c.treatment !== 'fossil' && c.treatment !== 'chimera' && (c.element !== 'nature' || c.pale))
+      .sort((a, b) => b.rank - a.rank || (a.id < b.id ? -1 : 1))[0]?.id
+    : undefined;
+  if (overgrown) scoringCurios.add('thornwood-idol');
+
+  const scoringRanks = scoringCards.filter((c) => c.treatment !== 'fossil').map((c) => matchRank(c, masked));
   const ctx: ScoringContext = {
     patternKey: kind,
     scoringElements,
     chimeras,
     scoringRanks,
-    firstPlay,
-    previousHand: params.previousHand ?? params.fightHands?.at(-1),
-    heldMatches: (params.heldCards ?? []).filter((c) => c.treatment !== 'fossil' && scoringRanks.includes(c.rank)).length,
+    fightDiscards: params.fightDiscards ?? 0,
+    heldMatches: (params.heldCards ?? []).filter((c) => c.treatment !== 'fossil' && scoringRanks.includes(matchRank(c, masked))).length,
     heldFrost: (params.heldCards ?? []).filter((c) => c.treatment === 'chimera' || (hasElement(c) && c.element === 'frost')).length,
     discardedFaces: params.discardedFaces ?? 0,
-    natureScored: (params.natureScored ?? 0) + natureHits,
     resistedScored: (params.resistedScored ?? 0) + effectiveResist,
     lowestHeld: Math.min(...(params.heldCards ?? []).filter((c) => c.treatment !== 'fossil').map((c) => c.rank)),
     weakHits: (params.weakHits ?? 0) + weakHits,
@@ -673,7 +671,7 @@ export function evaluatePokerScore(params: {
     relicTriggers,
     heated: Boolean(hot),
     weakHits,
-    natureHits,
+    overgrown,
     resistHits: effectiveResist,
   };
 }

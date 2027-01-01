@@ -274,7 +274,7 @@ const sampleHands = (run, n = 5) => Array.from({ length: n }, () => {
 function worth(run, relics, hands) {
   // The next opponent is hidden, so the last one stands in for it.
   const at = orderCurios({ ...run, relics });
-  return hands.reduce((sum, hand, i) => sum + Math.log(bestPlay({ ...at, hand, discardsLeft: i % 3, turnsLeft: 4 - (i % 4) }).score.finalDamage), 0);
+  return hands.reduce((sum, hand, i) => sum + Math.log(bestPlay({ ...at, hand, discardsLeft: i % 3, fightDiscards: 2 - (i % 3), turnsLeft: 4 - (i % 4) }).score.finalDamage), 0);
 }
 
 /** What a player sticking to a build would put up with to keep it whole. */

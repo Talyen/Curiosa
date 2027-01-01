@@ -112,7 +112,9 @@ function family(id) {
   const changed = ['gilded', 'etched', 'runed', 'crystal', 'fossil', 'chimera', 'talisman'];
   const pins = ['brass', 'copper', 'silver'];
   const template = run.template.map((c, i) => ({ ...c, treatment: id === 'crystal-scorpion' && i % 2 ? undefined : changed[i % 9], ...(i % 4 ? {} : { pin: pins[i % 3] }) }));
-  const next = startFight({ ...run, relics: curios.slice(0, 4), template, encounters }, 4);
+  // What takes a Curio only takes one that adds to the score, so there is always one of those.
+  const relics = [...curios.slice(0, 3), longest.find((r) => r.evaluate && !curios.slice(0, 3).includes(r))];
+  const next = startFight({ ...run, relics, template, encounters }, 4);
   // The Stalker's fire needs a Frost card to put it out.
   return id === 'hearth-stalker' ? { ...next, hand: next.hand.map((c, i) => (i ? c : { ...c, element: 'frost', treatment: undefined })) } : next;
 }

@@ -140,3 +140,19 @@ With +12, plain wins went from 49% to 44% with everything unlocked and from 63% 
 - **Rejected:** Lead Weight giving Mult equal to the lowest Held card. It was in 34% of careful wins even at $7, since any hand kept high cards for it. Pyre Heart at +2 a step was in 26%.
 - **Masquerade is nearest to automatic now**, taken 82% of the time and in 26% of wins, up from 75% and 21% without being touched. Look there next.
 - The bot spends its last Discard without a plan, so Winding Key's rate says little.
+
+**Five Curios with more to decide, December 31, 2026** (400 paired seeds, Omen 0, everything unlocked). Masquerade makes faces the same rank and no longer pays Mult by itself. Sundial stops at a fight's first Discard. Overgrowth Idol turns the highest Held card to Nature. Field Press asks for a Pure Discard, and Coin Carp pays for discarding a Pair.
+
+| Careful Vellum | Before | After |
+| --- | ---: | ---: |
+| Wins | 88% | 88% |
+| Act III same cards as with no build | 36% | 33% |
+| High Card, Pair and Two Pair | 52% | 51% |
+| Masquerade taken, in wins | 75%, 20% | 50%, 12% |
+| Sundial | 4%, 1% | 45%, 7% |
+| Overgrowth Idol | 50%, 21% | 5%, 3% |
+
+- **The plain bot's seven decks averaged 55% before and 54% after.** No deck moved beyond chance or passed Vellum by more than it did.
+- **The bot can't judge three of these.** It doesn't see what a changed deck, a planned discard or gold is worth. Opening with Overgrowth Idol won 54% against 53% for Vellum without, so it is safe. Its low rate isn't a reason to cut it.
+- **Rejected:** Overgrowth Idol turning the next scoring card. A sorted hand puts Fire before Nature, so it did nothing unless the player dragged cards about.
+- Frostbite Prism leads careful wins at 30%. Look there next.

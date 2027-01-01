@@ -190,6 +190,9 @@ function DockCoins({ left, of, face, last: lastFace }: { left: number; of: numbe
   );
 }
 
+/** What Overgrowth Idol is about to do to a Held card. */
+const OVERGROWN: Turning = { element: 'nature' };
+
 /** How far outside a card a press can land and still have been meant for it. */
 const NEAR_MISS = 14;
 
@@ -963,7 +966,7 @@ export function PokerTable({
                   isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
                   threat,
                   isRooted: rootedIds.includes(card.id),
-                  incoming: casting || reagent || landing ? undefined : incoming?.get(card.id),
+                  incoming: casting || reagent || landing ? undefined : incoming?.get(card.id) ?? (preview?.overgrown === card.id ? OVERGROWN : undefined),
                   ailment: midDeed ? undefined : ailmentOf(card.id),
                   isTugged: !casting && !reagent && tugged.includes(card.id),
                   isIneligible: isCardIneligible(card),
