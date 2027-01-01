@@ -87,7 +87,7 @@
   .dealt-screen .run-screen { gap: 1.4dvh; padding-top: calc(3.2rem + var(--safe-top)); padding-bottom: max(0.4dvh, var(--safe-bottom)) }
   .run-act { display: none }
   .run-ahead { gap: 1.2dvh }
-  .run-ahead-art { width: calc(24dvh - var(--safe-top)) }
+  .run-ahead-art { width: calc(38dvh - 1.4 * var(--safe-top)) }
   .run-ahead-words { gap: 0.2dvh }
   .run-ahead-words :is(p, span) { line-height: 1.25 }
   .run-carried { gap: 0.8dvh }
