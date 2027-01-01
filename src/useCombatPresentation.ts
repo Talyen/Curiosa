@@ -1,5 +1,5 @@
 import { type MutableRefObject, startTransition, useMemo, useRef, useState } from 'react';
-import { sfx } from './audio';
+import { DISCARD_STEP_MS, sfx } from './audio';
 import { climbOf, FOLD_LEAD_MS, hushOf, isFelt, noteOf, reachOf, STILL_MS, tempoOf } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
@@ -37,6 +37,9 @@ import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
 /** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
+/** How long a played card takes to come down on the felt. Matches cardLaid in card-motion.css. */
+const LAID_MS = 340;
+
 export const LEAVE_MS = 220;
 
 /** The element most of these cards share. A mixed hand leaves no mark of its own. */
@@ -233,6 +236,11 @@ export function useCombatPresentation({
     onClearSelection();
     haptic.press();
     sfx.cardBookendFold(Math.max(0, hand.length - cards.length), speedScale);
+    // Each card is heard and felt as it is laid down.
+    cards.forEach((_, i) => after(LAID_MS + i * (window.matchMedia('(min-width: 651px)').matches ? 36 : 45), () => {
+      sfx.cardLaid(i);
+      haptic.tick(false);
+    }));
     setCasting({
       playedCards: cards,
       origins,
@@ -567,7 +575,9 @@ export function useCombatPresentation({
 
     function leave() {
       if (!run) return;
-      sfx.discard();
+      const gone = selectedIds.length;
+      sfx.discard(gone, speedScale);
+      for (let i = 1; i < gone; i++) after(i * DISCARD_STEP_MS, () => haptic.tick(false));
       if (settled.gold > run.gold) sfx.coin();
       const signal = settled.turnsLeft > run.turnsLeft ? ['clockwork-key', '+1 Play']
         : settled.pressed && !run.pressed ? ['herbarium', REAGENTS[at(settled.satchel, settled.satchel.length - 1)].name]
@@ -610,10 +620,10 @@ export function useCombatPresentation({
       }
       setDiscardingIds([...selectedIds.filter((id) => !run.rooted?.includes(id) && !stuck.includes(id)), ...taken]);
       onClearSelection();
-      after(370, () => {
+      after(340 + (gone - 1) * DISCARD_STEP_MS, () => {
         void nextArtReady.then(() => {
           if (runGenRef.current !== gen) return;
-          sfx.refill();
+          sfx.refill(settled.hand.filter((c) => !run.hand.some((h) => h.id === c.id)).length, speedScale);
           setDiscardingIds([]);
           setReagentAct(null);
           setEarned(0);

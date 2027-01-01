@@ -4,7 +4,7 @@ import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayo
 import { sfx } from '../audio';
 import { isKey } from '../bindings';
 import { topDialog } from '../dialogs';
-import { arriveFrom, FLIGHT_MS, sendTo, tugged, shake, sweepLater, swell } from '../flight';
+import { arriveFrom, FLIGHT_MS, sendTo, tugged, shake, sweepLater, swell, thump } from '../flight';
 import { haptic } from '../haptics';
 import { useClaimedTouch } from '../useClaimedTouch';
 import { useShopDrag } from '../useShopDrag';
@@ -458,9 +458,16 @@ export function ShopPanel({
     focusNextControl();
     return true;
   };
+  /** A Curio comes down with some weight, and the pile gives under it. */
+  const landCurio = (id: string) => {
+    sfx.curioLands();
+    haptic.press();
+    const seat = shop.current?.querySelector(`[data-curio="${id}"]`);
+    thump(seat?.querySelector('.curio-seat-face'), seat?.closest('.curio-shelf'));
+  };
   const buyRelic = (event: Press, item: Relic) => {
     if (!pays(event, unpacked ? 0 : item.cost, noRoomFor(item) && 'shelf')) return;
-    bought.current = { from: event.currentTarget.getBoundingClientRect(), seat: `[data-curio="${item.id}"]`, land: () => sfx.goods(false) };
+    bought.current = { from: event.currentTarget.getBoundingClientRect(), seat: `[data-curio="${item.id}"]`, land: () => landCurio(item.id) };
     empty(item.id);
     onBuyRelic(item.id);
   };

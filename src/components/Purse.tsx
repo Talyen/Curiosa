@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio';
-import { type CoinsFrom, pourCoins, swell } from '../flight';
+import { type CoinsFrom, handCoins, pourCoins, swell } from '../flight';
 import type { Bounty } from '../game/run';
 import { haptic } from '../haptics';
 import { prefersReducedMotion } from '../motion';
@@ -16,6 +16,8 @@ const TURN_MS = 330;
 const MOST_COINS = 10;
 const LINGER_MS = 1900;
 const ROLL_MS = 650;
+/** A deal across the counter: at most this many coins, how far apart they leave, and how long each takes. */
+const DEAL = { most: 6, step: 48, fall: 400 };
 
 interface Payment { name: string; worth: number; from: CoinsFrom; leaves: number[] }
 
@@ -119,6 +121,20 @@ export function Purse({ gold, bounty, seat, pace, purse }: {
     }
     swell(coins.current, gold > from ? 1.16 : 0.9);
     if (prefersReducedMotion()) return show(gold);
+    const paid = gold < from;
+    const moved = Math.min(DEAL.most, Math.abs(gold - from));
+    const leaves = Array.from({ length: moved }, (_, i) => i * DEAL.step * pace);
+    // Paid coins are out of the purse as they leave it, and coins coming back count as they land.
+    if (handCoins(coins.current, paid, leaves, DEAL.fall * pace)) {
+      const timers = leaves.flatMap((ms, i) => [
+        window.setTimeout(() => show(from + Math.round((gold - from) * (i + 1) / moved)), paid ? ms : ms + DEAL.fall * pace),
+        window.setTimeout(() => {
+          sfx.coinOver(i, paid);
+          haptic.tick(false);
+        }, ms + DEAL.fall * pace),
+      ]);
+      return () => timers.forEach(clearTimeout);
+    }
     const start = performance.now();
     let raf = 0;
     const tick = (now: number) => {

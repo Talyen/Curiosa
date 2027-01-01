@@ -84,6 +84,8 @@ interface PlayingCardProps {
   isPopping?: boolean;
   isDimmed?: boolean;
   isDiscarding?: boolean;
+  /** Its turn among the cards thrown away with it. */
+  leaves?: number;
   isRefused?: boolean;
   /** The opponent will take this card if it is still held after the next play. */
   isMarked?: boolean;
@@ -132,6 +134,7 @@ export function PlayingCard({
   isPopping = false,
   isDimmed = false,
   isDiscarding = false,
+  leaves,
   isRefused = false,
   isMarked = false,
   isAnswer = false,
@@ -207,6 +210,7 @@ export function PlayingCard({
           '--fan-rot': `${fanAngle}deg`,
           '--fan-y': `${fanLift}px`,
           '--pop-tilt': `${popTilt}deg`,
+          ...(leaves !== undefined && { '--leaves': leaves, '--spin': `${-16 - (leaves * 37) % 23}deg`, '--drop': `${100 + (leaves * 53) % 90}px` }),
         } as CSSProperties
       }
       disabled={disabled}

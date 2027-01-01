@@ -121,6 +121,23 @@ export function swell(el: Element | null | undefined, to = 1.14, delay = 0) {
   ));
 }
 
+/** Something heavy has come down among the player's things: it squashes, and what it lies in gives a little. */
+export function thump(el: Element | null | undefined, bed: Element | null | undefined) {
+  if (!el || prefersReducedMotion()) return;
+  released(el.animate([
+    { scale: '1', easing: 'ease-out' },
+    { scale: '1.09 0.9', offset: 0.22, easing: 'ease-in-out' },
+    { scale: '0.97 1.04', offset: 0.55, easing: 'ease-in-out' },
+    { scale: '1' },
+  ], { duration: 340 }));
+  released(bed?.animate([
+    { translate: '0 0', easing: 'ease-out' },
+    { translate: '0 9px', offset: 0.24, easing: 'ease-in-out' },
+    { translate: '0 -2px', offset: 0.6, easing: 'ease-in-out' },
+    { translate: '0 0' },
+  ], { duration: 360 }));
+}
+
 /** It won't budge. */
 export function shake(el: Element | null | undefined) {
   if (!el || prefersReducedMotion()) return;
@@ -156,16 +173,38 @@ export function pourCoins(purse: Element | null, source: CoinsFrom, delays: numb
       : [endX + 70, endY + 120];
   // Held gold turns over beside the purse, so its coins keep closer together.
   const spread = source === 'purse' ? 0.4 : 1;
+  return throwCoins(table, [startX, startY], [endX, endY], spread, delays, duration);
+}
+
+/** Coins change hands over the counter: from the purse to the shopkeeper, or back. False where there is no shopkeeper. */
+export function handCoins(purse: Element | null, paid: boolean, delays: number[], duration: number): boolean {
+  const table = document.querySelector('main:not([inert] *)');
+  const keeper = table?.querySelector('.shop-keeper-art')?.getBoundingClientRect();
+  const from = purse?.getBoundingClientRect();
+  if (!table || !keeper?.width || !from?.width || prefersReducedMotion()) return false;
+  const mine: Point = [from.left + from.width / 2, from.top + from.height / 2];
+  const theirs: Point = [
+    Math.min(window.innerWidth - 60, keeper.left + keeper.width * 0.5),
+    Math.min(window.innerHeight - 60, keeper.top + keeper.height * 0.6),
+  ];
+  throwCoins(table, paid ? mine : theirs, paid ? theirs : mine, paid ? 0.15 : 0.5, delays, duration, 'is-dealt');
+  return true;
+}
+
+type Point = [x: number, y: number];
+
+function throwCoins(table: Element, [startX, startY]: Point, [endX, endY]: Point, spread: number, delays: number[], duration: number, kind = ''): Animation[] {
   return delays.map((delay, i) => {
     const coin = document.createElement('span');
-    coin.className = 'flying-coin';
+    coin.className = `flying-coin ${kind}`;
     coin.setAttribute('aria-hidden', 'true');
     table.append(coin);
     // Each starts a little apart and rises before it falls into place.
     const x = startX + (((i * 37) % 90) - 45) * spread;
     const y = startY + (((i * 23) % 50) - 25) * spread;
     const bendX = (x + endX) / 2 + 40;
-    const bendY = Math.min(y, endY) - 50 - ((i * 17) % 60);
+    // Thrown from the top of the window, it still has to stay in sight.
+    const bendY = Math.max(44, Math.min(y, endY) - 50 - ((i * 17) % 60));
     const at = (t: number) => {
       const u = 1 - t;
       return `${u * u * x + 2 * u * t * bendX + t * t * endX}px ${u * u * y + 2 * u * t * bendY + t * t * endY}px`;

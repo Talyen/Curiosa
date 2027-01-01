@@ -3,9 +3,15 @@
 @keyframes cardDiscardOut {
   from {
     transform: translateY(calc(var(--fan-y, 0px) - var(--card-lift))) rotate(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
+  }
+  /* It is drawn back a little before it is thrown. */
+  24% {
+    transform: translate(10px, calc(var(--fan-y, 0px) - var(--card-lift) - 12px)) rotate(5deg) scale(1.03);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.5);
   }
   to {
-    transform: translate(-65vw, 140px) rotate(-22deg) scale(0.9);
+    transform: translate(-65vw, var(--drop, 140px)) rotate(calc(var(--spin, -22deg) * 2.2)) scale(0.9);
   }
 }
 

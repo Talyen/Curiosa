@@ -154,7 +154,8 @@
 
 .p-card.is-discarding {
   transition: none;
-  animation: cardDiscardOut calc(330ms * var(--game-speed, 1)) cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  /* One after another, by DISCARD_STEP_MS. */
+  animation: cardDiscardOut calc(310ms * var(--game-speed, 1)) linear calc(36ms * var(--leaves, 0) * var(--game-speed, 1)) both;
   pointer-events: none;
 }
 

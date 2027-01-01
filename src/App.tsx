@@ -716,7 +716,7 @@ export function App() {
     const next = selected ? prev.filter((x) => x !== id) : moves ? [id] : [...prev, id];
     pickedIdsRef.current = next;
     clearedRef.current = [];
-    sfx.cardSelect(!selected);
+    sfx.cardSelect(!selected, next.length);
     haptic.tap();
     setSelectedIds(next);
   };

@@ -2,9 +2,10 @@ import { sfx } from '../audio';
 import { isKey, keyFor, usableKey } from '../bindings';
 import { topDialog } from '../dialogs';
 import { dealIn, finishDeal } from '../deal';
-import { swell } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
+import { handWeight, raiseHand } from '../handRise';
+import { useCardCarry } from '../useCardCarry';
 import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { canApply, previewOn, REAGENTS, replacedBy, type ReagentId } from '../game/reagents';
@@ -378,11 +379,17 @@ export function PokerTable({
   };
   // The hand's name answers when a card changes what the selection makes.
   const whisperRef = useRef<HTMLDivElement>(null);
-  const lastPattern = useRef<string | null>(null);
-  const pattern = casting || reagent ? null : preview?.patternName ?? null;
+  const lastWorth = useRef(0);
+  const made = casting || reagent ? null : preview;
+  const pattern = made?.patternName ?? null;
+  // A better hand than the one just chosen lands harder the rarer it is. A worse one only changes its name.
   useEffect(() => {
-    if (pattern && lastPattern.current && pattern !== lastPattern.current) swell(whisperRef.current, 1.08);
-    lastPattern.current = pattern;
+    const worth = made ? made.basePower * made.baseMult : 0;
+    const better = made && made.patternKey !== 'high_card' && worth > lastWorth.current;
+    lastWorth.current = worth;
+    if (better) raiseHand(whisperRef.current, made.scoringIds.flatMap((id) => handNodeMap.current.get(id) ?? []), handWeight(made.patternKey));
+    // Only as the hand becomes another.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pattern]);
 
   const isAnimating = casting !== null || discardingIds.length > 0 || cardFx !== null;
@@ -401,6 +408,7 @@ export function PokerTable({
     selected: Set<string>;
   } | null>(null);
   const suppressNextClick = useRef(false);
+  const carry = useCardCarry();
   const mouse = useRef(false);
 
   useEffect(() => () => window.clearTimeout(refuseTimer.current), []);
@@ -494,7 +502,12 @@ export function PokerTable({
 
   useLayoutEffect(() => {
     // A hand can be played before the last card has settled.
-    if (casting) finishDeal();
+    if (!casting) return;
+    finishDeal();
+    sweep.current = null;
+    carry.drop(speedScale);
+    // Only as a hand is played.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [casting]);
   useEffect(() => {
     if (casting) dismissAllTooltips();
@@ -502,6 +515,11 @@ export function PokerTable({
 
   // FLIP refs for buttery hand reflow & staggered draw-in
   const handNodeMap = useRef<Map<string, HTMLButtonElement>>(new Map());
+  /** What holds a card's place in the hand, and moves when it does. */
+  const seatNode = (id: string) => {
+    const node = handNodeMap.current.get(id);
+    return node?.closest<HTMLElement>('.card-flip-slot') ?? node;
+  };
   const prevSeats = useRef<Map<string, { left: number; top: number }>>(new Map());
   const prevPoses = useRef<Map<string, string>>(new Map());
   const stageNodeMap = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -520,6 +538,7 @@ export function PokerTable({
       return seat ? [[id, seat.style.transform]] : [];
     }));
     if (casting && handKey === lastAnimatedHandKeyRef.current) return;
+    carry.follow();
 
     const before = prevSeats.current;
     const seats = new Map<string, { left: number; top: number }>();
@@ -565,7 +584,7 @@ export function PokerTable({
     hand.forEach(({ id }) => {
       const seat = seatOf(id);
       const from = posed.get(id);
-      if (!seat || !from || from === seat.style.transform) return;
+      if (!seat || !from || from === seat.style.transform || carry.holds(id)) return;
       if (seat.getAnimations().some((a) => a instanceof CSSTransition && a.transitionProperty === 'transform')) return;
       const { transitionProperty, transitionDuration, transitionTimingFunction } = getComputedStyle(seat);
       const at = transitionProperty.split(', ').indexOf('transform');
@@ -578,7 +597,7 @@ export function PokerTable({
     hand.forEach((card) => {
       const from = before.get(card.id);
       const to = seats.get(card.id);
-      if (!from || !to || (from.left === to.left && from.top === to.top)) return;
+      if (!from || !to || carry.holds(card.id) || (from.left === to.left && from.top === to.top)) return;
       const el = handNodeMap.current.get(card.id)!;
       released((el.closest<HTMLElement>('.card-flip-slot') ?? el).animate(
         [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0px 0px' }],
@@ -674,6 +693,8 @@ export function PokerTable({
       return lensed || crowned ? [[c.id, { ...c, ...(lensed && { lensed }), ...(crowned && { crowned, rank: crownedAs }) }]] : [];
     }));
   }, [hand, lensedId, crownedAs, inPlay]);
+  /** The cards being thrown away, in the order they go. */
+  const leaving = hand.filter((c) => discardingIds.includes(c.id)).map((c) => c.id);
   /** A card chosen for a reagent already looks as it will, until the choice is taken back or the reagent is used. */
   const shownAs = (card: ArcanaCard) => reagent && !isAnimating && selectedIds.includes(card.id)
     ? previewOn(reagent, card, chosen[0]?.id === card.id ? chosen[1] : undefined) : worn.get(card.id) ?? card;
@@ -694,7 +715,7 @@ export function PokerTable({
   const folding = casting && (casting.folding || casting.phase === 'strike' || casting.phase === 'sweep');
   const foldStyle = (index: number) => {
     const offset = index - ((casting?.playedCards.length ?? 1) - 1) / 2;
-    return { '--seat': offset, '--distance': Math.abs(offset) } as React.CSSProperties;
+    return { '--seat': offset, '--distance': Math.abs(offset), '--order': index } as React.CSSProperties;
   };
   const back = (
     <div className={`flip-face flip-back deck-back is-${deckId}`} data-element={deckElement} aria-hidden="true">
@@ -856,32 +877,44 @@ export function PokerTable({
                   selecting: !selectedIds.includes(start), visited: new Set(),
                   selected: new Set(selectedIds),
                 };
+                // A chosen card is picked up to be moved, if it can be.
+                if (selectedIds.includes(start) && onMoveCard && !reagent && ailmentOf(start) !== 'frozen') carry.press(start, seatNode(start), event);
               }}
               onPointerMove={event => {
                 const drag = sweep.current;
                 if (!drag || isAnimating || drag.pointer !== event.pointerId) return;
                 if (!event.buttons) {
                   sweep.current = null;
+                  carry.drop(speedScale);
                   return;
                 }
                 // Dragging an already-selected card reorders it in hand so players can sequence Crystal/Metronome effects.
                 // Measure against un-animated layout seats so the 360ms FLIP slide never bounces the swap back.
                 if (!drag.selecting && onMoveCard && !reagent) {
+                  const middle = carry.move(event);
+                  if (!middle) return;
+                  if (middle.lifted) {
+                    dismissAllTooltips();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    sfx.cardSelect(true);
+                    haptic.tap();
+                  }
                   let nearestIdx = -1;
                   let best = Infinity;
                   let cachedHost: HTMLElement | null = null;
-                  let hostLeft = 0;
+                  let host = { left: 0, top: 0 };
                   for (let i = 0; i < hand.length; i++) {
-                    const node = handNodeMap.current.get(hand[i]!.id);
-                    const seat = node?.closest<HTMLElement>('.card-flip-slot') ?? node;
+                    const seat = seatNode(hand[i]!.id);
                     if (!seat) continue;
                     const parent = (seat.offsetParent as HTMLElement | null) ?? event.currentTarget;
                     if (parent !== cachedHost) {
                       cachedHost = parent;
-                      hostLeft = parent.getBoundingClientRect().left;
+                      host = parent.getBoundingClientRect();
                     }
-                    const center = hostLeft + seat.offsetLeft + seat.offsetWidth / 2;
-                    const distance = Math.abs(center - event.clientX);
+                    const distance = Math.hypot(
+                      host.left + seat.offsetLeft + seat.offsetWidth / 2 - middle.x,
+                      host.top + seat.offsetTop + seat.offsetHeight / 2 - middle.y
+                    );
                     if (distance < best) {
                       best = distance;
                       nearestIdx = i;
@@ -889,10 +922,6 @@ export function PokerTable({
                   }
                   const overId = nearestIdx >= 0 ? hand[nearestIdx]?.id : undefined;
                   if (overId && overId !== drag.start && staysAt(drag.start, overId)) {
-                    if (!drag.visited.size) {
-                      dismissAllTooltips();
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                    }
                     drag.visited.add(overId);
                     sfx.slip();
                     haptic.tap();
@@ -938,7 +967,12 @@ export function PokerTable({
               }}
               onPointerUp={(event) => {
                 if (!sweep.current || sweep.current.pointer !== event.pointerId) return;
-                if (sweep.current.visited.size > 0) {
+                const carried = carry.drop(speedScale);
+                if (carried) {
+                  sfx.cardLaid();
+                  haptic.tap();
+                }
+                if (carried || sweep.current.visited.size > 0) {
                   suppressNextClick.current = true;
                   window.clearTimeout(suppressClickTimer.current);
                   suppressClickTimer.current = window.setTimeout(() => { suppressNextClick.current = false; }, 0);
@@ -946,7 +980,9 @@ export function PokerTable({
                 sweep.current = null;
               }}
               onPointerCancel={(event) => {
-                if (sweep.current?.pointer === event.pointerId) sweep.current = null;
+                if (sweep.current?.pointer !== event.pointerId) return;
+                sweep.current = null;
+                carry.drop(speedScale);
               }}
             >
               {hand.map((card, idx) => {
@@ -977,6 +1013,7 @@ export function PokerTable({
                     : undefined,
                   affinity: affinityOf(card),
                   isDiscarding,
+                  leaves: isDiscarding ? leaving.indexOf(card.id) : undefined,
                   isRefused: refusedId === card.id,
                   isMarked: Boolean(markedIds?.includes(card.id)) && !casting && !midDeed,
                   isAnswer: Boolean(answerIds?.includes(card.id)),
@@ -1064,7 +1101,7 @@ export function PokerTable({
                   <div
                     key={card.id}
                     className={`card-flip-slot ${isPlayed ? 'is-played' : 'is-unplayed'} ${folds ? 'is-folding' : ''}`}
-                    style={{ transform: posTransform, zIndex: slotZ, ...(folds && foldStyle(playedIdx)) }}
+                    style={{ transform: posTransform, zIndex: slotZ, ...(isPlayed && foldStyle(playedIdx)) }}
                   >
                     <div
                       className={`flip-shadow is-${flipState}`}

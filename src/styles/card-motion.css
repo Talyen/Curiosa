@@ -23,6 +23,22 @@
   transition: transform calc(360ms * var(--game-speed, 1)) var(--ease-glide);
 }
 
+/* Carried, it answers to the pointer alone. */
+.is-carried { z-index: 40 !important; transition: none !important; cursor: grabbing }
+
+/* Played cards are laid down one after another. useCombatPresentation.ts sounds each as it lands. */
+.card-flip-slot.is-played { transition-delay: calc(36ms * var(--order, 0) * var(--game-speed, 1)) }
+@media (prefers-reduced-motion: no-preference) {
+  .card-flip-slot.is-played:not(.is-folding) .flip-card-inner { animation: cardLaid calc(400ms * var(--game-speed, 1)) linear calc(36ms * var(--order, 0) * var(--game-speed, 1)) }
+  .stage-seat:not(.is-folding) .flip-card-inner { animation: cardLaid calc(420ms * var(--game-speed, 1)) linear calc(45ms * var(--order, 0) * var(--game-speed, 1)) }
+}
+@keyframes cardLaid {
+  0% { scale: 1; animation-timing-function: ease-out }
+  45% { scale: 1.06; animation-timing-function: ease-in }
+  86% { scale: 0.97; animation-timing-function: ease-out }
+  100% { scale: 1 }
+}
+
 .card-fan:not(.is-casting) .card-flip-slot:hover {
   z-index: 25 !important;
 }

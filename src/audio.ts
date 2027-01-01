@@ -430,30 +430,56 @@ function elementSound(element: ElementType, strong: boolean) {
   }
 }
 
+/** How far apart cards thrown away leave the hand, at normal speed. Matches cards.css. */
+export const DISCARD_STEP_MS = 36;
+
 const contact = cardContacts();
 let sheetTimer = 0;
 let sheetOpenedAt = -Infinity;
 
 export const sfx = {
-  cardSelect(selected: boolean) {
+  /** `count` is how many are chosen by then. Each one picked up is a little brighter than the last. */
+  cardSelect(selected: boolean, count = 1) {
     if (!contact(selected ? 'lift' : 'lower', createGraph()?.currentTime)) return;
     if (!selected) playSample('felt', { gain: 0.16, rate: vary(0.9) });
-    if (!playSample('card-draw', { gain: selected ? 0.18 : 0.12, rate: vary(selected ? 1.12 : 0.84), offset: selected ? 0.11 : 0.127 })) {
+    if (!playSample('card-draw', { gain: selected ? 0.18 : 0.12, rate: selected ? vary(1.02) * (1 + Math.min(count, 5) * 0.075) : vary(0.84), offset: selected ? 0.11 : 0.127 })) {
       synthNoise(0.05, selected ? 1600 : 1100, 0.07, 2);
     }
   },
 
-  discard() {
-    if (!playSample('page-turn', { offset: 0.32, gain: 0.24, rate: vary(1.42), maxDuration: 0.29 })) synthNoise(0.16, 950);
+  /** The cards chosen make a better hand. A rarer one rings more notes of the same chord. */
+  handFound(weight: number) {
+    const chord = [0.5, 0.63, 0.75, 1, 1.26];
+    const notes = 2 + Math.round(weight * 3);
+    chord.slice(0, notes).forEach((rate, i) => playSample('bell', { rate, gain: 0.05 + weight * 0.05, delay: 0.03 + i * 0.04, maxDuration: 0.5 }));
+    if (weight > 0.5) playSample('gleam', { rate: 1.3, gain: 0.05 + weight * 0.06, delay: 0.1, maxDuration: 0.45 });
+  },
+
+  /** One card set down on the felt. */
+  cardLaid(order = 0) {
+    playSample('felt', { gain: 0.2, rate: vary(1 + order * 0.045) });
+    playSample('flick', { gain: 0.11, rate: vary(0.86 + order * 0.05) });
+  },
+
+  /** Cards thrown away, one after another. */
+  discard(count = 1, speedScale = 1) {
+    if (!playSample('page-turn', { offset: 0.32, gain: 0.2, rate: vary(1.42), maxDuration: 0.29 })) synthNoise(0.16, 950);
+    for (let i = 0; i < count; i++) {
+      playSample('flick', { gain: 0.2, rate: vary(1.3 - i * 0.05), delay: (0.07 + i * DISCARD_STEP_MS / 1000) * speedScale });
+    }
   },
 
   shelfDeal() {
     playSample('card-ripple', { gain: 0.13, rate: 1.24, maxDuration: 0.36 });
   },
 
-  refill() {
-    playSample('flick', { gain: 0.27, rate: vary(1.18) });
-    playSample('felt', { gain: 0.14, rate: vary(1.08) });
+  /** Cards drawn one by one. Each is heard as it is tossed, and lighter as it comes down. Matches dealIn. */
+  refill(count = 1, speedScale = 1) {
+    for (let i = 0; i < Math.max(1, count); i++) {
+      const at = i * 0.052 * speedScale;
+      playSample('flick', { gain: i ? 0.16 : 0.25, rate: vary(1.1 + i * 0.05), delay: at });
+      if (count) playSample('felt', { gain: 0.15, rate: vary(1 + i * 0.05), delay: at + 0.47 * speedScale });
+    }
   },
 
   cardDeal(this: void) {
@@ -818,6 +844,18 @@ export const sfx = {
   /** One more coin of what a fight paid beyond its bounty. Each lands a little higher than the last. */
   coinIn(step: number) {
     playSample('coin-drop', { gain: 0.17, rate: 1.1 + Math.min(step, 10) * 0.05, maxDuration: 0.25 });
+  },
+
+  /** One coin of a deal reaches the other side of the counter. What comes back rings higher each time. */
+  coinOver(order: number, paid: boolean) {
+    playSample('coin-drop', { gain: paid ? 0.12 : 0.17, rate: paid ? vary(0.94) : 1.06 + order * 0.05, maxDuration: 0.22 });
+  },
+
+  /** A Curio set down for good among the player's own. */
+  curioLands() {
+    playSample('goods', { gain: 0.3, rate: 0.88 });
+    playSample('thud', { gain: 0.16, rate: 1.15, maxDuration: 0.3 });
+    playSample('gleam', { gain: 0.07, rate: 1.2, delay: 0.04, maxDuration: 0.5 });
   },
 
   /** Goods picked up off the table to look at, and set down again. */
