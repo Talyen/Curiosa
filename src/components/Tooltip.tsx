@@ -32,7 +32,7 @@ type TooltipVariant = 'rich' | 'compact';
  * - 'hover': Mouse/pen hover and keyboard focus. Touch never triggers hover.
  * - 'inspect': Hover/focus on desktop/keyboard + tap toggle on touch.
  * - 'long-press': Hover/focus on desktop/keyboard + press-and-hold peek on touch.
- * - 'tap': As 'long-press', and a tap on touch reads it as well, in place of pressing it. Only for what a finger can use another way.
+ * - 'tap': As 'long-press', and a first tap on touch reads it as well, in place of pressing it. A second tap presses it.
  */
 type TooltipTriggerMode = 'hover' | 'inspect' | 'long-press' | 'tap';
 
@@ -55,6 +55,8 @@ interface TooltipProps {
   beside?: string;
 }
 
+/** A second tap sooner than this was the same touch twice, not an answer to what the first one said. */
+const READ_MS = 300;
 const EDGE_PAD = 12;
 const DESKTOP_GAP = 10;
 const TOUCH_GAP = 18;
@@ -367,6 +369,7 @@ export function Tooltip({
   // Heard from the element itself. React works these out from pointerout, which Chrome can leave out once the thing
   // under the pointer has lifted, and then one tooltip stays up while the next never opens.
   const suppressClickTimer = useRef(0);
+  const readAt = useRef(0);
   useEffect(() => () => window.clearTimeout(suppressClickTimer.current), []);
 
   useEffect(() => {
@@ -481,13 +484,14 @@ export function Tooltip({
       }
       // A press made by a drag, a key or a screen reader has no tap behind it, and goes through.
       const reads = triggerMode === 'tap' && !disabled && e.isTrusted && e.detail > 0 && lastPointerType.current === 'touch';
-      if (reads) {
-        sfx.goods(!open);
+      if (reads && !open) {
+        sfx.goods(true);
         byHover.current = false;
-        if (open) closeNow();
-        else openNow(true);
+        readAt.current = e.timeStamp;
+        openNow(true);
         return;
       }
+      if (reads && e.timeStamp - readAt.current < READ_MS) return;
       childProps.onClick?.(e);
       if (disabled || e.defaultPrevented) return;
       if (triggerMode !== 'inspect') {

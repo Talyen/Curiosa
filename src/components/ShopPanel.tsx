@@ -103,7 +103,7 @@ interface ShopPanelProps {
 
 export type Press = MouseEvent<HTMLButtonElement>;
 
-/** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
+/** One thing for sale. A press buys it and resting on it says what it does. Under a finger the first tap says so, and a second tap or a drag buys it. */
 export function Offer({ title, rule, label, className, style, price, sold, short, finish, told, shows, onBuy, to, children }: {
   title: string;
   rule: string;
@@ -121,7 +121,7 @@ export function Offer({ title, rule, label, className, style, price, sold, short
   /** What it does to a card, drawn on one. */
   shows?: ReactNode;
   onBuy: (event: Press) => void;
-  /** Where it will go. A free place there lights while a finger reads this, since dragging it there buys it. */
+  /** Where it will go. A free place there lights while a finger reads this, since a second tap or a drag sends it there. */
   to?: Full;
   children: ReactNode;
 }) {

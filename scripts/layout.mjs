@@ -714,7 +714,8 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('first shop', '.shop-offer');
     if (await buy.reads('.curio-row .shop-offer')) await look('first shop, goods read by a tap', '.curiosa-tooltip');
-    await buy('.curio-row .shop-offer');
+    // A mouse buys with its first press, and a finger with a second tap on what it is reading.
+    await press('.curio-row .shop-offer');
     await show('.shop-carried [data-curio]', 1);
     await show('.curio-row .shop-offer', 2);
     await look('first shop, a Curio bought');
@@ -929,7 +930,7 @@ async function visit({ send, run, loaded }, { size, scene, as }) {
     }
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  /** Goods are pressed with a mouse. A finger carries them to the player's side, since its tap only reads them. */
+  /** Goods are pressed with a mouse. A finger carries them to the player's side, since its first tap only reads them. */
   const buy = (selector) => (touch ? carry(selector, '.shop-felt .curio-shelf') : press(selector));
   /** Moves something with a finger, where there is one. The next tap has to be heard. */
   buy.carry = async (selector, to) => {

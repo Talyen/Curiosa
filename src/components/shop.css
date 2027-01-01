@@ -360,9 +360,11 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 .shop-felt[data-deal] .carried-spot:is(.is-held, :has(.is-dragging)) .sell-tag { opacity: 1 }
 /* Over your side its tag turns gold: let go and it is bought. */
 .shop-felt[data-deal] .shop-offer.is-held .offer-price::before { background: var(--gold-pale) }
-/* Read under a finger, it leans toward your side of the table, and the place it would take there lights. */
+/* Read under a finger, it leans toward your side of the table, its tag turns gold because a second tap buys it, and the place it
+   would take there lights. */
 @media (hover: none) {
   .shop-felt .shop-offer[aria-describedby]:enabled { transform: translateY(6px) scale(1.03) }
+  .shop-felt .shop-offer[aria-describedby]:enabled:not([data-short]) .offer-price::before { background: var(--gold-pale) }
   .curio-seat.is-free, .satchel-slot.is-free { transition: background-color var(--tint), outline-color var(--tint) }
   .curio-seat.is-free, .shop-felt .satchel-slot.is-free { outline: 2px solid transparent; outline-offset: -2px }
   .shop-felt:has(.shop-offer[aria-describedby]) .curio-shelf, .shop-felt:has(.shop-offer[data-to='satchel'][aria-describedby]) .satchel { --shut: 0 }
