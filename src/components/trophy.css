@@ -19,7 +19,7 @@
 .trophy-drop { border-radius: 26%; box-shadow: none }
 @media (hover: hover) {
   .trophy-offer:hover:enabled > .reagent-art { transform: translateY(-0.6dvh) scale(1.03) }
-  [data-picked] .trophy-offer[aria-pressed=false]:hover { opacity: 0.85 }
+  [data-picked] .trophy-offer[aria-pressed=false]:hover:enabled { opacity: 0.85 }
 }
 
 .trophy-told { position: relative; width: min(48vw, 40rem); min-height: 4.2rem; color: var(--ivory) }
