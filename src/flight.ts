@@ -112,6 +112,33 @@ export function sweepLater(things: Iterable<Element>, host: Element | null, spee
   });
 }
 
+/**
+ * A reagent leaves its slot, tips over each card it is given to, and is used up. `reaches` is when it gets to each card,
+ * already at the game's speed. The one in the slot is out of sight meanwhile, and the answer shows it again.
+ */
+export function tipOver(jar: HTMLElement | null | undefined, cards: Element[], reaches: number[]) {
+  const table = jar?.closest('main');
+  const last = reaches.at(-1);
+  if (!jar || !table || !cards.length || last === undefined || prefersReducedMotion()) return () => {};
+  const from = jar.getBoundingClientRect();
+  const over = cards.map((card) => {
+    const to = card.getBoundingClientRect();
+    return [to.left + to.width / 2 - from.left - from.width / 2, to.top - from.height * 0.45 - from.top - from.height / 2] as const;
+  });
+  const ghost = copyOf(jar, from, table);
+  const length = last * 1.25;
+  const first = reaches[0]!;
+  const end = over.at(-1)!;
+  thenGone(ghost, ghost.animate([
+    { translate: '0 0', rotate: '0deg', scale: '1', opacity: 1, easing: LIFT },
+    { translate: `${over[0]![0]}px ${over[0]![1] - 16}px`, rotate: '-14deg', scale: '1.3', opacity: 1, offset: first * 0.72 / length, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+    ...over.map(([x, y], i) => ({ translate: `${x}px ${y}px`, rotate: '42deg', scale: '1.25', opacity: 1, offset: reaches[i]! / length, easing: 'ease-in-out' })),
+    { translate: `${end[0]}px ${end[1] - 20}px`, rotate: '30deg', scale: '0.7', opacity: 0 },
+  ], { duration: length, fill: 'both' }));
+  jar.style.visibility = 'hidden';
+  return () => { jar.style.visibility = ''; };
+}
+
 /** A place takes something in, or gives it up. */
 export function swell(el: Element | null | undefined, to = 1.14, delay = 0) {
   if (!el || prefersReducedMotion()) return;

@@ -3,7 +3,7 @@ import { DISCARD_STEP_MS, sfx } from './audio';
 import { climbOf, FOLD_LEAD_MS, hushOf, isFelt, noteOf, reachOf, STILL_MS, tempoOf } from './climb';
 import type { RelicFlare } from './components/CurioShelf';
 import { overkill, STRIKE_FLIGHT_MS } from './components/EnemyStage';
-import { type CardFx, DEALT_MS, DEED_MS, faceKey, FX_MS, LAND_MS } from './components/PlayingCard';
+import { type CardFx, DEALT_MS, DEED_MS, faceKey, FX_MS, GIVEN, LAND_MS } from './components/PlayingCard';
 import type { CardOriginRect, CastingState, LiveScoreDisplay } from './components/PokerTable';
 import { UNMASK_MS } from './components/ScoreEquation';
 import { ELEMENTS } from './game/data';
@@ -29,6 +29,7 @@ import {
   type RunState,
 } from './game/run';
 import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from './game/types';
+import { tipOver } from './flight';
 import { haptic } from './haptics';
 import { prefersReducedMotion } from './motion';
 import { breaksAt } from './shatter';
@@ -645,7 +646,6 @@ export function useCombatPresentation({
     const settled = commit(move);
     const nextArtReady = ensureImages(runAssets(settled));
     const gen = runGenRef.current;
-    sfx.reagentApply(effect);
     haptic.press();
     const changed = new Map(settled.hand.map((c) => [c.id, c]));
     const chosen = hand.filter((c) => ids.includes(c.id));
@@ -655,19 +655,38 @@ export function useCombatPresentation({
       setRelicFlare(caught);
       after(900, () => setRelicFlare((now) => (now === caught ? null : now)));
     }
+    // A burned card goes and a copied one splits, each in its own way. Any other already looks as it will, so the reagent
+    // is carried to it and it comes down as that, with the sound.
+    const given = kind === 'burn' || kind === 'copy' ? [] : kind === 'distil' ? affected.filter((c) => c.id === ids[0]) : affected;
+    const reaches = given.map((_, i) => (prefersReducedMotion() ? 0 : GIVEN.first + i * GIVEN.apart));
+    const showJar = tipOver(
+      document.querySelector<HTMLElement>('.satchel-slot.is-active .reagent-art'),
+      given.flatMap((c) => document.querySelector(`.card-fan [data-card="${c.id}"]`) ?? []),
+      reaches.map((ms) => ms * speedScale),
+    );
+    if (given.length) sfx.goods(true);
     setReagentAct({
       hand: hand.map((c) => changed.get(c.id) ?? c),
       fx: Object.fromEntries(
         affected.map((c) => [
           c.id,
-          { kind: kind === 'distil' && c.id !== ids[0] ? 'source' : kind, before: c },
+          { kind: kind === 'distil' && c.id !== ids[0] ? 'source' : kind, before: c, given: given.includes(c) ? 'waits' : undefined },
         ])
       ),
     });
     onClearApplying();
     onClearSelection();
-    after(FX_MS, () => {
+    given.forEach((c, i) => after(reaches[i]!, () => {
+      sfx.reagentLands(effect, i);
+      if (i) haptic.tick(true);
+      else haptic.hit(0.2, false);
+      setReagentAct((act) => act && { ...act, fx: { ...act.fx, [c.id]: { ...act.fx[c.id]!, given: 'lands' } } });
+    }));
+    if (!given.length) sfx.reagentApply(effect);
+    after(given.length ? reaches.at(-1)! + GIVEN.settle : FX_MS, () => {
       void nextArtReady.then(() => {
+        // The slot is shown again once the used one has left it, in case another of the same kind takes its place.
+        window.setTimeout(showJar, 100);
         if (runGenRef.current !== gen) return;
         setReagentAct(null);
         showRun(settled);

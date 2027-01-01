@@ -18,10 +18,14 @@ export interface CardFx {
   before: CardSpec;
   /** Waits for the hand to be turned face up, so the change isn't lost in the deal. An opening hand takes longer. */
   lands?: boolean | 'dealt';
+  /** The player's own reagent. The chosen card already looks as it will, so it waits raised, then comes down as that. */
+  given?: 'waits' | 'lands';
 }
 
 /** How long a reagent takes to act, before the speed setting. Matches marks.css. */
 export const FX_MS = 1000;
+/** When a reagent reaches the first card it was given to, how far apart it reaches the rest, and how long the last takes to settle. */
+export const GIVEN = { first: 360, apart: 130, settle: 420 };
 /** How long an opponent takes to be done with a card, once the hand is back. Matches ailments.css. */
 export const DEED_MS = 1250;
 /** How long a returning hand takes to turn face up. Matches marks.css. */
@@ -55,8 +59,12 @@ const particles = (className: string, count: number) =>
     <span key={i} className={className} style={{ '--i': i } as CSSProperties} />
   ));
 
-function FxLayer({ fx }: { fx: CardFx }) {
+function FxLayer({ fx, card }: { fx: CardFx; card: CardSpec }) {
   const { kind, before } = fx;
+  if (fx.given) {
+    const of = kind === 'treat' ? card.treatment : kind === 'pin' ? card.pin : kind;
+    return fx.given === 'lands' ? <span className="card-fx is-given" data-of={of} aria-hidden="true">{particles('fx-fleck', 10)}</span> : null;
+  }
   return (
     <span className={`card-fx is-${kind} ${fx.lands ? 'is-landing' : ''}`} aria-hidden="true">
       {(kind === 'infuse' || kind === 'whet' || kind === 'distil') && (
@@ -170,7 +178,7 @@ export function PlayingCard({
     : [];
   const classes = [
     'p-card',
-    isSelected && 'is-selected',
+    (isSelected || fx?.given === 'waits') && 'is-selected',
     contribution === 'scores' && 'is-scores',
     contribution === 'extra' && 'is-extra',
     isScoring && 'is-scoring',
@@ -193,7 +201,7 @@ export function PlayingCard({
     card.rubble && 'is-rubble',
     crystal === 'crack' && 'is-cracking',
     crystal === 'shatter' && 'is-shattering',
-    fx && `has-fx fx-${fx.kind}`,
+    fx && (fx.given ? `has-fx fx-${fx.given}` : `has-fx fx-${fx.kind}`),
     fx?.kind === 'treat' && fx.lands && (fx.lands === 'dealt' ? 'is-dealt' : 'is-turning'),
   ].filter(Boolean).join(' ');
 
@@ -229,13 +237,13 @@ export function PlayingCard({
       )}
       <CardFace card={card} />
       {effect && <CardEffect key={`${effect.kind}-${incoming ? faceKey({ ...card, ...incoming }) : ''}`} effect={effect} ailment={ailment} />}
-      {fx?.kind === 'treat' && fx.before.treatment && (
+      {fx?.kind === 'treat' && !fx.given && fx.before.treatment && (
         <span className="fx-peel" aria-hidden="true"><CardMarks card={fx.before} /></span>
       )}
-      {fx?.kind === 'pin' && fx.before.pin && (
+      {fx?.kind === 'pin' && !fx.given && fx.before.pin && (
         <span className="fx-peel" aria-hidden="true"><CardPin card={fx.before} /></span>
       )}
-      {fx && <FxLayer fx={fx} />}
+      {fx && <FxLayer fx={fx} card={card} />}
     </button>
   );
 

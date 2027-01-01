@@ -823,6 +823,14 @@ export const sfx = {
     }
   },
 
+  /** A reagent reaches a card, which comes down as what it now is. The rest of them only land. */
+  reagentLands(effect: ReagentEffect, order: number) {
+    if (!order) sfx.reagentApply(effect);
+    playSample('felt', { gain: 0.3, rate: vary(0.92 + order * 0.07), delay: 0.06 });
+    if (order) playSample('glass', { gain: 0.1, rate: 1.1 + order * 0.12, delay: 0.06, maxDuration: 0.3 });
+    else playSample('thud', { gain: effect.kind === 'treat' && effect.treatment === 'fossil' ? 0.3 : 0.14, rate: 1.2, delay: 0.06, maxDuration: 0.3 });
+  },
+
   coin() {
     if (!playSample('coins-jingle', { gain: 0.18, rate: vary(1.25), maxDuration: 0.19 })) {
       synthTone(1568, 0.1, 'sine', 0.07);

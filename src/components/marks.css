@@ -316,6 +316,48 @@
 .card-fx { --fx: calc(1000ms * var(--game-speed, 1)); z-index: 3 }
 .fx-before, .card-fx.is-infuse { overflow: hidden }
 
+/* Given by the player: the card already shows what it becomes. It waits raised, then comes down hard as that,
+   and throws off a little of what it is now made of. */
+.card-fan .p-card.fx-lands {
+  --heft: 1;
+  transform-origin: 50% 100%;
+  transition: transform calc(110ms * var(--game-speed, 1)) cubic-bezier(0.6, 0, 0.9, 0.5);
+  animation: givenLands calc(300ms * var(--game-speed, 1)) linear calc(110ms * var(--game-speed, 1));
+}
+.card-fan .p-card.fx-lands:has(> [data-of=fossil]) { --heft: 1.7 }
+@keyframes givenLands {
+  0% { scale: 1; animation-timing-function: ease-out }
+  22% { scale: calc(1 + 0.05 * var(--heft)) calc(1 - 0.07 * var(--heft)); animation-timing-function: ease-in-out }
+  58% { scale: 0.985 1.03; animation-timing-function: ease-in-out }
+  100% { scale: 1 }
+}
+.card-fx.is-given { --fleck: var(--el-color); z-index: 6; overflow: visible }
+.card-fx[data-of=gilded] { --fleck: #ffe48c }
+.card-fx[data-of=crystal] { --fleck: #e4f6ff }
+.card-fx[data-of=fossil] { --fleck: #b9ad97 }
+.card-fx[data-of=etched] { --fleck: #8fd14f }
+.card-fx[data-of=runed] { --fleck: #ff9aa6 }
+.card-fx:is([data-of=whet], [data-of=copper]) { --fleck: #ffb06a }
+.card-fx:is([data-of=distil], [data-of=brass], [data-of=talisman]) { --fleck: #f6d9a6 }
+.card-fx[data-of=iron] { --fleck: #c6ccd4 }
+.fx-fleck {
+  position: absolute;
+  left: calc(4% + var(--i) * 9.6%);
+  bottom: calc(mod(var(--i) * 7, 4) * 9%);
+  width: calc(5px + mod(var(--i) * 3, 4) * 1.5px);
+  aspect-ratio: 1;
+  border-radius: 1px;
+  background: var(--fleck);
+  opacity: 0;
+  animation: fleckFly calc((420ms + mod(var(--i) * 5, 3) * 70ms) * var(--game-speed, 1)) linear calc(110ms * var(--game-speed, 1)) both;
+}
+/* Out to either side from the middle, and down as they slow. */
+@keyframes fleckFly {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1) }
+  55% { opacity: 1; transform: translate(calc((var(--i) - 4.5) * 11px), calc(-26px - mod(var(--i) * 7, 5) * 7px)) rotate(calc(var(--i) * 50deg - 200deg)); animation-timing-function: ease-in }
+  100% { opacity: 0; transform: translate(calc((var(--i) - 4.5) * 14px), 6px) rotate(calc(var(--i) * 80deg - 300deg)) scale(0.5) }
+}
+
 /* Salts: dye soaks in from one edge and the old picture goes under it. */
 .card-fx.is-infuse .fx-before { animation: dyeWipe var(--fx) cubic-bezier(0.5, 0, 0.3, 1) both }
 /* A hand coming back turns over first. The dye stays out of sight until then. */
@@ -538,6 +580,8 @@
 @media (prefers-reduced-motion: reduce) {
   /* Results appear at once: no flying pieces, and nothing waits on a delay. */
   .p-card, .p-card *, .p-card *::before, .p-card *::after { animation-delay: 0s !important }
+  .fx-fleck { display: none }
+  .card-fan .p-card.fx-lands { animation: none }
 }
 .card-mark.is-cracked .crystal-crack path { stroke-width: 2; filter: drop-shadow(1px 1px 0 var(--hud-inset)) }
 }
