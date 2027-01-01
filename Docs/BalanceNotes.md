@@ -4,6 +4,19 @@ What past changes did to the bot's results. [The run design](RunStructure.md#bal
 
 Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
 
+**Growing Curios and Swallow Tattoo, December 31, 2026** (Vellum, Omen 0, paired, careful bot; measured with the reworked Curios and opponents of the same day). [Three played runs](PlaytestNotes.md) ended with hits far past any health bar, so each growing Curio was started with and the best hit of every Act III fight was counted in health bars.
+
+| Started with | Hits over 5 bars, holding it | Typical | Top tenth | Win |
+| --- | ---: | ---: | ---: | ---: |
+| Wayfarer Compass at ×3, growing ×0.4 | 50% | 5.0 | 25.8 | 82% |
+| The same at ×2, growing ×0.4 | 44% | 4.1 | 17.6 | 83% |
+| **The same at ×2, growing ×0.25** | 32% | 2.8 | 11.8 | 81% |
+| Brimming Chalice, unchanged | 37% | 3.6 | 12.4 | 93% |
+
+These are 120 runs a row, so a few points of win rate mean nothing. Compass took the last of its three. Chalice was ordinary already, and Tally Stick wasn't among the Curios found with big hits, so both keep their numbers. Health was left alone: raising it has mostly cost the weaker builds. Mirror Frame goes with the biggest hits of all (over 5 bars in 49% of the late fights that held it, in 300 ordinary runs), so look there next if late fights still ask for nothing.
+
+Swallow Tattoo grew by ×0.5 on any win with the last Play, which paid for stalling in easy fights. It now grows by ×1 when a boss falls that way. All In, which starts with it, went from 65% to 57% with everything unlocked and from 65% to 54% with nothing (200 seeds, ordered bot), against 57% and 50% without the challenge.
+
 **No starting gold, December 30, 2026** (Vellum, paired). The owner doubted a run should begin with gold now that it begins with a Curio, so the $4 went. At Omen 0 the careful bot went from 94% to 91% (200 seeds), the plain one from 58% to 52%, and a first run, which has no first Curio either, from 56% to 49% (400 seeds). The first shop had no Curio the bot could afford in 5 runs of 400, and in 27 with the Marginalia or Porcelain Deck, whose Curios cost $1 more. In Act I the same cards as with no build went from 61% to 65% of plays.
 
 **Finds per run, December 30, 2026** (`--career=15 --paired --ordered`, 150 careers, before and after on the same rules). Every deed got a turn and tables got harder deeds, as [the run design](RunStructure.md#how-much-a-run-finds) explains.
