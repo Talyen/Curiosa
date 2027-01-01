@@ -242,8 +242,9 @@ export const moveRule = (id: ThreatId, enemy: Enemy, { overdue = false, holding 
 
 /** What staggering an opponent does, in one line. What it will resist next stands beside what it resists now. */
 export const stagesRule = (enemy: Enemy, omen = 0) => {
-  const turned = `${coinTurned(enemy, omen) ? '\nIt then resists the element that broke it' : ''}\nHalf the damage past it carries on, but can’t empty another`;
   if (!enemy.isBoss) return 'Break the notch to stop this move and gain a Discard\nHalf the damage past it carries on, but can’t finish it';
-  if (bloodMoon(enemy, omen)) return `Empty a health bar to change what it resists${turned}`;
-  return `Empty a health bar to ${enemy.act >= GRIT_ACT ? '' : 'delay this move and '}gain a Discard${turned}`;
+  const past = '\nHalf the damage past it carries on, never emptying two';
+  // Blood Moon comes after Turned Coin, so the element is all that is left to tell.
+  if (bloodMoon(enemy, omen)) return `Empty a health bar and it resists what broke it${past}`;
+  return `Empty a health bar to ${enemy.act >= GRIT_ACT ? '' : 'delay this move and '}gain a Discard${coinTurned(enemy, omen) ? '\nIt then resists the element that broke it' : ''}${past}`;
 };
