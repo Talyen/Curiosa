@@ -23,6 +23,14 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: weakness and resistance shown on the cards, one fresh AI player
+
+A first run at 1440 × 900 through Act I, in a build where only the opponent's name stands under it. It won all three fights in five plays.
+
+- **Both looks were read without words.** It noticed the glowing Nature card and the dull Fire one on its first selection, and hovered over the opponent to confirm them. In the second fight it named the weakness and the resistance from the cards alone. It saw the Titan's resistance change because a Frost card had gone dull.
+- **A resisted card first looked as if it wouldn't count.** It was duller and lower than cards that don't score. The gold edge had been muted along with the picture, so now the picture alone is muted. That fix has not been played by anyone fresh.
+- **Left alone:** a resisted card also lifts half way when it is chosen only to be discarded. Fossil isn't explained in the Stone Titan's details, and Stagger isn't explained in the last shop.
+
 ## December 31, 2026: Act III opponents that stand their ground, four fresh AI players
 
 Builds of the change before it shipped, played from screenshots by players told only that they were taking over a run. All four won.

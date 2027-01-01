@@ -122,7 +122,7 @@
   --card-ring: 0 0 0 2px rgb(var(--ivory-rgb) / 0.7);
 }
 
-/* A chosen card that strikes the weakness stands taller in its element's light. One that is resisted comes up half way, its color muted. */
+/* A chosen card that strikes the weakness stands taller in its element's light. One that is resisted comes up half way, its picture muted. */
 .card-fan .p-card.is-selected.is-scores.meets-strikes {
   --lifted: calc(var(--card-lift) * var(--strike-lift, 1.5));
   --card-ring: 0 0 0 3px var(--el-color);
@@ -131,8 +131,11 @@
 .card-fan .p-card.is-selected.is-scores.meets-resisted {
   --lifted: calc(var(--card-lift) * 0.5);
   --card-glow: 0 0 0 transparent;
-  filter: brightness(0.82) saturate(0.65);
 }
+/* The gold edge keeps its light, because the card still scores. */
+.card-fan .p-card.is-selected.is-scores.meets-resisted .card-illustration { filter: brightness(0.8) saturate(0.6) }
+/* An etching lays its own ink over the painting, so that goes gray as well. */
+.card-fan .p-card.is-selected.is-scores.meets-resisted .card-mark.is-etched::before { background: color-mix(in srgb, var(--el-ink) 42%, #857c70) }
 
 .p-card.is-scoring:not(.is-selected) {
   --card-ring: 0 0 0 3px var(--el-color);
