@@ -23,7 +23,7 @@ Steps 0 through 5 were implemented on December 27, 2026. Several bot and AI-play
 | **0. Baseline** | Add `--decisions` to `npm run balance`, ignore stray felt clicks near cards, run baseline AI playtests. | Done | — |
 | **1. Distinct builds** | Give 7 builds (One Element, Straights, Court, Kindred, Lone Card, Glass, Held Back) a cheap start, growing engine, and rule-bending payoff; cut generic rewards. | Built, tuning needed | Bot gates missed (see below). AI players passed up higher hands for builds; owner feel check open. |
 | **2. Deck shaping out of shop** | Trophies from each act's second fight for free deck edits; move specimens/crates to rewards; cap ordinary shops at 8 goods. | Done | 10.6 changed cards by final boss (target >=10); <=8 shop goods met. |
-| **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | No AI player has yet set off Freeze or Thirst, or reported a delayed move landing; owner recall check open. |
+| **3. Boss signature moves** | Give each of the 7 bosses a unique move tied to its trait; breaking a phase delays most boss moves once instead of cancelling them, and Freeze, Thirst and Heat always land. | Built | Freeze and Thirst have now landed and changed hands for AI players. No delayed move has landed in a logged fight; owner recall check open. |
 | **4. Fourth act** | Evaluate 12-fight runs. | Rejected | Tanked plain bot wins (17%) without improving hand variety. Runs stay at 9 fights. |
 | **5. First run and pitch** | 27 starting Curios (covering build starts), live growth callouts on Curios, clean title screen, owner music. | Mostly done | The seven boss songs are in; title and act music pending; first-fight AI pitch check and owner replay check open. |
 
@@ -50,7 +50,7 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **AI playtest delayed boss moves:** Run a fresh AI player against late bosses to verify that once-delayed moves, and Freeze and Thirst, actually change plays.
-2. **Test Weather Vane and Glass/Held builds with an AI player:** Confirm whether players deliberately plan around them.
+1. **Act on [the three runs of December 31](PlaytestNotes.md):** late damage ran so far past what a fight could use that opponents and hand choice mattered little, Swallow Tattoo rewarded stalling, and a Curio about to be silenced looked silenced already.
+2. **Test a Glass build with an AI player.** None has chosen one in a full run. A Held build and Weather Vane were both planned around, and Held gave way to Straights by Act III.
 3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
 4. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.

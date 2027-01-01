@@ -23,6 +23,51 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## December 31, 2026: three runs on one build, three fresh AI players
+
+Production build of 8c6ce57, Vellum Deck, no Omen, played from screenshots. None was told what was being tested.
+
+| Player | Start | Seed | Result |
+| --- | --- | --- | --- |
+| First run, 1440 × 900 | New profile | L3VR-2U4P | Won all nine fights with a Straight build |
+| Full run, 390 × 844, touch | Everything unlocked | PT165 | Won all nine with Frost and Arcane Flushes |
+| Late run, 1440 × 900 | Prepared save in the Act II shop before the Frostwarden, with Red Thread, Silver Thimble and Weather Vane | PT7 | Won the last four fights, holding cards and then playing Straights |
+
+The game's log covers all of the first run and only Act III's last two fights of the phone run. The rest was checked against pictures and the players' own notes. Three wins say nothing about win rates.
+
+**Late fights stopped asking anything.**
+
+- **Damage ran far past what a fight could use.** In Act III the first run dealt 10,868 to 56,700 with every hand, against bars of 1,820 and notched enemies of 1,760 and 3,060. The phone run dealt 60,636 to the Stone Angel's 3,060. One hand can't break two stages, so the fight became two or three hands whatever they were worth.
+- **One hand type took over.** From fight 4 the first run played 14 hands, all Straights. It broke the Blood Countess's three bars with three of them, so Fickle's half damage changed nothing.
+- **Swallow Tattoo paid for stalling.** The phone player threw away ready hands in fights 4, 5 and 7 (a Flush twice, four 9s once) to win on the last Play. It called these safe delays. [The balance notes](BalanceNotes.md) had named this as the thing to watch for.
+- **Gold ran out of uses.** Two players finished with about $40.
+
+**Opponents changed some hands.**
+
+- **The Frostwarden's Freeze** made the phone player mix elements in two Flushes. It later set Freeze off on purpose to lose two cards it didn't want. In the late run a stronger hand already avoided it.
+- **The Blood Countess's Thirst** decided which Flush the phone player opened with, and made the late player discard three Face cards, which Mourning Locket also rewarded.
+- **Thirst also landed unseen.** In the first run it took a held Queen as a bar broke. The player noticed a hand one card short and couldn't say why.
+- **The Blight Treant's roots** made the first-run player break up a ready Straight to score the rooted card. **The Cave Stalker** made the phone player leave an Arcane Queen out of a Flush.
+- **No delayed move landed** in the logged fights. The fight ended first.
+
+**Builds changed hands early.** The first-run player gave up two ready Flushes to look for a Straight. The late player passed up a Full House and a Frost Flush for small Pairs with Frost held back. By Act III each build's hand was also the biggest one. Nobody took a Glass start, though Glazier's Kiln or Obsidian Urn was offered to two of them, so that build is still untested.
+
+**Misread by two or more players:**
+
+- **A Curio about to be silenced looks silenced already.** Two players thought theirs was off. It still counted. The warning is the same smoke at 45%, which grays the picture. “Silences your leftmost Curio on the Play after next” didn't help either of them.
+- **Quicksilver copies 2 cards as a trophy and 1 from the shop.** Two players expected 2 from the shop.
+- **Bosses start with 2 Discards instead of 3.** All three noticed, and none found a reason on screen.
+- **Red Thread's “+4 Mult”** could be for each held card or once. Two players asked. It is for each.
+
+**Misread once:**
+
+- **Weather Vane** was expected to add a Weakness. It replaces the one there, and the player lost a useful Fire Weakness.
+- **Crimson Arch's “gaps of 1 rank”** was read as any number of gaps. Only one is allowed.
+- **The Cave Stalker's** Weakness moved as well as its Resistance. Its rule mentions only the Resistance.
+- **The ending says reagents and Tomes are “now stocked in the shop”** after a run that had already sold both.
+
+Nothing was changed for these yet.
+
 ## December 31, 2026: reworked Curios, one fresh AI reader
 
 Twelve stills at 1280 × 800: three prepared hands, each with three Curios and their rules. No play, and no word that anything had changed.

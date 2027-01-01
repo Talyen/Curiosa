@@ -26,7 +26,7 @@ Use it after a change to rules, a new opponent move, or anything a first-time pl
 - **Let it see only what a player sees.** It plays from screenshots with clicks, touches and keys. It must not read the page's text, labels or state through developer tools, since those can say more than the screen does.
 - **Use both sizes.** Play a first run at 1440 × 900 and another at 390 × 844.
 - **Match the deal** when comparing two versions, by giving both the same prepared save. The game has no way to enter a seed.
-- **Take the game's own log afterward.** Options, Data, Recent Runs copies the last five runs move by move: every hand and what was kept back, every purchase and what else was affordable, and the Curios carried at the end, won or lost. It works for the owner's runs too. It stays in the browser until someone copies it.
+- **Take the game's own log afterward.** Options, Data, Recent Runs copies the last five runs move by move: every hand and what was kept back, every purchase and what else was affordable, and the Curios carried at the end, won or lost. It works for the owner's runs too. It stays in the browser until someone copies it. Only New Run starts a log, so give a prepared save a `curiosa.log` entry with the same seed, or nothing is recorded.
 
 ### What to tell it
 
