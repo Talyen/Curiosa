@@ -104,7 +104,7 @@ export function Bindings({ pad, hasKeys, keys, buttons, onChange }: BindingsProp
     </dl>
   );
 
-  /** Those that can be changed come first. The fixed ones have columns of their own, since their names are longer. */
+  /** Those that can be changed come first. */
   const lists = (rows: Row<string>[], nameOf: (action: string) => string) => (
     <div key={showing} className="shortcuts">
       {[rows.filter((r) => 'action' in r), rows.filter((r) => 'fixed' in r)].map((part, i) => part.length > 0 && <Fragment key={i}>{list(part, nameOf)}</Fragment>)}

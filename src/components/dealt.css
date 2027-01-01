@@ -260,8 +260,8 @@
 .dealt-screen.is-options > .dealt-settings { animation: none; min-width: 0 }
 .dealt-settings h1 { margin-bottom: 0.1rem; font-size: min(6.4rem, 8vw, 15dvh); animation: nameIn calc(420 * var(--beat)) var(--ease-out) calc(160 * var(--beat)) backwards }
 .dealt-settings .dealt-tabs { margin-bottom: 0.4rem }
-/* The same room on every page, so the name and the pages stand still while the list changes. */
-.dealt-settings [role=tabpanel] { min-height: calc(5 * min(4.3rem, 9.4dvh) + 4.4rem) }
+/* The room of the longest page on every page, so the name and the pages stand still while the list changes. Sound has seven rows. */
+.dealt-settings [role=tabpanel] { min-height: calc(7 * min(4.3rem, 9.4dvh)) }
 .on-options .dealt-night { opacity: 0.42 !important }
 .dealt-strings { position: relative }
 .dealt-strings svg { position: absolute; left: -2vw; top: calc((var(--s) + 1) * 100% / var(--n)); width: calc(100% + 7vw); height: 10px; overflow: visible; pointer-events: none; transform-origin: 0 0; animation: stringOut calc(340 * var(--beat)) cubic-bezier(0.2, 0.7, 0.2, 1) calc((150 + var(--s) * 48) * var(--beat)) backwards }
@@ -286,15 +286,16 @@
 .option-links { display: flex; gap: 1.6rem; margin: 0; font-size: var(--text-sm) }
 .option-links a { display: flex; align-items: center; min-height: var(--touch-target); font-weight: var(--weight-semibold); color: var(--text-muted); text-decoration: underline; text-underline-offset: 0.25em }
 .option-links a:hover { color: var(--text-light) }
-.dealt-settings .shortcuts-list { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 0 0.8rem; margin: 0.6rem 0 0 }
+/* Both lists share these columns, so every key and every word starts on the same lines. */
+.dealt-settings .shortcuts { display: grid; grid-template-columns: max-content 1fr max-content 1fr; column-gap: 0.8rem; width: 100%; margin-top: 0.6rem }
+.dealt-settings .shortcuts-list { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 0; margin: 0 }
 .dealt-settings .shortcut-row { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: center; min-height: min(2.9rem, 6.4dvh); padding: 0; border: 0; background: none }
 .dealt-settings .shortcut-row dd { margin: 0; text-align: left; color: var(--text-light) }
 .dealt-settings .shortcut-row dd { text-wrap: pretty }
-.dealt-settings .shortcuts { width: 100% }
 .dealt-settings .shortcuts-list + .shortcuts-list { margin-top: 0.9rem; padding-top: 0.5rem; border-top: 1px solid rgb(var(--parchment-rgb) / 0.22) }
 .dealt-settings .shortcut-kbd { white-space: nowrap; background: rgb(0 0 0 / 0.35) }
 /* One that can be changed is outlined like any other button. The rest are only printed. */
-.dealt-settings button.shortcut-kbd { min-width: 3.9rem; min-height: 1.9rem; border-color: var(--border-control); cursor: pointer }
+.dealt-settings button.shortcut-kbd { width: 100%; min-width: 3.9rem; min-height: 1.9rem; border-color: var(--border-control); cursor: pointer }
 .dealt-settings button.shortcut-kbd:hover { background: rgb(0 0 0 / 0.6) }
 .dealt-settings button.shortcut-kbd[aria-pressed=true] { background: var(--ivory); color: var(--cta-ink) }
 .dealt-settings .bindings { display: grid; justify-items: start; gap: 0.5rem }
@@ -313,7 +314,8 @@
   .dealt-screen.is-options > .dealt-place { grid-area: 1 / 1; margin: calc(7dvh + var(--safe-top)) 0 1.4dvh }
   .dealt-screen.is-options > .dealt-settings { grid-area: 2 / 1 }
   .dealt-settings h1 { font-size: min(14vw, 7dvh) }
-  .dealt-settings [role=tabpanel] { min-height: calc(5 * max(var(--touch-target), 6.4dvh) + 4.6rem) }
+  /* Data is the longest here, with five rows, its words and its links. */
+  .dealt-settings [role=tabpanel] { min-height: calc(5 * max(var(--touch-target), 6.4dvh) + 7.5rem) }
   .dealt-screen .dealt-strings .option-list > * { height: max(var(--touch-target), 6.4dvh) }
   .dealt-screen .option-label { font-size: min(5vw, 1.45rem) }
   .dealt-settings .option-volume .option-label { width: min(38vw, 11rem) }
@@ -322,7 +324,7 @@
 }
 /* A phone held upright gives each control a line of its own, so none wraps into the next. */
 @media (max-width: 650px) and (max-aspect-ratio: 21/20) {
-  .dealt-settings .shortcuts-list { grid-template-columns: max-content minmax(0, 1fr); gap: 0 0.7rem; margin-top: 0.3rem }
+  .dealt-settings .shortcuts { grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.7rem; margin-top: 0.3rem }
   .dealt-settings button.shortcut-kbd { position: relative; min-height: 1.65rem }
   .dealt-settings button.shortcut-kbd::after { content: ''; position: absolute; inset: -0.2rem 0 }
   .dealt-settings .shortcut-row { min-height: max(2rem, 4.9dvh) }
