@@ -101,10 +101,10 @@ interface ShopPanelProps {
   onNextEncounter: () => void;
 }
 
-export type Press = MouseEvent<HTMLButtonElement>;
+type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it and resting on it says what it does. Under a finger the first tap says so, and a second tap or a drag buys it. */
-export function Offer({ title, rule, label, className, style, price, sold, short, finish, told, shows, onBuy, to, children }: {
+function Offer({ title, rule, label, className, style, price, sold, short, finish, told, shows, onBuy, to, children }: {
   title: string;
   rule: string;
   label: string;
@@ -151,7 +151,7 @@ function Spot({ children, ...late }: { children?: ReactNode; 'data-late'?: strin
 }
 
 /** What has no room for more. */
-export type Full = 'shelf' | 'satchel';
+type Full = 'shelf' | 'satchel';
 
 /** Seen as a shake and lit prices, so only a screen reader needs it in words. */
 function FullStatus({ full }: { full: Full | null }) {

@@ -57,7 +57,7 @@ function wayTo(held: Turn, lies: Turn) {
   const angle = Math.acos(Math.max(-1, Math.min(1, (d(0, 0) + d(1, 1) + d(2, 2) - 1) / 2)));
   const raw: Vec = [d(2, 1) - d(1, 2), d(0, 2) - d(2, 0), d(1, 0) - d(0, 1)];
   const long = Math.hypot(...raw) || 1;
-  return { axis: raw.map((n) => n / long) as unknown as Vec, angle };
+  return { axis: [raw[0] / long, raw[1] / long, raw[2] / long] as Vec, angle };
 }
 
 /** Two numbers that agree with who won. The rules settle that with a coin's odds, so there is never a draw. */

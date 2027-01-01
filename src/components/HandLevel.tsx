@@ -100,7 +100,9 @@ export function HandLevel({ raise: { kind, from, to }, origin, multScale, pace, 
   useEffect(() => {
     const clear = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
     const at = (ms: number, act: () => void) => { timers.current.push(window.setTimeout(act, ms)); };
+    let hurried = false;
     const leave = () => {
+      hurried = true;
       setStage('going');
       sfx.bookShut();
       at(prefersReducedMotion() ? 0 : GONE_MS * pace, () => done.current());
@@ -129,7 +131,6 @@ export function HandLevel({ raise: { kind, from, to }, origin, multScale, pace, 
       at(LEAVE_MS * pace, leave);
     }
     // Nothing under it can be pressed meanwhile. The first press shows where the numbers end, and then it goes.
-    let hurried = false;
     const hurry = (event: Event) => {
       if (event instanceof KeyboardEvent && (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Shift')) return;
       event.preventDefault();

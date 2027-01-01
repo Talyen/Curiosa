@@ -233,7 +233,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
     d.x = e.clientX;
     d.y = e.clientY;
     // Held over the shop's side it is for sale, and the order waits.
-    const carriedEl = carried(d.id)!;
+    const carriedEl = carried(d.id);
+    if (!carriedEl) return;
     const selling = Boolean(trade?.aim(carriedEl, d.y));
     let nextOrder: string[] | null = null;
     if (!selling) {
@@ -243,7 +244,8 @@ export function CurioShelf({ relics, flare = null, ready = [], hushedId, hushTar
       let nearest = d.id;
       let best = Infinity;
       for (const id of ids) {
-        const el = seats.current.get(id)!;
+        const el = seats.current.get(id);
+        if (!el) continue;
         const distance = Math.hypot(
           host.left + el.offsetLeft + el.offsetWidth / 2 - d.x,
           host.top + el.offsetTop + el.offsetHeight / 2 - d.y

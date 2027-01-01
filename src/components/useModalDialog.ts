@@ -101,18 +101,25 @@ export function useModalDialog(
       pressedOutside = outside(e);
     };
     const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) {
+      const wasOutside = pressedOutside;
+      pressedOutside = false;
+      if (wasOutside && outside(e)) {
         dismissAllTooltips();
         void closeTopLayer(dialog);
       }
     };
+    const onCancelPointer = () => {
+      pressedOutside = false;
+    };
 
     dialog.addEventListener('pointerdown', onDown);
     dialog.addEventListener('pointerup', onUp);
+    dialog.addEventListener('pointercancel', onCancelPointer);
     return () => {
       dialog.removeEventListener('cancel', onCancel);
       dialog.removeEventListener('pointerdown', onDown);
       dialog.removeEventListener('pointerup', onUp);
+      dialog.removeEventListener('pointercancel', onCancelPointer);
     };
   }, [dialogRef]);
 

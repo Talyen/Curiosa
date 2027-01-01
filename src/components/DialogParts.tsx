@@ -1,21 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useRef } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { sfx } from '../audio';
 import { useGlide } from '../useGlide';
-
-/** A dialog's title and the way out of it. */
-export function DialogHeader({ id, closeLabel, children }: { id: string; closeLabel: string; children: ReactNode }) {
-  return (
-    <div className="guide-header">
-      <h1 id={id} className="guide-title">{children}</h1>
-      <form method="dialog">
-        <button type="submit" className="icon-close-btn" aria-label={closeLabel} autoFocus>
-          <ArrowLeft size={22} />
-        </button>
-      </form>
-    </div>
-  );
-}
 
 /** A row of joined choices. The mark beneath the chosen one slides across when another is chosen. */
 export function GlideRow({ className, label, chosen, children }: { className: string; label: string; chosen: string; children: ReactNode }) {

@@ -67,9 +67,9 @@ const LETTER_MS = 46;
 
 /** A name that was hidden turns over a letter at a time. */
 function Unmasked({ name, mask, pace }: { name: string; mask: string; pace: number }) {
-  const [turned, setTurned] = useState(prefersReducedMotion() ? name.length : 0);
-  const root = useRef<HTMLSpanElement>(null);
   const long = Math.max(name.length, mask.length);
+  const [turned, setTurned] = useState(prefersReducedMotion() ? long : 0);
+  const root = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (turned >= long) return;
     const timer = window.setTimeout(() => {

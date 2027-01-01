@@ -199,15 +199,17 @@ export function Options({
     event.stopPropagation();
     ask(null);
   };
-  const log = page === 'data' ? playLogText() : '';
+  const showControls = hasMouse || pad;
+  const shownPage: Page = page === 'controls' && !showControls ? 'gameplay' : page;
+  const log = shownPage === 'data' ? playLogText() : '';
 
   return (
-    <div className="dealt-settings" data-page={page} data-turned={turned || undefined}>
+    <div className="dealt-settings" data-page={shownPage} data-turned={turned || undefined}>
       <h1>Options</h1>
-      <DialogTabs className="dealt-tabs" prefix="opt" label="Options" tabs={PAGES.filter(({ id }) => id !== 'controls' || hasMouse || pad)} active={page}
+      <DialogTabs className="dealt-tabs" prefix="opt" label="Options" tabs={PAGES.filter(({ id }) => id !== 'controls' || showControls)} active={shownPage}
         onSelect={(next) => { setTurned(true); setPanel(null); setBackupStatus('idle'); setPage(next); }} />
-      <div key={`${page}-${panel}`} role="tabpanel" aria-labelledby={`opt-tab-${page}`}>
-        {page === 'gameplay' && (
+      <div key={`${shownPage}-${panel}`} role="tabpanel" aria-labelledby={`opt-tab-${shownPage}`}>
+        {shownPage === 'gameplay' && (
           <>
           <Strings pace={pace} quick={turned}>
             <Choice label="Game Speed" value={preferences.speed} choices={[['normal', '1×'], ['fast', '2×'], ['fastest', '3×'], ['turbo', '4×']] as const}
@@ -224,7 +226,7 @@ export function Options({
             {unlockAll && <p className="option-about-copy">Sandbox keeps its own run. Turn it off from the main menu to return to your collection and regular run.</p>}
           </>
         )}
-        {page === 'display' && (
+        {shownPage === 'display' && (
           <Strings pace={pace} quick={turned}>
             <Switch label="Larger Text" on={preferences.largeText} onChange={(largeText) => onPreferencesChange({ largeText })} />
             <Switch label="High Contrast" on={preferences.highContrast} onChange={(highContrast) => onPreferencesChange({ highContrast })} />
@@ -234,7 +236,7 @@ export function Options({
             {document.fullscreenEnabled && <Switch label="Fullscreen" on={isFullscreen} onChange={toggleFullscreen} />}
           </Strings>
         )}
-        {page === 'sound' && (
+        {shownPage === 'sound' && (
           <Strings pace={pace} quick={turned}>
             <Switch label="Sound" on={!audio.muted} onChange={(on) => {
               onPreferencesChange({ audio: { ...audio, muted: !on } });
@@ -256,10 +258,10 @@ export function Options({
             <Switch label="Boss Lyrics" on={preferences.bossLyrics} onChange={(bossLyrics) => onPreferencesChange({ bossLyrics })} />
           </Strings>
         )}
-        {page === 'controls' && (
+        {shownPage === 'controls' && (
           <Bindings pad={pad} hasKeys={hasMouse} keys={preferences.keys} buttons={preferences.buttons} onChange={onPreferencesChange} />
         )}
-        {page === 'data' && !panel && (
+        {shownPage === 'data' && !panel && (
           <>
             <Strings pace={pace} quick={turned}>
               {!unlockAll && (

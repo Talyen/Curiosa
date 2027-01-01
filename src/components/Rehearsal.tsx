@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, BookOpen, GalleryHorizontalEnd, Skull } from 'lucide-react';
-import { arriveFrom, pourCoins, sendTo, sweepLater } from '../flight';
+import { arriveFrom, pourCoins, sendTo } from '../flight';
 import { RELIC_POOL } from '../game/data';
 import { completeProfile, newProfile } from '../game/progress';
 import { enemyOf, openShop, playCards, rulesOf, scoreCards, startFight, startRun } from '../game/run';
@@ -114,7 +114,7 @@ async function watch(length: number, calm = false) {
  */
 export function Rehearsal({ onDone }: { onDone: () => void }) {
   const { run, changed, library, ids, play, changedPlay, shop: opened, emptied, won } = useMemo(stage, []);
-  const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>(() => ({ ...BEATS[played]!, take: 0 }));
+  const [{ scene, treated = false, card: scoring = 0, take }, setShown] = useState<Beat & { take: number }>(() => ({ ...(BEATS[played] ?? BEATS[0]!), take: 0 }));
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -145,7 +145,6 @@ export function Rehearsal({ onDone }: { onDone: () => void }) {
     const [purse, relic, seat, jar, slot] = ['.shop-gold', '.shop-offer.curio', '.curio-seat', '.reagent-offer', '.satchel-slot'].map(find);
     for (const goods of ['.tome-cover', '.specimen-card', '.curio-seat-face', '.satchel-slot > *'].map(find)) if (goods && purse) sendTo(goods, purse, SPEED);
     pourCoins(purse ?? null, 'foe', [0, 48, 96, 144, 192, 240, 288, 336], 520);
-    if (relic && root.current) sweepLater([relic], root.current.querySelector('main'), SPEED);
     if (relic && seat) arriveFrom(seat, relic.getBoundingClientRect(), SPEED);
     if (jar && slot) arriveFrom(slot, jar.getBoundingClientRect(), SPEED);
   }, [scene, take]);

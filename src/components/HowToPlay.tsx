@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
 import { KEYWORD_GLOSSARY, type Keyword } from '../game/glossary';
@@ -103,7 +103,8 @@ export function HowToPlay({
   const [term, setTerm] = useState<Keyword>('Solo');
   const [run, setRun] = useState(begin);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const profileRef = useRef(useMemo(newProfile, []));
+  const [profile] = useState(newProfile);
+  const profileRef = useRef(profile);
   const raising = useRef<number[]>([]);
   const stopRaising = () => { raising.current.forEach((t) => window.clearTimeout(t)); raising.current = []; };
   useEffect(() => stopRaising, []);
@@ -130,11 +131,11 @@ export function HowToPlay({
   const kind = combat.casting ? kinds.find((k) => POKER_HAND_DEFS[k].name === combat.animScore?.handName) : preview?.patternKey;
 
   /** Deals these and three more, and the ones that matter rise one by one. */
-  const show = (own: readonly Example[], change: Partial<Pick<RunState, 'encounters' | 'enemyHp'>> = {}, fits: (filler: Example) => boolean = () => true) => {
+  const show = (own: readonly Example[], change: Partial<Pick<RunState, 'encounters' | 'enemyHp'>> = {}, fits: (filler: Example) => boolean = () => true, base: RunState = run) => {
     if (combat.isBusy) return;
     stopRaising();
     const rest = FILLERS.filter((f) => fits(f) && !own.some(([r]) => r === f[0])).slice(0, 8 - own.length);
-    const next = holding({ ...run, ...change }, [...own, ...rest]);
+    const next = holding({ ...base, ...change }, [...own, ...rest]);
     const scoring = own.filter(([, , idle]) => !idle);
     const ids = next.hand.filter((c) => {
       const at = scoring.findIndex(([rank, element]) => rank === c.rank && element === c.element);
@@ -159,15 +160,16 @@ export function HowToPlay({
     setPage(next);
     stopRaising();
     if (!combat.isBusy) setSelectedIds([]);
-    if (page === 'stagger' && next !== 'stagger' && !combat.isBusy) setRun(unnotched);
-    if (next === 'scoring') show(HAND_EXAMPLES.pair);
+    const base = page === 'stagger' && next !== 'stagger' ? unnotched(run) : run;
+    if (base !== run && !combat.isBusy && next !== 'scoring' && next !== 'keywords') setRun(base);
+    if (next === 'scoring') show(HAND_EXAMPLES.pair, {}, () => true, base);
     if (next === 'stagger') {
       // A Flush reaches well past her notch, whatever level it is.
       const flush = holding(run, HAND_EXAMPLES.flush);
       const maxHp = Math.round((scoreCards(unnotched(flush), flush.hand)?.finalDamage ?? health) * 1.4);
       show(HAND_EXAMPLES.flush, { encounters: [{ ...queen, stages: 2, maxHp, weakness: NOBODY, resistance: NOBODY }, ...run.encounters.slice(1)], enemyHp: maxHp });
     }
-    if (next === 'keywords') show(KEYWORD_CARDS[term]);
+    if (next === 'keywords') show(KEYWORD_CARDS[term], {}, () => true, base);
   };
   const face = (which: 'weakness' | 'resistance', element: ElementType) => {
     if (combat.isBusy) return;

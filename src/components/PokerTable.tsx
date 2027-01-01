@@ -424,8 +424,6 @@ export function PokerTable({
   const carry = useCardCarry();
   const mouse = useRef(false);
 
-  useEffect(() => () => window.clearTimeout(refuseTimer.current), []);
-
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => {});
   shortcutRef.current = (event: KeyboardEvent) => {
     // A click leaves focus on what it pressed. Enter only presses that again for someone moving by keyboard.
@@ -464,7 +462,7 @@ export function PokerTable({
     }
     if (isKey(event, 'discard')) {
       if (reagent) return;
-      if (picked.length > 0 && discardsLeft > 0) onDiscard();
+      if (picked.length > 0 && discardsLeft > 0) handleDiscardClick();
       else answerPress('discard');
       return;
     }
