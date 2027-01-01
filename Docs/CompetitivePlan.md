@@ -50,7 +50,7 @@ The careful “Before” column is from before the Curio rework on December 28. 
 
 ## Next actions
 
-1. **Act on [the three runs of December 31](PlaytestNotes.md):** late damage ran so far past what a fight could use that opponents and hand choice mattered little, Swallow Tattoo rewarded stalling, and a Curio about to be silenced looked silenced already.
+1. **Play late fights again with an AI player.** [The three runs of December 31](PlaytestNotes.md) ended with damage far past what a fight could use. Wayfarer Compass and Swallow Tattoo were slowed for it that day, but a fifth of late fights still see a hit worth over five health bars. See whether opponents now change what is played in Act III, and look at Mirror Frame first if they don't.
 2. **Test a Glass build with an AI player.** None has chosen one in a full run. A Held build and Weather Vane were both planned around, and Held gave way to Straights by Act III.
 3. **Owner feel check:** Verify whether building feels rewarding and whether bosses are memorable a day later.
 4. **Add the title and act tracks** to `src/assets/music/` when the owner has them. [The artwork guide](Artwork.md#music) names the files.

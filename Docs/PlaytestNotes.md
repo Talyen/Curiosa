@@ -66,7 +66,15 @@ The game's log covers all of the first run and only Act III's last two fights of
 - **The Cave Stalker's** Weakness moved as well as its Resistance. Its rule mentions only the Resistance.
 - **The ending says reagents and Tomes are “now stocked in the shop”** after a run that had already sold both.
 
-Nothing was changed for these yet.
+**Changed the same day:**
+
+- The smoke now gathers at a warned Curio's foot and leaves its picture in color, and the rule says “After your next Play”.
+- Choosing more cards than a reagent takes keeps the first ones, so its limit shows. Quicksilver still copies 2 as a trophy and 1 from the shop.
+- A boss's details say how many Discards you start without.
+- Red Thread, Weather Vane and Crimson Arch are reworded.
+- Swallow Tattoo grows only on bosses, and Wayfarer Compass starts and grows slower. [The balance notes](BalanceNotes.md) have the numbers.
+
+Thirst landing unseen, the Cave Stalker's rule and the ending's stock line are as they were. No player has seen these changes yet.
 
 ## December 31, 2026: reworked Curios, one fresh AI reader
 
