@@ -233,7 +233,7 @@ export const coinTurned = (enemy: Enemy, omen: number) => omen >= 3 && lateBoss(
 export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(enemy);
 
 /** Said with a move that an opponent of act III stands its ground for. */
-const GRIT_RULE = 'While it has a card left to take, no hand can stagger or finish it';
+const GRIT_RULE = 'It won’t stagger or fall with a card left to take';
 /** A boss of act III has its eye on two cards, and its rules say so. */
 export const inAct = (words: string, enemy: Enemy) => (enemy.isBoss && enemy.act >= GRIT_ACT ? words.replace('the marked card', 'each marked card') : words);
 /** The whole of what its next move means, with what a broken phase changes or can't. */
