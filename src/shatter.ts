@@ -282,6 +282,7 @@ export function shatter(host: HTMLElement, { art, picture, boss, over, pace }: {
 
   // The pieces are painted a few at a time while the card still holds.
   const paintSome = () => {
+    if (!host.isConnected) return;
     toPaint.splice(0, 5).forEach((paintOne) => paintOne());
     if (toPaint.length && host.isConnected) requestAnimationFrame(paintSome);
   };

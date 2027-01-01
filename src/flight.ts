@@ -118,10 +118,11 @@ export function sweepLater(things: Iterable<Element>, host: Element | null, spee
  */
 export function tipOver(jar: HTMLElement | null | undefined, cards: Element[], reaches: number[]) {
   const table = jar?.closest('main');
-  const last = reaches.at(-1);
-  if (!jar || !table || !cards.length || last === undefined || prefersReducedMotion()) return () => {};
+  const count = Math.min(cards.length, reaches.length);
+  const last = count > 0 ? reaches[count - 1] : undefined;
+  if (!jar || !table || !count || last === undefined || last <= 0 || prefersReducedMotion()) return () => {};
   const from = jar.getBoundingClientRect();
-  const over = cards.map((card) => {
+  const over = cards.slice(0, count).map((card) => {
     const to = card.getBoundingClientRect();
     return [to.left + to.width / 2 - from.left - from.width / 2, to.top - from.height * 0.45 - from.top - from.height / 2] as const;
   });

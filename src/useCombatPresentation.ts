@@ -25,7 +25,6 @@ import {
   type Move,
   openShop,
   playCards,
-  standsGround,
   type RunState,
 } from './game/run';
 import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from './game/types';
@@ -38,10 +37,10 @@ import { LEAD_MS, sendToCount } from './streak';
 import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
-/** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
 /** How long a played card takes to come down on the felt. Matches cardLaid in card-motion.css. */
 const LAID_MS = 340;
 
+/** How long a screen takes to clear, at normal speed. Matches `.is-leaving` in table.css. */
 export const LEAVE_MS = 220;
 
 /** The element most of these cards share. A mixed hand leaves no mark of its own. */
@@ -144,8 +143,6 @@ export function useCombatPresentation({
   const [impactDamage, setImpactDamage] = useState<number | null>(null);
   /** The share of its usual time the hit's number is shown for. */
   const [impactRest, setImpactRest] = useState(1);
-  /** It stands its ground against the hand on its way. */
-  const [stood, setStood] = useState(false);
   /** The hit that just landed is the player's best ever, which is said a moment after it. */
   const [impactRecord, setImpactRecord] = useState(false);
   const [impactTag, setImpactTag] = useState<'Armored' | 'Broken' | 'Stands firm' | null>(null);
@@ -159,8 +156,17 @@ export function useCombatPresentation({
 
   const { after, clearTimers: rawClearTimers, hurry, hurried, setHurried, pace } = useTimeline(speedScale);
   const runGenRef = useRef(0);
+  const showJarRef = useRef<(() => void) | null>(null);
+  const showJarTimerRef = useRef(0);
+  const restoreJar = () => {
+    window.clearTimeout(showJarTimerRef.current);
+    showJarTimerRef.current = 0;
+    showJarRef.current?.();
+    showJarRef.current = null;
+  };
   const clearTimers = () => {
     runGenRef.current += 1;
+    restoreJar();
     rawClearTimers();
   };
   const hand = useMemo(() => reagentAct?.hand ?? baseHand, [reagentAct, baseHand]);
@@ -231,7 +237,6 @@ export function useCombatPresentation({
     clearFeedback();
     const best = profileRef.current.stats.bestHand?.damage;
     const { cards, score, dealt, hpAfter, healed, broke, held, acted, bore, foiled, isLethal } = play;
-    setStood(standsGround(run, cards, score));
     const stopped = broke ? 'Broken' : held ? 'Stands firm' : dealt < score.finalDamage ? 'Armored' : null;
     let settled = commit(play);
     let payout: Bounty | null = null;
@@ -527,36 +532,35 @@ export function useCombatPresentation({
               after(DEED_MS, () => setReagentAct(null));
             }
           }
+          const nextLanding: Record<string, CardFx> = {};
           const gilt = turnedBy(settled, [...hand, ...run.drawPile, ...(run.discardPile ?? [])]);
           if (gilt) {
-            setLanding({ [gilt.card.id]: { kind: 'treat', before: { ...gilt.card, treatment: undefined }, lands: true } });
-            after(LAND_MS + FX_MS, () => setLanding(null));
+            nextLanding[gilt.card.id] = { kind: 'treat', before: { ...gilt.card, treatment: undefined }, lands: true };
           }
           // Overgrowth Idol's Nature is seen to reach its card once the hand is back.
           const wild = settled.hand.find((c) => c.id === score.overgrown);
           const tame = wild && hand.find((c) => c.id === wild.id);
           if (tame && faceKey(tame) !== faceKey(wild)) {
             const caught: RelicFlare = { relicId: 'thornwood-idol', badge: ELEMENTS.nature.name, kind: 'deed', key: performance.now() };
-            setLanding({ [wild.id]: { kind: 'infuse', before: tame, lands: true } });
+            nextLanding[wild.id] = { kind: 'infuse', before: tame, lands: true };
             after(LAND_MS, () => {
               sfx.reagentApply({ kind: 'infuse', element: 'nature' });
               setRelicFlare(caught);
             });
             after(LAND_MS + FX_MS, () => {
-              setLanding(null);
               setRelicFlare((now) => (now === caught ? null : now));
             });
           }
           if (bore || acted === 'brand' || acted === 'spores' || acted === 'gnaw' || acted === 'stain' || acted === 'bloom') {
             const before = [...hand, ...run.drawPile, ...(run.discardPile ?? [])];
-            const seared = settled.hand.flatMap((c) => {
+            for (const c of settled.hand) {
               const was = before.find((b) => b.id === c.id);
-              return was && faceKey(was) !== faceKey(c) ? [[c.id, { kind: 'infuse' as const, before: was, lands: true }]] : [];
-            });
-            if (seared.length) {
-              setLanding(Object.fromEntries(seared));
-              after(LAND_MS + FX_MS, () => setLanding(null));
+              if (was && faceKey(was) !== faceKey(c)) nextLanding[c.id] = { kind: 'infuse', before: was, lands: true };
             }
+          }
+          if (Object.keys(nextLanding).length) {
+            setLanding(nextLanding);
+            after(LAND_MS + FX_MS, () => setLanding(null));
           }
           after(40, () => {
             setImpactDamage(null);
@@ -684,11 +688,13 @@ export function useCombatPresentation({
     // is carried to it and it comes down as that, with the sound.
     const given = kind === 'burn' || kind === 'copy' ? [] : kind === 'distil' ? affected.filter((c) => c.id === ids[0]) : affected;
     const reaches = given.map((_, i) => (prefersReducedMotion() ? 0 : GIVEN.first + i * GIVEN.apart));
+    restoreJar();
     const showJar = tipOver(
       document.querySelector<HTMLElement>('.satchel-slot.is-active .reagent-art'),
       given.flatMap((c) => document.querySelector(`.card-fan [data-card="${c.id}"]`) ?? []),
       reaches.map((ms) => ms * speedScale),
     );
+    showJarRef.current = showJar;
     if (given.length) sfx.goods(true);
     setReagentAct({
       hand: hand.map((c) => changed.get(c.id) ?? c),
@@ -711,7 +717,7 @@ export function useCombatPresentation({
     after(given.length ? reaches.at(-1)! + GIVEN.settle : FX_MS, () => {
       void nextArtReady.then(() => {
         // The slot is shown again once the used one has left it, in case another of the same kind takes its place.
-        window.setTimeout(showJar, 100);
+        showJarTimerRef.current = window.setTimeout(restoreJar, 100);
         if (runGenRef.current !== gen) return;
         setReagentAct(null);
         showRun(settled);
@@ -734,7 +740,6 @@ export function useCombatPresentation({
     impactRest,
     impactTag,
     impactRecord,
-    stood,
     impactElement,
     damageFlashKey,
     vanquished,

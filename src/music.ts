@@ -203,13 +203,14 @@ function start(url: string, wait: number) {
   if (startAt) audio.addEventListener('loadedmetadata', () => { audio.currentTime = startAt; }, { once: true });
   // The others play out and hand over to the next, which may be the same one again.
   audio.addEventListener('timeupdate', () => {
-    if (!deck.boss && !(audio.duration - audio.currentTime > TAIL)) handOver(deck);
+    if (!deck.boss && Number.isFinite(audio.duration) && audio.duration - audio.currentTime <= TAIL) handOver(deck);
   });
   audio.addEventListener('ended', () => {
     handOver(deck);
     drop(deck);
   });
   audio.addEventListener('error', () => {
+    if (!decks.includes(deck)) return;
     if (!deck.leaving) onPlaying(false);
     drop(deck);
   });
@@ -253,6 +254,8 @@ function leave(deck: Deck, fade: number) {
 function drop(deck: Deck) {
   if (!decks.includes(deck)) return;
   decks = decks.filter((d) => d !== deck);
+  window.clearTimeout(deck.waiting);
+  deck.waiting = undefined;
   window.clearTimeout(deck.leaving);
   deck.audio.pause();
   deck.audio.removeAttribute('src');

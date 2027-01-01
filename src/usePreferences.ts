@@ -35,9 +35,14 @@ export function usePreferences() {
     }));
 
   const toggleMute = () => {
-    const nextMuted = !preferences.audio.muted;
-    setPreferences((prev) => ({ ...prev, audio: { ...prev.audio, muted: nextMuted } }));
-    if (!nextMuted) window.setTimeout(() => sfx.uiClick(), 20);
+    setPreferences((prev) => {
+      const audio = { ...prev.audio, muted: !prev.audio.muted };
+      if (!audio.muted) {
+        setAudioSettings(audio);
+        sfx.uiClick();
+      }
+      return { ...prev, audio };
+    });
   };
 
   return { preferences, updatePreferences, restoreDefaults, toggleMute };

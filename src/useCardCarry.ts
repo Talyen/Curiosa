@@ -57,6 +57,12 @@ export function useCardCarry() {
       holds: (id: string) => Boolean(held.current?.live && held.current.id === id),
       press: (id: string, el: HTMLElement | null | undefined, e: { clientX: number; clientY: number; pointerType: string }) => {
         if (!el) return;
+        const prior = held.current;
+        if (prior?.live) {
+          cancelAnimationFrame(raf.current);
+          prior.el.classList.remove('is-carried');
+          prior.el.style.translate = prior.el.style.rotate = prior.el.style.scale = '';
+        }
         const seat = middleOf(el);
         held.current = {
           id, el, live: false, far: e.pointerType === 'mouse' ? CARRY_START.mouse : CARRY_START.touch,

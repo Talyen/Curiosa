@@ -66,7 +66,8 @@ export function usePile(count: number, held: boolean): Pile {
     };
     const click = (e: MouseEvent) => {
       if (settled || !touch || !e.isTrusted || !e.detail) return;
-      setTapped((e.target as Element).closest<HTMLElement>('[data-keep]')?.dataset.keep ?? '');
+      const target = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
+      setTapped(target?.closest<HTMLElement>('[data-keep]')?.dataset.keep ?? '');
       // The latest tap is the one answered, while the pile is still spreading.
       if (open) return;
       e.preventDefault();

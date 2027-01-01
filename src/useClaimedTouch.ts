@@ -13,7 +13,8 @@ export function useClaimedTouch(host: RefObject<HTMLElement | null>, things: str
     if (!el) return;
     let from: Touch | null = null;
     const start = (e: TouchEvent) => {
-      from = e.touches.length === 1 && (e.target as Element).closest(things) ? e.touches[0]! : null;
+      const target = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
+      from = e.touches.length === 1 && target?.closest(things) ? e.touches[0]! : null;
     };
     const move = (e: TouchEvent) => {
       const at = e.touches[0];

@@ -1,4 +1,4 @@
-import { type MutableRefObject, useRef, useState } from 'react';
+import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import { sfx } from './audio';
 import type { Profile } from './game/progress';
 import { REAGENTS } from './game/reagents';
@@ -64,6 +64,10 @@ export function useBetweenFights({
     setMet(null);
     setWon(null);
   };
+  useEffect(() => () => {
+    pendingShopRef.current?.();
+    pendingShopRef.current = null;
+  }, []);
 
   /** Nothing else can be done while a screen is clearing or a trade's pictures load, or it would act on a run already changed. */
   const isSettling = () => Boolean(leavingRef.current || pendingShopRef.current);
@@ -130,11 +134,11 @@ export function useBetweenFights({
 
   const handleTakeTrophy = (choice: number, uids: string[]) => {
     if (!run?.trophy || isSettling()) return;
+    const trophyId = run.trophy[choice];
+    if (!trophyId) return;
     const move = takeTrophy(run, choice, uids);
     if (move.run === run) return;
     setWon({ choice, before: run });
-    const trophyId = run.trophy[choice];
-    if (!trophyId) return;
     const { effect } = REAGENTS[trophyId];
     shopMove(move, () => sfx.reagentApply(effect));
   };

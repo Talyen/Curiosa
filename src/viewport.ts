@@ -15,6 +15,7 @@ export function fitSmallScreens() {
     // The keyboard takes room only while something is typed.
     if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return;
     const page = document.documentElement;
+    if (!page.clientWidth || !page.clientHeight || !view.width || !view.scale) return;
     const shrunk = page.clientWidth / (view.width * view.scale);
     const width = page.clientWidth / shrunk;
     const height = page.clientHeight / shrunk;

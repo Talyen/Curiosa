@@ -170,6 +170,7 @@ export function App() {
   const [leaving, setLeaving] = useState(false);
   /** The timer until the next screen, or BUILDING while that is being made. */
   const leavingRef = useRef(0);
+  const leaveGenRef = useRef(0);
   const leavingGoRef = useRef<(() => void) | null>(null);
   /** The next act is being laid: first its cloth crosses, then its name goes to the corner. */
   const [turn, setTurn] = useState<{ act: number; back: string | undefined; crossing: boolean } | null>(null);
@@ -189,20 +190,25 @@ export function App() {
   const pendingRunRef = useRef<RunState | null>(null);
 
   const cancelLeave = () => {
+    leaveGenRef.current += 1;
     if (leavingRef.current > 0) window.clearTimeout(leavingRef.current);
     leavingCancelRef.current?.();
     leavingCancelRef.current = null;
+    leavingGoRef.current = null;
     leavingRef.current = 0;
+    setLeaving(false);
     setTurn(null);
   };
 
   /** `onto` is the run being walked into. If that is the next act, its cloth is laid on the way. */
   const leave = (next: () => void, urls: Iterable<string | undefined | null> = [], onto?: RunState) => {
     if (leavingRef.current) return;
+    const gen = ++leaveGenRef.current;
     cancelPendingSheet();
     if (prefersReducedMotion()) {
       let settledSync = false;
       const cancel = whenReady(urls, () => {
+        if (leaveGenRef.current !== gen) return;
         settledSync = true;
         leavingCancelRef.current = null;
         leavingRef.current = 0;
@@ -227,8 +233,10 @@ export function App() {
       sfx.actTurn(speedScale);
     }
     const go = () => {
+      leavingGoRef.current = null;
+      leavingRef.current = -1;
       void ready.then(() => {
-        if (!leavingRef.current) return;
+        if (leaveGenRef.current !== gen) return;
         leavingRef.current = BUILDING;
         // A whole screen can take more than one frame to build, so the cloth keeps moving meanwhile.
         startTransition(() => {
@@ -392,6 +400,7 @@ export function App() {
     leave(() => {
       settleTable();
       setBounty(null);
+      setRaised(null);
       clearBetweenFights();
       setIntroKey((k) => k + 1);
       setScreen('run');
@@ -424,8 +433,10 @@ export function App() {
 
   const handleResetProfile = () => {
     cancelLeave();
+    cancelPendingSheet();
     keepProfile(parseProfile(null), true);
     setSheet(null);
+    setRaised(null);
     settleTable();
     for (const unlockAll of [false, true]) clearRun(unlockAll);
     clearLog();
@@ -451,6 +462,7 @@ export function App() {
       if (pending) setRun(pending.phase === 'defeat' ? null : pending);
       // The shop has already poured this bounty and introduced its shelf.
       setBounty(null);
+      setRaised(null);
       clearBetweenFights();
       setNewShelf(null);
       setWalkedOut(true);
@@ -487,6 +499,7 @@ export function App() {
     pendingRunRef.current = null;
     leave(() => {
       settleTable();
+      setRaised(null);
       if (run) clearRun(preferences.unlockAll);
       setRun(null);
       setScreen('title');
@@ -503,6 +516,7 @@ export function App() {
     if (!hasRunChoices(profileRef.current)) return openNewRun();
     leave(() => {
       settleTable();
+      setRaised(null);
       if (run) clearRun(preferences.unlockAll);
       setRun(null);
       setScreen('setup');

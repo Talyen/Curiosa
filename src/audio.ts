@@ -774,10 +774,8 @@ export const sfx = {
     duckAmbience(0.9);
     playSample('card-draw', { gain: 0.34, rate: 0.62 });
     playSample('sweep', { gain: 0.24, rate: 0.72 });
-    window.setTimeout(() => {
-      playSample('boom', { gain: 0.24, rate: 1.1 });
-      playSample('book-shut', { gain: 0.32, rate: 0.72 });
-    }, 240);
+    playSample('boom', { gain: 0.24, rate: 1.1, delay: 0.24 });
+    playSample('book-shut', { gain: 0.32, rate: 0.72, delay: 0.24 });
   },
 
   enemyHeal() {

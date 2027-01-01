@@ -149,8 +149,8 @@ export function useShopDrag(shop: RefObject<HTMLElement | null>, traded: unknown
 
     const down = (e: PointerEvent) => {
       if (!e.isPrimary || e.button !== 0 || now || parting.current) return;
-      const at = e.target as Element;
-      const el = at.closest<HTMLElement>('.shop-offer:enabled') ?? at.closest('.satchel-slot:enabled')?.closest<HTMLElement>('.carried-spot');
+      const at = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
+      const el = at?.closest<HTMLElement>('.shop-offer:enabled') ?? at?.closest('.satchel-slot:enabled')?.closest<HTMLElement>('.carried-spot');
       if (!el) return;
       now = { el, pointer: e.pointerId, x: e.clientX, y: e.clientY, far: e.pointerType === 'mouse' ? CARRY_START.mouse : CARRY_START.touch, live: false };
     };
@@ -202,6 +202,7 @@ export function useShopDrag(shop: RefObject<HTMLElement | null>, traded: unknown
     window.addEventListener('click', click, true);
     return () => {
       cancel();
+      parting.current?.();
       window.clearTimeout(giveUp.current);
       host.removeEventListener('pointerdown', down);
       window.removeEventListener('pointermove', move);
