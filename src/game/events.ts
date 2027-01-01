@@ -2,7 +2,7 @@ import { hasUseFor, RELIC_POOL } from './data.ts';
 import { curioTitle, finishWord } from './finishes.ts';
 import { levelOf, playsByLevel, raisedNames } from './pokerEngine.ts';
 import type { RunState } from './run.ts';
-import { hasElement } from './treatments.ts';
+import { GILDED_GOLD, hasElement } from './treatments.ts';
 import type { CardSpec, EventId, HandKind } from './types.ts';
 
 export interface EventChoice {
@@ -87,7 +87,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'transmutation', name: 'The Alchemist', boss: true, cards: true,
     choices: (run) => [
       { label: 'Light the Flask', rule: `All five take the rank of one of them. Lose all your gold${run.gold > 0 ? `, {g:$${run.gold}}` : ''}.` },
-      { label: 'Gild the Rim', rule: `Pay {g:$${ALCHEMIST_GILD_COST}}. Two of these cards become Gilded.`, closed: run.gold < ALCHEMIST_GILD_COST || laidOut(run).filter(canGild).length < 2 },
+      { label: 'Gild the Rim', rule: `Pay {g:$${ALCHEMIST_GILD_COST}}. Gild 2 of these cards at random. They earn {g:$${GILDED_GOLD}} when scored.`, closed: run.gold < ALCHEMIST_GILD_COST || laidOut(run).filter(canGild).length < 2 },
     ],
   },
   'dice-table': {
