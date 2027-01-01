@@ -42,7 +42,7 @@ Production build of 4388be4 (slower Compass, reworked opponents), 1440 × 900, p
 - **This Run shows the Compass's starting ×2, not what it has grown to.** The player guessed 2,900 for a hand that dealt 6,078. The shop and the fight do show the current value.
 - **Misread once:** Crimson Arch's new “Straights can skip one rank” still didn't say whether that is once or at every step. Gold Leaf was used as soon as the last card was chosen, where a trophy waits for a button. Etching a Gilded card took the gold without saying so beforehand.
 
-Nothing was changed for these yet.
+**Changed the same day:** Tally Stick's streak starts over each fight ([the balance notes](BalanceNotes.md) have the numbers), This Run shows what each Curio is worth now, and Crimson Arch says “Each Straight can skip one rank”. Gold Leaf and the Gilded card are as they were. No player has seen these changes yet.
 
 ## December 31, 2026: three runs on one build, three fresh AI players
 

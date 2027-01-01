@@ -387,7 +387,7 @@ export const RELIC_POOL: Relic[] = [
     cost: 6,
     icon: 'shield',
     accent: '#34d399',
-    description: 'Straights can skip one rank',
+    description: 'Each Straight can skip one rank',
   },
   {
     id: 'mirror-frame',
