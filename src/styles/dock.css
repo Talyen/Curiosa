@@ -121,6 +121,8 @@
 .dock-buttons .arcade-btn:is(:hover, :active, :disabled) { filter: none; transform: none; background: none; box-shadow: none }
 .dock-buttons .arcade-btn:hover:enabled .dock-word { transform: translateY(-3px) scale(1.03) }
 .dock-buttons .arcade-btn:active:enabled .dock-word { transform: translateY(4px) scale(0.95); transition-duration: var(--press-time) }
+/* A press on one that can't act yet falls through to its place, which answers it. */
+.dock-buttons .arcade-btn:disabled { pointer-events: none }
 .dock-buttons .arcade-btn:disabled .dock-word { opacity: 0.55 }
 .dock-buttons .arcade-btn[data-spent] .dock-word { opacity: 0.3 }
 /* Role: number */

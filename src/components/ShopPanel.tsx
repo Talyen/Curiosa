@@ -381,8 +381,7 @@ export function ShopPanel({
     if (!using) return;
     const moves = using.targets === 1;
     if (!targets.includes(uid) && !moves && targets.length >= using.targets) {
-      sfx.refuse();
-      haptic.refuse();
+      refuse(shop.current?.querySelector(`[data-uid="${uid}"]`));
       return;
     }
     const next = targets.includes(uid) ? targets.filter((id) => id !== uid) : moves ? [uid] : [...targets, uid];
@@ -701,7 +700,8 @@ export function ShopPanel({
       <div className="shop-keeper">
         <div className="shop-reroll-seat">
           <button type="button" className="shop-reroll" aria-label={`Reroll, $${rerollCost}`}
-            disabled={gold < rerollCost} onClick={(event) => {
+            aria-disabled={gold < rerollCost || undefined} onClick={(event) => {
+              if (gold < rerollCost) return refuse(event.currentTarget);
               shut();
               sfx.tag();
               tugged(event.currentTarget.querySelector('.reroll-tag'));

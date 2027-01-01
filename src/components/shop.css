@@ -106,9 +106,9 @@
 }
 /* Role: number */
 .reroll-cost { display: block; color: var(--shop-wine); font: var(--weight-bold) 1em/1.06 var(--font-num); font-variant-numeric: lining-nums tabular-nums }
-.shop-reroll:disabled .reroll-tag::before { filter: brightness(0.62) saturate(0.6) }
+.shop-reroll[aria-disabled] .reroll-tag::before { filter: brightness(0.62) saturate(0.6) }
 /* Pulled down on its thread, and let go. */
-.shop-reroll:active:enabled { transform: translateY(5px) rotate(4deg); transition-duration: var(--press-time) }
+.shop-reroll:active:not([aria-disabled]) { transform: translateY(5px) rotate(4deg); transition-duration: var(--press-time) }
 @keyframes tagSwing {
   0%, 100% { transform: none }
   18% { transform: rotate(8deg) }
@@ -116,7 +116,7 @@
   62% { transform: rotate(3deg) }
   82% { transform: rotate(-1.2deg) }
 }
-@media (hover: hover) { .shop-reroll:hover:enabled { transform: translateY(-4px) scale(1.05) } .shop-reroll:hover:active:enabled { transform: translateY(5px) rotate(4deg) } .shop-reroll:hover:enabled .reroll-swing { animation: tagSwing 780ms var(--ease-glide) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
+@media (hover: hover) { .shop-reroll:hover:not([aria-disabled]) { transform: translateY(-4px) scale(1.05) } .shop-reroll:hover:active:not([aria-disabled]) { transform: translateY(5px) rotate(4deg) } .shop-reroll:hover:not([aria-disabled]) .reroll-swing { animation: tagSwing 780ms var(--ease-glide) } .shop-next:hover:enabled { transform: translateX(0.4rem) scale(1.04) } }
 
 /* The goods. Each is as large as the room allows for as many as there are. */
 .shop-display {

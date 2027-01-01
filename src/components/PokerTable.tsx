@@ -2,11 +2,12 @@ import { sfx } from '../audio';
 import { isKey, keyFor, usableKey } from '../bindings';
 import { topDialog } from '../dialogs';
 import { dealIn, finishDeal } from '../deal';
+import { shake } from '../flight';
 import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
 import { handWeight, raiseHand } from '../handRise';
 import { useCardCarry } from '../useCardCarry';
-import { useNudge } from '../useNudge';
+import { stir, useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { canApply, previewOn, REAGENTS, replacedBy, type ReagentId } from '../game/reagents';
 import { draggedBy, stuckIds } from '../game/run';
@@ -365,6 +366,30 @@ export function PokerTable({
     if (picked[0] && picked.every((id) => rootedIds.includes(id))) refuseCard(picked[0]);
     else discardChosen();
   };
+  /** When the hand last stirred, so quick presses don't pile up. */
+  const stirred = useRef(-Infinity);
+  /** A press on Play, Discard or a reagent's button that can't act yet. What is missing answers: the cards, if none is chosen. */
+  const answerPress = (button: 'play' | 'discard') => {
+    if (isAnimating) return;
+    const left = reagent ? 1 : button === 'play' ? turnsLeft : discardsLeft;
+    const rubble = button === 'play' && chosen.find((c) => c.rubble);
+    if (left > 0 && rubble) return refuseCard(rubble.id);
+    if (left > 0 && !picked.length) {
+      if (performance.now() - stirred.current < 500) return;
+      stirred.current = performance.now();
+      sfx.slip();
+      haptic.tap();
+      const open = hand.filter((c) => canPick(c.id)).flatMap((c) => handNodeMap.current.get(c.id) ?? []);
+      return stir(open, 'rise', 26);
+    }
+    sfx.refuse();
+    haptic.refuse();
+    shake(arena.current?.querySelector(`.arcade-btn.is-${button} .dock-word`));
+  };
+  /** The place a button stands in hears a press only while the button itself can't. */
+  const answers = (button: 'play' | 'discard') => (event: React.MouseEvent) => {
+    if (event.target === event.currentTarget) answerPress(button);
+  };
   // The hand's name answers when a card changes what the selection makes.
   const whisperRef = useRef<HTMLDivElement>(null);
   const lastWorth = useRef(0);
@@ -438,15 +463,15 @@ export function PokerTable({
       return;
     }
     if (isKey(event, 'discard')) {
-      if (!reagent && picked.length > 0 && discardsLeft > 0) onDiscard();
+      if (reagent) return;
+      if (picked.length > 0 && discardsLeft > 0) onDiscard();
+      else answerPress('discard');
       return;
     }
-    if (selectedIds.length > 0 && isKey(event, 'play')) {
-      if (reagent) {
-        if (reagentReady) onApplyReagent();
-      } else if (turnsLeft > 0 && !outOfReach) {
-        handlePlayClick();
-      }
+    if (isKey(event, 'play')) {
+      if (reagent ? !reagentReady : !selectedIds.length || turnsLeft <= 0 || outOfReach || chosen.some((c) => c.rubble)) answerPress('play');
+      else if (reagent) onApplyReagent();
+      else handlePlayClick();
     }
   };
   useEffect(() => {
@@ -736,7 +761,7 @@ export function PokerTable({
       else onClear();
     }} onPointerDownCapture={event => { mouse.current = event.pointerType === 'mouse' }} onClick={event => {
       if (isAnimating || !(event.target instanceof Element) ||
-          event.target.closest('button, .curiosa-tooltip, .card-fan, .curio-shelf')) return;
+          event.target.closest('button, .dock-action, .curiosa-tooltip, .card-fan, .curio-shelf')) return;
       // A tilted card's corner is easy to miss. A press that close was meant for it, and never for the felt.
       const { clientX: x, clientY: y } = event;
       if ([...handNodeMap.current.values()].some((card) => {
@@ -1140,7 +1165,7 @@ export function PokerTable({
         <div className="action-dock" data-jars={jars.most || undefined} style={{ '--jars': jars.most } as React.CSSProperties}>
           {reagent ? (
             <div className="dock-buttons">
-              <div className="dock-action">
+              <div className="dock-action" onClick={answers('play')}>
                 <button
                   type="button"
                   className="arcade-btn is-play"
@@ -1156,7 +1181,7 @@ export function PokerTable({
             </div>
           ) : (
             <div className="dock-buttons">
-              <div className="dock-action">
+              <div className="dock-action" onClick={answers('play')}>
                 <button
                   type="button"
                   className="arcade-btn is-play"
@@ -1170,7 +1195,7 @@ export function PokerTable({
                 </button>
               </div>
 
-              <div className="dock-action">
+              <div className="dock-action" onClick={answers('discard')}>
                 <button
                   type="button"
                   className="arcade-btn is-discard"
