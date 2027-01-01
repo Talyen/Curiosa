@@ -10,7 +10,7 @@ This doc tracks the active plan, its stop list, and the remaining gates (verifie
 
 Until Step 1's build gates pass, hold off on:
 
-- Adding new Curios, decks, challenges, Omens, reagents, or meetings (rework existing ones instead, keeping Curios near 59).
+- Adding new decks, challenges, Omens, reagents, or meetings (rework existing ones instead). New Curios are fine: the owner lifted that limit on December 31, and there is no target number. Each one still has to change which cards a player wants to play.
 - Extra wording, tooltip, or micro-motion polish unless it actively misled an AI player or bothered the owner.
 - Raising Act III health to slow strong builds (it punishes plain play while leaving stacked multipliers untouched).
 
