@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { getRankFull, getRankShort } from '../game/pokerEngine';
 import { ELEMENT_LIST, ELEMENTS } from '../game/data';
-import { isBoulder } from '../game/treatments';
+import { isBoulder, worthOf } from '../game/treatments';
 import type { CardSpec } from '../game/types';
 import { ElementSvg, FaceEmblemSvg } from './FantasyArt';
 
@@ -215,6 +215,8 @@ export const CardFace = memo(function CardFace({ card, preview = false }: { card
     <>
       <CardFront card={card} preview={preview} />
       <CardMarks card={card} />
+      {/* A stone has no index, so its worth is cut where one would be. */}
+      {card.treatment === 'fossil' && <span className="stone-index" aria-hidden="true"><span className="p-card-corner is-stone"><Worth card={card} /></span></span>}
       <CardPin card={card} />
     </>
   );
@@ -226,6 +228,12 @@ const EveryElement = () => (
     {ELEMENT_LIST.map((element) => <span key={element} style={{ background: ELEMENTS[element].ink }} />)}
   </span>
 );
+
+/** What its treatment adds, under its index. */
+function Worth({ card }: { card: CardSpec }) {
+  const worth = worthOf(card);
+  return worth && <span className={`p-card-worth is-${worth.kind}`}>{worth.text}</span>;
+}
 
 function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
   // A 2 under a crown is still painted as what it is.
@@ -276,6 +284,7 @@ function CardFront({ card, preview }: { card: CardSpec; preview: boolean }) {
       <span className={`p-card-corner ${gray} ${card.rank === 10 ? 'is-wide' : ''} ${card.crowned ? 'is-crowned' : ''}`} aria-hidden="true">
         <span className="p-card-rank">{getRankShort(card.rank)}</span>
         {card.lensed ? <EveryElement /> : !card.pale && <ElementSvg element={card.element} className="p-card-suit" />}
+        <Worth card={card} />
       </span>
     </div>
   );

@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { arriveFrom, FLIGHT_MS, sendTo, swell } from '../flight';
 import { ELEMENTS } from '../game/data';
-import { canApply, type ReagentDef } from '../game/reagents';
+import { canApply, previewOn, type ReagentDef } from '../game/reagents';
 import type { CardSpec, DeckId, Enemy } from '../game/types';
 import { reagentRoomOf } from '../rooms';
 import { CardFace } from './CardFace';
@@ -103,8 +103,9 @@ export function ReagentBench({ using, cards, deck, chosen, became, boss, from, p
       {cards.length ? (
         <div className="bench-cards" role="group" aria-label={`Choose cards for ${using.name}`}>
           {cards.map((card, i) => {
-            const now = became ? became(card.uid) : card;
-            const changed = now && faceKey(now) !== faceKey(card);
+            // One that is chosen already looks as it will, until the reagent is used or the choice taken back.
+            const now = became ? became(card.uid) : chosen.includes(card.uid) ? previewOn(using, card, chosen[0] === card.uid ? cards.find((c) => c.uid === chosen[1]) : undefined) : card;
+            const changed = used && now && faceKey(now) !== faceKey(card);
             const copied = used && using.effect.kind === 'copy' && chosen.includes(card.uid);
             return (
               <button key={card.uid} type="button" className={`bench-card ${changed || copied ? 'is-changed' : ''} ${now ? '' : 'is-gone'}`}

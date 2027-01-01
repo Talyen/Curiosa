@@ -6,6 +6,8 @@ export interface TreatmentDef {
   name: string;
   /** The rule in plain words. {b:…} is power, {r:…} is Mult. */
   rule: string;
+  /** What the card itself doesn't say, for the line beside a chosen one. Its corner carries the number. */
+  note: string;
 }
 
 export interface PinDef {
@@ -33,25 +35,28 @@ export function treatmentEffects(relics: Relic[], hushed?: string | readonly str
 const plain = treatmentEffects([]);
 
 export const TREATMENTS: Record<Treatment, TreatmentDef> = {
-  gilded: { id: 'gilded', name: 'Gilded', rule: `Earns {g:$${GILDED_GOLD}} when scored` },
-  etched: { id: 'etched', name: 'Etched', rule: `Gives {b:+${ETCHED_POWER} Power} when scored` },
-  runed: { id: 'runed', name: 'Runed', rule: `Gives {r:+${RUNED_MULT} Mult} when scored` },
+  gilded: { id: 'gilded', name: 'Gilded', rule: `Earns {g:$${GILDED_GOLD}} when scored`, note: `Earns {g:$${GILDED_GOLD}} when scored` },
+  etched: { id: 'etched', name: 'Etched', rule: `Gives {b:+${ETCHED_POWER} Power} when scored`, note: '' },
+  runed: { id: 'runed', name: 'Runed', rule: `Gives {r:+${RUNED_MULT} Mult} when scored`, note: '' },
   crystal: {
     id: 'crystal',
     name: 'Crystal',
     rule: `Gives {r:×${CRYSTAL_X} Mult} twice, then {k:Shatters}`,
+    note: '{k:Shatters} the second time it scores',
   },
   fossil: {
     id: 'fossil',
     name: 'Fossil',
     rule: `Gives {b:+${FOSSIL_POWER} Power} and always scores, but has no rank or element`,
+    note: 'Always scores, with no rank or element',
   },
   chimera: {
     id: 'chimera',
     name: 'Chimera',
     rule: 'Every element at once, and never {k:Resisted}',
+    note: 'Every element at once',
   },
-  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}` },
+  talisman: { id: 'talisman', name: 'Talisman', rule: `Gives {r:×${TALISMAN_X} Mult} while {k:Held}`, note: 'Works while {k:Held}' },
 };
 
 export const PINS: Record<Pin, PinDef> = {
@@ -68,6 +73,18 @@ function treatmentRule(card: CardSpec, { gildedGold }: typeof plain): string {
   return card.treatment ? TREATMENTS[card.treatment].rule : '';
 }
 
+/** The number a treatment adds, as the card's own corner shows it. Gilded has none, since a Curio can change what it pays. */
+export function worthOf(card: CardSpec): { kind: 'power' | 'mult'; text: string } | null {
+  switch (card.treatment) {
+    case 'etched': return { kind: 'power', text: `+${ETCHED_POWER}` };
+    case 'fossil': return { kind: 'power', text: `+${FOSSIL_POWER}` };
+    case 'runed': return { kind: 'mult', text: `+${RUNED_MULT}` };
+    case 'crystal': return { kind: 'mult', text: `×${CRYSTAL_X}` };
+    case 'talisman': return { kind: 'mult', text: `×${TALISMAN_X}` };
+    default: return null;
+  }
+}
+
 /** How a card's treatment reads on inspection, including a crack. */
 export function treatmentLabel(card: CardSpec): string | null {
   if (!card.treatment) return null;
@@ -81,11 +98,11 @@ export const BOULDER = { name: 'Boulder', rule: 'Blocks a place in your hand unt
 export const isBoulder = (card: Pick<CardSpec, 'uid'>) => card.uid === 'boulder';
 
 /** Everything done to a card, each with its name and rule. */
-export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { name: string; rule: string }[] {
+export function cardChanges(card: CardSpec, deck?: DeckId, effects = plain): { name: string; rule: string; note?: string }[] {
   if (card.rubble) return [isBoulder(card) ? BOULDER : RUBBLE];
   const fixedOnNacre = deck === 'nacre' && card.infused && card.treatment !== 'fossil' && card.treatment !== 'chimera';
   return [
-    ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, effects) }] : []),
+    ...(card.treatment ? [{ name: treatmentLabel(card)!, rule: treatmentRule(card, effects), note: card.treatment === 'gilded' ? treatmentRule(card, effects) : card.cracked && card.treatment === 'crystal' ? '{k:Shatters} the next time it scores' : TREATMENTS[card.treatment].note }] : []),
     ...(card.pin ? [PINS[card.pin]] : []),
     ...(card.bonusPower ? [{ name: 'Honed', rule: `Gives {b:+${card.bonusPower} Power} when scored` }] : []),
     ...(fixedOnNacre ? [{ name: 'Infused', rule: 'Keeps its element across fights' }] : []),

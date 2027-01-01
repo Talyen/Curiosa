@@ -244,6 +244,10 @@
   transform: scaleX(0.84);
 }
 .p-card-suit { width: 14cqw; height: 14cqw; overflow: visible }
+/* Role: number. What a treatment adds, in the color that number has everywhere. */
+.p-card-worth { font: var(--weight-bold) 12.5cqw/1 var(--font-num); font-variant-numeric: lining-nums; white-space: nowrap; letter-spacing: -0.02em; margin-inline: -2cqw; -webkit-text-stroke: 3.4cqw #fdf7e8; paint-order: stroke fill }
+.p-card-worth.is-power { color: #3341b8 }
+.p-card-worth.is-mult { color: #b3184f }
 
 .p-card-art {
   display: flex;

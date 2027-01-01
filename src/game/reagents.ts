@@ -71,7 +71,7 @@ const TREATS: Record<Treatment, (cards: string) => string> = {
   gilded: (cards) => `Gild ${cards} to earn {g:$${GILDED_GOLD}} when scored`,
   etched: (cards) => `Etch ${cards} for {b:+${ETCHED_POWER} Power} when scored`,
   runed: (cards) => `Rune ${cards} for {r:+${RUNED_MULT} Mult} when scored`,
-  crystal: (cards) => `Turn ${cards} to Crystal for {r:×${CRYSTAL_X} Mult} twice, then it {k:Shatters}`,
+  crystal: (cards) => `Turn ${cards} to Crystal\nGives {r:×${CRYSTAL_X} Mult} twice, then {k:Shatters}`,
   fossil: (cards) => `Turn ${cards} to Fossil for {b:+${FOSSIL_POWER} Power}\nAlways scores, but has no rank or element`,
   chimera: (cards) => `Turn ${cards} to Chimera, every element at once`,
   talisman: (cards) => `Make ${cards} ${cards === upTo(1) ? 'a Talisman' : 'Talismans'} for {r:×${TALISMAN_X} Mult} while {k:Held}`,
@@ -271,6 +271,19 @@ export function applyReagent(
     changes.push({ kind: 'revise', uid, card: revised, ...(e.kind === 'infuse' && { dyed: true }), ...(e.kind === 'whet' && { raised: true }) });
   }
   return { template: next, changes };
+}
+
+/** How a chosen card will look, before the reagent is used. Nothing changes until it is. `second` is the one an Alembic copies. */
+export function previewOn<T extends CardSpec>(reagent: ReagentDef, card: T, second?: CardSpec): T {
+  const e = reagent.effect;
+  switch (e.kind) {
+    case 'infuse': return { ...card, element: e.element, pale: undefined };
+    case 'whet': return { ...card, rank: raisedRank(card.rank) };
+    case 'treat': return { ...card, treatment: e.treatment, cracked: undefined };
+    case 'pin': return { ...card, pin: e.pin };
+    case 'distil': return second ? { ...card, rank: second.rank, element: second.element, treatment: second.treatment, cracked: second.cracked, pin: second.pin, bonusPower: second.bonusPower } : card;
+    default: return card;
+  }
 }
 
 /** What a scored Crystal does to the deck: a fresh one cracks, a cracked one shatters. */

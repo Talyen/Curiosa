@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { copyOf, sendTo, shake, swell } from '../flight';
-import { canApply, type ReagentId, trophyOf } from '../game/reagents';
+import { canApply, previewOn, type ReagentId, trophyOf } from '../game/reagents';
 import type { Bounty, RunState } from '../game/run';
 import type { Enemy } from '../game/types';
 import { PINS, TREATMENTS } from '../game/treatments';
@@ -164,9 +164,11 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
       </div>
       <div className="trophy-cards" role="group" aria-label="Cards from your deck">
         {cards.map((card, i) => {
-          const now = run.template.find((c) => c.uid === card.uid) ?? card;
-          const changed = faceKey(now) !== faceKey(card);
+          const kept = run.template.find((c) => c.uid === card.uid) ?? card;
+          const changed = faceKey(kept) !== faceKey(card);
           const given = chosen.includes(card.uid);
+          // One that is chosen already looks as it will. Nothing is given until Change Cards.
+          const now = !done && given && trophy ? previewOn(trophy, card) : kept;
           const dull = done ? !given : Boolean(trophy && !canApply(trophy, card, run.deck));
           return (
             <button key={card.uid} type="button" className={`trophy-card ${changed ? 'is-changed' : ''}`} style={{ '--i': i, '--from': i - (cards.length - 1) / 2, '--nth': chosen.indexOf(card.uid) } as CSSProperties}

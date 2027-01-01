@@ -7,7 +7,7 @@ import { haptic } from '../haptics';
 import { prefersReducedMotion, released } from '../motion';
 import { useNudge } from '../useNudge';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { canApply, REAGENTS, type ReagentId } from '../game/reagents';
+import { canApply, previewOn, REAGENTS, type ReagentId } from '../game/reagents';
 import { draggedBy, stuckIds } from '../game/run';
 import { AILMENTS, inAct, ROOTED, threatRule, THREATS } from '../game/threats';
 import { isFaceCard } from '../game/traits';
@@ -468,7 +468,7 @@ export function PokerTable({
   // Picking up a single changed card is how you read what was done to it.
   const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
   const [openCardTipId, setOpenCardTipId] = useState<string | null>(null);
-  const changesOf = (card: ArcanaCard) => [
+  const changesOf = (card: ArcanaCard): { name: string; rule: string; note?: string }[] => [
     ...(threat && markedIds?.includes(card.id) ? [{ name: THREATS[threat].short, rule: inAct(threatRule(threat, enemy), enemy) }] : []),
     ...(rootedIds.includes(card.id) ? [ROOTED] : []),
     ...(ailmentOf(card.id) ? [AILMENTS[ailmentOf(card.id)!]] : []),
@@ -479,7 +479,7 @@ export function PokerTable({
   const grip = inspected && ailmentOf(inspected.id);
   const hold = grip && AILMENTS[grip];
   /** What to say about the inspected card, a line for each thing done to it. Its full note is a long press away. */
-  const notes = hold ? [hold.rule] : inspected ? changesOf(inspected).flatMap((c) => c.rule.split('\n')).slice(0, 3) : [];
+  const notes = hold ? [hold.rule] : inspected ? changesOf(inspected).flatMap((c) => (c.note ?? c.rule).split('\n')).filter(Boolean).slice(0, 3) : [];
   /** More than one line on a phone, once the markup is taken out. */
   const longNote = notes.length > 1 || (notes[0] ?? '').replace(/\{\w:|\}/g, '').length > NOTE_LINE;
   const showInspectedWhisper = Boolean(inspected && openCardTipId !== inspected.id);
@@ -679,7 +679,9 @@ export function PokerTable({
       return lensed || crowned ? [[c.id, { ...c, ...(lensed && { lensed }), ...(crowned && { crowned, rank: crownedAs }) }]] : [];
     }));
   }, [hand, lensedId, crownedAs, inPlay]);
-  const shownAs = (card: ArcanaCard) => worn.get(card.id) ?? card;
+  /** A card chosen for a reagent already looks as it will, until the choice is taken back or the reagent is used. */
+  const shownAs = (card: ArcanaCard) => reagent && !isAnimating && selectedIds.includes(card.id)
+    ? previewOn(reagent, card, chosen[0]?.id === card.id ? chosen[1] : undefined) : worn.get(card.id) ?? card;
 
   /** The cards that strike the weakness and the ones resisted, while they are chosen and again as the element counts. */
   const affinityOf = (card: ArcanaCard) => {
