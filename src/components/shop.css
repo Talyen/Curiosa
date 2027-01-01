@@ -443,7 +443,7 @@ button.sell-tag:active { scale: 0.94; transition-duration: var(--press-time) }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   /* The tools lie over the crown of the head, not the eye. */
   .shop-keeper-art { top: calc(50% + 2.2rem) }
-  .shop-felt { --shop-gap: 0.35rem; grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 14rem); column-gap: 0.8rem; padding: 2.9rem 0 0 }
+  .shop-felt { --shop-gap: 0.35rem; grid-template-columns: minmax(0, 1fr) clamp(9rem, 23vw, 14rem); column-gap: 0.8rem; padding: 3.7rem 0 0 }
   .shop-display { --small-words: 1.2rem; --goods-gap: 0.7rem; --row-gap: 0.8rem; --share: 0.42 }
   .shop-header { top: 2rem }
   .shop-bounty { font-size: var(--text-xs); white-space: nowrap; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); background: var(--hud-bg) }
