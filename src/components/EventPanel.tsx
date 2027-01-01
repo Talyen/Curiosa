@@ -1,8 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
-import { levelOf } from '../game/pokerEngine';
 import { rulesOf } from '../game/run';
-import { EVENTS, favoredHand } from '../game/events';
+import { EVENTS } from '../game/events';
 import type { Bounty, RunState } from '../game/run';
 import type { EventId } from '../game/types';
 import { GLIDE, prefersReducedMotion, released } from '../motion';
@@ -63,7 +62,6 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
     // They stop once, at the speed they were thrown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [won]);
-  const learned = id === 'library' && outcome !== null;
   const pockets = rulesOf(run).maxCurios;
   const sewn = id === 'aether-vellum' && pockets > rulesOf(before).maxCurios;
   const felt = useRef<HTMLElement>(null);
@@ -96,7 +94,7 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
   const [bright, deep] = TINTS[id];
   return (
     <section ref={felt} className="event-felt" style={{ '--bright': bright, '--deep': deep } as CSSProperties} aria-labelledby="event-name" data-answered={outcome !== null || undefined}>
-      <Settle host={felt} things=".event-portrait, .event-words, .event-said, .event-notes, .event-pockets, .event-cards, .event-choices, .event-choice, .event-leave" />
+      <Settle host={felt} things=".event-portrait, .event-words, .event-said, .event-pockets, .event-cards, .event-choices, .event-choice, .event-leave" />
       <header className="shop-header"><Purse gold={run.gold} bounty={bounty} seat={purseSeat} pace={pace} /></header>
       <img className="event-room" src={eventRoomOf(id)} alt="" aria-hidden="true" decoding="sync" draggable={false} />
       <div className="event-portrait" aria-hidden="true">{dice ? <Dice won={won} pace={pace} /> : <EventArt id={id} />}{id === 'crucible' && <i className="event-flare" />}</div>
@@ -123,12 +121,6 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
         )}
         {/* Below the cards, where the choices were, so the answer moves nothing above it. */}
         <p className="event-outcome" role="status">{outcome !== null && <span className="event-said"><RichEffectText text={outcome} /></span>}</p>
-        {learned && (
-          <div className="event-notes" aria-hidden="true">
-            <span>Level {levelOf(before.pokerLevels, favoredHand(before))}</span>
-            <strong>Level {levelOf(run.pokerLevels, favoredHand(before))}</strong>
-          </div>
-        )}
         {sewn && (
           <div className="event-pockets" role="img" aria-label={`${pockets} Curio slots`}>
             {Array.from({ length: pockets }, (_, i) => <span key={i} />)}

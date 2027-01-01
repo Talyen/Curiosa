@@ -71,11 +71,7 @@
 }
 .event-said { display: inline-block }
 
-/* Role: number. Keep the old entry visible beside the correction. */
-.event-notes, .event-pockets { display: flex; align-items: center; gap: 0.8rem }
-.event-notes { font: var(--weight-medium) var(--text-lg)/1.2 var(--font-display); color: var(--text-light); font-variant-numeric: lining-nums tabular-nums }
-.event-notes span { text-decoration: line-through }
-.event-notes strong { color: var(--bright); font-weight: var(--weight-semibold) }
+.event-pockets { display: flex; align-items: center; gap: 0.8rem }
 .event-pockets span { width: min(2.6rem, 6dvh); aspect-ratio: 3 / 4; border: 1px dashed rgb(var(--ivory-rgb) / 0.55); border-radius: var(--radius-sm) }
 .event-pockets span:last-child { border-color: var(--bright); background: var(--deep) }
 
@@ -120,6 +116,6 @@
   .event-choice::before { transition: none }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .event-notes strong, .event-pockets span:last-child { animation: eventSaid calc(300 * var(--beat)) var(--ease-out) backwards }
+  .event-pockets span:last-child { animation: eventSaid calc(300 * var(--beat)) var(--ease-out) backwards }
 }
 }
