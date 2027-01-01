@@ -45,7 +45,7 @@ export interface RunStats {
   resistedScored?: number;
   /** Reagents applied this run (in fights or in the shop). */
   reagentsUsed?: number;
-  /** Fights won on the Final Play this run. */
+  /** Bosses beaten on the Final Play this run. */
   finalPlayWins?: number;
   /** Treatments absorbed by Essence Extractor this run. */
   treatmentsAbsorbed?: number;

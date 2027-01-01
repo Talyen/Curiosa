@@ -1093,7 +1093,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
       resistedScored: (run.runStats.resistedScored ?? 0) + score.resistHits,
       shatters: (run.runStats.shatters ?? 0) + shatteredCount,
       crystalsTriggered: (run.runStats.crystalsTriggered ?? 0) + crystalHits,
-      finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 ? 1 : 0),
+      finalPlayWins: (run.runStats.finalPlayWins ?? 0) + (isLethal && turnsLeft === 0 && enemy.isBoss ? 1 : 0),
       treatmentsAbsorbed: nextAbsorbed,
     },
     lastFightHand: score.patternKey,

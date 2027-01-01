@@ -525,7 +525,7 @@ test('retrigger, scaling, treatment, and elemental rule-bender Curios apply duri
   assert.equal(metro.totalMult, 10);
 
   assert.equal(evalHand(['alchemists-mortar'], [[5, 'fire']], { reagentsUsed: 5 }).totalMult, 2.5);
-  assert.equal(evalHand(['wager-coin'], [[5, 'fire']], { finalPlayWins: 2 }).totalMult, 2);
+  assert.equal(evalHand(['wager-coin'], [[5, 'fire']], { finalPlayWins: 2 }).totalMult, 3);
 
   const breaker = evalHand(['ward-breaker'], [[5, 'arcane'], [5, 'arcane']]);
   assert.deepEqual([breaker.elementalMult, breaker.hitWeakness, breaker.hitResistance], [1.5, true, false]);

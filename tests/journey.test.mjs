@@ -99,11 +99,13 @@ test('leaving a shop leads straight to the fight in the lineup', () => {
   assert.equal(met.encounterIndex, 1);
 });
 
-test("Swallow Tattoo grows only when a fight is won on the Final Play", () => {
-  const run = { ...begin(), enemyHp: 1 };
+test("Swallow Tattoo grows only when a boss falls to the Final Play", () => {
+  const run = { ...begin(), encounterIndex: 2, enemyHp: 1 };
   assert.equal(playCards(run, first(run, 1)).run.runStats.finalPlayWins, 0);
   const last = { ...run, turnsLeft: 1 };
   assert.equal(playCards(last, first(last, 1)).run.runStats.finalPlayWins, 1);
+  const normal = { ...last, encounterIndex: 1 };
+  assert.equal(playCards(normal, first(normal, 1)).run.runStats.finalPlayWins, 0);
   const lost = { ...last, enemyHp: 1e6 };
   assert.equal(playCards(lost, first(lost, 1)).run.runStats.finalPlayWins, 0);
 });
