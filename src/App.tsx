@@ -5,6 +5,7 @@ import { sfx, warmAudio } from './audio';
 import { isKey, keyName } from './bindings';
 import { Reach } from './components/CardEffect';
 import { DeckDialog } from './components/DeckDialog';
+import { armorCapOf, HEATED_CAP, hasTrait } from './game/traits';
 import { EnemyInspectDialog } from './components/EnemyInspectDialog';
 import { EndScreen } from './components/EndScreen';
 import { EnemyStage } from './components/EnemyStage';
@@ -119,6 +120,12 @@ type Screen = 'title' | 'setup' | 'run';
 
 /** What `leavingRef` holds once the last screen has cleared and the next is being made. */
 const BUILDING = -2;
+
+/** The cards in hand its next move is after, or already has hold of. */
+const targetsOf = (run: RunState) => {
+  const ids = [...aimedAt(run), ...(run.ailing?.ids ?? [])];
+  return run.hand.filter((c) => ids.includes(c.id));
+};
 
 /**
  * Presents a run. The rules live in game/run.ts: each move returns its settled result, which is
@@ -1005,6 +1012,8 @@ export function App() {
                 blades={run.blades && { held: run.blades, after: bladesLeft ?? run.blades }}
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 holding={combat.casting ? combat.stood : standsGround(run, selectedCards, preview)}
+                hitCap={hasTrait(enemy, 'armored') ? (preview?.heated ? HEATED_CAP : armorCapOf(enemy)) : undefined}
+                marked={targetsOf(run)}
                 mending={combat.casting ? 0 : mendAhead(run, selectedIds)}
                 omen={run.omen}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
@@ -1209,6 +1218,7 @@ export function App() {
           overdue={run?.overdue}
           nextResistance={turning}
           holding={Boolean(run && standsGround(run))}
+          marked={run ? targetsOf(run) : undefined}
         />
       )}
 

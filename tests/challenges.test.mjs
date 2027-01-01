@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enemyOf, enterFight, fightRulesOf, playCards, rulesOf, startFight } from '../src/game/run.ts';
-import { threatRule } from '../src/game/threats.ts';
 import { damageDealt, TRAITS } from '../src/game/traits.ts';
 import { CHALLENGES } from '../src/game/challenges.ts';
 import { applyEvent, hasChallenges, hasFinishedRun, newProfile } from '../src/game/progress.ts';
@@ -81,7 +80,7 @@ test('two full hits always beat an Armored boss in Minimalist, and its rules say
   for (const golem of golems) {
     assert.ok(damageDealt(golem, 1e9) * 2 >= golem.maxHp);
     assert.match(TRAITS.armored.rule(golem), /50%/);
-    assert.match(threatRule('heat', golem), /That hit can take 60% of its health/);
+    assert.match(TRAITS.armored.rule(golem), /60% through a heated Curio/);
   }
   const plain = begin({ seed: 'ARMOR0' }).encounters.map((e) => ({ ...e, traits: ['armored'] }))[2];
   assert.equal(damageDealt(plain, 1e9), Math.ceil(plain.maxHp * 0.4), 'other runs keep the usual cap');

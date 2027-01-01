@@ -1,15 +1,17 @@
 import { bossMoves } from '../bossArt';
 import { BossPainting } from './BossPainting';
-import { swell, takeKept } from '../flight';
+import { sendTo, swell, takeKept } from '../flight';
 import { prefersReducedMotion, released } from '../motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DUEL_HEALTH } from '../game/events';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stageTop, GRIT, moveRule, RISE_SHARE, threatRule, THREATS } from '../game/threats';
+import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stageTop, GRIT, moveRule, RISE_SHARE, staggerPays, threatRule, THREATS } from '../game/threats';
 import { TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
+import discardCoin from '../assets/effects/coin-discard.webp';
 import { ElementSvg } from './FantasyArt';
+import { MoveScene } from './MoveScene';
 import { BossLyrics } from './BossLyrics';
 import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, BoatSeats, WickerFire, HearthFire, WingFalls } from './Ailments';
 import { ElementScar } from './ElementScar';
@@ -38,6 +40,8 @@ function bossLands() {
 }
 /** When a warned opponent shows what the Duelist's word was worth to it, and how long that stays, at normal speed. */
 const WARY_MS = 640;
+/** How long a notch holds up the blow that breaks it. */
+const NOTCH_MS = 420;
 const WARY_READ_MS = 1500;
 
 /** Reverse face of a boss card, briefly revealed as the card flips into its next phase. */
@@ -89,6 +93,10 @@ interface EnemyStageProps {
   mending?: number;
   /** The last of its health bar would hold against the chosen cards. */
   holding?: boolean;
+  /** The most of its health one hit takes, if its armor sets a limit. */
+  hitCap?: number;
+  /** The cards in hand it is after. */
+  marked?: ArcanaCard[];
   /** The rank the Duelist has laid down, and whether the chosen cards beat it. */
   duel?: number;
   /** What is in the Mire Toad's belly, and whether the Wicker Sentinel burns. */
@@ -147,6 +155,8 @@ export function EnemyStage({
   overdue = false,
   mending = 0,
   holding = false,
+  hitCap,
+  marked,
   duel,
   swallowed,
   aboard,
@@ -539,10 +549,39 @@ export function EnemyStage({
   if (!casting && seenHit !== damageFlashKey) setSeenHit(damageFlashKey);
   const reeling = !vanquished && (!casting || seenHit !== damageFlashKey) && isReeling(enemy, currentHp);
 
-  const hpPct = unhurt ? 100 : gather === 'due' ? 100 / DUEL_HEALTH : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100));
+  // A hit that breaks a notch is stopped by it, for as long as it takes to see, and then half of what was left over goes on.
+  const [stopped, setStopped] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (impactDamage === null || impactTag !== 'Broken' || enemy.isBoss || vanquished || prefersReducedMotion()) return;
+    const mark = stageMarks(enemy).filter((m) => m >= currentHp).at(-1);
+    if (!mark) return;
+    setStopped((mark / enemy.maxHp) * 100);
+    const goes = window.setTimeout(() => setStopped(null), NOTCH_MS * hitScale);
+    return () => { window.clearTimeout(goes); setStopped(null); };
+    // Once for each hit, as it lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [damageFlashKey]);
+
+  // The Discard a stagger pays waits on the bar as a coin, and goes to the others once the hand is back.
+  const coinRef = useRef<HTMLImageElement>(null);
+  const [stage, setStage] = useState({ key: introKey, at: phaseIndexOf(enemy, currentHp) });
+  useLayoutEffect(() => {
+    const at = phaseIndexOf(enemy, currentHp);
+    if (casting && introKey === stage.key) return;
+    if (at === stage.at && introKey === stage.key) return;
+    if (introKey === stage.key && at > stage.at && !vanquished && coinRef.current) sendTo(coinRef.current, document.querySelector('.arcade-btn.is-discard .dock-coins'), speedScale);
+    setStage({ key: introKey, at });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [casting, currentHp, introKey]);
+  const waits = phaseBounds(enemy, stage.at);
+  const coin = !vanquished && waits.floor > 0 && staggerPays(enemy, waits.top, omen);
+
+  const hpPct = stopped ?? (unhurt ? 100 : gather === 'due' ? 100 / DUEL_HEALTH : Math.max(0, Math.min(100, (phaseHp / bounds.max) * 100)));
   /** How much of the bar that comes to. It never heals past the stage it stands in. */
   const ahead = casting || vanquished ? 0 : mending < 0 ? Math.min(hpPct, -mending * 100)
     : (Math.min(mending * enemy.maxHp, stageTop(enemy, currentHp) - currentHp) / bounds.max) * 100;
+  /** What no hit could reach from here, behind its armor. */
+  const plated = hitCap && !casting && !vanquished ? Math.max(0, currentHp / enemy.maxHp - hitCap) * 100 : 0;
   const weak = ELEMENTS[enemy.weakness];
   const resist = ELEMENTS[enemy.resistance];
   const deedRule = threat && moveRule(threat, enemy, { overdue, holding });
@@ -607,8 +646,9 @@ export function EnemyStage({
               <span className="enemy-intro-chip" style={{ color: resist.color }}><ElementSvg element={enemy.resistance} size={16} /><span>Resists {resist.name}</span></span>
             </div>
             {threat && deedRule && (
-              <p className="curiosa-tooltip-next"><strong>{THREATS[threat].short}</strong><RichEffectText text={deedRule} /></p>
+              <p className="curiosa-tooltip-next"><strong>Next</strong><RichEffectText text={deedRule} /></p>
             )}
+            {threat && <MoveScene threat={threat} marked={marked} />}
           </TooltipText>
         }
       >
@@ -649,6 +689,7 @@ export function EnemyStage({
                 {answer?.deed === 'sting' && !vanquished && <TailStrike key={answer.key} />}
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
+                {coin && <img ref={coinRef} className="hp-coin" src={discardCoin} alt="" style={{ left: `${enemy.isBoss ? 0 : (waits.floor / enemy.maxHp) * 100}%` }} />}
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
                 <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement && <ElementScar element={impactElement} />}</span>
@@ -660,6 +701,7 @@ export function EnemyStage({
                 {ahead > 0 && <span className={`hp-ahead ${mending < 0 ? 'is-loss' : ''}`} style={{ left: `${mending < 0 ? hpPct - ahead : hpPct}%`, width: `${ahead}%` }} />}
                 {threat === 'rise' && !risen && <span className="hp-ahead is-reserve" style={{ left: 0, width: `${RISE_SHARE * 100}%` }} />}
                 {holding && !vanquished && <span className="hp-ahead is-reserve" style={{ left: `${((stand.floor - bounds.floor) / bounds.max) * 100}%`, width: `${((GRIT * stand.max) / bounds.max) * 100}%` }} />}
+                {plated > 0 && <span className="hp-armor" style={{ width: `${plated}%` }} />}
                 {!enemy.isBoss && stageMarks(enemy).map((mark) => (
                   <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />
                 ))}

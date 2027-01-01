@@ -105,7 +105,7 @@ A trait works after every Play the boss survives, whatever move it makes as well
 | **Iron Bear** | Ravenous | Mauls a card every Play and makes no other move | Discard a Face card, and it skips one |
 | **Stone Titan** | Rockslide | Drops a boulder into a place in your hand, up to 3. It can't be moved | Stagger it, and they all go |
 | **Blight Treant** | Absorbing | Heals 10% HP when Nature scores | Leave Nature out |
-| **Forge Golem** | Armored | Caps the damage of a single hand | Spread damage over hands |
+| **Forge Golem** | Armored | Caps the damage of a single hand. A steel band on the health bar covers what it can't reach | Spread damage over hands |
 | **Seraph** | Shifting | Swaps its Weakness and Resistance after each Play | Save the other element for the Play after |
 
 ### Shared effects

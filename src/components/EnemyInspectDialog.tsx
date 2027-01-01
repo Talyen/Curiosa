@@ -1,11 +1,13 @@
 import { useRef } from 'react';
 import { ELEMENTS } from '../game/data';
 import { actName, bossRule, TIER_NAMES } from '../game/rules';
-import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, moveRule, THREATS } from '../game/threats';
+import { abilityOf, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stagesRule, staggerPays, moveRule } from '../game/threats';
 import { affinityRates, TRAITS } from '../game/traits';
-import type { ElementType, Enemy, ThreatId } from '../game/types';
+import discardCoin from '../assets/effects/coin-discard.webp';
+import type { ArcanaCard, ElementType, Enemy, ThreatId } from '../game/types';
 import { SerpentSkin } from './Ailments';
 import { ElementSvg } from './FantasyArt';
+import { MoveScene } from './MoveScene';
 import { useModalDialog } from './useModalDialog';
 import { enemyRoomOf } from '../rooms';
 import { RichEffectText } from './RichEffectText';
@@ -27,6 +29,8 @@ interface EnemyInspectDialogProps {
   holding?: boolean;
   /** What it will resist once staggered. */
   nextResistance?: ElementType;
+  /** The cards in hand it is after. */
+  marked?: ArcanaCard[];
 }
 
 export function EnemyInspectDialog({
@@ -40,6 +44,7 @@ export function EnemyInspectDialog({
   overdue = false,
   holding = false,
   nextResistance,
+  marked,
 }: EnemyInspectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogProps = useModalDialog(dialogRef, open, onClose);
@@ -54,6 +59,8 @@ export function EnemyInspectDialog({
   const barMax = bossPhased ? bounds.max : enemy.maxHp;
 
   const rates = affinityRates(bitterResistance);
+  const stagger = stagesRule(enemy, currentHp, { omen, threat, overdue });
+  const pays = staggerPays(enemy, currentHp, omen);
 
   return (
     // A look in the middle of a fight, so a press anywhere puts it away.
@@ -79,7 +86,8 @@ export function EnemyInspectDialog({
           </p>
           <div className="plate-hp" aria-hidden="true">
             <div className="plate-hp-fill" style={{ transform: `scaleX(${Math.min(1, health / barMax)})` }} />
-            {!enemy.isBoss && stageMarks(enemy).map((mark) => <span key={mark} className="hp-notch" style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
+            {!enemy.isBoss && stageMarks(enemy).map((mark) => <span key={mark} className={`hp-notch ${currentHp <= mark ? 'is-broken' : ''}`} style={{ left: `${(mark / enemy.maxHp) * 100}%` }} />)}
+            {pays && <img className="hp-coin" src={discardCoin} alt="" style={{ left: `${enemy.isBoss ? 0 : (stageMarks(enemy).find((mark) => currentHp > mark)! / enemy.maxHp) * 100}%` }} />}
           </div>
           <ul className="plate-facts">
             <li className="plate-meets" style={{ color: weak.color }}>
@@ -88,11 +96,11 @@ export function EnemyInspectDialog({
             <li className="plate-meets" style={{ color: resist.color }}>
               <ElementSvg element={enemy.resistance} size={18} /><span className="plate-meets-name">Resists {resist.name}{nextResistance && <>, then <span style={{ color: ELEMENTS[nextResistance].color }}>{ELEMENTS[nextResistance].name}</span></>}</span><span className="plate-rate">Whole hand {rates.resist} per card</span>
             </li>
-            {threat && <li className="is-trait"><strong><em className="plate-next">Next</em>{THREATS[threat].short}</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /></li>}
+            {threat && <li className="is-trait"><strong className="plate-next">Next</strong><RichEffectText text={moveRule(threat, enemy, { overdue, holding })} /><MoveScene threat={threat} marked={marked} /></li>}
             {enemy.traits.map((t) => (
               <li key={t} className="is-trait"><strong>{TRAITS[t].name}</strong><RichEffectText text={TRAITS[t].rule(enemy)} /></li>
             ))}
-            {totalPhases > 1 && <li className="is-trait"><strong>Stagger</strong>{stagesRule(enemy, omen)}</li>}
+            {stagger && <li className="is-trait"><strong>Stagger</strong>{stagger}</li>}
           </ul>
         </div>
       </div>

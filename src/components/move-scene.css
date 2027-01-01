@@ -1,0 +1,12 @@
+@layer app {
+/* An opponent's move, shown on the player's own card. */
+.move-scene { --shown: 3.1rem; display: flex; align-items: center; margin-top: 0.5rem }
+.scene-step { display: flex; align-items: center; gap: 0.2rem }
+.scene-step > .p-card.is-deck-preview { --card-w: var(--shown); flex: none; width: var(--shown); aspect-ratio: 3 / 4 }
+.scene-gone { width: var(--shown); aspect-ratio: 3 / 4; border: 1.5px dashed rgb(var(--parchment-rgb) / 0.55); border-radius: 0.35rem }
+.scene-then { flex: none; width: 0.5rem; height: 0.8rem; margin-inline: 0.55rem; fill: none; stroke: var(--text-light); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media (max-height: 560px) { .move-scene { --shown: 2.3rem; margin-top: 0.3rem } }
+/* On its side, a phone has room for the words alone. */
+@media (max-height: 420px) { .enemy-plate .move-scene { display: none } }
+@media (prefers-reduced-motion: reduce) { .move-scene * { animation: none !important } }
+}

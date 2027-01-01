@@ -14,12 +14,12 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   mending: {
     id: 'mending',
     name: 'Absorbing',
-    rule: (e) => `Heals 10% when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores`,
+    rule: (e) => `Heals 10% of all its health when ${e ? ELEMENTS[e.resistance].name : 'a Resisted card'} scores`,
   },
   armored: {
     id: 'armored',
     name: 'Armored',
-    rule: (e) => `One hit takes at most ${armorCapOf(e) * 100}% of its health`,
+    rule: (e) => `One hit takes at most ${armorCapOf(e) * 100}% of its health, or ${HEATED_CAP * 100}% through a heated Curio`,
   },
   shifting: {
     id: 'shifting',

@@ -23,6 +23,25 @@ Each entry uses the names and rules of its day. Elites are now an act’s second
 | Vessel of Ashes | Obsidian Urn |
 | Winding Key | Wind-Up Tree |
 
+## January 1, 2027: moves shown on cards, two fresh AI players
+
+**AI player**, prepared saves in Act II, seed `WORDS`, Omen 0. One played at 1440 × 900 (Mire Toad, Hearth Stalker, Forge Golem, Frostwarden), the other at 390 × 844 (Log Reaver, Icicle Lurker, Blight Treant, and the gale opponent). The build showed each move on a small card, put a Discard coin on the health bar, drew two weak and two resisted cards beside “Hand +50%”, and had cut the line about half the damage carrying on.
+
+| What they met | What happened | What changed |
+| --- | --- | --- |
+| The marked card shown with what becomes of it | Read rightly each time. The Log Reaver's two halves were the clearest thing in the run | Kept |
+| The same picture on an example 8, where no card was marked | Both took the 8 for the real target | Only the player's own card is ever shown |
+| The coin at the notch | Both tied it to the Discards without being told | Kept |
+| “Hand +50%” beside three cards | Both read a flat bonus and misjudged the damage | Cut, pictures and all. “Whole hand +25% per card” is back |
+| “No single hit can finish it”, without the half that carries on | Both thought the damage was wrong, as on December 31, though the bar now pauses at the notch | “Half the damage past it carries on” is back. Don't cut it a third time |
+| “If you keep it” | One expected a Discard to set off the Toad | “If you Play without it” |
+| “The heated Curio gives ×1.5 Mult once” | Expected the heat to wait until used | “Use the heated Curio this Play” |
+| “Heals 10%” | Expected a tenth of one health bar. It is a tenth of them all | “Of all its health” |
+| “Delay this move”, when a stagger had just stopped it | Noticed that there was no move | Says “gain a Discard” |
+| Numbers in the corners, Curio hands, Whetstone's raised card | All read rightly | Kept |
+
+Left alone, seen once or twice each: Molten Glass and the pins act on the first tap, and can replace a treatment without saying so. Held ×1.5 comes before added Mult. The heat moves on unused. Scoring Fire also stops the Icicle Lurker's next freeze, which its rule doesn't say.
+
 ## December 31, 2026: shorter opponent text, two fresh AI players
 
 **AI player**, prepared saves, Omen 0. One played Act III at 1440 × 900 (Blood Serpent, Iron Spider, Iron Bear), the other Act II at 390 × 844 (Hearth Stalker, Mire Toad, Forge Golem). Both won every fight. They played a build that said each move in two short lines and had cut three rules about the health bar. The hover still made answering cards glow.

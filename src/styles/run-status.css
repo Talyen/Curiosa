@@ -60,6 +60,14 @@
 }
 .hp-notch.is-broken { background: var(--felt-edge); box-shadow: none; opacity: 0.35 }
 
+/* The Discard for breaking it, waiting where it ends. In the middle of a fight it stands on the bar, clear of it. */
+.hp-coin { position: absolute; bottom: 3px; width: 1.5rem; height: 1.5rem; translate: -50% 0; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.7)); pointer-events: none }
+.is-boss .monster-art-window > .hp-coin { translate: 0.35rem 0 }
+.plate-hp > .hp-coin { width: 1.25rem; height: 1.25rem; bottom: auto; top: 50%; translate: -50% -50% }
+.enemy-plate .plate-hp > .hp-coin[style^="left: 0%"] { translate: 0 -50% }
+/* What its armor keeps any one hit from reaching. */
+.hp-armor { position: absolute; inset-block: 0; left: 0; background: repeating-linear-gradient(115deg, #6d7480 0 7px, #8c94a1 7px 9px, #59606b 9px 12px); border-right: 2px solid #dfe4ec; transition: none }
+
 /* The Curio it has silenced, and one it has heated, which is an offer as much as a threat. */
 .curio-seat:is(.is-hushed, .is-locked) .curio-seat-face { filter: grayscale(0.7) brightness(0.72) }
 .curio-seat.is-heated .curio-seat-face::after { box-shadow: inset 0 0 0 1px rgb(var(--ember-rgb) / 0.8), 0 0 16px rgb(var(--ember-rgb) / 0.55) }

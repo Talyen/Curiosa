@@ -52,7 +52,7 @@ export type Turning = Partial<Pick<CardSpec, 'element' | 'rank'>>;
 const ranked = (card: CardSpec, by: number) => ({ ...card, rank: Math.min(14, Math.max(2, card.rank + by)) as CardRank });
 
 /** What the marked card would become, for the threats that change a card instead of taking it. */
-const INTO: Partial<Record<ThreatId, (card: CardSpec) => CardSpec>> = {
+export const INTO: Partial<Record<ThreatId, (card: CardSpec) => CardSpec>> = {
   brand: (card) => ({ ...card, element: 'fire' }),
   gnaw: (card) => ({ ...card, pale: true }),
   sting: (card) => ({ ...card, treatment: 'crystal', cracked: true }),
