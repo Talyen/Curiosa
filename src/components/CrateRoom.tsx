@@ -18,6 +18,8 @@ export interface CrateThing {
   name: string;
   rule: string;
   picture: ReactNode;
+  /** It has a finish, so it comes out after the rest. */
+  find?: boolean;
 }
 
 interface CrateRoomProps {
@@ -50,6 +52,8 @@ export function CrateRoom({ name, kind, things, from, taken, pace, onLeave }: Cr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** When each comes out, in turns. What is finished waits for the rest to lie still. */
+  const turnOf = (i: number) => (things[i]!.find ? things.length + 2 + things.slice(0, i).filter((t) => t.find).length * 4 : i);
   const over = { 'data-done': taken !== null || undefined, inert: taken !== null, style: { '--beat': `${pace}ms`, '--burst': bursts ? BURST_MS : 80 } as CSSProperties };
 
   return (
@@ -59,7 +63,7 @@ export function CrateRoom({ name, kind, things, from, taken, pace, onLeave }: Cr
         <h2 className="crate-name">{name}</h2>
         <div className="crate-things" role="group" aria-label="From the crate, take one">
           {things.map((thing, i) => (
-            <div key={thing.id} className={`crate-thing ${thing.id === taken ? 'is-taken' : ''}`} style={{ '--i': i, '--from': i - (things.length - 1) / 2 } as CSSProperties}>
+            <div key={thing.id} className={`crate-thing ${thing.id === taken ? 'is-taken' : ''}`} style={{ '--i': turnOf(i), '--from': i - (things.length - 1) / 2 } as CSSProperties}>
               {thing.picture}
               <h3><RichEffectText text={thing.name} /></h3>
               <p><RichEffectText text={thing.rule} /></p>

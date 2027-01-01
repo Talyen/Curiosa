@@ -31,6 +31,13 @@
 .crate-thing > .shop-offer { width: var(--thing); rotate: calc(var(--from) * 2.4deg);
   animation: crateOut calc(520 * var(--beat)) cubic-bezier(0.18, 0.9, 0.25, 1) calc((var(--burst) + var(--i) * 70) * var(--beat)) backwards }
 @keyframes crateOut { from { opacity: 0; translate: calc(var(--from) * -1 * (var(--column) + var(--apart))) 1rem; rotate: calc(var(--from) * -14deg); scale: 0.55 } 30% { opacity: 1 } }
+/* What is finished rises out of it last, larger, and comes down hard. */
+.crate-thing > .shop-offer.is-find { --ripple-at: calc((var(--burst) + var(--i) * 70 + 420) * var(--beat)); animation: crateFind calc(420 * var(--beat)) linear calc((var(--burst) + var(--i) * 70) * var(--beat)) backwards }
+@keyframes crateFind {
+  from { opacity: 0; translate: calc(var(--from) * -1 * (var(--column) + var(--apart))) 1rem; rotate: calc(var(--from) * -14deg); scale: 0.55; animation-timing-function: cubic-bezier(0.18, 0.9, 0.25, 1) }
+  25% { opacity: 1 }
+  68% { translate: 0 -1rem; scale: 1.2; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5) }
+}
 /* Role: name */
 .crate-thing > h3 { margin: 0.3rem 0 0; font: var(--weight-semibold) clamp(var(--text-base), 5.6cqb, 1.7rem)/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; color: var(--ivory) }
 /* Role: text */
@@ -74,6 +81,7 @@
   .crate-thing > h3 { grid-row: 2; margin: 0; font-size: clamp(var(--text-base), 3.6cqb, 1.6rem) }
   .crate-thing > p { grid-row: 3; font-size: clamp(var(--text-sm), 2.7cqb, 1.15rem); text-wrap: pretty }
   @keyframes crateOut { from { opacity: 0; translate: 30cqi calc(var(--from) * -20cqb); rotate: calc(var(--from) * -14deg); scale: 0.55 } 30% { opacity: 1 } }
+  @keyframes crateFind { from { opacity: 0; translate: 30cqi calc(var(--from) * -20cqb); rotate: calc(var(--from) * -14deg); scale: 0.55; animation-timing-function: cubic-bezier(0.18, 0.9, 0.25, 1) } 25% { opacity: 1 } 68% { translate: 0 -0.5rem; scale: 1.14; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5) } }
   .crate-lands { inset: 0 }
 }
 @media (max-aspect-ratio: 1/1) {

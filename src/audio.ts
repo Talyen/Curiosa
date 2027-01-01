@@ -11,7 +11,7 @@ import { isAway, onAwayChange } from './away';
 import { cardContacts } from './cardAudio';
 import { installed } from './device';
 import type { ReagentEffect } from './game/reagents';
-import type { CardStep, ElementType, EventId, RelicTriggerLog, ThreatId, TraitId } from './game/types';
+import type { CardStep, ElementType, EventId, FinishId, RelicTriggerLog, ThreatId, TraitId } from './game/types';
 import { connectMusic, duckMusic, setMusicVolume } from './music';
 
 const sfxUrls = import.meta.glob<string>('./assets/sfx/*.mp3', {
@@ -829,6 +829,22 @@ export const sfx = {
     playSample('felt', { gain: 0.3, rate: vary(0.92 + order * 0.07), delay: 0.06 });
     if (order) playSample('glass', { gain: 0.1, rate: 1.1 + order * 0.12, delay: 0.06, maxDuration: 0.3 });
     else playSample('thud', { gain: effect.kind === 'treat' && effect.treatment === 'fossil' ? 0.3 : 0.14, rate: 1.2, delay: 0.06, maxDuration: 0.3 });
+  },
+
+  /** One more thing laid on the shelf by a reroll. */
+  goodsLaid() {
+    playSample('flick', { gain: 0.1, rate: vary(1.05), maxDuration: 0.16 });
+    playSample('felt', { gain: 0.09, rate: vary(1.05) });
+  },
+
+  /** A finished Curio comes down among the goods, in its own material. */
+  find(finish: FinishId) {
+    playSample('goods', { gain: 0.26, rate: 0.9 });
+    if (finish !== 'weightless') playSample('thud', { gain: 0.2, rate: 1, maxDuration: 0.35 });
+    if (finish === 'lustrous') [1, 1.26, 1.5].forEach((rate, i) => playSample('bell', { rate, gain: 0.1, delay: i * 0.055, maxDuration: 0.7 }));
+    else if (finish === 'radiant') [0.5, 0.63, 0.75, 1].forEach((rate, i) => playSample('bell', { rate, gain: 0.12, delay: i * 0.03, maxDuration: 0.8 }));
+    else playSample('rush', { gain: 0.14, rate: 1.5, maxDuration: 0.5 });
+    playSample('gleam', { gain: 0.16, rate: finish === 'radiant' ? 0.9 : 1.25, delay: 0.05, maxDuration: 0.8 });
   },
 
   coin() {

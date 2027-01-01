@@ -12,7 +12,7 @@ import { curioName, curioRule, curioTitle, slotsUsed } from '../game/finishes';
 import { handAtLevel, playsByLevel, POKER_HAND_DEFS, raisedNames } from '../game/pokerEngine';
 import { type ApothecaryOffer, REAGENTS, type ReagentDef, type ReagentEffect, type ReagentId, type Specimen } from '../game/reagents';
 import { type Bounty, type Crate, type CrateKind, isCrateOpen, type TomeOffer } from '../game/run';
-import type { CardSpec, DeckId, Enemy, HandKind, NewShelf, Relic } from '../game/types';
+import type { CardSpec, DeckId, Enemy, FinishId, HandKind, NewShelf, Relic } from '../game/types';
 import { cardChanges, treatmentEffects } from '../game/treatments';
 import { CardFace } from './CardFace';
 import { cardName, elementVars } from './PlayingCard';
@@ -104,7 +104,7 @@ interface ShopPanelProps {
 export type Press = MouseEvent<HTMLButtonElement>;
 
 /** One thing for sale. A press buys it and resting on it says what it does. Under a finger a tap says so, and a drag buys it. */
-export function Offer({ title, rule, label, className, style, price, sold, short, told, shows, onBuy, to, children }: {
+export function Offer({ title, rule, label, className, style, price, sold, short, finish, told, shows, onBuy, to, children }: {
   title: string;
   rule: string;
   label: string;
@@ -112,6 +112,8 @@ export function Offer({ title, rule, label, className, style, price, sold, short
   style?: CSSProperties;
   price?: string;
   sold?: boolean;
+  /** A finished Curio lands by itself, with some weight. */
+  finish?: FinishId;
   /** The purse can't reach it. */
   short?: boolean;
   /** Its name and rule are already read beside it, so a tap takes it, and holding it only explains its special words. */
@@ -127,8 +129,9 @@ export function Offer({ title, rule, label, className, style, price, sold, short
     <Tooltip triggerMode={told ? 'long-press' : 'tap'} preferred="top" disabled={sold || (told && !shows && !extractGlossary(rule).length)}
       content={told ? <TooltipText title={title}><Meanings rule={rule} />{shows}</TooltipText> : <TooltipText title={title} rule={rule}>{shows}</TooltipText>}>
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
-        disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} onClick={onBuy}>
+        disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} data-finish={finish} onClick={onBuy}>
         {children}
+        {finish && <span className="find-ripple" aria-hidden="true"><i /></span>}
         {price && <span className="offer-price">{price}</span>}
       </button>
     </Tooltip>
@@ -312,6 +315,8 @@ export function ShopPanel({
   const below = apothecary.length + (specimen ? 1 : 0) + shrineOffers.length;
   // The Curios stand in front of the smaller goods, and take their room while there are none.
   const counter = below + (lay.crate ? 1 : 0);
+  /** A finished Curio is dealt after everything else, into a place left open for it. */
+  const turnOf = (i: number) => (shopRelics[i]?.finish ? above + below + 2 + shopRelics.slice(0, i).filter((r) => r?.finish).length * 4 : i);
 
   // Old goods are swept off before new ones are dealt.
   const swept = useRef<(() => void) | null>(null);
@@ -471,8 +476,8 @@ export function ShopPanel({
 
   const crateThings: CrateThing[] = unpacked ? unpacked.filter((item) => item !== null).map((item) => {
     const rule = [effectOf(item), shopBoundCurios.includes(item.id) && 'Bound: cannot be sold once taken.'].filter(Boolean).join('\n');
-    return { id: item.id, name: curioTitle(item), rule, picture: (
-      <Offer to="shelf" className="curio" title={curioTitle(item)} rule={rule} label={`Take ${curioName(item)}`} style={{ '--accent': item.accent } as CSSProperties} told shows={<CurioHand id={item.id} />}
+    return { id: item.id, name: curioTitle(item), rule, find: Boolean(item.finish), picture: (
+      <Offer to="shelf" className={`curio ${item.finish ? 'is-find' : ''}`} finish={item.finish} title={curioTitle(item)} rule={rule} label={`Take ${curioName(item)}`} style={{ '--accent': item.accent } as CSSProperties} told shows={<CurioHand id={item.id} />}
         onBuy={(event) => buyRelic(event, item)}><CurioArt relic={item} /></Offer>
     ) };
   }) : crate?.reagents ? crate.reagents.map((reagent, i) => {
@@ -576,9 +581,18 @@ export function ShopPanel({
   return (
     <section ref={shop} className="shop-felt" data-unpacking={room ? '' : undefined} data-accepts-at={acceptsAt} aria-labelledby="shop-title"
       onAnimationStart={event => {
-        if (!bounty || heardDeal.current || event.animationName !== 'shelfDeal') return;
+        if (event.animationName !== 'shelfDeal') return;
+        if (restocked !== opened.restocked) return sfx.goodsLaid();
+        if (!bounty || heardDeal.current) return;
         heardDeal.current = true;
         sfx.shelfDeal();
+      }}
+      onAnimationEnd={event => {
+        const find = event.target as HTMLElement;
+        if (event.animationName !== 'findLands' && event.animationName !== 'crateFind') return;
+        sfx.find(find.dataset.finish as FinishId);
+        haptic.hit(0.2, false);
+        thump(find, null);
       }}
       onPointerDown={event => { mouse.current = event.pointerType === 'mouse'; }}
       onClick={event => {
@@ -615,11 +629,11 @@ export function ShopPanel({
                 const isBound = shopBoundCurios.includes(item.id);
                 return (
                   <Spot key={`${restocked}-${item.id}`}>
-                    <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''}`}
+                    <Offer to="shelf" className={`curio ${isBound ? 'is-bound' : ''} ${item.finish ? 'is-find' : ''}`} finish={item.finish}
                       title={curioTitle(item)} shows={<CurioHand id={item.id} />}
                       rule={[effectOf(item), isBound && 'Bound: cannot be sold once bought.'].filter(Boolean).join('\n')}
                       label={`Buy ${curioName(item)}, $${item.cost}${isBound ? ', Bound' : ''}`}
-                      style={{ '--accent': item.accent, ...dealt(i) } as CSSProperties}
+                      style={{ '--accent': item.accent, ...dealt(turnOf(i)) } as CSSProperties}
                       price={`$${item.cost}`} short={gold < item.cost}
                       onBuy={(event) => buyRelic(event, item)}>
                       <CurioArt relic={item} />
