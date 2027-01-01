@@ -37,7 +37,7 @@
   .felt-arena .action-dock > .satchel { --jar: 3.1rem; flex-direction: column-reverse; margin: 0 }
   .felt-table.is-proportional .felt-arena .action-dock .dock-buttons { grid-template-columns: 1fr; gap: 0.6rem; width: var(--thumb); margin: 0 0 0 auto; order: 1 }
   .felt-arena .action-dock[data-jars] .dock-action:last-child { grid-column: 1 }
-  .felt-table.is-proportional .felt-arena .dock-buttons .arcade-btn { --word: min(1.7rem, 7.4dvh); --coin: min(1.15rem, 4.8dvh); min-width: 0; gap: 0.1rem }
+  .felt-table.is-proportional .felt-arena .dock-buttons .arcade-btn { --word: min(1.55rem, 7dvh); min-width: 0 }
   /* The cards overlap, so a chosen one lifts in its place and never covers the next one's corner. */
   .felt-arena .card-fan:not(.is-casting) .card-flip-slot, .felt-arena .card-fan:not(.is-casting) .card-flip-slot:hover { z-index: auto !important }
   .felt-table .felt-arena .card-fan .p-card { --card-lift: 7px }

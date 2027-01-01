@@ -58,8 +58,7 @@
 
 .felt-table.is-proportional .dock-buttons .arcade-btn {
   --word: clamp(2.1rem, min(3.6vw, 5.6dvh), 3.1rem);
-  --coin: clamp(1.35rem, 3.2dvh, 1.9rem);
-  padding: 0;
+  padding: 0 0 0.5rem; /* keeps the tilted words off a home bar */
   min-width: 8.25rem;
   min-height: var(--touch-target);
 }
@@ -99,7 +98,7 @@
   justify-items: stretch;
 }
 
-/* Play and Discard are said on the cloth, each over the coins it has left to spend. Role: moment */
+/* Play and Discard are said on the cloth, each with the number it has left. Role: moment */
 .dock-buttons .arcade-btn {
   display: grid;
   justify-items: center;
@@ -115,7 +114,7 @@
   white-space: nowrap;
   transition: none;
 }
-.dock-word { transition: transform var(--spring), opacity var(--tint) }
+.dock-word { display: inline-block; transition: transform var(--spring), opacity var(--tint) }
 .arcade-btn.is-play .dock-word { rotate: -2.4deg; color: var(--gold-pale) }
 .arcade-btn.is-discard .dock-word { rotate: 1.6deg; color: var(--discard-text) }
 .arcade-btn.shop-action-btn .dock-word { rotate: 1.6deg; font-size: 0.8em; opacity: 0.85 }
@@ -124,17 +123,11 @@
 .dock-buttons .arcade-btn:active:enabled .dock-word { transform: translateY(4px) scale(0.95); transition-duration: var(--press-time) }
 .dock-buttons .arcade-btn:disabled .dock-word { opacity: 0.55 }
 .dock-buttons .arcade-btn[data-spent] .dock-word { opacity: 0.3 }
-/* The coins overlap, and draw closer when a Curio has added to them. */
-.dock-coins { display: flex; align-items: center; justify-content: center; height: var(--coin) }
-.dock-coin { position: relative; width: var(--coin); height: var(--coin) }
-.dock-coin + .dock-coin { margin-left: calc(min(0.88, 3.4 / (var(--of) - 1)) * var(--coin) - var(--coin)) }
-.dock-coin > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
-.dock-coin-face, .dock-coin-last { transition: opacity 280ms var(--ease-out) }
-.dock-coin-face { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5)) }
-.dock-coin-last:not([data-lit]), .dock-coin-spent { opacity: 0 }
-.dock-coin[data-gone] > .dock-coin-face { opacity: 0.16 }
 /* Role: number */
-.dock-left { margin-left: 0.35rem; font: var(--weight-bold) var(--text-md)/1 var(--font-num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0 }
+.dock-count { position: relative; display: inline-block; min-width: 0.56em; margin-left: 0.2em; color: var(--ivory); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0 }
+.dock-count[data-last] { color: var(--ember-text) }
+.dock-count > span { display: inline-block }
+.dock-count > .dock-count-gone { position: absolute; inset: 0 auto auto 0; opacity: 0 }
 
 /* A solid metallic plaque: burnished gold for the way on. */
 .arcade-btn.is-next {

@@ -16,9 +16,6 @@ import { isFaceCard } from '../game/traits';
 import { cardChanges, isEveryElement, treatmentEffects } from '../game/treatments';
 import type { Ailment, ArcanaCard, CardRank, CardStep, DeckId, ElementType, Enemy, Relic, ScoreBreakdown, ThreatId } from '../game/types';
 import { useClaimedTouch } from '../useClaimedTouch';
-import discardCoin from '../assets/effects/coin-discard.webp';
-import lastCoin from '../assets/effects/coin-last.webp';
-import playCoin from '../assets/effects/coin-play.webp';
 import { Reach, Rime, type Turning } from './CardEffect';
 import { cardName, type CardFx, PlayingCard } from './PlayingCard';
 import { RollingNumber } from './RollingNumber';
@@ -92,8 +89,6 @@ interface PokerTableProps {
   turnsLeft: number;
   discardsLeft: number;
   /** What the fight began with, if some may be spent. */
-  plays?: number;
-  discards?: number;
   enemy: Enemy;
   enemyBanner: ReactNode;
   /** The card the opponent will take, and the Curio it has silenced or is about to silence. */
@@ -162,38 +157,30 @@ interface PokerTableProps {
   rehearsing?: boolean;
 }
 
-/** What is left to spend, as coins under its word. A spent one flips away and leaves its mark. Past five they are also counted. */
-function DockCoins({ left, of, face, last: lastFace }: { left: number; of: number; face: string; /** What the final one turns into. */ last?: string }) {
-  const row = useRef<HTMLSpanElement>(null);
+/** What is left to spend, in the lettering of its word. A spent one lifts away as the next count settles. */
+function DockCount({ left, burns }: { left: number; /** The last one is hot. */ burns?: boolean }) {
+  const now = useRef<HTMLSpanElement>(null);
+  const gone = useRef<HTMLSpanElement>(null);
   const before = useRef(left);
   useLayoutEffect(() => {
     const was = before.current;
     before.current = left;
-    if (was === left || prefersReducedMotion()) return;
-    const coins = row.current?.querySelectorAll('.dock-coin') ?? [];
-    for (let i = Math.min(was, left); i < Math.max(was, left); i++) {
-      const spent = left < was;
-      released(coins[i]?.querySelector(spent ? '.dock-coin-spent' : '.dock-coin-face')?.animate(spent ? [
-        { transform: 'perspective(300px)', opacity: 1 },
-        { transform: 'perspective(300px) translateY(-2.4rem) rotateX(400deg)', opacity: 1, offset: 0.6 },
-        { transform: 'perspective(300px) translateY(-2.9rem) rotateX(620deg)', opacity: 0 },
-      ] : [
-        { transform: 'translateY(-1.4rem)', opacity: 0 },
-        { transform: 'none', opacity: 1 },
-      ], { duration: spent ? 520 : 260, easing: spent ? 'cubic-bezier(0.2, 0.7, 0.4, 1)' : 'ease-in' }));
-    }
+    if (was === left || !gone.current || prefersReducedMotion()) return;
+    gone.current.textContent = String(was);
+    const away = left < was ? -1 : 1;
+    released(gone.current.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translateY(${away * 0.55}em) rotate(${away * -9}deg)`, opacity: 0 },
+    ], { duration: 260, easing: 'ease-in' }));
+    released(now.current?.animate([
+      { transform: `translateY(${away * -0.4}em) scale(0.8)`, opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 300, delay: 140, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.35)', fill: 'backwards' }));
   }, [left]);
-  const all = Math.max(left, of);
   return (
-    <span ref={row} className="dock-coins" style={{ '--of': all } as React.CSSProperties} aria-hidden="true">
-      {Array.from({ length: all }, (_, i) => (
-        <span key={i} className="dock-coin" data-gone={i >= left || undefined}>
-          <img className="dock-coin-face" src={face} alt="" decoding="sync" draggable={false} />
-          {lastFace && i === 0 && <img className="dock-coin-last" data-lit={left === 1 || undefined} src={lastFace} alt="" decoding="sync" draggable={false} />}
-          <img className="dock-coin-spent" src={i === 0 && lastFace ? lastFace : face} alt="" decoding="sync" draggable={false} />
-        </span>
-      ))}
-      {left > 5 && <span className="dock-left">{left}</span>}
+    <span className="dock-count" data-last={(burns && left === 1) || undefined} aria-hidden="true">
+      <span ref={now}>{left}</span>
+      <span ref={gone} className="dock-count-gone" />
     </span>
   );
 }
@@ -215,8 +202,6 @@ export function PokerTable({
   discardingIds,
   turnsLeft,
   discardsLeft,
-  plays = turnsLeft,
-  discards = discardsLeft,
   enemy,
   enemyBanner,
   markedIds,
@@ -1172,8 +1157,7 @@ export function PokerTable({
                   onClick={handlePlayClick}
                 >
                   {threat === 'freeze' && !casting && turnsLeft > 0 && <Rime />}
-                  <span className="dock-word">Play</span>
-                  <DockCoins left={turnsLeft} of={plays} face={playCoin} last={lastCoin} />
+                  <span className="dock-word">Play<DockCount left={turnsLeft} burns /></span>
                 </button>
               </div>
 
@@ -1189,8 +1173,7 @@ export function PokerTable({
                   onClick={handleDiscardClick}
                 >
                   {(discardWakes || threat === 'sap') && !casting && discardsLeft > 0 && <Reach />}
-                  <span className="dock-word">Discard</span>
-                  <DockCoins left={discardsLeft} of={discards} face={discardCoin} />
+                  <span className="dock-word">Discard<DockCount left={discardsLeft} /></span>
                 </button>
               </div>
             </div>

@@ -148,7 +148,7 @@
     max-width: 27rem;
     gap: 8px;
   }
-  .felt-table.is-proportional .dock-buttons .arcade-btn { --word: 1.9rem; --coin: 1.3rem; gap: 0.25rem; min-width: 0 }
+  .felt-table.is-proportional .dock-buttons .arcade-btn { --word: 1.65rem; min-width: 0 }
   .felt-table.is-proportional .hand-name-whisper { margin:0 }
 }
 @media (max-width:370px) {
