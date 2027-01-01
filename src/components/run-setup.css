@@ -167,6 +167,7 @@
 .nr-also li { display: grid; grid-template-columns: 2.1em 1fr; align-items: baseline }
 /* Role: number */
 .nr-also b { font: var(--weight-moment) 1em/1 var(--font-display) }
+.nr-also span { text-wrap: balance }
 .nr-also span * { color: inherit }
 .nr-about .nr-opens { display: flex; align-items: center; gap: 0.8rem; margin-top: 2.6dvh; font-size: clamp(0.9375rem, 2.2dvh, 1.2rem) }
 .nr-opens img { width: min(2.5rem, 5dvh); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; transform: rotate(-5deg); box-shadow: 0 0 0 1px rgb(246 226 190 / 0.35), 0 3px 8px rgb(0 0 0 / 0.5) }
