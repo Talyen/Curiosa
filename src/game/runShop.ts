@@ -407,7 +407,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
     template = bury(run, template.filter((c) => !victimUids.has(c.uid)));
     cardsLost += victimUids.size;
     gold += pay;
-    outcome = `${countOf(victims)} burned. You gain $${pay}.`;
+    outcome = `${countOf(victims)} burned. You gain {g:$${pay}}.`;
     const kept = fullSample.filter((c) => !victimUids.has(c.uid));
     const keptSet = new Set(kept.map((c) => c.uid));
     const extras = shuffle(template.filter((c) => !keptSet.has(c.uid)), random).slice(0, Math.max(0, SHOP_SAMPLE_SIZE - kept.length));
@@ -431,13 +431,13 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
         nextSample = fullSample.map((c) => (targetUids.has(c.uid) ? { ...c, rank: targetRank } : c));
       }
       gold = 0;
-      if (run.gold > 0) outcome = `${outcome} You lose $${run.gold}.`.trim();
+      if (run.gold > 0) outcome = `${outcome} You lose {g:$${run.gold}}.`.trim();
     }
   } else if (id === 'dice-table') {
     const stake = choice === 1 ? SMALL_WAGER : Math.floor(run.gold / 2);
     const won = random() < 0.5;
     gold += won ? stake : -stake;
-    outcome = won ? `You win $${stake}.` : `You lose $${stake}.`;
+    outcome = won ? `You win {g:$${stake}}.` : `You lose {g:$${stake}}.`;
   } else if (id === 'collector') {
     if (choice === 1) {
       const target = unpolishedCurio(run)!;
@@ -455,7 +455,7 @@ export function answerEvent(run: RunState, choice: number, unlocked: ShopUnlocks
       // With nothing left to give, the Collector pays well instead.
       if (!found) gold += CRUCIBLE_GOLD;
       relics = found ? run.relics.map((r) => (r === given ? found : r)) : run.relics.filter((r) => r !== given);
-      outcome = found ? `You gave up ${curioTitle(given)} and got ${curioTitle(found)}.` : `You gave up ${curioTitle(given)}. The Collector has none left, so you gain $${CRUCIBLE_GOLD}.`;
+      outcome = found ? `You gave up ${curioTitle(given)} and got ${curioTitle(found)}.` : `You gave up ${curioTitle(given)}. The Collector has none left, so you gain {g:$${CRUCIBLE_GOLD}}.`;
     }
   } else if (id === 'duelist') {
     if (choice === 1) {
