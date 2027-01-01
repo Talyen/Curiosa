@@ -755,7 +755,10 @@ function announce(run: RunState, fallback: () => number, putOff = false, broke =
   // A ravenous one never does anything else.
   const own = THREAT_LIST.find((t) => t.by === enemy.id && (t.id !== run.threat || hasTrait(enemy, 'ravenous')) && can(t.id));
   const able = own ? [own] : THREAT_LIST.filter((t) => !t.by && (!t.boss || enemy.isBoss) && t.id !== run.threat && can(t.id));
-  const threat = fury?.id ?? again ?? oneOf(able, sideRandom(run, 'THREAT', fallback)).id;
+  // Against a player with nothing else to take, it can only do the same again.
+  const last = run.threat && can(run.threat) ? run.threat : null;
+  const threat = fury?.id ?? again ?? (able.length ? oneOf(able, sideRandom(run, 'THREAT', fallback)).id : last);
+  if (!threat) return quiet;
   if (threat === 'heat') return { ...quiet, threat, marked: oneOf(live, sideRandom(run, 'HEAT', fallback)).id };
   // The Titan wants the best card, and the Treant the one hardest to be rid of.
   if (threat === 'root') return { ...quiet, threat, marked: at(loose.sort((a, b) => a.rank - b.rank), 0).id };

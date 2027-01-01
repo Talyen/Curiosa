@@ -30,6 +30,14 @@ test('stages divide health, phases map to full bars, and always leave a play for
   assert.equal(fitStages(enemy, 1).stages, 1);
 });
 
+test('an opponent repeats itself against a player with nothing else to take', () => {
+  const bare = ordinary(boss({ gold: 0, discardsLeft: 0, relics: RELIC_POOL.slice(0, 1) }));
+  const run = { ...bare, threat: 'snatch', marked: bare.hand.at(-1).id };
+  const { run: after } = playCards(run, one(run));
+  assert.equal(after.threat, 'snatch');
+  assert.ok(after.hand.some((c) => c.id === after.marked));
+});
+
 test('stage limits and threat eligibility hold across the campaign', () => {
   for (const deck of ['vellum', 'iron']) {
     for (let i = 0; i < 3; i++) {
