@@ -42,6 +42,8 @@
 @keyframes eventAway { to { rotate: y -90deg } }
 /* What is burned is gone. EventPanel carries it into the fire. */
 .event-card.is-gone .p-card { opacity: 0 }
+/* It leaves its scorched place behind, so what is left still reads as the row it was. */
+.event-card.is-gone::before { content: ''; position: absolute; inset: 0; border: 1px solid rgb(var(--ember-rgb) / 0.55); border-radius: var(--radius-sm); background: radial-gradient(ellipse at 50% 110%, rgb(var(--ember-rgb) / 0.34), rgb(20 8 6 / 0.55) 70%); animation: screenAppear calc(420 * var(--beat)) linear calc((var(--i) * 60 + 160) * var(--beat)) backwards }
 
 /* What can be done is said large and lies on nothing. The brush goes under the one in hand. */
 .event-choices { display: grid; justify-items: start; gap: clamp(0.5rem, 1.9dvh, 1.2rem) }
@@ -111,7 +113,7 @@
   .event-outcome { font-size: var(--text-base); line-height: 1.35 }
 }
 @media (prefers-reduced-motion: reduce) {
-  .event-room, .event-portrait, .event-words > *, .event-felt[data-answered] .event-card.is-changed .p-card { animation: none }
+  .event-room, .event-portrait, .event-words > *, .event-felt[data-answered] .event-card.is-changed .p-card, .event-card.is-gone::before { animation: none }
   .event-card .p-card.is-before { visibility: hidden }
   .event-choice::before { transition: none }
 }
