@@ -147,12 +147,12 @@ export const RELIC_POOL: Relic[] = [
     cost: 5,
     icon: 'compass',
     accent: '#60a5fa',
-    description: 'Straights give {r:×3 Mult}\n{k:Grows} {r:×0.4} each Straight',
+    description: 'Straights give {r:×2 Mult}\n{k:Grows} {r:×0.25} each Straight',
     evaluate: (ctx) => {
       if (ctx.patternKey !== 'straight' && ctx.patternKey !== 'straight_flush') {
         return { triggered: false };
       }
-      return grown(3, 0.4, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
+      return grown(2, 0.25, (ctx.runHands?.straight ?? 0) + (ctx.runHands?.straight_flush ?? 0));
     },
   },
   {
