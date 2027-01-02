@@ -107,7 +107,8 @@
   .stage-cards { --stage-gap: 5px }
   .felt-table.is-proportional .p-card { width:min(20vw,92px); margin:0 }
   .card-fan .p-card { --fan-rot:0deg!important; --fan-y:0px!important; --card-shadow: 0 7px 10px var(--felt-edge) }
-  .card-fan { --card-lift: 5px; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px }
+  /* Two rows lie 14px apart, and a strike stands as tall as that allows. */
+  .card-fan { --card-lift: 11px; --strike-lift: 1.25; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 10px }
   .card-fan .p-card:hover:not(:disabled):not(.is-selected) { transform: none }
   .card-fan .p-card.is-selected.is-scores {
     --card-glow: 0 0 14px rgb(var(--gold-rgb) / 0.4);
