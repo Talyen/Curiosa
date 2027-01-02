@@ -732,7 +732,7 @@ const SCENES = {
     await press('.trophy-card:enabled');
     await look('trophy, a card chosen', '.trophy-card[aria-pressed=true]');
     await press('.trophy-actions .is-next');
-    await look('trophy, cards changed', '.trophy-card.is-changed');
+    await look('trophy, cards changed', '.trophy-card[data-given]');
   } },
   // The fewest goods there are: one Tome beside the Reliquary Deck's two Curios.
   shop_few: { profile: veteran, run: () => ({ ...usual(), shopRelics: FINISHED.slice(0, 2), apothecary: [], crate: null }), async play({ look, press }) {

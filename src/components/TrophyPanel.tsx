@@ -62,7 +62,7 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
         { transform: `translate(${x}px, ${y}px) scale(0.16)`, opacity: 0.9 },
       ], { duration: POUR_MS * pace, delay: i * POUR_GAP * pace, fill: 'both' });
       trip.onfinish = trip.oncancel = () => drop.remove();
-      released(card.animate([{ scale: '1' }, { scale: '1.14', offset: 0.3 }, { scale: '1' }], { duration: 420 * pace, delay: (POUR_MS + i * POUR_GAP) * pace, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
+      released(card.animate([{ scale: '1' }, { scale: '1.14', offset: 0.3 }, { scale: '1' }], { duration: 310 * pace, delay: (POUR_MS + i * POUR_GAP) * pace, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
     });
     // It is poured once, at the speed it began at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,17 +165,19 @@ export function TrophyPanel({ enemy, offers, before, run, taken, purseSeat, boun
       <div className="trophy-cards" role="group" aria-label="Cards from your deck">
         {cards.map((card, i) => {
           const kept = run.template.find((c) => c.uid === card.uid) ?? card;
-          const changed = faceKey(kept) !== faceKey(card);
           const given = chosen.includes(card.uid);
           // One that is chosen already looks as it will. Nothing is given until Change Cards.
-          const now = !done && given && trophy ? previewOn(trophy, card) : kept;
+          const shownAs = given && trophy ? previewOn(trophy, card) : card;
+          const now = done ? kept : shownAs;
+          // Only what was not already seen has to turn over.
+          const turns = done && faceKey(shownAs) !== faceKey(kept);
           const dull = done ? !given : Boolean(trophy && !canApply(trophy, card, run.deck));
           return (
-            <button key={card.uid} type="button" className={`trophy-card ${changed ? 'is-changed' : ''}`} style={{ '--i': i, '--from': i - (cards.length - 1) / 2, '--nth': chosen.indexOf(card.uid) } as CSSProperties}
+            <button key={card.uid} type="button" className={`trophy-card ${turns ? 'is-changed' : ''}`} style={{ '--i': i, '--from': i - (cards.length - 1) / 2, '--nth': chosen.indexOf(card.uid) } as CSSProperties}
               aria-label={cardName(now)} aria-pressed={!done && given} data-given={(done && given) || undefined} data-dull={dull || undefined}
               disabled={done || dull} onClick={(event) => press(card.uid, event.currentTarget)}>
-              {changed && (
-                <span className="p-card event-face is-before" style={elementVars(card)} aria-hidden="true"><CardFace card={card} preview /></span>
+              {turns && (
+                <span className="p-card event-face is-before" style={elementVars(shownAs)} aria-hidden="true"><CardFace card={shownAs} preview /></span>
               )}
               <span key={faceKey(now)} className="p-card event-face" style={elementVars(now)} aria-hidden="true"><CardFace card={now} preview /></span>
             </button>
