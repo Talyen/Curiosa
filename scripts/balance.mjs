@@ -507,7 +507,7 @@ function playRun({ deck, omen, start, challenge, profile: kept }, seed) {
     const hits = [];
     builds.push(buildOf(run));
     run = playFight(run, played, note, hits, weighed);
-    fights.push({ index: run.encounterIndex, best: Math.max(...hits), lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft });
+    fights.push({ index: run.encounterIndex, best: Math.max(...hits), lost: run.phase === 'defeat', playsUsed: fightRulesOf(run).plays - run.turnsLeft, playsLeft: run.turnsLeft, hpLeft: run.enemyHp / enemyOf(run).maxHp, boss: enemyOf(run).isBoss });
     const enemy = enemyOf(run);
     const won = run.phase !== 'defeat';
     for (const t of enemy.traits) traitLog.push([t, won]);
@@ -689,6 +689,14 @@ async function report(label, setup) {
       const reach = (p) => `${t.best[Math.floor(p * (t.best.length - 1))].toFixed(1)}×`;
       const part = (n) => share(n, t.faced).padStart(4);
       console.log(`    ${SLOTS[i].padEnd(6)} lost ${part(t.lost)}   won on the last play ${part(t.last)}   won in one ${part(t.first)}   best hit ${reach(0.5)}, top tenth ${reach(0.9)}   (${t.faced})`);
+    }
+  }
+  if ('tension' in args) {
+    const fights = results.flatMap((r) => r.fights);
+    for (const [name, of] of [['normal', fights.filter((f) => !f.boss)], ['boss', fights.filter((f) => f.boss)]]) {
+      const part = (is) => share(of.filter(is).length, of.length).padStart(4);
+      // Close is won on the last play, or lost with under a quarter of its health to go.
+      console.log(`    ${name.padEnd(6)} easy ${part((f) => !f.lost && f.playsLeft > 1)}   one Play to spare ${part((f) => !f.lost && f.playsLeft === 1)}   close ${part((f) => (f.lost ? f.hpLeft < 0.25 : f.playsLeft < 1))}   lost by far ${part((f) => f.lost && f.hpLeft >= 0.25)}`);
     }
   }
   return traits;
