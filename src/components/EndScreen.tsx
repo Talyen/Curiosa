@@ -1,3 +1,4 @@
+import { bossLayer } from '../bossArt';
 import { closeLook } from '../cabinetArt';
 import { fitPieces } from '../pieceFit';
 import { whenReady } from '../preload';
@@ -229,6 +230,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onNewRun, pace
   const [copied, setCopied] = useState(false);
   const [hurried, setHurried] = useState(false);
   const won = run.phase === 'victory';
+  const hall = won ? bossLayer(enemy.id, 'sky') : '';
   const hand = won ? run.winningHand : run.losingHand;
   const healthLeft = Math.ceil(enemyHp).toLocaleString();
 
@@ -356,6 +358,7 @@ export function EndScreen({ run, profile, enemy, enemyHp, onMenu, onNewRun, pace
       onAnimationStart={hearLanding}
       onPointerDown={hurry}
     >
+      {hall && <span className="end-hall" aria-hidden="true"><img src={hall} alt="" draggable={false} /></span>}
       {won && <span className="end-dusk" aria-hidden="true" />}
       {!won && <Takes enemy={enemy} pace={pace} />}
       {!won && <span className="end-scrim" aria-hidden="true" />}

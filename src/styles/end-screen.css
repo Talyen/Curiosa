@@ -20,6 +20,12 @@
 /* ---- The light ---- */
 
 .end-dusk, .end-dawn, .end-motes { position: absolute; inset: 0; z-index: -1; pointer-events: none }
+/* A win stands in the place the last boss held, emptied. It is shaded so the words read over the bright ones. */
+.end-hall { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; animation: screenAppear calc(1700 * var(--beat)) var(--ease-glide) calc(500 * var(--beat)) backwards }
+.end-hall img { width: 100%; height: 100%; object-fit: cover; animation: hallNears calc(3200 * var(--beat)) var(--ease-out) calc(500 * var(--beat)) backwards }
+.end-hall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.36) 45%, rgb(0 0 0 / 0.8)) }
+@keyframes hallNears { from { transform: scale(1.16) } }
+.end-hall ~ .end-dawn { opacity: 0.45 }
 /* A win goes quiet before it is struck. */
 .end-dusk { background: rgb(0 0 0 / 0.66) }
 .is-victory .end-dusk { opacity: 0; animation: endHush calc(1300 * var(--beat)) linear }
@@ -268,7 +274,7 @@
 
 /* Everything is there at once, and nothing drifts. */
 @media (prefers-reduced-motion: reduce) {
-  .end-overlay, .end-takes::after, .end-overlay :is(.end-dusk, .end-scrim, .end-dawn, .end-letter, .end-letter > span, .end-dust, .end-glint i, .end-winning-hand, .end-damage, .end-line, .end-dawn i, .end-curio-spark, .end-curio-dim, .end-found, .end-way, .cabinet-curio-art, .cabinet-tile-label), .is-major .cabinet-curio::before, .is-new .cabinet-curio-art::after, .felt-table.is-proportional .end-hand .p-card { animation: none !important }
+  .end-overlay, .end-takes::after, .end-overlay :is(.end-hall, .end-hall img, .end-dusk, .end-scrim, .end-dawn, .end-letter, .end-letter > span, .end-dust, .end-glint i, .end-winning-hand, .end-damage, .end-line, .end-dawn i, .end-curio-spark, .end-curio-dim, .end-found, .end-way, .cabinet-curio-art, .cabinet-tile-label), .is-major .cabinet-curio::before, .is-new .cabinet-curio-art::after, .felt-table.is-proportional .end-hand .p-card { animation: none !important }
   .end-motes { display: none }
 }
 :root[data-reduced-motion="true"] .end-motes { display: none }
