@@ -4,7 +4,7 @@ import { sfx } from '../audio';
 import { deckWaits } from '../deal';
 import { RELIC_POOL } from '../game/data';
 import { haptic } from '../haptics';
-import { GLIDE, prefersReducedMotion, released } from '../motion';
+import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 import { crateRoom } from '../rooms';
 import { CurioArt } from './CurioArt';
 import { extractGlossary, RichEffectText } from './RichEffectText';
@@ -73,7 +73,15 @@ export function OpeningRoom({ offers, keeps, pace, onKeep }: {
     if (prefersReducedMotion()) return onKeep(next);
     room.current!.querySelectorAll('.opening-thing').forEach((thing, i) => {
       const picture = thing.querySelector('.opening-picture')!;
-      if (next.includes(offers[i]!)) return;
+      // The one kept comes up to the player while the rest go back, and it leaves for the fight from there.
+      if (next.includes(offers[i]!)) {
+        picture.animate([
+          { transform: 'none', easing: ARRIVE },
+          { transform: 'scale(1.13)', offset: 0.7 },
+          { transform: 'scale(1.1)' },
+        ], { duration: SHUT_MS * pace, fill: 'forwards' });
+        return;
+      }
       const drawer = drawerOf(picture, i);
       picture.animate([
         { transform: 'none', opacity: 1, easing: GLIDE },
