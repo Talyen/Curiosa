@@ -33,10 +33,24 @@
 .smolder-creep > img { transform-origin: 60% 100%; animation: smolderCreep 2.4s ease-in-out infinite alternate }
 @keyframes smolderIn { from { opacity: 0; transform: translateY(35%) } }
 @keyframes smolderCreep { from { transform: translateY(17%) scale(1.04) } to { transform: translateY(11%) scale(1.04) } }
-.burn-char { animation: smolderIn calc(520ms * var(--game-speed, 1)) var(--ease-out) backwards }
-.burn-flames { position: absolute; inset: 24% 0 0; overflow: hidden; animation: smolderIn calc(460ms * var(--game-speed, 1)) var(--ease-out) backwards }
-.burn-flames > img { position: absolute; inset: 0 auto 0 0; width: 1600%; height: 100%; max-width: none; animation: flames 1.15s steps(16) infinite }
-@keyframes flames { to { transform: translateX(-100%) } }
+.burnt { position: absolute; inset: 0; animation: emberIn calc(520ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.burnt.is-away { animation: none }
+/* It flares as it goes, which covers the paper leaving. */
+.burnt.is-away::after { content: ""; position: absolute; inset: 0; background: linear-gradient(330deg, #fff1cf 8%, #ffa94a 34%, rgb(238 92 20 / 0.5) 54%, transparent 74%); opacity: 0; animation: flaresOut calc(640ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.ember-glow { animation: emberBreathes 2.3s ease-in-out infinite alternate }
+.ember-glow + .ember-glow { animation-duration: 3.1s; animation-direction: alternate-reverse }
+@keyframes emberIn { from { opacity: 0 } }
+@keyframes emberBreathes { from { opacity: 0.25 } to { opacity: 1 } }
+@keyframes flaresOut { from { opacity: 1 } }
+.ash-drift { position: absolute; inset: 34% 0 0; overflow: hidden; mask: linear-gradient(transparent, #000 55%, #000 80%, transparent) }
+.ash-drift > img { position: absolute; top: 0; left: 0; width: 100%; height: auto; animation: ashRises 9s linear infinite }
+@keyframes ashRises { to { transform: translateY(-50%) } }
+/* The paper really is gone, so the card's shadow and the light of being chosen follow what is left. */
+.p-card:has(> .card-effect.is-burning) { background: none; box-shadow: none; filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.45)) }
+.p-card:has(> .card-effect.is-burning) > :not(.card-effect), .burnt.is-away::after { mask: url("../assets/effects/burnt-mask.webp") 0 0 / 100% 100% no-repeat }
+.p-card.is-selected:has(> .card-effect.is-burning) { --lit: var(--select); filter: drop-shadow(0 0 1px var(--lit)) drop-shadow(0 0 1.5px var(--lit)) drop-shadow(0 0 7px var(--lit)) }
+.p-card.is-selected.is-scores:has(> .card-effect.is-burning) { --lit: var(--gold-pale) }
+.p-card.is-selected.is-scores.meets-strikes:has(> .card-effect.is-burning) { --lit: var(--el-color) }
 
 /* Locked, by ice or by iron. */
 .ice-grown { transform-origin: 50% 100%; animation: iceGrows calc(520ms * var(--game-speed, 1)) var(--ease-out) backwards }
@@ -85,7 +99,6 @@
 
 /* The same shadow over a Curio, the purse or a button. */
 .curio-effect { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none }
-.curio-effect .burn-flames { inset: 42% 0 0 }
 .curio-seat.is-hooked .curio-seat-face { transition: rotate 320ms var(--ease-out), translate 320ms var(--ease-out), transform var(--lift) }
 .curio-seat.is-hooked[data-plays='1'] .curio-seat-face { rotate: 7deg; translate: 0 -9% }
 .smoke-drift { position: absolute; inset: 0 auto 0 0; width: 320%; background: url("../assets/effects/smoke.webp") 0 0 / 50% 100% repeat-x; opacity: 0.62; animation: smokeDrifts 14s linear infinite }

@@ -173,8 +173,6 @@ export interface RunState {
   doused?: boolean;
   /** The hand the Veiled Cantor wants to hear. */
   called?: HandKind;
-  /** The element the Flame Inquisitor accuses. */
-  accused?: ElementType;
   /** The Curio in the Archivist's box, and the one lent in its place. */
   loan?: { took: Relic; lent: string };
   /** The Canyon Wyrm is under the sand, where no hand can reach it. */

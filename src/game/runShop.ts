@@ -216,7 +216,6 @@ export function openShop(
     locked: undefined,
     doused: undefined,
     called: undefined,
-    accused: undefined,
     phase: 'shop',
     gold: prepared.gold + totalPayout,
     runStats: {

@@ -6,9 +6,12 @@ import canyonEmpty from '../assets/enemies/parts/canyon-wyrm-empty.webp';
 import wyrmBody from '../assets/enemies/parts/canyon-wyrm-body.webp';
 import wyrmRidge from '../assets/enemies/parts/canyon-wyrm-ridge.webp';
 import sentinelUnarmed from '../assets/enemies/parts/jade-sentinel-unarmed.webp';
+import embersA from '../assets/enemies/parts/wicker-sentinel-embers-a.webp';
+import embersB from '../assets/enemies/parts/wicker-sentinel-embers-b.webp';
 import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
 import { ElementSvg } from './FantasyArt';
+import { AshDrift } from './CardEffect';
 import './ailments.css';
 
 /**
@@ -17,19 +20,6 @@ import './ailments.css';
  */
 
 const blades = import.meta.glob<string>('../assets/enemies/parts/jade-sentinel-blade-*.webp', { eager: true, query: '?url', import: 'default' });
-
-const FLAMES = 'M-5.0 142.0C-12.5 118.4 15.2 111.0 7.6 96.1C5.8 88.7 11.4 84.3 17.0 80.0C14.9 89.9 21.2 97.4 24.2 111.0C30.2 123.4 28.0 134.6 25.0 142.0ZM23.0 142.0C16.0 126.0 41.9 121.0 39.1 110.9C40.6 105.9 35.8 102.9 31.0 100.0C32.8 106.7 47.5 111.8 50.3 121.0C55.9 129.4 53.8 137.0 51.0 142.0ZM47.0 142.0C39.0 115.4 68.6 107.0 60.2 90.2C58.2 81.8 64.6 76.9 71.0 72.0C68.6 83.2 75.0 91.6 78.2 107.0C84.6 121.0 82.2 133.6 79.0 142.0ZM75.0 142.0C67.5 123.0 95.2 117.0 92.5 105.0C94.2 99.0 88.6 95.5 83.0 92.0C85.1 100.0 101.2 106.0 104.2 117.0C110.2 127.0 108.0 136.0 105.0 142.0Z';
-const EMBERS = 'M4.0 142.0C0.0 129.1 14.8 125.0 10.6 116.8C9.6 112.8 12.8 110.4 16.0 108.0C14.8 113.4 18.0 117.5 19.6 125.0C22.8 131.8 21.6 137.9 20.0 142.0ZM30.0 142.0C26.0 132.9 40.8 130.0 39.4 124.2C40.4 121.4 37.2 119.7 34.0 118.0C35.2 121.8 44.0 124.7 45.6 130.0C48.8 134.8 47.6 139.1 46.0 142.0ZM56.0 142.0C51.5 126.8 68.2 122.0 63.2 112.4C62.0 107.6 66.0 104.8 70.0 102.0C68.5 108.4 71.8 113.2 73.5 122.0C77.2 130.0 75.8 137.2 74.0 142.0ZM82.0 142.0C78.0 131.4 92.8 128.0 91.4 121.3C92.4 117.9 89.2 116.0 86.0 114.0C87.2 118.5 96.0 121.8 97.6 128.0C100.8 133.6 99.6 138.6 98.0 142.0Z';
-const FireInk = () => (
-  <defs>
-    <linearGradient id="ail-fire" x1="0" y1="0" x2="0" y2="1">
-      <stop className="fire-tip" offset="0" /><stop className="fire-body" offset="0.45" /><stop className="fire-base" offset="1" />
-    </linearGradient>
-    <linearGradient id="ail-ember" x1="0" y1="0" x2="0" y2="1">
-      <stop className="ember-tip" offset="0" /><stop className="ember-base" offset="1" />
-    </linearGradient>
-  </defs>
-);
 
 /** The card the Duelist has laid down at his feet. It falls over when the chosen cards would beat it. */
 export function DuelCard({ rank, beaten }: { rank: number; beaten: boolean }) {
@@ -57,20 +47,14 @@ export const ToadBelly = ({ cards }: { cards: ArcanaCard[] }) => <span className
 /** The cards the Ferryman has aboard, until he brings them back. */
 export const BoatSeats = ({ cards }: { cards: ArcanaCard[] }) => <span className="boat-seats" aria-hidden="true"><Carried cards={cards} /></span>;
 
-/** Fire climbing the Wicker Sentinel, from the first Fire card to the end of the fight. */
-export function WickerFire() {
-  return (
-    <svg className="wicker-fire" viewBox="0 30 200 110" preserveAspectRatio="none" aria-hidden="true">
-      <FireInk />
-      {['translate(-4 0)', 'translate(204 0) scale(-1 1)'].map((half) => (
-        <g key={half} transform={half}>
-          <path className="ail-flame" d={FLAMES} fill="url(#ail-fire)" />
-          <path className="ail-ember" d={EMBERS} fill="url(#ail-ember)" />
-        </g>
-      ))}
-    </svg>
-  );
-}
+/** Embers in the cracks of the Wicker Sentinel's own wood, from the first Fire card to the end of the fight. */
+export const WickerFire = () => (
+  <span className="wicker-fire" aria-hidden="true">
+    <img className="ember-glow" src={embersA} alt="" draggable={false} />
+    <img className="ember-glow" src={embersB} alt="" draggable={false} />
+    <AshDrift />
+  </span>
+);
 
 /** The Blood Serpent, in the color of its Weakness. Each new skin comes out from under the last. */
 export function SerpentSkin({ art, color }: { art: string; color: string }) {
@@ -130,18 +114,6 @@ export function CantorCall({ hand, heeded }: { hand: HandKind; heeded: boolean }
         <span><span>{POKER_HAND_DEFS[hand].name}</span></span>
       </span>
     </>
-  );
-}
-
-const TONGUE = 'M30 78C12 78 5 63 11 48C15 38 22 33 20 18C30 25 35 33 33 42C38 36 40 27 36 10C50 24 59 43 53 60C49 72 43 78 30 78Z';
-
-/** The flame over the Inquisitor's book, in the color it accuses. */
-export function AccusingFlame({ element }: { element: ElementType }) {
-  return (
-    <span className="accusing-flame" style={{ '--accused': ELEMENTS[element].color } as CSSProperties} aria-hidden="true">
-      <svg viewBox="0 0 64 80"><path className="flame-tongue" d={TONGUE} /></svg>
-      <ElementSvg element={element} />
-    </span>
   );
 }
 

@@ -1,4 +1,4 @@
-"""Renders the shared enemy effects from noise, light and shading: python3 scripts/enemy-effects.py [--only=fire,ice]
+"""Renders the shared enemy effects from noise, light and shading: python3 scripts/enemy-effects.py [--only=char,ice]
 
 Every enemy draws on these few, so a new one needs no art of its own. They land in src/assets/effects.
 """
@@ -58,31 +58,6 @@ def light(height, strength=3.0, sun=(-.5, -.7, .6)):
     half = s + np.array([0, 0, 1])
     half /= np.linalg.norm(half)
     return d, np.clip(np.einsum('ijk,k->ij', n, half), 0, 1)
-
-
-FRAMES = 16
-
-
-def fire():
-    """A strip of frames. Noise rises through a flame's shape once per loop, so the last leads to the first."""
-    w, h, period = 220, 250, 250
-    big = np.tile(fbm(period, w, 4, 5, 11, 4, wrap_y=True), (3, 1))
-    fine = np.tile(fbm(period, w, 8, 9, 31, 4, wrap_y=True), (3, 1))
-    yy, xx = np.mgrid[0:h, 0:w].astype(float)
-    up = 1 - yy / h
-    frames = []
-    for f in range(FRAMES):
-        t = f / FRAMES
-        sway = (fbm(h, w, 3, 3, 51, 2) - .5) * 26 + 5 * np.sin(2 * np.pi * (t + up * 1.1)) * up
-        a = nd.map_coordinates(big, [yy + period * t, np.clip(xx + sway, 0, w - 1)], order=1)
-        b = nd.map_coordinates(fine, [yy + 2 * period * t % (2 * period), np.clip(xx + sway * 1.4, 0, w - 1)], order=1, mode='wrap')
-        n = .5 * a + .5 * b
-        n = (n - n.mean()) / n.std()
-        tongues = .60 + .20 * np.sin(xx / w * 2 * np.pi * 2.6 + 1) + .10 * np.sin(xx / w * 2 * np.pi * 5.3)
-        heat = 1.05 * (1 - up / tongues) + .36 * n * (.3 + up) - .5 * (1 - smooth(np.minimum(xx, w - 1 - xx), 0, 26)) * up
-        c = ramp(heat, [(0, (120, 14, 4)), (.22, (206, 44, 8)), (.45, (247, 118, 20)), (.7, (255, 190, 62)), (1.05, (255, 240, 178))])
-        frames.append((c, smooth(heat, .05, .2) * (.8 + .2 * smooth(up, .0, .2))))
-    save('fire', np.concatenate([f[0] for f in frames], 1), np.concatenate([f[1] for f in frames], 1), 80)
 
 
 def char():
@@ -294,7 +269,7 @@ def claws():
     save('claws', c, np.maximum.reduce([torn, lip * .96, shade]))
 
 
-MAKE = {f.__name__: f for f in (fire, char, ice, bars, cord, grip, smoke, seep, roots, claws)}
+MAKE = {f.__name__: f for f in (char, ice, bars, cord, grip, smoke, seep, roots, claws)}
 only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), MAKE)
 for name in only:
     MAKE[name]()

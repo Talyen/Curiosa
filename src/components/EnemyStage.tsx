@@ -12,7 +12,7 @@ import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '
 import { ElementSvg } from './FantasyArt';
 import { MoveText } from './MoveScene';
 import { BossLyrics } from './BossLyrics';
-import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, BoatSeats, WickerFire, HearthFire, WingFalls } from './Ailments';
+import { BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, BoatSeats, WickerFire, HearthFire, WingFalls } from './Ailments';
 import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { haptic } from '../haptics';
@@ -111,8 +111,7 @@ interface EnemyStageProps {
   /** The hand the Cantor calls, and whether the chosen cards make it. */
   called?: HandKind;
   heeded?: boolean;
-  /** The element the Inquisitor accuses, and the Curio in the Archivist's box. */
-  accused?: ElementType;
+  /** The Curio in the Archivist's box. */
   boxed?: Relic;
   /** The Wyrm is under the sand. */
   under?: boolean;
@@ -163,7 +162,6 @@ export function EnemyStage({
   doused = false,
   called,
   heeded = false,
-  accused,
   boxed,
   under = false,
   wanted,
@@ -670,7 +668,6 @@ export function EnemyStage({
                 {ability === 'rise' && currentHp === 0 && !vanquished && <span className="knight-fallen" aria-hidden="true" />}
                 {(risen || answer?.deed === 'rise') && !vanquished && <KnightRising />}
                 {called && !vanquished && <CantorCall key={`${called}-${currentHp}`} hand={called} heeded={heeded} />}
-                {accused && !vanquished && <AccusingFlame key={accused} element={accused} />}
                 {boxed && !vanquished && <BoxedCurio relic={boxed} />}
                 {answer?.deed === 'crumble' && !vanquished && <WingFalls key={answer.key} />}
                 {answer?.deed === 'sting' && !vanquished && <TailStrike key={answer.key} />}

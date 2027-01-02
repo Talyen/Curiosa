@@ -180,7 +180,7 @@ const FAMILY_SCENES = [
   ['death-moth', '.curio-effect.is-smoke'], ['tomb-knight', '.monster-card'], ['belfry-owl', '.p-card.is-marked'],
   ['log-reaver', '.p-card.is-marked'], ['ridge-scout', '.p-card.is-marked'], ['briar-hound', '.arcade-btn.is-discard .reach'],
   ['hearth-stalker', '.hearth-glow'], ['gorge-angler', '.card-ailment.is-netted'], ['toll-keeper', '.curio-lock'],
-  ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.accusing-flame'],
+  ['veiled-cantor', '.cantor-call'], ['gilded-templar', '.p-card.is-marked'], ['flame-inquisitor', '.card-effect.is-burning'],
   ['hymnal-wraith', '.card-effect.is-seep'], ['reliquary-archivist', '.loan-tag'], ['cloister-statue', '.p-card.is-rubble'],
   ['canyon-wyrm', '.wyrm:not(.is-under)'], ['stone-idol', '.p-card.is-marked'], ['crystal-scorpion', '.p-card.is-marked'],
   ['jade-sentinel', '.sentinel-blade'], ['lapis-cobra', '.is-charmed[aria-pressed=true]'], ['marble-orchid', '.card-ailment.is-blooming'],

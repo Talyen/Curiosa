@@ -2,16 +2,6 @@
 /* What belongs to one enemy alone. What they do to cards is shared, in effects.css.
    Iron, flame, silk and smoke are materials, so their colors stay literal, as in marks.css. */
 
-/* The Wicker Sentinel's own fire. */
-.ail-ember { transform-origin: 50% 100%; animation: emberLick 900ms ease-in-out infinite alternate }
-.fire-tip { stop-color: #c4260b }
-.fire-body { stop-color: #f2601a; stop-opacity: 0.88 }
-.fire-base { stop-color: #f2601a; stop-opacity: 0.38 }
-.ember-tip { stop-color: #ffd65c; stop-opacity: 0.95 }
-.ember-base { stop-color: #ffe08a; stop-opacity: 0 }
-@keyframes catchFire { from { opacity: 0; transform: scaleY(0) } }
-@keyframes emberLick { to { transform: scaleY(1.28) } }
-
 /* What an enemy does to a card you kept, once the hand is face up again. The first part of each waits for that. */
 .card-fx:is(.is-saw, .is-stoned) { --fx: calc(1250ms * var(--game-speed, 1)) }
 .p-card.fx-saw { background: none; box-shadow: none }
@@ -107,8 +97,11 @@
 .boat-seats > span { position: absolute; left: 50%; bottom: -8%; width: 30%; aspect-ratio: 5 / 7; margin-left: -15%; transform: translateX(calc(var(--seat) * 175%)) rotate(calc(var(--seat) * 14deg)) }
 .boat-seats > span > span { position: absolute; inset: 0; overflow: hidden; border-radius: 8%; background: #fbf8ef; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6); filter: brightness(0.8); animation: gulped calc(420ms * var(--game-speed, 1)) var(--ease-out) }
 
-/* Once alight, the Sentinel burns to the end. */
-.wicker-fire { position: absolute; inset: auto 0 0; width: 100%; height: 64%; transform-origin: 50% 100%; opacity: 0.92; pointer-events: none; animation: catchFire calc(620ms * var(--game-speed, 1)) var(--ease-out) }
+/* Once alight, the Sentinel glows from inside to the end. The layers are the size of its painting. */
+.wicker-fire { position: absolute; inset: 50% auto auto 50%; width: 100%; aspect-ratio: 4 / 3; translate: -50% -50%; pointer-events: none; animation: emberIn calc(1400ms * var(--game-speed, 1)) var(--ease-out) backwards }
+.wicker-fire > .ember-glow { position: absolute; inset: 0; width: 100%; height: 100%; animation-duration: 3.4s }
+.wicker-fire > .ember-glow + .ember-glow { animation-duration: 4.7s }
+.wicker-fire > .ash-drift { inset: 18% 30% 12% }
 
 /* The serpent and its pool, cut out along their own outline. */
 :is(.serpent, .sentinel, .idol) { position: absolute; inset: 0; transform-origin: 50% 80%; animation: monsterBreathe 6.5s ease-in-out infinite alternate }
@@ -145,12 +138,6 @@
 .cantor-call > span { padding: 0.22em 1.2em 0.26em; background: #f8efdc; color: #7c1a1f; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 50%, 100% 100%, 0 100%, 0.7em 50%); font: var(--weight-semibold) min(var(--text-md), 8.4cqw)/1.2 var(--font-display); white-space: nowrap; transition: transform 200ms var(--ease-out) }
 .cantor-call.is-heeded > span { background: #ffd35e; color: #4a1206; transform: scale(1.06) }
 @keyframes callUnrolls { from { opacity: 0; transform: scaleX(0.1) } }
-
-/* The flame rises from the pages of his open book, over the painted one. */
-.accusing-flame { position: absolute; left: 33%; top: 46%; width: 15%; aspect-ratio: 64 / 80; margin: -18.75% 0 0 -7.5%; transform-origin: 50% 100%; pointer-events: none; animation: catchFire calc(520ms * var(--game-speed, 1)) var(--ease-out) }
-.accusing-flame > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
-.accusing-flame > svg:last-child { inset: 48% 27% auto; width: 46%; height: auto; color: #fffdf4; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.9)) }
-.flame-tongue { fill: var(--accused); stroke: #1b1218; stroke-width: 2.6; transform-origin: 50% 100%; animation: emberLick 900ms ease-in-out infinite alternate }
 
 /* What she took, standing in her open box. */
 .boxed-curio { position: absolute; left: 59.5%; top: 61%; width: 17%; aspect-ratio: 1; margin: -17% 0 0 -8.5%; pointer-events: none }

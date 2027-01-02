@@ -77,7 +77,7 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 | **Toll-Keeper** | Padlocks two Curios. They do nothing until paid for | Tap a lock to pay $2 |
 | **Veiled Cantor** | Calls a hand each Play, never the one just played. Any other hand costs a Discard | Play the hand she calls, for an extra Discard |
 | **Gilded Templar** | Turns a card Gilded as he arrives and after each Play, and takes every Gilded card Held for the fight | Play the Gilded card and keep the gold |
-| **Flame Inquisitor** | Accuses an element each Play. Held cards of it catch fire, and are ash if Held again | Frost |
+| **Flame Inquisitor** | Sets one card alight, and the fire spreads to the cards beside it. A burning card is ash if Held. Fire and Frost cards don't catch, so where a card lies matters | Frost |
 | **Hymnal Wraith** | After each Play, the elements of Held cards move one card to the right for the fight. The last one goes round to the first | Arrange the hand so the colors land where they help |
 | **Reliquary Archivist** | Puts a scoring Curio in her box and lends a stranger in its place | Stagger her |
 | **Cloister Statue** | Drops Rubble into the hand as it arrives and after each Play, up to 3 pieces. It can't be played and never enters the deck | Discard the Rubble |

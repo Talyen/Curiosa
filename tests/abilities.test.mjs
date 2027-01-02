@@ -664,22 +664,27 @@ test('the templar gilds a card each play, and takes Gilded cards still Held, but
   assert.equal(paid.run.template.find((c) => c.uid === gold.uid).treatment, run.template.find((c) => c.uid === gold.uid).treatment, 'its gold is only for this fight');
 });
 
-test('accused cards catch fire if Held, then turn to ash, and Frost puts them out', () => {
-  const run = plain(meet('flame-inquisitor'), 'nature');
-  const hand = run.hand.map((c, i) => ({ ...c, element: i < 3 ? 'fire' : i === 7 ? 'frost' : 'nature' }));
-  const court = { ...run, hand, accused: 'fire', drawPile: run.drawPile.map((c) => ({ ...c, element: 'arcane' })) };
-  assert.notEqual(meet('flame-inquisitor').accused, 'frost', 'ice does not burn');
-  const fires = hand.slice(0, 3).map((c) => c.id);
-  assert.deepEqual(aimedAt(court), fires);
-  const lit = play(court, fires[0]);
-  assert.equal(lit.acted, 'accuse');
-  assert.deepEqual(ailingIds(lit.run, 'burning'), fires.slice(1));
-  const ash = play({ ...lit.run, accused: 'nature' }, lit.run.hand.find((c) => c.element === 'arcane').id).run;
-  assert.ok(fires.slice(1).every((id) => ![...ash.hand, ...ash.discardPile].some((c) => c.id === id)));
-  assert.ok(ailingIds(ash, 'burning').length > 0, 'and the next ones are alight');
-  const cold = play(court, hand[7].id);
-  assert.deepEqual([cold.foiled, cold.acted, ailingIds(cold.run, 'burning').length], ['accuse', null, 0]);
-  assert.equal(play(court, ...fires).acted, null);
+test("the Inquisitor's fire spreads to the cards beside a burning one, and Frost puts it out", () => {
+  const met = plain(meet('flame-inquisitor'), 'nature');
+  assert.equal(ailingIds(meet('flame-inquisitor'), 'burning').length, 1, 'he arrives with one card alight');
+  const colors = ['nature', 'arcane', 'nature', 'arcane', 'fire', 'nature', 'nature', 'frost'];
+  const hand = met.hand.map((c, i) => ({ ...c, element: colors[i] }));
+  const at = (...is) => is.map((i) => hand[i].id);
+  const court = (...lit) => ({ ...met, hand, ailing: { kind: 'burning', ids: at(...lit) } });
+  const burning = (move) => ailingIds(move.run, 'burning');
+  assert.deepEqual(aimedAt(court(2)), at(1, 3), 'the cards on either side are next');
+  assert.deepEqual(aimedAt(court(0)), at(1), 'at the end of the hand there is only one');
+  assert.deepEqual(aimedAt(court(3)), at(2), 'a Fire card does not catch');
+  assert.deepEqual(aimedAt(court(2), [hand[1]]), at(0, 3), 'a card that leaves closes the gap');
+  const spread = play(court(2), hand[6].id);
+  assert.equal(spread.acted, 'accuse');
+  assert.deepEqual(burning(spread), at(1, 3));
+  assert.ok(![...spread.run.hand, ...spread.run.discardPile].some((c) => c.id === hand[2].id), 'the one that burned is ash');
+  const gone = burning(play(court(2), hand[2].id));
+  assert.equal(gone.length, 1, 'with the burning card played, he accuses another');
+  assert.ok(!gone.includes(hand[2].id));
+  const cold = play(court(2), hand[7].id);
+  assert.deepEqual([cold.foiled, cold.acted, burning(cold).length], ['accuse', null, 0]);
 });
 
 test('the light moves the colors of Held cards one card along, and the last comes round to the first', () => {

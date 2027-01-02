@@ -8,7 +8,13 @@ import coil from '../assets/effects/cord-coil.webp';
 import ribbon from '../assets/effects/cord-ribbon.webp';
 import silk from '../assets/effects/cord-silk.webp';
 import tendril from '../assets/effects/cord-tendril.webp';
-import fire from '../assets/effects/fire.webp';
+import paper from '../assets/effects/burnt-paper.webp';
+import rimA from '../assets/effects/burnt-rim-a.webp';
+import rimB from '../assets/effects/burnt-rim-b.webp';
+import coal from '../assets/effects/coal.webp';
+import coalA from '../assets/effects/coal-a.webp';
+import coalB from '../assets/effects/coal-b.webp';
+import flakes from '../assets/effects/ash-flakes.webp';
 import grip from '../assets/effects/grip.webp';
 import ice from '../assets/effects/ice.webp';
 import roots from '../assets/effects/roots.webp';
@@ -93,6 +99,19 @@ export function effectOf(card: ArcanaCard, { ailment, threat, incoming, rooted }
 const rimOf = (card: CardSpec) =>
   card.rubble || card.treatment === 'fossil' ? '#ffd9b0' : card.pale ? '#f4f4f2' : ELEMENTS[card.element].color;
 
+/** Flakes of ash, some still lit, rising from whatever burns. */
+export const AshDrift = () => <span className="ash-drift"><img src={flakes} alt="" draggable={false} /></span>;
+
+/** A card is eaten away, its edge still glowing. A Curio only glows through, like a coal. */
+const Burnt = ({ away }: { away: boolean }) => (
+  <span className={`burnt ${away ? 'is-away' : ''}`}>
+    <img className="effect-sheet" src={away ? paper : coal} alt="" draggable={false} />
+    <img className="effect-sheet ember-glow" src={away ? rimA : coalA} alt="" draggable={false} />
+    <img className="effect-sheet ember-glow" src={away ? rimB : coalB} alt="" draggable={false} />
+    <AshDrift />
+  </span>
+);
+
 function Effect({ effect }: { effect: CardEffectState }) {
   switch (effect.kind) {
     case 'grip':
@@ -119,7 +138,7 @@ function Effect({ effect }: { effect: CardEffectState }) {
     case 'smolder':
       return <span className="smolder-creep"><img className="effect-sheet" src={char} alt="" draggable={false} /></span>;
     case 'burning':
-      return <><img className="effect-sheet burn-char" src={char} alt="" draggable={false} /><span className="burn-flames"><img src={fire} alt="" draggable={false} /></span></>;
+      return <Burnt away />;
     case 'ice':
       return <><span className="ice-grown"><img className="effect-sheet" src={ice} alt="" draggable={false} /></span>{!effect.owed && <span className="ice-gleam" />}</>;
     case 'roots':
@@ -158,7 +177,7 @@ export function CurioEffect({ kind, owed = false }: { kind: 'grip' | 'smoke' | '
     <span className={`curio-effect is-${kind} ${owed ? 'is-owed' : ''}`} aria-hidden="true">
       {kind === 'grip' ? <span className="grip-reach"><img className="effect-sheet" src={grip} alt="" draggable={false} /></span>
         : kind === 'smoke' ? <span className="smoke-drift" />
-        : <><img className="effect-sheet" src={char} alt="" draggable={false} /><span className="burn-flames"><img src={fire} alt="" draggable={false} /></span></>}
+        : <Burnt away={false} />}
     </span>
   );
 }

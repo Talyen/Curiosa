@@ -172,7 +172,6 @@ export function startFight(run: RunState, encounterIndex = run.encounterIndex + 
     locked: undefined,
     doused: undefined,
     called: undefined,
-    accused: undefined,
     loan: undefined,
   }, random), random));
 }
@@ -311,7 +310,7 @@ export const aimedAt = (run: RunState, chosen: ArcanaCard[] = []): string[] =>
     : run.threat === 'creep' ? (nextDiscardWakes(run) ? run.hand.filter(isFaceCard).map((c) => c.id) : [])
     : run.threat === 'aim' ? inSights(run, run.hand)
     : run.threat === 'tithe' ? run.hand.filter((c) => c.treatment === 'gilded').map((c) => c.id)
-    : run.threat === 'accuse' ? accusedOf(run, run.hand)
+    : run.threat === 'accuse' ? accusedOf(run, run.hand.filter((c) => !chosen.some((x) => x.id === c.id)))
     : run.threat === 'ferry' ? (run.boarding ?? []).filter((id) => run.hand.some((c) => c.id === id))
     : run.threat === 'blades' ? underBlades(run.hand, run.blades)
     : [run.marked, run.markedToo].flatMap((id) => id ?? []);
@@ -346,10 +345,11 @@ export const answersTo = (run: RunState): string[] => run.hand.filter((c) =>
   (run.threat === 'stoke' && !run.doused && elementsOf([c]).elements.includes('frost'))).map((c) => c.id);
 const inSights = (run: RunState, cards: ArcanaCard[]) =>
   cards.filter((c) => c.treatment !== 'fossil' && c.rank === run.sight).map((c) => c.id);
-/** Cards the Inquisitor has yet to set alight. */
-const accusedOf = (run: RunState, cards: ArcanaCard[]) => {
+/** Guilt by association: what catches from a burning card beside it, as these lie. */
+const accusedOf = (run: RunState, held: ArcanaCard[]) => {
   const burning = ailingIds(run, 'burning');
-  return cards.filter((c) => !burning.includes(c.id) && (c.treatment === 'chimera' || (hasElement(c) && c.element === run.accused))).map((c) => c.id);
+  const beside = held.filter((_, i) => [held[i - 1], held[i + 1]].some((c) => c && burning.includes(c.id)));
+  return flammable(beside).filter((c) => !burning.includes(c.id)).map((c) => c.id);
 };
 /** What the Wraith's light would make of these Held cards: each takes the element of the one before it, and the first the last one's. */
 export const lightOn = (held: ArcanaCard[]) => {
@@ -625,12 +625,13 @@ function useTrick(run: RunState, id: ThreatId, random: () => number, { was, pull
       return { ...run, deckSize, hand: hand.map((c) => (c === chosen ? { ...c, treatment: 'gilded' as const } : c)) };
     }
     case 'accuse': {
-      if (run.threat !== 'accuse') return run;
       const ash = ailingIds(run, 'burning');
-      const lit = accusedOf(run, kept).filter((id) => run.hand.some((c) => c.id === id));
+      const caught = accusedOf(run, kept).filter((id) => run.hand.some((c) => c.id === id));
       const hand = run.hand.filter((c) => !ash.includes(c.id));
       const deckSize = Math.max(0, run.deckSize - (run.hand.length - hand.length));
-      return ash.length || lit.length ? ail({ ...run, hand, deckSize }, 'burning', lit) : run;
+      // With nobody left to take the blame, he accuses someone else.
+      const dry = caught.length ? [] : flammable(hand);
+      return ail({ ...run, hand, deckSize }, 'burning', dry.length ? [oneOf(dry, random).id] : caught);
     }
     case 'stain': {
       // The light moves along the hand as it lay, and what leaves the last card comes round to the first.
@@ -723,7 +724,7 @@ const eyesOn = (run: RunState, threat: ThreatId): Pick<RunState, 'marked' | 'mar
  */
 function announce(run: RunState, fallback: () => number, putOff = false, broke = false): RunState {
   const enemy = enemyOf(run);
-  const quiet: RunState = { ...run, threat: null, marked: undefined, markedToo: undefined, overdue: undefined, sight: undefined, called: undefined, accused: undefined, wanted: undefined, fed: undefined, doused: undefined, boarding: undefined };
+  const quiet: RunState = { ...run, threat: null, marked: undefined, markedToo: undefined, overdue: undefined, sight: undefined, called: undefined, wanted: undefined, fed: undefined, doused: undefined, boarding: undefined };
   const trick = trickOf(run);
   // How it falls is settled by the last hand of all, so the Knight is never quiet about it.
   if (trick?.id === 'rise') return run.risen ? quiet : { ...quiet, threat: 'rise' };
@@ -757,10 +758,7 @@ function announce(run: RunState, fallback: () => number, putOff = false, broke =
       return best || ailingIds(run, 'cocooned').length ? { ...quiet, threat: 'cocoon', marked: best?.id } : quiet;
     }
     if (trick.id === 'accuse') {
-      // Ice doesn't burn, and Frost is what puts the fires out.
-      const burning = ailingIds(run, 'burning');
-      const seen = [...new Set(run.hand.filter((c) => hasElement(c) && c.element !== 'frost' && !burning.includes(c.id)).map((c) => c.element))];
-      return seen.length || burning.length ? { ...quiet, threat: 'accuse', accused: seen.length ? oneOf(seen, sideRandom(run, 'ACCUSE', fallback)) : undefined } : quiet;
+      return flammable(run.hand).length || ailingIds(run, 'burning').length ? { ...quiet, threat: 'accuse' } : quiet;
     }
     if (trick.id === 'aim') {
       // The biggest set is worth the most to it, and of those the highest.

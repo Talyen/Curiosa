@@ -1001,7 +1001,6 @@ export function App() {
                 doused={run.doused}
                 called={run.threat === 'call' ? run.called : undefined}
                 heeded={heedsCall(run, preview?.patternKey)}
-                accused={run.threat === 'accuse' ? run.accused : undefined}
                 boxed={run.loan?.took}
                 under={isUnder(run)}
                 wanted={run.wanted}
@@ -1015,7 +1014,7 @@ export function App() {
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }
-            markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt(run, selectedCards)}
+            markedIds={pleases(run, selectedCards) ? [] : run.threat === 'blades' ? underBlades(hand.filter((c) => !selectedIds.includes(c.id)), bladesLeft) : aimedAt({ ...run, hand }, selectedCards)}
             answerIds={answersTo(run)}
             discardWakes={nextDiscardWakes(run)}
             threat={run.threat ?? undefined}
