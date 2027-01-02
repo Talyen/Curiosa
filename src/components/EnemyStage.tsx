@@ -16,8 +16,10 @@ import { AccusingFlame, BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades
 import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { haptic } from '../haptics';
+import { shockTable } from '../juice';
+import { crumble } from '../death';
 import { throwSparks } from '../sparks';
-import { crackAhead, shatter } from '../shatter';
+import { crackAhead } from '../cracks';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
 import { stripEffectMarkup } from './RichEffectText';
@@ -404,7 +406,7 @@ export function EnemyStage({
     // They outlast the recoil, so they are left to finish by themselves.
     if (vanquished && shardsRef.current) {
       const picture = braceRef.current?.firstElementChild ?? null;
-      shatter(shardsRef.current, { art: enemy.art, picture, boss: enemy.isBoss, over, pace: hitScale });
+      crumble(shardsRef.current, { art: enemy.art, picture, boss: enemy.isBoss, pace: hitScale });
     }
     if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale, held });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
@@ -435,6 +437,7 @@ export function EnemyStage({
       ));
     }
     if (!stageRef.current) return;
+    if (screenShake) shockTable(stageRef.current.querySelector('.monster-card'), vanquished ? 1 + over * 0.3 : hitWeight, hitScale);
     // Only a heavy hit or the last one is felt through the whole table.
     const jolt = screenShake ? (vanquished ? (enemy.isBoss ? 7 : 5) + 7 * over : hitWeight >= HEAVY ? 1 + hitWeight * 3 + 4 * over : 0) : 0;
     if (jolt) {

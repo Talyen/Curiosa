@@ -31,8 +31,10 @@ import type { ArcanaCard, ElementType, NewShelf, ScoreBreakdown, ThreatId } from
 import { tipOver } from './flight';
 import { hopCards } from './handRise';
 import { haptic } from './haptics';
+import { payday, PAYDAY_MS } from './coins';
+import { markPaid } from './components/Purse';
 import { prefersReducedMotion } from './motion';
-import { breaksAt } from './shatter';
+import { breaksAt } from './cracks';
 import { LEAD_MS, sendToCount } from './streak';
 import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
@@ -355,7 +357,7 @@ export function useCombatPresentation({
       after(delay, () => {
         changeCasting(() => ({ active: null }));
         setRelicFlare({ relicId: trigger.relicId, badge: trigger.badge, kind: trigger.kind, times: trigger.xMult, key: pulseKey });
-        sendToCount(trigger.relicId, trigger.kind, pace());
+        sendToCount(trigger.relicId, trigger.kind, pace(), trigger.badge);
       });
       // The number, its sound and its touch all come as what the Curio sent arrives.
       after(delay + lead, () => {
@@ -445,7 +447,7 @@ export function useCombatPresentation({
     }
     if (isLethal && !prefersReducedMotion()) {
       const { isBoss } = currentEnemy;
-      after(delay + breaksAt(isBoss), () => sfx.shatter(isBoss));
+      after(delay + breaksAt(isBoss), () => sfx.crumble(isBoss));
     }
     // Swallow Tattoo only ever grows as a fight ends, so it says so then, as the opponent falls.
     const mark = run.relics.find((r) => r.id === 'wager-coin');
@@ -485,7 +487,11 @@ export function useCombatPresentation({
       }
     });
     // Once the opponent has fallen, or the last play has failed, the table clears for what comes next.
-    const settleAt = delay + (isLethal ? 1150 : 860 * rest) + hold + honor;
+    const paysHere = isLethal && payout !== null && settled.phase !== 'victory' && !prefersReducedMotion();
+    // The gold falls out of what is left of it, so its going is seen first.
+    const payAfter = breaksAt(currentEnemy.isBoss) + (currentEnemy.isBoss ? 560 : 360);
+    if (paysHere) after(delay + payAfter, () => { payday(payout!, pace); markPaid(payout!); });
+    const settleAt = Math.max(delay + (isLethal ? 1150 : 860 * rest) + hold + honor, paysHere ? delay + payAfter + PAYDAY_MS : 0);
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
       void nextArtReady.then(() => {

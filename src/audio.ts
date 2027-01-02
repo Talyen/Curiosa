@@ -745,13 +745,12 @@ export const sfx = {
     else playSample(deed === 'web' ? 'tear' : 'freeze', { gain: 0.24, rate: 1.2, maxDuration: 0.4 });
   },
 
-  /** A beaten opponent breaks apart, and its pieces ring as they fall. A boss is heavier, and takes longer to come down. */
-  shatter(boss: boolean) {
-    if (!playSample('boom', { gain: boss ? 0.34 : 0.2, rate: boss ? 0.85 : 1.2, maxDuration: 0.7 })) synthTone(boss ? 80 : 110, 0.2, 'triangle', 0.1, 45);
-    playSample('topple', { gain: boss ? 0.34 : 0.2, rate: boss ? 0.8 : 1.1 });
-    for (let i = 0; i < (boss ? 6 : 4); i++) {
-      playSample('glass', { gain: 0.15 - i * 0.016, rate: vary(1.15 + (i % 3) * 0.28), delay: 0.01 + i * (boss ? 0.11 : 0.06), maxDuration: 0.4 });
-    }
+  /** A beaten opponent comes apart as dust: a soft weight gives way, then a long dry breath carries it off. A boss takes longer. */
+  crumble(boss: boolean) {
+    if (!playSample('boom', { gain: boss ? 0.3 : 0.16, rate: boss ? 0.8 : 1.15, maxDuration: 0.7 })) synthTone(boss ? 80 : 110, 0.2, 'triangle', 0.1, 45);
+    playSample('sweep', { gain: boss ? 0.3 : 0.24, rate: boss ? 0.42 : 0.55 });
+    playSample('leaves', { gain: boss ? 0.16 : 0.12, rate: boss ? 0.6 : 0.75, delay: 0.06 });
+    playSample('sweep', { gain: 0.1, rate: boss ? 0.34 : 0.46, delay: boss ? 0.5 : 0.28 });
   },
 
   /** The opponent steps forward as the hand opens again. */

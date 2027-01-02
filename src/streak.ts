@@ -1,10 +1,10 @@
 import { prefersReducedMotion } from './motion';
 
 /** A Curio acts this long before the count changes, so what it sends arrives with the new number. */
-export const LEAD_MS = 130;
+export const LEAD_MS = 330;
 
-/** What a Curio adds crosses the felt to the number it changes, so the eye arrives there with it. A multiplier sends more. */
-export function sendToCount(relicId: string, kind: 'power' | 'mult' | 'xmult', pace: number): void {
+/** What a Curio adds is read under it, then thrown into the number it changes, so the eye arrives there with it. */
+export function sendToCount(relicId: string, kind: 'power' | 'mult' | 'xmult', pace: number, badge: string): void {
   if (prefersReducedMotion()) return;
   const table = document.querySelector<HTMLElement>('.felt-table');
   const seat = table?.querySelector(`[data-curio="${relicId}"]`);
@@ -16,21 +16,21 @@ export function sendToCount(relicId: string, kind: 'power' | 'mult' | 'xmult', p
     return { x: r.left + r.width / 2 - felt.left, y: r.top + r.height / 2 - felt.top };
   };
   const [from, to] = [middle(seat), middle(number)];
-  const turn = Math.atan2(to.y - from.y, to.x - from.x).toFixed(3);
-  const at = (share: number, long: number) =>
-    `translate(${(from.x + (to.x - from.x) * share).toFixed(1)}px, ${(from.y + (to.y - from.y) * share).toFixed(1)}px) rotate(${turn}rad) scaleX(${long})`;
-  const streak = document.createElement('i');
-  streak.className = `curio-streak is-${kind}`;
-  streak.setAttribute('aria-hidden', 'true');
-  table.append(streak);
-  const trip = streak.animate(
-    [
-      { transform: at(0, 0.2), opacity: 0, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
-      { transform: at(0.3, 0.8), opacity: 1, offset: 0.4, easing: 'linear' },
-      { transform: at(0.95, 1), opacity: 1, offset: 0.88, easing: 'linear' },
-      { transform: at(1, 0.2), opacity: 0 },
-    ],
-    { duration: LEAD_MS * 1.12 * pace, fill: 'both' }
-  );
-  trip.onfinish = trip.oncancel = () => streak.remove();
+  const tag = document.createElement('span');
+  tag.className = `thrown-tag is-${kind}`;
+  tag.setAttribute('aria-hidden', 'true');
+  tag.textContent = badge;
+  table.append(tag);
+  const foot = { x: from.x, y: from.y + seat.getBoundingClientRect().height * 0.5 };
+  const lie = (x: number, y: number) => `${(x - tag.offsetWidth / 2).toFixed(1)}px ${(y - tag.offsetHeight / 2).toFixed(1)}px`;
+  const big = kind === 'xmult' ? 1.3 : 1;
+  // It is read where it was earned, draws back, and is thrown into the number it changes.
+  const thrown = tag.animate([
+    { translate: lie(foot.x, foot.y - 12), scale: '0.5', opacity: 0, easing: 'cubic-bezier(0.2, 1.4, 0.4, 1)' },
+    { translate: lie(foot.x, foot.y), scale: String(big), opacity: 1, offset: 0.24, easing: 'linear' },
+    { translate: lie(foot.x, foot.y), scale: String(big), rotate: '0deg', offset: 0.5, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+    { translate: lie(to.x, to.y), scale: String(big * 0.8), rotate: `${to.x > from.x ? 8 : -8}deg`, opacity: 1, offset: 0.97 },
+    { translate: lie(to.x, to.y), scale: '0.4', opacity: 0 },
+  ], { duration: LEAD_MS * 1.06 * pace, fill: 'both' });
+  thrown.onfinish = thrown.oncancel = () => tag.remove();
 }

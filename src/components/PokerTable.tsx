@@ -403,7 +403,7 @@ export function PokerTable({
     const worth = made ? made.basePower * made.baseMult : 0;
     const better = made && made.patternKey !== 'high_card' && worth > lastWorth.current;
     lastWorth.current = worth;
-    if (better) raiseHand(whisperRef.current, made.scoringIds.flatMap((id) => handNodeMap.current.get(id) ?? []), handWeight(made.patternKey));
+    if (better) raiseHand(whisperRef.current ?? handSection.current?.querySelector('.whisper-stage-slot .spell-equation') ?? null, made.scoringIds.flatMap((id) => handNodeMap.current.get(id) ?? []), handWeight(made.patternKey));
     // Only as the hand becomes another.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pattern]);
@@ -749,6 +749,14 @@ export function PokerTable({
   if (jars.foe !== enemy.id || jars.most < satchel.length) setJars({ foe: enemy.id, most: satchel.length });
   const satchelView = <Satchel reagents={satchel} active={applying} disabled={isAnimating} onPick={onPickReagent} />;
 
+  // One line says the hand from the moment it is chosen until it has been counted.
+  const line = !casting && !reagent && preview && !(showInspectedWhisper && inspected) && !scoreDisplay?.named
+    ? { handName: preview.patternName, handLevel: preview.patternLevel, power: preview.basePower, mult: preview.baseMult, elementalMult: 1, affinities: [] } : null;
+  const lastLine = useRef<typeof line>(null);
+  if (line) lastLine.current = line;
+  if (casting || reagent || showInspectedWhisper) lastLine.current = null;
+  const heldLine = line ?? lastLine.current;
+
   return (
     <div ref={arena} className={`felt-arena ${casting ? 'is-casting' : ''}`} onPointerDown={casting ? onHurry : undefined} onContextMenu={event => {
       // A right click puts everything back, wherever it lands. On touch the same event is a long press.
@@ -814,7 +822,7 @@ export function PokerTable({
 
       {/* Bottom Unified Hand + Bookend Scoring Stage + Centered Action Dock */}
       <div ref={handSection} className="hand-section">
-        <Settle host={handSection} active={!casting} things=".satchel, .satchel-slot, .whisper-name, .whisper-start, .whisper-note, .fan-stage, .dock-buttons" />
+        <Settle host={handSection} active={!casting} things={`.satchel, .satchel-slot, ${isDesktop ? '' : '.whisper-name, .whisper-start, '}.whisper-note, .fan-stage, .dock-buttons`} />
         {!isDesktop && casting && casting.held.length > 0 && (
           <div className={`held-cards phase-${casting.phase}`}>
             {casting.held.map((card) => (
@@ -830,8 +838,8 @@ export function PokerTable({
           </div>
         )}
         <div className="whisper-stage-slot">
-          {isDesktop && casting && scoreDisplay ? (
-            <ScoreEquation casting={casting} score={scoreDisplay} speedScale={speedScale} pace={pace} />
+          {isDesktop && (casting && scoreDisplay || heldLine) ? (
+            <ScoreEquation casting={casting} score={casting && scoreDisplay ? scoreDisplay : heldLine!} gone={!casting && !line} speedScale={speedScale} pace={pace} />
           ) : (
             <div
               ref={whisperRef}

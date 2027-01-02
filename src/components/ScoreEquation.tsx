@@ -105,16 +105,21 @@ function Unmasked({ name, mask, pace }: { name: string; mask: string; pace: numb
 }
 
 /** The hand's name and its running score, shown while a play resolves. */
-export function ScoreEquation({ casting, score, speedScale, pace }: {
-  casting: CastingState;
-  score: LiveScoreDisplay;
+export function ScoreEquation({ casting, score, speedScale, pace, gone = false }: {
+  /** Null while the hand is only chosen, when it is said smaller, with its starting numbers. */
+  casting: Pick<CastingState, 'phase' | 'burstDamage'> | null;
+  score: Omit<LiveScoreDisplay, 'totalDamage' | 'isAnimating' | 'pulseKey'>;
+  /** Nothing is chosen any more. It fades where it was. */
+  gone?: boolean;
   speedScale: number;
   /** The speed as it is now, with any hurry. */
   pace: number;
 }) {
-  const leaving = casting.phase === 'strike' || casting.phase === 'sweep';
-  const summed = leaving || casting.phase === 'total';
-  const showElement = summed || casting.phase === 'elemental';
+  const choosing = !casting;
+  const phase = casting?.phase ?? 'enter';
+  const leaving = phase === 'strike' || phase === 'sweep';
+  const summed = leaving || phase === 'total';
+  const showElement = summed || phase === 'elemental';
   const roll = Math.round(240 * speedScale);
   const swell = Math.round(220 * speedScale);
   const power = useSwell(score.power, swell);
@@ -130,13 +135,13 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
     const name = el.previousElementSibling as HTMLElement;
     const stacked = name.offsetTop + name.offsetHeight <= el.offsetTop;
     const room = window.innerWidth - 48 - (stacked ? 0 : name.offsetWidth * 2);
-    const size = Math.min(growthOf(score.power, score.mult), room / wide);
+    const size = choosing ? (window.innerHeight <= 640 ? 0.52 : 0.62) : Math.min(growthOf(score.power, score.mult), room / wide);
     el.style.scale = size.toFixed(3);
     // The hand's name gives way as they grow.
     name.style.translate = stacked ? `0 ${(1 - size) * em}px` : `${((1 - size) * wide) / 2}px 0`;
-  }, [score.power, score.mult, showElement]);
+  }, [score.power, score.mult, showElement, choosing]);
   // The affinity's mark makes the row wider. What was already there slides over for it.
-  const apart = score.elementalMult !== 1 && casting.phase === 'elemental';
+  const apart = score.elementalMult !== 1 && phase === 'elemental';
   useLayoutEffect(() => {
     const el = math.current;
     const mark = el?.querySelector<HTMLElement>('.eq-element');
@@ -151,10 +156,10 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apart]);
   // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
-  const total = casting.burstDamage ?? 0;
+  const total = casting?.burstDamage ?? 0;
 
   return (
-    <div className={`spell-equation phase-${casting.phase} ${summed ? 'is-summed' : ''} ${leaving ? 'is-leaving' : ''}`}>
+    <div className={`spell-equation phase-${phase} ${summed ? 'is-summed' : ''} ${leaving ? 'is-leaving' : ''} ${choosing ? 'is-choosing' : ''} ${gone ? 'is-gone' : ''}`}>
       <span className="eq-hand">
         {score.unmasks ? <Unmasked name={score.handName} mask={score.unmasks} pace={pace} /> : <RichEffectText text={score.handName} />}
         {score.handLevel > 1 && <span className="eq-level">Level {score.handLevel}</span>}

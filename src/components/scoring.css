@@ -81,23 +81,45 @@
   mask: radial-gradient(closest-side, black 12%, transparent 88%);
 }
 
-/* What a Curio adds, on its way to the count. streak.ts moves it. */
-.felt-table > .curio-streak {
-  --hot: var(--chip-text);
-  position: absolute;
-  z-index: 35;
-  top: 0;
-  left: 0;
-  width: 7rem;
-  height: 0.4rem;
-  margin: -0.2rem 0 0 -7rem;
-  transform-origin: 100% 50%;
-  pointer-events: none;
-  clip-path: polygon(0 50%, 82% 0, 95% 8%, 100% 50%, 95% 92%, 82% 100%);
-  background: linear-gradient(90deg, transparent, var(--hot) 70%, rgb(var(--white-rgb)));
+/* What a Curio gives is read under it, then thrown into the number it changes. */
+.curio-seat-badge:is(.is-power, .is-mult, .is-xmult):not(.is-grown) { visibility: hidden }
+.felt-table > .thrown-tag {
+  position: fixed; z-index: 45; left: 0; top: 0; pointer-events: none;
+  padding: 0.08rem 0.6rem; border-radius: var(--radius-sm);
+  background: var(--blue-chip-dark); color: var(--text-light);
+  font: var(--weight-bold) 2rem/1.15 var(--font-num); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
 }
-.felt-table > .curio-streak:is(.is-mult, .is-xmult) { --hot: var(--mult-text) }
-.felt-table > .curio-streak.is-xmult { width: 11rem; height: 0.9rem; margin: -0.45rem 0 0 -11rem }
+.felt-table > .thrown-tag:is(.is-mult, .is-xmult) { background: var(--red-action) }
+.felt-table > .thrown-tag.is-xmult { box-shadow: inset 0 0 0 2px rgb(var(--gold-rgb) / 0.9), 0 6px 16px rgb(0 0 0 / 0.45) }
+
+
+/* One line says the hand from the choice to the count. It only grows when the hand is played. */
+.spell-equation { transition: opacity 140ms var(--ease-out), translate calc(260ms * var(--game-speed, 1)) var(--ease-out) }
+.whisper-stage-slot .spell-equation.is-choosing { translate: 0 -28px }
+/* A short window leaves less between the opponent's name and the cards. */
+@media (max-height: 640px) {
+  .whisper-stage-slot .spell-equation.is-choosing { translate: 0 -15px }
+  .spell-equation.is-choosing .eq-hand { scale: 0.82; transform-origin: 100% 50% }
+}
+/* On its side a phone has just room for it between the opponent's name and the cards. */
+@media (max-height: 560px) {
+  .felt-arena .whisper-stage-slot .spell-equation.is-choosing { translate: 0 -3px }
+  .spell-equation.is-choosing .eq-hand { scale: 0.78 }
+}
+.spell-equation.is-gone { opacity: 0 }
+
+
+/* What a fight paid, on the felt in lots. */
+.felt-table > .payday { position: fixed; inset: 0; z-index: 50; pointer-events: none }
+.payday > canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.payday-lot { position: absolute; display: grid; justify-items: center; gap: 0.3rem; width: 12rem; margin-left: -6rem; text-shadow: 0 0.2rem 0.8rem rgb(0 0 0 / 0.55) }
+.payday-lot b { font: var(--weight-bold) 3rem/1 var(--font-num); font-variant-numeric: lining-nums; color: var(--gold) }
+/* Said the way Play and Discard are. */
+.payday-lot span { font: var(--weight-moment) clamp(1.35rem, 2.1vw, 1.75rem)/0.95 var(--font-display); letter-spacing: -0.035em; color: var(--ivory); rotate: -2.4deg }
+.payday-lot:nth-of-type(even) span { rotate: 1.6deg }
+
+
 
 /* The climbing number stands in for Power, and the words around the count make way. */
 .spell-equation.is-summed .is-power > .eq-value { visibility: hidden }

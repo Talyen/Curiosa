@@ -485,7 +485,7 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await look('roots', '.p-card.is-rooted');
     await choose(1);
-    await look('a card chosen among roots', '.hand-name-whisper.is-visible');
+    await look('a card chosen among roots', '.hand-name-whisper.is-visible, .spell-equation.is-choosing');
     await press('.monster-card');
     await look('Blight Treant', 'dialog.enemy-plate[open]');
   } },
