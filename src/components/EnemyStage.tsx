@@ -13,12 +13,12 @@ import { ElementSvg } from './FantasyArt';
 import { MoveText } from './MoveScene';
 import { BossLyrics } from './BossLyrics';
 import { BoxedCurio, CantorCall, DivingWyrm, DuelCard, FourBlades, HungryIdol, KnightRising, TailStrike, SerpentSkin, ToadBelly, BoatSeats, WickerFire, HearthFire, WingFalls } from './Ailments';
-import { ElementScar } from './ElementScar';
 import { reachOf } from '../climb';
 import { haptic } from '../haptics';
 import { shockTable } from '../juice';
 import { crumble } from '../death';
 import { throwSparks } from '../sparks';
+import { creep } from '../thorns';
 import { beatDust, readyStrikes, strike } from '../strike';
 import { crackAhead } from '../cracks';
 import { Tooltip } from './Tooltip';
@@ -383,7 +383,6 @@ export function EnemyStage({
   // Heavier hits throw it further.
   const flashRef = useRef<HTMLSpanElement>(null);
   const dustRef = useRef<HTMLSpanElement>(null);
-  const scarRef = useRef<HTMLSpanElement>(null);
   const sparksRef = useRef<HTMLSpanElement>(null);
   const shardsRef = useRef<HTMLSpanElement>(null);
   const cracksRef = useRef<HTMLSpanElement>(null);
@@ -412,18 +411,11 @@ export function EnemyStage({
     if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale, held });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
-    if (strikeRef.current && impactElement && impactElement !== 'nature') {
-      strike(strikeRef.current, { art: enemy.art, picture: braceRef.current?.querySelector('.monster-full-art') ?? null, element: impactElement, bite, pace: impactRest * hitScale });
+    if (strikeRef.current && impactElement) {
+      const pace = impactRest * hitScale;
+      if (impactElement === 'nature') creep(strikeRef.current, { picture: braceRef.current?.querySelector<HTMLImageElement>('img.monster-full-art') ?? null, bite, pace });
+      else strike(strikeRef.current, { art: enemy.art, picture: braceRef.current?.querySelector('.monster-full-art') ?? null, element: impactElement, bite, pace });
     }
-    released(scarRef.current?.animate(
-      [
-        { opacity: 0, transform: 'scale(0.55)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-        { opacity: bite, transform: 'scale(1)', offset: 0.18, easing: 'linear' },
-        { opacity: bite, transform: 'scale(1.02)', offset: 0.6, easing: 'ease-in' },
-        { opacity: 0, transform: 'scale(1.05)' },
-      ],
-      { duration: 700 * impactRest * hitScale }
-    ));
     if (vanquished) {
       // The finishing blow: the number punches, and a ring of light leaves the card.
       released(burstRef.current?.animate(
@@ -675,7 +667,6 @@ export function EnemyStage({
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
-                <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement === 'nature' && <ElementScar />}</span>
                 <span ref={strikeRef} className="monster-strike" aria-hidden="true" />
               </span>
               <span className="monster-embedded-hp" aria-hidden="true">

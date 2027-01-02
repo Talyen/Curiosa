@@ -5,11 +5,11 @@ import { prefersReducedMotion } from './motion';
 const FELT = 0.18;
 const STEPS = 9;
 
-/** How the pieces of each element leave: how fast gravity takes them (up is negative), how far they sway, and how much they turn. */
-const DEBRIS: Record<ElementType | 'none', { fall: number; sway: number; turn: number; life: number }> = {
+/** How the pieces of each element leave: how fast gravity takes them (up is negative), how far they sway, and how much they turn. Thorns already hold the frame, so few leaves fly. */
+const DEBRIS: Record<ElementType | 'none', { fall: number; sway: number; turn: number; life: number; few?: number }> = {
   fire: { fall: -150, sway: 16, turn: 40, life: 900 },
   frost: { fall: 420, sway: 0, turn: 420, life: 700 },
-  nature: { fall: 130, sway: 26, turn: 300, life: 1000 },
+  nature: { fall: 130, sway: 26, turn: 300, life: 1000, few: 0.35 },
   arcane: { fall: -20, sway: 8, turn: 90, life: 850 },
   none: { fall: 260, sway: 4, turn: 200, life: 700 },
 };
@@ -79,13 +79,13 @@ export function throwSparks(host: HTMLElement, { weight, element, final, pace, h
     fling('hit-streak', frames, life * 1000, held + between(0, 25));
   }
 
-  const { fall, sway, turn, life: hangs } = DEBRIS[element ?? 'none'];
-  const pieces = Math.round(8 + 18 * power);
+  const { fall, sway, turn, life: hangs, few = 1 } = DEBRIS[element ?? 'none'];
+  const pieces = Math.round((8 + 18 * power) * few);
   for (let i = 0; i < pieces; i++) {
     const angle = -Math.PI / 2 + (random() + random() - 1) * Math.PI * 1.3;
     const speed = between(220, 900) * (0.65 + 0.5 * power) * size;
     const life = (hangs / 1000) * between(0.65, 1.1);
-    const big = (0.65 + random() ** 2 * 1.35) * size;
+    const big = (0.65 + random() ** 2 * 1.35) * size * (few < 1 ? 0.7 : 1);
     const start = between(0.25, 0.5);
     const [spin, phase] = [between(-1, 1) * turn, random() * 6];
     const frames = Array.from({ length: STEPS }, (_, n): Keyframe => {
