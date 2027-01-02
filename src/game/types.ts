@@ -117,6 +117,8 @@ export interface Enemy {
   maxHp: number;
   /** Stages its health falls in. A hand ends where a stage does, whatever it has left. */
   stages?: number;
+  /** No hand breaks through them all, however strong. */
+  unbroken?: boolean;
   /** The most of its health one hit takes while it is Armored, where a run has too few plays for the usual share. */
   armorCap?: number;
   weakness: ElementType;

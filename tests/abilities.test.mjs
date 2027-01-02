@@ -290,20 +290,15 @@ test('Ace Up the Sleeve beats the Duelist with a low card, unless it is silenced
   assert.equal(play({ ...set, hushed: 'gamblers-sleeve' }, low).acted, 'duel');
 });
 
-test('an enemy with an ability has two stages from Act II and one before', () => {
-  let later = 0;
+test('every normal enemy has three stages, and a run\'s first two', () => {
   for (let i = 0; i < 40; i++) {
     const { encounters } = startRun({ deck: 'vellum', omen: 0, seed: `STAGES${i}` });
     encounters.forEach((enemy, place) => {
       if (enemy.isBoss) return;
-      const able = Boolean(abilityOf(enemy.id)) && place >= 3;
-      const second = Boolean(enemy.second) && place >= 3;
-      if (able) later++;
-      assert.equal(enemy.stages ?? 1, able || second ? 2 : 1, `${enemy.id} at ${place}`);
+      assert.equal(enemy.stages, place ? 3 : 2, `${enemy.id} at ${place}`);
       assert.deepEqual(enemy.traits, []);
     });
   }
-  assert.ok(later > 0);
 });
 
 const fire = (run, id) => ({ ...run, hand: run.hand.map((c) => (c.id === id ? { ...c, element: 'fire' } : c)) });

@@ -29,7 +29,7 @@ export const CHALLENGES: ChallengeDef[] = [
     id: 'all-in',
     name: 'All In',
     deck: 'vellum',
-    rule: 'Normal enemies must be Staggered before they fall. Start with Swallow Tattoo.',
+    rule: 'A hand never Staggers a normal enemy more than once. Start with Swallow Tattoo.',
     opens: 'wager-coin',
   },
   {

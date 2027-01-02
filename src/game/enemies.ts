@@ -122,7 +122,7 @@ function actHealthMultiplier(act: number, place: Place = 'boss'): number {
 export interface EncounterOptions {
   /** Difficulty level, 0 to 6. */
   omen?: number;
-  /** All In: every normal enemy has two stages, as from Omen II. */
+  /** All In: no hand breaks through a normal enemy's stages, as from Omen II. */
   everyoneStaged?: boolean;
   /** Shifting Table challenge: every opponent's trait is Shifting. */
   forceShifting?: boolean;
@@ -146,21 +146,16 @@ const traitsOf = (opponent: Opponent, options: EncounterOptions): TraitId[] =>
 const fightHealth = (place: Place, act: number) =>
   Math.round((PLACE_TUNING[place].maxHp * actHealthMultiplier(act, place)) / 10) * 10;
 
-/** An act's second fight and its boss take more than one good hand. Armored is already a limit on each hit, so it has no stages as well. */
-function stageCount(place: Place, act: number, traits: TraitId[]) {
-  if (place === 'first' || traits.includes('armored')) return 1;
-  if (place === 'second') return act >= 1 ? 2 : 1;
-  return act >= 1 ? 3 : 2;
-}
+/** Every fight takes more than one good hand, and a run's first asks the least. Armored is already a limit on each hit, so it has no stages as well. */
+const stageCount = (place: Place, act: number, traits: TraitId[]) =>
+  traits.includes('armored') ? 1 : place === 'first' && act === 0 ? 2 : 3;
 
 /** An opponent as it stands in its act. */
 function stage(opponent: Opponent, place: Place, act: number, options: EncounterOptions): Enemy {
   const tier: EnemyTier = place === 'boss' ? 'boss' : 'normal';
-  const trick = tier === 'normal' && abilityOf(opponent.id);
   const traits = traitsOf(opponent, options);
-  // From Omen II no normal enemy falls to one hand. A trick needs more than one to be worth watching, so from act II it always has two stages.
-  const staged = tier === 'normal' && ((options.omen ?? 0) >= 2 || options.everyoneStaged);
-  const stages = staged || (trick && act >= 1) ? 2 : stageCount(place, act, traits);
+  const stages = stageCount(place, act, traits);
+  const unbroken = tier === 'normal' && ((options.omen ?? 0) >= 2 || options.everyoneStaged);
   return {
     id: opponent.id,
     name: opponent.name,
@@ -173,6 +168,7 @@ function stage(opponent: Opponent, place: Place, act: number, options: Encounter
     traits,
     maxHp: fightHealth(place, act),
     ...(stages > 1 ? { stages } : {}),
+    ...(unbroken ? { unbroken } : {}),
     ...(options.armorCap && traits.includes('armored') ? { armorCap: options.armorCap } : {}),
     rewardGold: PLACE_TUNING[place].rewardGold + act,
     isBoss: tier === 'boss',

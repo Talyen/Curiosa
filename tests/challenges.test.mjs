@@ -14,13 +14,13 @@ test('Shifting Table swaps affinities after a play', () => {
   assert.equal(enemyOf(afterShift).resistance, eBefore.weakness);
 });
 
-test('All In gives every normal enemy two stages, lends the Mark, and pays nothing extra', () => {
+test('All In lets no hand break through a normal enemy, lends the Mark, and pays nothing extra', () => {
   const plain = begin({ seed: 'STAKES' });
   const raised = begin({ seed: 'STAKES', challenge: 'all-in' });
   assert.ok(raised.relics.some((r) => r.id === 'wager-coin'));
   for (const [i, foe] of raised.encounters.entries()) {
     assert.deepEqual(foe.traits, plain.encounters[i].traits);
-    if (!foe.isBoss) assert.equal(foe.stages, 2);
+    assert.equal(Boolean(foe.unbroken), !foe.isBoss);
     assert.equal(foe.maxHp, plain.encounters[i].maxHp);
     assert.equal(foe.rewardGold, plain.encounters[i].rewardGold);
   }
@@ -31,7 +31,7 @@ test('a challenge replaces the selected deck and Omen even when started from an 
   assert.equal(run.deck, 'vellum');
   assert.equal(run.omen, 0);
   assert.equal(rulesOf(run).priceBump, 0);
-  assert.equal(run.encounters[1].stages ?? 1, 1, 'nor does it keep the Omen\'s stages');
+  assert.equal(run.encounters[1].unbroken, undefined, 'nor does it keep Doubled Shadow');
 });
 
 test('arriving in Act III opens challenges before a fight ends', () => {

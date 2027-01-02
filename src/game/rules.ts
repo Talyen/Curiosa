@@ -11,7 +11,7 @@ export interface OmenDef {
 /** Difficulty levels. Each adds its rule to all those below it. */
 export const OMENS: OmenDef[] = [
   { level: 1, name: 'Guttering Candle', rule: 'From Act II, Bosses allow 1 fewer {k:Discard}' },
-  { level: 2, name: 'Doubled Shadow', rule: 'Normal enemies must be Staggered before they fall' },
+  { level: 2, name: 'Doubled Shadow', rule: 'A hand never Staggers a normal enemy more than once' },
   { level: 3, name: 'Turned Coin', rule: 'From Act II, a Staggered Boss {k:Resists} the element that broke it' },
   { level: 4, name: 'Blood Moon', rule: 'From Act II, Staggering a Boss gives no {k:Discard} and delays no move' },
   { level: 5, name: 'Bitter Tide', rule: 'Each {k:Resisted} card takes 50% off, not 25%' },

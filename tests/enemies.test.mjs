@@ -68,13 +68,12 @@ test('an Endless act led by a boss with a family draws from it too', () => {
   assert.ok(family.includes(act[0].id) && family.includes(act[1].id) && act[0].id !== act[1].id);
 });
 
-test('Doubled Shadow gives normal enemies two stages without inflating HP', () => {
+test('Doubled Shadow lets no hand break through a normal enemy, and adds no health', () => {
   const deal = omen => createEncounters(createRng(17).next, { omen });
   const plain = deal(0);
   const harder = deal(2);
-  assert.equal(plain[0].stages ?? 1, 1);
   assert.deepEqual(deal(1), plain);
-  for (const [i, e] of harder.entries()) assert.deepEqual(e, e.isBoss ? plain[i] : { ...plain[i], stages: 2 });
+  for (const [i, e] of harder.entries()) assert.deepEqual(e, e.isBoss ? plain[i] : { ...plain[i], unbroken: true });
 });
 
 test('only a boss has a trait, except at the Shifting Table', () => {

@@ -170,7 +170,9 @@ export const stageMarks = (enemy: Enemy) =>
 /** Where the stage it stands in ends. */
 export const stageFloor = (enemy: Enemy, hp: number) => stageMarks(enemy).find((mark) => hp > mark) ?? 0;
 /** The share of a hit left over from breaking a stage that carries into the next. */
-const CARRIES = 0.5;
+const CARRIES = 0.75;
+/** A hand worth this many times a normal enemy's whole health breaks every stage at once. Only a build gets there. */
+export const OVERWHELMS = 3;
 /** What a stage always keeps of itself from that, so every one of them is still fought. */
 const KEEPS = 0.1;
 /** The act whose opponents stand their ground while their move still has a card to take. */
@@ -183,11 +185,12 @@ export const gritMark = (enemy: Enemy, hp: number) => {
   const mark = floor + Math.ceil(max * GRIT);
   return hp > mark ? mark : 0;
 };
-/** Health after a hit. One hand never breaks two stages, and none breaks the stage of an opponent that stands its ground. */
+/** Health after a hit. One hand breaks one stage, unless it overwhelms a normal enemy. None breaks the stage of an opponent that stands its ground. */
 export const healthAfter = (enemy: Enemy, hp: number, dealt: number, grit = false) => {
   const floor = stageFloor(enemy, hp);
   if (grit && gritMark(enemy, hp)) return Math.max(gritMark(enemy, hp), hp - dealt);
   if (!floor || hp - dealt >= floor) return Math.max(0, hp - dealt);
+  if (!enemy.isBoss && !enemy.unbroken && dealt >= enemy.maxHp * OVERWHELMS) return 0;
   const next = stageFloor(enemy, floor);
   return Math.max(next + Math.ceil((floor - next) * KEEPS), floor - Math.round((floor - (hp - dealt)) * CARRIES));
 };

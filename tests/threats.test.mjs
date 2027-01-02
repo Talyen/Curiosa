@@ -55,13 +55,13 @@ test('stage limits and threat eligibility hold across the campaign', () => {
   }
 });
 
-test('breaking a phase carries half of what is left over, calls off the threat, grants +1 Discard, and changes resistance', () => {
+test('breaking a phase carries most of what is left over, calls off the threat, grants +1 Discard, and changes resistance', () => {
   const run = boss({ enemyHp: 501, threat: 'steal' });
   const left = playCards(run, one(run)).score.finalDamage - 1;
   const before = enemyOf(run);
   const play = playCards(run, one(run));
   assert.ok(play.broke && !play.isLethal && play.acted === null);
-  assert.equal(play.run.enemyHp, 500 - Math.round(left / 2));
+  assert.equal(play.run.enemyHp, 500 - Math.round(left * 0.75));
   assert.equal(play.run.gold, 9);
   assert.equal(play.run.turnsLeft, 3, 'a phase costs the play that broke it');
   assert.equal(play.run.discardsLeft, 3, 'breaking a boss phase grants +1 Discard');
@@ -88,10 +88,17 @@ test('Turned Coin makes a staggered boss resist the element that broke it, from 
   }
 });
 
-test('one hand breaks one stage at most, and leaves the next something to fight with', () => {
-  const enemy = { maxHp: 900, stages: 3 };
+test('one hand breaks one stage, and leaves the next something to fight with', () => {
+  const enemy = { maxHp: 900, stages: 3, isBoss: true };
   assert.deepEqual([[900, 200], [900, 300], [900, 400], [900, 1e6], [600, 1e6], [300, 299], [300, 1e6]].map(([hp, hit]) => healthAfter(enemy, hp, hit)),
-    [700, 600, 550, 330, 30, 1, 0]);
+    [700, 600, 525, 330, 30, 1, 0]);
+});
+
+test('only a hand worth three times its health breaks through a normal enemy, and never from Omen II', () => {
+  const enemy = { maxHp: 900, stages: 3, isBoss: false };
+  const after = (more, hit, grit) => healthAfter({ ...enemy, ...more }, 900, hit, grit);
+  assert.deepEqual([after({}, 2699), after({}, 2700), after({ unbroken: true }, 2700), after({ isBoss: true }, 2700)], [330, 0, 330, 330]);
+  assert.ok(after({}, 2700, true) > 600, 'one that stands its ground holds its stage');
 });
 
 test('each threat is carried out after a hand that breaks nothing', () => {
