@@ -116,13 +116,13 @@ Every ability uses one of these, so a player who has met one enemy can read the 
 | --- | --- | --- |
 | **Taken** | A dark clawed hand reaching in | Cards, Curios, the purse and Discard about to be taken or cut |
 | **Changed** | The new surface and index seeping up from the foot | Brands, gnawing, stone and anything else that alters a card |
-| **Burning** | Char and flames | Cards that burn away, and a heated Curio |
+| **Burning** | Paper eaten away with a glowing edge, and embers. Never drawn flames | Cards that burn away, and a heated Curio |
 | **Locked** | Iron bars, or ice | Cards that can't be played or discarded |
 | **Tied** | Silk, tendril, ribbon or coil | Cards that go together, where lifting one tugs the rest, or that the Jelly won't let go. Wound right round, silk is a cocoon |
 | **Silenced** | Smoke, over a darkened Curio | Curios that don't work, or cost gold to use |
 | **Healing** | A pale band ahead of the health bar | Health about to come back or burn away. |
 
-The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/material-art.py` draws the Sentinel's blades, the Wyrm's ridge and the Wraith's light. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
+The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/material-art.py` draws the Sentinel's blades, the Wyrm's ridge and the Wraith's light. `scripts/burning-art.py` draws the burnt paper, the coals, the ash and the Wicker Sentinel's embers. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one effect and nothing else.
 
