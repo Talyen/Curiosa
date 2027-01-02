@@ -315,6 +315,7 @@ export function runAssets(run: RunState | null): string[] {
     if (boss) push(boss.art);
   } else if (run.phase === 'victory' || run.phase === 'defeat') {
     for (const enemy of run.encounters.slice(0, run.encounterIndex + 1)) push(enemy.art);
+    if (run.phase === 'victory') urls.push(...bossLayerArt(enemyOf(run).id).filter((url) => url.includes('-sky')));
     for (const unlock of run.unlocks) push(unlockArtOf(unlock));
     for (const card of (run.winningHand ?? run.losingHand)?.cards ?? []) urls.push(...cardArtOf(card));
   }
