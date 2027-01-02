@@ -414,7 +414,7 @@ export function EnemyStage({
     if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale, held });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
-    if (strikeRef.current && (impactElement === 'frost' || impactElement === 'arcane')) {
+    if (strikeRef.current && impactElement && impactElement !== 'nature') {
       strike(strikeRef.current, { art: enemy.art, picture: braceRef.current?.querySelector('.monster-full-art') ?? null, element: impactElement, bite, pace: impactRest * hitScale });
     }
     released(scarRef.current?.animate(
@@ -678,7 +678,7 @@ export function EnemyStage({
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
-                <span ref={scarRef} className="monster-scar" aria-hidden="true">{(impactElement === 'fire' || impactElement === 'nature') && <ElementScar element={impactElement} />}</span>
+                <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement === 'nature' && <ElementScar />}</span>
                 <span ref={strikeRef} className="monster-strike" aria-hidden="true" />
               </span>
               <span className="monster-embedded-hp" aria-hidden="true">

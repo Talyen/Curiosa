@@ -1,8 +1,8 @@
 import { prefersReducedMotion } from './motion';
 
 /*
- * What a hand of one element does to the opponent's picture as it lands. Each works on the painting itself: ice
- * bends what lies under it, and a tear pulls it in. Every hit also beats dust out from under the card.
+ * What a hand of one element does to the opponent's picture as it lands. Each works on the painting itself: fire
+ * lights it, ice bends what lies under it, and a tear pulls it in. Every hit also beats dust out from under the card.
  */
 const HEAD = `
 precision highp float; varying vec2 at;
@@ -16,8 +16,26 @@ vec3 paint(vec2 p,float soft){ p=(p-from0)/(from1-from0); vec2 uv=aspect>cover ?
 vec4 over(vec4 a,vec4 b){ return a+b*(1.-a.a); }
 `;
 
-export type StrikeElement = 'frost' | 'arcane';
+export type StrikeElement = 'fire' | 'frost' | 'arcane';
 const ELEMENTS: Record<StrikeElement, string> = {
+  // One stroke of fire swings round the opponent, and the painting falls into dusk but for its light.
+  fire: `
+float lum(vec2 p,float soft){ return dot(paint(p,soft),vec3(.3,.59,.11)); }
+/* The painting read as if it had depth, so it can be lit. */
+vec2 slope(vec2 p){ float e=.012; return vec2(lum(p+vec2(e,0.),3.4)-lum(p-vec2(e,0.),3.4),lum(p+vec2(0.,e),3.4)-lum(p-vec2(0.,e),3.4)); }
+/* Flat tones with hard edges, as the card art is painted. */
+vec3 steps(float h){ vec3 c=vec3(.36,.05,.07); c=mix(c,vec3(.80,.16,.07),smoothstep(.20,.235,h)); c=mix(c,vec3(.98,.42,.09),smoothstep(.38,.42,h)); c=mix(c,vec3(1.,.72,.24),smoothstep(.58,.62,h)); return mix(c,vec3(1.,.95,.74),smoothstep(.80,.84,h)); }
+void main(){
+  vec2 w=(at-vec2(.50,.47))*vec2(aspect,1.); float tilt=-.42; w=vec2(w.x*cos(tilt)-w.y*sin(tilt),w.x*sin(tilt)+w.y*cos(tilt)); vec2 q=vec2(w.x,w.y*2.15); float r=length(q); float an=atan(q.y,q.x); // 0 right, + toward the viewer
+  float go=1.-pow(1.-min(1.,T/.40),2.); float gone=smoothstep(.46,.98,T); float power=mix(.72,1.05,K);
+  float head=-4.9+go*5.5+T*.35; float span=mix(3.1,1.5,gone); float best=0.; vec4 o; vec2 s=slope(at); float near=.5+.5*sin(an);
+  for(int k=0;k<2;k++){ float a=an+float(k)*6.2832-3.1416; float behind=head-a; if(behind<0.) continue; float tail=1.-behind/span; if(tail<=0.) continue;
+    float along=a*1.5-T*5.; float n=noise(vec2(along*2.2,r*5.-T*4.)),n2=noise(vec2(along*6.+n*2.,r*13.-T*9.)); float mid=.56*power+.035*sin(a*3.+T*9.); float wide=(.19*smoothstep(.12,.95,near)+.012)*pow(smoothstep(0.,.45,behind),.7)*pow(tail,.7)*power; 
+    float off=(r-mid)/max(wide,.001); float out1=off>0. ? off/(1.+2.4*n*n+1.1*n2*n) : -off*1.25; float h=(1.-out1)*(.80+.45*n2)*smoothstep(.10,.30,near)-gone*(.55+1.5*n)+.06; h*=mix(.72,1.05,near); best=max(best,h); }
+  float glow=exp(-pow(abs(r-.5)/.34,2.))*smoothstep(0.,.14,T)*(1.-gone)*power; vec3 p=paint(at,0.); float face=clamp(.62+dot(normalize(w+1e-4),s)*5.,.1,1.6);
+  vec3 lit=p*mix(vec3(1.),vec3(.42,.30,.42),.85*smoothstep(0.,.16,T)*(1.-gone))+(p*vec3(1.9,.70,.16)+vec3(.05,.01,0.))*glow*face; o=vec4(lit,1.);
+  float a=smoothstep(.17,.205,best); o.rgb+=vec3(.5,.09,.02)*smoothstep(.03,.17,best)*(1.-a)*.6; o=over(vec4(steps(best)*a,a),o); gl_FragColor=o*(smoothstep(0.,.05,T)*(1.-smoothstep(.90,1.,T)));
+}`,
   frost: `
 void main(){
   vec2 w=(at-struck)*vec2(aspect,1.); float r=length(w); float ang=atan(w.y,w.x);
@@ -78,7 +96,7 @@ void main(){
   gl_FragColor=o;
 }`,
 };
-const LASTS: Record<StrikeElement, number> = { frost: 1000, arcane: 900 };
+const LASTS: Record<StrikeElement, number> = { fire: 1000, frost: 1000, arcane: 900 };
 
 /* Dust is beaten out from under the card. It rolls low over the cloth, thins and settles. */
 const DUST = `
@@ -184,7 +202,7 @@ function play(on: Stage, fragment: string, host: HTMLElement, length: number, va
   draw();
 }
 
-/** Ice or a tear across the painting. Where the browser can't draw it, the flash and sparks carry the hit. */
+/** Fire, ice or a tear across the painting. Where the browser can't draw it, the flash and sparks carry the hit. */
 export function strike(host: HTMLElement, { art, picture, element, bite, pace }: { art: string; picture: Element | null; element: StrikeElement; bite: number; pace: number }): void {
   if (prefersReducedMotion() || !card || card.lost || hung?.art !== art) return;
   const [width, height] = [host.offsetWidth, host.offsetHeight];
