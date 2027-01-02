@@ -91,8 +91,9 @@ export class Settle extends Component<SettleProps> {
       const { scroll } = left[i]![1];
       // Setting this lays the page out again, and few of them scroll.
       if (scroll) ghost.scrollTop = scroll;
+      // From as faint as it already was. Anything dimmed would flash first.
       const leave = ghost.animate(
-        [{ opacity: 1 }, { opacity: 0 }],
+        [{ opacity: 0 }],
         { duration: LEAVE_MS, easing: GLIDE, fill: 'forwards' }
       );
       leave.onfinish = leave.oncancel = () => ghost.remove();

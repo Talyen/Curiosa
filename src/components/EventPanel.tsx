@@ -26,11 +26,13 @@ const TINTS: Record<EventId, [bright: string, deep: string]> = {
   duelist: ['#f79b92', '#8a2320'],
   library: ['#f4e5b8', '#23467a'],
 };
+/** How long a burning card is in the air, how far apart they go, and how much of its trip is over when it reaches the fire. */
+const BURN = { ms: 640, apart: 130, lands: 0.86 };
 /** Where the furnace is open, as a share of its painting. */
 const FIRE = { x: 0.545, y: 0.55 };
 
 /** Someone met on the way to the shop: who they are, what they ask, and then what came of it. */
-export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, bounty, pace, onAnswer, onLeave }: {
+export function EventPanel({ id, before, run: answered, outcome: answer, purseSeat, bounty, pace, onAnswer, onLeave }: {
   id: EventId;
   /** The run as it was when they were met, so the cards they take can be seen to go. */
   before: RunState;
@@ -45,23 +47,25 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
 }) {
   const event = EVENTS[id];
   const dice = id === 'dice-table';
-  const won = dice && answer !== null ? now.gold > before.gold : null;
-  // The dice have the answer. Until they have stopped, nothing else gives it away.
-  const [stopped, setStopped] = useState(false);
-  const [wager, setWager] = useState<number | null>(null);
-  const rolling = won !== null && !stopped;
-  const run = rolling ? before : now;
-  const outcome = rolling ? null : answer;
+  const won = dice && answer !== null ? answered.gold > before.gold : null;
+  const burned = id === 'crucible' && answer !== null ? (before.shopSample ?? []).slice(0, 5).filter((card) => !answered.template.some((c) => c.uid === card.uid)).length : 0;
+  // The dice have the answer, and the furnace pays for what has reached it. Until then nothing else gives it away.
+  const [settled, setSettled] = useState(false);
+  const [taken, setTaken] = useState<number | null>(null);
+  const waits = won !== null ? DICE_MS : burned ? (burned - 1) * BURN.apart + BURN.ms * BURN.lands : 0;
+  const waiting = waits > 0 && !settled;
+  const run = waiting ? before : answered;
+  const outcome = waiting ? null : answer;
   useEffect(() => {
-    if (won === null) return;
+    if (!waits) return;
     const timer = window.setTimeout(() => {
-      setStopped(true);
-      if (won) sfx.sold(); else sfx.pay();
-    }, prefersReducedMotion() ? 0 : DICE_MS * pace);
+      setSettled(true);
+      if (answered.gold > before.gold) sfx.sold(); else if (answered.gold < before.gold) sfx.pay();
+    }, prefersReducedMotion() ? 0 : waits * pace);
     return () => window.clearTimeout(timer);
-    // They stop once, at the speed they were thrown.
+    // It is paid once, at the speed it began at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [won]);
+  }, [waits]);
   const pockets = rulesOf(run).maxCurios;
   const sewn = id === 'aether-vellum' && pockets > rulesOf(before).maxCurios;
   const felt = useRef<HTMLElement>(null);
@@ -69,7 +73,6 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
   useEffect(() => {
     if (outcome !== null && document.documentElement.dataset.keyboard) leave.current?.focus();
   }, [outcome]);
-  const burned = id === 'crucible' && outcome !== null ? (before.shopSample ?? []).slice(0, 5).filter((card) => !run.template.some((c) => c.uid === card.uid)).length : 0;
   // What the furnace takes goes into it, and the fire answers.
   useLayoutEffect(() => {
     const fire = felt.current?.querySelector('.event-portrait > img')?.getBoundingClientRect();
@@ -82,12 +85,12 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
       const small = (fire.width * 0.09) / at.width;
       released(card.animate([
         { transform: 'none', opacity: 1, easing: GLIDE },
-        { transform: `translate(${x}px, ${y}px) rotate(${i % 2 ? 200 : -160}deg) scale(${small})`, opacity: 1, offset: 0.86, easing: 'linear' },
+        { transform: `translate(${x}px, ${y}px) rotate(${i % 2 ? 200 : -160}deg) scale(${small})`, opacity: 1, offset: BURN.lands, easing: 'linear' },
         { transform: `translate(${x}px, ${y}px) rotate(${i % 2 ? 214 : -174}deg) scale(${small * 0.3})`, opacity: 0 },
-      ], { duration: 640 * pace, delay: i * 130 * pace, fill: 'backwards' }));
+      ], { duration: BURN.ms * pace, delay: i * BURN.apart * pace, fill: 'backwards' }));
     });
     released(felt.current!.querySelector('.event-flare')?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }],
-      { duration: (700 + burning.length * 130) * pace, delay: 520 * pace, easing: 'ease-out', fill: 'backwards' }));
+      { duration: (700 + burning.length * BURN.apart) * pace, delay: 520 * pace, easing: 'ease-out', fill: 'backwards' }));
     // The answer comes once, and the speed it began at is the speed it ends at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [burned]);
@@ -103,7 +106,8 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
         {event.cards && (
           <div className="event-cards" role="group" aria-label="The cards laid out">
             {(before.shopSample ?? []).slice(0, 5).map((card, i) => {
-              const now = run.template.find((c) => c.uid === card.uid);
+              // What the furnace takes is on its way there before anything is said of it.
+              const now = (burned ? answered : run).template.find((c) => c.uid === card.uid);
               const changed = now && faceKey(now) !== faceKey(card);
               return (
                 <span key={card.uid} className={`event-card ${!now ? 'is-gone' : changed ? 'is-changed' : ''}`} style={{ '--i': i } as CSSProperties}
@@ -128,12 +132,13 @@ export function EventPanel({ id, before, run: now, outcome: answer, purseSeat, b
         )}
         <div className="event-choices">
           {outcome === null && event.choices(run).map((choice, i) => !choice.closed && (
-            <button key={choice.label} type="button" className="event-choice" disabled={rolling} data-taken={(rolling && wager === i) || undefined} onClick={() => { setWager(i); onAnswer(i); }}>
+            <button key={choice.label} type="button" className="event-choice" disabled={waiting} data-taken={(waiting && taken === i) || undefined} onClick={() => { setTaken(i); onAnswer(i); }}>
               <span className="event-choice-name">{choice.label}</span>
               <span className="event-choice-rule"><RichEffectText text={choice.rule} /></span>
             </button>
           ))}
-          <button ref={leave} type="button" className={`event-leave ${outcome === null ? '' : 'is-next'}`} disabled={rolling} onClick={onLeave}>
+          {/* It is another thing to press once there is an answer, so the one fades and the other comes in its own place. */}
+          <button key={outcome === null ? 'walk' : 'next'} ref={leave} type="button" className={`event-leave ${outcome === null ? '' : 'is-next'}`} disabled={waiting} onClick={onLeave}>
             {outcome === null ? 'Walk On' : 'To the Shop'}
           </button>
         </div>

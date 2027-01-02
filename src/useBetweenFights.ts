@@ -118,8 +118,8 @@ export function useBetweenFights({
     if (answer.run === run) return;
     setMet({ id: run.event, before: run, outcome: answer.outcome });
     const id = run.event;
-    // What the dice pay is heard once they have stopped.
-    shopMove(answer, () => sfx.meeting(id), id !== 'dice-table');
+    // What the dice and the furnace pay is heard once they are done.
+    shopMove(answer, () => sfx.meeting(id), id !== 'dice-table' && id !== 'crucible');
   };
 
   const handleLeaveEvent = () => {

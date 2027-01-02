@@ -72,6 +72,8 @@
   .event-leave:hover:enabled { transform: scale(1.06); color: var(--bright) }
 }
 .event-said { display: inline-block }
+/* They come once what stood there has faded. */
+.event-said, .event-leave.is-next { animation: screenAppear calc(260 * var(--beat)) linear calc(150 * var(--beat)) backwards }
 
 .event-pockets { display: flex; align-items: center; gap: 0.8rem }
 .event-pockets span { width: min(2.6rem, 6dvh); aspect-ratio: 3 / 4; border: 1px dashed rgb(var(--ivory-rgb) / 0.55); border-radius: var(--radius-sm) }
@@ -113,7 +115,7 @@
   .event-outcome { font-size: var(--text-base); line-height: 1.35 }
 }
 @media (prefers-reduced-motion: reduce) {
-  .event-room, .event-portrait, .event-words > *, .event-felt[data-answered] .event-card.is-changed .p-card, .event-card.is-gone::before { animation: none }
+  .event-said, .event-leave.is-next, .event-room, .event-portrait, .event-words > *, .event-felt[data-answered] .event-card.is-changed .p-card, .event-card.is-gone::before { animation: none }
   .event-card .p-card.is-before { visibility: hidden }
   .event-choice::before { transition: none }
 }

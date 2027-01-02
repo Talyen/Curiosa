@@ -204,10 +204,10 @@ export function pourCoins(purse: Element | null, source: CoinsFrom, delays: numb
   return throwCoins(table, [startX, startY], [endX, endY], spread, delays, duration);
 }
 
-/** Coins change hands over the counter: from the purse to the shopkeeper, or back. False where there is no shopkeeper. */
+/** Coins change hands: from the purse to the shopkeeper or whoever was met on the way, or back. False where there is nobody. */
 export function handCoins(purse: Element | null, paid: boolean, delays: number[], duration: number): boolean {
   const table = document.querySelector('main:not([inert] *)');
-  const keeper = table?.querySelector('.shop-keeper-art')?.getBoundingClientRect();
+  const keeper = table?.querySelector('.shop-keeper-art, .event-portrait')?.getBoundingClientRect();
   const from = purse?.getBoundingClientRect();
   if (!table || !keeper?.width || !from?.width || prefersReducedMotion()) return false;
   const mine: Point = [from.left + from.width / 2, from.top + from.height / 2];
