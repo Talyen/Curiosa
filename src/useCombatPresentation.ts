@@ -35,7 +35,7 @@ import { payday, PAYDAY_MS } from './coins';
 import { markPaid } from './components/Purse';
 import { prefersReducedMotion } from './motion';
 import { breaksAt } from './cracks';
-import { LEAD_MS, sendToCount } from './streak';
+import { DISCARD_MS, LEAD_MS, sendDiscard, sendToCount } from './streak';
 import { ensureImages, runAssets } from './preload';
 import { useTimeline } from './useTimeline';
 
@@ -492,6 +492,7 @@ export function useCombatPresentation({
     const payAfter = breaksAt(currentEnemy.isBoss) + (currentEnemy.isBoss ? 560 : 360);
     if (paysHere) after(delay + payAfter, () => { payday(payout!, pace); markPaid(payout!); });
     const settleAt = Math.max(delay + (isLethal ? 1150 : 860 * rest) + hold + honor, paysHere ? delay + payAfter + PAYDAY_MS : 0);
+    if (broke && !isLethal && settled.discardsLeft > run.discardsLeft) after(settleAt - DISCARD_MS, () => sendDiscard(pace()));
     if (settled.phase !== 'playing') after(settleAt - LEAVE_MS, () => setLeaving(true));
     after(settleAt, () => {
       void nextArtReady.then(() => {

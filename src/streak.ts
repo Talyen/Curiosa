@@ -34,3 +34,31 @@ export function sendToCount(relicId: string, kind: 'power' | 'mult' | 'xmult', p
   ], { duration: LEAD_MS * 1.06 * pace, fill: 'both' });
   thrown.onfinish = thrown.oncancel = () => tag.remove();
 }
+
+/** A Stagger's Discard drops out of the broken notch, is read, and lands on the count it adds to. */
+export const DISCARD_MS = 760;
+export function sendDiscard(pace: number): void {
+  if (prefersReducedMotion()) return;
+  const table = document.querySelector<HTMLElement>('.felt-table');
+  const bar = table?.querySelector('.monster-embedded-hp');
+  const count = table?.querySelector('.is-discard .dock-count');
+  if (!table || !bar || !count) return;
+  const notch = table.querySelector('.hp-notch.is-broken')?.getBoundingClientRect();
+  const [felt, under, to] = [table.getBoundingClientRect(), bar.getBoundingClientRect(), count.getBoundingClientRect()];
+  const tag = document.createElement('span');
+  tag.className = 'won-discard';
+  tag.setAttribute('aria-hidden', 'true');
+  tag.textContent = '+1';
+  table.append(tag);
+  const lie = (x: number, y: number) => `${(x - felt.left - tag.offsetWidth / 2).toFixed(1)}px ${(y - felt.top - tag.offsetHeight / 2).toFixed(1)}px`;
+  const x = notch ? notch.left + notch.width / 2 : under.left + under.width / 2;
+  const read = lie(x, under.bottom + tag.offsetHeight * 1.2);
+  const fall = tag.animate([
+    { translate: lie(x, under.bottom), scale: '0.3', opacity: 0, easing: 'cubic-bezier(0.2, 1.5, 0.4, 1)' },
+    { translate: read, scale: '1.35', opacity: 1, offset: 0.3, easing: 'linear' },
+    { translate: read, scale: '1.35', offset: 0.56, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+    { translate: lie(to.left + to.width / 2, to.top + to.height / 2), scale: '0.85', opacity: 1, offset: 0.96 },
+    { translate: lie(to.left + to.width / 2, to.top + to.height / 2), scale: '0.6', opacity: 0 },
+  ], { duration: DISCARD_MS * 1.03 * pace, fill: 'both' });
+  fall.onfinish = fall.oncancel = () => tag.remove();
+}

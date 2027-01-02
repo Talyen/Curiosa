@@ -592,7 +592,7 @@ export function EnemyStage({
           <span>{damage}</span>
           {impactTag && (
             <span className="enemy-impact-tag">
-              {impactTag === 'Broken' ? (bloodMoon(enemy, omen) ? 'Staggered' : 'Staggered. +1 Discard') : impactTag}
+              {impactTag === 'Broken' ? (bloodMoon(enemy, omen) || !prefersReducedMotion() ? 'Staggered' : 'Staggered. +1 Discard') : impactTag}
             </span>
           )}
         </div>
@@ -666,7 +666,7 @@ export function EnemyStage({
                 {duel && !vanquished && <DuelCard key={`duel-${currentHp}`} rank={duel} beaten={parried} />}
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
-                <span ref={flashRef} className="monster-flash" aria-hidden="true" />
+                <span ref={flashRef} className="monster-flash" style={{ backgroundImage: `url(${enemy.art})` }} aria-hidden="true" />
                 <span ref={strikeRef} className="monster-strike" aria-hidden="true" />
               </span>
               <span className="monster-embedded-hp" aria-hidden="true">

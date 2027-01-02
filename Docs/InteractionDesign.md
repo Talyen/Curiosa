@@ -80,7 +80,8 @@ Never leak withheld information through a tooltip, sound, vibration, button glow
   - As plays run down, the opponent edges closer and the table darkens.
   - The table never writes out what an opponent does. Its ability has no badge, name or label at rest, and neither do its Weakness, its resistance or a boss's trait. Only its name stands under it. Resting on the opponent names its Weakness, resistance and next move, and a tap tells everything. The cards that would undo the move rise as it is read and the card it is after sinks, so the words can stay few. The card itself tells its own part. So an ability has to be understood from what it does to the table.
   - A threat sits on the thing it is after: a card, a Curio, the purse, the Discard button or the health bar. What is still to come shows only at the edge, and takes the whole thing once it has happened. Choosing a card shakes off what was coming for it, and choosing cards that would undo an effect fades it. There are seven shared effects, listed in [Enemies](Enemies.md#shared-effects). A boss's move that has been put off once holds tighter.
-  - Boss health bars are visual-only (numbers live in tooltips/inspection) and empty fully before the card flips into its next phase. Normal bars mark stages with notches. A stagger's Discard shows as the Discard number rising.
+  - Boss health bars are visual-only (numbers live in tooltips/inspection) and empty fully before the card flips into its next phase. Normal bars mark stages with notches. A stagger's Discard drops out of the broken notch as a +1, is read, and lands on the Discard number (`sendDiscard` in `streak.ts`), so the caption only says “Staggered”.
+  - A hit lights the painting's own colors, tinted by a hand of one element. Never lay a pale sheet over the art: it made the largest hits look the cheapest.
 
 ## Shop, routes, and rewards
 
