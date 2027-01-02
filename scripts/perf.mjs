@@ -332,7 +332,7 @@ const SCENES = {
     await press('.menu-item', 'Continue');
     await idle(1100);
     await press('.event-choice');
-    await idle(700);
+    await idle(1300); // The furnace answers once the last card has reached it.
     await press('.event-leave');
     await idle(1100);
     // The pile spreads as the pointer comes to it.
