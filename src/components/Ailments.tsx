@@ -4,6 +4,7 @@ import { POKER_HAND_DEFS } from '../game/pokerEngine';
 import type { ArcanaCard, CardRank, ElementType, HandKind, Relic } from '../game/types';
 import canyonEmpty from '../assets/enemies/parts/canyon-wyrm-empty.webp';
 import wyrmBody from '../assets/enemies/parts/canyon-wyrm-body.webp';
+import wyrmRidge from '../assets/enemies/parts/canyon-wyrm-ridge.webp';
 import sentinelUnarmed from '../assets/enemies/parts/jade-sentinel-unarmed.webp';
 import { CardFace } from './CardFace';
 import { CurioArt } from './CurioArt';
@@ -14,6 +15,8 @@ import './ailments.css';
  * What belongs to one enemy alone: its own picture changing, and what it does to a Curio.
  * What enemies do to cards is shared, and lives in CardEffect.tsx.
  */
+
+const blades = import.meta.glob<string>('../assets/enemies/parts/jade-sentinel-blade-*.webp', { eager: true, query: '?url', import: 'default' });
 
 const FLAMES = 'M-5.0 142.0C-12.5 118.4 15.2 111.0 7.6 96.1C5.8 88.7 11.4 84.3 17.0 80.0C14.9 89.9 21.2 97.4 24.2 111.0C30.2 123.4 28.0 134.6 25.0 142.0ZM23.0 142.0C16.0 126.0 41.9 121.0 39.1 110.9C40.6 105.9 35.8 102.9 31.0 100.0C32.8 106.7 47.5 111.8 50.3 121.0C55.9 129.4 53.8 137.0 51.0 142.0ZM47.0 142.0C39.0 115.4 68.6 107.0 60.2 90.2C58.2 81.8 64.6 76.9 71.0 72.0C68.6 83.2 75.0 91.6 78.2 107.0C84.6 121.0 82.2 133.6 79.0 142.0ZM75.0 142.0C67.5 123.0 95.2 117.0 92.5 105.0C94.2 99.0 88.6 95.5 83.0 92.0C85.1 100.0 101.2 106.0 104.2 117.0C110.2 127.0 108.0 136.0 105.0 142.0Z';
 const EMBERS = 'M4.0 142.0C0.0 129.1 14.8 125.0 10.6 116.8C9.6 112.8 12.8 110.4 16.0 108.0C14.8 113.4 18.0 117.5 19.6 125.0C22.8 131.8 21.6 137.9 20.0 142.0ZM30.0 142.0C26.0 132.9 40.8 130.0 39.4 124.2C40.4 121.4 37.2 119.7 34.0 118.0C35.2 121.8 44.0 124.7 45.6 130.0C48.8 134.8 47.6 139.1 46.0 142.0ZM56.0 142.0C51.5 126.8 68.2 122.0 63.2 112.4C62.0 107.6 66.0 104.8 70.0 102.0C68.5 108.4 71.8 113.2 73.5 122.0C77.2 130.0 75.8 137.2 74.0 142.0ZM82.0 142.0C78.0 131.4 92.8 128.0 91.4 121.3C92.4 117.9 89.2 116.0 86.0 114.0C87.2 118.5 96.0 121.8 97.6 128.0C100.8 133.6 99.6 138.6 98.0 142.0Z';
@@ -174,11 +177,7 @@ export function DivingWyrm({ under }: { under: boolean }) {
     <span className={`wyrm ${under ? 'is-under' : ''}`}>
       <img className="monster-full-art" src={canyonEmpty} alt="" decoding="sync" draggable={false} />
       <span className="wyrm-body"><img className="monster-full-art" src={wyrmBody} alt="" decoding="sync" draggable={false} /></span>
-      <svg className="wyrm-ridge" viewBox="0 0 300 80" aria-hidden="true">
-        <path className="ridge-sand" d="M0 80C40 78 62 70 86 52C104 38 118 22 142 20C168 18 180 34 198 50C222 70 258 78 300 80Z" />
-        <path className="ridge-shade" d="M142 20C168 18 180 34 198 50C222 70 258 78 300 80H176C184 60 166 34 142 20Z" />
-        <path className="ridge-line" d="M96 52C112 38 126 28 142 27M110 62C124 50 136 42 150 40M126 72C138 62 148 56 160 54" />
-      </svg>
+      <img className="wyrm-ridge" src={wyrmRidge} alt="" draggable={false} />
     </span>
   );
 }
@@ -203,26 +202,20 @@ export function TailStrike() {
 }
 
 /** Where each of the Sentinel's blades meets its hand, in the painting's own measure. */
-const BLADES: { element: ElementType; d: string; shine: string; icon: [number, number] }[] = [
-  { element: 'fire', d: 'M45 84C40 132 50 186 74 226C88 248 104 260 120 262L136 244C110 224 86 194 70 160C58 134 50 108 45 84Z', shine: 'M50 124C58 172 84 222 122 252', icon: [128, 262] },
-  { element: 'frost', d: 'M675 84C680 132 670 186 646 226C632 248 616 260 600 262L584 244C610 224 634 194 650 160C662 134 670 108 675 84Z', shine: 'M670 124C662 172 636 222 598 252', icon: [592, 262] },
-  { element: 'nature', d: 'M70 482C104 486 142 472 170 446C190 426 204 402 216 382L200 370C178 398 156 418 130 434C108 448 88 462 70 482Z', shine: 'M92 476C136 462 172 430 206 382', icon: [212, 372] },
-  { element: 'arcane', d: 'M650 482C616 486 578 472 550 446C530 426 516 402 504 382L520 370C542 398 564 418 590 434C612 448 632 462 650 482Z', shine: 'M628 476C584 462 548 430 514 382', icon: [508, 372] },
+const BLADES: { element: ElementType; gem: [number, number] }[] = [
+  { element: 'fire', gem: [128, 262] }, { element: 'frost', gem: [592, 262] }, { element: 'nature', gem: [212, 372] }, { element: 'arcane', gem: [508, 372] },
 ];
 /** The Jade Sentinel and her four blades, each in its element's color. One comes loose while the chosen cards would knock it away. */
 export function FourBlades({ held, after }: { held: ElementType[]; after: ElementType[] }) {
   return (
     <span className="sentinel">
       <img className="monster-full-art" src={sentinelUnarmed} alt="" decoding="sync" draggable={false} />
-      <svg className="sentinel-blades" viewBox="0 0 720 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        {BLADES.map(({ element, d, shine, icon: [x, y] }) => (
-          <g key={element} className={`sentinel-blade ${!held.includes(element) ? 'is-gone' : !after.includes(element) ? 'is-loose' : ''}`} style={{ '--blade': ELEMENTS[element].color, '--ink': ELEMENTS[element].ink, transformOrigin: `${x}px ${y}px` } as CSSProperties}>
-            <path className="blade-steel" d={d} /><path className="blade-shine" d={shine} />
-            <circle className="blade-boss" cx={x} cy={y} r="25" />
-            <svg x={x - 16} y={y - 16} width="32" height="32"><ElementSvg element={element} size={32} /></svg>
-          </g>
-        ))}
-      </svg>
+      {BLADES.map(({ element, gem: [x, y] }) => (
+        <span key={element} className={`sentinel-blade ${!held.includes(element) ? 'is-gone' : !after.includes(element) ? 'is-loose' : ''}`} style={{ transformOrigin: `${x / 7.2}% ${y / 5.4}%` }} aria-hidden="true">
+          <img className="monster-full-art" src={blades[`../assets/enemies/parts/jade-sentinel-blade-${element}.webp`]} alt="" draggable={false} />
+          <svg className="blade-mark" viewBox="0 0 720 540" preserveAspectRatio="xMidYMid slice"><svg x={x - 12} y={y - 12} width="24" height="24"><ElementSvg element={element} size={24} /></svg></svg>
+        </span>
+      ))}
     </span>
   );
 }

@@ -19,6 +19,7 @@ import { haptic } from '../haptics';
 import { shockTable } from '../juice';
 import { crumble } from '../death';
 import { throwSparks } from '../sparks';
+import { beatDust, readyStrikes, strike } from '../strike';
 import { crackAhead } from '../cracks';
 import { Tooltip } from './Tooltip';
 import { TooltipText } from './TooltipText';
@@ -383,11 +384,13 @@ export function EnemyStage({
   // Recoil and flash without remounting the opponent, so the health bar glides across every hit.
   // Heavier hits throw it further.
   const flashRef = useRef<HTMLSpanElement>(null);
-  const ringRef = useRef<HTMLSpanElement>(null);
+  const dustRef = useRef<HTMLSpanElement>(null);
   const scarRef = useRef<HTMLSpanElement>(null);
   const sparksRef = useRef<HTMLSpanElement>(null);
   const shardsRef = useRef<HTMLSpanElement>(null);
   const cracksRef = useRef<HTMLSpanElement>(null);
+  const strikeRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => { void readyStrikes(enemy.art); }, [enemy.art]);
   useLayoutEffect(() => { cracksRef.current?.replaceChildren(); }, [enemy.id, introKey]);
   const over = impactDamage === null ? 0 : overkill(impactDamage, enemy);
   useEffect(() => {
@@ -411,6 +414,9 @@ export function EnemyStage({
     if (sparksRef.current) throwSparks(sparksRef.current, { weight: hitWeight, element: impactElement, final: vanquished, pace: hitScale, held });
     // The element bites in with the blow and fades before the table moves on. A light hit leaves a faint mark.
     const bite = Math.min(1, 0.4 + hitWeight * 1.2);
+    if (strikeRef.current && (impactElement === 'frost' || impactElement === 'arcane')) {
+      strike(strikeRef.current, { art: enemy.art, picture: braceRef.current?.querySelector('.monster-full-art') ?? null, element: impactElement, bite, pace: impactRest * hitScale });
+    }
     released(scarRef.current?.animate(
       [
         { opacity: 0, transform: 'scale(0.55)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
@@ -426,15 +432,9 @@ export function EnemyStage({
         [{ scale: '1' }, { scale: String(1.3 + 0.2 * over), offset: 0.25 }, { scale: '1' }],
         { duration: 420 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       ));
-      released(ringRef.current?.animate(
-        [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${(enemy.isBoss ? 1.5 : 1.3) + 0.35 * over})`, opacity: 0 }],
-        { duration: (enemy.isBoss ? 760 : 520) * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-      ));
+      if (dustRef.current) beatDust(dustRef.current, { power: (enemy.isBoss ? 1.2 : 1) + 0.2 * over, pace: hitScale });
     } else if (impactTag === 'Broken') {
-      released(ringRef.current?.animate(
-        [{ transform: 'scale(1)', opacity: 0.8 }, { transform: `scale(${1.18 + 0.22 * over})`, opacity: 0 }],
-        { duration: 460 * hitScale, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-      ));
+      if (dustRef.current) beatDust(dustRef.current, { power: 0.75 + 0.2 * over, pace: hitScale });
     }
     if (!stageRef.current) return;
     if (screenShake) shockTable(stageRef.current.querySelector('.monster-card'), vanquished ? 1 + over * 0.3 : hitWeight, hitScale);
@@ -533,10 +533,7 @@ export function EnemyStage({
       landTimer = window.setTimeout(() => {
         setUnhurt(false);
         if (!rehearsing) haptic.hit(0.4, false);
-        released(ringRef.current?.animate(
-          [{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.26)', opacity: 0 }],
-          { duration: Math.round(520 * hitScale), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        ));
+        if (dustRef.current) beatDust(dustRef.current, { power: 0.85, pace: hitScale });
       }, Math.round(dur * 0.92));
       endTimer = window.setTimeout(() => setFlipping(false), dur + 20);
     }, Math.round(340 * hitScale));
@@ -590,7 +587,7 @@ export function EnemyStage({
       style={{ '--over': over, ...(impactElement && { '--struck': ELEMENTS[impactElement].color }) } as React.CSSProperties}
       aria-label={`Enemy: ${enemy.name}`}
     >
-      <span ref={ringRef} className="monster-ring" aria-hidden="true" />
+      <span ref={dustRef} className="monster-dust" aria-hidden="true" />
       <span ref={cracksRef} className="foe-shards foe-cracks" aria-hidden="true" />
       <span ref={shardsRef} className="foe-shards" aria-hidden="true" />
       <span ref={sparksRef} className="hit-sparks" data-element={impactElement ?? undefined} aria-hidden="true" />
@@ -681,7 +678,8 @@ export function EnemyStage({
                 <span className="monster-pall" aria-hidden="true" />
                 {lyrics && enemy.isBoss && !vanquished && <BossLyrics key={enemy.id} bossId={enemy.id} />}
                 <span ref={flashRef} className="monster-flash" aria-hidden="true" />
-                <span ref={scarRef} className="monster-scar" aria-hidden="true">{impactElement && <ElementScar element={impactElement} />}</span>
+                <span ref={scarRef} className="monster-scar" aria-hidden="true">{(impactElement === 'fire' || impactElement === 'nature') && <ElementScar element={impactElement} />}</span>
+                <span ref={strikeRef} className="monster-strike" aria-hidden="true" />
               </span>
               <span className="monster-embedded-hp" aria-hidden="true">
                 <span className="hp-trail" style={{ transform: `scaleX(${hpPct / 100})` }} />

@@ -122,7 +122,7 @@ Every ability uses one of these, so a player who has met one enemy can read the 
 | **Silenced** | Smoke, over a darkened Curio | Curios that don't work, or cost gold to use |
 | **Healing** | A pale band ahead of the health bar | Health about to come back or burn away. |
 
-The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
+The bosses add roots, claws, a red mist and frost along Play. The mist in brown is spores. `scripts/material-art.py` draws the Sentinel's blades, the Wyrm's ridge and the Wraith's light. `scripts/enemy-effects.py` draws every texture in code, into `src/assets/effects/`. `CardEffect.tsx` chooses which one a card wears, and `effects.css` moves it.
 
 **Keeping cards readable:** Cards already carry treatments and pins, so an ability adds one effect and nothing else.
 

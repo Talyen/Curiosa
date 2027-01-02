@@ -69,10 +69,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background:
-    linear-gradient(118deg, transparent 43%, rgb(255 255 255 / 0.8) 43.4%, rgb(255 255 255 / 0.34) 44.4% 53%, transparent 53.5% 57%, rgb(255 255 255 / 0.26) 57.5% 61%, transparent 61.5%),
-    linear-gradient(62deg, transparent 70%, rgb(255 255 255 / 0.5) 70.4%, rgb(176 240 255 / 0.12) 71.6%, transparent 84%),
-    linear-gradient(135deg, transparent 38%, rgb(120 222 244 / 0.46));
+  background: url("../assets/effects/crystal.webp") center / 100% 100%;
 }
 /* Lights up when the glass rings. */
 .card-mark.is-crystal::after {
@@ -83,19 +80,8 @@
   background: linear-gradient(118deg, rgb(196 246 255 / 0.5), #fff 50%, rgb(196 246 255 / 0.5));
   opacity: 0;
 }
-.crystal-crack { position: absolute; inset: 0; width: 100%; height: 100% }
-.crystal-crack path {
-  fill: none;
-  stroke: rgba(244, 253, 255, 0.94);
-  stroke-width: 1.35;
-  stroke-linecap: round;
-  stroke-linejoin: bevel;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-  filter: drop-shadow(0.6px 0.8px 0 rgba(11, 50, 64, 0.85)) drop-shadow(0 0 2px rgba(143, 224, 242, 0.75));
-}
-.card-mark.is-cracked .crystal-crack path { stroke-dashoffset: 0; opacity: 1 }
+.crystal-crack { position: absolute; inset: 0; border-radius: inherit; background: url("../assets/effects/crystal-crack.webp") center / 100% 100%; opacity: 0 }
+.card-mark.is-cracked .crystal-crack { opacity: 1 }
 .crystal-shard {
   position: absolute;
   width: 46%;
@@ -268,7 +254,7 @@
 /* A Toll Pin pays as its card leaves the hand. */
 .p-card.is-discarding:has(> .is-copper) { overflow: visible }
 
-/* Light rings through the glass, then the crack runs across it… */
+/* Light rings through the glass, then the crack jumps across it… */
 .p-card.is-cracking .card-mark.is-crystal::after,
 .p-card.is-shattering .card-mark.is-crystal::after {
   animation: crystalRing calc(310ms * var(--game-speed, 1)) ease-in-out;
@@ -276,10 +262,8 @@
 @keyframes crystalRing {
   30% { opacity: 0.55 }
 }
-.p-card.is-cracking .crystal-crack path {
-  animation: crackRun calc(230ms * var(--game-speed, 1)) calc(80ms * var(--game-speed, 1)) var(--ease-out) both;
-}
-@keyframes crackRun { from { stroke-dashoffset: 1; opacity: 1 } to { stroke-dashoffset: 0; opacity: 1 } }
+.p-card.is-cracking .crystal-crack { opacity: 1; animation: crackShows calc(140ms * var(--game-speed, 1)) calc(80ms * var(--game-speed, 1)) steps(3) backwards }
+@keyframes crackShows { from { opacity: 0 } }
 
 /* …or it bursts. The badges stay long enough to read. */
 .p-card.is-scoring.is-shattering:not(.is-popping) { background: none; box-shadow: none }
@@ -583,5 +567,4 @@
   .fx-fleck { display: none }
   .card-fan .p-card.fx-lands { animation: none }
 }
-.card-mark.is-cracked .crystal-crack path { stroke-width: 2; filter: drop-shadow(1px 1px 0 var(--hud-inset)) }
 }

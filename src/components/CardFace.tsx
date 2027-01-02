@@ -112,9 +112,7 @@ export function CardMarks({ card }: { card: CardSpec }) {
     case 'crystal':
       return (
         <span className={`card-mark is-crystal ${card.cracked ? 'is-cracked' : ''}`} aria-hidden="true">
-          <svg className="crystal-crack" viewBox="0 0 100 133" preserveAspectRatio="none">
-            <path pathLength={1} d="M58 0 L52 30 L64 46 L47 70 L56 92 L44 133 M52 30 L34 38 L22 34 M64 46 L82 52 M47 70 L28 82" />
-          </svg>
+          <span className="crystal-crack" />
           {SHARDS.map((s, i) => (
             <span key={i} className="crystal-shard"
               style={{ clipPath: s.clip, '--dx': `${s.x}px`, '--dy': `${s.y}px`, '--dr': `${s.r}deg`, '--i': i } as React.CSSProperties} />

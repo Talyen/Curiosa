@@ -46,10 +46,10 @@
 @keyframes stoneOver { from, 36% { opacity: 0 } 58%, to { opacity: 0.94 } }
 @keyframes stoneCracks { from, 62% { opacity: 0 } 66%, to { opacity: 1 } }
 
-/* The rose window's light crosses the hand and takes the colors along with it. */
-.rose-light { position: absolute; inset: -18% -4% -6%; z-index: 40; overflow: hidden; pointer-events: none; mix-blend-mode: screen; mask: linear-gradient(transparent, #000 30%, #000 74%, transparent) intersect, linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent) }
-.rose-light::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 46%; background: linear-gradient(100deg, transparent, rgb(255 60 50 / 0.75) 22%, rgb(255 170 60 / 0.8) 42%, rgb(190 80 255 / 0.8) 64%, rgb(80 110 255 / 0.7) 80%, transparent); opacity: 0; animation: roseCrosses calc(1150ms * var(--game-speed, 1)) calc(500ms * var(--game-speed, 1)) linear }
-@keyframes roseCrosses { from { opacity: 0; transform: translateX(-100%) } 20%, 80% { opacity: 1 } to { opacity: 0; transform: translateX(218%) } }
+/* The rose window's light crosses the hand, one card after the next, and takes the colors along with it. */
+.rose-light { position: absolute; inset: 0; z-index: 30; overflow: hidden; border-radius: var(--card-radius); pointer-events: none; mix-blend-mode: screen }
+.rose-light > span { position: absolute; top: -30%; left: 0; width: 330%; height: 190%; background: url("../assets/enemies/parts/hymnal-wraith-light.webp") center / 100% 100%; opacity: 0; animation: rosePasses calc(1050ms * var(--game-speed, 1)) calc((420ms + var(--i) * 75ms) * var(--game-speed, 1)) linear }
+@keyframes rosePasses { from { opacity: 0; transform: translateX(-104%) } 15%, 82% { opacity: 0.95 } to { opacity: 0; transform: translateX(34%) } }
 
 /* Broken stone lies among the cards with no card beneath it, so the light that marks a chosen card runs along its edge. */
 .p-card.is-rubble, .p-card.is-rubble.is-selected { background: none; box-shadow: none; overflow: visible; -webkit-tap-highlight-color: transparent }
@@ -164,12 +164,9 @@
 .wyrm-body { position: absolute; inset: 0; transition: transform calc(620ms * var(--game-speed, 1)) cubic-bezier(0.5, 0, 0.7, 0.4) }
 .wyrm.is-under .wyrm-body { transform: translateY(104%) }
 .wyrm:not(.is-under) .wyrm-body { transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1) }
-.wyrm-ridge { position: absolute; left: 22%; bottom: 5%; width: 56%; transform: translateY(150%); transition: transform calc(380ms * var(--game-speed, 1)) ease-out }
+.wyrm-ridge { position: absolute; left: 18%; bottom: -3%; width: 64%; max-width: none; transform: translateY(150%); transition: transform calc(380ms * var(--game-speed, 1)) ease-out }
 .wyrm.is-under .wyrm-ridge { transform: none; transition-delay: calc(420ms * var(--game-speed, 1)); animation: ridgeRuns 3600ms ease-in-out infinite alternate }
 @keyframes ridgeRuns { from { translate: -26% 0 } to { translate: 26% 0 } }
-.ridge-sand { fill: #f0a071 }
-.ridge-shade { fill: #a44f50 }
-.ridge-line { fill: none; stroke: #ffd7a6; stroke-width: 3.4; stroke-linecap: round }
 
 /* Holds a place in a 4:3 painting wherever the frame crops its sides. */
 .on-painting { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 4 / 3; transform: translateX(-50%); pointer-events: none }
@@ -191,14 +188,11 @@
 @keyframes venomFlash { from { opacity: 0; transform: scale(0.2) } 25% { opacity: 1 } to { opacity: 0; transform: scale(1.5) } }
 
 /* One blade for each element. A loose one shakes in her grip, and one that has been struck spins away. */
-.sentinel-blades { position: absolute; inset: 0; width: 100%; height: 100% }
-.sentinel-blade { transition: transform calc(620ms * var(--game-speed, 1)) cubic-bezier(0.3, 0, 0.8, 0.6), opacity calc(620ms * var(--game-speed, 1)) ease-in }
-.blade-steel { fill: var(--blade); stroke: #120c1c; stroke-width: 5; stroke-linejoin: round }
-.blade-shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.75 }
-.blade-boss { fill: var(--ink); stroke: #120c1c; stroke-width: 5 }
-.sentinel-blade > svg { color: #fff }
+.sentinel-blade { position: absolute; inset: 0; transition: transform calc(620ms * var(--game-speed, 1)) cubic-bezier(0.3, 0, 0.8, 0.6), opacity calc(620ms * var(--game-speed, 1)) ease-in }
+.monster-lean .sentinel-blade > .monster-full-art { animation: none }
 .sentinel-blade.is-loose { opacity: 0.5; animation: bladeShakes 260ms ease-in-out infinite alternate }
-.sentinel-blade.is-gone { opacity: 0; transform: translateY(260px) rotate(170deg) }
+.sentinel-blade.is-gone { opacity: 0; transform: translateY(48%) rotate(170deg) }
+.blade-mark { position: absolute; inset: 0; width: 100%; height: 100%; color: #fff8ea; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.7)) }
 @keyframes bladeShakes { from { rotate: -5deg } to { rotate: 5deg } }
 
 /* The wing gives up a few more pieces. */

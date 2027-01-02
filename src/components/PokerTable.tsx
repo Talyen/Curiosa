@@ -1157,13 +1157,13 @@ export function PokerTable({
                           tooltipDisabled={isAnimating}
                         />
                         <span className="flip-sheen" aria-hidden="true" />
+                        {threat === 'stain' && landing && <span className="rose-light" style={{ '--i': idx } as React.CSSProperties} aria-hidden="true"><span /></span>}
                       </div>
                       {back}
                     </div>
                   </div>
                 );
               })}
-              {threat === 'stain' && landing && <span className="rose-light" aria-hidden="true" />}
             </div>
         </div>
 
